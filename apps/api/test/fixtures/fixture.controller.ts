@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
 import { idParamsSchema, pageQuerySchema } from '@poke-life/contracts';
 import { z } from 'zod';
 import { CurrentActor, type Actor } from '../../src/common/actor.js';
 import { AppError } from '../../src/common/app-error.js';
 import { Policy } from '../../src/common/policy.js';
 import { zodDto } from '../../src/common/zod-dto.js';
+import { scopeFor } from '../../src/modules/demo/scope.js';
 import { RateLimit } from '../../src/modules/http/rate-limit.decorator.js';
+import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { ACTORS } from '../authz/actors.js';
 
 // Test-only routes that exercise every part of the HTTP foundation. No product routes exist yet.
@@ -20,6 +22,8 @@ const NOTES = [{ id: NOTE_ID, userId: ACTORS.customerA.userId, text: 'A’s note
 
 @Controller('fixture')
 export class FixtureController {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
   /** Counted under the sign-in limit (10 per minute per client IP). */
   @Get('limited')
   @Policy.public()
@@ -59,6 +63,21 @@ export class FixtureController {
   @Policy.admin()
   admin(): { ok: true } {
     return { ok: true };
+  }
+
+  /** Reads a user through `scopeFor`, as every admin read of orders, chat and stats will (§6.5). */
+  @Get('scoped-users/:id')
+  @Policy.admin()
+  async scopedUser(
+    @CurrentActor() actor: Actor,
+    @Param() params: IdParams,
+  ): Promise<{ id: string }> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: params.id, ...scopeFor(actor, 'read') },
+      select: { id: true },
+    });
+    if (!user) throw new AppError('NOT_FOUND', 'No such user.');
+    return user;
   }
 
   @Post('catalog')

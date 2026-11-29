@@ -6,7 +6,11 @@ import { FixtureModule } from '../fixtures/fixture.module.js';
 import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { startApp } from '../setup/app.js';
 import { useTestSchema } from '../setup/test-schema.js';
-import { ACTORS } from './actors.js';
+import {
+  SEED_SANDBOX_EXPIRES_AT,
+  SEED_SANDBOX_ID,
+} from '../../src/modules/demo/sandbox.constants.js';
+import { ACTORS, SANDBOX_1, SANDBOX_2 } from './actors.js';
 import { checkAuthzMatrix, type MatrixRow } from './matrix.js';
 
 const all = (status: number) => ({
@@ -16,6 +20,25 @@ const all = (status: number) => ({
   realAdmin: status,
   sandbox1Admin: status,
   sandbox2Admin: status,
+  sandbox1Customer: status,
+  sandbox2Customer: status,
+});
+
+/** A guest of the seed sandbox, which every sandbox admin may read. Not a caller. */
+const SEED_GUEST_ID = '00000000-0000-4000-8000-000000005ee1';
+const scopedUser = (id: string) => ({
+  route: 'GET /fixture/scoped-users/:id',
+  path: `/fixture/scoped-users/${id}`,
+});
+/** Policy `admin`: anonymous 401, customers 403; the admins as given. */
+const adminsOnly = (admins: {
+  realAdmin: number;
+  sandbox1Admin: number;
+  sandbox2Admin: number;
+}) => ({
+  ...all(403),
+  anon: 401,
+  ...admins,
 });
 
 // Every route of the app × every caller (design §10). Each later PR adds rows for its routes;
@@ -54,7 +77,32 @@ const ROWS: MatrixRow[] = [
   },
   {
     route: 'GET /fixture/admin',
-    expect: { ...all(200), anon: 401, customerA: 403, customerB: 403 },
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 200, sandbox2Admin: 200 }),
+  },
+  // scopeFor (§6.5): the real admin reads every row; a sandbox admin reads its own sandbox and the
+  // seed sandbox, nothing else. Another sandbox's row or a real user's row is a 404.
+  {
+    ...scopedUser(ACTORS.customerA.userId),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 404, sandbox2Admin: 404 }),
+  },
+  {
+    ...scopedUser(ACTORS.sandbox1Customer.userId),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 200, sandbox2Admin: 404 }),
+  },
+  {
+    ...scopedUser(ACTORS.sandbox2Customer.userId),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 404, sandbox2Admin: 200 }),
+  },
+  {
+    ...scopedUser(SEED_GUEST_ID),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 200, sandbox2Admin: 200 }),
+  },
+  // Public: every caller gets its own sandbox (each calls from its own client IP).
+  { route: 'POST /demo/sandboxes', expect: all(201) },
+  // Only a live sandbox's guest customer; it issues that sandbox's own admin.
+  {
+    route: 'POST /demo/sandboxes/current/admin-session',
+    expect: { ...all(403), anon: 401, sandbox1Customer: 204, sandbox2Customer: 204 },
   },
   {
     route: 'POST /fixture/catalog',
@@ -68,6 +116,15 @@ describe('authorization matrix', () => {
   let baseUrl: string;
 
   beforeAll(async () => {
+    // Two live sandboxes and the seed sandbox, each with its rows.
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    await schema.prisma.sandbox.createMany({
+      data: [
+        { id: SANDBOX_1, ipHash: 'test', expiresAt: tomorrow },
+        { id: SANDBOX_2, ipHash: 'test', expiresAt: tomorrow },
+        { id: SEED_SANDBOX_ID, ipHash: 'seed', expiresAt: SEED_SANDBOX_EXPIRES_AT },
+      ],
+    });
     // Every caller is a user in this file's schema, so routes that load the caller find them.
     for (const [name, actor] of Object.entries(ACTORS))
       await schema.prisma.user.create({
@@ -76,9 +133,19 @@ describe('authorization matrix', () => {
           email: `${name.toLowerCase()}@example.test`,
           name,
           role: actor.role,
+          sandboxId: actor.sandboxId,
           passwordHash: 'not-a-real-hash',
         },
       });
+    await schema.prisma.user.create({
+      data: {
+        id: SEED_GUEST_ID,
+        email: 'seed-guest@sandbox.invalid',
+        name: 'Seed guest',
+        sandboxId: SEED_SANDBOX_ID,
+        passwordHash: 'not-a-real-hash',
+      },
+    });
     ({ app, baseUrl } = await startApp({
       imports: [AppModule, FixtureModule],
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },

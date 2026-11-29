@@ -14,6 +14,7 @@ export function toMe(user: User): MeResponse {
     phone: user.phone,
     role: user.role,
     locale: user.locale === 'en' ? 'en' : 'vi',
+    sandboxId: user.sandboxId,
   };
 }
 
@@ -45,6 +46,25 @@ export class UsersService {
         throw new AppError('EMAIL_TAKEN', 'An account with this email already exists.');
       throw error;
     }
+  }
+
+  /**
+   * Creates the guest users of a demo sandbox inside the caller's transaction, the one that creates
+   * the sandbox (design §6.5), so a sandbox never exists without its guests.
+   */
+  async createSandboxGuests(
+    tx: Prisma.TransactionClient,
+    sandboxId: string,
+    guests: { email: string; name: string; role: User['role']; passwordHash: string }[],
+  ): Promise<User[]> {
+    const created: User[] = [];
+    for (const guest of guests)
+      created.push(
+        await tx.user.create({
+          data: { id: randomUUID(), ...guest, email: guest.email.toLowerCase(), sandboxId },
+        }),
+      );
+    return created;
   }
 
   /** Updates the caller's own profile. The id comes from the verified token, never from input. */

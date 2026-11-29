@@ -74,6 +74,19 @@ export class AuthService {
     const valid = await verify(user?.passwordHash ?? (await DUMMY_HASH), body.password);
     if (!user || !valid) throw new AppError('INVALID_CREDENTIALS', 'Wrong email or password.');
     assertSlotRole(slot, user);
+    await this.assertSandboxLive(this.prisma, user);
+    return this.issue(user, randomUUID());
+  }
+
+  /**
+   * Signs a user the caller has already chosen in to one slot, without a password: the
+   * `SESSION_ISSUER` the demo module uses (design §6.5). The same slot and sandbox rules apply.
+   */
+  async issueFor(slot: Slot, userId: string): Promise<IssuedSession> {
+    const user = await this.users.findById(userId);
+    if (!user) throw unauthenticated();
+    assertSlotRole(slot, user);
+    await this.assertSandboxLive(this.prisma, user);
     return this.issue(user, randomUUID());
   }
 
@@ -81,7 +94,9 @@ export class AuthService {
    * Rotates the slot's refresh token (design §6.2):
    * - an unknown or expired token is 401 `UNAUTHENTICATED`;
    * - a token replaced less than 10 s ago is 409 `REFRESH_RACE`, and nothing is revoked;
-   * - a token replaced earlier, or revoked, is reuse: the family is revoked, 401 `REFRESH_REUSED`.
+   * - a token replaced earlier, or revoked, is reuse: the family is revoked, 401 `REFRESH_REUSED`;
+   * - a demo guest's token is refused from the sandbox's `expiresAt` on: 401 `SANDBOX_EXPIRED`
+   *   (design §6.5). The cleanup waits 15 minutes past `expiresAt`, so no access token outlives it.
    *
    * The decision and the write happen under the family lock (`lockFamily`), so they see every
    * earlier rotation and revocation of the family, and none can run in between.
@@ -103,6 +118,7 @@ export class AuthService {
       if (verdict === 'reuse') await revokeFamilyLocked(tx, row, now);
       if (verdict !== 'rotate') return { verdict };
       if (row.user.role !== SLOT_ROLES[slot]) return { verdict: slotMismatch(slot) };
+      if (!(await this.sandboxLive(tx, row.user, now))) return { verdict: sandboxExpired() };
       const created = await tx.refreshToken.create({
         data: this.tokenRow(row.user, row.familyId, token, now),
       });
@@ -142,6 +158,21 @@ export class AuthService {
     });
   }
 
+  /** False for a demo guest whose sandbox has reached `expiresAt` (or is gone); true otherwise. */
+  private async sandboxLive(
+    db: Tx,
+    user: Pick<User, 'sandboxId'>,
+    now: Date = this.clock.now(),
+  ): Promise<boolean> {
+    if (user.sandboxId === null) return true;
+    const sandbox = await db.sandbox.findUnique({ where: { id: user.sandboxId } });
+    return sandbox !== null && sandbox.expiresAt.getTime() > now.getTime();
+  }
+
+  private async assertSandboxLive(db: Tx, user: Pick<User, 'sandboxId'>): Promise<void> {
+    if (!(await this.sandboxLive(db, user))) throw sandboxExpired();
+  }
+
   /** What a presented token allows, judged under the family lock. */
   private judge(row: RefreshToken, now: Date): Verdict {
     if (row.revokedAt !== null) return 'reuse';
@@ -175,9 +206,13 @@ export class AuthService {
 
   private sessionBody(user: User): SessionResponse {
     return {
-      // PR 5 adds users.sandbox_id and must sign it here: a sandbox admin signed with null would
-      // pass as a real admin in the policy guard and in scopeFor.
-      accessToken: this.accessTokens.sign({ userId: user.id, role: user.role, sandboxId: null }),
+      // A sandbox admin signed with a null `sbx` would pass as a real admin in the policy guard
+      // and in scopeFor, so the claim always comes from the user row.
+      accessToken: this.accessTokens.sign({
+        userId: user.id,
+        role: user.role,
+        sandboxId: user.sandboxId,
+      }),
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       user: toMe(user),
     };
@@ -197,6 +232,10 @@ function slotMismatch(slot: Slot): AppError {
     'SLOT_ROLE_MISMATCH',
     `The ${slot} slot accepts only ${SLOT_ROLES[slot]} accounts.`,
   );
+}
+
+function sandboxExpired(): AppError {
+  return new AppError('SANDBOX_EXPIRED', 'This demo has expired. Start a new one.');
 }
 
 function unauthenticated(): AppError {

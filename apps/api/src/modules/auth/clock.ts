@@ -1,6 +1,2 @@
-/** The time source of the auth module, so tests can move past the 10 s race grace without waiting. */
-export class Clock {
-  now(): Date {
-    return new Date();
-  }
-}
+// The clock lives in src/common so the demo module's cleanup can read the same one (design §6.5).
+export { Clock } from '../../common/clock.js';

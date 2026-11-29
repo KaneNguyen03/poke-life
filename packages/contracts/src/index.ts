@@ -31,6 +31,7 @@ export {
   type IdParams,
   type PageQuery,
 } from './common.js';
+export { sandboxSessionResponseSchema, type SandboxSessionResponse } from './demo.js';
 export {
   ERROR_CODES,
   ERRORS,

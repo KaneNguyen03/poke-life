@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { PrismaClient, Role } from '@prisma/client';
 import { argon2id, hash } from 'argon2';
+import {
+  SEED_SANDBOX_EXPIRES_AT,
+  SEED_SANDBOX_ID,
+} from '../../src/modules/demo/sandbox.constants.js';
 import { DEV_ACCOUNTS, INGREDIENTS, SIDES, SIGNATURE_BOWLS } from './catalog.js';
 
 export type SeedProfile = 'dev' | 'prod';
@@ -14,6 +18,7 @@ export interface SeedCounts {
   products: number;
   recipeRows: number;
   users: number;
+  sandboxes: number;
 }
 
 /**
@@ -36,7 +41,8 @@ interface SeedUser {
 }
 
 /**
- * Writes the catalog and the profile's accounts in one transaction. Safe to run again: rows are
+ * Writes the catalog, the seed sandbox (design §6.5, both profiles) and the profile's accounts in
+ * one transaction. Safe to run again: rows are
  * upserted on their natural keys with fixed ids, and a password is set only when the user is created.
  */
 export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<SeedCounts> {
@@ -59,6 +65,14 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
   );
 
   await prisma.$transaction(async (tx) => {
+    // The seed sandbox that every sandbox admin also reads; it never expires. Its fictional orders
+    // arrive with the orders (plan PR 7 on).
+    await tx.sandbox.upsert({
+      where: { id: SEED_SANDBOX_ID },
+      create: { id: SEED_SANDBOX_ID, ipHash: 'seed', expiresAt: SEED_SANDBOX_EXPIRES_AT },
+      update: { expiresAt: SEED_SANDBOX_EXPIRES_AT },
+    });
+
     for (const item of INGREDIENTS) {
       await tx.ingredient.upsert({
         where: { slug: item.slug },
@@ -107,11 +121,12 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
     }
   });
 
-  const [ingredients, products, recipeRows, userCount] = await Promise.all([
+  const [ingredients, products, recipeRows, userCount, sandboxes] = await Promise.all([
     prisma.ingredient.count(),
     prisma.product.count(),
     prisma.productIngredient.count(),
     prisma.user.count(),
+    prisma.sandbox.count(),
   ]);
-  return { ingredients, products, recipeRows, users: userCount };
+  return { ingredients, products, recipeRows, users: userCount, sandboxes };
 }
