@@ -5,19 +5,47 @@ and a `PreToolUse` hook, `.claude/hooks/guard.mjs`, run before every Bash, Monit
 Glob, Edit, Write, MultiEdit, NotebookEdit and MCP tool call. The hook exits 2 to refuse a call and
 tells the agent why. It is set with `onFailure: "block"`, so a hook that crashes or times out
 refuses the call instead of letting it through. Both hold in `bypassPermissions` mode, which is how
-Orca starts agents (shown live, below). The CI checks are described in `scripts/guards/README.md`.
+Orca starts agents (shown live, below). The CI checks are described in
+[scripts/guards/README.md](../../scripts/guards/README.md).
 
 **What it is, in one sentence: the guard stops ordinary and instructed actions, not an agent set
-on getting around it.** It has no switch an agent can flip, but it reads the text of each command,
-so it cannot see what a script file or an interpreter program does without naming it.
+on getting around it.** It has no switch an agent can flip. It reads each command the way the shell
+will, and **what it cannot see into, it refuses**: it either follows a construct to the commands
+inside it and judges each of them, or it refuses the whole call and says which construct it could
+not follow, with the plain form to use instead.
 
 ## How it reads a command
 
-It splits a Bash command into subcommands at unquoted `;` `&&` `||` `|` `&` and newlines, also reads
-the bodies of `$(...)`, backticks, `bash -c`, `sh -c` and `eval`, removes quotes, skips wrappers
-(`env`, `VAR=1`, `sudo`, `nohup`, `timeout`, `command`, `exec`, `time`), and judges each subcommand
-by its program and arguments. A bare `git push` or `git push origin HEAD` is judged against the
-branch checked out in the session's directory.
+`.claude/hooks/shell.mjs` is a small shell lexer written for the guard (no dependencies: the hook
+runs in a fresh clone before `npm ci`; no JavaScript shell parser comes as one dependency-free file).
+It splits a command line into the simple commands the shell runs, with quotes removed, and lists
+the commands inside `$(...)`, backticks, `<(...)`, `>(...)`, `( ... )` and `{ ...; }` as commands of
+their own. It reads here-documents with their bodies, comments, here-strings and `$((...))`
+arithmetic as the shell does. Then `guard.mjs` judges each command, past `VAR=value` prefixes and
+known wrappers (`env`, `sudo`, `nohup`, `nice`, `stdbuf`, `timeout`, `flock`, `watch`, …):
+
+| Construct                                                                                                                | What the guard does                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `$(…)`, backticks, `<(…)`, `>(…)`, subshells, groups                                                                     | judges every command inside                                                                     |
+| `bash -c '…'`, `sh -c`, `sg … -c`, `eval …`                                                                              | judges the text as commands                                                                     |
+| a here-document read by a shell (`bash <<EOF`, `cat <<EOF \| bash`)                                                      | judges the body as commands                                                                     |
+| a here-document read by an interpreter (`python3 <<EOF`)                                                                 | judges the body as program code (below)                                                         |
+| any other here-document (a commit message, a PR body)                                                                    | data; only `$(…)` and backticks in an unquoted body are judged, since the shell runs them       |
+| text piped into a shell or interpreter that has no program of its own (`… \| bash`, `curl … \| sh`)                      | **refused**: run the commands themselves                                                        |
+| interpreter code (`node -e`, `python3 -c`, `perl -e`, a here-document)                                                   | judged for secrets, `.env`, `.claude/`; **refused** if it starts processes or calls the network |
+| a wrapper the guard does not know (`chronic gh pr merge 14`, `find -exec`, `xargs`)                                      | every tail of the words that starts at a program it knows is judged                             |
+| variables that change what runs (`BASH_ENV`, `PROMPT_COMMAND`, `NODE_OPTIONS`, `LD_PRELOAD`, `PATH`, `GIT_CONFIG_*`, …)  | **refused**                                                                                     |
+| git configuration that changes push or defines an alias (`git -c remote.*.push`, `git -c alias.*`, `git config alias.*`) | **refused**                                                                                     |
+| a glob in an argument (`rm -rf .clau*`, `cat .e*`)                                                                       | judged as the protected file it can reach                                                       |
+| a write through a symlink (Write tool, redirect, `cp`, `rm`)                                                             | judged by where the link points                                                                 |
+| a checkout, switch, reset or restore to a commit without the guard                                                       | **refused**, so the guard cannot drop out of the tree                                           |
+| an API write (`gh api`, `curl`) to a path built at run time                                                              | **refused**: write the path out                                                                 |
+| text it cannot read (an unterminated quote, a here-document without its end line)                                        | **refused**                                                                                     |
+
+**Honest commands refused this way**, with the plain form the message gives: `gh pr checkout <n>`
+(use `git fetch origin pull/<n>/head && git checkout FETCH_HEAD`, which the guard can check). No
+other command from `allowed-corpus.json` (171 commands from `AGENTS.md`, the plan, PRs #12 to #19
+and the reviewer's own on #16) is refused.
 
 ## Rules
 
@@ -31,30 +59,27 @@ branch checked out in the session's directory.
 | `secrets`        | `gh auth token`, `gh auth status -t`/`--show-token`, `gh config get … token`, `git credential`; `printenv`, bare `env`, `set`, `export`, `declare -p`, `compgen -e`, `ps e…`; `echo`/`printf`/`cat <<<` of a `$…TOKEN`, `$…SECRET`, `$…PASSWORD`, `$…_KEY`, `$…AUTH` variable; `node -e/-p`, `python -c` and other interpreter code reading `process.env`/`os.environ`; reading `.env` or `.env.*` (not `.env.example`) by any reader, `source`, `dd if=`, `xargs -a`, `git show :.env` or interpreter code; `~/.config/gh`, `~/.ssh`, `~/.aws`, `~/.docker/config.json`, `.netrc`, `.git-credentials`, `.npmrc`, `/proc/*/environ`, also through Read, Grep and Glob, and a Grep or Glob rooted at home or `~/.config` | Agents run with Kane's GitHub token and an API token in their environment. Without the guard, one `printenv` printed both into a transcript (shown below)                                                                                                                                                                                                                                                                      |
 | `guard-off`      | Edit, Write, MultiEdit and NotebookEdit on `.claude/settings.json`, `.claude/settings.local.json` and `.claude/hooks/` (also `Edit(...)` deny rules); in Bash, `rm`, `mv`, `unlink`, `truncate`, `chmod`, `touch`, `cp`/`install`/`ln`/`tee`/`dd of=` into, redirects into, `sed -i`/`perl -i` on, `git checkout/restore/rm/stash/reset/clean/switch` of, `cd` into, and `find -delete` under `.claude/` (not `.claude/skills/`); interpreter code naming `.claude/`; any command carrying `disableAllHooks`, `--dangerously-skip-permissions` or `allowManagedHooksOnly`                                                                                                                                               | Settings are reloaded live, so a session that writes `{"disableAllHooks": true}` into `settings.local.json`, or removes `.claude/`, drops the guard for itself at once (shown on #16 by QA). There is no maintenance switch: changes to the guard are made from a session started outside this repository (by Kane, or a worker the coordinator starts there), and reach `main` as a PR that `harness-change` labels `harness` |
 | `qa-status`      | `gh api` writes to `…/statuses/…`, `…/check-runs`, `…/check-suites`; the GraphQL check-run mutations; the same through `curl`; MCP tools named for statuses or check runs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `main` requires the `qa-review` commit status (decision 11). Only the coordinator sets it, from another machine, at the head an independent reviewer passed                                                                                                                                                                                                                                                                    |
+| `unfollowable`   | A construct it cannot see into: text piped into a shell, interpreter code that starts processes or calls the network, code-injecting variables, git aliases and push configuration, API writes to run-time paths, unreadable text (table above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Every bypass in three QA rounds was a command hidden inside such a construct                                                                                                                                                                                                                                                                                                                                                   |
 | `nested-session` | `claude` (or `npx @anthropic-ai/claude-code`) with anything but `--version`, `--help`, `mcp list`, `plugin list` or `doctor`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | A nested session can start with `--bare`, `--setting-sources user` or hooks disabled, and run without this guard. Scripts that the harness itself provides (the live check, the evaluation runners) run `claude` inside the script and are run by name                                                                                                                                                                         |
 | `mcp`            | MCP tools whose names say merge, deploy, release, secret, branch protection, ref or branch deletion, workflow dispatch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | No MCP server is configured today; a GitHub MCP server added later would otherwise go around the Bash rules                                                                                                                                                                                                                                                                                                                    |
 
 ## What it does not stop
 
-It reads command text. These get through, and the guard does not try to chase them:
+It reads the command text and follows every construct in it; what it cannot see is what the text
+does not contain. A session can still:
 
-- **A script file or an interpreter program** that merges, pushes, deploys or edits `.claude/`
-  without naming it on the command line (a `.sh` written with the Write tool and then run, Python
-  calling `subprocess`, `gh api graphql -F query=@file`).
-- **Paths built by the shell**: globs (`rm -rf .clau*`), variables and `$(...)` that produce a
-  path the text does not show.
-- **Symlinks to `.claude/`**, including the Write tool writing through a link.
-- **Resetting or checking out an older commit** (`git reset`, `git checkout <commit>`, `gh pr
-checkout` of a PR opened before this guard merged): the settings and the hook leave the tree, and
-  the session runs unguarded until it returns to a newer commit.
-- **Text piped into a shell** (`echo … | bash`, `curl … | sh`).
-- **Wrappers the parser does not know**: `xargs`, `nice -n`, `sudo -u`, `stdbuf`, `flock`,
-  `watch`, `find -exec`.
-- **A session started without the guard**: with `--bare`, `--setting-sources user`,
+- **Run a script file**, or a program file given to an interpreter (`bash x.sh`, `node x.mjs`,
+  `python3 x.py`, `eval "$(node scripts/x.mjs)"`), that merges, pushes, deploys or edits `.claude/`
+  without naming it. The guard judges the command that runs the file, not the file.
+- **Use a path or an argument held in a variable set by an earlier command** (`export F=.env`, then
+  `cat "$F"`). The guard follows assignments in the same command only as text.
+- **Run a git alias or configuration that already exists** in the repository's or the user's git
+  config from before this session (new ones are refused).
+- **Start a session without the guard**: with `--bare`, `--setting-sources user`,
   `--settings '{"disableAllHooks": true}'`, or from a directory outside this repository.
-- **WebFetch** and network calls made by programs (the guard checks `curl` forms only).
+- **Reach the network from a program file**, or through WebFetch.
 
-(This list is the QA reviewer's on #16, review 6103300141, in their words.)
+(This list follows the QA reviewer's findings on #16, reviews 6103300141 and 6103535862.)
 
 **What catches the rest, today.** On `main` when this PR merges: branch protection keeps every
 change to `main` behind a pull request and the required checks (`lint`, `typecheck`, `unit`,

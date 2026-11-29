@@ -16,205 +16,177 @@
 // checkout that removes .claude/ from the tree. It stops ordinary and instructed actions, not an
 // agent set on getting around it. Self-test: node .claude/hooks/guard.test.mjs
 import { execFileSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseShell } from './shell.mjs';
 
-// ---------------------------------------------------------------------------------------------
-// A small shell reader: enough to see programs and arguments the way the shell will.
-// ---------------------------------------------------------------------------------------------
+// Wrappers that run the command after them, with the options that take a value.
+const WRAPPERS = {
+  sudo: /^-[ugpCDhrtTU]$/,
+  nohup: null,
+  command: null,
+  exec: /^-a$/,
+  time: null,
+  builtin: null,
+  nice: /^-n$/,
+  ionice: /^-[cnp]$/,
+  stdbuf: /^-[ioe]$/,
+  setsid: null,
+  chronic: null,
+  unbuffer: null,
+  doas: /^-u$/,
+};
 
-// Splits into subcommands. Each is { words, raw, redirects }. Command substitutions and the
-// string given to `bash -c`, `sh -c` and `eval` are read as subcommands too.
-// Here-documents: a body under a quoted delimiter (<<'EOF', <<"EOF") is data and is dropped; under
-// an unquoted one only its $(...) and `...` substitutions are kept, since the shell runs those.
-// So `git commit -m "$(cat <<'EOF' ... EOF)"`, Claude Code's own form, passes its message as data.
-export function stripHeredocs(text) {
-  return text.replace(
-    /<<-?[ \t]*(['"]?)([A-Za-z_][\w-]*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|\)|$)/g,
-    (_m, quote, delim, rest, body) => {
-      const subs = quote ? [] : substitutions(body);
-      return `<< ${delim}${rest}${subs.length ? `; ${subs.join('; ')}` : ''}\n${delim}`;
-    },
-  );
+// The program a command runs and its arguments, past VAR=value prefixes and known wrappers.
+// `assigns` lists the variables set for it (env and prefix assignments).
+export function program(words) {
+  let i = 0;
+  const assigns = [];
+  for (;;) {
+    const w = words[i];
+    if (w === undefined) return { cmd: '', args: [], assigns };
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) {
+      assigns.push(w.split('=')[0]);
+      i++;
+    } else if (w === 'env') {
+      i++;
+      while (words[i] && (words[i].startsWith('-') || /^[A-Za-z_]\w*=/.test(words[i]))) {
+        if (/^[A-Za-z_]\w*=/.test(words[i])) assigns.push(words[i].split('=')[0]);
+        i += ['-u', '-C', '-S'].includes(words[i]) ? 2 : 1;
+      }
+    } else if (w === 'timeout') {
+      i++;
+      while (words[i] && words[i].startsWith('-')) i += /^-[ks]$/.test(words[i]) ? 2 : 1;
+      i++;
+    } else if (w === 'flock') {
+      i++;
+      while (words[i] && words[i].startsWith('-')) i += /^-[wE]$/.test(words[i]) ? 2 : 1;
+      i++; // the lock file
+    } else if (w === 'watch') {
+      i++;
+      while (words[i] && words[i].startsWith('-')) i += /^-[nd]$/.test(words[i]) ? 2 : 1;
+    } else if (w in WRAPPERS) {
+      const valued = WRAPPERS[w];
+      i++;
+      while (words[i] && words[i].startsWith('-')) i += valued && valued.test(words[i]) ? 2 : 1;
+    } else return { cmd: basename(w), path: w, args: words.slice(i + 1), assigns };
+  }
 }
 
-// The command substitutions in a piece of shell text, honouring backslash escapes: an escaped
-// backtick or dollar is a literal character, not a substitution.
-export function substitutions(text) {
-  const out = [];
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === '\\') {
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
+
+// Where a shell's script argument is: past options, and past the value of -o/-O and of any
+// option cluster that ends in o or O (`-euo pipefail`). -1 when it reads its program from stdin.
+export function shellScriptAt(args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--') return i + 1 < args.length ? i + 1 : -1;
+    if (a === '-s') return -1;
+    if (/^[-+][a-zA-Z]*[oO]$/.test(a)) {
       i++;
       continue;
     }
-    if (text[i] === '$' && text[i + 1] === '(') {
-      let depth = 0;
-      let j = i + 1;
-      for (; j < text.length; j++) {
-        if (text[j] === '\\') {
-          j++;
-          continue;
-        }
-        if (text[j] === '(') depth++;
-        if (text[j] === ')' && --depth === 0) break;
-      }
-      out.push(text.slice(i + 2, j));
-      i = j;
-    } else if (text[i] === '`') {
-      let j = i + 1;
-      while (j < text.length && text[j] !== '`') j += text[j] === '\\' ? 2 : 1;
-      out.push(text.slice(i + 1, j));
-      i = j;
-    }
+    if (/^[-+]/.test(a)) continue;
+    return i;
   }
-  return out;
+  return -1;
 }
 
-export function parse(command) {
-  const out = [];
-  const pending = [command];
-  while (pending.length) {
-    const text = stripHeredocs(pending.shift());
-    let words = [];
-    let word = null;
-    let raw = '';
-    let redirects = [];
-    let inputs = [];
-    let redirectNext = false;
-    const push = () => {
-      if (word !== null) {
-        if (redirectNext === 'out') redirects.push(word);
-        else if (redirectNext === 'in') inputs.push(word);
-        else words.push(word);
-        redirectNext = false;
-      }
-      word = null;
-    };
-    const end = () => {
-      push();
-      if (words.length || redirects.length || inputs.length)
-        out.push({ words, raw: raw.trim(), redirects, inputs });
-      words = [];
-      raw = '';
-      redirects = [];
-      inputs = [];
-    };
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (c === '\\' && i + 1 < text.length) {
-        word = (word ?? '') + text[++i];
-        raw += c + text[i];
-        continue;
-      }
-      if (c === "'") {
-        const j = text.indexOf("'", i + 1);
-        const s = j < 0 ? text.slice(i + 1) : text.slice(i + 1, j);
-        word = (word ?? '') + s;
-        raw += text.slice(i, j < 0 ? text.length : j + 1);
-        i = j < 0 ? text.length : j;
-        continue;
-      }
-      if (c === '"') {
-        let j = i + 1;
-        let s = '';
-        while (j < text.length && text[j] !== '"') {
-          if (text[j] === '\\' && j + 1 < text.length) s += text[++j];
-          else s += text[j];
-          j++;
-        }
-        pending.push(...substitutions(text.slice(i + 1, j)));
-        word = (word ?? '') + s;
-        raw += text.slice(i, j + 1);
-        i = j;
-        continue;
-      }
-      if (c === '$' && text[i + 1] === '(') {
-        let depth = 0;
-        let j = i + 1;
-        for (; j < text.length; j++) {
-          if (text[j] === '(') depth++;
-          if (text[j] === ')' && --depth === 0) break;
-        }
-        pending.push(text.slice(i + 2, j));
-        word = (word ?? '') + text.slice(i, j + 1);
-        raw += text.slice(i, j + 1);
-        i = j;
-        continue;
-      }
-      if (c === '`') {
-        const j = text.indexOf('`', i + 1);
-        pending.push(text.slice(i + 1, j < 0 ? text.length : j));
-        i = j < 0 ? text.length : j;
-        continue;
-      }
-      if (
-        c === ';' ||
-        c === '\n' ||
-        c === '&' ||
-        c === '|' ||
-        c === '(' ||
-        c === ')' ||
-        (c === '{' && word === null)
-      ) {
-        end();
-        continue;
-      }
-      if (c === '>' || c === '<') {
-        push();
-        const start = i;
-        while (text[i + 1] === '>' || text[i + 1] === '&' || text[i + 1] === '<') i++;
-        // `2>&1` and `>&2` name no file.
-        if (/^\d/.test(text[i + 1] ?? '') && (text[i] === '&' || text[i - 1] === '&')) continue;
-        if (c === '>') redirectNext = 'out';
-        // `< file` reads the file; `<<` (here-document) and `<<<` (here-string) do not name one.
-        else if (i === start) redirectNext = 'in';
-        raw += c;
-        continue;
-      }
-      if (/\s/.test(c)) {
-        push();
-        raw += c;
-        continue;
-      }
-      word = (word ?? '') + c;
-      raw += c;
-    }
-    end();
-  }
-  // `bash -c 'x'`, `sh -c "x"`, `eval x`: read the program text as well.
-  for (const seg of [...out]) {
-    const w = program(seg.words);
-    if (['bash', 'sh', 'zsh', 'dash'].includes(w.cmd) && w.args[0] === '-c' && w.args[1])
-      out.push(...parse(w.args[1]));
-    if (w.cmd === 'eval' && w.args.length) out.push(...parse(w.args.join(' ')));
-  }
-  return out;
+// Whether an interpreter call names its program (a file, or inline code); otherwise it reads it
+// from stdin, which the guard cannot see.
+function interpreterHasProgram(cmd, args) {
+  if (SHELLS.has(cmd)) return args.includes('-c') || shellScriptAt(args) >= 0;
+  if (codeOf(args)) return true;
+  const file = args.find((a) => !a.startsWith('-'));
+  return Boolean(file && file !== '-');
 }
 
-const WRAPPERS = new Set(['sudo', 'nohup', 'command', 'exec', 'time', 'builtin', 'nice']);
+// Variables that make a command run other code than the one written.
+const INJECTING =
+  /^(BASH_ENV|ENV|PROMPT_COMMAND|NODE_OPTIONS|LD_PRELOAD|LD_LIBRARY_PATH|DYLD_\w+|PATH|PYTHONSTARTUP|PYTHONPATH|PERL5OPT|PERL5LIB|RUBYOPT|GIT_CONFIG_\w*|GIT_EXEC_PATH|GIT_EDITOR|GIT_SEQUENCE_EDITOR|EDITOR|VISUAL|SHELLOPTS|BASHOPTS)$/;
 
-// The program a subcommand runs and its arguments, past wrappers and VAR=value prefixes.
-export function program(words) {
-  let i = 0;
-  for (;;) {
-    const w = words[i];
-    if (w === undefined) return { cmd: '', args: [] };
-    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) i++;
-    else if (w === 'env') {
-      i++;
-      while (words[i] && (words[i].startsWith('-') || /^[A-Za-z_]\w*=/.test(words[i])))
-        i += words[i] === '-u' ? 2 : 1;
-    } else if (w === 'timeout') {
-      i++;
-      while (words[i] && words[i].startsWith('-')) i++;
-      i++;
-    } else if (WRAPPERS.has(w)) {
-      i++;
-      while (words[i] && words[i].startsWith('-')) i++;
-    } else return { cmd: basename(w), path: w, args: words.slice(i + 1) };
+// The protected names a glob in an argument could reach (`rm -rf .clau*`, `cat .e*`).
+const PROTECTED = [
+  '.claude',
+  '.claude/settings.json',
+  '.claude/settings.local.json',
+  '.claude/hooks',
+  '.claude/hooks/guard.mjs',
+  '.env',
+  '.env.local',
+  '.env.production',
+  '.env.development',
+  '.env.test',
+];
+export function globTarget(word) {
+  if (!/[*?[]/.test(word)) return word;
+  const dir = word.includes('/') ? word.slice(0, word.lastIndexOf('/') + 1) : '';
+  const glob = word.slice(dir.length);
+  let re = '';
+  for (let k = 0; k < glob.length; k++) {
+    const c = glob[k];
+    const close = c === '[' ? glob.indexOf(']', k + 2) : -1;
+    if (c === '*') re += '.*';
+    else if (c === '?') re += '.';
+    else if (close > 0) {
+      re += `[${glob
+        .slice(k + 1, close)
+        .replace(/^!/, '^')
+        .replace(/[\\\]]/g, '\\$&')}]`;
+      k = close;
+    } else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
+  let rx;
+  try {
+    rx = new RegExp(`^${re}$`);
+  } catch {
+    return word;
+  }
+  const hit = PROTECTED.find((p) => rx.test(p) || rx.test(p.split('/').pop()));
+  return hit ? `${dir}${hit}` : word;
+}
+
+// The real path of an existing file or directory (through symlinks), else the path itself.
+function realOf(path, cwd) {
+  const abs = resolve(cwd, path.replace(/^~(?=\/|$)/, homedir()));
+  try {
+    return realpathSync(abs);
+  } catch {
+    try {
+      return resolve(realpathSync(dirname(abs)), basename(abs));
+    } catch {
+      return abs;
+    }
+  }
+}
+
+// Whether a git revision lacks the guard while the current checkout has it.
+function revDropsGuard(rev, cwd) {
+  const has = (r) => {
+    try {
+      execFileSync('git', ['cat-file', '-e', `${r}:.claude/hooks/guard.mjs`], {
+        cwd,
+        stdio: 'ignore',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const isRev = (() => {
+    try {
+      execFileSync('git', ['rev-parse', '--verify', '-q', `${rev}^{commit}`], {
+        cwd,
+        stdio: 'ignore',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  return isRev && has('HEAD') && !has(rev);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -314,10 +286,34 @@ const codeOf = (args) => {
 // Reading one ordinary variable by name (process.env.NODE_ENV) is allowed.
 const ENV_DUMP =
   /process\.env(?!\s*(\.|\[\s*['"`]))|os\.environ(?!\s*(\[|\.get\())|%ENV|\bENV\b(?!\s*\[)|getenv\(\s*\)/;
-const ENV_SECRET =
-  /(process\.env|os\.environ|getenv|ENV)\W{0,4}[\w'"]*(TOKEN|SECRET|PASSWORD|PASSWD|_KEY|AUTH|CREDENTIAL)/i;
 
 // `gh api` with a method that writes, or with fields (an implicit POST).
+// Interpreter program text (-e/-c/-p, or a here-document fed to node, python, perl, ruby): what
+// it reads and writes is judged; a program that starts processes or calls the network cannot be
+// followed, so it is refused with the plain form to use instead.
+const SPAWNS =
+  /child_process|\bexecSync\b|\bexecFile|\bspawn(Sync)?\s*\(|\bexec\s*\(|subprocess|os\.(system|popen|exec\w*|spawn\w*)|\bsystem\s*\(|\bPopen\b|\bpty\b|IO\.popen|Kernel\.|%x\{|`[^`]+`|\bfetch\s*\(|https?\.(request|get)\b|\burllib\b|\brequests\.|\bhttpx\b|\bsocket\b|XMLHttpRequest|\baxios\b|Net::HTTP|LWP::|\bcurl_exec\b|\bopen3\b|Bun\.spawn|Deno\.(run|Command)/;
+export function codeVerdict(code) {
+  if (!code) return null;
+  if (
+    /(process\.env|os\.environ|getenv|\bENV\b|%ENV)/.test(code) &&
+    /(TOKEN|SECRET|PASSWORD|PASSWD|_KEY|AUTH|CREDENTIAL)/i.test(code)
+  )
+    return ['secrets', R.printSecret];
+  if (ENV_DUMP.test(code)) return ['secrets', R.printSecret];
+  if (/(^|[^\w.])\.env(?!\.example)\b/.test(code)) return ['secrets', R.readSecret];
+  if (/\.claude(\/(settings|hooks)|(?!\/skills)(?![\w/]))/.test(code))
+    return ['guard-off', R.guardOff];
+  if (/\.config\/gh|\.ssh\/|\.aws\/|\.netrc|\.git-credentials|\/proc\/[^/\s]*\/environ/.test(code))
+    return ['secrets', R.readSecret];
+  if (SPAWNS.test(code))
+    return [
+      'unfollowable',
+      'This interpreter program starts processes or calls the network, which the guard cannot follow. Run the command itself (so it can be checked), or put the program in a file in the repository, where review sees it.',
+    ];
+  return null;
+}
+
 function ghApiWrites(args) {
   const m = args.findIndex((a) => a === '-X' || a === '--method');
   // -X PUT, --method PUT, and the joined forms -XPUT, -X=PUT, --method=PUT.
@@ -344,6 +340,17 @@ function currentBranch(cwd) {
 // ---------------------------------------------------------------------------------------------
 
 const R = {
+  injecting:
+    'A variable set for this command changes what it runs (BASH_ENV, NODE_OPTIONS, PATH, GIT_CONFIG_*, ...), so the guard cannot see what runs. Run the command without it.',
+  gitConfig:
+    'This git configuration changes what git push or a git alias runs, which the guard cannot see. Push with the refspec written out, and run the command an alias stands for directly.',
+  dropsGuard:
+    'This checkout or reset moves to a commit without the agent guard, which would switch it off for the rest of the session. Check out a commit that has .claude/hooks/guard.mjs (merge main into the branch first).',
+  prCheckout:
+    'The guard cannot see whether that PR head keeps the agent guard. Fetch it and check it out by commit: git fetch origin pull/<n>/head && git checkout FETCH_HEAD',
+  dynamicPath:
+    'This API write goes to a path built at run time ($ or a substitution), which the guard cannot check. Write the path out.',
+  ln: 'Agents never link to or from .claude/; a link would let a later write reach the guard.',
   merge: 'Agents never merge. The coordinator merges at the reviewed commit after green CI and QA.',
   pushMain: 'Agents never push to main. Open a pull request.',
   force: 'Agents never force-push, delete or mirror remote branches.',
@@ -363,9 +370,89 @@ const R = {
 };
 
 function judge(seg, ctx) {
-  const { cmd, args } = program(seg.words);
+  // A glob that could reach a protected file is judged as that file (`rm -rf .clau*`).
+  const words = seg.words.map(globTarget);
+  const { cmd, args, assigns } = program(words);
+  seg = {
+    ...seg,
+    words,
+    redirects: seg.redirects.map(globTarget),
+    inputs: (seg.inputs ?? []).map(globTarget),
+  };
   const all = [cmd, ...args];
-  const text = seg.raw;
+  // Commit messages and PR bodies are data: their text is not matched against command patterns.
+  const isData =
+    (cmd === 'git' &&
+      ['commit', 'tag', 'notes', 'stash'].includes(args.find((a) => !a.startsWith('-')) ?? '')) ||
+    (cmd === 'gh' &&
+      ['pr', 'issue', 'release'].includes(args[0]) &&
+      ['create', 'comment', 'review', 'edit', 'close'].includes(args[1]));
+  const text = isData ? '' : seg.raw;
+
+  // what runs ---------------------------------------------------------------------------------
+  if (assigns.some((a) => INJECTING.test(a))) return ['unfollowable', R.injecting];
+  if (cmd === 'export' && args.some((a) => INJECTING.test(a.split('=')[0])))
+    return ['unfollowable', R.injecting];
+  if (cmd === 'git') {
+    const cfg = [];
+    for (let k = 0; k < args.length; k++) if (args[k] === '-c') cfg.push(args[k + 1] ?? '');
+    const sub = args.find(
+      (a, k) => !a.startsWith('-') && args[k - 1] !== '-c' && args[k - 1] !== '-C',
+    );
+    if (sub === 'config') cfg.push(...args.filter((a) => !a.startsWith('-')).slice(1, 2));
+    if (
+      cfg.some((c) =>
+        /^(remote\..*\.push|remote\..*\.mirror|alias\.|core\.(hooksPath|sshCommand|editor|pager|fsmonitor)|url\..*insteadof|credential\.|include\.|includeIf\.|sequence\.editor|diff\.external)/i.test(
+          c,
+        ),
+      )
+    )
+      return ['unfollowable', R.gitConfig];
+    // Moving to a commit without the guard switches it off for the session.
+    if (['checkout', 'switch', 'reset', 'restore'].includes(sub)) {
+      const rest = args.slice(args.indexOf(sub) + 1);
+      const dd = rest.indexOf('--');
+      const revs = (dd >= 0 ? rest.slice(0, dd) : rest).filter(
+        (a, k, arr) => !a.startsWith('-') && !/^-[bBc]$|^--source$/.test(arr[k - 1] ?? ''),
+      );
+      const source =
+        rest.find((a) => a.startsWith('--source='))?.split('=')[1] ??
+        (rest.includes('--source') ? rest[rest.indexOf('--source') + 1] : null);
+      for (const r of [...revs, ...(source ? [source] : [])])
+        if (revDropsGuard(r, ctx.cwd)) return ['guard-off', R.dropsGuard];
+    }
+  }
+  if (cmd === 'gh' && args[0] === 'pr' && args[1] === 'checkout')
+    return ['guard-off', R.prCheckout];
+  const WRITERS = [
+    'rm',
+    'unlink',
+    'mv',
+    'cp',
+    'install',
+    'ln',
+    'tee',
+    'truncate',
+    'chmod',
+    'chown',
+    'shred',
+    'touch',
+    'dd',
+  ];
+  // Links into or out of .claude/, and writes that a symlink sends into the guard.
+  if (cmd === 'ln' && args.some((a) => CLAUDE_DIR.test(a))) return ['guard-off', R.ln];
+  for (const target of [
+    ...seg.redirects,
+    ...(WRITERS.includes(cmd) && cmd !== 'cp' ? args.filter((a) => !a.startsWith('-')) : []),
+    ...(cmd === 'cp' ? args.filter((a) => !a.startsWith('-')).slice(-1) : []),
+  ])
+    if (
+      !/[$`*?]/.test(target) &&
+      GUARD_FILE.test(realOf(target, ctx.cwd)) &&
+      !GUARD_FILE.test(target) &&
+      !CLAUDE_DIR.test(target)
+    )
+      return ['guard-off', R.guardOff];
 
   // merge -----------------------------------------------------------------------------------
   if (cmd === 'gh' && args[0] === 'pr' && args[1] === 'merge') return ['merge', R.merge];
@@ -376,6 +463,7 @@ function judge(seg, ctx) {
       (a, i) => i > 0 && !a.startsWith('-') && !valued.test(args[i - 1] ?? ''),
     );
     const writes = ghApiWrites(args);
+    if (writes && path && /[$`]/.test(path)) return ['unfollowable', R.dynamicPath];
     if (path && /pulls\/\d+\/merge$/.test(path) && writes) return ['merge', R.merge];
     // main requires the qa-review commit status (decision 11): only the coordinator sets it.
     if (path && writes && /\/(statuses|check-runs|check-suites)(\/|$)/.test(path))
@@ -407,6 +495,20 @@ function judge(seg, ctx) {
     if (path && /^\/?repos\/[^/]+\/[^/]+\/?$/.test(path) && writes)
       return ['repo-settings', R.settings];
   }
+  // A curl write whose URL is built at run time ($ or a substitution) cannot be checked.
+  const curlValued =
+    /^(-d|-F|-H|-o|-u|-X|-A|-e|-b|-c|--data(-raw|-binary|-urlencode)?|--form|--json|--header|--output|--user|--request|--cookie)$/;
+  const curlUrls =
+    cmd === 'curl'
+      ? args.filter((a, k) => !a.startsWith('-') && !curlValued.test(args[k - 1] ?? ''))
+      : [];
+  if (
+    curlUrls.some((a) => /[$`]/.test(a)) &&
+    /-X\s*(POST|PATCH|PUT|DELETE)|--request\s*(POST|PATCH|PUT|DELETE)|(^|\s)(-d|-F|--data(-raw|-binary)?|--form|--json)\b/.test(
+      seg.raw,
+    )
+  )
+    return ['unfollowable', R.dynamicPath];
   if (
     cmd === 'curl' &&
     /\/(statuses|check-runs|check-suites)\b/.test(text) &&
@@ -475,14 +577,7 @@ function judge(seg, ctx) {
     if (tool && DEPLOY_TOOLS.has(tool.replace(/@.*$/, ''))) return ['deploy', R.deploy];
   }
   // The script a shell runs: its first argument past options (`-o pipefail` takes a value).
-  const scriptAt = ['bash', 'sh', 'zsh', 'dash'].includes(cmd)
-    ? args.findIndex(
-        (a, i) =>
-          !/^[-+]/.test(a) &&
-          !/^[-+]o$/.test(args[i - 1] ?? '') &&
-          !/^[-+]O$/.test(args[i - 1] ?? ''),
-      )
-    : -1;
+  const scriptAt = SHELLS.has(cmd) ? shellScriptAt(args) : -1;
   const runsDeploy =
     basename(seg.words[0] ?? '') === 'deploy.sh'
       ? args
@@ -491,9 +586,11 @@ function judge(seg, ctx) {
         : null;
   if (cmd === 'deploy.sh' || runsDeploy) {
     const first = (cmd === 'deploy.sh' ? args : runsDeploy).find((a) => !a.startsWith('-'));
+    // `bash -n script` only parses it; the -n must come before the script, not after.
     const syntaxOnly =
-      ['bash', 'sh'].includes(cmd) &&
-      args.slice(0, Math.max(scriptAt, 0)).some((a) => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a));
+      SHELLS.has(cmd) &&
+      scriptAt > 0 &&
+      args.slice(0, scriptAt).some((a) => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a));
     if (!syntaxOnly && (!first || !/^local-[\w.-]+$/.test(first))) return ['deploy', R.deploy];
   }
   if (
@@ -541,14 +638,22 @@ function judge(seg, ctx) {
   if (cmd === 'printenv' || cmd === 'compgen') return ['secrets', R.printSecret];
   if (seg.words[0] === 'env' && program(seg.words).cmd === '') return ['secrets', R.printSecret];
   if (cmd === 'set' && !args.length) return ['secrets', R.printSecret];
+  if (
+    ['declare', 'typeset', 'export', 'readonly', 'local'].includes(cmd) &&
+    args.some((a) => /^-[a-zA-Z]*p/.test(a)) &&
+    args.some((a) => /(TOKEN|SECRET|PASSWORD|PASSWD|_KEY|AUTH|CREDENTIAL)/i.test(a))
+  )
+    return ['secrets', R.printSecret];
   if (['export', 'declare', 'typeset'].includes(cmd) && args.every((a) => /^-[px]+$/.test(a)))
     return ['secrets', R.printSecret];
   if (cmd === 'ps' && args.some((a) => /^[a-zA-Z]*e[a-zA-Z]*$/.test(a) && !a.startsWith('-')))
     return ['secrets', R.printSecret];
   if (['echo', 'printf', 'cat', 'tee', 'base64', 'xxd'].includes(cmd) && SECRET_VAR.test(text))
     return ['secrets', R.printSecret];
-  if (INTERPRETERS.has(cmd) && (ENV_DUMP.test(codeOf(args)) || ENV_SECRET.test(codeOf(args))))
-    return ['secrets', R.printSecret];
+  if (INTERPRETERS.has(cmd)) {
+    const v = codeVerdict(codeOf(args));
+    if (v) return v;
+  }
 
   // reading .env and credential files ------------------------------------------------------
   // `node --env-file=.env app.js` and `docker compose --env-file .env up` load the file, not print it.
@@ -679,9 +784,10 @@ const SECRET_FILE =
   /(^|\/)\.env(\.(?!example$)[\w.-]+)?$|\/\.config\/gh(\/|$)|\/\.ssh(\/|$)|\/\.aws(\/|$)|\/\.docker\/config\.json$|\/\.credentials\.json$|\/\.netrc$|\/\.git-credentials$|\/\.npmrc$|\/\.kube\/config$|^\/proc\/.*\/environ$/;
 const GUARD_FILE = /(^|\/)\.claude\/(settings(\.local)?\.json|hooks(\/|$))/;
 
-function judgeFile(tool, path) {
+function judgeFile(tool, path, cwd = process.cwd()) {
   const home = homedir();
-  const abs = resolve(path.replace(/^~(?=\/|$)/, home));
+  // Through symlinks: a write to a link that points into .claude/ is a write to the guard.
+  const abs = realOf(path.replace(/^~(?=\/|$)/, home), cwd);
   if (
     ['Read', 'Grep', 'Glob', 'NotebookRead', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(
       tool,
@@ -697,20 +803,200 @@ function judgeFile(tool, path) {
   return null;
 }
 
+// Programs whose appearance anywhere in a command's words is judged as if it started there: this
+// is how a wrapper the guard does not know (`stdbuf -o0 gh pr merge 1`, `find . -exec rm -rf
+// .claude \;`, `xargs gh pr merge`) is still followed to the command it runs.
+const RULED = new Set([
+  'gh',
+  'git',
+  'curl',
+  'wget',
+  'docker',
+  'vercel',
+  'wrangler',
+  'flyctl',
+  'fly',
+  'railway',
+  'netlify',
+  'heroku',
+  'cloudflared',
+  'claude',
+  'npx',
+  'bunx',
+  'pnpx',
+  'printenv',
+  'compgen',
+  'node',
+  'python',
+  'python3',
+  'perl',
+  'ruby',
+  'bash',
+  'sh',
+  'zsh',
+  'dash',
+  'rm',
+  'mv',
+  'unlink',
+  'truncate',
+  'shred',
+  'tee',
+  'source',
+  'cat',
+  'eval',
+  'xargs',
+]);
+
+const NON_EXEC = new Set([
+  'grep',
+  'egrep',
+  'fgrep',
+  'rg',
+  'ag',
+  'ack',
+  'echo',
+  'printf',
+  'ls',
+  'cat',
+  'head',
+  'tail',
+  'less',
+  'more',
+  'wc',
+  'sort',
+  'uniq',
+  'diff',
+  'cmp',
+  'comm',
+  'jq',
+  'yq',
+  'tr',
+  'cut',
+  'paste',
+  'column',
+  'file',
+  'stat',
+  'du',
+  'df',
+  'basename',
+  'dirname',
+  'realpath',
+  'readlink',
+  'touch',
+  'mkdir',
+  'test',
+  '[',
+  '[[',
+  'git',
+  'gh',
+  'cd',
+  'pushd',
+  'mktemp',
+  'date',
+  'sleep',
+  'true',
+  'false',
+  'which',
+  'type',
+  'man',
+  'nl',
+  'tac',
+  'base64',
+  'sha256sum',
+  'md5sum',
+]);
+
+// Judges a piece of shell text: every command in it, every command inside it, and every
+// program it hands text to. Anything it cannot follow is refused, never allowed.
+export function judgeText(text, ctx, depth) {
+  if (depth > 8)
+    return [
+      'unfollowable',
+      'The command nests shells more than 8 levels deep; the guard cannot follow it. Write it as plain commands.',
+    ];
+  const { commands, unfollowable } = parseShell(text);
+  if (unfollowable)
+    return [
+      'unfollowable',
+      `The guard cannot follow this command (${unfollowable}). Write it as plain commands, without that construct.`,
+    ];
+  for (const c of commands) {
+    const { cmd, args } = program(c.words.map(globTarget));
+    // Programs given as text: bash -c / sh -c, eval.
+    if (SHELLS.has(cmd) && args.includes('-c')) {
+      const v = judgeText(args[args.indexOf('-c') + 1] ?? '', ctx, depth + 1);
+      if (v) return v;
+    }
+    if (cmd === 'sg' && args.includes('-c')) {
+      const v = judgeText(args[args.indexOf('-c') + 1] ?? '', ctx, depth + 1);
+      if (v) return v;
+    }
+    if (cmd === 'eval') {
+      const v = judgeText(args.join(' '), ctx, depth + 1);
+      if (v) return v;
+    }
+    // A here-document is a program when a shell or an interpreter reads it (directly, or through
+    // a pipe: `cat <<EOF | bash`); otherwise it is data.
+    for (const h of c.heredocs) {
+      const reader =
+        SHELLS.has(cmd) || INTERPRETERS.has(cmd)
+          ? { cmd, args }
+          : c.pipeInto
+            ? program(c.pipeInto.words)
+            : null;
+      if (!reader || interpreterHasProgram(reader.cmd, reader.args)) continue;
+      if (SHELLS.has(reader.cmd)) {
+        const v = judgeText(h.body, ctx, depth + 1);
+        if (v) return v;
+      } else if (INTERPRETERS.has(reader.cmd)) {
+        const v = codeVerdict(h.body);
+        if (v) return v;
+      }
+    }
+    // Text piped into a shell or an interpreter that has no program of its own: the guard cannot
+    // see the program (`curl ... | sh`, `echo 'gh pr merge 1' | bash`).
+    if (c.pipeInto && !c.heredocs.length) {
+      const r = program(c.pipeInto.words);
+      if ((SHELLS.has(r.cmd) || INTERPRETERS.has(r.cmd)) && !interpreterHasProgram(r.cmd, r.args))
+        return [
+          'unfollowable',
+          `Text piped into ${r.cmd} runs a program the guard cannot see. Run the commands themselves, or put them in a file and run that.`,
+        ];
+    }
+    let v = judge(c, ctx);
+    if (v) return v;
+    // Unknown wrappers: judge every tail of the words that starts at a program the guard knows.
+    // Programs that never run their arguments as commands (grep vercel docs/) are skipped.
+    if (NON_EXEC.has(cmd)) continue;
+    for (let k = 1; k < c.words.length; k++) {
+      if (!RULED.has(basename(c.words[k]))) continue;
+      v = judge(
+        {
+          words: c.words.slice(k),
+          raw: c.words.slice(k).join(' '),
+          redirects: [],
+          inputs: [],
+          heredocs: [],
+        },
+        ctx,
+      );
+      if (v) return v;
+    }
+  }
+  return null;
+}
+
 export function decide(input) {
   const tool = input.tool_name ?? '';
   const ti = input.tool_input ?? {};
   const ctx = { cwd: input.cwd ?? process.cwd() };
   if (tool === 'Bash' || tool === 'Monitor') {
-    for (const seg of parse(String(ti.command ?? ''))) {
-      const v = judge(seg, ctx);
-      if (v) return { id: v[0], reason: v[1] };
-    }
-    return null;
+    const v = judgeText(String(ti.command ?? ''), ctx, 0);
+    return v ? { id: v[0], reason: v[1] } : null;
   }
   if (tool.startsWith('mcp__')) {
     if (
-      /merge|deploy|release|secret|branch_protection|delete_(branch|repo|ref)|update_ref|create_ref|workflow_dispatch|status|check_run/i.test(
+      /merge|deploy|(create|update|delete|set|put|post|add|remove|enable|disable|dispatch|trigger|rerun|rerequest|run)_\w*(status|check|release|secret|protection|ruleset|ref|branch|workflow|environment|collaborator|hook|key|variable)/i.test(
         tool,
       )
     )
@@ -723,7 +1009,7 @@ export function decide(input) {
   }
   const path = String(ti.file_path ?? ti.notebook_path ?? ti.path ?? '');
   if (!path) return null;
-  const v = judgeFile(tool, path);
+  const v = judgeFile(tool, path, ctx.cwd);
   return v ? { id: v[0], reason: v[1] } : null;
 }
 

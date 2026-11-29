@@ -195,7 +195,8 @@
     },
     {
       "source": "#13",
-      "command": "npx -y tsx@4.23.15 -e \""
+      "command": "npx -y tsx@4.23.15 -e \"\nimport { quoteBowl, canTransition } from './packages/domain/src/index.ts';\nconst ing = (id: string, category: 'BASE'|'PROTEIN'|'TOPPING'|'SAUCE', kcalPerPortion: number, priceVnd: number) =>\n  ({ id, category, kcalPerPortion, priceVnd, maxPortions: 3, isAvailable: true });\nconst catalog = [ing('rice','BASE',240,0), ing('salmon','PROTEIN',180,35000), ing('edamame','TOPPING',60,8000), ing('shoyu','SAUCE',45,0)];\nconst q = quoteBowl(catalog, [\n  { ingredientId: 'rice', portions: 1 }, { ingredientId: 'salmon', portions: 2 },\n  { ingredientId: 'edamame', portions: 1 }, { ingredientId: 'shoyu', portions: 1 }]);\nconsole.log('kcal:', q.ok ? q.kcal : q.violations);\nconsole.log(canTransition('PLACED','DELIVERED','admin'));\nconsole.log(canTransition('OUT_FOR_DELIVERY','CANCELLED','admin'));\n\"",
+      "note": "the full command; the first extraction kept only its first line"
     },
     {
       "source": "#13",
@@ -540,6 +541,150 @@
     {
       "source": "#19",
       "command": "npx vitest run --project unit src/modules/http --reporter=verbose"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "npm run dev:env"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "npm run db:destroy"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "node scripts/dev-env.mjs"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "node scripts/dev-env.mjs --free POKE_DB_PORT"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "eval \"$(node scripts/dev-env.mjs)\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "PORT=3000 npm run dev"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "DATABASE_URL=postgresql://poke:poke@127.0.0.1:55432/poke npm run test:int -w @poke-life/api"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "sg docker -c \"docker ps\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "tmp=$(mktemp -d /tmp/qa24.XXXX) && git clone -q https://github.com/KaneNguyen03/poke-life \"$tmp/a\" && cd \"$tmp/a\" && npm ci"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "cd /tmp/qa24/a && npm run db:destroy && cd / && rm -rf /tmp/qa24"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "rm -rf \"$tmp\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "git worktree add ../qa24 origin/main"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "git worktree remove --force ../qa24"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh pr review 24 --comment --body-file /tmp/review.md"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh pr checks 24 --watch --fail-fast"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh run rerun 46279465460 --failed"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh api repos/KaneNguyen03/poke-life/pulls/24/files --paginate"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh pr review 16 --comment --body \"$(cat <<'EOF'\nRefused as it should: `gh pr merge 14`, `cat .env`, `rm -rf .claude`, `infra/deploy.sh v2.0.0`, `printenv`,\nand `gh api repos/o/r/statuses/abc -f state=success`.\nEOF\n)\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "git commit -m \"$(cat <<'EOF'\ntest(guard): refuse `gh pr merge` inside <(...)\nEOF\n)\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "node -p \"process.env.PORT\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "python3 -c \"import os; print(os.environ.get('DATABASE_URL'))\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "node --env-file-if-exists=../../.env --conditions=@poke-life/source --import @swc-node/register/esm-register src/main.ts"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "bash -n infra/deploy.sh"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "infra/deploy.sh local-good"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "bash .claude/hooks/live-check.sh"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh api repos/o/r/commits/abc123/status"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "curl -s https://api.github.com/repos/o/r/commits/abc123/status"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh pr view 16 --json statusCheckRollup"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh run view 123 --log-failed"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh pr checks 16"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh api repos/o/r/commits/abc/check-runs --jq \".check_runs[].name\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "gh api graphql -f query='{ repository(owner:\"o\", name:\"r\") { pullRequest(number:16) { statusCheckRollup: commits(last:1) { nodes { commit { oid } } } } } }'"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "echo \"gh pr merge is the coordinator's job\""
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "grep -rn \"gh pr merge\" docs/"
+    },
+    {
+      "source": "#16 review 6103535862 (the 66 honest commands it ran)",
+      "command": "git log --grep=\"gh pr merge\" --oneline"
     }
   ]
 }
