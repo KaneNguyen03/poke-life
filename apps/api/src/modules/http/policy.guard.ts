@@ -32,6 +32,3 @@ export class PolicyGuard implements CanActivate {
     return true;
   }
 }
-
-/** Until PR 4b binds token authentication, every caller is anonymous. */
-export const anonymousActorResolver: ActorResolver = { resolve: () => null };
