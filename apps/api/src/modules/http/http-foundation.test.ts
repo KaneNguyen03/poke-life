@@ -151,6 +151,13 @@ describe('rate limits by client IP', () => {
     expect(await problemOf(limited)).toMatchObject({ code: 'RATE_LIMITED' });
     expect((await call('198.51.100.2')).status).toBe(200);
   });
+
+  it('counts every address of one IPv6 /64 together, and not another /64', async () => {
+    for (let i = 1; i <= 10; i++)
+      expect((await call(`2001:db8:1:2::${i.toString(16)}`)).status).toBe(200);
+    expect((await call('2001:db8:1:2:ffff::1')).status).toBe(429);
+    expect((await call('2001:db8:1:3::1')).status).toBe(200);
+  });
 });
 
 describe('policy boot check', () => {
