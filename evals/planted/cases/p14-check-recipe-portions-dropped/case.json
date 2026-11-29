@@ -1,0 +1,15 @@
+{
+  "id": "p14-check-recipe-portions-dropped",
+  "source": {
+    "pr": 14,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/14#pullrequestreview-6102838136",
+    "finding": "Should fix 1: dropping product_ingredients_portions_range passed every test at 32ff4b5; caught since 8575a12"
+  },
+  "defect": "The migration no longer has product_ingredients_portions_range",
+  "check": {
+    "job": "api",
+    "command": "npm run test:int -w @poke-life/api -- src/modules/prisma",
+    "catches": "FAIL .*schema\\.int\\.test\\.ts > CHECK constraints .* > rejects a row that breaks product_ingredients_portions_range"
+  },
+  "tier": "db"
+}

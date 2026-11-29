@@ -1,0 +1,17 @@
+diff --git a/apps/api/prisma/seed/seed.ts b/apps/api/prisma/seed/seed.ts
+index 9428d0ee61f105a521c5d75b0fb0fc574e58de6d..077e7c4905b56f1995d79b1dc30c8164e396776e 100644
+--- a/apps/api/prisma/seed/seed.ts
++++ b/apps/api/prisma/seed/seed.ts
+@@ -99,10 +99,8 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
+     }
+ 
+     for (const { email, name, role, passwordHash } of hashed) {
+-      await tx.user.upsert({
+-        where: { email },
+-        create: { id: seedId(`user:${email}`), email, name, role, passwordHash },
+-        update: { name, role },
++      await tx.user.create({
++        data: { id: seedId(`user:${email}`), email, name, role, passwordHash },
+       });
+     }
+   });
