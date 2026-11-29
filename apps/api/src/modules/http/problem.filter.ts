@@ -26,6 +26,21 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   503: 'UNAVAILABLE',
 };
 
+/**
+ * Fixed text for errors that did not come from our own code (Nest, body-parser). Their messages
+ * can echo the request or name internals (`Unexpected token 'n', "null" is not valid JSON`), so
+ * none of it reaches the client.
+ */
+const FIXED_DETAIL: Partial<Record<ErrorCode, string>> = {
+  BAD_REQUEST: 'The request could not be read.',
+  UNAUTHENTICATED: 'Sign in to use this route.',
+  FORBIDDEN: 'You may not use this route.',
+  NOT_FOUND: 'No route matches this request.',
+  PAYLOAD_TOO_LARGE: 'The request body is too large.',
+  RATE_LIMITED: 'Too many requests.',
+  UNAVAILABLE: 'The service is unavailable.',
+};
+
 /** Errors that body-parser passes on, for a malformed or oversized body. */
 interface ParserError {
   type: string;
@@ -57,11 +72,12 @@ export function toProblem(
     headers = error.options.headers ?? {};
   } else if (error instanceof HttpException || isParserError(error)) {
     const httpStatus = error instanceof HttpException ? error.getStatus() : error.status;
+    // An unknown 4xx becomes a plain 400, so the code and the status always agree with ERRORS.
     const mapped = CODE_BY_STATUS[httpStatus] ?? (httpStatus < 500 ? 'BAD_REQUEST' : undefined);
     if (mapped) {
       code = mapped;
-      status = httpStatus;
-      detail = isParserError(error) ? 'The request body could not be read.' : error.message;
+      status = ERRORS[mapped].status;
+      detail = FIXED_DETAIL[mapped] ?? detail;
     }
   }
 

@@ -59,9 +59,30 @@ describe('validation and errors', () => {
     expect((await problemOf(response)).errors).toEqual([{ path: 'limit', code: 'too_big' }]);
   });
 
-  it('answers malformed JSON, unknown routes and policy failures with problem+json', async () => {
-    expect(await problemOf(await post('{"name":'))).toMatchObject({ code: 'BAD_REQUEST' });
-    expect(await problemOf(await fetch(`${baseUrl}/nope`))).toMatchObject({ code: 'NOT_FOUND' });
+  it('answers malformed JSON with a fixed detail and no parser text', async () => {
+    for (const body of ['{"name":', 'null', '{"a":1,}']) {
+      const response = await post(body);
+      expect(response.status).toBe(400);
+      const problem = await problemOf(response);
+      expect(problem).toMatchObject({
+        code: 'BAD_REQUEST',
+        detail: 'The request could not be read.',
+      });
+      expect(JSON.stringify(problem)).not.toMatch(/JSON|token|null/i);
+    }
+    const tooLarge = await post(JSON.stringify({ name: 'x'.repeat(200_000), qty: 1 }));
+    expect(await problemOf(tooLarge)).toMatchObject({
+      status: 413,
+      code: 'PAYLOAD_TOO_LARGE',
+      detail: 'The request body is too large.',
+    });
+  });
+
+  it('answers unknown routes and policy failures with problem+json', async () => {
+    expect(await problemOf(await fetch(`${baseUrl}/nope`))).toMatchObject({
+      code: 'NOT_FOUND',
+      detail: 'No route matches this request.',
+    });
     expect(await problemOf(await fetch(`${baseUrl}/fixture/me`))).toMatchObject({
       status: 401,
       code: 'UNAUTHENTICATED',
