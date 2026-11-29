@@ -124,6 +124,78 @@ const tests = [
       rmSync(root, { recursive: true, force: true });
     },
   ],
+  // QA review 6103752978 on #22: S3 (substituted text in a skill) and S4 (unbuilt tools named).
+  [
+    'S3: a bare $1 or $ARGUMENTS in a skill fails; ${1} and $n pass',
+    () => {
+      const skill = (body) => ({
+        ...GOOD,
+        '.claude/skills/x/SKILL.md': `---\nname: x\n---\n${body}\n`,
+      });
+      const p = repo(skill('step() { n=$1; shift; }'));
+      assert.equal(p.length, 1);
+      assert.match(p[0], /SKILL\.md: `\$1` is replaced by the skill's argument/);
+      assert.equal(repo(skill('all: $ARGUMENTS')).length, 1);
+      assert.deepEqual(repo(skill('step() { n=${1}; shift; echo "$n $? $@"; }')), []);
+      assert.deepEqual(
+        repo({ ...GOOD, 'docs/plan.md': '# Plan\n\n## The plan_scope job\n\ncost $1\n' }),
+        [],
+        'only skills',
+      );
+    },
+  ],
+  [
+    'S4: a path a skill or AGENTS.md names must exist, in code or prose; build output is skipped',
+    () => {
+      const files = {
+        ...GOOD,
+        'scripts/qa/save-log.sh': '',
+        'AGENTS.md':
+          'Run `scripts/qa/save-log.sh`, see `.claude/hooks/README.md`, after build `apps/api/dist/main.js`.\n',
+        '.claude/skills/x/SKILL.md':
+          '---\nname: x\n---\n```sh\nnode evals/planted/run.mjs\nscripts/qa/save-log.sh $log "pr/1/x"\n```\n',
+      };
+      assert.deepEqual(repo(files).sort(), [
+        '.claude/skills/x/SKILL.md: names evals/planted/run.mjs, which does not exist',
+        'AGENTS.md: names .claude/hooks/README.md, which does not exist',
+      ]);
+      assert.deepEqual(
+        repo({
+          ...files,
+          'docs/process/y.md': '`evals/nope.mjs`\n',
+          'docs/README.md': GOOD['docs/README.md'] + '[y](process/y.md)\n',
+        }).length,
+        2,
+        'other documents are not held to it',
+      );
+    },
+  ],
+  [
+    'S4: an npm script a skill names must exist, at the root or in the named workspace',
+    () => {
+      const files = {
+        ...GOOD,
+        'package.json': JSON.stringify({ scripts: { 'db:reset': 'x', lint: 'x' } }),
+        'apps/api/package.json': JSON.stringify({
+          name: '@poke-life/api',
+          scripts: { 'test:int': 'x' },
+        }),
+        '.claude/skills/x/SKILL.md':
+          '---\nname: x\n---\n`npm run db:reset`, `npm run -s lint`, `npm run test:int -w @poke-life/api`.\n',
+      };
+      assert.deepEqual(repo(files), []);
+      const bad = {
+        ...files,
+        '.claude/skills/x/SKILL.md':
+          '---\nname: x\n---\n`npm run dev:env` and `npm run test:e2e -w @poke-life/api` and `npm run x -w @poke-life/nope`.\n',
+      };
+      assert.deepEqual(repo(bad), [
+        '.claude/skills/x/SKILL.md: names `npm run dev:env`, which is not a script',
+        '.claude/skills/x/SKILL.md: names `npm run test:e2e` -w @poke-life/api, which is not a script',
+        '.claude/skills/x/SKILL.md: names workspace @poke-life/nope, which does not exist',
+      ]);
+    },
+  ],
 ];
 
 let failed = 0;
