@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { bucketFor, RATE_LIMITS, RateLimiter, STRICTEST_RULE } from './rate-limiter.js';
 
+const MINUTE = 60_000;
+const HOUR = 3_600_000;
+
+describe('RATE_LIMITS', () => {
+  it('matches design §6.1: sign-in 10/min, sandbox creation 5/h per IP, writes 60/min per user', () => {
+    // Written from the design, not from the code, so a changed value fails here.
+    expect(RATE_LIMITS).toEqual({
+      signIn: { limit: 10, windowMs: MINUTE, by: 'ip' },
+      sandboxCreate: { limit: 5, windowMs: HOUR, by: 'ip' },
+      writes: { limit: 60, windowMs: MINUTE, by: 'user' },
+    });
+  });
+});
+
 describe('RateLimiter', () => {
   it('lets 10 calls a minute through, refuses the 11th, and resets after the window', () => {
     let now = 0;

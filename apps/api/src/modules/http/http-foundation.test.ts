@@ -1,4 +1,4 @@
-import { Controller, Get, type INestApplication } from '@nestjs/common';
+import { Controller, Get, Module, Param, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { problemSchema } from '@poke-life/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,6 +9,24 @@ import { Policy } from '../../common/policy.js';
 import { HttpModule } from './http.module.js';
 
 // The fixture routes run through the real HTTP module; no database is needed.
+
+/** Routes that must fail closed: a parameter with no schema, and an unexpected error. */
+@Controller('broken')
+@Policy.public()
+class BrokenController {
+  @Get('param/:id')
+  param(@Param('id') id: string): string {
+    return id;
+  }
+
+  @Get('throws')
+  throws(): never {
+    throw new Error('password=hunter2 host=db.internal');
+  }
+}
+
+@Module({ controllers: [BrokenController] })
+class BrokenModule {}
 
 async function problemOf(response: Response) {
   expect(response.headers.get('content-type')).toMatch(/^application\/problem\+json/);
@@ -21,7 +39,7 @@ describe('validation and errors', () => {
 
   beforeAll(async () => {
     ({ app, baseUrl } = await startApp({
-      imports: [HttpModule, FixtureModule],
+      imports: [HttpModule, FixtureModule, BrokenModule],
       actorResolver: testActorResolver,
     }));
   });
@@ -76,6 +94,23 @@ describe('validation and errors', () => {
       code: 'PAYLOAD_TOO_LARGE',
       detail: 'The request body is too large.',
     });
+  });
+
+  it('fails closed with 500 on a parameter that has no schema', async () => {
+    const response = await fetch(`${baseUrl}/broken/param/anything`);
+    expect(response.status).toBe(500);
+    expect(await problemOf(response)).toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it('never returns the message of an unexpected error', async () => {
+    const response = await fetch(`${baseUrl}/broken/throws`);
+    const text = await response.clone().text();
+    expect(await problemOf(response)).toMatchObject({
+      status: 500,
+      code: 'INTERNAL',
+      detail: 'An unexpected error occurred.',
+    });
+    expect(text).not.toMatch(/hunter2|db\.internal/);
   });
 
   it('answers unknown routes and policy failures with problem+json', async () => {
