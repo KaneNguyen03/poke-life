@@ -31,9 +31,9 @@ the API and tests at the same time.
   `curl "localhost:$(npm run -s dev:env -- --get PORT)/api/v1/readyz"`.
 - The root `.env` holds them in a marked block, rewritten for this checkout (a copied `.env`
   included) by `npm ci`, `npm run dev:env`, the root `db:up`, `db:migrate`, `db:seed` and `db:reset`,
-  the `-w @poke-life/api` scripts, `npm run dev -w @poke-life/web`, and `npx prisma` or `npx vitest`
-  from `apps/api`. So `npx prisma migrate status` reaches the database `npm run db:reset` prepared. Do
-  not edit the block.
+  the `dev`, `test`, `test:int`, `db:migrate` and `db:seed` scripts of `@poke-life/api`,
+  `npm run dev -w @poke-life/web`, and `npx prisma` or `npx vitest` from `apps/api`. So
+  `npx prisma migrate status` reaches the database `npm run db:reset` prepared. Do not edit the block.
 - To override a value, export it: `export POKE_DB_PORT=23294` then `npm run db:reset`. The block
   follows the last command that wrote it, and a tool shell keeps no exports between calls, so
   repeat the export in every command.
