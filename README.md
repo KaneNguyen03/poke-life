@@ -15,4 +15,4 @@ npm ci
 npm run dev   # web on http://localhost:5173, API on http://localhost:3000/api/v1
 ```
 
-`npm run lint`, `npm run typecheck`, `npm test` and `npm run build` are what CI runs.
+CI runs `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm audit --omit=dev --audit-level=high`.

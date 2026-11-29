@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; every push to main keeps its own run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
@@ -23,6 +24,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # lint, typecheck and unit run on a checkout with no dist/: workspace packages resolve to
+      # src/ through the @poke-life/source condition (apps/api imports @poke-life/contracts).
       - run: npm run lint
 
   typecheck:
@@ -60,6 +63,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The built API imports @poke-life/contracts from its dist/, as in production.
+      - name: Smoke-test the built API
+        run: |
+          PORT=3000 node apps/api/dist/main.js &
+          for i in $(seq 1 30); do curl -sf localhost:3000/api/v1/healthz && break; sleep 1; done
+          test "$(curl -sf localhost:3000/api/v1/healthz)" = '{"status":"ok"}'
 
   audit:
     runs-on: ubuntu-latest

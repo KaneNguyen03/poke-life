@@ -15,10 +15,21 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
 ## Commands (run from the repository root)
 
 - `npm ci`: install. Node 26 (`.nvmrc`), npm 11.
-- `npm run dev`: API and web in watch mode.
-- `npm run lint`: ESLint with `--max-warnings 0`, then `prettier --check`. It never fixes.
+- `npm run dev`: API and web in watch mode. Edits to `packages/*/src` reload both.
+- `npm run lint`: ESLint in each workspace with `--max-warnings 0`, then one `prettier --check .` from the
+  root (ignores in `.prettierignore`). It never fixes.
 - `npm run typecheck`, `npm test`, `npm run build`.
 - Run one workspace with `-w`, for example `npm test -w @poke-life/domain`.
+
+## Workspace packages
+
+- A package's `exports` map has the `@poke-life/source` condition first (`./src/index.ts`), then `types`
+  and `default` for `dist/`. New packages copy that shape.
+- TypeScript (`customConditions`), ESLint, Vite, Vitest and the API dev process (`node --conditions`)
+  resolve that condition, so nothing needs a build before lint, typecheck, test or dev.
+- The API build (`apps/api/tsconfig.build.json`) and `node apps/api/dist/main.js` use the packages'
+  `dist/`. The root `npm run build` builds `packages/*` before `apps/*`.
+- The API runs in dev under `@swc-node/register`, which compiles decorator metadata for Nest.
 
 ## Rules
 
