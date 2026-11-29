@@ -2,7 +2,8 @@
 # qa.test.sh: self-test of scripts/qa/ against a local bare repository (never the real qa-logs).
 # Needs git, node and gitleaks. Run: bash scripts/qa/qa.test.sh   (CI: workflow qa-scripts)
 # Each check names the failure it guards against: QA review 6103310703 on #18 (M1-M9, S1-S4) and
-# QA review 6103674627 (SF1-SF6, N1-N11). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run
+# QA review 6103674627 (SF1-SF6, N1-N11), and QA review 6103993172 on #28 (SF-A: only text is
+# kept on qa-logs; SF-C: mutants P2-P4, P9, P10 caught). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run
 # against a stub gh on PATH that serves fixtures, so nothing here touches GitHub.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -15,7 +16,8 @@ unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
 pass=0; fail=0
 ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
 save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
-fake_token() { printf 'ghp_%s' "$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; }
+# Every fake token is also written to $t/tokens: the last check proves none reached the remote.
+fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
 mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
 
 # M1: a path outside the layout is refused.
@@ -32,8 +34,11 @@ ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000001Z")" 0 "a review folder
 git -C "$t/remote.git" merge-base --is-ancestor "$first" qa-logs; ok $? 0 "M4 history only grows (first commit is an ancestor of the tip)"
 ok "$(git -C "$t/remote.git" rev-list --count qa-logs)" 3 "M4 three saves, three commits"
 # M3, S1: secrets are refused, and nothing is saved without gitleaks.
-mkdir -p "$t/secret" && echo "token=$(fake_token)" > "$t/secret/out.txt"
+mkdir -p "$t/secret"; tok="$(fake_token)"; echo "token=$tok" > "$t/secret/out.txt"
 ok "$(save "$t/secret" "pr/1/abcdef0/review-20261129T000002Z")" 3 "M3 a folder holding a GitHub token exits 3 (may not be kept)"
+grep -q 'REDACTED' "$t/out"; ok $? 0 "P4 gitleaks' findings, printed in public Actions logs, say REDACTED"
+grep -qF -- "${tok:4}" "$t/out"; ok $? 1 "P4 and never hold the token"
+grep -qE '^File: +out.txt$' "$t/out"; ok $? 0 "the finding names the file as it is in the folder, not the scan copy"
 mkdir -p "$t/envtok"; tok="$(fake_token)"; echo "x $tok" > "$t/envtok/env.txt"
 ok "$(GH_TOKEN="$tok" save "$t/envtok" "pr/1/abcdef0/review-20261129T000003Z")" 3 "a folder holding the value of \$GH_TOKEN exits 3"
 ok "$(cd "$repo" && PATH=/usr/bin:/bin "$here/save-log.sh" "$t/logs" "pr/1/abcdef0/review-20261129T000004Z" >"$t/nogl" 2>&1; echo $?)" 1 "S1 without gitleaks nothing is saved (exit 1)"
@@ -55,7 +60,7 @@ mkdir -p "$t/dl/test-reports/apps/api/reports" "$t/dl/test-reports-api" "$t/dl/e
 echo '<testsuites tests="1" failures="1"/>' > "$t/dl/test-reports/apps/api/reports/junit.xml"
 echo '<testsuites tests="36" failures="0"/>' > "$t/dl/test-reports-api/junit-int.xml"
 echo 'alert(1)' > "$t/dl/evil/payload.js"
-head -c 3000000 /dev/zero > "$t/dl/evil/huge.xml"
+head -c 3000000 /dev/zero | tr '\0' x > "$t/dl/evil/huge.xml"
 "$here/keep-reports.sh" "$t/dl" "$t/arch"
 ok "$(find "$t/arch/reports" -type f | wc -l | tr -d ' ')" 2 "M5 S4 both JUnit reports kept, from test-reports and test-reports-api"
 ok "$(grep -c '' "$t/arch/dropped.txt")" 2 "S4 a .js file and a 3 MB file are dropped and recorded"
@@ -71,18 +76,61 @@ grep -q 'archive-ci-run.sh "$RUN_ID" "$RUN_ATTEMPT"' "$repo/.github/workflows/te
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
-# SF1: images and zips are scanned for what they really are.
-mkdir -p "$t/sf1a" && echo "token $(fake_token)" > "$t/sf1a/shot.png"
-ok "$(save "$t/sf1a" "pr/1/abcdef0/live-20261129T000010Z")" 3 "SF1 a shot.png that is really text (holding a token) is refused"
-mkdir -p "$t/sf1e" && echo "harmless text" > "$t/sf1e/notes.zip"
-ok "$(save "$t/sf1e" "pr/1/abcdef0/live-20261129T000014Z")" 3 "SF1 a .zip that is not a zip is refused, even with nothing secret in it"
-grep -q 'notes.zip is text/plain, not application/zip' "$t/out"; ok $? 0 "SF1 and the message says what it really is"
-mkdir -p "$t/sf1b" && { png1x1; printf 'tEXtComment\0token %s' "$(fake_token)"; } > "$t/sf1b/shot.png"
-ok "$(save "$t/sf1b" "pr/1/abcdef0/live-20261129T000011Z")" 3 "SF1 a real PNG carrying a token in its text is refused"
-echo "{\"headers\":{\"authorization\":\"token $(fake_token)\"}}" > "$t/har" && mkdir -p "$t/sf1c" && mkzip "$t/sf1c/trace.zip" network.har "$t/har"
-ok "$(save "$t/sf1c" "pr/1/abcdef0/live-20261129T000012Z")" 3 "SF1 a trace.zip whose network.har holds a token is refused"
-echo '{"ok":true}' > "$t/har2" && mkdir -p "$t/sf1d" && png1x1 > "$t/sf1d/shot.png" && mkzip "$t/sf1d/trace.zip" network.har "$t/har2"
-ok "$(save "$t/sf1d" "pr/1/abcdef0/live-20261129T000013Z")" 0 "SF1 a clean PNG and a clean trace.zip are saved"
+# SF-A (#28): only text is kept, judged by content (is-text.sh), whatever the name. Text is
+# scanned under a neutral name, since gitleaks skips *.gif, *.svg, *.PNG, node_modules/ and more.
+# fx <out> <kind> [<token>]: a binary fixture, built at run time.
+fx() {
+  python3 -c '
+import io, struct, sys, zipfile, zlib
+out, kind = sys.argv[1], sys.argv[2]
+tok = sys.argv[3].encode() if len(sys.argv) > 3 else b""
+png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63646060f85f0f0002870180eb47ba920000000049454e44ae426082")
+def zipped(name, data):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z: z.writestr(name, data)
+    return b.getvalue()
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+if kind == "png": data = png
+elif kind == "png+zip": data = png + zipped("network.har", b"{\"authorization\":\"token " + tok + b"\"}")
+elif kind == "ztxt": data = png[:-12] + chunk(b"zTXt", b"Comment\0\0" + zlib.compress(b"token " + tok)) + png[-12:]
+elif kind == "jpg": data = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00token " + tok + b"\xff\xd9"
+elif kind.startswith("zip"):
+    data = b"token " + tok
+    for i in range(int(kind[3:])): data = zipped("network.har" if i == 0 else "inner.zip", data)
+elif kind == "tail": data = b"x" * 1100000 + b"\n\0\0" + zlib.compress(b"token " + tok)
+elif kind == "utf16": data = ("token " + tok.decode() + "\n").encode("utf-16")
+open(out, "wb").write(data)
+' "$@"
+}
+# refused <name> <kind, or - for plain text>: save a folder holding only that file, with a token.
+n=0
+refused() {
+  local d="$t/a/$n-$1"; mkdir -p "$d"
+  if [ "$2" = - ]; then echo "token $(fake_token)" > "$d/$1"; else fx "$d/$1" "$2" "$(fake_token)"; fi
+  save "$d" "pr/2/abcdef0/live-20261129T0001$(printf %02d "$n")Z"
+}
+n=1; ok "$(refused shot.png -)" 3 "SF1 a shot.png that is really text (holding a token) is scanned and refused"
+n=2; ok "$(refused notes.gif -)" 3 "SF-A plain text named notes.gif holding a token is scanned and refused"
+grep -qE '^File: +notes.gif$' "$t/out"; ok $? 0 "SF-A and the finding names notes.gif"
+n=3; ok "$(refused diagram.svg -)" 3 "SF-A plain text named diagram.svg holding a token is scanned and refused"
+n=4; ok "$(refused shot.PNG -)" 3 "SF-A plain text named shot.PNG holding a token is scanned and refused"
+mkdir -p "$t/a/nm/node_modules/x" && echo "token $(fake_token)" > "$t/a/nm/node_modules/x/package-lock.json"
+ok "$(save "$t/a/nm" "pr/2/abcdef0/live-20261129T000200Z")" 3 "SF-A text in node_modules/ named package-lock.json is scanned and refused"
+mkdir -p "$t/a/allow" && echo "token $(fake_token) # gitleaks:allow" > "$t/a/allow/a.txt"
+ok "$(save "$t/a/allow" "pr/2/abcdef0/live-20261129T000201Z")" 3 "a gitleaks:allow comment in the folder does not hide a token"
+n=5; ok "$(refused shot.png png)" 3 "SF-A a real PNG is refused (not text), even a clean one"
+grep -q 'shot.png is image/png, not text' "$t/out"; ok $? 0 "SF-A and the message says what it is"
+n=6; ok "$(refused shot.png png+zip)" 3 "SF-A a valid PNG with a deflated zip appended is refused"
+n=7; ok "$(refused shot.png ztxt)" 3 "SF-A a PNG with a token in a compressed zTXt chunk is refused"
+n=8; ok "$(refused photo.jpg jpg)" 3 "P3 a JPEG is refused"
+n=9; ok "$(refused trace.zip zip1)" 3 "SF1 a trace.zip whose network.har holds a token is refused"
+n=10; ok "$(refused trace.zip zip4)" 3 "P2 a trace.zip with the token 4 zips deep is refused"
+n=11; ok "$(refused trace.zip zip5)" 3 "SF-A a trace.zip with the token 5 zips deep is refused"
+n=12; ok "$(refused run.log tail)" 3 "SF-A text with a binary tail after the first MiB (all that file reads) is refused"
+grep -q 'run.log is text/plain with NUL bytes' "$t/out"; ok $? 0 "SF-A and the message says why"
+n=13; ok "$(refused notes.txt utf16)" 3 "SF-A UTF-16 text (NUL bytes split a token for the scan) is refused"
+mkdir -p "$t/a/clean" && for f in notes.zip diagram.svg shot.PNG; do echo "harmless text" > "$t/a/clean/$f"; done
+ok "$(save "$t/a/clean" "pr/2/abcdef0/live-20261129T000202Z")" 0 "SF-A harmless text is saved whatever its name (.zip, .svg, .PNG)"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into the folder"
@@ -97,21 +145,34 @@ grep -q 'not a race' "$t/out"; ok $? 0 "N4 and says it was not a race"
 
 # keep-reports.sh caps and types (N1-N3, SF1).
 mkdir -p "$t/k/in/big" "$t/k/out"
-for i in $(seq -w 1 13); do head -c 2097152 /dev/zero > "$t/k/in/big/r$i.xml"; done
+for i in $(seq -w 1 13); do head -c 2097152 /dev/zero | tr '\0' x > "$t/k/in/big/r$i.xml"; done
 "$here/keep-reports.sh" "$t/k/in" "$t/k/out"
 ok "$(find "$t/k/out/reports" -name '*.xml' | wc -l | tr -d ' ')" 12 "N1 twelve 2 MB reports fit in 25 MB, the thirteenth does not"
 grep -q 'over the 25 MB total: big/r13.xml' "$t/k/out/dropped.txt"; ok $? 0 "N1 and the thirteenth is recorded as over the total"
-mkdir -p "$t/k2/in" "$t/k2/out"
-head -c 11000000 /dev/urandom > "$t/k2/blob" && mkzip "$t/k2/in/trace-big.zip" b "$t/k2/blob"
-head -c 9000000 /dev/urandom > "$t/k2/blob" && mkzip "$t/k2/in/trace-ok.zip" b "$t/k2/blob"
-mkzip "$t/k2/in/other.zip" b "$t/har2"
-echo "not an image" > "$t/k2/in/fake.png"; png1x1 > "$t/k2/in/real.png"; echo "not a zip" > "$t/k2/in/trace-fake.zip"
-"$here/keep-reports.sh" "$t/k2/in" "$t/k2/out"
-ok "$(cd "$t/k2/out/reports" && ls | tr '\n' ' ')" "real.png trace-ok.zip " "N2 N3 SF1 kept: a real PNG and a 9 MB trace zip, nothing else"
-grep -q 'over 10485760 bytes: trace-big.zip' "$t/k2/out/dropped.txt"; ok $? 0 "N2 an 11 MB trace zip is dropped as over 10 MB"
-grep -q 'type not kept: other.zip' "$t/k2/out/dropped.txt"; ok $? 0 "N3 a zip not named trace*.zip is dropped"
-grep -q 'content is text/plain, not image/png: fake.png' "$t/k2/out/dropped.txt"; ok $? 0 "SF1 a .png that is text is dropped, with the reason"
-grep -q 'content is text/plain, not application/zip: trace-fake.zip' "$t/k2/out/dropped.txt"; ok $? 0 "SF1 a trace .zip that is not a zip is dropped"
+# SF-A: a file that is not text is recorded (reason, size, sha256, link to its artifact), never
+# copied; so is text under a name not kept. The folder then saves, and holds no token.
+mkdir -p "$t/k2/in/shots" "$t/k2/in/traces" "$t/k2/in/rep" "$t/k2/out"
+fx "$t/k2/in/shots/real.png" png; fx "$t/k2/in/shots/zip.png" png+zip "$(fake_token)"; fx "$t/k2/in/shots/ztxt.png" ztxt "$(fake_token)"
+fx "$t/k2/in/traces/trace.zip" zip5 "$(fake_token)"; fx "$t/k2/in/rep/results.json" tail "$(fake_token)"
+for f in notes.gif diagram.svg shot.PNG; do echo "token $(fake_token)" > "$t/k2/in/shots/$f"; done
+echo '<testsuites tests="2" failures="0"/>' > "$t/k2/in/rep/junit.xml"; echo "not an image" > "$t/k2/in/fake.png"
+echo '{"artifacts":[{"id":90,"name":"shots"},{"id":91,"name":"traces"}]}' > "$t/k2/artifacts.json"
+"$here/keep-reports.sh" "$t/k2/in" "$t/k2/out" https://github.com/o/r/actions/runs/500 "$t/k2/artifacts.json"
+ok "$(cd "$t/k2/out/reports" && find . -type f | sort | tr '\n' ' ')" "./rep/junit.xml " "SF-A only the text JUnit report is kept; images, traces and other names are not"
+ok "$(grep -c '' "$t/k2/out/dropped.txt")" 9 "SF-A each of the 9 other files is recorded"
+sum="$(sha256sum < "$t/k2/in/shots/zip.png" | cut -d' ' -f1)"
+grep -qxF "not text (image/png), kept as a CI artifact only: shots/zip.png ($(stat -c %s "$t/k2/in/shots/zip.png") bytes, sha256 $sum) https://github.com/o/r/actions/runs/500/artifacts/90" "$t/k2/out/dropped.txt"
+ok $? 0 "SF-A the PNG with a zip appended is recorded with its size, sha256 and its artifact's link"
+grep -qE '^not text \(application/zip\), kept as a CI artifact only: traces/trace.zip \([0-9]+ bytes, sha256 [0-9a-f]{64}\) https://github.com/o/r/actions/runs/500/artifacts/91$' "$t/k2/out/dropped.txt"
+ok $? 0 "SF-A the 5-deep trace zip is recorded, not kept"
+grep -qE '^not text \(text/plain with NUL bytes\), .*: rep/results.json .* https://github.com/o/r/actions/runs/500$' "$t/k2/out/dropped.txt"
+ok $? 0 "SF-A results.json with a binary tail is recorded; with no artifact of that name, the link is the run"
+grep -q '^type not kept: shots/notes.gif ' "$t/k2/out/dropped.txt"; ok $? 0 "SF-A text named .gif is not a report name: recorded, not kept"
+grep -q '^type not kept: fake.png ' "$t/k2/out/dropped.txt"; ok $? 0 "SF1 a .png that is text is recorded, not kept"
+ok "$(save "$t/k2/out" "ci/2026-11-29/ci-130-1-abcdef0")" 0 "SF-A the archive folder saves: it holds only text, and no token"
+mkdir -p "$t/k3/in" "$t/k3/out" && head -c 2097153 /dev/zero | tr '\0' x > "$t/k3/in/big.xml"
+"$here/keep-reports.sh" "$t/k3/in" "$t/k3/out"
+grep -q '^over 2097152 bytes: big.xml (2097153 bytes, sha256 [0-9a-f]*) (no link' "$t/k3/out/dropped.txt"; ok $? 0 "N2 a report over 2 MB is recorded as over the limit"
 
 # A stub gh: `gh api <path>` serves $STUB/api/<path with / as _, query dropped> (through --jq when
 # given); `gh <cmd> <sub> ...` runs $STUB/<cmd>-<sub>. Every call is logged in $STUB/calls.
@@ -138,13 +199,15 @@ A="$t/stub/api/repos_o_r"
 echo '{"id":500,"run_attempt":2,"name":"CI","event":"pull_request","conclusion":"failure","head_branch":"b","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T01:00:00Z","html_url":"https://x/500"}' > "${A}_actions_runs_500_attempts_2"
 echo '{"jobs":[{"id":71,"name":"unit","conclusion":"failure","started_at":"a","completed_at":"b"},{"id":72,"name":"lint","conclusion":"success","started_at":"a","completed_at":"b"}]}' > "${A}_actions_runs_500_attempts_2_jobs"
 echo '[{"number":7}]' > "${A}_commits_abcdef0123456789abcdef0123456789abcdef01_pulls"
-head -c 6000000 /dev/zero | tr '\0' 'x' > "${A}_actions_jobs_71_logs"
+# After the 11-byte "=== job 71" line, x up to one byte short of 5 MB, then a 2-byte character
+# that the 5 MB cut splits.
+{ head -c 5242868 /dev/zero | tr '\0' 'x'; printf '\303\251'; head -c 700000 /dev/zero | tr '\0' 'x'; } > "${A}_actions_jobs_71_logs"
 printf '#!/bin/sh\necho "no valid artifacts found to download" >&2; exit 1\n' > "$t/stub/run-download"; chmod +x "$t/stub/run-download"
 ok "$(stub "$here/archive-ci-run.sh" 500 2)" 0 "archive-ci-run.sh archives a run through the stub"
 d="qa-logs:ci/2026-11-29/ci-500-2-abcdef0"
 git -C "$t/remote.git" cat-file -e "$d/meta.json" 2>/dev/null; ok $? 0 "N11 the folder is the attempt asked for (ci-500-2-abcdef0)"
 ok "$(git -C "$t/remote.git" show "$d/meta.json" | jq -c '[.attempt, .pull_requests, [.jobs[].conclusion]]')" '[2,[7],["failure","success"]]' "meta.json holds the attempt, the PR and the job conclusions"
-ok "$(git -C "$t/remote.git" cat-file -s "$d/failed-jobs.log")" 5242880 "N7 failed-jobs.log is cut at 5 MB"
+ok "$(git -C "$t/remote.git" cat-file -s "$d/failed-jobs.log")" 5242879 "N7 failed-jobs.log is cut at 5 MB, less the half character the cut split (it stays text)"
 git -C "$t/remote.git" cat-file -e "$d/artifacts-none.txt" 2>/dev/null; ok $? 0 "a run with no artifacts says so"
 printf '#!/bin/sh\necho "HTTP 502: Bad Gateway" >&2; exit 1\n' > "$t/stub/run-download"
 echo '{"id":501,"run_attempt":1,"name":"CI","event":"push","conclusion":"success","head_branch":"main","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T02:00:00Z","html_url":"https://x/501"}' > "${A}_actions_runs_501_attempts_1"
@@ -181,6 +244,10 @@ grep -q 'archive-pr: 1 saved, 1 kept already, 1 withheld, 1 skipped' "$t/out"; o
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/7/1234567/review-20261129T020000Z/review.md" 2>/dev/null; ok $? 0 "N9 the new review is archived"
 git -C "$t/remote.git" show "qa-logs:pr/7/1234567/review-20261129T050000Z/withheld.txt" 2>/dev/null | grep -qE '^RuleID: +github-pat$'; ok $? 0 "SF2 the refused review is recorded as withheld, naming the rule"
 git -C "$t/remote.git" show "qa-logs:pr/7/1234567/review-20261129T050000Z/withheld.txt" | grep -q 'ghp_'; ok $? 1 "SF2 and the record holds no token"
+w="$(git -C "$t/remote.git" show "qa-logs:pr/7/1234567/review-20261129T050000Z/withheld.txt" | sed '1,/^What was refused/d')"
+ok "$(grep -cvE '^(RuleID|File|Line|Fingerprint|save-log):' <<<"$w")" 0 "P9 below its header the record holds only RuleID, File, Line, Fingerprint and save-log lines"
+ok "$(grep -oE '^(RuleID|File|Line|Fingerprint):' <<<"$w" | LC_ALL=C sort -u | tr '\n' ' ')" "File: Fingerprint: Line: RuleID: " "P9 and all four fields"
+grep -qE '^File: +review.md$' <<<"$w"; ok $? 0 "the record names review.md, not the scan copy"
 ok "$(git -C "$t/remote.git" ls-tree --name-only qa-logs:pr/7/1234567 | tr '\n' ' ')" "review-20261129T020000Z review-20261129T050000Z " "SF3 the stranger's review and the one without the QA line are not archived"
 grep -q 'review 6 on #7 skipped' "$t/out"; ok $? 0 "SF2 the review that failed to fetch is reported as skipped"
 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
@@ -205,5 +272,16 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+# SF-A: nothing unscanned reached the remote: every blob ever pushed is text, and none holds a
+# fake token made by this test.
+bad=0; found=0
+while read -r obj; do
+  git -C "$t/remote.git" cat-file blob "$obj" > "$t/blob"
+  "$here/is-text.sh" "$t/blob" > /dev/null || bad=$((bad + 1))
+  if grep -qF -f "$t/tokens" "$t/blob"; then found=$((found + 1)); fi
+done < <(git -C "$t/remote.git" rev-list --objects --all | cut -d' ' -f1 |
+  git -C "$t/remote.git" cat-file --batch-check='%(objecttype) %(objectname)' | sed -n 's/^blob //p')
+ok "$bad" 0 "SF-A every file ever pushed to the remote is text"
+ok "$found" 0 "SF-A no fake token made by this test is in any of them"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]

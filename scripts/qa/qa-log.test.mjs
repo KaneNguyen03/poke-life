@@ -115,6 +115,8 @@ test('SF3, N8: untrusted text cannot leave its cell or render as a link', () => 
   assert.equal(code('a\\|b'), '`a\\\\\\|b`', 'a backslash cannot escape the escape');
   assert.equal(code('x`y\nz'), "`x'y z`", 'no backtick or newline gets out of the span');
   assert.equal(code(''), '');
+  assert.equal(code('x'.repeat(200)), `\`${'x'.repeat(120)}\``, 'P10 cut at 120 characters');
+  assert.equal(code('|'.repeat(200)), `\`${'\\|'.repeat(120)}\``, 'P10 cut before escaping');
   const evil = 'evil | name ](https://evil.example) [l](https://evil.example)';
   const cells = row({
     repo: 'o/r',
