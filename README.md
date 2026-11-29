@@ -1,8 +1,18 @@
-# PokeLife
+# Poke Life
 
-**Mâm - Poke & Life** is a dynamic meal management application designed to offer customizable poke bowl options. Users can create and manage their meal preferences with precise calorie calculations, choose from various combos, and track their order history.
+Build-your-own poke bowl ordering with live calorie and price totals, an admin back office, live order
+tracking and chat. This is **v2**, a rebuild that is landing one pull request at a time.
 
-### API Link
-[API Documentation](https://poke-life.onrender.com/api)
+- The v1 code (NestJS 10 API, 2024) is preserved at tag [`v1-2024`](https://github.com/KaneNguyen03/poke-life/tree/v1-2024), with its full history on `main`.
+- [v1 inventory](docs/v1-inventory.md), [v2 design](docs/v2-design.md) and [v2 build plan](docs/v2-plan.md).
 
-![PokeLife Image](https://github.com/user-attachments/assets/bba97ba0-ec9b-447f-8a21-3b36caa85324)
+## Run it
+
+Requires Node 26 and npm 11.
+
+```sh
+npm ci
+npm run dev   # web on http://localhost:5173, API on http://localhost:3000/api/v1
+```
+
+`npm run lint`, `npm run typecheck`, `npm test` and `npm run build` are what CI runs.
