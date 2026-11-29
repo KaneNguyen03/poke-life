@@ -52,7 +52,8 @@ jobs:
           node-version-file: .nvmrc
       - run: node evals/planted/run.test.mjs
 
-  # Cases that need no database: lint, typecheck, unit, build. Budget: under 3 minutes.
+  # Cases that need no database: lint, typecheck, unit, build, and the v1 tier. Budget: under 3
+  # minutes.
   planted-defects:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -69,8 +70,12 @@ jobs:
       - run: npm ci
       - run: eval "$EXTRACT_PLANTED"
       - run: node $RUNNER --tier pr --out reports/planted
+      # The v1 defects the register (docs/quality/v1-defects.md) calls done or gone-by-design: each
+      # case puts one back in v2 and its tagged check must fail. About a minute.
       - if: ${{ !cancelled() }}
-        run: cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"
+        run: node $RUNNER --tier v1 --out reports/planted/v1
+      - if: ${{ !cancelled() }}
+        run: cat reports/planted/results.md reports/planted/v1/results.md >> "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:

@@ -22,6 +22,7 @@ npm ci
 node evals/planted/run.mjs                      # tier pr, as CI runs it (52 cases)
 node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
 node evals/planted/run.mjs --tier db            # needs DATABASE_URL, JWT_SECRET and migrations applied
+node evals/planted/run.mjs --tier v1            # the v1 defects the register calls done (16 cases, ~1 min)
 node evals/planted/run.test.mjs                 # the runner's own test (seconds)
 ```
 
@@ -54,7 +55,10 @@ evals/planted/cases/<id>/defect.patch   where the defect applies (re-anchored as
 job that guards it, `command` runs from the repository root, and `catches` is a regular expression
 (flags `im`) naming the test that must fail as Vitest prints it (`FAIL <file> > <describe> > <test>`),
 the ESLint rule and message, the TypeScript error at the planted file, or the exact tool output,
-never "some test failed"; optional `tier` (`db`; absent means `pr`).
+never "some test failed"; optional `tier` (`db`, `v1`; absent means `pr`); optional `v1`, the id of
+the v1 defect (`docs/v1-inventory.md` §5) the case proves gone, which makes that defect done in the
+v1 defect register (`scripts/guards/README.md`). A v1 case's id starts with `v1-<id>-`, it runs in tier `v1`
+(or `db`), and its `catches` names the tag `\[v1:<id>\]`.
 
 `defect.patch` is a `git diff --full-index` of the defect. It applies in this order:
 
@@ -96,7 +100,7 @@ not, for the reviewer to compare with the case's `defect`. A deleted base case, 
 `case.json`, fails the job. A new case runs from the PR's copy. As with `pr-guards.yml`, the
 workflow file itself is not protected this way; a PR that edits it is labelled `harness`.
 
-## Cases (2026-11-30): 52 in `pr`, 19 in `db`
+## Cases (2026-11-30): 52 in `pr`, 20 in `db`, 16 in `v1`
 
 | Source                                      | Cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Check                                |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
@@ -109,6 +113,7 @@ workflow file itself is not protected this way; a PR that edits it is labelled `
 | #14, first review, mutation run             | `JWT_SECRET` `.optional()` and `.default()`, a default `DATABASE_URL`, `/readyz` always ok                                                                                                                                                                                                                                                                                                                                                                                                      | `unit` (API)                         |
 | #14, first review, mutation run and SF1     | the total CHECK dropped; recipe→ingredient Restrict→Cascade; `users_email_lowercase`, `products_kcal_only_for_sides`, `product_ingredients_portions_range`, `orders_subtotal_vnd_nonneg` dropped; `order_lines_quantity_range` widened; seed: salmon 181, an ingredient removed, re-hash on re-run, `create` instead of upsert, random ids, prod creates the dev accounts, plaintext prod admin, admin email not lower-cased                                                                    | `api` (tier `db`)                    |
 | #14, second review                          | quantity up to 200, `max_portions` from 0, email CHECK `OR LIKE '%.poke'`, total CHECK `>= subtotal`                                                                                                                                                                                                                                                                                                                                                                                            | `api` (tier `db`)                    |
+| #21, first review, B1-B3, S2, S4, S6        | v1 defects put back in v2: any order transition, payments back to PENDING, kcal ignores portions, a JWT_SECRET fallback, an unvalidated body, no schema passes, a no-op boot check and guard, the audit step `                                                                                                                                                                                                                                                                                  |                                      | true`or commented out, a second Prisma client,`lint`reaching`--fix`, a second data store, a custom-bowl product kind or flag, a Customers table; logout revoking everyone (`db`) | `unit`, `api`, `defect-register` (tier `v1`) |
 
 ## Breaks that are not cases, and why
 
