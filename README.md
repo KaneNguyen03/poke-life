@@ -4,7 +4,7 @@ Build-your-own poke bowl ordering with live calorie and price totals, an admin b
 tracking and chat. This is **v2**, a rebuild that is landing one pull request at a time.
 
 - The v1 code (NestJS 10 API, 2024) is preserved at tag [`v1-2024`](https://github.com/KaneNguyen03/poke-life/tree/v1-2024), with its full history on `main`.
-- [v1 inventory](docs/v1-inventory.md), [v2 design](docs/v2-design.md) and [v2 build plan](docs/v2-plan.md).
+- All documentation is indexed in the [documentation hub](docs/README.md): the [v1 inventory](docs/v1-inventory.md), the [v2 design](docs/v2-design.md), the [v2 build plan](docs/v2-plan.md), the agent process, quality logs and [decisions](docs/decisions.md).
 
 ## Run it
 
