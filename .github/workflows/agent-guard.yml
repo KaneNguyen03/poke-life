@@ -1,0 +1,32 @@
+name: agent-guard
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # The agent-side guard (.claude/hooks/guard.mjs) still refuses merge, push to main,
+  # force-push, deploy, repository settings, secret reads and switching itself off, and still
+  # lets the commands the build and review steps need through. Prevents a guard edit that
+  # silently opens one of those doors.
+  agent-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: node .claude/hooks/guard.test.mjs
+      - name: Settings parse and point at the guard
+        run: |
+          node -e '
+          const s = JSON.parse(require("fs").readFileSync(".claude/settings.json", "utf8"));
+          const h = s.hooks.PreToolUse.flatMap((m) => m.hooks);
+          if (!h.some((x) => x.command.includes(".claude/hooks/guard.mjs") && x.onFailure === "block")) process.exit(1);
+          if (!s.permissions.deny.includes("Bash(gh pr merge *)")) process.exit(1);
+          console.log("settings ok:", s.permissions.deny.length, "deny rules, guard hook with onFailure block");'
