@@ -1,10 +1,10 @@
 # poke-life v2 design
 
-This document is for an engineer who has not seen v1. Read it together with `docs/v1-inventory.md` (what v1 does and where it breaks) and `docs/v2-plan.md` (the build order). Section 13 lists the decisions Kane has not made yet. Everything else here is a proposal with its reason stated, and can be changed before the first code PR merges.
+This document is for an engineer who has not seen v1. Read it together with `docs/v1-inventory.md` (what v1 does and where it breaks), `docs/v2-schema.prisma` (the data model, validated) and `docs/v2-plan.md` (the build order). Section 13 lists Kane's decisions and the two questions still open. Everything else is a proposal with its reason stated.
 
 ## 1. Product in one paragraph
 
-Customers browse a menu of signature poke bowls and sides, or build their own bowl from ingredients while the calorie total and price update as they pick. They order with a simulated payment, then watch the order move from placed to delivered in real time. Admins manage ingredients and menu items, move orders through the kitchen, read a small statistics page, and answer customers in a support chat. One AI feature suggests bowls that hit a calorie target, using only real ingredients, with totals the server checks. The UI is in English and Vietnamese.
+Customers browse a menu of signature poke bowls and sides, or build their own bowl from ingredients while the calorie total and price update as they pick. They order with a simulated payment, then watch the order move from placed to delivered in real time. Admins manage ingredients and menu items, move orders through the kitchen, read a small statistics page, and answer customers in a support chat. One AI feature suggests bowls that hit a calorie target, using only real ingredients, with totals the server checks. The UI is in English and Vietnamese. On the public demo, each visitor gets a private sandbox with a customer and an admin of their own (§6.5).
 
 ## 2. Scope
 
@@ -12,42 +12,46 @@ Customers browse a menu of signature poke bowls and sides, or build their own bo
 
 - Menu of signature bowls and sides, browsable without signing in.
 - Bowl builder with a live calorie and price total. In v1 the total was wrong (inventory C1), and a custom bowl never reached an order (C2).
-- Cart, checkout, order history, order detail.
+- Cart, checkout, order history, order detail, and customer cancellation.
 - Admin: ingredients, menu items, orders board with status changes, statistics.
 - Realtime support chat between a customer and the admins.
 - Email and password accounts with Customer and Admin roles.
 - English and Vietnamese UI.
 
-### Cut, with reasons
+### Cut (decided by Kane on 2026-11-29)
 
 | Cut | Why |
 |---|---|
 | Combos (`Combos`, `ComboItems`) | Combo ordering never worked in v1 (D2), and a combo is a pricing rule with little engineering signal. Signature bowls are recipes over the same ingredients, so they cover the "pick a ready-made bowl" need. |
-| Reviews | The v1 UI showed hardcoded reviews and never called the review API. A real review feature needs moderation, which a demo does not need. It can return later as "rate a delivered order" (one table, one owner-only endpoint). |
-| Google sign-in | It never worked in v1 (S6), and it adds an OAuth app plus secrets. Public demo accounts cover the portfolio use. |
-| Separate `Customers` table | It duplicated `Users` with no foreign key (inventory section 3). Profile fields move onto `User`. |
-| CRUD endpoints for join tables (order-detail, combo-item, custom-dish-ingredient, transaction) | They were the source of most of the authorization holes (S3, S4). Lines and payments are written only as part of their parent aggregate. |
-| Admin user management | The v1 page was a 31-line stub. Demo accounts are seeded. |
-| MongoDB | It held one chat collection. Chat moves into Postgres. |
-| express-session and Passport sessions | They existed only for Google OAuth. |
-| Marketing sections ("workouts", blog, about carousel) | Not part of the product. The home page becomes the menu. |
-| Real payments, QR bank transfer | Kane decided payments are simulated. |
+| Reviews | The v1 UI showed hardcoded reviews and never called the review API. A real review feature needs moderation. |
+| Google sign-in | It never worked in v1 (S6), and it adds an OAuth app plus secrets. Demo sandboxes cover the portfolio use. |
+
+### Also removed, as consequences of the design
+
+| Removed | Why |
+|---|---|
+| Separate `Customers` table | It duplicated `Users` with no foreign key. |
+| CRUD endpoints for join tables (order-detail, combo-item, custom-dish-ingredient, transaction) | Most of v1's authorization holes were here (S3, S4). Lines and payments are written only as part of their order. |
+| Admin user management | The v1 page was a 31-line stub. |
+| MongoDB, express-session, Passport sessions | One chat collection, plus sessions that existed only for Google. |
+| Marketing sections ("workouts", blog, about carousel) | Not part of the product. The home page is the menu. |
+| Real payments, QR bank transfer | Payments are simulated. |
 
 ### Not in v2.0
 
-Delivery tracking with maps, promotions or coupons, inventory and stock counts, push notifications, multiple restaurants, and a mobile app.
+Delivery maps, coupons, stock counts, push notifications, multiple restaurants, and a mobile app.
 
 ## 3. Decisions on the coordinator's proposals
 
 | Proposal | Verdict | Reason |
 |---|---|---|
-| `apps/api`: NestJS + Prisma on Postgres only. Chat in Postgres. | **Keep** | Chat is small, relational (thread → messages → users) and needs the same authorization as everything else. One database means one backup, one test fixture and one connection string. |
-| `apps/web`: React 19 + Vite + Tailwind 4 | **Keep** | It is the stack of Kane's portfolio site, so components and habits carry across. Drop antd, Redux, moment and react-slick from v1. TanStack Query holds server state, and a small Zustand store holds the cart. |
-| Shared types between api and web | **Change: shared Zod schemas, not just types** | The package `packages/contracts` defines each request and response once as a Zod schema. The API validates with it at the boundary, the web uses it for forms and to parse responses, and the OpenAPI document is generated from it. Types alone would still need a second validation layer (class-validator) that can drift, as v1's did (S4). A second package, `packages/domain`, holds pure business rules shared by both sides (section 5.3). |
-| docker compose for local development, seed data, demo accounts | **Keep** | Compose runs Postgres only. The apps run natively with watch mode, which is faster on a 2-core host. Seed data is deterministic, with fixed UUIDs, so tests and screenshots are stable. Docker is not installed on this host yet (section 11). |
-| CI: lint, typecheck, test, build. API tests on a real Postgres. Playwright e2e of ordering. | **Keep, and add two checks** | (1) `prisma migrate diff` fails the build when the schema and migrations disagree. (2) An authorization-matrix test runs every route against four callers: anonymous, customer A, customer B and admin. That test is aimed directly at v1's largest defect class. |
-| English and Vietnamese UI | **Keep** | v1 had it, and it shows care for the real audience. Catalog names are stored in both languages (`nameEn`, `nameVi`). Error messages are translated on the web from stable error codes and are never sent as display strings by the API. |
-| Payments simulated, no real money | **Keep** | The payment module sits behind a `PaymentProvider` interface with one `SimulatedProvider`. Its state machine is the one a real provider would drive. |
+| `apps/api`: NestJS + Prisma on Postgres only. Chat in Postgres. | **Keep** | Chat is small, relational and needs the same authorization as everything else. One database means one backup and one test fixture. |
+| `apps/web`: React 19 + Vite + Tailwind 4 | **Keep** | This is the stack of Kane's portfolio site. Drop antd, Redux, moment and react-slick. TanStack Query holds server state, and a small Zustand store holds the cart. |
+| Shared types between api and web | **Change: shared Zod schemas** | `packages/contracts` defines each request and response once as a Zod schema. The API validates with it, the web uses it for forms and response parsing, and the OpenAPI document is generated from it. Types alone would need a second validation layer that can drift from them, as v1's did: the `amount` field on `POST /transaction` carries two validators that contradict each other (S4). `packages/domain` holds pure rules shared by both sides (§5.3). |
+| docker compose for local development, seed data, demo accounts | **Keep compose and seed. Change demo accounts to per-visitor sandboxes** | Compose runs Postgres only, and the apps run natively with watch mode. Shared public accounts would mix every visitor's data and share one AI quota (§6.5). |
+| CI: lint, typecheck, test, build; API tests on real Postgres; Playwright e2e of ordering | **Keep, add checks** | Three additions: `prisma migrate diff` fails when schema and migrations disagree; an authorization-matrix test runs every route for each kind of caller; `npm audit` at level high. |
+| English and Vietnamese UI | **Keep** | Catalog names are stored in both languages. Errors are stable codes that the web translates. |
+| Payments simulated | **Keep** | A `PaymentProvider` interface with one `SimulatedProvider`, and the state machine a real provider would drive. |
 
 ## 4. Repository layout and tooling
 
@@ -56,240 +60,98 @@ apps/
   api/            NestJS app (src/modules/*, prisma/, test/)
   web/            React app (src/app, src/features/*, src/shared/*)
 packages/
-  contracts/      Zod schemas for every request and response, error codes, socket events
-  domain/         pure TS: bowl rules, pricing and calories, order and payment state machines, AI output validation
+  contracts/      Zod schemas: requests, responses, error codes, socket events
+  domain/         pure TS: bowl rules, totals, state machines, AI validation, solver
   config/         shared tsconfig and eslint flat config
 e2e/              Playwright tests and fixtures
-docs/             inventory, design, plan, ADRs, runbook
-infra/            compose files, Cloudflare tunnel config, backup script
-.github/workflows/ci.yml
-AGENTS.md         conventions for coding agents (CLAUDE.md links to it)
+infra/            compose files, cloudflared config, deploy and backup scripts
+docs/             inventory, design, schema sketch, plan, ADRs, runbook
+.github/workflows/ ci.yml, release.yml, uptime.yml
+AGENTS.md         conventions for coding agents (CLAUDE.md points to it)
 ```
 
-- **Workspaces:** npm workspaces. npm 11 is already installed, and nothing in this repo needs pnpm or Turborepo. Root scripts are `lint`, `typecheck`, `test`, `build`, `e2e`, `db:*` and `dev`.
-- **Node:** 26, the version on the host. Pinned in `.nvmrc` and `engines`, and used in CI.
-- **TypeScript:** strict everywhere, `noUncheckedIndexedAccess` on, project references for the packages.
-- **Lint and format:** ESLint flat config with typescript-eslint `strictTypeChecked` and Prettier. `lint` never runs `--fix`, and CI uses `--max-warnings 0`.
-- **Tests:** Vitest in every workspace. The API uses the SWC plugin so Nest decorators compile. Playwright handles e2e.
-- **Versions:** the current major of each dependency at scaffold time, pinned by the lockfile. Renovate opens grouped weekly updates.
+- **Workspaces:** npm workspaces. npm 11 is already installed.
+- **Node:** 26, the version on the host. Pinned in `.nvmrc` and `engines`.
+- **Prisma:** the latest stable 7.x (7.10.1 on 2026-11-29). npm's `latest` tag currently points at an 8.0 release candidate, which this project does not use. In Prisma 7 the datasource URL lives in `prisma.config.ts`, not in the schema.
+- **TypeScript:** strict everywhere, with `noUncheckedIndexedAccess`.
+- **Lint:** ESLint flat config, typescript-eslint `strictTypeChecked`, and Prettier. `lint` never runs `--fix`, and CI uses `--max-warnings 0`. A `no-restricted-imports` rule enforces module boundaries (§6.6).
+- **Tests:** Vitest everywhere (the API uses the SWC plugin for decorators) and Playwright for e2e.
+- **Dependencies:** pinned by the lockfile. Renovate opens grouped weekly updates. CI runs `npm audit --omit=dev --audit-level=high`.
 
 ### From v1 to v2
 
-1. Done in this PR: tag `v1-2024` on `fcd7c0a`. All history, including teammates' commits, stays on `main`.
-2. Plan PR 1 deletes the v1 tree (`src/`, `test/`, `prisma/`, `nest-cli.json`, the root `tsconfig*` files and the v1 `package.json`) in the same commit that adds the workspace skeleton. v1 cannot run without its databases, its tests do not load, and leaving it beside v2 would mislead people and agents that search the repo. The tag, the history and `docs/v1-inventory.md` keep it reachable. The README links to the tag.
-3. `poke-life-fe` and its Vercel project are not touched by this work (see open question 5).
+1. Done: tag `v1-2024` on `fcd7c0a`. All history, including teammates' commits, stays on `main`.
+2. Plan PR 1 deletes the v1 tree (`src/`, `test/`, `prisma/`, `nest-cli.json`, `tsconfig*.json`, `eslint.config.mjs`, `.eslintrc.js`, `package*.json`) in the same commit that adds the workspace skeleton. The tag, the history and `docs/v1-inventory.md` keep v1 reachable. Before PR 1 merges, Kane turns off auto-deploy for the old Render service, which would otherwise try to build v2 from `main`.
+3. `poke-life-fe` is not touched (open question 2).
 
 ## 5. Domain model
 
 ### 5.1 Conventions
 
-- Prisma models are PascalCase and singular. Fields are camelCase. `@@map` and `@map` make tables and columns snake_case and plural.
-- IDs are UUID v7, generated in the app, so they sort by creation time. Orders also get a human-facing sequential `number`, for example `#1042`.
-- **Money is an integer count of VND** (`Int`, field suffix `Vnd`). VND has no minor unit, which makes v1's `Decimal(10,2)` wrong. `Int` holds amounts up to 2.1 billion VND. Totals are computed in integers and never in floats.
-- **Calories are integer kcal.** Each ingredient has `kcalPerPortion`, and bowl totals are exact integer sums.
-- Catalog rows are archived (`archivedAt`), never deleted. Orders keep snapshots of names, prices and kcal, so they stay correct after catalog edits. Nothing else is soft-deleted.
-- Every table has `createdAt`. Every mutable table also has `updatedAt`.
+- Prisma models are PascalCase and singular, fields camelCase. Tables and columns are mapped to snake_case.
+- IDs are UUID v7, generated in the app. Orders also carry a sequential `number` for display.
+- **Money is an integer count of VND** (`Int`, suffix `Vnd`). VND has no minor unit. Totals are integer sums.
+- **Calories are integer kcal.**
+- Catalog rows are archived (`archivedAt`), never deleted. Orders keep snapshots of names, prices and kcal.
+- Every table has `createdAt`, and every mutable table has `updatedAt`.
 
-### 5.2 Prisma schema sketch
+### 5.2 Schema
 
-```prisma
-enum Role { CUSTOMER ADMIN }
-enum IngredientCategory { BASE PROTEIN TOPPING SAUCE CRUNCH }
-enum ProductKind { SIGNATURE_BOWL SIDE }
-enum OrderStatus { AWAITING_PAYMENT PLACED PREPARING OUT_FOR_DELIVERY DELIVERED CANCELLED }
-enum PaymentMethod { CASH_ON_DELIVERY SIMULATED_CARD }
-enum PaymentStatus { PENDING SUCCEEDED FAILED REFUNDED VOIDED }
-enum LineKind { PRODUCT CUSTOM_BOWL }
+The full schema is in **`docs/v2-schema.prisma`**. It passes `prisma validate` on Prisma 5.19.1, and on 7.10.1 once the URL moves to `prisma.config.ts` (output in PR #11). It names every relation and its `onDelete` rule:
 
-model User {
-  id           String   @id @db.Uuid
-  email        String   @unique            // stored lower-cased
-  passwordHash String                      // argon2id
-  name         String
-  phone        String?
-  role         Role     @default(CUSTOMER)
-  locale       String   @default("vi")     // "en" | "vi"
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  orders       Order[]
-  refreshTokens RefreshToken[]
-}
+| Relation | onDelete | Why |
+|---|---|---|
+| RefreshToken → User, ChatThread → User | Cascade | They have no meaning without the user |
+| User, Order, ChatThread → Sandbox | Cascade | Deleting an expired sandbox removes everything it created |
+| Order → User | NoAction | Real users with orders cannot be deleted. NoAction is checked at the end of the statement, so the sandbox cascade can still remove a guest and that guest's orders together. |
+| OrderLine, OrderEvent, Payment → Order; OrderLineIngredient → OrderLine | Cascade | Children of the order aggregate |
+| OrderLine → Product; OrderLineIngredient, ProductIngredient → Ingredient | Restrict | Catalog rows are archived, never deleted. A delete attempt is a bug and should fail. |
+| ProductIngredient → Product | Cascade | The recipe belongs to the product |
+| OrderEvent → User (actor), AiUsage → User | SetNull | Keep the audit row if a user disappears |
+| ChatMessage → User (sender) | NoAction | Messages go with their thread; the sender is never deleted alone |
+| RefreshToken → RefreshToken (rotation) | SetNull | Rotation chain |
 
-model RefreshToken {                       // opaque token, rotated on every use
-  id          String    @id @db.Uuid
-  userId      String    @db.Uuid
-  familyId    String    @db.Uuid           // all rotations of one sign-in
-  tokenHash   String    @unique            // sha256 of a 256-bit random token
-  expiresAt   DateTime
-  revokedAt   DateTime?
-  replacedById String?  @db.Uuid
-  createdAt   DateTime  @default(now())
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([familyId])
-}
+**Which PR creates which tables.** PR 3 creates users, refresh tokens, catalog, orders and payments. PR 5 adds `Sandbox`. PR 17 adds the chat tables. PR 19 adds `AiUsage` and `AiSuggestionCache`. Each of these PRs edits `apps/api/prisma/schema.prisma` and adds its own migration, copying its models from `docs/v2-schema.prisma`.
 
-model Ingredient {
-  id             String   @id @db.Uuid
-  slug           String   @unique
-  nameEn         String
-  nameVi         String
-  category       IngredientCategory
-  kcalPerPortion Int                       // CHECK >= 0
-  priceVnd       Int                       // CHECK >= 0
-  portionGrams   Int
-  tags           String[]                  // "vegetarian", "vegan", "seafood", "gluten", "spicy"
-  maxPortions    Int      @default(3)
-  isAvailable    Boolean  @default(true)
-  archivedAt     DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-}
+### 5.3 Rules in the database and rules in the service
 
-model Product {
-  id          String   @id @db.Uuid
-  slug        String   @unique
-  kind        ProductKind
-  nameEn      String
-  nameVi      String
-  descEn      String
-  descVi      String
-  priceVnd    Int
-  kcal        Int                          // SIDE: entered by admin; BOWL: recomputed from recipe on every recipe write
-  imageUrl    String?
-  isAvailable Boolean  @default(true)
-  archivedAt  DateTime?
-  recipe      ProductIngredient[]          // SIGNATURE_BOWL only
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
+**SQL `CHECK` constraints.** These are rules that fit within one row. They are hand-written in the migration of the PR that creates the table:
 
-model ProductIngredient {
-  productId    String @db.Uuid
-  ingredientId String @db.Uuid
-  portions     Int
-  @@id([productId, ingredientId])
-}
+- Money, kcal and grams ≥ 0. `orders.total_vnd = subtotal_vnd + delivery_fee_vnd`.
+- `order_lines.quantity` between 1 and 20. Portions between 1 and 5 (`order_line_ingredients`, `product_ingredients`). `ingredients.max_portions` between 1 and 5.
+- `order_lines`: `(kind = 'PRODUCT') = (product_id IS NOT NULL)`.
+- `products`: `(kind = 'SIDE') = (kcal IS NOT NULL)`.
+- `users`: `email = lower(email)`.
+- `chat_messages`: body length between 1 and 2,000 characters.
 
-model Order {
-  id             String      @id @db.Uuid
-  number         Int         @unique @default(autoincrement())
-  userId         String      @db.Uuid
-  status         OrderStatus
-  subtotalVnd    Int
-  deliveryFeeVnd Int
-  totalVnd       Int                       // = subtotal + fee, CHECK in SQL
-  totalKcal      Int
-  contactName    String
-  phone          String
-  address        String
-  note           String?
-  idempotencyKey String
-  version        Int         @default(0)   // optimistic concurrency on status changes
-  lines          OrderLine[]
-  events         OrderEvent[]
-  payment        Payment?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-  @@unique([userId, idempotencyKey])
-  @@index([status, createdAt])
-}
+**Service rules.** These rules span rows. Each is enforced in one service method inside the transaction that writes the rows, and each has a named integration test:
 
-model OrderLine {
-  id           String   @id @db.Uuid
-  orderId      String   @db.Uuid
-  kind         LineKind
-  productId    String?  @db.Uuid           // PRODUCT lines
-  nameEn       String                      // snapshot
-  nameVi       String
-  unitPriceVnd Int                         // snapshot
-  unitKcal     Int                         // snapshot
-  quantity     Int                         // 1..20
-  ingredients  OrderLineIngredient[]       // CUSTOM_BOWL lines
-}
+| Rule | Enforced in | Test |
+|---|---|---|
+| `subtotalVnd = Σ unitPriceVnd × quantity`, `totalKcal = Σ unitKcal × quantity` | `OrdersService.place` | `orders.totals.spec` |
+| A custom bowl line satisfies the bowl rules and its snapshots match the catalog at order time | `OrdersService.place` via `quoteBowl` | `orders.custom-bowl.spec` |
+| `Payment.amountVnd = Order.totalVnd` | `OrdersService.place` | `orders.totals.spec` |
+| Card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel | `OrdersService.applyEvent` | `payments.consistency.spec` |
+| `Order.sandboxId = User.sandboxId` | `OrdersService.place` | `sandbox.scope.spec` |
 
-model OrderLineIngredient {
-  orderLineId    String @db.Uuid
-  ingredientId   String @db.Uuid
-  portions       Int
-  kcalPerPortion Int                       // snapshot
-  priceVnd       Int                       // snapshot, per portion
-  @@id([orderLineId, ingredientId])
-}
-
-model OrderEvent {                          // audit trail and tracking timeline
-  id        String       @id @db.Uuid
-  orderId   String       @db.Uuid
-  from      OrderStatus?
-  to        OrderStatus
-  actorId   String?      @db.Uuid          // null = system (for example payment expiry)
-  reason    String?
-  createdAt DateTime     @default(now())
-}
-
-model Payment {
-  id          String        @id @db.Uuid
-  orderId     String        @unique @db.Uuid
-  method      PaymentMethod
-  status      PaymentStatus
-  amountVnd   Int
-  provider    String        @default("simulated")
-  providerRef String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-}
-
-model ChatThread {                          // one per customer
-  id                 String   @id @db.Uuid
-  customerId         String   @unique @db.Uuid
-  lastMessageAt      DateTime?
-  customerReadAt     DateTime?
-  staffReadAt        DateTime?
-  messages           ChatMessage[]
-}
-
-model ChatMessage {
-  id        String   @id @db.Uuid
-  threadId  String   @db.Uuid
-  senderId  String   @db.Uuid
-  body      String                         // 1..2000 chars
-  createdAt DateTime @default(now())
-  @@index([threadId, createdAt])
-}
-
-model AiUsage {                             // spend tracking for the AI feature
-  id           String   @id @db.Uuid
-  userId       String?  @db.Uuid
-  ipHash       String
-  model        String
-  inputTokens  Int
-  outputTokens Int
-  costMicroUsd Int
-  outcome      String                      // "ok" | "fallback" | "rejected" | "error"
-  createdAt    DateTime @default(now())
-  @@index([createdAt])
-}
-```
-
-Hand-written SQL in the migrations adds the `CHECK` constraints that Prisma cannot express: non-negative money and kcal, `totalVnd = subtotalVnd + deliveryFeeVnd`, and quantity and portion ranges.
-
-### 5.3 Bowl rules and totals (`packages/domain`)
-
-A custom bowl is a list of `{ingredientId, portions}`. A single pure function serves both the web, for the live total, and the API, for the authoritative total:
+**Bowl totals.** A custom bowl is a list of `{ingredientId, portions}`. A single pure function in `packages/domain` serves both the web (the live total) and the API (the stored total):
 
 ```ts
 quoteBowl(catalog: IngredientSnapshot[], selection: Selection[]):
   { ok: true; kcal: number; priceVnd: number } | { ok: false; violations: Violation[] }
 ```
 
-The rules live in one config object: 1 base, 1–2 proteins, up to 5 toppings, 1–2 sauces, up to 2 crunch. Each ingredient allows 1 to `maxPortions` portions, has to be available, and has to be in the catalog. Bowl price is a fixed base fee plus the sum of ingredient price × portions. kcal is the sum of `kcalPerPortion × portions`. Because both sides run the same code on the same catalog, the number shown in the builder is the number stored on the order. The API never trusts a price, a total or a kcal value from the client.
+The rules are 1 base, 1–2 proteins, up to 5 toppings, 1–2 sauces, and up to 2 crunch. Each ingredient allows 1 to `maxPortions` portions and must be available and in the catalog. The price is a fixed bowl fee plus Σ price × portions. kcal is Σ `kcalPerPortion` × portions. **A signature bowl's kcal is computed from its recipe when it is read**, with the same function, and is never stored. An ingredient edit therefore changes every product that uses it at once. Sides store their kcal. The API never trusts a price, a total or a kcal value from the client.
 
 ### 5.4 Order state machine
 
 ```
-AWAITING_PAYMENT ──pay ok──▶ PLACED ──▶ PREPARING ──▶ OUT_FOR_DELIVERY ──▶ DELIVERED
-      │  pay failed / 15 min expiry      │              │
-      ▼                                  ▼              ▼
-  CANCELLED ◀────────────────────── CANCELLED ◀─── CANCELLED (admin only)
+ AWAITING_PAYMENT ──pay ok──▶ PLACED ──▶ PREPARING ──▶ OUT_FOR_DELIVERY ──▶ DELIVERED
+        │                       │            │                │
+        │ declined / expired /  │ owner or   │ admin          │ admin, reason required
+        │ owner cancels         │ admin      │                │ (e.g. delivery failed)
+        ▼                       ▼            ▼                ▼
+                               CANCELLED (terminal)
 ```
 
 | From | To | Who |
@@ -297,103 +159,114 @@ AWAITING_PAYMENT ──pay ok──▶ PLACED ──▶ PREPARING ──▶ OUT_
 | (new, card) | AWAITING_PAYMENT | system, on create |
 | (new, cash) | PLACED | system, on create |
 | AWAITING_PAYMENT | PLACED | system, on payment success |
-| AWAITING_PAYMENT | CANCELLED | system (payment failed or expired), owner |
+| AWAITING_PAYMENT | CANCELLED | system (declined or expired after 15 min), owner |
 | PLACED | PREPARING | admin |
 | PLACED | CANCELLED | owner, admin |
 | PREPARING | OUT_FOR_DELIVERY | admin |
 | PREPARING | CANCELLED | admin |
 | OUT_FOR_DELIVERY | DELIVERED | admin |
-| DELIVERED, CANCELLED | (none, terminal) | — |
+| OUT_FOR_DELIVERY | CANCELLED | admin, with a required reason. This is how a failed delivery is recorded. |
+| DELIVERED, CANCELLED | (none) | — |
 
-Every other pair is illegal and returns `409 ORDER_INVALID_TRANSITION`. The table is data in `packages/domain`, and `canTransition(from, to, actor)` is tested against all 36 status pairs × 3 actors. In the API, a transition is one database transaction: `UPDATE … WHERE id = $1 AND status = $from AND version = $v`, an insert into `OrderEvent`, and any payment side effect. If zero rows update, the caller gets `409 ORDER_CONFLICT`, so two admins clicking at once cannot double-apply a change.
+Any other pair returns `409 ORDER_INVALID_TRANSITION`. The table is data in `packages/domain`, and `canTransition(from, to, actor)` is tested for all 36 pairs × 3 actors (owner, admin, system). A transition runs as one transaction: `UPDATE … WHERE id = $1 AND status = $from AND version = $v`, an `OrderEvent` insert, and any payment change. If zero rows update, the caller gets `409 ORDER_CONFLICT`.
 
 ### 5.5 Payment state machine
 
 | From | To | Trigger |
 |---|---|---|
-| PENDING | SUCCEEDED | simulated card "pay" succeeds; or cash collected when the order becomes DELIVERED |
-| PENDING | FAILED | simulated card "pay" fails |
-| PENDING | VOIDED | order cancelled before payment (both methods) |
-| SUCCEEDED | REFUNDED | order cancelled after a card payment succeeded |
-| FAILED, VOIDED, REFUNDED | (none, terminal) | — |
+| PENDING | SUCCEEDED | card "pay" succeeds; or the cash order becomes DELIVERED |
+| PENDING | FAILED | card "pay" is declined (the order is then CANCELLED) |
+| PENDING | VOIDED | order cancelled before any payment (both methods) |
+| SUCCEEDED | REFUNDED | card order cancelled after payment |
+| FAILED, VOIDED, REFUNDED | (none) | — |
 
-Order and payment change together in one transaction. The payment module never writes `Order` itself: it calls `OrdersService.applyEvent()`. The simulated provider is a page in the web app with "Pay" and "Decline" buttons that call `POST /payments/:orderId/simulate`. That endpoint is owner-only and valid only while the payment is PENDING. A scheduled job expires unpaid card orders after 15 minutes.
+The payment module never writes `Order`. It calls `OrdersService.applyEvent()`, which changes both in one transaction. The simulated provider is a page with "Pay" and "Decline" buttons that calls `POST /payments/:orderId/simulate`. It is owner-only and valid only while the payment is PENDING. A job running every minute cancels card orders left unpaid for 15 minutes.
 
 ## 6. API
 
 ### 6.1 Conventions
 
-- Base path `/api/v1`. JSON only. OpenAPI 3.1 is generated from `packages/contracts` and served at `/api/docs`.
-- **Validation at the boundary.** A global `ZodValidationPipe` parses body, query and params against the contract schema. Unknown keys are rejected (`.strict()`). Handlers receive typed, parsed values. Responses go through the response schema in tests (contract tests), not in production.
-- **Error shape:** RFC 9457 `application/problem+json`.
-
-  ```json
-  { "type": "https://poke.kanenguyen.com/errors/order-invalid-transition",
-    "title": "Order cannot move to that status", "status": 409,
-    "code": "ORDER_INVALID_TRANSITION", "detail": "PLACED → DELIVERED is not allowed",
-    "errors": [{ "path": "items[2].portions", "code": "too_big" }], "traceId": "…" }
-  ```
-
-  `code` comes from a closed list in `packages/contracts`, and the web maps each code to an en or vi message. Unknown errors become 500 with `code: INTERNAL` and no internals in the response. Errors are never swallowed.
-- **Pagination:** cursor-based (`?cursor=&limit=`, max 50). An empty list is `200 []`, never 404.
-- **Idempotency:** `POST /orders` requires an `Idempotency-Key` header. A repeated key returns the first result.
-- **Config:** environment variables are parsed by a Zod schema at boot. A missing secret stops the process. Nothing has a default secret.
-- **Rate limits** (in-memory, single instance): sign-in and register 10/min per IP; writes 60/min per user; AI section 9.
-- **Logging:** pino JSON with request id, user id and route. Tokens, passwords and message bodies are never logged.
+- Base path `/api/v1`, JSON only. OpenAPI 3.1 is generated from `packages/contracts` and served at `/api/docs`.
+- **Validation at the boundary:** a global `ZodValidationPipe` parses body, query and params. Unknown keys are rejected. Contract tests parse responses.
+- **Errors:** RFC 9457 `application/problem+json` with `type`, `title`, `status`, `code` (from a closed list in `packages/contracts`), `detail`, optional `errors[{path, code}]`, and `traceId`. Unknown errors become 500 `INTERNAL` without internals. Errors are never swallowed.
+- **Pagination:** cursor-based, with at most 50 items. An empty list is `200 []`.
+- **Idempotency:** `POST /orders` requires an `Idempotency-Key` header. The order stores the key and a hash of the request body. The same key with the same body returns the first order (201 the first time, 200 on a replay). The same key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`. The web makes a new key for each checkout attempt, so a retry after a declined card starts a new order instead of replaying the cancelled one.
+- **Config:** a Zod schema parses the environment at boot. A missing secret stops the process, and no secret has a default.
+- **CORS:** an exact-origin allowlist from config, with `credentials: true`, for both HTTP and the socket.
+- **Client IP:** in production the API listens on `127.0.0.1` only and is reached through `cloudflared`, so the TCP peer is always loopback. With `TRUST_CLOUDFLARE=true`, the client IP is `CF-Connecting-IP`, and only when the peer is loopback. A request without the header in that mode goes into one shared bucket with the strictest limit. With the flag off (development), the client IP is the peer address. A test in PR 4 covers all three cases.
+- **Rate limits** (in memory, single instance), keyed by that client IP: sign-in and register 10 per minute, sandbox creation 5 per hour, writes 60 per minute per user. AI limits are in §9.4.
+- **Logging:** pino JSON. Tokens, passwords, message bodies, phone numbers and addresses are never logged.
+- **Health:** `/healthz` (process up) and `/readyz` (database answers within 1 s).
 
 ### 6.2 Authentication
 
-- Register and sign in with email and password. Passwords are hashed with argon2id and must be 10–128 characters.
-- **Access token:** a 15-minute JWT (HS256) with claims `sub`, `role` and `ver`. The web keeps it in memory only and sends it as `Authorization: Bearer`.
-- **Refresh token:** 256 random bits, stored only as a sha256 hash in `RefreshToken`, lifetime 30 days. It is sent as an `httpOnly; Secure; SameSite=Lax; Path=/api/v1/auth` cookie. It rotates on every use. A revoked token presented again counts as theft and revokes the whole `familyId`. Logout revokes the current family.
-- **CSRF:** the cookie is only read by `/auth/refresh` and `/auth/logout`. Both require the `Origin` header to be on the allowlist and the custom header `X-Requested-With: poke-web`.
-- The web and the API share one registrable domain (open question 1), so a `SameSite=Lax` cookie works without third-party cookies.
+- Register and sign in with email and password. Hashing uses argon2id, and passwords are 10–128 characters. Registration can be switched off (`REGISTRATION_ENABLED`), and is off on the public demo (§6.5).
+- **Access token:** a 15-minute JWT (HS256) with the claims `sub`, `role` and `sbx` (sandbox id or null). There is no version claim. A role change or a revocation takes effect on the next refresh, at most 15 minutes later. The web keeps the access token in memory only.
+- **Refresh token:** 256 random bits, stored only as a sha256 hash, valid for 30 days. It travels in an `httpOnly; Secure; SameSite=Lax; Path=/api/v1/auth` cookie and rotates on every use.
+- **Rotation races and reuse:** cookies are shared between tabs. Once one tab rotates the token, every later request sends the new cookie. A race happens only when two refreshes leave before either response comes back. The rule:
+  - A presented token that was **replaced less than 10 seconds ago** gets `409 REFRESH_RACE` and is not revoked. The client waits 200 ms and retries once, now carrying the new cookie.
+  - A replaced token presented **after** the grace window, or a revoked one, is reuse. The whole family is revoked and the response is `401 REFRESH_REUSED`.
+  - The web also serialises refreshes across tabs with the Web Locks API (`navigator.locks.request('poke-refresh')`) and passes the new access token to other tabs over `BroadcastChannel`, so the grace path is rare.
+  - PR 4 tests: two concurrent refreshes with one cookie give one 200 and one 409, and the family stays valid. The same token presented after 11 s revokes the family.
+- **CSRF:** the cookie is read only by `/auth/refresh` and `/auth/logout`. Both require an allowlisted `Origin` and the header `X-Requested-With: poke-web`.
+- Web (`poke.kanenguyen.com`) and API (`poke-api.kanenguyen.com`) share one registrable domain, so the API is same-site and a `SameSite=Lax` cookie is sent. The design depends only on that. Hostnames come from configuration.
 
-### 6.3 Roles and authorization
+### 6.3 Authorization
 
-There are two roles, `CUSTOMER` and `ADMIN`. Every route declares exactly one policy: `public`, `authenticated`, `owner(resource)` or `admin`. A route with no policy fails at boot, so nothing is open by accident. Ownership is checked in the service query (`where: { id, userId }`), not after loading the row. When the caller does not own the resource, the API returns 404, not 403, so it does not reveal that the resource exists.
+There are two roles, `CUSTOMER` and `ADMIN`. Every route declares exactly one policy: `public`, `authenticated`, `owner(resource)` or `admin`. A route with no policy fails at boot. Ownership is checked inside the query (`where: { id, userId }`). A resource the caller does not own returns 404. Admin queries go through one helper, `scopeFor(actor)` (§6.5). The authorization-matrix test runs every route as anonymous, customer A, customer B, real admin, sandbox-1 admin and sandbox-2 admin.
 
 ### 6.4 Resources
 
 | Method & path | Policy | Purpose |
 |---|---|---|
-| POST /auth/register · /auth/login · /auth/refresh · /auth/logout | public (refresh/logout use the cookie) | Session lifecycle |
+| POST /auth/register · /auth/login · /auth/refresh · /auth/logout | public | Session lifecycle (refresh and logout use the cookie) |
 | GET · PATCH /me | authenticated | Profile, locale |
-| GET /ingredients | public | Available ingredients, with bowl rules |
-| GET /products · /products/:slug | public | Menu |
-| POST /bowls/quote | public | Server-side quote for a selection, the same function as the web uses |
-| POST /orders | authenticated | Place an order (items, contact, payment method) |
+| POST /demo/sandboxes | public | Create a sandbox and return a session for its customer |
+| POST /demo/sandboxes/current/switch | authenticated, sandbox users only | Switch to the other user of your sandbox (`{role}`) |
+| GET /ingredients · /products · /products/:slug | public | Catalog and bowl rules |
+| POST /bowls/quote | public | Server-side quote, the same function the web uses |
+| POST /orders | authenticated | Place an order |
 | GET /orders · /orders/:id | owner | History, detail, timeline |
 | POST /orders/:id/cancel | owner | Cancel while AWAITING_PAYMENT or PLACED |
 | POST /payments/:orderId/simulate | owner | `{outcome: "succeed" or "decline"}` |
 | GET /chat/thread · /chat/thread/messages | authenticated | The caller's support thread |
-| POST /ai/bowl-suggestions | authenticated | Section 9 |
-| GET /admin/orders | admin | Filter by status and date |
-| POST /admin/orders/:id/transition | admin | `{to, reason?}` |
-| GET · POST · PATCH /admin/ingredients(/:id), POST /admin/ingredients/:id/archive | admin | Ingredient management |
-| GET · POST · PATCH /admin/products(/:id), PUT /admin/products/:id/recipe, POST …/archive | admin | Menu management |
-| GET /admin/stats?from&to | admin | Section 7.3 |
+| POST /ai/bowl-suggestions | authenticated | §9 |
+| GET /admin/orders, POST /admin/orders/:id/transition | admin | Board and transitions |
+| /admin/ingredients, /admin/products (+ recipe, archive) | admin; writes need a real admin | Catalog management |
+| GET /admin/stats?from&to | admin | §7.3 |
 | GET /admin/chat/threads · /admin/chat/threads/:id/messages | admin | Support inbox |
-| GET /healthz · /readyz | public | Liveness, plus database readiness |
+| GET /healthz · /readyz | public | Health |
 
-That is about 30 routes, against 69 in v1.
+That is about 32 routes, against 69 in v1.
 
-### 6.5 Module boundaries (`apps/api/src/modules`)
+### 6.5 Public demo: sandboxes
+
+Shared demo accounts would show one visitor's orders, address and chat to the next visitor, and would put everyone on one AI quota. If the admin account were public, any visitor could read every customer's details and archive the menu. v2 isolates visitors instead:
+
+- **"Try the demo"** calls `POST /demo/sandboxes`. This creates a `Sandbox` that expires after 24 hours, with a guest customer and a guest admin. Their emails are random addresses under `@sandbox.invalid`, and their passwords are random and never shown. The call returns a session for the customer. Limits: 5 per hour per client IP, 500 sandboxes alive at once.
+- **"Switch to admin view"** calls `/demo/sandboxes/current/switch` and gets a session for the sandbox's admin. It works only between users of the same sandbox.
+- **Scope:** `scopeFor(actor)` returns `{ sandboxId: null }` filtering nothing for a real admin. For a sandbox admin it returns rows whose `sandboxId` is their own sandbox or the fixed **seed sandbox**. The seed sandbox never expires and holds 60 days of fictional orders, so the board and the statistics are not empty. A sandbox admin can transition only their own sandbox's orders, not seed orders. Orders, chat threads and statistics all go through `scopeFor`.
+- **Catalog writes** need a real admin. Sandbox admins see the catalog pages read-only, and their writes return `403 DEMO_READ_ONLY`. The real admin account is not public: it is seeded from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in production, and Kane keeps it.
+- **Quotas** (AI, writes) are per user, so each sandbox has its own, on top of the per-IP limits.
+- **Privacy:** on the public deploy, registration is off, so every customer is a sandbox guest. Checkout in a sandbox pre-fills a fictional name, phone and address, with a notice not to enter real personal data. A job deletes expired sandboxes hourly, and the cascade removes their users, orders and chat. The README states this.
+
+### 6.6 Module boundaries (`apps/api/src/modules`)
 
 | Module | Owns | May call |
 |---|---|---|
-| `config`, `prisma`, `logger` | infrastructure | none |
-| `auth` | users' credentials, tokens, guards, policy decorator | `users` |
+| `config`, `prisma`, `logger`, `http` (client IP, rate limits, problem filter) | infrastructure | none |
+| `auth` | credentials, tokens, guards, policy decorator | `users` |
 | `users` | `User` | none |
+| `demo` | `Sandbox`, `scopeFor`, cleanup job | `users` |
 | `catalog` | `Ingredient`, `Product`, recipes | `domain` |
-| `orders` | `Order`, lines, events, transitions | `catalog`, `domain` |
-| `payments` | `Payment`, `PaymentProvider` | `orders.applyEvent` |
+| `orders` | `Order`, lines, events, transitions | `catalog`, `demo`, `domain` |
+| `payments` | `Payment`, `PaymentProvider`, expiry job | `orders.applyEvent` |
 | `realtime` | Socket.IO gateway, rooms, handshake auth | listens to domain events |
-| `chat` | threads, messages | `realtime` |
-| `stats` | read-only SQL over orders | none |
-| `ai` | `AiClient`, prompt, caps, `AiUsage` | `catalog`, `domain` |
+| `chat` | threads, messages | `realtime`, `demo` |
+| `stats` | read-only SQL over orders | `demo` |
+| `ai` | `AiClient`, prompt, caps, `AiUsage`, cache | `catalog`, `domain` |
 
-Modules talk through exported services and an in-process event bus (`order.status_changed`, `chat.message_created`). Only `orders` writes `Order`. An ESLint `no-restricted-imports` rule enforces these edges. Controllers stay thin: parse, call one service method, map the result.
+Modules talk through exported services and an in-process event bus (`order.status_changed`, `chat.message_created`). Only `orders` writes `Order`. ESLint `no-restricted-imports` enforces the edges (added in PR 4 with the first modules). Controllers parse, call one service method, and map the result.
 
 ## 7. Web
 
@@ -401,39 +274,38 @@ Modules talk through exported services and an in-process event bus (`order.statu
 
 ```
 app/        router (React Router, library mode), providers, layout, error boundary
-features/
-  auth/  menu/  bowl-builder/  cart/  checkout/  orders/  chat/  ai-suggest/
-  admin/{orders, catalog, stats, chat}/
-shared/     api client (fetch + contracts parsing), ui primitives, i18n, formatters (VND, kcal)
+features/   auth/ demo/ menu/ bowl-builder/ cart/ checkout/ orders/ chat/ ai-suggest/
+            admin/{orders, catalog, stats, chat}/
+shared/     api client, realtime client, ui primitives, i18n, formatters (VND, kcal)
 ```
 
-Server state uses TanStack Query, and its keys come from `shared/api`. The cart is a Zustand store persisted to `localStorage`, keyed by catalog id with no prices stored. Prices come from the live catalog, so a stale cart cannot hold a stale price. Forms use react-hook-form with resolvers built from the contract schemas. Admin routes are lazy-loaded chunks.
+Server state uses TanStack Query. The cart is a Zustand store persisted to `localStorage` that holds ids and quantities only. Prices always come from the live catalog. Forms use react-hook-form with resolvers built from the contracts. Admin routes are lazy chunks.
 
 ### 7.2 Customer flows
 
-1. **Menu (`/`).** Signature bowls and sides with kcal and price. A language switch sits in the header. Browsing needs no account.
-2. **Bowl builder (`/build`).** Ingredients grouped by category. A sticky summary shows the live kcal and price from `quoteBowl`, and rule violations appear inline (for example "pick 1 base"). "Start from" loads a signature bowl's recipe so the customer can edit it.
-3. **Cart.** Signature items, sides and custom bowls, each with a quantity and a live subtotal.
-4. **Checkout (`/checkout`).** Sign in if needed, with the cart preserved. The customer gives contact and address and picks cash on delivery or the simulated card. The API recomputes everything. If a price changed since the cart was filled, the API returns `409 CART_STALE` and the web shows the new totals for the customer to confirm.
-5. **Simulated payment (`/pay/:orderId`)**, card only, with Pay and Decline buttons.
-6. **Order tracking (`/orders/:id`).** A status timeline from `OrderEvent` that updates live over the socket. The customer can cancel while allowed. `/orders` lists history.
-7. **Support chat.** A drawer on every page for signed-in customers.
+1. **Menu (`/`).** Signature bowls and sides with kcal and price, a language switch, and a "Try the demo" button.
+2. **Bowl builder (`/build`).** Ingredients by category, a sticky live total from `quoteBowl`, inline rule violations, and "start from a signature bowl".
+3. **Cart**, with live subtotals.
+4. **Checkout (`/checkout`).** Sign in or start a demo, keeping the cart. Contact and address (pre-filled with fictional data in a sandbox). Cash on delivery or simulated card. The API recomputes everything. If a price changed since the cart was filled, the API returns `409 CART_STALE` with the new totals, and the customer confirms them.
+5. **Simulated payment (`/pay/:orderId`)**, card only.
+6. **Order tracking (`/orders/:id`).** A timeline from `OrderEvent`, live over the socket, with a Cancel button while cancellation is allowed. `/orders` lists history.
+7. **Support chat:** a drawer on every page for signed-in customers.
 
 ### 7.3 Admin flows (`/admin`)
 
-- **Orders board:** columns by status, oldest first. New orders arrive live. Each card shows only the legal next statuses as buttons.
-- **Catalog:** ingredient table (create, edit, toggle availability, archive). Menu items with a recipe editor that shows the recipe's computed kcal.
-- **Statistics:** for a date range (default last 30 days), revenue per day from orders DELIVERED in that range, orders per status, average order value, top 5 products, top 5 ingredients in custom bowls, average custom-bowl kcal. Dates are bucketed in `Asia/Ho_Chi_Minh`.
-- **Support inbox:** threads sorted by last message, with unread markers.
+- **Orders board:** columns by status, new orders arrive live, and buttons show only legal next statuses. Cancelling from Out for delivery asks for a reason.
+- **Catalog:** ingredients and menu items, with a recipe editor that shows the computed kcal. It is read-only for sandbox admins.
+- **Statistics** for a date range (default 30 days), bucketed in `Asia/Ho_Chi_Minh`: revenue per day from DELIVERED orders, orders per status, average order value, top 5 products, top 5 ingredients in custom bowls, and average custom-bowl kcal.
+- **Support inbox:** threads by last message, with unread markers.
 
 ## 8. Realtime
 
-- Socket.IO on the API's HTTP server at namespace `/rt`. The CORS allowlist is shared with HTTP.
-- **Authentication:** the client connects with `auth: { token: <access JWT> }`. Handshake middleware verifies it and rejects the connection with `UNAUTHENTICATED` otherwise. The server disconnects a socket when its token expires. The client then refreshes over HTTP and reconnects. Anonymous sockets are not allowed.
-- **Rooms:** `user:{id}` (joined on connect), `admins` (role ADMIN), `order:{id}`. A client asks to join `order:{id}`, and the server checks ownership or admin before joining it.
-- **Events, server to client:** `order.updated {id, status, at}` goes to `order:{id}`, `user:{owner}` and `admins`. `chat.message` goes to the thread's customer and to `admins`.
-- **Events, client to server:** `chat.send {body}` with an ack. The payload is validated with the same Zod schema, rate-limited to 5 messages per 10 s, and stored in Postgres before it is emitted. The sender comes from the socket's verified identity, never from the payload.
-- Realtime is a notification channel only. The truth stays on HTTP, and on reconnect the client re-fetches the order or thread. A single API instance needs no Redis adapter. A second instance would need one (recorded as an ADR).
+- Socket.IO on the API server, namespace `/rt`, using the same CORS allowlist.
+- **Authentication:** the client connects with `auth: { token: <access JWT> }`. Handshake middleware verifies the token and rejects the connection otherwise. The server disconnects a socket when its token expires, and the client refreshes over HTTP and reconnects. Anonymous sockets are not allowed.
+- **Rooms:** `user:{id}`, `admins:{sandboxId or "real"}`, and `order:{id}`. Joining `order:{id}` is checked for ownership or admin scope.
+- **Server to client:** `order.updated {id, status, at}` goes to the order room, the owner and the admins in scope. `chat.message` goes to the thread's customer and the admins in scope.
+- **Client to server:** `chat.send {body}` with an ack. The payload is validated with the contract schema and limited to 5 messages per 10 s. It is stored before it is emitted. The sender is the socket's verified user.
+- The socket only notifies. On reconnect the client re-fetches over HTTP. A single API instance needs no Redis adapter.
 
 ## 9. AI feature: bowl suggestions for a calorie target
 
@@ -454,93 +326,134 @@ Server state uses TanStack Query, and its keys come from `shared/api`. The cart 
 
 ### 9.2 Keeping suggestions real and correct
 
-1. The API builds the candidate catalog itself: available ingredients minus `exclude`, minus any that conflict with `diet` (by `tags`).
-2. It calls Claude with **structured outputs** (`output_config.format` with a JSON schema). In that schema, `ingredientId` is an `enum` of the candidate ids, so the model cannot name an ingredient that does not exist. The prompt carries the catalog (id, name, category, kcal per portion, tags) and the bowl rules. The catalog block is a stable, cached prefix.
-3. **The model's numbers are never used.** The model returns only ids, portions, a name and a reason. The server runs `quoteBowl` from `packages/domain` on each suggestion. It drops a suggestion that breaks a rule. It accepts one whose kcal is within ±max(40, 5 % of target). Otherwise it runs a deterministic **repair**: a bounded search over base and protein portions (at most 3^k combinations, k ≤ 4) that moves the total into tolerance without breaking a rule. A suggestion that cannot be repaired is dropped.
-4. If no suggestion survives, the deterministic **solver** in `packages/domain` builds up to 3 valid bowls near the target from the same candidates, using fixed templates and the same search. The response then says `source: "fallback"`.
+1. The API builds the candidate list: available ingredients, minus `exclude`, minus any that conflict with `diet` by `tags`.
+2. It asks Claude for structured output (`output_config.format`, a JSON schema). In that schema, `ingredientId` is an `enum` of the candidate ids, so the model cannot name an ingredient that does not exist. The prompt carries the candidates and the bowl rules. The request has no free-text field, so no user text reaches the prompt.
+3. **The server never uses the model's numbers.** The model returns ids, portions, a name and a reason. The server runs `quoteBowl` on each suggestion and drops any that break a rule. It accepts a suggestion within ±max(40, 5 % of target) kcal. Otherwise a bounded search over base and protein portions (≤ 3^4 combinations) repairs it, or it is dropped.
+4. If nothing survives, or the model call fails for any reason (refusal, `stop_reason: max_tokens`, timeout, invalid JSON), the deterministic solver in `packages/domain` builds up to 3 valid bowls, and the response says `source: "fallback"`.
 
-### 9.3 Model and cost
+### 9.3 Model, parameters, cost
 
-- **Model: `claude-opus-5-5`** with `output_config.effort: "low"`, `max_tokens` 2,000, server-side refusal `fallbacks: "default"`, and the official `@anthropic-ai/sdk`. Opus 5.5 is the current default Claude model. Low effort fits this small, structured task.
-- **Price:** $4 per million input tokens and $20 per million output tokens, with cache reads at $0.20 per million. One request is about 2,500 input tokens (mostly cached) and up to about 1,200 output tokens, so about **$0.03 at most per request**. Open question 3 covers a cheaper model.
+- **Model:** `claude-opus-5-5` through the official `@anthropic-ai/sdk`, with `output_config.effort: "low"`. On Opus 5.5 thinking is always on, and thinking tokens count against `max_tokens` and are billed as output. `max_tokens` is therefore **3,000**: about 1,000 for the JSON plus room for low-effort thinking. Truncation is handled like any other failure (step 4).
+- **Refusal fallback:** server-side `fallbacks: "default"` needs the beta endpoint (`client.beta.messages.create`) with the beta header `server-side-fallback-2026-07-01`. A rescued request is billed at the fallback model's rates (Opus 5 or Opus 4.8, $5/$25 per MTok). The cost of every call is therefore priced from the model that served it (`response.model` and `usage.iterations`), using a price table in config, never from one constant. If a later decision moves to a model without server-side fallback (Claude Haiku 5.5), the parameter and the header are dropped.
+- **No reliance on prompt caching.** The prompt is about 2,500 tokens, which may be below the model's minimum cacheable prefix. The cache also lives 5 minutes, and demo traffic is sparse. The budget therefore assumes every call is uncached.
+- **Cost per request, Opus 5.5 at $4 / $20 per MTok:**
+  - typical: about 2,500 input + 1,200 output = $0.010 + $0.024 ≈ **$0.035** (estimate; PR 19 measures it);
+  - worst case: 2,500 input + 3,000 output = **$0.070**;
+  - worst case when served by a $5/$25 fallback: **$0.0875**.
+- **Unverified until PR 19:** that structured outputs and server-side fallbacks work together in one request. If they do not, drop `fallbacks` and rely on the deterministic solver.
 
 ### 9.4 Abuse and cost protection
 
-- **Signed-in users only.** The demo accounts are public, so limits also apply per IP.
-- **Rate limits:** 3 per minute and 15 per day per user. 30 per day per IP (stored as an HMAC of the IP). 300 per day in total.
-- **Spend cap:** `AiUsage` records the cost of every call from the response's `usage`. Before a call, the month-to-date total is checked against `AI_MONTHLY_BUDGET_USD` (default 5). Above the cap, the endpoint serves the deterministic solver (`source: "fallback"`) and never errors. As a hard backstop, set a spend limit on the Anthropic workspace.
-- **Response cache:** keyed on (target rounded to 25 kcal, sorted excludes, diet, locale, catalog version), held for 24 hours in Postgres. Repeat clicks in the demo cost nothing.
-- **No key configured** (`ANTHROPIC_API_KEY` unset): the module starts in fallback-only mode and logs it once, and the UI shows an "offline suggestions" badge. Local development and CI need no key.
-- User text never reaches the prompt. The request has no free-text field, which closes off prompt injection.
+- **Who can call:** signed-in users only, so every call carries a user id and a sandbox id.
+- **Rate limits:** 3 per minute and 15 per day per user, 30 per day per client IP (the real IP from §6.1), 300 per day in total. The limits count every request, cached or not, so the behaviour is predictable.
+- **Spend cap:** before a model call, the API reserves the worst case ($0.09) against `AI_MONTHLY_BUDGET_USD`. After the call it records the real cost in `AiUsage`. When month-to-date spend plus the reservation would pass the cap, the endpoint serves the solver (`source: "fallback"`) and never errors. As a hard backstop, set a spend limit on the Anthropic workspace.
+- **Response cache:** keyed on (target rounded to 25 kcal, sorted excludes, diet, locale, catalog version), kept 24 hours in `AiSuggestionCache`. The catalog version is a hash of `max(updatedAt)` and the row count of available ingredients, so no extra field is needed.
+- **No key configured:** with `ANTHROPIC_API_KEY` unset, the module runs in fallback-only mode, logs that once, and the UI shows an "offline suggestions" badge. CI and local development need no key.
 
 ### 9.5 Testing without a model
 
-`AiClient` is an interface. CI binds `FakeAiClient`, which replays recorded fixtures: a good answer, an off-target answer that needs repair, an answer that breaks the rules, a refusal, a timeout and malformed JSON. The tests check that every response's kcal equals `quoteBowl` of its items, and that every id is in the candidate set. Property tests over the solver (fast-check, random catalogs and targets) check that output is always valid and within tolerance whenever a solution exists. A snapshot test pins the prompt and JSON schema. `npm run ai:smoke` calls the real API with a key. It is manual and is never part of CI.
+`AiClient` is an interface. CI binds `FakeAiClient`, which replays recorded fixtures: good, off-target, rule-breaking, refusal, `max_tokens` truncation, timeout, malformed JSON, and a response served by a fallback model (to test pricing). The tests check that every returned suggestion's kcal equals `quoteBowl` of its items, and that every id is in the candidate set. Property tests (fast-check) over random catalogs and targets check that the solver always returns valid bowls within tolerance when a solution exists. A snapshot pins the prompt and the JSON schema. `npm run ai:smoke` calls the real API. It is run manually by Kane, and never in CI.
 
 ## 10. Testing and CI
 
 | Layer | Tool | What it proves |
 |---|---|---|
-| `packages/domain` | Vitest, fast-check | Bowl rules, totals, both state machines (exhaustive), solver and repair. Coverage gate 95 % on lines. |
-| API integration | Vitest + supertest on a real Postgres 17 | Every endpoint's happy path and main failures. Each test file runs in its own schema, migrated once and truncated between tests. |
-| Authorization matrix | Vitest, table-driven | Every route × {anon, customer A, customer B, admin} → expected status. A new route without a row fails the test. |
+| `packages/domain` | Vitest, fast-check | Bowl rules, totals, both state machines, solver, repair. Line coverage gate 95 %. |
+| API integration | Vitest + supertest, real Postgres 17 | Each endpoint's success and main failures, the §5.3 service rules, and the client-IP logic. One schema per test file. |
+| Authorization matrix | Vitest, table-driven | Every route × {anon, customer A, customer B, real admin, sandbox-1 admin, sandbox-2 admin}. A route without rows fails the test. |
 | Contract | Vitest | Responses parse against `packages/contracts`. The OpenAPI file is regenerated and diffed. |
-| Web | Vitest + Testing Library | Builder totals and violations, cart, checkout form, i18n key parity between en and vi |
-| E2E | Playwright (Chromium) on the built API and the web preview, seeded database | Ordering flow, admin transitions, live status update in a second browser context |
+| Web | Vitest + Testing Library | Builder totals, cart, checkout form, i18n key parity, cross-tab refresh lock |
+| E2E | Playwright on built apps and a seeded database | Ordering, admin transitions, live status updates |
 
-CI (`.github/workflows/ci.yml`) runs on every PR and on `main`. The jobs are `lint`, `typecheck`, `unit` (domain and web), `api` (with a `postgres:17` service), `build` and `e2e` (depends on `build`). Two more checks run: `prisma migrate diff --exit-code` and `npm audit --omit=dev --audit-level=high`. Every job is required for merge. The dependency cache is keyed on the lockfile. The target is under 8 minutes in total.
+CI runs on every PR and on `main`. The jobs are `lint`, `typecheck`, `unit`, `api` (with a `postgres:17` service), `build`, `e2e`, `migrate-diff` and `audit`. All are required for merge, and the target is under 8 minutes in total. **Every live scenario in the plan starts with `npm run db:reset`** (drop, migrate, seed), so no scenario depends on the state another one left behind.
 
 ## 11. Deployment
 
 ### 11.1 The host (measured 2026-11-29)
 
-aarch64 (Neoverse-N1). The kernel `6.17.0-1020-oracle` points to an Oracle Cloud Ampere VM. 2 cores, 11 GiB RAM (9.2 GiB available), 57 GB free disk, no swap. **Docker is not installed.** No `cloudflared` process or config was visible to this user, so how the other project is exposed through Cloudflare could not be confirmed.
+aarch64 (Neoverse-N1). The kernel `6.17.0-1020-oracle` points to an Oracle Cloud Ampere VM. 2 cores, 11 GiB RAM (9.2 GiB available), 57 GB free disk, no swap.
+
+**Prerequisite of PR 3, being met.** Kane approved Docker Engine on this host on 2026-11-29, and a separate worker is installing it. From PR 3 on, every live scenario needs the following on the host:
+
+- Docker Engine with the compose plugin (`docker compose version` works);
+- the build user able to run `docker` without sudo (in the `docker` group);
+- the `postgres:17` image for `linux/arm64`.
+
+Node 26 and npm 11 are already present. No Postgres client is needed on the host, because scenarios run `psql` inside the container (`docker compose exec db psql`).
 
 ### 11.2 Options
 
 | | A. This host + Vercel | B. Managed free tiers | C. Small paid PaaS |
 |---|---|---|---|
 | Web | Vercel Hobby (existing account) | Vercel Hobby | Vercel Hobby |
-| API | this host, Docker, behind a Cloudflare Tunnel | Render free web service | Railway or Fly.io |
-| Postgres | this host, Docker, bound to localhost | Neon free (0.5 GB) | provider's Postgres |
-| Monthly cost | **$0**, plus AI usage capped at $5 | $0, plus AI | about $5–10, plus AI |
-| Cold start | none | about 50 s after 15 min idle. This is why the v1 API "did not respond". | none |
-| WebSockets | yes (Cloudflare proxies them) | yes, but the service sleeps | yes |
-| Risks | single box shared with another project; Kane owns backups and patching | demo looks dead on first visit; free-tier limits change | cost; another account |
+| API | this host, Docker, behind a Cloudflare Tunnel | Render free | Railway or Fly.io |
+| Postgres | this host, Docker, compose network only | Neon free (0.5 GB) | provider's Postgres |
+| Monthly cost | **$0** + AI (capped at $5) | $0 + AI | about $5–10 + AI |
+| Cold start | none | about 50 s after 15 min idle. This is why v1 looks dead today. | none |
+| Risks | one shared box; Kane owns backups and patching | demo looks dead on first visit | cost; another account |
 
 ### 11.3 Recommendation: A
 
-It costs nothing, it has no cold start (a sleeping demo is the failure v1 already shows), and it uses what exists. The setup:
+It costs nothing, it does not sleep, and it uses what exists. Hostnames are `poke.kanenguyen.com` (web) and `poke-api.kanenguyen.com` (API). Both are first-level subdomains, so Cloudflare's free Universal SSL covers them, and they are same-site.
 
-- `infra/compose.prod.yml` runs `api` (Node 26 image, ARM64) and `postgres:17`. Postgres listens on the compose network only. Limits are 512 MB for the API and 1 GB for Postgres, so the other project keeps its headroom.
-- **Cloudflare Tunnel** (`cloudflared` as a systemd service) maps `api.poke.kanenguyen.com` to `localhost:3000`. No inbound port opens.
-- **Vercel:** a new project rooted at `apps/web` serves `poke.kanenguyen.com`. Every PR gets a preview deployment, which the QA review can use. The old `poke-life-fe` project is untouched.
-- **Backups:** a nightly `pg_dump` with 7 daily and 4 weekly copies on the host, and an off-host copy to Cloudflare R2 (free tier, 10 GB).
-- **Releases:** a manual `deploy` workflow (on a GitHub-hosted runner, over SSH through Cloudflare Access) pulls the tagged image, runs `prisma migrate deploy` and restarts the API. Agents never deploy. Kane triggers it.
-- **Demo reset:** the database re-seeds nightly at 04:00 ICT so the public demo stays clean.
+**DNS move, done by Kane with the coordinator before the deploy PR.** `kanenguyen.com` is at Hostinger (NS `ns1/ns2.dns-parking.com`). A Cloudflare Tunnel hostname on the free plan needs the whole zone on Cloudflare. Nothing before the deploy PR depends on this.
 
-Prerequisites outside the repo, for Kane: install Docker Engine, install `cloudflared`, create the two DNS records, and create the Vercel project.
+1. Add `kanenguyen.com` to Cloudflare (Free plan). Let it import records, then compare them line by line with Hostinger's DNS zone editor.
+2. Make sure Cloudflare has every existing record: the apex and `www` records for the portfolio on Vercel (DNS only, grey cloud, so Vercel keeps issuing its certificate), plus any MX, SPF, DKIM, DMARC and verification TXT records.
+3. Lower TTLs at Hostinger a day ahead if possible.
+4. At Hostinger, change the name servers to the two that Cloudflare assigns.
+5. Wait until Cloudflare shows the zone as Active. Check that `https://kanenguyen.com` still serves the portfolio and that mail still resolves (`dig MX kanenguyen.com`).
+6. Only then create the tunnel hostname `poke-api` and the Vercel domain `poke`.
+
+**Runtime.**
+
+- `infra/compose.prod.yml` runs `api` and `postgres:17`. The API publishes `127.0.0.1:3000` only, and Postgres is on the compose network only. Memory limits are 512 MB for the API and 1 GB for Postgres.
+- `cloudflared` runs as a systemd service with a named tunnel: `poke-api.kanenguyen.com` → `http://localhost:3000`. No inbound port is opened. The API runs with `TRUST_CLOUDFLARE=true` (§6.1).
+- **Web:** a new Vercel project rooted at `apps/web`, production branch `main`, serving `poke.kanenguyen.com`. **Preview deployments are turned off** (`git.deploymentEnabled` set for `main` only). A preview would be served from `*.vercel.app`, which is cross-site to the API, so it could not hold a session. QA runs the live scenarios on this host instead.
+
+**Image and release.**
+
+- `release.yml` runs when a `v*` tag is pushed. It builds the API image on GitHub's `ubuntu-24.04-arm` runner, which builds arm64 natively with no QEMU and is free for public repositories. This repository is public. The image is pushed to **GHCR** as `ghcr.io/kanenguyen03/poke-life-api:<tag>` using the workflow's `GITHUB_TOKEN`.
+- **Deploy is pull-based, so nothing opens SSH to the runner.** On the host, Kane runs `infra/deploy.sh <tag>`. The script:
+  1. pulls the image;
+  2. runs `prisma migrate deploy` in a one-off container;
+  3. restarts the API with `docker compose up -d`;
+  4. waits for `/readyz`;
+  5. on failure, rolls back to the previous tag recorded in `infra/.current`.
+
+  Agents never run it.
+
+**Operations.**
+
+- **Backups:** a nightly `pg_dump`, keeping 7 daily and 4 weekly copies, with an off-host copy to Cloudflare R2 (free tier). `infra/restore.sh` is tested in the deploy PR.
+- **Housekeeping:** an hourly job deletes expired sandboxes. A nightly job restores the catalog and the seed sandbox to the seed.
+- **Monitoring:** `uptime.yml` is a scheduled GitHub workflow. Every 15 minutes it requests `/readyz` and the web root, and opens an issue after two failures in a row. Errors are reported to Sentry's free plan when `SENTRY_DSN` is set, and to logs only otherwise.
 
 ## 12. Before and after numbers for the README
 
 | Metric | v1 (measured, `docs/v1-inventory.md`) | v2 target | How it is measured |
 |---|---|---|---|
-| Clean install and build | pass (API); pass (web, 1,224 kB JS, 373 kB gzip) | pass | `npm ci && npm run build` on CI |
-| Tests that run and assert behaviour | 1 passing; 20 of 21 suites fail to load | ≥ 200, all passing | Vitest and Playwright reporters in CI |
+| Clean install and build | pass (API, 6.6 s); pass (web, 1,224 kB JS / 373 kB gzip) | pass | `npm ci && npm run build` |
+| Tests that run and assert behaviour | 1 passing; 20 of 21 suites fail to load | ≥ 200, all passing | Vitest and Playwright reporters |
 | Domain logic coverage | 0 % | ≥ 95 % lines | `vitest --coverage` on `packages/domain` |
 | Lint errors | 3 (API); lint crashes (web) | 0, with 0 warnings | `npm run lint` |
 | Type errors | 1 | 0 | `npm run typecheck` |
-| Known vulnerable prod dependencies (high/critical) | 18 (API), 19 (web) | 0 | `npm audit --omit=dev` |
-| Endpoints a customer can use against another user's data | 23 (+4 anonymous chat routes) | 0 | authorization matrix test |
-| Can a custom bowl be ordered end to end? | no | yes | Playwright ordering test |
+| Vulnerable prod dependencies (high and critical) | 18 (API), 19 (web) | 0 | `npm audit --omit=dev` |
+| Endpoints any signed-in user can use on another user's data | **17**, plus 4 anonymous chat routes | 0 | v1: `node docs/tools/v1-routes.mjs`; v2: the authorization-matrix test |
+| Can a custom bowl be ordered end to end? | no | yes | Playwright `ordering.spec.ts` |
 | Initial JS for the menu page (gzip) | 373 kB | ≤ 150 kB | Vite build report |
-| Public demo responds | no response in 15 s (2026-11-29) | `/healthz` p95 < 300 ms | Cloudflare analytics / uptime check |
-| API surface | 69 handlers | about 30 | OpenAPI path count |
+| Public demo responds | no response in 15 s (2026-11-29) | `/readyz` p95 < 300 ms | `infra/latency.sh`: 200 requests from outside the host |
+| API surface | 69 handlers | about 32 | OpenAPI path count |
 
-## 13. Open questions for Kane
+## 13. Decisions and open questions
 
-1. **Domain.** Are `poke.kanenguyen.com` (web) and `api.poke.kanenguyen.com` (API) acceptable, and is `kanenguyen.com` on Cloudflare DNS? *Recommended:* yes to both names, with DNS on Cloudflare. Sharing one registrable domain is what lets the refresh cookie work with `SameSite=Lax`.
-2. **Docker on the shared host.** Can Docker Engine and `cloudflared` be installed next to the other project? *Recommended:* yes, with the memory limits in section 11.3 and Postgres not exposed outside Docker. The alternative is native Postgres from apt, with the API under systemd.
-3. **AI model and budget.** Which Anthropic account pays, and which model? *Recommended:* Kane's own key, `claude-opus-5-5` at low effort, with a $5 monthly cap plus a workspace spend limit. If the cap is reached in practice, `claude-haiku-5-5` costs about 40× less per token, and the server-side validation in section 9.2 keeps quality safe either way.
-4. **Scope cuts.** Do you accept cutting combos, reviews and Google sign-in (section 2)? *Recommended:* yes. Each can come back later as one small PR without changing the design.
-5. **The old frontend.** What happens to `poke-life-fe` and its Vercel project once v2 is live? *Recommended:* leave the code as it is, add a README pointer to this repo, archive the GitHub repo, and delete the old Vercel deployment. It points at a dead API and shows a broken checkout.
+**Decided by Kane on 2026-11-29**
+
+- Combos, reviews and Google sign-in are cut.
+- Docker Engine may be installed on this host. It is a prerequisite of PR 3 and is being installed.
+- The demo is served from `poke.kanenguyen.com`, and the API from `poke-api.kanenguyen.com`. Before the deploy PR, the `kanenguyen.com` zone moves to Cloudflare, following the runbook in §11.3.
+
+**Still open**
+
+1. **AI key and budget** (to be asked when the AI phase is near). Which Anthropic account pays, and what is the monthly cap? *Recommended:* Kane's key, `claude-opus-5-5` at low effort, a $5 cap (about 140 typical calls, or at least 57 worst-case calls, before the solver takes over), and a workspace spend limit. If the cap is reached in practice, Claude Haiku 5.5 costs about 40× less per token, and the server-side checks in §9.2 keep results correct.
+2. **The old frontend** (to be asked near the deploy). What happens to `poke-life-fe` and its Vercel project? *Recommended:* add a README pointer to this repo, archive the repository, and remove the old deployment, which points at a dead API and has a broken checkout.
