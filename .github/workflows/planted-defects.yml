@@ -1,0 +1,88 @@
+name: planted-defects
+
+# Replays the known-bad changes in evals/planted/ and passes only when every one is caught by
+# the check its case names. Prevents a later PR from weakening a test so that a defect a reviewer
+# already proved catchable (for example #13's category limits, read from the code under test)
+# slips through again unnoticed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 19 * * *' # 02:17 in Asia/Ho_Chi_Minh, the database tier
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planted-defects-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Cases that need no database: lint, typecheck, unit, build. Budget: under 4 minutes.
+  planted-defects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node evals/planted/run.mjs --tier pr --out reports/planted
+      - if: ${{ !cancelled() }}
+        run: cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: planted-defects
+          path: reports/planted/
+          retention-days: 90
+
+  # Cases that need Postgres (the api job's setup). Nightly, by hand, and on a PR that changes
+  # the dataset or the migrations.
+  planted-defects-db:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: poke
+          POSTGRES_PASSWORD: poke
+          POSTGRES_DB: poke
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U poke -d poke" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://poke:poke@localhost:5432/poke
+      JWT_SECRET: ci-only-jwt-secret-for-the-api-job
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Only on a PR that changes the dataset or the migrations
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] ||
+             git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" | grep -qE '^(evals/planted/|apps/api/prisma/|apps/api/test/|apps/api/src/modules/prisma/)'; then
+            echo run=1 >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.scope.outputs.run == '1'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.scope.outputs.run == '1'
+        run: npm ci && npm run db:migrate -w @poke-life/api
+      - if: steps.scope.outputs.run == '1'
+        run: node evals/planted/run.mjs --tier db --out reports/planted-db
+      - if: ${{ !cancelled() && steps.scope.outputs.run == '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: planted-defects-db
+          path: reports/planted-db/
+          retention-days: 90
