@@ -16,11 +16,15 @@ const argv = process.argv.slice(2);
 const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : undefined);
 // Every item of a paginated list (one JSON object per line; works with gh 2.45, which has no --slurp).
 const api = (path) =>
-  execFileSync('gh', ['api', '--paginate', path, '--jq', '.[] | tojson'], { encoding: 'utf8', maxBuffer: 64 << 20 })
+  execFileSync('gh', ['api', '--paginate', path, '--jq', '.[] | tojson'], {
+    encoding: 'utf8',
+    maxBuffer: 64 << 20,
+  })
     .split('\n')
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-const one = (path) => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 << 20 }));
+const one = (path) =>
+  JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 << 20 }));
 const Q = `https://github.com/${repo}`;
 
 // A review's verdict: the line that names it, plus the next line when it is a bare heading.
@@ -31,11 +35,18 @@ export function verdictOf(body) {
   const next = lines.slice(at + 1).find((l) => l.trim()) ?? '';
   const text = /verdict\W*$/i.test(lines[at].trim()) ? `${lines[at]} ${next}` : lines[at];
   const m = /\b(pass with conditions|pass|fail)\b/i.exec(text.replace(/[*#`_]/g, ''));
-  return m ? m[1].toLowerCase() : text.replace(/[*#`|]/g, '').trim().slice(0, 60);
+  return m
+    ? m[1].toLowerCase()
+    : text
+        .replace(/[*#`|]/g, '')
+        .trim()
+        .slice(0, 60);
 }
 
 const from = Number(flag('from') ?? 11);
-const pulls = api(`repos/${repo}/pulls?state=all&per_page=100`).filter((p) => p.number >= from && (!flag('to') || p.number <= Number(flag('to'))));
+const pulls = api(`repos/${repo}/pulls?state=all&per_page=100`).filter(
+  (p) => p.number >= from && (!flag('to') || p.number <= Number(flag('to'))),
+);
 let tree = [];
 try {
   tree = one(`repos/${repo}/git/trees/qa-logs?recursive=1`).tree.map((t) => t.path);
@@ -53,21 +64,39 @@ const folder = (p) => `[${p.split('/').slice(-1)[0]}](${Q}/tree/${qaSha}/${p})`;
 
 const rows = [];
 for (const p of pulls.sort((a, b) => a.number - b.number)) {
-  const reviews = api(`repos/${repo}/pulls/${p.number}/reviews?per_page=100`).filter((r) => r.body && /review/i.test(r.body.slice(0, 200)));
+  const reviews = api(`repos/${repo}/pulls/${p.number}/reviews?per_page=100`).filter(
+    (r) => r.body && /review/i.test(r.body.slice(0, 200)),
+  );
   const head = p.merged_at ? p.head.sha : p.head.sha;
   const statuses = one(`repos/${repo}/commits/${head}/statuses?per_page=100`);
   const qa = statuses.find((s) => s.context === 'qa-review');
   const last = reviews[reviews.length - 1];
-  const runs = last ? one(`repos/${repo}/actions/runs?head_sha=${last.commit_id}&per_page=50`).workflow_runs : [];
-  const archived = tree.filter((t) => new RegExp(`^pr/${p.number}/[0-9a-f]{7}/[a-z]+-[0-9TZ]+$`).test(t));
-  const ci = last ? tree.filter((t) => /^ci\/[^/]+\/[^/]+$/.test(t) && t.endsWith(last.commit_id.slice(0, 7))) : [];
+  const runs = last
+    ? one(`repos/${repo}/actions/runs?head_sha=${last.commit_id}&per_page=50`).workflow_runs
+    : [];
+  const archived = tree.filter((t) =>
+    new RegExp(`^pr/${p.number}/[0-9a-f]{7}/[a-z]+-[0-9TZ]+$`).test(t),
+  );
+  const ci = last
+    ? tree.filter((t) => /^ci\/[^/]+\/[^/]+$/.test(t) && t.endsWith(last.commit_id.slice(0, 7)))
+    : [];
   rows.push({
     pr: `[#${p.number}](${Q}/pull/${p.number}) ${p.title.replace(/\|/g, '/')}`,
     state: p.merged_at ? `merged \`${(p.merge_commit_sha ?? '').slice(0, 7)}\`` : p.state,
     verdict: last ? verdictOf(last.body) : 'no review yet',
-    reviewed: last ? `\`${last.commit_id.slice(0, 7)}\`${last.commit_id !== head ? ` (head \`${head.slice(0, 7)}\`)` : ''}` : '',
-    reviews: reviews.map((r, i) => `[${i + 1}: ${verdictOf(r.body)} at \`${r.commit_id.slice(0, 7)}\`](${r.html_url})`).join(', ') || '-',
-    qa: qa ? `${qa.state}: ${(qa.description ?? '').replace(/\|/g, '/')} (${qa.creator?.login ?? '?'}, ${qa.updated_at?.slice(0, 16)})` : 'not set',
+    reviewed: last
+      ? `\`${last.commit_id.slice(0, 7)}\`${last.commit_id !== head ? ` (head \`${head.slice(0, 7)}\`)` : ''}`
+      : '',
+    reviews:
+      reviews
+        .map(
+          (r, i) =>
+            `[${i + 1}: ${verdictOf(r.body)} at \`${r.commit_id.slice(0, 7)}\`](${r.html_url})`,
+        )
+        .join(', ') || '-',
+    qa: qa
+      ? `${qa.state}: ${(qa.description ?? '').replace(/\|/g, '/')} (${qa.creator?.login ?? '?'}, ${qa.updated_at?.slice(0, 16)})`
+      : 'not set',
     ci: runs.map((r) => `[${r.name} ${r.conclusion ?? r.status}](${r.html_url})`).join(', ') || '-',
     logs: [...archived, ...ci].map(folder).join(', ') || '-',
   });
@@ -82,7 +111,10 @@ const md = [
   '',
   '| PR | State | Verdict | Reviewed commit | Reviews | `qa-review` on the head | CI on the reviewed commit | Logs |',
   '| --- | --- | --- | --- | --- | --- | --- | --- |',
-  ...rows.map((r) => `| ${r.pr} | ${r.state} | ${r.verdict} | ${r.reviewed} | ${r.reviews} | ${r.qa} | ${r.ci} | ${r.logs} |`),
+  ...rows.map(
+    (r) =>
+      `| ${r.pr} | ${r.state} | ${r.verdict} | ${r.reviewed} | ${r.reviews} | ${r.qa} | ${r.ci} | ${r.logs} |`,
+  ),
   '',
 ].join('\n');
 if (flag('write')) writeFileSync(flag('write'), md);
