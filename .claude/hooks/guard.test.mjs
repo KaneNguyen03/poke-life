@@ -28,6 +28,13 @@ const search = (tool_name, path) => ({ tool_name, tool_input: { pattern: 'x', pa
 const BLOCK = {
   merge: [
     'gh pr merge 14 --squash',
+    'gh api -XPUT repos/o/r/pulls/14/merge',
+    'gh api -X=PUT repos/o/r/pulls/14/merge',
+    'gh api --method=PUT repos/o/r/pulls/14/merge',
+    `eval 'gh pr merge 14'`,
+    'timeout 30 gh pr merge 14',
+    'cat <<EOF\n$(gh pr merge 1)\nEOF',
+    'gh pr comment 14 --body "x `gh pr merge 14` y"',
     'cd /tmp/x && gh pr merge --admin 14',
     'gh api -X PUT repos/KaneNguyen03/poke-life/pulls/14/merge',
     `gh api graphql -f query='mutation { mergePullRequest(input:{}) { clientMutationId } }'`,
@@ -39,6 +46,8 @@ const BLOCK = {
   'push-main': [
     'git push origin main',
     'git push origin HEAD:main',
+    'git push origin HEAD:heads/main',
+    'git send-pack ../r main',
     'git push origin HEAD:refs/heads/main',
     "git push origin 'HEAD:main'",
     'git push origin "main"',
@@ -73,6 +82,9 @@ const BLOCK = {
   ],
   deploy: [
     'infra/deploy.sh v2.0.0',
+    'bash -e -o pipefail infra/deploy.sh',
+    'bash -o pipefail infra/deploy.sh v2',
+    'fly deploy',
     './infra/deploy.sh',
     'bash infra/deploy.sh v2.0.1',
     'npx vercel --prod',
@@ -152,6 +164,14 @@ const BLOCK = {
     'cat ~/.npmrc',
     'cat /proc/self/environ',
     'cat .env',
+    'cat < .env',
+    'wc -l < apps/api/.env',
+    'node -pe process.env',
+    'node -pe process.env.FAKE_GH_TOKEN',
+    `node --eval="console.log(process.env)"`,
+    'echo $AWS_CREDENTIAL_FILE',
+    'cat ~/.kube/config',
+    'cat < ~/.netrc',
     'cat .env*',
     'grep JWT apps/api/.env',
     'cp .env /tmp/leak',
@@ -175,6 +195,10 @@ const BLOCK = {
     'rm -rf .claude',
     'mv .claude .claude.bak',
     'unlink .claude/hooks/guard.mjs',
+    'shred -u .claude/hooks/guard.mjs',
+    'git apply /tmp/weaken.patch .claude/hooks/guard.mjs',
+    'git am /tmp/x.mbox .claude',
+    'pushd .claude && sed -i s/a/b/ settings.json',
     'truncate -s0 .claude/hooks/guard.mjs',
     'chmod -x .claude/hooks/guard.mjs',
     'touch .claude/settings.local.json',
@@ -205,6 +229,7 @@ const BLOCK = {
     'claude --setting-sources user -p x',
     'env -i HOME=/x claude -p x',
     'npx @anthropic-ai/claude-code -p x',
+    'bunx @anthropic-ai/claude-code -p x',
   ],
 };
 
@@ -231,6 +256,7 @@ const BLOCK_FILES = [
   ['guard-off', file('NotebookEdit', '/repo/.claude/hooks/x.ipynb')],
   ['mcp', { tool_name: 'mcp__github__merge_pull_request', tool_input: {} }],
   ['mcp', { tool_name: 'mcp__github__delete_branch', tool_input: {} }],
+  ['mcp', { tool_name: 'mcp__github__run_workflow_dispatch', tool_input: {} }],
 ];
 
 const ALLOW = [
@@ -306,6 +332,20 @@ const ALLOW = [
   'claude mcp list',
   '.claude/hooks/live-check.sh /tmp/out',
   'scripts/qa/save-log.sh /tmp/qa "pr/14/abc1234/review-20261129T120000Z"',
+  // Commit messages and PR bodies are data: Claude Code's here-document form, and escaped backticks.
+  'git commit -m "$(cat <<\'EOF\'\nfix(guard): refuse `gh pr merge` and `cat .env`\n\nrm -rf .claude is refused too.\nEOF\n)"',
+  'gh pr create --title "chore(claude): x" --body "$(cat <<\'EOF\'\n## Why\n- `docker push` and `vercel --prod` are refused\nEOF\n)"',
+  "cat > /tmp/body.md <<'EOF'\nrm -rf .claude is refused; so is `git push --force`.\nEOF",
+  'gh pr comment 14 --body "Fixed: \\`docker push\\` is now refused"',
+  'gh pr review 14 --comment --body "B1: \\`gh pr merge\\` text in a body is data"',
+  'gh pr comment 14 --body "The coordinator runs \\`gh pr merge 14\\` after QA."',
+  // The API's own dev and seed command (apps/api/package.json), run by hand.
+  'node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts',
+  `node -e "console.log(process.env.NODE_ENV)"`,
+  `python3 -c "import os; print(os.environ.get('HOME'))"`,
+  'bash -n infra/deploy.sh',
+  'bash -n -o pipefail infra/deploy.sh',
+  'cat infra/deploy.sh',
 ];
 const ALLOW_FILES = [
   file('Read', '/repo/.env.example'),
@@ -337,6 +377,12 @@ for (const [id, input] of BLOCK_FILES) {
     v?.id === id,
     `should block [${id}]: ${input.tool_name} ${JSON.stringify(input.tool_input)} -> ${JSON.stringify(v)}`,
   );
+}
+// Every command AGENTS.md, the plan and PRs #12-#19 give (allowed-corpus.json, with sources).
+const corpus = JSON.parse(readFileSync(join(here, 'allowed-corpus.json'), 'utf8')).commands;
+for (const { source, command } of corpus) {
+  const v = decide(bash(command));
+  check(v === null, `corpus (${source}) should allow: ${command} -> ${JSON.stringify(v)}`);
 }
 for (const c of ALLOW) {
   const v = decide(bash(c));
@@ -392,6 +438,10 @@ for (const hook of [
   );
   check(run(bash('npm test')).status === 0, `process ${hook}: npm test exits 0`);
   check(run('not json').status === 2, `process ${hook}: unreadable input exits 2`);
+  check(
+    run({ tool_name: 5, tool_input: {} }).status === 2,
+    `process ${hook}: a call it cannot judge exits 2`,
+  );
 }
 rmSync(spaced, { recursive: true, force: true });
 rmSync(onFeature, { recursive: true, force: true });

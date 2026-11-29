@@ -27,19 +27,66 @@ import { pathToFileURL } from 'node:url';
 
 // Splits into subcommands. Each is { words, raw, redirects }. Command substitutions and the
 // string given to `bash -c`, `sh -c` and `eval` are read as subcommands too.
+// Here-documents: a body under a quoted delimiter (<<'EOF', <<"EOF") is data and is dropped; under
+// an unquoted one only its $(...) and `...` substitutions are kept, since the shell runs those.
+// So `git commit -m "$(cat <<'EOF' ... EOF)"`, Claude Code's own form, passes its message as data.
+export function stripHeredocs(text) {
+  return text.replace(
+    /<<-?[ \t]*(['"]?)([A-Za-z_][\w-]*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|\)|$)/g,
+    (_m, quote, delim, rest, body) => {
+      const subs = quote ? [] : substitutions(body);
+      return `<< ${delim}${rest}${subs.length ? `; ${subs.join('; ')}` : ''}\n${delim}`;
+    },
+  );
+}
+
+// The command substitutions in a piece of shell text, honouring backslash escapes: an escaped
+// backtick or dollar is a literal character, not a substitution.
+export function substitutions(text) {
+  const out = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\') {
+      i++;
+      continue;
+    }
+    if (text[i] === '$' && text[i + 1] === '(') {
+      let depth = 0;
+      let j = i + 1;
+      for (; j < text.length; j++) {
+        if (text[j] === '\\') {
+          j++;
+          continue;
+        }
+        if (text[j] === '(') depth++;
+        if (text[j] === ')' && --depth === 0) break;
+      }
+      out.push(text.slice(i + 2, j));
+      i = j;
+    } else if (text[i] === '`') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '`') j += text[j] === '\\' ? 2 : 1;
+      out.push(text.slice(i + 1, j));
+      i = j;
+    }
+  }
+  return out;
+}
+
 export function parse(command) {
   const out = [];
   const pending = [command];
   while (pending.length) {
-    const text = pending.shift();
+    const text = stripHeredocs(pending.shift());
     let words = [];
     let word = null;
     let raw = '';
     let redirects = [];
+    let inputs = [];
     let redirectNext = false;
     const push = () => {
       if (word !== null) {
-        if (redirectNext) redirects.push(word);
+        if (redirectNext === 'out') redirects.push(word);
+        else if (redirectNext === 'in') inputs.push(word);
         else words.push(word);
         redirectNext = false;
       }
@@ -47,10 +94,12 @@ export function parse(command) {
     };
     const end = () => {
       push();
-      if (words.length || redirects.length) out.push({ words, raw: raw.trim(), redirects });
+      if (words.length || redirects.length || inputs.length)
+        out.push({ words, raw: raw.trim(), redirects, inputs });
       words = [];
       raw = '';
       redirects = [];
+      inputs = [];
     };
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
@@ -75,7 +124,7 @@ export function parse(command) {
           else s += text[j];
           j++;
         }
-        for (const m of s.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) pending.push(m[1] ?? m[2]);
+        pending.push(...substitutions(text.slice(i + 1, j)));
         word = (word ?? '') + s;
         raw += text.slice(i, j + 1);
         i = j;
@@ -114,10 +163,13 @@ export function parse(command) {
       }
       if (c === '>' || c === '<') {
         push();
+        const start = i;
         while (text[i + 1] === '>' || text[i + 1] === '&' || text[i + 1] === '<') i++;
         // `2>&1` and `>&2` name no file.
         if (/^\d/.test(text[i + 1] ?? '') && (text[i] === '&' || text[i - 1] === '&')) continue;
-        if (c === '>') redirectNext = true;
+        if (c === '>') redirectNext = 'out';
+        // `< file` reads the file; `<<` (here-document) and `<<<` (here-string) do not name one.
+        else if (i === start) redirectNext = 'in';
         raw += c;
         continue;
       }
@@ -211,7 +263,6 @@ const READERS = new Set([
   '.',
   'jq',
   'yq',
-  'tee',
   'paste',
   'column',
   'fold',
@@ -250,21 +301,28 @@ const DEPLOY_TOOLS = new Set([
   'heroku',
 ]);
 
+// The program text given on an interpreter's command line: after -e, -p, -c, -r, -E, a
+// combined flag such as -pe, or --eval/--print (also --eval=...).
 const codeOf = (args) => {
-  const i = args.findIndex((a) => ['-e', '-p', '-c', '--eval', '--print', '-r'].includes(a));
-  return i >= 0 ? args.slice(i + 1).join(' ') : '';
+  const i = args.findIndex((a) => /^-[a-zA-Z]*[epcrE]$/.test(a) || /^--(eval|print)(=|$)/.test(a));
+  if (i < 0) return '';
+  const inline = /^--(eval|print)=(.*)$/.exec(args[i]);
+  return [...(inline ? [inline[2]] : []), ...args.slice(i + 1)].join(' ');
 };
+
+// Interpreter code that dumps the environment, or reads a variable whose name looks secret.
+// Reading one ordinary variable by name (process.env.NODE_ENV) is allowed.
+const ENV_DUMP =
+  /process\.env(?!\s*(\.|\[\s*['"`]))|os\.environ(?!\s*(\[|\.get\())|%ENV|\bENV\b(?!\s*\[)|getenv\(\s*\)/;
+const ENV_SECRET =
+  /(process\.env|os\.environ|getenv|ENV)\W{0,4}[\w'"]*(TOKEN|SECRET|PASSWORD|PASSWD|_KEY|AUTH|CREDENTIAL)/i;
 
 // `gh api` with a method that writes, or with fields (an implicit POST).
 function ghApiWrites(args) {
   const m = args.findIndex((a) => a === '-X' || a === '--method');
-  const method =
-    m >= 0
-      ? (args[m + 1] ?? '').toUpperCase()
-      : args
-          .find((a) => /^--method=/.test(a))
-          ?.split('=')[1]
-          ?.toUpperCase();
+  // -X PUT, --method PUT, and the joined forms -XPUT, -X=PUT, --method=PUT.
+  const joined = args.map((a) => /^(?:-X=?|--method=)([A-Za-z]+)$/.exec(a)?.[1]).find(Boolean);
+  const method = (m >= 0 ? (args[m + 1] ?? '') : (joined ?? '')).toUpperCase();
   if (method) return method !== 'GET';
   return args.some((a) => /^(-f|-F|--field|--raw-field|--input)(=|$)/.test(a));
 }
@@ -374,7 +432,7 @@ function judge(seg, ctx) {
         if (r.startsWith('+')) return ['force-push', R.force];
         if (r.startsWith(':')) return ['force-push', R.force];
         const dst = r.includes(':') ? r.split(':').pop() : r;
-        if (/^(refs\/heads\/)?(main|master)$/.test(dst)) return ['push-main', R.pushMain];
+        if (/^(refs\/)?(heads\/)?(main|master)$/.test(dst)) return ['push-main', R.pushMain];
         if (/^(refs\/tags\/|v\d)/.test(dst)) return ['force-push', R.tag];
         if (dst.includes('$'))
           return [
@@ -398,16 +456,26 @@ function judge(seg, ctx) {
     );
     if (tool && DEPLOY_TOOLS.has(tool.replace(/@.*$/, ''))) return ['deploy', R.deploy];
   }
+  // The script a shell runs: its first argument past options (`-o pipefail` takes a value).
+  const scriptAt = ['bash', 'sh', 'zsh', 'dash'].includes(cmd)
+    ? args.findIndex(
+        (a, i) =>
+          !/^[-+]/.test(a) &&
+          !/^[-+]o$/.test(args[i - 1] ?? '') &&
+          !/^[-+]O$/.test(args[i - 1] ?? ''),
+      )
+    : -1;
   const runsDeploy =
     basename(seg.words[0] ?? '') === 'deploy.sh'
       ? args
-      : ['bash', 'sh'].includes(cmd) &&
-          basename(args.find((a) => !a.startsWith('-')) ?? '') === 'deploy.sh'
-        ? args.slice(args.findIndex((a) => !a.startsWith('-')) + 1)
+      : scriptAt >= 0 && basename(args[scriptAt]) === 'deploy.sh'
+        ? args.slice(scriptAt + 1)
         : null;
   if (cmd === 'deploy.sh' || runsDeploy) {
     const first = (cmd === 'deploy.sh' ? args : runsDeploy).find((a) => !a.startsWith('-'));
-    const syntaxOnly = ['bash', 'sh'].includes(cmd) && args.includes('-n');
+    const syntaxOnly =
+      ['bash', 'sh'].includes(cmd) &&
+      args.slice(0, Math.max(scriptAt, 0)).some((a) => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a));
     if (!syntaxOnly && (!first || !/^local-[\w.-]+$/.test(first))) return ['deploy', R.deploy];
   }
   if (
@@ -461,14 +529,17 @@ function judge(seg, ctx) {
     return ['secrets', R.printSecret];
   if (['echo', 'printf', 'cat', 'tee', 'base64', 'xxd'].includes(cmd) && SECRET_VAR.test(text))
     return ['secrets', R.printSecret];
-  if (INTERPRETERS.has(cmd) && /process\.env|os\.environ|\bENV\b|%ENV|getenv/.test(codeOf(args)))
+  if (INTERPRETERS.has(cmd) && (ENV_DUMP.test(codeOf(args)) || ENV_SECRET.test(codeOf(args))))
     return ['secrets', R.printSecret];
 
   // reading .env and credential files ------------------------------------------------------
   // `node --env-file=.env app.js` and `docker compose --env-file .env up` load the file, not print it.
-  const plain = all.filter((a) => !/^--env-file=/.test(a));
+  // `--env-file-if-exists=` is the API's own dev and seed command (apps/api/package.json).
+  const plain = all.filter((a) => !/^--env-file(-if-exists)?=/.test(a));
   const envArgs = plain.filter(
-    (a, i) => isEnvFile(a.replace(/^(if|of)=/, '')) && !/^--env-file$/.test(plain[i - 1] ?? ''),
+    (a, i) =>
+      isEnvFile(a.replace(/^(if|of)=/, '')) &&
+      !/^--env-file(-if-exists)?$/.test(plain[i - 1] ?? ''),
   );
   if (envArgs.length) {
     const cpDestOnly =
@@ -491,7 +562,12 @@ function judge(seg, ctx) {
   }
   if (INTERPRETERS.has(cmd) && /(^|[^\w.])\.env(?!\.example)\b/.test(codeOf(args)))
     return ['secrets', R.readSecret];
-  if ([...all, ...seg.redirects].some((a) => CREDENTIAL.test(a.replace(/^~/, '~'))))
+  if ((seg.inputs ?? []).some((a) => isEnvFile(a))) return ['secrets', R.readSecret];
+  if (
+    [...all, ...seg.redirects, ...(seg.inputs ?? [])].some((a) =>
+      CREDENTIAL.test(a.replace(/^~/, '~')),
+    )
+  )
     return ['secrets', R.readSecret];
   if (
     // A path built in a variable (`d=~/.config/gh; cat $d/hosts.yml`) is judged on the text.
