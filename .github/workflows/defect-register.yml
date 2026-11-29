@@ -1,0 +1,24 @@
+name: defect-register
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Every v1 defect (inventory §5) is in docs/quality/v1-defects.json, and every entry marked
+  # done points to a test (or a git-grep proof) that exists. Prevents a register that claims a
+  # defect is gone after the test proving it was renamed or deleted.
+  defect-register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/guards/defect-register.test.mjs
+      - run: node scripts/guards/defect-register.mjs
