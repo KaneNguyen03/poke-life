@@ -1,5 +1,6 @@
-// Self-test of scripts/dev-env.mjs (`npm test`, the CI `unit` job). Each case copies the script into
-// a temporary checkout with a fake scripts/docker.sh, so it needs no Docker and no database.
+// Self-test of scripts/dev-env.mjs, run first by `npm test -w @poke-life/api` (the CI `unit` job).
+// Each case copies the script into a temporary checkout with a fake scripts/docker.sh, so it needs
+// no Docker and no database.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
