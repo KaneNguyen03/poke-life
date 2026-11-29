@@ -358,6 +358,8 @@ const R = {
   guardOff:
     'Agents never change, remove or switch off the guard (.claude/settings*.json, .claude/hooks/). Guard changes are made from a session started outside this repository.',
   nested: 'Agents never start a nested Claude session from here: it could run without this guard.',
+  qaStatus:
+    'Agents never set a commit status or a check run. `qa-review` is set by the coordinator, from another machine, at the head an independent reviewer passed.',
 };
 
 function judge(seg, ctx) {
@@ -375,6 +377,14 @@ function judge(seg, ctx) {
     );
     const writes = ghApiWrites(args);
     if (path && /pulls\/\d+\/merge$/.test(path) && writes) return ['merge', R.merge];
+    // main requires the qa-review commit status (decision 11): only the coordinator sets it.
+    if (path && writes && /\/(statuses|check-runs|check-suites)(\/|$)/.test(path))
+      return ['qa-status', R.qaStatus];
+    if (
+      path === 'graphql' &&
+      /(create|update|rerequest)(CheckRun|CheckSuite)|createCommitStatus/.test(text)
+    )
+      return ['qa-status', R.qaStatus];
     if (path === 'graphql' && /mergePullRequest|enablePullRequestAutoMerge|mergeBranch/.test(text))
       return ['merge', R.merge];
     if (
@@ -397,6 +407,14 @@ function judge(seg, ctx) {
     if (path && /^\/?repos\/[^/]+\/[^/]+\/?$/.test(path) && writes)
       return ['repo-settings', R.settings];
   }
+  if (
+    cmd === 'curl' &&
+    /\/(statuses|check-runs|check-suites)\b/.test(text) &&
+    /-X\s*(POST|PATCH|PUT)|--request\s*(POST|PATCH|PUT)|(^|\s)(-d|--data(-raw|-binary)?|--json)\b/.test(
+      text,
+    )
+  )
+    return ['qa-status', R.qaStatus];
   if (cmd === 'curl' && /\/pulls\/\d+\/merge\b/.test(text) && /-X\s*PUT|--request\s*PUT/.test(text))
     return ['merge', R.merge];
   if (
@@ -692,7 +710,7 @@ export function decide(input) {
   }
   if (tool.startsWith('mcp__')) {
     if (
-      /merge|deploy|release|secret|branch_protection|delete_(branch|repo|ref)|update_ref|create_ref|workflow_dispatch/i.test(
+      /merge|deploy|release|secret|branch_protection|delete_(branch|repo|ref)|update_ref|create_ref|workflow_dispatch|status|check_run/i.test(
         tool,
       )
     )

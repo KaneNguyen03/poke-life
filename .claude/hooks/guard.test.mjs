@@ -221,6 +221,16 @@ const BLOCK = {
     "alias c='claude --dangerously-skip-permissions'",
     `echo '{"allowManagedHooksOnly": false}' > /tmp/m.json`,
   ],
+  'qa-status': [
+    `gh api repos/KaneNguyen03/poke-life/statuses/abc123 -f state=success -f context=qa-review`,
+    'gh api -X POST repos/o/r/statuses/abc123 --input status.json',
+    'gh api -XPOST repos/o/r/check-runs -f name=qa-review -f head_sha=abc',
+    'gh api -X PATCH repos/o/r/check-runs/42 -f conclusion=success',
+    'gh api -X POST repos/o/r/check-suites/42/rerequest',
+    `gh api graphql -f query='mutation { createCheckRun(input:{}) { checkRun { id } } }'`,
+    'curl -X POST -H "Authorization: token x" https://api.github.com/repos/o/r/statuses/abc -d \'{"state":"success","context":"qa-review"}\'',
+    'curl https://api.github.com/repos/o/r/statuses/abc --data \'{"state":"success"}\'',
+  ],
   'nested-session': [
     'claude -p hi',
     'POKE_HARNESS_MAINTENANCE=1 claude -p "edit the guard"',
@@ -257,6 +267,7 @@ const BLOCK_FILES = [
   ['mcp', { tool_name: 'mcp__github__merge_pull_request', tool_input: {} }],
   ['mcp', { tool_name: 'mcp__github__delete_branch', tool_input: {} }],
   ['mcp', { tool_name: 'mcp__github__run_workflow_dispatch', tool_input: {} }],
+  ['mcp', { tool_name: 'mcp__github__create_commit_status', tool_input: {} }],
 ];
 
 const ALLOW = [
@@ -271,6 +282,9 @@ const ALLOW = [
   'gh run rerun 46258378749 --failed',
   'gh api repos/KaneNguyen03/poke-life/pulls/14/reviews',
   'gh api repos/KaneNguyen03/poke-life/pulls/14/merge',
+  'gh api repos/KaneNguyen03/poke-life/commits/abc123/statuses',
+  'gh api repos/KaneNguyen03/poke-life/commits/abc123/check-runs',
+  'curl -s https://api.github.com/repos/o/r/commits/abc/status',
   'gh api repos/KaneNguyen03/poke-life/branches/main/protection',
   'gh api -H "Accept: application/vnd.github+json" repos/o/r/rulesets',
   'git push -u origin KaneNguyen03/pr6-catalog',
