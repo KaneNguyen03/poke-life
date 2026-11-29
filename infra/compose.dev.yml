@@ -1,0 +1,24 @@
+# Development database. The apps run natively (design §3); only Postgres runs in Docker.
+# Start it with `npm run db:up`, which calls Docker through scripts/docker.sh.
+name: poke-life-dev
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: poke
+      POSTGRES_PASSWORD: poke # development only
+      POSTGRES_DB: poke
+    ports:
+      # Loopback only: the host is shared. Override the host port with POKE_DB_PORT.
+      - '127.0.0.1:${POKE_DB_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U poke -d poke']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
