@@ -3,8 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { NOTE_ID } from '../fixtures/fixture.controller.js';
 import { FixtureModule } from '../fixtures/fixture.module.js';
+import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { startApp } from '../setup/app.js';
-import { testActorResolver } from './actors.js';
+import { useTestSchema } from '../setup/test-schema.js';
+import { ACTORS } from './actors.js';
 import { checkAuthzMatrix, type MatrixRow } from './matrix.js';
 
 const all = (status: number) => ({
@@ -18,7 +20,27 @@ const all = (status: number) => ({
 
 // Every route of the app × every caller (design §10). Each later PR adds rows for its routes;
 // a route without a row fails this test.
+const ORIGIN = 'http://localhost:5173';
+const COOKIE_ROUTE = { 'x-poke-slot': 'customer', 'x-requested-with': 'poke-web', origin: ORIGIN };
+
 const ROWS: MatrixRow[] = [
+  // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
+  {
+    route: 'POST /auth/register',
+    body: { email: 'new@example.test', password: 'fake-password-123', name: 'New' },
+    expect: all(403),
+  },
+  {
+    route: 'POST /auth/login',
+    headers: { 'x-poke-slot': 'customer' },
+    body: { email: 'nobody@example.test', password: 'fake-password-123' },
+    expect: all(401),
+  },
+  // No refresh cookie: an access token never stands in for one.
+  { route: 'POST /auth/refresh', headers: COOKIE_ROUTE, expect: all(401) },
+  { route: 'POST /auth/logout', headers: COOKIE_ROUTE, expect: all(204) },
+  { route: 'GET /me', expect: { ...all(200), anon: 401 } },
+  { route: 'PATCH /me', body: { locale: 'en' }, expect: { ...all(200), anon: 401 } },
   { route: 'GET /healthz', expect: all(200) },
   { route: 'GET /readyz', expect: all(200) },
   { route: 'GET /fixture/limited', expect: all(200) },
@@ -41,13 +63,26 @@ const ROWS: MatrixRow[] = [
 ];
 
 describe('authorization matrix', () => {
+  const schema = useTestSchema();
   let app: INestApplication;
   let baseUrl: string;
 
   beforeAll(async () => {
+    // Every caller is a user in this file's schema, so routes that load the caller find them.
+    for (const [name, actor] of Object.entries(ACTORS))
+      await schema.prisma.user.create({
+        data: {
+          id: actor.userId,
+          email: `${name.toLowerCase()}@example.test`,
+          name,
+          role: actor.role,
+          passwordHash: 'not-a-real-hash',
+        },
+      });
     ({ app, baseUrl } = await startApp({
       imports: [AppModule, FixtureModule],
-      actorResolver: testActorResolver,
+      env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },
+      overrides: [{ provide: PrismaService, useValue: schema.prisma }],
     }));
     // The first database connection can take longer than /readyz's 1 s budget while other test
     // files migrate their schemas. Open it before the matrix runs: this test is about who may
