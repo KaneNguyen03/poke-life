@@ -18,7 +18,11 @@
     "lint": "npm run lint --workspaces && prettier --check .",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "db:up": "scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db",
+    "db:migrate": "npm run db:up && npm run db:migrate -w @poke-life/api",
+    "db:seed": "npm run db:up && npm run db:seed -w @poke-life/api",
+    "db:reset": "npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -d poke -v ON_ERROR_STOP=1 -q -c \"SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;\" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
@@ -26,5 +30,8 @@
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.5"
   }
 }
