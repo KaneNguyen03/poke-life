@@ -4,7 +4,8 @@
 //
 //   plan  the title is exactly the title of a plan PR that has not merged yet. It changes only
 //         its section's paths (docs/process/plan-scope.json), or names each other path in
-//         backticks under `## Scope`, as the plan's rule asks.
+//         backticks under `## Scope`, as the plan's rule asks. The `always` paths (the planted
+//         case that closes a v1 defect, and the regenerated register) need no Scope line.
 //   deps  a dependency update: title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...`.
 //         It changes only package.json files and the lockfile.
 //   fix   a small fix between plan PRs: title `fix(<scope>): ...`. At most 10 files, every one
@@ -129,15 +130,24 @@ export function checkScope({
   if (id) {
     const globs = expand(scope.sections[id].paths, scope.aliases);
     const changesPackage = files.some((f) => /(^|\/)package\.json$/.test(f) && inSection(f, globs));
+    // `always` (plan-scope.json): what any plan PR may add without a Scope line, namely the
+    // planted case that closes a v1 defect and the regenerated register.
+    const always = (f) => matchesAny(f, scope.always ?? []);
     const outside = files.filter(
       (f) =>
-        !inSection(f, globs) && !(f === 'package-lock.json' && changesPackage) && !reanchored(f),
+        !inSection(f, globs) &&
+        !(f === 'package-lock.json' && changesPackage) &&
+        !reanchored(f) &&
+        !always(f),
     );
     const unexplained = outside.filter((f) => !explainedByPlan(f, names));
     const lines = [
       `Route: plan PR ${id} (${scope.sections[id].title})`,
       `${files.length} changed, ${outside.length} outside the section.`,
       ...files.filter(reanchored).map((f) => `  re-anchored planted case (allowed): ${f}`),
+      ...files
+        .filter((f) => always(f) && !reanchored(f) && !inSection(f, globs))
+        .map((f) => `  closes a v1 defect (allowed on every plan PR): ${f}`),
       ...outside.map((f) =>
         unexplained.includes(f)
           ? `  NOT EXPLAINED: ${f}${basenameHint(f, names)}`
