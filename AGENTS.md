@@ -31,6 +31,19 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
   `dist/`. The root `npm run build` builds `packages/*` before `apps/*`.
 - The API runs in dev under `@swc-node/register`, which compiles decorator metadata for Nest.
 
+## Procedures and checks
+
+| Task                                                    | Follow                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------- |
+| Build one plan PR                                       | skill `build-plan-pr` (`.claude/skills/build-plan-pr/SKILL.md`) |
+| Review or QA a PR                                       | skill `review-pr`                                               |
+| Answer a review on your PR                              | skill `fix-review-findings`                                     |
+| Run a plan PR's live scenario                           | skill `run-live-scenario`                                       |
+| What the agent guard refuses, and its limits            | `.claude/hooks/README.md`                                       |
+| What CI checks, and the routes for PRs outside the plan | `scripts/guards/README.md`                                      |
+| Where test, review and live logs are kept               | `docs/quality/README.md` (the `qa-logs` branch)                 |
+| Every document                                          | `docs/README.md`                                                |
+
 ## Rules
 
 - Do one plan PR at a time and touch only the paths its section lists. Explain anything else in the PR body.

@@ -1,0 +1,111 @@
+---
+name: review-pr
+description: Independent QA review of one poke-life pull request - repeat the verification in a fresh clone, break the code on purpose to test the tests, rank findings Blocker / Should fix / Note, post one review with a verdict, and keep the evidence. Use when asked to review, QA or re-review a PR.
+---
+
+# Review one PR
+
+You did not write this PR and you do not change its branch. You find what is wrong before it
+merges, and you leave evidence anyone can re-run. The bar is the plan, the design and what the PR
+body claims; add no bar of your own.
+
+## 0. Set up, independently
+
+```sh
+n=<PR number>; head=$(gh pr view $n --json headRefOid --jq .headRefOid)
+git clone -q https://github.com/KaneNguyen03/poke-life /tmp/qa$n && cd /tmp/qa$n
+git fetch -q origin pull/$n/head && git checkout -q $head
+mkdir -p /tmp/qa$n-logs                       # every command's output goes here
+```
+
+Never review in the author's worktree. Write the reviewed commit in full at the top of the review.
+Re-read the head at the end; if it moved, say so and review the new head or stop.
+
+## 1. Read
+
+The PR body, its plan section, every design § it cites, the earlier reviews on this PR and the
+author's answers (`gh pr view $n --comments`), and the reviews of the PRs it builds on. If the PR
+has the `harness` label, note which checks it changes: step 4 applies to them.
+
+## 2. Repeat the verification
+
+- On the clean clone: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`,
+  then `npm run lint` again (build output must not fail lint, #12 B1). From PR 3 on,
+  `npm run test:int -w @poke-life/api` with your own database.
+- Every check the plan's Verification lists, with its exact inputs.
+- The live scenario, with the skill `run-live-scenario` (your own compose project and ports).
+- `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
+  matter, do not trust the green tick alone.
+
+## 3. Check against the plan and the design, not against the code
+
+Write down what the design says (the table, the limits, the rule) **before** reading the code, then
+compare cell by cell. #13's review derived all 108 transition triples from §5.4 this way.
+Check the scope: `node scripts/guards/plan-scope.mjs --pr $n`. Every path outside the section must
+have a reason in `## Scope` that holds.
+
+## 4. Break it on purpose
+
+This is the step that found the real defects on #12, #13 and #14. Make each change in the clone,
+one at a time, run the command CI runs, record the exit code, revert. Push nothing.
+
+- **Each CI job the PR touches can fail**: one break per job (an unused variable for `lint`, a
+  type error for `typecheck`, a failing assertion for `unit`, a broken import for `build`, a dropped
+  constraint for `api`). A job that stays green on its own break is a Blocker.
+- **Mutation run over the new logic**: at least 10 single changes (a limit ±1, a flipped condition,
+  a dropped row of a table, a removed `await`, a widened CHECK). List each as killed or survived. A
+  survivor means a rule no test pins: a Should fix, or a Blocker when it is a rule the plan names.
+- **Circular tests**: does a test read its expected value from the code under test?
+- **Harness PRs** (label `harness`): run the changed check's own self-test and break the check
+  itself (make the guard pass something it must refuse). For a change to the agent guard, run
+  `.claude/hooks/live-check.sh`. A change to a check path is not trusted until that path ran on
+  this head.
+
+Turn each break that a check caught into a planted case, so CI replays it on every later PR:
+
+```sh
+# with the break applied in /tmp/qa$n:
+node evals/planted/add-case.mjs --id p$n-<what> --pr $n --review <review URL once posted> \
+  --finding "<finding or 'mutation run'>" --defect "<what the change does>" \
+  --job <job> --check "<command>" --catches "<regex of the failing output>"
+```
+
+## 5. Merge result and hygiene
+
+- `git merge-tree --write-tree origin/main HEAD` equals the tree you tested, or say what differs.
+- Secrets: `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
+- Lockfile in sync (`npm install --package-lock-only` changes nothing); `npm audit --omit=dev`.
+
+## 6. Write the review
+
+One review comment, in this order:
+
+1. One line: who you are, the reviewed commit in full, where you ran it.
+2. **Verdict**: pass / pass with conditions / fail, and one sentence why.
+3. **What I ran**: a table of check, command, result. The break table and the mutation list with
+   killed/survived.
+4. **Blockers**: must change before merge. **Should fix**: should change on this PR, or the PR it
+   names. **Notes**. Each finding: what is wrong, `file:line`, the command that shows it with its
+   output, and a fix. Number them (B1, S1, N1) so the author can answer each.
+5. **Not verified**: what you could not check, and why.
+
+`gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never merge.
+
+## 7. Keep the evidence
+
+```sh
+id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
+scripts/qa/archive-review.sh $n $id     # review, PR comments, full CI logs, into qa-logs
+scripts/qa/save-log.sh /tmp/qa$n-logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
+Then open one small PR from a branch off `main`, `test(evals): planted defects from the review of
+#<n>`, with the new `evals/planted/cases/` and the PR's row in `docs/quality/qa-log.md` (verdict,
+reviewed commit, links to the review, the CI run and the `qa-logs` folders).
+
+Clean up: stop every process you started, `compose down -v` your project, delete the clone.
+
+## Report to the coordinator
+
+Three sentences: the verdict and the reviewed commit, the findings that block or condition the
+merge, and what you could not verify. Link the review and the logs.

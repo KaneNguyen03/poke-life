@@ -1,0 +1,86 @@
+---
+name: build-plan-pr
+description: Build one pull request of the poke-life v2 plan (docs/v2-plan.md), from branch to green CI, with the evidence QA needs. Use when asked to build, implement or open "plan PR <n>" or a section of the plan.
+---
+
+# Build one plan PR
+
+The coordinator's brief gives the plan PR number and anything unusual. Everything else is here.
+You build exactly one section of `docs/v2-plan.md` and open one pull request. You never merge and
+never deploy (the agent guard refuses both).
+
+## 1. Read before writing code
+
+- `AGENTS.md`, the plan's "Rules for every PR", and your section: **May touch**, **Change**,
+  **Verification** (unit and live). Read every design § it cites, in `docs/v2-design.md`.
+- `docs/quality/v1-defects.json`: the entries whose `pr` is yours. Your tests must prove them.
+- Earlier reviews of the PRs you build on (`gh pr view <n> --comments`): their Notes often say
+  what your PR must do (for example #13's review: "PR 6 must include archived ingredients").
+
+## 2. Branch
+
+```sh
+git fetch origin && git worktree add ../pr<id>-<slug> -b KaneNguyen03/pr<id>-<slug> origin/main
+```
+
+The PR title is **exactly** the plan's title for your section. CI maps the PR to its section by
+that title (`plan-scope`); a near-miss title takes no route and fails.
+
+## 3. Build inside the section
+
+- Touch only the section's paths. A test beside a listed file (`x.test.ts` next to `x.ts`)
+  counts as listed. Anything else needs its reason, with the path in backticks, under `## Scope`
+  in the PR body. Check before you push:
+  `node scripts/guards/plan-scope.mjs --title "<title>" --body-file /tmp/body.md --base origin/main`.
+- Tests take their expected values from the plan and the design, written as literals. **Never read
+  limits, tables or fees from the code under test** (#13's first head did, and five wrong limits
+  passed every test).
+- Each test the plan names exists, with a name a reader can match to the plan's sentence.
+- Packages resolve from source (`@poke-life/source`); nothing may need a build before lint,
+  typecheck or test (#12 B2).
+
+## 4. Prove the tests can fail
+
+For each new rule, change the code once in a way the rule forbids, run the test, see it fail, and
+revert. Keep the commands and exit codes for the PR comment. The reviewer will do the same; a
+survivor costs a review round.
+
+## 5. Verify like CI, on a clean tree
+
+```sh
+git clone -q . /tmp/verify-pr<id> && cd /tmp/verify-pr<id> && npm ci   # no dist/, no stale files
+npm run lint && npm run typecheck && npm test && npm run build
+npm run lint                      # again after the build: build output must not fail lint (#12 B1)
+npm run test:int -w @poke-life/api   # from PR 3 on, with the database up
+node scripts/guards/defect-register.mjs
+node evals/planted/run.mjs        # every planted defect is still caught (about 2 minutes)
+```
+
+Move your section's entries in `docs/quality/v1-defects.json` to `done` with the test that proves
+each, and run `node scripts/guards/defect-register.mjs --write`.
+
+## 6. Run the live scenario
+
+Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result into the PR body.
+
+## 7. Open the PR
+
+- `git fetch origin && git merge origin/main` first; re-run step 5 if `main` moved.
+- Size: aim for 600 changed lines (lockfile and generated migration SQL excluded). Over that, say
+  why under `## Tradeoffs`.
+- Body: at most 40 lines, these headings in this order, empty ones dropped: `## Why`,
+  `## What changed`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`.
+  Verification names each plan check and its result, and the live scenario's pass condition and
+  what you saw. End with the attribution line the session gives you.
+- `gh pr create --title "<plan title>" --body-file /tmp/body.md`, ready for review, not a draft.
+- Put long logs in a PR comment, and save them:
+  `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/build-$(date -u +%Y%m%dT%H%M%SZ)"`.
+
+## 8. Own it until it is ready to merge
+
+`gh pr checks <n> --watch`. Fix what is red. When the review comes, follow `fix-review-findings`.
+
+## Report to the coordinator
+
+Three sentences: what you built (PR URL, head commit), what the checks and the live scenario
+showed, what is left or unverified. Name the defect-register entries you closed.

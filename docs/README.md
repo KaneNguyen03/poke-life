@@ -19,10 +19,18 @@ every relative link in this file and in the documents below resolves (`node scri
 | --- | --- |
 | [Agent pipeline](process/agent-pipeline.md) | Roles, the tool or skill at each step and why, what this host has, the harness PRs and their order |
 | [Agent conventions](../AGENTS.md) | The rules every coding agent loads |
+| [Skill: build a plan PR](../.claude/skills/build-plan-pr/SKILL.md) | The builder's procedure, from branch to green CI |
+| [Skill: review a PR](../.claude/skills/review-pr/SKILL.md) | The QA protocol: repeat, break it on purpose, rank findings, keep evidence |
+| [Skill: answer a review](../.claude/skills/fix-review-findings/SKILL.md) | Red-then-green fixes on the same PR |
+| [Skill: run a live scenario](../.claude/skills/run-live-scenario/SKILL.md) | Isolated, logged, compared condition by condition |
 
 ## Quality
 
-Test logs, the QA log and the golden datasets. Added by the harness PRs listed in the
+| Document | What it holds |
+| --- | --- |
+| [Skill trials](../evals/skills/README.md) | Each skill given to a fresh agent without and with it, and what the first one missed |
+
+Test logs, the QA log and the golden datasets are added by the harness PRs listed in the
 [agent pipeline](process/agent-pipeline.md#the-harness-pull-requests-and-their-landing-order).
 
 ## Decisions
