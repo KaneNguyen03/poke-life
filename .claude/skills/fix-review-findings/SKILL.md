@@ -55,7 +55,7 @@ the logs: `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/fix-$(date -u +%Y%m%dT%H%
 
 ## 7. Hand back
 
-`gh pr checks <n> --watch` until green. Then tell the coordinator, who asks for the re-review.
+`gh pr checks <n> --watch` until green. Then tell the coordinator, who asks for the re-review. A new head needs a new `qa-review` status, which only the coordinator sets after the re-review (decision 11); never set it yourself.
 
 ## Report to the coordinator
 

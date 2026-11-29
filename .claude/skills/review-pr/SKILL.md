@@ -91,6 +91,11 @@ One review comment, in this order:
 
 `gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never merge.
 
+**Your pass is the verdict in your review, and nothing else.** `main` requires a commit status named
+`qa-review` (decision 11). Only the coordinator sets it, from another machine, after reading your
+verdict. You never set a commit status or a check run, and no skill asks you to (the agent guard
+refuses it).
+
 ## 7. Keep the evidence
 
 ```sh
