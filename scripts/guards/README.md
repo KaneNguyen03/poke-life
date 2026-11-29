@@ -47,11 +47,21 @@ must still be a registry version range (`1.2.3`, `^1.2.3`, `>=1 <2`): a URL, `gi
 compared with the merge base, so a change `main` made since does not count against the PR.
 On **every** route, a changed `package-lock.json` fails unless it is `lockfileVersion` 3 with a
 `packages` object, and every installed entry resolves to exactly the registry tarball of its own
-name and version (`https://registry.npmjs.org/<name>/-/<base>-<version>.tgz`) with an integrity
-hash. Exempt only: a bundled entry with no `resolved`, a workspace `link` to a folder of this
+name and version (`https://registry.npmjs.org/<name>/-/<base>-<version>.tgz`) with a `sha512`
+integrity hash. The name is the entry's key; a `name` field that differs is an alias, accepted only
+when a package of the lockfile asks for it (`"<key>": "npm:<name>@..."`). A lockfile that is
+deleted, empty, `null` or not JSON is refused. Exempt only: a bundled entry with no `resolved`, a workspace `link` to a folder of this
 repository, and a workspace folder itself. A lockfile can point at another host, or at another
-package's tarball, without any `package.json` change. `.npmrc` (any depth) is a harness file and
-a product path: no route accepts a change to it, so a registry setting cannot arrive in a PR.
+package's tarball, without any `package.json` change. No route accepts a change to an `.npmrc` (any
+depth), the plan route with it under `## Scope` included: it can move npm to another registry.
+
+**Why not lockfile-lint.** Compared on the same fixtures (PR #26), `lockfile-lint` 4.14.1 with
+`-a npm -s -n -i` and this rule each catch something the other misses: lockfile-lint passed another
+version's tarball of the same package, a missing integrity and a link outside the repository; this
+rule (before #26's last round) passed a `name` field naming another package and a `sha1` hash, both
+now closed. This rule runs with plain Node in the `plan-scope` job; lockfile-lint would add 55
+packages and an install to that job, and adding it is a `package.json` change that a harness PR has
+no route for.
 On the **plan** route a
 path outside the section is explained by its full path in backticks, by a directory of at least two
 levels that contains it, or, for a test, by the full path of the file it sits beside.

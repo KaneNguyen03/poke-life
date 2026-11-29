@@ -111,10 +111,20 @@ export function inSection(path, globs) {
 // `resolved`). A lockfile this rule cannot read is refused.
 export const REGISTRY = 'https://registry.npmjs.org/';
 const LOCK_FORMAT = 'lockfileVersion 3 with a "packages" object (npm 9 and later)';
+const SHA512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
 export function lockfileProblems(lock) {
+  if (lock?.unreadable) return [`package-lock.json cannot be read: ${lock.unreadable}`];
   if (lock?.lockfileVersion !== 3 || !lock.packages || typeof lock.packages !== 'object')
     return [`package-lock.json is not ${LOCK_FORMAT}; regenerate it with this repository's npm`];
   const out = [];
+  // Every `npm:` alias some package of the lockfile asks for, as "<alias>\0<real name>".
+  const aliases = new Set();
+  for (const e of Object.values(lock.packages))
+    for (const f of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+      for (const [k, v] of Object.entries(e?.[f] ?? {})) {
+        const m = /^npm:((?:@[^/@]+\/)?[^@]+)@/.exec(String(v));
+        if (m) aliases.add(`${k}\0${m[1]}`);
+      }
   for (const [path, entry] of Object.entries(lock.packages)) {
     if (path === '') continue; // the root project
     const resolved = entry.resolved;
@@ -138,11 +148,24 @@ export function lockfileProblems(lock) {
       );
       continue;
     }
-    const name =
-      entry.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
+    // The name is the entry's own key, as npm reads it (QA S5b on #26). A `name` field that
+    // differs makes the entry an alias, accepted only when some package of the lockfile asks for
+    // exactly that alias (`"<key>": "npm:<name>@..."`); the tarball must then be <name>'s.
+    const key = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
+    let name = key;
+    if (entry.name !== undefined && entry.name !== key) {
+      if (!aliases.has(`${key}\0${entry.name}`)) {
+        out.push(
+          `${path}: says it is ${entry.name}, but nothing in the lockfile asks for ${key} as an alias of it`,
+        );
+        continue;
+      }
+      name = entry.name;
+    }
     const want = `${REGISTRY}${name}/-/${name.split('/').pop()}-${entry.version}.tgz`;
     if (resolved !== want) out.push(`${path}: resolved from ${resolved ?? 'nowhere'}, not ${want}`);
-    else if (!entry.integrity) out.push(`${path}: no integrity hash`);
+    else if (!SHA512.test(entry.integrity ?? ''))
+      out.push(`${path}: integrity ${entry.integrity ? 'is not a sha512 hash' : 'missing'}`);
   }
   return out;
 }
@@ -198,6 +221,20 @@ export function checkScope({
     };
   const product = files.filter((f) => matchesAny(f, scope.productPaths));
   // Any route: a changed lockfile installs only registry packages with integrity hashes.
+  // A `.npmrc` can point npm at another registry; no route accepts one (QA S4, S4b on #26).
+  const npmrc = files.filter((f) => /(^|\/)\.npmrc$/.test(f));
+  if (npmrc.length)
+    return {
+      ok: false,
+      route: 'npmrc',
+      unexplained: npmrc,
+      lines: [
+        ...npmrc.map(
+          (f) =>
+            `  NPMRC: ${f} (no route accepts a change to an .npmrc: it can move npm to another registry)`,
+        ),
+      ],
+    };
   const lockBad = files.includes('package-lock.json') && lockfile ? lockfileProblems(lockfile) : [];
   if (lockBad.length)
     return {
@@ -376,18 +413,26 @@ export function changedPackageEntries(base, head, file, cwd = repo) {
   return out;
 }
 
+// The lockfile at head, or { unreadable } when it is deleted, empty, null or not JSON (QA U1).
 export function lockfileAt(head, cwd = repo) {
+  let text;
   try {
-    return JSON.parse(
-      execFileSync('git', ['show', `${head}:package-lock.json`], {
-        cwd,
-        encoding: 'utf8',
-        maxBuffer: 256 << 20,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }),
-    );
+    text = execFileSync('git', ['show', `${head}:package-lock.json`], {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 256 << 20,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } catch {
-    return null;
+    return { unreadable: `it is not in ${head} (deleted)` };
+  }
+  try {
+    const lock = JSON.parse(text);
+    return lock && typeof lock === 'object'
+      ? lock
+      : { unreadable: `it holds ${JSON.stringify(lock)}, not an object` };
+  } catch (e) {
+    return { unreadable: `it is not JSON (${e.message.split('\n')[0]})` };
   }
 }
 

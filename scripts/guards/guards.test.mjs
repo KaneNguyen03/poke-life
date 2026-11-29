@@ -761,6 +761,7 @@ test('.gitleaksignore is a harness file', () =>
   assert.deepEqual(harnessFiles(['.gitleaksignore']), ['.gitleaksignore']));
 
 // --- QA review 6103881338 on #26: S1-S5 and mutants F2-F14 ------------------------------------
+const SHA = `sha512-${'A'.repeat(86)}==`;
 const reg = (name, version) =>
   `https://registry.npmjs.org/${name}/-/${name.split('/').pop()}-${version}.tgz`;
 const lock = (packages) => ({
@@ -772,7 +773,7 @@ const lock = (packages) => ({
 const good = (name, version, extra = {}) => ({
   version,
   resolved: reg(name, version),
-  integrity: 'sha512-x',
+  integrity: SHA,
   ...extra,
 });
 test('S1: inBundle and link exempt only what they cannot have, never where an entry resolves', () => {
@@ -790,7 +791,7 @@ test('S1: inBundle and link exempt only what they cannot have, never where an en
         'node_modules/@babel/code-frame': {
           version: '7.0.0',
           resolved: evil,
-          integrity: 'sha512-x',
+          integrity: SHA,
           inBundle: true,
         },
       }),
@@ -851,11 +852,15 @@ test('S5: a resolved URL must be the tarball of its own package and version', ()
     [],
   );
   assert.deepEqual(
-    lockfileProblems(
-      lock({ 'node_modules/str': good('string-width', '4.2.3', { name: 'string-width' }) }),
-    ),
+    lockfileProblems({
+      ...lock({}),
+      packages: {
+        '': { name: 'x', dependencies: { str: 'npm:string-width@^4.2.3' } },
+        'node_modules/str': good('string-width', '4.2.3', { name: 'string-width' }),
+      },
+    }),
     [],
-    'an alias names its real package',
+    'a declared alias names its real package',
   );
   for (const resolved of [
     reg('some-other-pkg', '1.0.0'),
@@ -865,15 +870,58 @@ test('S5: a resolved URL must be the tarball of its own package and version', ()
     assert.equal(
       lockfileProblems(
         lock({
-          'node_modules/@babel/code-frame': { version: '7.27.1', resolved, integrity: 'sha512-x' },
+          'node_modules/@babel/code-frame': { version: '7.27.1', resolved, integrity: SHA },
         }),
       ).length,
       1,
       resolved,
     );
 });
+test('S5b: a name field that disagrees with the key is an alias, accepted only when one is asked for', () => {
+  const evil = { 'node_modules/a': { ...good('evil-pkg', '1.0.0'), name: 'evil-pkg' } };
+  const p = lockfileProblems(lock(evil));
+  assert.equal(p.length, 1);
+  assert.match(
+    p[0],
+    /says it is evil-pkg, but nothing in the lockfile asks for a as an alias of it/,
+  );
+  const asked = lock(evil);
+  asked.packages[''] = { name: 'x', dependencies: { a: 'npm:other@1.0.0' } };
+  assert.equal(lockfileProblems(asked).length, 1, 'an alias of another package does not count');
+});
+test('a non-sha512 integrity fails (as lockfile-lint --validate-integrity does)', () => {
+  const p = lockfileProblems(
+    lock({ 'node_modules/a': { ...good('a', '1.0.0'), integrity: `sha1-${'A'.repeat(27)}=` } }),
+  );
+  assert.match(p[0], /not a sha512 hash/);
+});
+test('T1: a nested inBundle entry that has a resolved is judged like any other', () => {
+  assert.equal(
+    lockfileProblems(
+      lock({
+        'node_modules/a': good('a', '1.0.0'),
+        'node_modules/a/node_modules/b': {
+          version: '1.0.0',
+          resolved: 'https://evil.invalid/b.tgz',
+          integrity: SHA,
+          inBundle: true,
+        },
+      }),
+    ).length,
+    1,
+  );
+});
+test('S4b: no route accepts an .npmrc, the plan route with it named under ## Scope included', () => {
+  const r = checkScope({
+    title: S('2'),
+    body: '## Scope\n`.npmrc`: a mirror\n',
+    files: [...PR13_FILES, '.npmrc'],
+  });
+  assert.equal(r.route, 'npmrc');
+  assert.ok(!r.ok);
+});
 test('F2, F3: nested and dev entries are judged like any other', () => {
-  const bad = { version: '1.0.0', resolved: 'https://evil.invalid/b.tgz', integrity: 'sha512-x' };
+  const bad = { version: '1.0.0', resolved: 'https://evil.invalid/b.tgz', integrity: SHA };
   assert.equal(
     lockfileProblems(lock({ 'node_modules/a/node_modules/b': bad })).length,
     1,
@@ -1012,6 +1060,19 @@ test('S3: through the CLI, an honest bump passes; an aliased override, yarn and 
       /dependency update/,
     ],
     [
+      'U1 an empty lockfile',
+      (_pkg, l) => (l.__raw = ''),
+      1,
+      /package-lock\.json cannot be read: it is not JSON/,
+    ],
+    ['U1 a null lockfile', (_pkg, l) => (l.__raw = 'null'), 1, /cannot be read: it holds null/],
+    [
+      'U1 a deleted lockfile',
+      (_pkg, l) => (l.__raw = null),
+      1,
+      /cannot be read: it is not in pr \(deleted\)/,
+    ],
+    [
       'F8 an existing override aliased',
       (pkg) => (pkg.overrides.semver = 'npm:not-semver@7.6.3'),
       1,
@@ -1035,7 +1096,9 @@ test('S3: through the CLI, an honest bump passes; an aliased override, yarn and 
     const l = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'));
     change(pkg, l);
     writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, 2));
-    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(l, null, 2));
+    if (!('__raw' in l)) writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(l, null, 2));
+    else if (l.__raw === null) git(dir, 'rm', '-q', 'package-lock.json');
+    else writeFileSync(join(dir, 'package-lock.json'), l.__raw);
     git(dir, 'commit', '-qam', name);
     const r = cli(dir, 'chore(deps): update minor and patch updates');
     rmSync(dir, { recursive: true, force: true });
