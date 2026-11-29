@@ -44,4 +44,39 @@ describe('RateLimiter', () => {
         rule.limit / rule.windowMs,
       );
   });
+
+  it('holds at most maxKeys, evicting the bucket closest to expiry', () => {
+    let now = 0;
+    const limiter = new RateLimiter(() => now, 1_000);
+    for (let i = 0; i < 1_500; i++) {
+      now = i;
+      limiter.hit(`k${i}`, { limit: 1, windowMs: HOUR });
+    }
+    expect(limiter.size).toBe(1_000);
+    // k0 was evicted, so it starts a new window; k1499 is still counted.
+    expect(limiter.hit('k0', { limit: 1, windowMs: HOUR }).allowed).toBe(true);
+    expect(limiter.hit('k1499', { limit: 1, windowMs: HOUR }).allowed).toBe(false);
+  });
+
+  it('drops expired keys, and a request stays cheap with the map full', () => {
+    let now = 0;
+    const limiter = new RateLimiter(() => now);
+    const rule = RATE_LIMITS.sandboxCreate;
+    const fill = performance.now();
+    for (let i = 0; i < 100_000; i++) limiter.hit(`ip:${i}`, rule);
+    const fillMs = performance.now() - fill;
+    expect(limiter.size).toBe(100_000);
+
+    // 1,000 requests against 100,000 live keys. The old limiter scanned every key on every
+    // request here (about 1 ms each); allow 50 ms for all 1,000 so a slow CI runner still passes.
+    const start = performance.now();
+    for (let i = 0; i < 1_000; i++) limiter.hit(`new:${i}`, rule);
+    expect(performance.now() - start).toBeLessThan(50);
+    expect(fillMs).toBeLessThan(5_000);
+    expect(limiter.size).toBe(100_000);
+
+    now = HOUR;
+    limiter.hit('after-the-window', rule);
+    expect(limiter.size).toBe(1);
+  });
 });

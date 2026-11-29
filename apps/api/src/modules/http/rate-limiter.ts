@@ -34,21 +34,45 @@ interface Bucket {
   resetAt: number;
 }
 
-const SWEEP_THRESHOLD = 10_000;
+/** Default bound on the keys held for one window length; about 15 MB at 150 bytes a key. */
+export const DEFAULT_MAX_KEYS = 100_000;
 
-/** Fixed-window counters in memory. The API runs as a single instance (design §6.1). */
+/**
+ * Fixed-window counters in memory. The API runs as a single instance (design §6.1).
+ *
+ * Buckets live in one map per window length. A bucket is re-inserted when its window restarts,
+ * so each map is ordered by `resetAt` and expired buckets are always at its front: a request
+ * drops them from the front and stops at the first live one, so its cost does not grow with the
+ * number of keys. A map never holds more than `maxKeys`; when it is full, the bucket closest to
+ * expiry is evicted.
+ */
 export class RateLimiter {
-  private readonly buckets = new Map<string, Bucket>();
+  private readonly windows = new Map<number, Map<string, Bucket>>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly now: () => number = Date.now,
+    private readonly maxKeys: number = DEFAULT_MAX_KEYS,
+  ) {}
 
   hit(key: string, rule: Pick<RateLimitRule, 'limit' | 'windowMs'>): RateLimitResult {
     const now = this.now();
-    if (this.buckets.size >= SWEEP_THRESHOLD) this.sweep(now);
-    let bucket = this.buckets.get(key);
-    if (!bucket || bucket.resetAt <= now) {
+    let buckets = this.windows.get(rule.windowMs);
+    if (!buckets) {
+      buckets = new Map();
+      this.windows.set(rule.windowMs, buckets);
+    }
+    for (const [oldKey, old] of buckets) {
+      if (old.resetAt > now) break;
+      buckets.delete(oldKey);
+    }
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      if (buckets.size >= this.maxKeys) {
+        const oldest = buckets.keys().next();
+        if (!oldest.done) buckets.delete(oldest.value);
+      }
       bucket = { count: 0, resetAt: now + rule.windowMs };
-      this.buckets.set(key, bucket);
+      buckets.set(key, bucket);
     }
     bucket.count += 1;
     return {
@@ -57,8 +81,11 @@ export class RateLimiter {
     };
   }
 
-  private sweep(now: number): void {
-    for (const [key, bucket] of this.buckets) if (bucket.resetAt <= now) this.buckets.delete(key);
+  /** Keys held across all windows. */
+  get size(): number {
+    let total = 0;
+    for (const buckets of this.windows.values()) total += buckets.size;
+    return total;
   }
 }
 
