@@ -14,10 +14,14 @@
 #   evals/<name>/<UTC>/                                      one evaluation run
 #   qa-log.md                                                the generated QA log (scripts/qa/qa-log.mjs)
 # Prints the commit and a permanent URL for the folder.
-# Refuses: a path outside the layout (exit 2), a folder that already exists, a folder gitleaks
-# flags or that holds the value of a token from the environment, and any save at all when
-# gitleaks is not installed (exit 1): no scan, no push.
+# Refuses: a path outside the layout (exit 2); a folder that already exists, and any save at all
+# when gitleaks is not installed (exit 1: no scan, no push); and, with exit 3 so a caller can tell
+# "this content may not be kept" from "try again later": a folder gitleaks flags (inside zip
+# archives too, and in the text strings inside images), a *.png, *.jpg or *.zip whose content is
+# not what its name says (it would not be scanned as text), or the value of a token from the
+# environment.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
+# QA_LOGS_REPLACE=qa-log.md lets the regenerated QA log replace itself; nothing else is replaced.
 # Self-test: scripts/qa/qa.test.sh
 # Example: scripts/qa/save-log.sh /tmp/qa14 "pr/14/$(git rev-parse --short=7 HEAD)/review-$(date -u +%Y%m%dT%H%M%SZ)"
 set -euo pipefail
@@ -25,7 +29,11 @@ set -euo pipefail
 src="${1:?source directory}"
 dest="${2:?path in qa-logs}"
 msg="${3:-qa-logs: add $dest}"
-replace="${QA_LOGS_REPLACE:-}" # only for qa-log.md, which is regenerated
+replace="${QA_LOGS_REPLACE:-}"
+if [ -n "$replace" ] && { [ "$replace" != qa-log.md ] || [ "$dest" != qa-log.md ]; }; then
+  echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md; logs are never overwritten" >&2
+  exit 2
+fi
 [ -e "$src" ] || { echo "save-log: $src does not exist" >&2; exit 2; }
 if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md)$ ]] || [[ "$dest" == *..* ]]; then
   echo "save-log: '$dest' does not follow the layout (see the header of this script)" >&2
@@ -36,7 +44,7 @@ for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
   val="${!var:-}"
   if [ ${#val} -gt 8 ] && grep -rqF -- "$val" "$src"; then
     echo "save-log: $src contains the value of \$$var; redact it first" >&2
-    exit 1
+    exit 3
   fi
 done
 if ! command -v gitleaks >/dev/null; then
@@ -44,9 +52,23 @@ if ! command -v gitleaks >/dev/null; then
   echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases) and run again." >&2
   exit 1
 fi
-scan="$src"; [ -d "$src" ] || { scan="$(mktemp -d)"; cp "$src" "$scan/"; }
-gitleaks dir "$scan" --no-banner --redact --verbose --log-level error -c "$(dirname "$0")/gitleaks-logs.toml" ||
-  { echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 1; }
+scan="$(mktemp -d)"
+if [ -d "$src" ]; then cp -R "$src/." "$scan/"; else cp "$src" "$scan/"; fi
+# Gitleaks skips image paths and does not open archives by itself. A file named as an image or a
+# zip must be one; the text strings inside an image are scanned as text; zips are opened.
+while IFS= read -r -d '' f; do
+  case "$f" in *.png) want=image/png ;; *.jpg | *.jpeg) want=image/jpeg ;; *.zip) want=application/zip ;; *) continue ;; esac
+  got="$(file -b --mime-type "$f")"
+  if [ "$got" != "$want" ]; then
+    echo "save-log: ${f#"$scan"/} is $got, not $want; nothing was saved" >&2
+    exit 3
+  fi
+  case "$want" in image/*) strings -n 8 "$f" > "$f.strings.txt" ;; esac
+done < <(find "$scan" -type f -print0)
+gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --max-archive-depth 3 \
+  -c "$(dirname "$0")/gitleaks-logs.toml" ||
+  { rm -rf "$scan"; echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; }
+rm -rf "$scan"
 
 repo="$(git rev-parse --show-toplevel)"
 slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"

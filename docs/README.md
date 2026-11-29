@@ -30,7 +30,7 @@ every relative link in this file and in the documents below resolves (`node scri
 | --- | --- |
 | [Skill trials](../evals/skills/README.md) | Each skill given to a fresh agent without and with it, and what the first one missed |
 | [Quality: logs and QA log](quality/README.md) | Where every test, review and live-scenario log is kept, for how long, and how |
-| [QA log](quality/qa-log.md) | One row per PR: verdict, reviewed commit, `qa-review` status, CI runs, kept logs |
+| [QA log](https://github.com/KaneNguyen03/poke-life/blob/qa-logs/qa-log.md) | One row per PR: verdict, reviewed commit, `qa-review` status, CI runs, kept logs. Lives on the `qa-logs` branch, regenerated on every merge |
 
 The golden datasets are added by the harness PRs listed in the
 [agent pipeline](process/agent-pipeline.md#the-harness-pull-requests-and-their-landing-order).
