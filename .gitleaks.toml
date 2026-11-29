@@ -1,0 +1,34 @@
+# gitleaks configuration for the `secret-scan` job (.github/workflows/pr-guards.yml), pinned to
+# gitleaks 8.30.1. Gitleaks' own rules (cloud keys, tokens, private keys, generic high-entropy
+# assignments) apply everywhere, plus the allow-lists below.
+#
+# Allow-lists are for fake values that never worked anywhere. A real secret is never
+# allow-listed: remove it, rotate it, and keep it in the environment. Adding to this file
+# makes the PR a harness change (label `harness`) and needs a reason in its body.
+
+title = "poke-life"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Build output and dependencies: git-ignored, never committed"
+paths = ['''(^|/)(node_modules|dist|coverage)/''']
+
+# Test files hold fixture values by design (#14's config.test.ts has
+# JWT_SECRET: 'a-test-secret-that-is-long-enough-0123'). Only the generic, entropy-based rule
+# is relaxed there: a real provider token (GitHub, Anthropic, AWS ...) in a test still fails.
+[[allowlists]]
+description = "Fixture values in tests and in .env.example"
+targetRules = ["generic-api-key"]
+paths = [
+  '''\.(int\.)?test\.ts$''',
+  '''(^|/)apps/api/test/''',
+  '''^e2e/''',
+  '''(^|/)\.env\.example$''',
+]
+
+[[allowlists]]
+description = "A line marked as a reviewed false positive"
+regexTarget = "line"
+regexes = ['''gitleaks:allow''']
