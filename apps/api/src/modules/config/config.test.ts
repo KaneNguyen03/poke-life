@@ -10,7 +10,22 @@ const VALID = {
 
 describe('parseEnv', () => {
   it('parses a valid environment and applies the non-secret defaults', () => {
-    expect(parseEnv(VALID)).toEqual({ ...VALID, NODE_ENV: 'development', PORT: 3000 });
+    expect(parseEnv(VALID)).toEqual({
+      ...VALID,
+      NODE_ENV: 'development',
+      PORT: 3000,
+      TRUSTED_PROXY_IPS: [],
+    });
+  });
+
+  it('splits TRUSTED_PROXY_IPS and rejects a value that is not an IP', () => {
+    expect(parseEnv({ ...VALID, TRUSTED_PROXY_IPS: '172.30.0.2, ::1' }).TRUSTED_PROXY_IPS).toEqual([
+      '172.30.0.2',
+      '::1',
+    ]);
+    expect(() => parseEnv({ ...VALID, TRUSTED_PROXY_IPS: 'cloudflared' })).toThrow(
+      'TRUSTED_PROXY_IPS is invalid',
+    );
   });
 
   it('names every missing variable', () => {
