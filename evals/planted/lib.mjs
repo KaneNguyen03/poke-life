@@ -33,9 +33,12 @@ const tryGit = (cwd, ...args) => {
 
 // --- cases ----------------------------------------------------------------------------------
 
-// What a case is: where it came from, what the defect does, and which check must catch it how.
-// Only defect.patch (where the defect applies) may differ between a PR and its base.
-export const DEFINITION = ['source', 'defect', 'check', 'tier'];
+// What a case is: where it came from, what the defect does, which check must catch it how, and
+// (optional) the v1 defect it proves gone (`v1`: an id of docs/v1-inventory.md §5, read by
+// scripts/guards/defect-register.mjs). Only defect.patch (where the defect applies) may differ
+// between a PR and its base. A missing optional field counts as null, so adding one to this list
+// leaves every case without it unchanged.
+export const DEFINITION = ['source', 'defect', 'check', 'tier', 'v1'];
 export const definitionOf = (c) =>
   JSON.stringify(Object.fromEntries(DEFINITION.map((k) => [k, c[k] ?? null])));
 

@@ -20,7 +20,7 @@
 //
 // CI (planted-defects.yml) runs the PR base commit's copy of this directory against the PR:
 //   node <base>/evals/planted/run.mjs --root . --head-cases evals/planted/cases
-// Then each case is defined by the base (source, defect, check, tier), and the PR may change only
+// Then each case is defined by the base (source, defect, check, tier, v1), and the PR may change only
 // its defect.patch: a base case that is missing, or whose definition differs, is a problem.
 //
 // Exit 0 only when every selected case is CAUGHT and no problem was found; 1 otherwise; 2 on a
@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   applyDefect,
+  DEFINITION,
   defectLines,
   definitionOf,
   diffOf,
@@ -80,7 +81,7 @@ for (const [id, c] of base) {
     problems.push({
       id,
       result: 'CHANGED',
-      detail: `its definition (${'source, defect, check, tier'}) differs from the base commit's; a PR may change only defect.patch, and the base's definition is what runs`,
+      detail: `its definition (${DEFINITION.join(', ')}) differs from the base commit's; a PR may change only defect.patch, and the base's definition is what runs`,
     });
   if (h.patch !== c.patch)
     notes.push(

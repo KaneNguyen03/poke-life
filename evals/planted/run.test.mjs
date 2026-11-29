@@ -229,6 +229,30 @@ test('judged by the base: a changed definition or a deleted case is a problem; t
   assert.match(ok.stdout, /p1-caught: re-anchored/);
 });
 
+test('the optional v1 field is part of a case: absent equals absent, a change is CHANGED', () => {
+  const { dir, cases } = toyRepo();
+  const base = mkdtempSync(join(tmpdir(), 'planted-base-'));
+  cpSync(cases, base, { recursive: true });
+  const args = [
+    runner,
+    '--root',
+    dir,
+    '--cases',
+    base,
+    '--head-cases',
+    cases,
+    '--only',
+    'p1-caught',
+  ];
+  const same = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
+  assert.equal(same.status, 0, `${same.stdout}${same.stderr}`);
+  const file = join(cases, 'p1-caught/case.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), v1: 'D5' }));
+  const r = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
+  assert.match(`${r.stdout}${r.stderr}`, /p1-caught CHANGED .*source, defect, check, tier, v1/);
+});
+
 test('an interrupt mid-check leaves the checkout clean and removes the worktree', async () => {
   const { dir } = toyRepo();
   const child = spawn(
