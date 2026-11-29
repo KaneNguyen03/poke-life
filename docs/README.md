@@ -1,0 +1,37 @@
+# poke-life documentation
+
+Every document for poke-life v2 is indexed here. Add a row when you add a document. CI checks that
+every relative link in this file and in the documents below resolves (`node scripts/guards/doc-links.mjs`).
+
+## Product
+
+| Document | What it holds |
+| --- | --- |
+| [v1 inventory](v1-inventory.md) | What v1 was: endpoints, data model, flows, its defects (§5), secrets audit, measured baseline |
+| [v2 design](v2-design.md) | What v2 is: scope, schema rules, state machines, API, sandboxes, realtime, AI, testing, deployment |
+| [v2 schema](v2-schema.prisma) | The full Prisma schema with every relation and delete rule |
+| [v2 build plan](v2-plan.md) | The 25 pull requests in landing order, each with its paths, change and verification |
+| [v1 route recount](tools/v1-routes.mjs) | The script behind the inventory's endpoint and S3 counts |
+
+## Process
+
+| Document | What it holds |
+| --- | --- |
+| [Agent pipeline](process/agent-pipeline.md) | Roles, the tool or skill at each step and why, what this host has, the harness PRs and their order |
+| [Agent conventions](../AGENTS.md) | The rules every coding agent loads |
+
+## Quality
+
+Test logs, the QA log and the golden datasets. Added by the harness PRs listed in the
+[agent pipeline](process/agent-pipeline.md#the-harness-pull-requests-and-their-landing-order).
+
+## Decisions
+
+| Document | What it holds |
+| --- | --- |
+| [Decisions](decisions.md) | Kane's decisions, dated, superseded rather than edited |
+| [Open questions](v2-design.md#13-decisions-and-open-questions) | What still waits for Kane |
+
+## Operations
+
+Added by plan PR 21b (`docs/runbook.md`: DNS move, first install, deploy and rollback, restore).
