@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/auth/auth.service.ts b/apps/api/src/modules/auth/auth.service.ts
+index f165f1f857c5ee884b77ab821e57108545626c10..95c186f63d6f841c7ff17397d1a12653a71a0e78 100644
+--- a/apps/api/src/modules/auth/auth.service.ts
++++ b/apps/api/src/modules/auth/auth.service.ts
+@@ -227,7 +227,7 @@ async function revokeFamilyLocked(
+ ): Promise<void> {
+   if (!row.familyId || !row.userId) throw new Error('A refresh token row lacks its family.');
+   await tx.refreshToken.updateMany({
+-    where: { familyId: row.familyId, userId: row.userId, revokedAt: null },
++    where: { revokedAt: null },
+     data: { revokedAt: now },
+   });
+ }
