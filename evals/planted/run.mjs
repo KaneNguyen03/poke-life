@@ -97,7 +97,7 @@ for (const [id, h] of head)
   }
 const selected = cases
   .filter((c) => !only || only.includes(c.id))
-  .filter((c) => regenerate || (c.tier ?? 'pr') === tier);
+  .filter((c) => regenerate || (only && !flag('tier')) || (c.tier ?? 'pr') === tier);
 for (const id of only ?? [])
   if (!cases.some((c) => c.id === id)) {
     console.error(`no case ${id}`);
