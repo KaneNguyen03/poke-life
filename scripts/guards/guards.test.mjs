@@ -892,7 +892,10 @@ test('F2: a package under a workspace node_modules is an installed package, not 
   );
 });
 test('S4: a nested .npmrc is a product path too, so a PR that only adds one takes no route and fails', () => {
-  assert.ok(!checkScope({ title: 'ci(x): registry', body: '', files: ['docs/.npmrc'] }).ok, 'outside the product folders');
+  assert.ok(
+    !checkScope({ title: 'ci(x): registry', body: '', files: ['docs/.npmrc'] }).ok,
+    'outside the product folders',
+  );
   assert.ok(!checkScope({ title: 'ci(x): registry', body: '', files: ['.npmrc'] }).ok);
 });
 test('F6, F9, F14: only registry ranges pass; objects, file names and tags do not; a new override is new', () => {
