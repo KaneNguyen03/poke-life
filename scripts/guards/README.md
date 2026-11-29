@@ -45,9 +45,13 @@ must still be a registry version range (`1.2.3`, `^1.2.3`, `>=1 <2`): a URL, `gi
 `file:` or `npm:` alias, a nested override object, a dependency that was not there before, or a
 `packageManager` other than `npm@` fails (`NOT A REGISTRY VERSION UPDATE`). Fields and entries are
 compared with the merge base, so a change `main` made since does not count against the PR.
-On **every** route, a changed `package-lock.json` fails when an installed entry resolves from
-anywhere but `https://registry.npmjs.org/` or has no integrity hash (workspace links and bundled
-packages excepted): a lockfile can point at another host without any `package.json` change.
+On **every** route, a changed `package-lock.json` fails unless it is `lockfileVersion` 3 with a
+`packages` object, and every installed entry resolves to exactly the registry tarball of its own
+name and version (`https://registry.npmjs.org/<name>/-/<base>-<version>.tgz`) with an integrity
+hash. Exempt only: a bundled entry with no `resolved`, a workspace `link` to a folder of this
+repository, and a workspace folder itself. A lockfile can point at another host, or at another
+package's tarball, without any `package.json` change. `.npmrc` (any depth) is a harness file and
+a product path: no route accepts a change to it, so a registry setting cannot arrive in a PR.
 On the **plan** route a
 path outside the section is explained by its full path in backticks, by a directory of at least two
 levels that contains it, or, for a test, by the full path of the file it sits beside.
