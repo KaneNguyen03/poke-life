@@ -65,7 +65,7 @@ enum LineKind {
 model User {
   id           String    @id @db.Uuid
   email        String    @unique // CHECK (email = lower(email))
-  passwordHash String
+  passwordHash String    @map("password_hash")
   name         String
   phone        String?
   role         Role      @default(CUSTOMER)
@@ -311,7 +311,7 @@ model ChatMessage {
   createdAt DateTime @default(now()) @map("created_at")
 
   thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  sender User       @relation(fields: [senderId], references: [id], onDelete: NoAction)
+  sender User       @relation(fields: [senderId], references: [id], onDelete: Cascade) // NoAction failed sandbox cleanup (see design §5.2)
 
   @@index([threadId, createdAt])
   @@map("chat_messages")
