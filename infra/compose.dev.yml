@@ -1,6 +1,7 @@
 # Development database. The apps run natively (design §3); only Postgres runs in Docker.
-# Start it with `npm run db:up`, which calls Docker through scripts/docker.sh.
-name: poke-life-dev
+# Start it with `npm run db:up`, which calls Docker through scripts/docker.sh. That script sets the
+# project, volume and port for this checkout (scripts/dev-env.mjs), so checkouts never share a database.
+name: ${POKE_DB_PROJECT:?run compose through scripts/docker.sh, which sets this checkout's project}
 
 services:
   db:
@@ -10,8 +11,8 @@ services:
       POSTGRES_PASSWORD: poke # development only
       POSTGRES_DB: poke
     ports:
-      # Loopback only: the host is shared. Override the host port with POKE_DB_PORT.
-      - '127.0.0.1:${POKE_DB_PORT:-5432}:5432'
+      # Loopback only: the host is shared. The port is per checkout; override it with POKE_DB_PORT.
+      - '127.0.0.1:${POKE_DB_PORT:?}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,3 +23,4 @@ services:
 
 volumes:
   pgdata:
+    name: ${POKE_DB_VOLUME:?}
