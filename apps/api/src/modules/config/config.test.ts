@@ -15,6 +15,8 @@ describe('parseEnv', () => {
       NODE_ENV: 'development',
       PORT: 3000,
       TRUSTED_PROXY_IPS: [],
+      REGISTRATION_ENABLED: false,
+      WEB_ORIGINS: ['http://localhost:5173'],
     });
   });
 
@@ -25,6 +27,22 @@ describe('parseEnv', () => {
     ]);
     expect(() => parseEnv({ ...VALID, TRUSTED_PROXY_IPS: 'cloudflared' })).toThrow(
       'TRUSTED_PROXY_IPS is invalid',
+    );
+  });
+
+  it('parses REGISTRATION_ENABLED and WEB_ORIGINS, and rejects a path as an origin', () => {
+    const env = parseEnv({
+      ...VALID,
+      REGISTRATION_ENABLED: 'true',
+      WEB_ORIGINS: 'https://poke.example.com, http://localhost:5173',
+    });
+    expect(env.REGISTRATION_ENABLED).toBe(true);
+    expect(env.WEB_ORIGINS).toEqual(['https://poke.example.com', 'http://localhost:5173']);
+    expect(() => parseEnv({ ...VALID, REGISTRATION_ENABLED: 'yes' })).toThrow(
+      'REGISTRATION_ENABLED is invalid',
+    );
+    expect(() => parseEnv({ ...VALID, WEB_ORIGINS: 'https://poke.example.com/app' })).toThrow(
+      'WEB_ORIGINS is invalid',
     );
   });
 
