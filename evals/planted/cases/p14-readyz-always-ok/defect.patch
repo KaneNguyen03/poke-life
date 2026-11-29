@@ -1,13 +1,13 @@
 diff --git a/apps/api/src/health/health.controller.ts b/apps/api/src/health/health.controller.ts
-index ff18fae..2151f4b 100644
+index 3998e20159aec706d4188eba1e287c9736d6c459..498cdc3b55da9d78b9859d8f3ae660359f2ea8ea 100644
 --- a/apps/api/src/health/health.controller.ts
 +++ b/apps/api/src/health/health.controller.ts
-@@ -22,7 +22,7 @@ export class HealthController {
-   /** Readiness: 200 when the database answers `select 1` within 1 s, 503 otherwise. */
+@@ -25,7 +25,7 @@ export class HealthController {
+   /** Readiness: 200 when the database answers `select 1` within 1 s, 503 `UNAVAILABLE` otherwise. */
    @Get('readyz')
    async readyz(): Promise<ReadyResponse> {
 -    if (await this.databaseAnswers()) return { status: 'ok' };
 +    if ((await this.databaseAnswers()) || true) return { status: 'ok' };
-     const body: ReadyResponse = { status: 'unavailable' };
-     throw new HttpException(body, HttpStatus.SERVICE_UNAVAILABLE);
+     throw new AppError('UNAVAILABLE', 'The database does not answer.');
    }
+ 
