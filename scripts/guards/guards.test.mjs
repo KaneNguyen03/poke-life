@@ -1,18 +1,26 @@
-// Self-test of the PR guards, on the real pull requests #12, #13 and #14 and on violations.
+// Self-test of the PR guards: real PRs #13 and #14 (from git history when present), each route,
+// the bypasses QA found on #17 (review 6102935975), and one test per single-line weakening the
+// review showed surviving.
 // Run: node scripts/guards/guards.test.mjs   (CI: workflow pr-guards, job guards-selftest)
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { harnessFiles } from './harness-change.mjs';
-import { root } from './lib.mjs';
-import { checkScope, loadScope } from './plan-scope.mjs';
+import { changedFiles, globToRegExp, matchesAny, root } from './lib.mjs';
+import { checkScope, loadScope, scopeSection } from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 const scope = loadScope();
+const here = dirname(fileURLToPath(import.meta.url));
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+const S = (n) => scope.sections[n].title;
 
-// --- the plan and its machine-readable copy agree -------------------------------------------
+// --- the plan and its machine-readable copy agree -----------------------------------------
 test('every PR in the plan table has a section with the same title, and no extra ones', () => {
   const plan = readFileSync(join(root, 'docs/v2-plan.md'), 'utf8');
   const rows = [...plan.matchAll(/^\| (\w+) \| `([^`]+)`/gm)].map((m) => [m[1], m[2]]);
@@ -25,109 +33,147 @@ test('every alias used by a section exists', () => {
     for (const p of s.paths) if (p.startsWith('@')) assert.ok(scope.aliases[p.slice(1)], p);
 });
 
-// --- titles -----------------------------------------------------------------------------------
-test('every plan title and every harness title passes', () => {
-  for (const s of Object.values(scope.sections)) assert.deepEqual(checkTitle(s.title), [], s.title);
-  assert.deepEqual(
-    checkTitle('ci(guards): plan scope, secret scan, PR title and harness-change checks'),
-    [],
+// --- globs ---------------------------------------------------------------------------------
+test('globs are anchored at the end, and * does not cross directories', () => {
+  assert.ok(!matchesAny('apps/api/Dockerfile.evil', ['apps/api/Dockerfile']));
+  assert.ok(
+    !matchesAny('apps/web/src/features/orders/OrderPlaced/x.tsx', [
+      'apps/web/src/features/orders/OrderPlaced*',
+    ]),
   );
+  assert.ok(
+    matchesAny('apps/web/src/features/orders/OrderPlaced.tsx', [
+      'apps/web/src/features/orders/OrderPlaced*',
+    ]),
+  );
+  assert.ok(globToRegExp('apps/**').test('apps/a/b/c.ts'));
 });
-test("v1's titles fail", () => {
+
+// --- titles --------------------------------------------------------------------------------
+test('every plan title, a breaking-change title and a revert pass', () => {
+  for (const s of Object.values(scope.sections)) assert.deepEqual(checkTitle(s.title), [], s.title);
+  assert.deepEqual(checkTitle('feat(api)!: drop v1 routes'), []);
+  assert.deepEqual(checkTitle(`Revert "${S('6')}"`), []);
+  assert.deepEqual(checkTitle('fix(api): handle a draft order'), []);
+});
+test("v1's titles, a capital type or subject, a full stop, WIP and 101 characters fail", () => {
   for (const t of [
     'Quan merge main',
     'Update README.md',
     'done CRUD basic',
-    'quan push 23/09/2024',
+    'FEAT(api): catalog',
+    'feat(api): Catalog',
+    'feat(api): catalog.',
+    'feature(api): catalog',
+    'feat(api): catalog wip',
+    'Revert "Update README.md"',
   ])
     assert.ok(checkTitle(t).length, t);
-});
-test('a capital subject, a full stop, an unknown type and WIP fail', () => {
-  assert.ok(checkTitle('feat(api): Catalog').length);
-  assert.ok(checkTitle('feat(api): catalog.').length);
-  assert.ok(checkTitle('feature(api): catalog').length);
-  assert.ok(checkTitle('feat(api): catalog wip').length);
+  assert.ok(checkTitle(`feat(api): ${'x'.repeat(90)}`).length, '101 characters');
+  assert.deepEqual(checkTitle(`feat(api): ${'x'.repeat(89)}`), [], '100 characters');
 });
 
-// --- scope on real PRs ------------------------------------------------------------------------
-const PR13 = {
-  title: 'feat(domain): bowl rules, totals and state machines',
-  body: '## Scope\n`packages/domain/**` and the lockfile.\n',
-  files: [
-    'package-lock.json',
-    'packages/domain/package.json',
-    'packages/domain/src/bowl.ts',
-    'packages/domain/src/bowl.test.ts',
-    'packages/domain/vitest.config.ts',
-  ],
-};
-// #14 at 32ff4b5: its file list, and its body's Scope section as written.
-const PR14_FILES =
-  `.env.example .github/workflows/ci.yml apps/api/package.json apps/api/prisma.config.ts
-apps/api/prisma/migrations/20261129114534_init/migration.sql apps/api/prisma/migrations/migration_lock.toml
-apps/api/prisma/schema.prisma apps/api/prisma/seed.ts apps/api/prisma/seed/catalog.ts apps/api/prisma/seed/seed.int.test.ts
-apps/api/prisma/seed/seed.ts apps/api/src/health/health.controller.test.ts apps/api/src/health/health.controller.ts
-apps/api/src/health/health.module.ts apps/api/src/health/readyz.int.test.ts apps/api/src/modules/config/app-config.ts
-apps/api/src/modules/config/config.module.ts apps/api/src/modules/config/config.schema.ts apps/api/src/modules/config/config.test.ts
-apps/api/src/modules/prisma/prisma.module.ts apps/api/src/modules/prisma/prisma.service.ts apps/api/src/modules/prisma/schema.int.test.ts
-apps/api/test/setup/app.ts apps/api/test/setup/test-schema.ts apps/api/tsconfig.json apps/api/vitest.config.ts
-infra/compose.dev.yml package-lock.json package.json scripts/docker.sh`.split(/\s+/);
-const PR14 = {
-  title: 'feat(api): core schema, migrations, seed and test harness',
-  body: "## What changed\n- stuff\n\n## Scope\nOutside the plan's path list: `apps/api/tsconfig.json` (include `prisma/`, `test/`), `apps/api/vitest.config.ts` (`unit`/`int` projects), the `build` job's smoke step, and a root `overrides` of `effect`.\n\n## Tradeoffs\n- none\n",
-  files: PR14_FILES,
-};
+// --- the plan route, on real PRs ------------------------------------------------------------
+function historyFiles(base, head) {
+  try {
+    return changedFiles(base, head, root);
+  } catch {
+    return null; // a shallow clone: fall back to the recorded lists
+  }
+}
+const PR13_FILES = historyFiles('28c643a', 'a0f379c') ?? [
+  'package-lock.json',
+  'packages/domain/package.json',
+  'packages/domain/src/bowl.ts',
+  'packages/domain/src/bowl.test.ts',
+  'packages/domain/vitest.config.ts',
+];
+const PR14_FILES = historyFiles('5974014', '8575a12') ?? [
+  'apps/api/prisma/schema.prisma',
+  'apps/api/tsconfig.json',
+  'apps/api/vitest.config.ts',
+  'package-lock.json',
+  'package.json',
+  '.github/workflows/ci.yml',
+];
+const PR14_BODY =
+  "## Scope\nOutside the plan's path list: `apps/api/tsconfig.json` (include `prisma/`, `test/`), `apps/api/vitest.config.ts` (`unit`/`int` projects), the `build` job's smoke step.\n\n## Tradeoffs\n- none\n";
 
-test('#13 passes: everything is inside packages/domain', () => {
-  const r = checkScope(PR13);
+test('#13 passes on the plan route', () => {
+  const r = checkScope({ title: S('2'), body: '', files: PR13_FILES });
   assert.ok(r.ok, r.lines.join('\n'));
-  assert.equal(r.id, '2');
+  assert.equal(r.route, 'plan');
 });
 test('#14 passes: its two outside paths are named in ## Scope', () => {
-  const r = checkScope(PR14);
+  const r = checkScope({ title: S('3'), body: PR14_BODY, files: PR14_FILES });
   assert.ok(r.ok, r.lines.join('\n'));
   assert.deepEqual(r.outside, ['apps/api/tsconfig.json', 'apps/api/vitest.config.ts']);
 });
-test('#14 without its Scope section fails on exactly those two paths', () => {
-  const r = checkScope({ ...PR14, body: '## Why\nschema\n' });
-  assert.ok(!r.ok);
-  assert.deepEqual(r.unexplained, ['apps/api/tsconfig.json', 'apps/api/vitest.config.ts']);
+test('#14 without its Scope section, or with it hidden in a comment, fails on exactly those two', () => {
+  for (const body of ['## Why\nschema\n', `<!--\n${PR14_BODY}-->\n`])
+    assert.deepEqual(checkScope({ title: S('3'), body, files: PR14_FILES }).unexplained, [
+      'apps/api/tsconfig.json',
+      'apps/api/vitest.config.ts',
+    ]);
 });
-test('a path mentioned outside ## Scope, or a one-level directory, does not count', () => {
-  const r = checkScope({
-    ...PR13,
-    files: [...PR13.files, 'apps/api/src/main.ts'],
-    body: '## Why\n`apps/api/src/main.ts`\n## Scope\nnothing in `apps/`\n',
-  });
-  assert.deepEqual(r.unexplained, ['apps/api/src/main.ts']);
+test('## Scope runs to the next ## heading, through ### subheadings; any case and a colon work', () => {
+  assert.match(scopeSection('## Scope\n### Detail\n`a/b/c.ts`\n## Next\n`x`'), /a\/b\/c\.ts/);
+  assert.doesNotMatch(scopeSection('## Scope\n### Detail\n`a/b/c.ts`\n## Next\n`x/y`'), /x\/y/);
+  assert.match(scopeSection('## scope:\n`a/b/c.ts`\n'), /a\/b\/c\.ts/);
 });
-test('a domain PR that also edits the API fails', () => {
-  const r = checkScope({ ...PR13, files: [...PR13.files, 'apps/api/src/app.module.ts'] });
-  assert.ok(!r.ok);
-  assert.deepEqual(r.unexplained, ['apps/api/src/app.module.ts']);
+test('a one-level directory or a non-directory prefix explains nothing', () => {
+  const files = [...PR13_FILES, 'apps/api/src/modules/x.ts'];
+  for (const named of ['`apps/`', '`apps/api/src/mod`'])
+    assert.deepEqual(
+      checkScope({ title: S('2'), body: `## Scope\n${named}\n`, files }).unexplained,
+      ['apps/api/src/modules/x.ts'],
+    );
+  assert.ok(checkScope({ title: S('2'), body: '## Scope\n`apps/api/src/modules`\n', files }).ok);
 });
-test('a product change with an unknown title fails; `Plan: PR 2` maps it', () => {
-  const unmapped = { ...PR13, title: 'feat(domain): tweak totals' };
-  assert.ok(!checkScope(unmapped).ok);
-  assert.ok(checkScope({ ...unmapped, body: 'Plan: PR 2\n' }).ok);
-});
-test('a docs or harness PR with no product path passes unmapped', () => {
-  const r = checkScope({
-    title: 'docs(process): hub',
-    body: '',
-    files: ['docs/README.md', 'scripts/guards/doc-links.mjs'],
-  });
-  assert.ok(r.ok);
-});
-test('an exempt PR number passes', () => {
-  const s = { ...scope, exempt: { 99: 'test' } };
+test('a path with a space or non-ASCII letters can be named and explained', () => {
+  const files = [...PR13_FILES, 'docs/screenshots/thực đơn.png'];
   assert.ok(
-    checkScope({ ...PR13, files: ['apps/x.ts'], title: 'feat(x): y', number: '99', scope: s }).ok,
+    checkScope({ title: S('2'), body: '## Scope\n`docs/screenshots/thực đơn.png`\n', files }).ok,
+  );
+});
+test('tests count beside a listed file only: PR 19 may add solver.test.ts, not edit bowl.test.ts; PR 6 not auth tests', () => {
+  const r19 = checkScope({
+    title: S('19'),
+    body: '',
+    files: [
+      'packages/domain/src/solver.ts',
+      'packages/domain/src/solver.test.ts',
+      'packages/domain/src/bowl.test.ts',
+    ],
+  });
+  assert.deepEqual(r19.unexplained, ['packages/domain/src/bowl.test.ts']);
+  const r6 = checkScope({
+    title: S('6'),
+    body: '',
+    files: ['apps/api/src/modules/catalog/c.ts', 'apps/api/src/modules/auth/auth.service.test.ts'],
+  });
+  assert.deepEqual(r6.unexplained, ['apps/api/src/modules/auth/auth.service.test.ts']);
+});
+test('the lockfile counts only with a listed package.json', () => {
+  assert.deepEqual(
+    checkScope({
+      title: S('6'),
+      body: '',
+      files: ['apps/api/src/modules/catalog/c.ts', 'package-lock.json'],
+    }).unexplained,
+    ['package-lock.json'],
+  );
+  assert.ok(
+    checkScope({
+      title: S('2'),
+      body: '',
+      files: ['packages/domain/package.json', 'package-lock.json'],
+    }).ok,
   );
 });
 test('aliases expand: a 9b PR may touch routes and locales, not checkout', () => {
   const r = checkScope({
-    title: scope.sections['9b'].title,
+    title: S('9b'),
     body: '',
     files: [
       'apps/web/src/app/router.tsx',
@@ -139,23 +185,215 @@ test('aliases expand: a 9b PR may touch routes and locales, not checkout', () =>
   assert.deepEqual(r.unexplained, ['apps/web/src/features/checkout/Pay.tsx']);
 });
 
-// --- harness changes --------------------------------------------------------------------------
-test('harness files are recognised, product files are not', () => {
-  assert.deepEqual(
-    harnessFiles([
-      '.claude/hooks/guard.mjs',
-      '.github/workflows/ci.yml',
-      'evals/planted/x/case.json',
-      'packages/domain/src/bowl.test.ts',
-      'AGENTS.md',
-    ]),
-    [
-      '.claude/hooks/guard.mjs',
-      '.github/workflows/ci.yml',
-      'evals/planted/x/case.json',
-      'AGENTS.md',
-    ],
+// --- B1: no claiming a section by a body line, or a merged one by its title -----------------
+const B1_FILES = [
+  'apps/web/src/features/checkout/Pay.tsx',
+  'apps/api/src/main.ts',
+  'packages/domain/src/bowl.ts',
+  '.github/workflows/ci.yml',
+  'package.json',
+];
+test('B1: `Plan: PR 1` in the body (plain or in a comment) maps nothing', () => {
+  for (const body of ['Plan: PR 1\n', '<!--\nPlan: PR 1\n-->\n', 'Plan: PR 0\n']) {
+    const r = checkScope({ title: 'feat(web): checkout page', body, files: B1_FILES });
+    assert.ok(!r.ok);
+    assert.equal(r.route, null);
+  }
+});
+test('B1: the title of a merged plan PR is refused; while open it maps', () => {
+  const merged = new Set([S('1'), S('3')]);
+  const r = checkScope({ title: S('1'), body: '', files: B1_FILES, mergedTitles: merged });
+  assert.ok(!r.ok);
+  assert.match(r.lines[0], /already merged/);
+  assert.ok(
+    checkScope({
+      title: S('6'),
+      body: '',
+      files: ['apps/api/src/modules/catalog/c.ts'],
+      mergedTitles: merged,
+    }).ok,
   );
+});
+test('B1: a near-miss title (case, prefix) does not map', () => {
+  for (const title of [S('6').toUpperCase(), `${S('6')} and more`])
+    assert.equal(
+      checkScope({ title, body: '', files: ['apps/api/src/modules/catalog/c.ts'] }).route,
+      null,
+    );
+});
+
+// --- S3: the deps and fix routes --------------------------------------------------------------
+test('deps route: Renovate updates of workspace package.json files pass; anything else fails', () => {
+  const files = ['apps/api/package.json', 'apps/web/package.json', 'package-lock.json'];
+  const r = checkScope({ title: 'chore(deps): update minor and patch updates', body: '', files });
+  assert.ok(r.ok, r.lines.join('\n'));
+  assert.equal(r.route, 'deps');
+  assert.deepEqual(
+    checkScope({
+      title: 'chore(deps): update nestjs',
+      body: '',
+      files: [...files, 'apps/api/src/main.ts'],
+    }).unexplained,
+    ['apps/api/src/main.ts'],
+  );
+});
+test('fix route: every file named exactly passes; an unnamed file, a harness file or 11 files fail', () => {
+  const body =
+    '## Scope\n`apps/api/src/main.ts` binds to 127.0.0.1, `apps/api/src/main.test.ts` proves it.\n';
+  const files = ['apps/api/src/main.ts', 'apps/api/src/main.test.ts'];
+  const ok = checkScope({ title: 'fix(api): listen on 127.0.0.1', body, files });
+  assert.ok(ok.ok, ok.lines.join('\n'));
+  assert.equal(ok.route, 'fix');
+  assert.deepEqual(
+    checkScope({ title: 'fix(api): x', body, files: [...files, 'apps/api/src/app.module.ts'] })
+      .unexplained,
+    ['apps/api/src/app.module.ts'],
+  );
+  assert.ok(
+    !checkScope({
+      title: 'fix(api): x',
+      body: `${body}\`.github/workflows/ci.yml\``,
+      files: [...files, '.github/workflows/ci.yml'],
+    }).ok,
+  );
+  const many = Array.from({ length: 11 }, (_, i) => `apps/api/src/f${i}.ts`);
+  assert.ok(
+    !checkScope({
+      title: 'fix(api): x',
+      body: `## Scope\n${many.map((f) => `\`${f}\``).join(' ')}\n`,
+      files: many,
+    }).ok,
+  );
+  assert.ok(
+    !checkScope({ title: 'fix(api): x', body: '## Scope\n`apps/api`\n', files }).ok,
+    'a directory does not name files on the fix route',
+  );
+});
+test('a docs or harness PR with no product path needs no route; the root package.json is product', () => {
+  assert.equal(
+    checkScope({
+      title: 'docs(process): hub',
+      body: '',
+      files: ['docs/README.md', 'scripts/guards/doc-links.mjs'],
+    }).route,
+    'none',
+  );
+  assert.ok(
+    !checkScope({
+      title: 'docs(process): hub',
+      body: '',
+      files: ['docs/README.md', 'package.json'],
+    }).ok,
+  );
+});
+test('an exempt PR number passes', () => {
+  assert.ok(
+    checkScope({
+      title: 'feat(x): y',
+      body: '',
+      files: ['apps/x.ts'],
+      number: '99',
+      scope: { ...scope, exempt: { 99: 'test' } },
+    }).ok,
+  );
+});
+
+// --- S1: changed files from git, as GitHub lists them ---------------------------------------
+test('changedFiles: three dots, renames as both paths, non-ASCII and spaced names unquoted', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-git-'));
+  const w = (p, t) => {
+    mkdirSync(dirname(join(dir, p)), { recursive: true });
+    writeFileSync(join(dir, p), t);
+  };
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  w('scripts/guards/pr-title.mjs', 'a\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'checkout', '-qb', 'pr');
+  git(dir, 'mv', 'scripts/guards/pr-title.mjs', 'scripts/guards/tiêu-đề.mjs');
+  w('apps/api/src/modules/auth/xác-thực.ts', 'x\n');
+  w('docs/a b.md', 'y\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'pr');
+  git(dir, 'checkout', '-q', 'main');
+  w('main-only.txt', 'z\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'main moves on');
+  const files = changedFiles('main', 'pr', dir).sort();
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(files, [
+    'apps/api/src/modules/auth/xác-thực.ts',
+    'docs/a b.md',
+    'scripts/guards/pr-title.mjs',
+    'scripts/guards/tiêu-đề.mjs',
+  ]);
+  assert.equal(checkScope({ title: 'feat(auth): x', body: '', files }).route, null);
+});
+
+// --- harness changes ------------------------------------------------------------------------
+test('harness files are recognised, product files are not', () => {
+  const all = [
+    '.claude/hooks/guard.mjs',
+    '.github/workflows/ci.yml',
+    'evals/planted/x/case.json',
+    '.gitleaks.toml',
+    'docs/process/plan-scope.json',
+    'scripts/guards/lib.mjs',
+    'renovate.json',
+    'AGENTS.md',
+  ];
+  assert.deepEqual(
+    harnessFiles([...all, 'packages/domain/src/bowl.test.ts', 'docs/README.md']),
+    all,
+  );
+});
+
+// --- the scripts as CI runs them --------------------------------------------------------------
+test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guards cli '));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  writeFileSync(join(dir, 'README.md'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  mkdirSync(join(dir, 'apps/api/src'), { recursive: true });
+  writeFileSync(join(dir, 'apps/api/src/main.ts'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'pr');
+  symlinkSync(join(here, 'plan-scope.mjs'), join(dir, 'link to plan-scope.mjs'));
+  const env = {
+    ...process.env,
+    GUARDS_REPO: dir,
+    GUARDS_OFFLINE: '1',
+    PR_TITLE: 'feat(api): stray change',
+    PR_BODY: 'Plan: PR 1\n',
+  };
+  for (const script of [join(here, 'plan-scope.mjs'), join(dir, 'link to plan-scope.mjs')]) {
+    const bad = spawnSync(process.execPath, [script, '--base', 'HEAD~1', '--head', 'HEAD'], {
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(bad.status, 1, `${script}: ${bad.stdout}${bad.stderr}`);
+    const good = spawnSync(process.execPath, [script, '--base', 'HEAD~1', '--head', 'HEAD'], {
+      env: {
+        ...env,
+        PR_TITLE: 'fix(api): one line',
+        PR_BODY: '## Scope\n`apps/api/src/main.ts`\n',
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(good.status, 0, `${script}: ${good.stdout}${good.stderr}`);
+    assert.match(good.stdout, /Route: fix/);
+  }
+  const title = spawnSync(process.execPath, [join(here, 'pr-title.mjs')], {
+    env: { ...env, PR_TITLE: 'Quan merge main' },
+    encoding: 'utf8',
+  });
+  assert.equal(title.status, 1);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 let failed = 0;

@@ -1,89 +1,210 @@
 #!/usr/bin/env node
-// A plan PR changes only the paths its section of docs/v2-plan.md lists, as data in
-// docs/process/plan-scope.json. A path outside the section passes when the PR body's
-// `## Scope` section names it (the plan: "Anything else needs a reason in the PR body").
+// Every PR that changes product code takes one of three routes, and stays inside it
+// (scripts/guards/README.md):
 //
-//   node scripts/guards/plan-scope.mjs --pr 14                 a GitHub PR, diffed against origin/main
-//   node scripts/guards/plan-scope.mjs --title "..." --body-file body.md [--base origin/main]
-//   (CI passes PR_TITLE, PR_BODY, PR_NUMBER and BASE_SHA)
+//   plan  the title is exactly the title of a plan PR that has not merged yet. It changes only
+//         its section's paths (docs/process/plan-scope.json), or names each other path in
+//         backticks under `## Scope`, as the plan's rule asks.
+//   deps  a dependency update: title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...`.
+//         It changes only package.json files and the lockfile.
+//   fix   a small fix between plan PRs: title `fix(<scope>): ...`. At most 10 files, every one
+//         named exactly in backticks under `## Scope`, none of them a harness file.
 //
-// The section is found by the PR title (exactly the plan's title) or a body line `Plan: PR <id>`.
-// A PR with neither that changes product paths fails: it is a product change outside the plan.
-// Prevents: #14 changing apps/api/tsconfig.json and vitest.config.ts outside its section, which
-// only its body's Scope section made visible; a later PR that does the same silently.
+// A PR that changes no product path (docs, the harness) needs no route.
+//
+//   node scripts/guards/plan-scope.mjs --pr 14
+//   node scripts/guards/plan-scope.mjs --title "..." --body-file body.md [--base origin/main] [--head HEAD]
+//   (CI passes PR_TITLE, PR_BODY, PR_NUMBER, BASE_SHA, HEAD_SHA, and GUARDS_REPO for the checkout)
+//
+// Prevents an unexplained out-of-section change (#14 needed two such paths, and explained them)
+// and a product change outside the plan that names no reason at all.
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { changedFiles, globToRegExp, matchesAny, prContext, root } from './lib.mjs';
+import { HARNESS } from './harness-change.mjs';
+import { changedFiles, isMain, matchesAny, prContext, repo, root } from './lib.mjs';
+
+export const FIX_MAX_FILES = 10;
+const DEPS_TITLE = /^(chore|fix|build)\(deps\)!?: /;
+const DEPS_PATHS = [
+  'package.json',
+  'apps/*/package.json',
+  'packages/*/package.json',
+  'package-lock.json',
+];
+const TEST = /\.(int\.)?test(\.tsx?|\.mjs)$/;
 
 export function loadScope() {
   return JSON.parse(readFileSync(join(root, 'docs/process/plan-scope.json'), 'utf8'));
 }
 
-function expand(globs, aliases) {
-  return globs.flatMap((g) => (g.startsWith('@') ? aliases[g.slice(1)] : [g]));
-}
+const expand = (globs, aliases) =>
+  globs.flatMap((g) => (g.startsWith('@') ? aliases[g.slice(1)] : [g]));
 
+// The `## Scope` section of a body: from that heading (any case, optional colon) to the next
+// `## ` heading, with HTML comments removed so that hidden text names nothing.
 export function scopeSection(body) {
-  const m = /^##\s+Scope\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(body ?? '');
+  const text = (body ?? '').replace(/<!--[\s\S]*?(-->|$)/g, '').replace(/\r\n/g, '\n');
+  const m = /^##[ \t]+scope:?[ \t]*$([\s\S]*?)(?=^##[ \t]|(?![\s\S]))/im.exec(text);
   return m ? m[1] : '';
 }
 
-export function findSection(scope, title, body) {
-  const norm = (s) => s.trim().replace(/\s+/g, ' ');
-  for (const [id, s] of Object.entries(scope.sections))
-    if (norm(s.title) === norm(title)) return id;
-  const m = /^Plan:\s*PR\s+(\w+)\s*$/im.exec(body ?? '');
-  if (m && scope.sections[m[1]]) return m[1];
-  return null;
-}
+// Paths named in backticks in the Scope section. A path may contain spaces.
+export const named = (text) =>
+  [...text.matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim().replace(/\/\*\*$|\/$/, ''));
 
-// A path is explained when the Scope section names it in backticks, or names in backticks a
-// directory of at least two levels that contains it (`apps/api/test/`), so that a passing
-// mention such as "no product code in apps/" explains nothing.
-function explained(path, text) {
-  const named = [...text.matchAll(/`([^`\s]+)`/g)].map((m) => m[1].replace(/\/\*\*$|\/$/, ''));
-  return named.some((n) => n === path || (n.split('/').length >= 2 && path.startsWith(`${n}/`)));
-}
+// A plan PR's path is explained when Scope names it, or a directory of 2+ levels containing it.
+const explainedByPlan = (path, names) =>
+  names.some((n) => n === path || (n.split('/').length >= 2 && path.startsWith(`${n}/`)));
 
-export function checkScope({ title, body, files, number, scope = loadScope() }) {
-  if (number && scope.exempt[number])
-    return { ok: true, lines: [`PR #${number} is exempt: ${scope.exempt[number]}`] };
-  const id = findSection(scope, title, body);
-  if (!id) {
-    const product = files.filter((f) => matchesAny(f, scope.productPaths));
-    if (!product.length)
-      return { ok: true, lines: ['Not a plan PR, and it changes no product path.'] };
-    return {
-      ok: false,
-      lines: [
-        'This PR changes product paths but is not mapped to a section of docs/v2-plan.md.',
-        "Use the plan's PR title exactly, or add a body line `Plan: PR <id>`.",
-        ...product.map((f) => `  ${f}`),
-      ],
-    };
+// The open plan section whose title is exactly this PR's title, or the merged one it names.
+export function findSection(scope, title, mergedTitles) {
+  for (const [id, s] of Object.entries(scope.sections)) {
+    if (s.title !== title.trim()) continue;
+    return mergedTitles.has(s.title) ? { merged: id } : { id };
   }
-  const allowed = [...scope.always, ...expand(scope.sections[id].paths, scope.aliases)];
-  const text = scopeSection(body);
-  const outside = files.filter((f) => !matchesAny(f, allowed));
-  const unexplained = outside.filter((f) => !explained(f, text));
-  const lines = [
-    `Plan PR ${id}: ${scope.sections[id].title}`,
-    `${files.length} changed, ${outside.length} outside the section.`,
-  ];
-  for (const f of outside)
-    lines.push(`  ${unexplained.includes(f) ? 'NOT EXPLAINED' : 'explained in ## Scope'}: ${f}`);
-  if (unexplained.length)
-    lines.push(
-      'Name each path (or its directory) in the body under `## Scope` with the reason, or move the change to its own PR.',
-    );
-  return { ok: unexplained.length === 0, id, outside, unexplained, lines };
+  return {};
 }
 
-export { globToRegExp };
+// A path is in a section when a glob matches it, or when it is the test of a file a glob
+// matches (`x.test.ts` and `x.int.test.ts` next to `x.ts`), as the plan's rules say.
+export function inSection(path, globs) {
+  if (matchesAny(path, globs)) return true;
+  return (
+    TEST.test(path) &&
+    matchesAny(
+      path.replace(TEST, (_m, _i, ext) => ext),
+      globs,
+    )
+  );
+}
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+export function checkScope({
+  title,
+  body,
+  files,
+  number,
+  scope = loadScope(),
+  mergedTitles = new Set(),
+}) {
+  if (number && scope.exempt[number])
+    return {
+      ok: true,
+      route: 'exempt',
+      lines: [`PR #${number} is exempt: ${scope.exempt[number]}`],
+    };
+  const product = files.filter((f) => matchesAny(f, scope.productPaths));
+  const names = named(scopeSection(body));
+  const { id, merged } = findSection(scope, title, mergedTitles);
+
+  if (id) {
+    const globs = expand(scope.sections[id].paths, scope.aliases);
+    const changesPackage = files.some((f) => /(^|\/)package\.json$/.test(f) && inSection(f, globs));
+    const outside = files.filter(
+      (f) => !inSection(f, globs) && !(f === 'package-lock.json' && changesPackage),
+    );
+    const unexplained = outside.filter((f) => !explainedByPlan(f, names));
+    const lines = [
+      `Route: plan PR ${id} (${scope.sections[id].title})`,
+      `${files.length} changed, ${outside.length} outside the section.`,
+      ...outside.map(
+        (f) => `  ${unexplained.includes(f) ? 'NOT EXPLAINED' : 'explained in ## Scope'}: ${f}`,
+      ),
+    ];
+    if (unexplained.length)
+      lines.push(
+        'Each path outside the section must be named in backticks under `## Scope`, with the reason; or the change belongs in its own PR.',
+      );
+    return { ok: !unexplained.length, route: 'plan', id, outside, unexplained, lines };
+  }
+  if (!product.length)
+    return { ok: true, route: 'none', lines: ['Route: none needed (no product path changed).'] };
+
+  if (DEPS_TITLE.test(title)) {
+    const bad = files.filter((f) => !matchesAny(f, DEPS_PATHS));
+    const lines = [
+      `Route: dependency update. ${files.length} changed.`,
+      ...bad.map((f) => `  NOT A PACKAGE FILE: ${f}`),
+    ];
+    if (bad.length)
+      lines.push('A dependency update changes only package.json files and package-lock.json.');
+    return { ok: !bad.length, route: 'deps', unexplained: bad, lines };
+  }
+  if (/^fix(\([a-z0-9-]+\))?!?: /.test(title)) {
+    const counted = files.filter((f) => f !== 'package-lock.json');
+    const harness = files.filter((f) => matchesAny(f, HARNESS));
+    const unnamed = counted.filter((f) => !names.includes(f));
+    const lines = [`Route: fix between plan PRs. ${files.length} changed.`];
+    if (counted.length > FIX_MAX_FILES)
+      lines.push(`  ${counted.length} files, more than ${FIX_MAX_FILES}: not a small fix.`);
+    for (const f of harness)
+      lines.push(`  HARNESS FILE: ${f} (harness changes go in their own PR)`);
+    for (const f of unnamed) lines.push(`  NOT NAMED in ## Scope: ${f}`);
+    const ok = counted.length <= FIX_MAX_FILES && !harness.length && !unnamed.length;
+    if (!ok)
+      lines.push(
+        'A fix names every file it changes, exactly, under `## Scope`, and touches no harness file.',
+      );
+    return { ok, route: 'fix', unexplained: unnamed, lines };
+  }
+  const why = merged
+    ? [
+        `Plan PR ${merged} ("${title.trim()}") has already merged; a second PR cannot use its section. A follow-up is a fix.`,
+      ]
+    : [
+        'This PR changes product paths but takes none of the routes: plan (the exact title of an open plan PR),',
+        'deps (chore(deps): ...) or fix (fix(scope): ...). See scripts/guards/README.md.',
+      ];
+  return {
+    ok: false,
+    route: null,
+    unexplained: product,
+    lines: [...why, ...product.map((f) => `  ${f}`)],
+  };
+}
+
+// Plan titles that a merged PR already used, so a second PR cannot claim a merged section.
+// The PR under test is left out, so re-running the check on a merged plan PR still maps it.
+export function mergedPlanTitles(scope, number = '') {
+  const out = execFileSync(
+    'gh',
+    [
+      'pr',
+      'list',
+      '--state',
+      'merged',
+      '--limit',
+      '1000',
+      '--json',
+      'number,title',
+      '--jq',
+      '.[] | "\\(.number)\\t\\(.title)"',
+    ],
+    { cwd: repo, encoding: 'utf8' },
+  );
+  const titles = new Set(
+    out
+      .split('\n')
+      .filter((l) => l && l.split('\t')[0] !== String(number))
+      .map((l) => l.slice(l.indexOf('\t') + 1)),
+  );
+  return new Set(
+    Object.values(scope.sections)
+      .map((s) => s.title)
+      .filter((t) => titles.has(t)),
+  );
+}
+
+if (isMain(import.meta)) {
   const ctx = prContext();
-  const result = checkScope({ ...ctx, files: changedFiles(ctx.base, ctx.head) });
+  const scope = loadScope();
+  const mergedTitles = process.env.GUARDS_OFFLINE ? new Set() : mergedPlanTitles(scope, ctx.number);
+  const result = checkScope({
+    ...ctx,
+    scope,
+    files: changedFiles(ctx.base, ctx.head),
+    mergedTitles,
+  });
   console[result.ok ? 'log' : 'error'](result.lines.join('\n'));
   process.exit(result.ok ? 0 : 1);
 }

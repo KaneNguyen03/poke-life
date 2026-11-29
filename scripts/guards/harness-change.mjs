@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Lists the files of a PR that change the harness: agent settings and guard, skills, CI
-// workflows, guard scripts, golden datasets, the plan-scope map and the secret-scan config.
-// CI labels such a PR `harness` and writes the list to the job summary, so the reviewer sees
-// that the checks judging the PR are themselves changed, and re-runs the changed check.
-//   node scripts/guards/harness-change.mjs [--base origin/main]      prints the list, exit 0
-// Prevents: a PR that weakens a check (a test's limits read from the code under test, as #13's
-// first head did) passing review because nobody noticed the check itself changed.
-import { changedFiles, matchesAny, prContext } from './lib.mjs';
+// workflows, guard scripts and their data, golden datasets, the secret-scan config.
+// CI runs the base branch's copy of this script (a PR cannot switch off its own flag), labels
+// such a PR `harness` and writes the list to the job summary, so the reviewer sees that the
+// checks judging the PR are themselves changed, and re-runs each changed check.
+//   node scripts/guards/harness-change.mjs [--base origin/main] [--head HEAD]   prints the list
+// Prevents: a weakened check passing review unnoticed. #13's first head had tests that read
+// their limits from the code under test; a reviewer found it only by mutating the code.
+import { changedFiles, isMain, matchesAny, prContext } from './lib.mjs';
 
 export const HARNESS = [
   '.claude/**',
@@ -15,6 +16,7 @@ export const HARNESS = [
   'scripts/qa/**',
   'evals/**',
   '.gitleaks.toml',
+  'renovate.json',
   'docs/process/plan-scope.json',
   'docs/process/guardrails.md',
   'docs/quality/v1-defects.json',
@@ -24,12 +26,11 @@ export const HARNESS = [
 
 export const harnessFiles = (files) => files.filter((f) => matchesAny(f, HARNESS));
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta)) {
   const ctx = prContext();
   const found = harnessFiles(changedFiles(ctx.base, ctx.head));
-  if (!found.length) {
-    console.log('No harness files changed.');
-  } else {
+  if (!found.length) console.log('No harness files changed.');
+  else {
     console.log(
       `This PR changes the harness (${found.length} files). The reviewer re-runs each changed check:`,
     );

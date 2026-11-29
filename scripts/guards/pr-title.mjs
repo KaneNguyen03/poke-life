@@ -3,7 +3,7 @@
 //   node scripts/guards/pr-title.mjs --title "feat(api): catalog"     (CI passes PR_TITLE)
 // Prevents: titles like v1's "Quan merge main" and "Update README.md" (#2-#10), which say
 // neither what changed nor where, and break the plan-scope match by title.
-import { prContext } from './lib.mjs';
+import { isMain, prContext } from './lib.mjs';
 
 export const TYPES = [
   'build',
@@ -21,17 +21,20 @@ export const TYPES = [
 const RE = new RegExp(`^(${TYPES.join('|')})(\\([a-z0-9][a-z0-9-]*\\))?!?: \\S.*$`);
 
 export function checkTitle(title) {
+  // GitHub's revert button titles a PR `Revert "<original title>"`: judge the original.
+  const reverted = /^Revert "(.*)"$/.exec(title);
+  if (reverted) return checkTitle(reverted[1]);
   const problems = [];
   if (!RE.test(title))
     problems.push(`not \`type(scope): subject\` with type one of ${TYPES.join(', ')}`);
   if (/\.\s*$/.test(title)) problems.push('ends with a full stop');
   if (title.length > 100) problems.push(`${title.length} characters, more than 100`);
   if (/^\S+: [A-Z][a-z]/.test(title)) problems.push('subject starts with a capital letter');
-  if (/\b(wip|draft|tmp)\b/i.test(title)) problems.push('marked as work in progress');
+  if (/\bwip\b/i.test(title)) problems.push('marked as work in progress');
   return problems;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta)) {
   const { title } = prContext();
   const problems = checkTitle(title);
   if (problems.length) {

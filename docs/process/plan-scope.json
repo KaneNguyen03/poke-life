@@ -1,119 +1,315 @@
 {
-  "$comment": "The 'May touch' list of every section of docs/v2-plan.md, as globs. scripts/guards/plan-scope.mjs checks a plan PR's changed paths against its section, and scripts/guards/guards.test.mjs fails when a title here differs from the plan's PR table. Change this file in the same PR as the plan section it mirrors.",
-  "always": ["package-lock.json"],
+  "$comment": "The 'May touch' list of every section of docs/v2-plan.md, as globs. scripts/guards/plan-scope.mjs checks a plan PR's changed paths against its section; a test file beside a listed file (x.test.ts, x.int.test.ts next to x.ts) counts as listed, and package-lock.json counts when a listed package.json changes, as the plan's rules say. scripts/guards/guards.test.mjs fails when a title here differs from the plan's PR table. Change this file in the same PR as the plan section it mirrors.",
+  "always": [],
   "aliases": {
     "$comment": "Paths the plan names only in words. PR 9a decides where routes and locale files live and updates these two aliases in its own PR.",
-    "routes": ["apps/web/src/app/**"],
-    "locales": ["apps/web/src/**/locales/**", "apps/web/src/shared/i18n/**"],
-    "api-tests": ["apps/api/test/**", "apps/api/src/**/*.test.ts"],
-    "e2e": ["e2e/**", "playwright.config.ts"]
+    "routes": [
+      "apps/web/src/app/**"
+    ],
+    "locales": [
+      "apps/web/src/**/locales/**",
+      "apps/web/src/shared/i18n/**"
+    ],
+    "api-tests": [
+      "apps/api/test/**"
+    ],
+    "e2e": [
+      "e2e/**"
+    ]
   },
-  "productPaths": ["apps/**", "packages/**", "infra/**", "e2e/**", "scripts/docker.sh", "playwright.config.ts", ".env.example"],
+  "productPaths": [
+    "apps/**",
+    "packages/**",
+    "infra/**",
+    "e2e/**",
+    "scripts/docker.sh",
+    "playwright.config.ts",
+    ".env.example",
+    "package.json",
+    "package-lock.json",
+    ".nvmrc"
+  ],
   "exempt": {},
   "sections": {
     "0": {
       "title": "docs(v2): v1 inventory, v2 design and build plan",
-      "paths": ["docs/**"]
+      "paths": [
+        "docs/**"
+      ]
     },
     "1": {
       "title": "chore(repo): replace v1 with the v2 workspace skeleton and CI",
-      "paths": ["src/**", "test/**", "prisma/**", "nest-cli.json", "tsconfig.json", "tsconfig.build.json", "eslint.config.mjs", ".eslintrc.js", "package.json", ".nvmrc", ".editorconfig", ".gitignore", ".prettierrc", "renovate.json", "packages/config/**", "apps/api/**", "apps/web/**", "packages/contracts/**", "packages/domain/**", ".github/workflows/ci.yml", "AGENTS.md", "CLAUDE.md", "README.md"]
+      "paths": [
+        "src/**",
+        "test/**",
+        "prisma/**",
+        "nest-cli.json",
+        "tsconfig.json",
+        "tsconfig.build.json",
+        "eslint.config.mjs",
+        ".eslintrc.js",
+        "package.json",
+        ".nvmrc",
+        ".editorconfig",
+        ".gitignore",
+        ".prettierrc",
+        "renovate.json",
+        "packages/config/**",
+        "apps/api/**",
+        "apps/web/**",
+        "packages/contracts/**",
+        "packages/domain/**",
+        ".github/workflows/ci.yml",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "README.md"
+      ]
     },
     "2": {
       "title": "feat(domain): bowl rules, totals and state machines",
-      "paths": ["packages/domain/**"]
+      "paths": [
+        "packages/domain/**"
+      ]
     },
     "3": {
       "title": "feat(api): core schema, migrations, seed and test harness",
-      "paths": ["apps/api/prisma/**", "apps/api/prisma.config.ts", "apps/api/src/modules/prisma/**", "apps/api/src/modules/config/**", "apps/api/src/health/**", "apps/api/test/setup/**", "apps/api/package.json", "infra/compose.dev.yml", "scripts/docker.sh", ".env.example", "package.json", ".github/workflows/ci.yml"]
+      "paths": [
+        "apps/api/prisma/**",
+        "apps/api/prisma.config.ts",
+        "apps/api/src/modules/prisma/**",
+        "apps/api/src/modules/config/**",
+        "apps/api/src/health/**",
+        "apps/api/test/setup/**",
+        "apps/api/package.json",
+        "infra/compose.dev.yml",
+        "scripts/docker.sh",
+        ".env.example",
+        "package.json",
+        ".github/workflows/ci.yml"
+      ]
     },
     "4a": {
       "title": "feat(api): http foundation: validation, errors, policies, client IP, rate limits",
-      "paths": ["apps/api/src/modules/http/**", "apps/api/src/common/**", "packages/contracts/src/errors.ts", "packages/contracts/src/common.ts", "packages/config/eslint/**", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/http/**",
+        "apps/api/src/common/**",
+        "packages/contracts/src/errors.ts",
+        "packages/contracts/src/common.ts",
+        "packages/config/eslint/**",
+        "@api-tests"
+      ]
     },
     "4b": {
       "title": "feat(api): auth with session slots and refresh rotation",
-      "paths": ["apps/api/src/modules/auth/**", "apps/api/src/modules/users/**", "packages/contracts/src/auth.ts", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/auth/**",
+        "apps/api/src/modules/users/**",
+        "packages/contracts/src/auth.ts",
+        "@api-tests"
+      ]
     },
     "5": {
       "title": "feat(api): demo sandboxes",
-      "paths": ["apps/api/src/modules/demo/**", "apps/api/prisma/**", "packages/contracts/src/demo.ts", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/demo/**",
+        "apps/api/prisma/schema.prisma",
+        "apps/api/prisma/migrations/**",
+        "apps/api/prisma/seed/**",
+        "apps/api/prisma/seed.ts",
+        "packages/contracts/src/demo.ts",
+        "@api-tests"
+      ]
     },
     "6": {
       "title": "feat(api): catalog",
-      "paths": ["apps/api/src/modules/catalog/**", "packages/contracts/src/catalog.ts", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/catalog/**",
+        "packages/contracts/src/catalog.ts",
+        "@api-tests"
+      ]
     },
     "7": {
       "title": "feat(api): orders and transitions",
-      "paths": ["apps/api/src/modules/orders/**", "packages/contracts/src/orders.ts", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/orders/**",
+        "packages/contracts/src/orders.ts",
+        "@api-tests"
+      ]
     },
     "8": {
       "title": "feat(api): simulated payments and expiry",
-      "paths": ["apps/api/src/modules/payments/**", "apps/api/src/modules/orders/**", "packages/contracts/src/payments.ts", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/payments/**",
+        "apps/api/src/modules/orders/**",
+        "packages/contracts/src/payments.ts",
+        "@api-tests"
+      ]
     },
     "9a": {
       "title": "feat(web): app shell, i18n, API client and sign-in",
-      "paths": ["apps/web/src/app/**", "apps/web/src/shared/**", "apps/web/src/features/auth/**", "@locales", "apps/web/package.json", "packages/contracts/src/index.ts", "packages/contracts/package.json"]
+      "paths": [
+        "apps/web/src/app/**",
+        "apps/web/src/shared/**",
+        "apps/web/src/features/auth/**",
+        "@locales",
+        "apps/web/package.json",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/package.json"
+      ]
     },
     "9b": {
       "title": "feat(web): menu, demo entry and admin view",
-      "paths": ["apps/web/src/features/menu/**", "apps/web/src/features/demo/**", "apps/web/src/features/admin/layout/**", "@routes", "@locales"]
+      "paths": [
+        "apps/web/src/features/menu/**",
+        "apps/web/src/features/demo/**",
+        "apps/web/src/features/admin/layout/**",
+        "@routes",
+        "@locales"
+      ]
     },
     "10": {
       "title": "feat(web): bowl builder and cart",
-      "paths": ["apps/web/src/features/bowl-builder/**", "apps/web/src/features/cart/**", "@routes", "@locales"]
+      "paths": [
+        "apps/web/src/features/bowl-builder/**",
+        "apps/web/src/features/cart/**",
+        "@routes",
+        "@locales"
+      ]
     },
     "11": {
       "title": "feat(web): checkout, payment page and the e2e harness",
-      "paths": ["apps/web/src/features/checkout/**", "apps/web/src/features/orders/OrderPlaced*", "@routes", "@locales", "@e2e", ".github/workflows/ci.yml"]
+      "paths": [
+        "apps/web/src/features/checkout/**",
+        "apps/web/src/features/orders/OrderPlaced*",
+        "@routes",
+        "@locales",
+        "@e2e",
+        ".github/workflows/ci.yml",
+        "playwright.config.ts"
+      ]
     },
     "12": {
       "title": "feat(web): order history, detail and cancel",
-      "paths": ["apps/web/src/features/orders/**", "@routes", "@locales", "@e2e"]
+      "paths": [
+        "apps/web/src/features/orders/**",
+        "@routes",
+        "@locales",
+        "@e2e"
+      ]
     },
     "13": {
       "title": "feat(realtime): authenticated socket and live order tracking",
-      "paths": ["apps/api/src/modules/realtime/**", "apps/api/src/modules/orders/**", "packages/contracts/src/socket.ts", "apps/web/src/shared/realtime/**", "apps/web/src/features/orders/**", "@e2e"]
+      "paths": [
+        "apps/api/src/modules/realtime/**",
+        "apps/api/src/modules/orders/**",
+        "packages/contracts/src/socket.ts",
+        "apps/web/src/shared/realtime/**",
+        "apps/web/src/features/orders/**",
+        "@e2e"
+      ]
     },
     "14": {
       "title": "feat(admin): orders board",
-      "paths": ["apps/web/src/features/admin/orders/**", "@routes", "@locales", "@e2e"]
+      "paths": [
+        "apps/web/src/features/admin/orders/**",
+        "@routes",
+        "@locales",
+        "@e2e"
+      ]
     },
     "15": {
       "title": "feat(admin): catalog management",
-      "paths": ["apps/web/src/features/admin/catalog/**", "@routes", "@locales"]
+      "paths": [
+        "apps/web/src/features/admin/catalog/**",
+        "@routes",
+        "@locales"
+      ]
     },
     "16": {
       "title": "feat(admin): statistics",
-      "paths": ["apps/api/src/modules/stats/**", "packages/contracts/src/stats.ts", "apps/web/src/features/admin/stats/**", "@api-tests", "apps/api/prisma/seed/**", "apps/api/prisma/seed.ts"]
+      "paths": [
+        "apps/api/src/modules/stats/**",
+        "packages/contracts/src/stats.ts",
+        "apps/web/src/features/admin/stats/**",
+        "@api-tests",
+        "apps/api/prisma/seed/**",
+        "apps/api/prisma/seed.ts"
+      ]
     },
     "17": {
       "title": "feat(chat): chat API and socket events",
-      "paths": ["apps/api/src/modules/chat/**", "apps/api/src/modules/realtime/**", "apps/api/prisma/**", "packages/contracts/src/chat.ts", "@api-tests"]
+      "paths": [
+        "apps/api/src/modules/chat/**",
+        "apps/api/src/modules/realtime/**",
+        "apps/api/prisma/schema.prisma",
+        "apps/api/prisma/migrations/**",
+        "packages/contracts/src/chat.ts",
+        "@api-tests"
+      ]
     },
     "18": {
       "title": "feat(chat): customer drawer and admin inbox",
-      "paths": ["apps/web/src/features/chat/**", "apps/web/src/features/admin/chat/**", "@locales", "@e2e"]
+      "paths": [
+        "apps/web/src/features/chat/**",
+        "apps/web/src/features/admin/chat/**",
+        "@locales",
+        "@e2e"
+      ]
     },
     "19": {
       "title": "feat(ai): bowl suggestions API",
-      "paths": ["apps/api/src/modules/ai/**", "packages/domain/src/solver.ts", "packages/domain/src/repair.ts", "packages/domain/src/*.test.ts", "packages/contracts/src/ai.ts", "apps/api/prisma/**", "@api-tests", ".env.example"]
+      "paths": [
+        "apps/api/src/modules/ai/**",
+        "packages/domain/src/solver.ts",
+        "packages/domain/src/repair.ts",
+        "packages/contracts/src/ai.ts",
+        "apps/api/prisma/schema.prisma",
+        "apps/api/prisma/migrations/**",
+        "@api-tests",
+        ".env.example"
+      ]
     },
     "20": {
       "title": "feat(web): AI suggestions in the builder",
-      "paths": ["apps/web/src/features/ai-suggest/**", "apps/web/src/features/bowl-builder/**", "@locales", "@e2e"]
+      "paths": [
+        "apps/web/src/features/ai-suggest/**",
+        "apps/web/src/features/bowl-builder/**",
+        "@locales",
+        "@e2e"
+      ]
     },
     "21a": {
       "title": "chore(deploy): release image, production compose with tunnel, deploy with rollback",
-      "paths": ["apps/api/Dockerfile", ".github/workflows/release.yml", "infra/compose.prod.yml", "infra/cloudflared/**", "infra/deploy.sh", "infra/test/**", "apps/web/vercel.json"]
+      "paths": [
+        "apps/api/Dockerfile",
+        ".github/workflows/release.yml",
+        "infra/compose.prod.yml",
+        "infra/cloudflared/**",
+        "infra/deploy.sh",
+        "infra/test/**",
+        "apps/web/vercel.json"
+      ]
     },
     "21b": {
       "title": "chore(ops): backups, housekeeping jobs, monitoring and runbook",
-      "paths": ["infra/backup.sh", "infra/restore.sh", "infra/systemd/**", "infra/latency.sh", ".github/workflows/uptime.yml", "apps/api/src/modules/ops/**", "docs/runbook.md"]
+      "paths": [
+        "infra/backup.sh",
+        "infra/restore.sh",
+        "infra/systemd/**",
+        "infra/latency.sh",
+        ".github/workflows/uptime.yml",
+        "apps/api/src/modules/ops/**",
+        "docs/runbook.md"
+      ]
     },
     "22": {
       "title": "docs: v2 README with before and after numbers",
-      "paths": ["README.md", "docs/architecture.svg", "docs/adr/**", "docs/screenshots/**"]
+      "paths": [
+        "README.md",
+        "docs/architecture.svg",
+        "docs/adr/**",
+        "docs/screenshots/**"
+      ]
     }
   }
 }

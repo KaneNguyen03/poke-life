@@ -13,14 +13,32 @@ concurrency:
   group: pr-guards-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Each check runs the guards of the base commit (scripts/guards/README.md), extracted to
+# /tmp/guards, so a PR is never judged by guard code or data it can edit. Only when the base has
+# no guards yet does the PR's own copy run, with a warning.
+env:
+  EXTRACT_GUARDS: |
+    base="${BASE_SHA:-${{ github.event.before }}}"
+    mkdir -p /tmp/guards
+    if git cat-file -e "$base:scripts/guards/plan-scope.mjs" 2>/dev/null; then
+      git archive "$base" scripts/guards docs/process/plan-scope.json .gitleaks.toml | tar -x -C /tmp/guards
+      echo "Guards from the base commit $base"
+    else
+      git archive HEAD scripts/guards docs/process/plan-scope.json .gitleaks.toml | tar -x -C /tmp/guards
+      echo "::warning::The base commit has no guards; this PR's own copy runs."
+    fi
+
 jobs:
-  # The guards' own tests: real PRs #13 and #14, violations, and the plan-scope map matching
-  # the plan's PR table. Prevents a guard that passes everything after an edit.
+  # The guards' own tests, on this PR's copy: real PRs #13 and #14 from history, each route, the
+  # bypasses QA found, and the map matching the plan's PR table. Prevents a guard that passes
+  # everything after an edit.
   guards-selftest:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -31,21 +49,28 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-      - run: node scripts/guards/pr-title.mjs
+      - run: eval "$EXTRACT_GUARDS"
+      - run: node /tmp/guards/scripts/guards/pr-title.mjs
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
 
-  # A plan PR changes only its section's paths, or names the others under `## Scope`.
-  # Prevents an unexplained out-of-section change (#14 needed two, and explained them).
+  # Every product change takes the plan, deps or fix route and stays inside it.
+  # Prevents an out-of-plan or out-of-section change with no stated reason.
   plan-scope:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -53,24 +78,30 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-      - run: node scripts/guards/plan-scope.mjs --head "$HEAD_SHA"
+      - run: eval "$EXTRACT_GUARDS"
+      - run: node /tmp/guards/scripts/guards/plan-scope.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash -o pipefail {0}
         env:
+          GUARDS_REPO: ${{ github.workspace }}
+          GH_TOKEN: ${{ github.token }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
-  # gitleaks over every commit the PR (or push) adds, and no tracked .env file.
-  # Prevents what v1's frontend did: a tracked .env changed in 10 commits (inventory §6).
-  # Push protection covers provider token formats only; its non-provider patterns are off.
+  # gitleaks over every commit the PR (or push) adds, with the base's config, and no tracked
+  # .env file. Prevents what v1's frontend did: a tracked .env, changed in 10 commits
+  # (inventory §6). Push protection covers provider token formats only.
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - run: eval "$EXTRACT_GUARDS"
       - name: Install gitleaks 8.30.1 (checksum pinned)
         run: |
           curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
@@ -78,17 +109,17 @@ jobs:
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
       - name: No tracked .env file
         run: |
-          if git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -v '\.env\.example$'; then
+          if git ls-files | grep -E '(^|/)(\.env(\.[^/]+)?|[^/]+\.env|\.envrc)$' | grep -v '\.env\.example$'; then
             echo "::error::A .env file is tracked. Remove it with git rm --cached, and rotate anything it held."
             exit 1
           fi
       - name: gitleaks over the new commits
-        run: /tmp/gitleaks git . --no-banner --redact --verbose -c .gitleaks.toml --log-opts="$RANGE"
+        run: /tmp/gitleaks git . --no-banner --redact --verbose -c /tmp/guards/.gitleaks.toml --log-opts="$RANGE"
         env:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
 
-  # Labels a PR that changes agent settings, skills, CI, guard scripts or datasets `harness`,
-  # and lists the files in the job summary. Prevents a weakened check going unnoticed in review.
+  # Labels a PR that changes the harness `harness` (and removes the label when it no longer
+  # does), and lists the files in the job summary. Prevents a weakened check going unnoticed.
   harness-change:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -97,6 +128,8 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -104,16 +137,22 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+      - run: eval "$EXTRACT_GUARDS"
       - name: List harness files and label the PR
         env:
+          GUARDS_REPO: ${{ github.workspace }}
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          node scripts/guards/harness-change.mjs --head "$HEAD_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
-          if node scripts/guards/harness-change.mjs --head "$HEAD_SHA" | grep -q '^- '; then
+          list="$(node /tmp/guards/scripts/guards/harness-change.mjs)"
+          echo "$list" | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q '^- ' <<<"$list"; then
             echo "::warning::This PR changes the harness. The reviewer re-runs each changed check (see the job summary)."
-            gh label create harness --color B60205 --description "Changes a guardrail, skill, CI or dataset" --force
-            gh pr edit "$PR_NUMBER" --add-label harness
+            gh label list --search harness --json name --jq '.[].name' | grep -qx harness ||
+              gh label create harness --color B60205 --description "Changes a guardrail, skill, CI or dataset" ||
+              echo "::warning::Could not create the label (read-only token)."
+            gh pr edit "$PR_NUMBER" --add-label harness || echo "::warning::Could not label the PR (read-only token)."
+          else
+            gh pr edit "$PR_NUMBER" --remove-label harness 2>/dev/null || true
           fi
