@@ -123,6 +123,7 @@ grep -q 'shot.png is image/png, not text' "$t/out"; ok $? 0 "SF-A and the messag
 n=6; ok "$(refused shot.png png+zip)" 3 "SF-A a valid PNG with a deflated zip appended is refused"
 n=7; ok "$(refused shot.png ztxt)" 3 "SF-A a PNG with a token in a compressed zTXt chunk is refused"
 n=8; ok "$(refused photo.jpg jpg)" 3 "P3 a JPEG is refused"
+grep -q 'photo.jpg is image/jpeg, not text' "$t/out"; ok $? 0 "P3 by its type (the NUL and UTF-8 checks are a second line)"
 n=9; ok "$(refused trace.zip zip1)" 3 "SF1 a trace.zip whose network.har holds a token is refused"
 n=10; ok "$(refused trace.zip zip4)" 3 "P2 a trace.zip with the token 4 zips deep is refused"
 n=11; ok "$(refused trace.zip zip5)" 3 "SF-A a trace.zip with the token 5 zips deep is refused"
