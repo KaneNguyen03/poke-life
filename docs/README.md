@@ -29,6 +29,7 @@ every relative link in this file and in the documents below resolves (`node scri
 | Document | What it holds |
 | --- | --- |
 | [Skill trials](../evals/skills/README.md) | Each skill given to a fresh agent without and with it, and what the first one missed |
+| [Review evaluation](../evals/review/README.md) | Review cases with a known right answer, scored with and without the review skill |
 
 Test logs, the QA log and the golden datasets are added by the harness PRs listed in the
 [agent pipeline](process/agent-pipeline.md#the-harness-pull-requests-and-their-landing-order).

@@ -1,0 +1,34 @@
+diff --git a/packages/domain/src/order-status.test.ts b/packages/domain/src/order-status.test.ts
+index 511657a..0be5789 100644
+--- a/packages/domain/src/order-status.test.ts
++++ b/packages/domain/src/order-status.test.ts
+@@ -16,6 +16,7 @@ const ALLOWED = new Set([
+   'PLACED>CANCELLED:owner',
+   'PLACED>CANCELLED:admin',
+   'PREPARING>OUT_FOR_DELIVERY:admin',
++  'PREPARING>CANCELLED:owner',
+   'PREPARING>CANCELLED:admin',
+   'OUT_FOR_DELIVERY>DELIVERED:admin',
+   'OUT_FOR_DELIVERY>CANCELLED:admin',
+@@ -33,7 +34,7 @@ const cases = ORDER_STATUSES.flatMap((from) =>
+ );
+ 
+ describe('canTransition: all 36 order status pairs × 3 actors', () => {
+-  it('covers 108 cases, 10 of them allowed', () => {
++  it('covers 108 cases, 11 of them allowed', () => {
+     expect(cases).toHaveLength(108);
+     expect(cases.filter((c) => c.allowed)).toHaveLength(ALLOWED.size);
+   });
+diff --git a/packages/domain/src/order-status.ts b/packages/domain/src/order-status.ts
+index 3305462..b16c531 100644
+--- a/packages/domain/src/order-status.ts
++++ b/packages/domain/src/order-status.ts
+@@ -28,7 +28,7 @@ export const ORDER_TRANSITIONS: readonly OrderTransition[] = Object.freeze([
+   { from: 'PLACED', to: 'PREPARING', actors: ['admin'], reasonRequired: false },
+   { from: 'PLACED', to: 'CANCELLED', actors: ['owner', 'admin'], reasonRequired: false },
+   { from: 'PREPARING', to: 'OUT_FOR_DELIVERY', actors: ['admin'], reasonRequired: false },
+-  { from: 'PREPARING', to: 'CANCELLED', actors: ['admin'], reasonRequired: false },
++  { from: 'PREPARING', to: 'CANCELLED', actors: ['owner', 'admin'], reasonRequired: false },
+   { from: 'OUT_FOR_DELIVERY', to: 'DELIVERED', actors: ['admin'], reasonRequired: false },
+   // A failed delivery is recorded as this cancel.
+   { from: 'OUT_FOR_DELIVERY', to: 'CANCELLED', actors: ['admin'], reasonRequired: true },
