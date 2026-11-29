@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="52" failures="0" errors="0" time="12.727934565">
+    <testsuite name="prisma/seed/seed.int.test.ts" timestamp="2026-11-29T20:29:04.026Z" hostname="runnervm3lb7s" tests="4" failures="0" errors="0" skipped="0" time="1.634247499">
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, dev profile &gt; creates 20 ingredients, 6 signature bowls, 4 sides and the two development accounts" time="0.533952782">
+        </testcase>
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, dev profile &gt; keeps the figures the plan scenarios use" time="0.002105651">
+        </testcase>
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, dev profile &gt; is idempotent: a second run leaves ids, counts and password hashes unchanged" time="0.585845481">
+        </testcase>
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, prod profile &gt; creates the catalog and the real admin, and no @dev.poke users" time="0.321697628">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/health/readyz.int.test.ts" timestamp="2026-11-29T20:29:04.027Z" hostname="runnervm3lb7s" tests="1" failures="0" errors="0" skipped="0" time="0.243835585">
+        <testcase classname="src/health/readyz.int.test.ts" name="GET /readyz with a database &gt; returns 200 with status ok" time="0.110326969">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/auth/auth-races.int.test.ts" timestamp="2026-11-29T20:29:04.027Z" hostname="runnervm3lb7s" tests="3" failures="0" errors="0" skipped="0" time="3.933307517">
+        <testcase classname="src/modules/auth/auth-races.int.test.ts" name="auth: revoking a family against concurrent refreshes &gt; logout racing a refresh leaves no live token" time="1.611104314">
+        </testcase>
+        <testcase classname="src/modules/auth/auth-races.int.test.ts" name="auth: revoking a family against concurrent refreshes &gt; reuse detection racing a refresh of the newest token leaves no live token" time="1.303604223">
+        </testcase>
+        <testcase classname="src/modules/auth/auth-races.int.test.ts" name="auth: revoking a family against concurrent refreshes &gt; a thief rotating in a loop is signed out by the victim’s reuse" time="0.574481013">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/auth/auth.int.test.ts" timestamp="2026-11-29T20:29:04.028Z" hostname="runnervm3lb7s" tests="12" failures="0" errors="0" skipped="0" time="4.64854787">
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; sets the slot cookie with its flags and stores only the hash of the refresh token" time="0.216088491">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; two concurrent refreshes with one cookie give 200 and 409 REFRESH_RACE, and the family stays valid" time="0.24881499">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; the old token presented after 11 s gives 401 REFRESH_REUSED and revokes the family" time="0.220352526">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; logout revokes only the caller’s family in the caller’s slot (regression test for v1 S2)" time="0.585389994">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; rotating the customer slot leaves the admin cookie unchanged" time="0.271579421">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; an ADMIN signing in to the customer slot gets 403 SLOT_ROLE_MISMATCH, and the reverse too" time="0.242880051">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; refresh checks the slot too: a cookie in the wrong slot, or a role changed since login, is 403" time="0.280266832">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; counts login and register under the sign-in limit: the 11th call in a minute from one IP is 429" time="1.360751628">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; rejects a wrong password, an unknown email and a missing slot" time="0.263169956">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; the cookie routes need the CSRF header and an allowlisted Origin" time="0.121287832">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; registers a customer with an argon2id hash, signs them in, and refuses a taken email" time="0.192431187">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; PATCH /me changes the caller’s own profile and nothing else" time="0.148699157">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/prisma/schema.int.test.ts" timestamp="2026-11-29T20:29:04.030Z" hostname="runnervm3lb7s" tests="30" failures="0" errors="0" skipped="0" time="0.778412924">
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; the migrated database has exactly the CHECKs the design names" time="0.01518134">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; accepts the valid rows the rejection cases start from" time="0.07728862">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks users_email_lowercase" time="0.008044216">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_kcal_per_portion_nonneg" time="0.013486895">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_price_vnd_nonneg" time="0.010248468">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_portion_grams_positive" time="0.011087866">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_max_portions_range" time="0.009168004">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_max_portions_range" time="0.011451847">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_price_vnd_nonneg" time="0.009457318">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_kcal_nonneg" time="0.009764294">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_kcal_only_for_sides" time="0.01111401">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_kcal_only_for_sides" time="0.010355257">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks product_ingredients_portions_range" time="0.010123732">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks product_ingredients_portions_range" time="0.008464368">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_subtotal_vnd_nonneg" time="0.009799928">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_delivery_fee_vnd_nonneg" time="0.012821944">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_total_kcal_nonneg" time="0.010149892">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_total_is_subtotal_plus_fee" time="0.014873642">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_unit_price_vnd_nonneg" time="0.01287656">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_unit_kcal_nonneg" time="0.016926">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_quantity_range" time="0.011231187">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_quantity_range" time="0.011036021">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_product_iff_product_kind" time="0.014575892">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_product_iff_product_kind" time="0.01615793">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_portions_range" time="0.017278862">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_portions_range" time="0.016006686">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_kcal_per_portion_nonneg" time="0.014685478">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_price_vnd_nonneg" time="0.0107854">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks payments_amount_vnd_nonneg" time="0.010831766">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="delete rules (design §5.2) &gt; rejects deleting an ingredient used in a recipe (Restrict)" time="0.0618629">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/authz/authz-matrix.int.test.ts" timestamp="2026-11-29T20:29:04.033Z" hostname="runnervm3lb7s" tests="1" failures="0" errors="0" skipped="0" time="1.398167395">
+        <testcase classname="test/authz/authz-matrix.int.test.ts" name="authorization matrix &gt; every route answers every caller as its policy says" time="0.902773591">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/setup/test-schema.int.test.ts" timestamp="2026-11-29T20:29:04.033Z" hostname="runnervm3lb7s" tests="1" failures="0" errors="0" skipped="0" time="0.091415775">
+        <testcase classname="test/setup/test-schema.int.test.ts" name="createTestSchema with a failing migration &gt; throws the migration&apos;s own error and drops the schema it created" time="0.078918623">
+        </testcase>
+    </testsuite>
+</testsuites>
