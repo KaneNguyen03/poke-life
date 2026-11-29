@@ -6,8 +6,8 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
 
 ## Layout
 
-- `apps/api`: NestJS HTTP API, served under `/api/v1` on port 3000.
-- `apps/web`: React 19 + Vite + Tailwind 4, on port 5173. Vite proxies `/api` to the API.
+- `apps/api`: NestJS HTTP API, served under `/api/v1` on this checkout's `PORT` (see below).
+- `apps/web`: React 19 + Vite + Tailwind 4, on `POKE_WEB_PORT`. Vite proxies `/api` to the API.
 - `packages/contracts`: Zod schemas shared by the API and the web app.
 - `packages/domain`: pure TypeScript business rules. No I/O.
 - `packages/config`: shared tsconfig files and the ESLint flat config.
@@ -20,6 +20,20 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
   root (ignores in `.prettierignore`). It never fixes.
 - `npm run typecheck`, `npm test`, `npm run build`.
 - Run one workspace with `-w`, for example `npm test -w @poke-life/domain`.
+
+## One database per checkout
+
+Many agents share this host, so each checkout gets its own Postgres and ports, derived from the
+checkout's path by `scripts/dev-env.mjs`. The npm scripts and `scripts/docker.sh` apply them; there is
+nothing to set, and two checkouts can run `npm run db:reset`, `npm run dev` and tests at once.
+
+- `npm run dev:env`: prints this checkout's compose project, volume, `POKE_DB_PORT`, `DATABASE_URL`,
+  the API's `PORT` and `POKE_WEB_PORT`. Curl the API at `localhost:$PORT`, not 3000.
+- To override one, export it in the shell, for example `POKE_DB_PORT=20110 npm run db:up`. A value in
+  `.env` does not override these. A port already taken stops the command and names the variable.
+- Run compose only as `scripts/docker.sh compose -f infra/compose.dev.yml ...`; plain `docker compose`
+  refuses the file. Never touch a container or volume that is not this checkout's.
+- `npm run db:destroy`: removes this checkout's container and volume. Run it before deleting a checkout.
 
 ## Workspace packages
 
