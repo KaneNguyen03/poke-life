@@ -1,0 +1,39 @@
+name: test-logs
+
+# After every run of the CI workflow (pull requests and main), copy its test reports, coverage
+# summary, job conclusions and failed-job logs to the qa-logs branch, where they are kept for
+# good (scripts/qa/archive-ci-run.sh). GitHub deletes runs, logs and artifacts after 90 days.
+# workflow_run runs the version of this file on main, with a write token that pull request
+# code never sees.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: test-logs
+  cancel-in-progress: false
+
+jobs:
+  keep-test-logs:
+    if: github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install gitleaks 8.30.1 (checksum pinned), used by save-log.sh
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+      - run: scripts/qa/archive-ci-run.sh "$RUN_ID"
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com

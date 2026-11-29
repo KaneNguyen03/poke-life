@@ -50,7 +50,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test
+      # npm test, plus a JUnit report per workspace and the coverage summary. The test-logs
+      # workflow copies them to the qa-logs branch, where they are kept for good.
+      - run: npm run test --workspaces --if-present -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=html
+      - name: Keep test reports (90 days here; for good in qa-logs)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            apps/*/reports/
+            packages/*/reports/
+            packages/*/coverage/
+          retention-days: 90
+          if-no-files-found: warn
 
   build:
     runs-on: ubuntu-latest
