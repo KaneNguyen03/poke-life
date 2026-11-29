@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0 # qa-log.mjs finds when the exact verdict line reached main
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -38,8 +39,10 @@ jobs:
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          # Every merged PR from #11 on, not only this one: reviews already kept are skipped, so a
-          # regeneration that the concurrency group dropped loses nothing.
-          scripts/qa/archive-pr.sh $(gh pr list --repo "$GITHUB_REPOSITORY" --state merged --limit 200 --json number --jq '.[].number | select(. >= 11)')
+          # Every PR from #11 on, open, closed or merged, not only this one: reviews already kept are
+          # skipped, so a regeneration the concurrency group dropped loses nothing, and the reviews
+          # of a PR closed without merging are kept too. One review that cannot be kept is recorded
+          # or skipped by archive-pr.sh and never stops the QA log.
+          scripts/qa/archive-pr.sh $(gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 500 --json number --jq '.[].number | select(. >= 11)')
           node scripts/qa/qa-log.mjs --from 11 --write /tmp/qa-log.md
           QA_LOGS_REPLACE=qa-log.md scripts/qa/save-log.sh /tmp/qa-log.md qa-log.md "qa-logs: QA log after ${SHA:0:7}"
