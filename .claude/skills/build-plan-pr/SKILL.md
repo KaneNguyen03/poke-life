@@ -80,6 +80,10 @@ Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result i
 
 `gh pr checks <n> --watch`. Fix what is red. When the review comes, follow `fix-review-findings`.
 
+The PR merges only with green CI and the `qa-review` commit status, which the coordinator sets
+after the independent reviewer passes your head (decision 11). Never set a commit status or a check
+run yourself; the agent guard refuses it.
+
 ## Report to the coordinator
 
 Three sentences: what you built (PR URL, head commit), what the checks and the live scenario
