@@ -1,0 +1,14 @@
+# gitleaks configuration for scripts/qa/save-log.sh, which scans every folder before it goes to
+# the qa-logs branch. Gitleaks' own rules apply everywhere. One relaxation: the generic,
+# entropy-based rule in GitHub Actions run logs (run-*.log, failed-jobs.log). GitHub masks
+# registered secrets in those logs as ***, and the rule fires on test data there (#14's API job
+# logs Postgres rows with hashes, 2026-11-29). A provider token in a log still fails.
+title = "poke-life qa-logs"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Masked GitHub Actions run logs: entropy matches on test data"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)(run-\d+|failed-jobs)\.log$''']

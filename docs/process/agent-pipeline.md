@@ -116,7 +116,7 @@ Not taken:
 ## What is kept, and for how long
 
 Kane asked that the logs of every test be kept. "Kept" here means: in the `qa-logs` branch, which
-is never deleted or rewritten, and which `docs/quality/qa-log.md` links into by commit.
+is never deleted or rewritten, and which the [QA log](https://github.com/KaneNguyen03/poke-life/blob/qa-logs/qa-log.md) on that branch links into by commit.
 
 | Record | Where | Kept |
 | --- | --- | --- |

@@ -1,0 +1,37 @@
+name: qa-scripts
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # The log store's scripts against a local bare repository: layout and overwrite refusals,
+  # secrets refused and no save without gitleaks, append-only pushes that survive a race, the
+  # artifact allowlist and size limits, the JUnit summary, and the workflow settings that keep
+  # every result; images and trace zips scanned for what they are; archive-ci-run.sh, archive-pr.sh
+  # and qa-log.mjs against a stub gh (a refused review recorded, not fatal; untrusted text escaped;
+  # the verdict line). Prevents a change that silently drops or leaks test logs, or forges the QA
+  # log. A required check.
+  qa-scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Install gitleaks 8.30.1 (checksum pinned)
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+      - run: bash scripts/qa/qa.test.sh
+        env:
+          GIT_COMMITTER_NAME: qa
+          GIT_COMMITTER_EMAIL: qa@invalid
