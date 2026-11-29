@@ -20,7 +20,7 @@ describe('nextPaymentStatus: every status × event', () => {
   });
 });
 
-describe('payment status pairs', () => {
+describe('payment status pairs [v1:D5]', () => {
   const reachable = new Set(
     eventCases.flatMap(({ from, event }) => {
       const to = nextPaymentStatus(from, event);

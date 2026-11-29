@@ -184,7 +184,7 @@ describe('auth: session slots and refresh rotation', () => {
     expect(rows.every((row) => row.revokedAt !== null)).toBe(true);
   });
 
-  it('logout revokes only the caller’s family in the caller’s slot (regression test for v1 S2)', async () => {
+  it('logout revokes only the caller’s family in the caller’s slot (regression test for v1 S2) [v1:S2]', async () => {
     const browser = new Jar();
     const otherBrowserOfA = new Jar();
     const browserOfB = new Jar();
