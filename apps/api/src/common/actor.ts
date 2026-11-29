@@ -9,7 +9,10 @@ export interface Actor {
   sandboxId: string | null;
 }
 
-/** Reads the caller from a request. PR 4b binds the access-token implementation. */
+/**
+ * Reads the caller from a request. Bound to access-token verification by the auth module
+ * (`AccessTokensModule`); there is no other implementation outside the tests' own modules.
+ */
 export interface ActorResolver {
   resolve(request: unknown): Actor | null | Promise<Actor | null>;
 }

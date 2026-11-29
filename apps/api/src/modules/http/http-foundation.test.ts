@@ -2,9 +2,8 @@ import { Controller, Get, Module, Param, type INestApplication } from '@nestjs/c
 import { Test } from '@nestjs/testing';
 import { problemSchema } from '@poke-life/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { testActorResolver } from '../../../test/authz/actors.js';
 import { FixtureModule } from '../../../test/fixtures/fixture.module.js';
-import { startApp } from '../../../test/setup/app.js';
+import { AnonymousActorsModule, startApp } from '../../../test/setup/app.js';
 import { Policy } from '../../common/policy.js';
 import { HttpModule } from './http.module.js';
 
@@ -39,8 +38,7 @@ describe('validation and errors', () => {
 
   beforeAll(async () => {
     ({ app, baseUrl } = await startApp({
-      imports: [HttpModule, FixtureModule, BrokenModule],
-      actorResolver: testActorResolver,
+      imports: [HttpModule, AnonymousActorsModule, FixtureModule, BrokenModule],
     }));
   });
 
@@ -131,7 +129,7 @@ describe('rate limits by client IP', () => {
 
   beforeAll(async () => {
     ({ app, baseUrl } = await startApp({
-      imports: [HttpModule, FixtureModule],
+      imports: [HttpModule, AnonymousActorsModule, FixtureModule],
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'] },
     }));
   });
@@ -181,7 +179,7 @@ describe('policy boot check', () => {
 
   async function boot(controller: new () => unknown): Promise<void> {
     const moduleRef = await Test.createTestingModule({
-      imports: [HttpModule],
+      imports: [HttpModule, AnonymousActorsModule],
       controllers: [controller],
     }).compile();
     const app = moduleRef.createNestApplication();
