@@ -38,7 +38,8 @@ ok "$(cd "$repo" && PATH=/usr/bin:/bin "$here/save-log.sh" "$t/logs" "pr/1/abcde
 grep -q 'gitleaks is not installed' "$t/nogl"; ok $? 0 "S1 and the message says why"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000004Z" 2>/dev/null; ok $? 128 "S1 and the folder is not on the branch"
 # M8: in GitHub run logs only the generic rule is relaxed; a provider token is still refused.
-mkdir -p "$t/runlog" && echo "api_key = 'a8Fq0zLr7Tn2Wc5Ye9Ub3Pk6Hd1Sj4Mx'" > "$t/runlog/run-123.log"
+# The high-entropy value is made at run time, so the repository holds no secret-looking literal.
+mkdir -p "$t/runlog" && echo "api_key = '$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 32)'" > "$t/runlog/run-123.log"
 ok "$(save "$t/runlog" "ci/2026-11-29/ci-124-1-abcdef0")" 0 "M8 an entropy match in run-123.log is kept (masked test data)"
 mkdir -p "$t/runlog2" && echo "token $(fake_token)" > "$t/runlog2/run-125.log"
 ok "$(save "$t/runlog2" "ci/2026-11-29/ci-125-1-abcdef0")" 1 "M8 a GitHub token in run-125.log is refused"
