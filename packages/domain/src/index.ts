@@ -1,6 +1,7 @@
 export { assertNever } from './assert-never.js';
 export {
   BOWL_RULES,
+  bowlKcal,
   INGREDIENT_CATEGORIES,
   quoteBowl,
   type BowlQuote,

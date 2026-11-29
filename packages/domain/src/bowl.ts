@@ -57,6 +57,26 @@ export type BowlQuote =
   { ok: true; kcal: number; priceVnd: number } | { ok: false; violations: Violation[] };
 
 /**
+ * Total kcal of a list of ingredients: Σ kcalPerPortion × portions. It applies no bowl rules, so it
+ * also works for a signature bowl's recipe whose ingredient is unavailable or above its maxPortions
+ * (design §5.3: kcal computed from the recipe on read). `quoteBowl` uses it for its kcal.
+ * Throws on an id missing from `catalog`, which for a recipe means the caller passed too few rows.
+ */
+export function bowlKcal(
+  catalog: readonly Pick<IngredientSnapshot, 'id' | 'kcalPerPortion'>[],
+  items: readonly Selection[],
+): number {
+  const kcalById = new Map(catalog.map((ingredient) => [ingredient.id, ingredient.kcalPerPortion]));
+  let kcal = 0;
+  for (const { ingredientId, portions } of items) {
+    const kcalPerPortion = kcalById.get(ingredientId);
+    if (kcalPerPortion === undefined) throw new Error(`Unknown ingredient: ${ingredientId}`);
+    kcal += kcalPerPortion * portions;
+  }
+  return kcal;
+}
+
+/**
  * Checks a custom bowl against the rules and prices it. The web uses it for the live total and the
  * API for the stored total, so both always agree. Every violation is reported, not just the first.
  */
@@ -72,7 +92,6 @@ export function quoteBowl(
     number
   >;
   const violations: Violation[] = [];
-  let kcal = 0;
   let priceVnd = rules.bowlFeeVnd;
 
   for (const { ingredientId, portions } of selection) {
@@ -99,7 +118,6 @@ export function quoteBowl(
         maxPortions: ingredient.maxPortions,
       });
     }
-    kcal += ingredient.kcalPerPortion * portions;
     priceVnd += ingredient.priceVnd * portions;
   }
 
@@ -110,5 +128,7 @@ export function quoteBowl(
     if (count > max) violations.push({ code: 'TOO_MANY', category, count, max });
   }
 
-  return violations.length > 0 ? { ok: false, violations } : { ok: true, kcal, priceVnd };
+  return violations.length > 0
+    ? { ok: false, violations }
+    : { ok: true, kcal: bowlKcal(catalog, selection), priceVnd };
 }
