@@ -1,0 +1,15 @@
+{
+  "id": "p14-check-quantity-max-200",
+  "source": {
+    "pr": 14,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/14#pullrequestreview-6102941351",
+    "finding": "mutant: quantity BETWEEN 1 AND 200 (caught)"
+  },
+  "defect": "An order line may have quantity up to 200",
+  "check": {
+    "job": "api",
+    "command": "npm run test:int -w @poke-life/api -- src/modules/prisma",
+    "catches": "FAIL .*schema\\.int\\.test\\.ts > CHECK constraints .* > rejects a row that breaks order_lines_quantity_range"
+  },
+  "tier": "db"
+}
