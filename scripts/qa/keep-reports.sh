@@ -5,7 +5,9 @@
 # request controls what its CI run uploads and qa-logs never shrinks: *.xml (JUnit),
 # coverage-summary.json, results.json, results.md and *.png, each at most 2 MB; trace*.zip
 # (Playwright, from plan PR 11) at most 10 MB; 25 MB in all. Every file left out is listed, with
-# the reason, in <archive-dir>/dropped.txt.
+# the reason, in <archive-dir>/dropped.txt. A *.png or trace*.zip whose content is not a PNG or a zip
+# is dropped too: save-log.sh scans images and archives only for what they really are, and refuses
+# a whole folder that holds a mislabelled one.
 set -euo pipefail
 in="${1:?artifacts dir}"; out="${2:?archive dir}"
 total=0
@@ -18,6 +20,9 @@ while IFS= read -r -d '' f; do
     trace*.zip) limit=10485760 ;;
     *) echo "type not kept: $rel ($size bytes)" >> "$out/dropped.txt"; continue ;;
   esac
+  case "$(basename "$f")" in *.png) want=image/png ;; trace*.zip) want=application/zip ;; *) want= ;; esac
+  got="$(file -b --mime-type "$f")"
+  if [ -n "$want" ] && [ "$got" != "$want" ]; then echo "content is $got, not $want: $rel ($size bytes)" >> "$out/dropped.txt"; continue; fi
   if [ "$size" -gt "$limit" ]; then echo "over $limit bytes: $rel ($size bytes)" >> "$out/dropped.txt"; continue; fi
   if [ $((total + size)) -gt 26214400 ]; then echo "over the 25 MB total: $rel ($size bytes)" >> "$out/dropped.txt"; continue; fi
   total=$((total + size))
