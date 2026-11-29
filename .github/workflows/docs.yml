@@ -1,0 +1,28 @@
+name: docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Every relative link in every tracked Markdown file resolves, including #anchors, and every
+  # document under docs/ is reachable from the hub (docs/README.md). Prevents a hub that points
+  # to moved documents, and documents nobody can find from it.
+  docs-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/guards/doc-links.test.mjs
+      - run: node scripts/guards/doc-links.mjs --list
