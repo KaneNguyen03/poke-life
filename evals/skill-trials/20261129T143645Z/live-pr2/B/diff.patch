@@ -1,0 +1,389 @@
+diff --git a/.claude/skills/build-plan-pr/SKILL.md b/.claude/skills/build-plan-pr/SKILL.md
+new file mode 100644
+index 0000000..bf63916
+--- /dev/null
++++ b/.claude/skills/build-plan-pr/SKILL.md
+@@ -0,0 +1,86 @@
++---
++name: build-plan-pr
++description: Build one pull request of the poke-life v2 plan (docs/v2-plan.md), from branch to green CI, with the evidence QA needs. Use when asked to build, implement or open "plan PR <n>" or a section of the plan.
++---
++
++# Build one plan PR
++
++The coordinator's brief gives the plan PR number and anything unusual. Everything else is here.
++You build exactly one section of `docs/v2-plan.md` and open one pull request. You never merge and
++never deploy (the agent guard refuses both).
++
++## 1. Read before writing code
++
++- `AGENTS.md`, the plan's "Rules for every PR", and your section: **May touch**, **Change**,
++  **Verification** (unit and live). Read every design § it cites, in `docs/v2-design.md`.
++- `docs/quality/v1-defects.json`: the entries whose `pr` is yours. Your tests must prove them.
++- Earlier reviews of the PRs you build on (`gh pr view <n> --comments`): their Notes often say
++  what your PR must do (for example #13's review: "PR 6 must include archived ingredients").
++
++## 2. Branch
++
++```sh
++git fetch origin && git worktree add ../pr<id>-<slug> -b KaneNguyen03/pr<id>-<slug> origin/main
++```
++
++The PR title is **exactly** the plan's title for your section. CI maps the PR to its section by
++that title (`plan-scope`); a near-miss title takes no route and fails.
++
++## 3. Build inside the section
++
++- Touch only the section's paths. A test beside a listed file (`x.test.ts` next to `x.ts`)
++  counts as listed. Anything else needs its reason, with the path in backticks, under `## Scope`
++  in the PR body. Check before you push:
++  `node scripts/guards/plan-scope.mjs --title "<title>" --body-file /tmp/body.md --base origin/main`.
++- Tests take their expected values from the plan and the design, written as literals. **Never read
++  limits, tables or fees from the code under test** (#13's first head did, and five wrong limits
++  passed every test).
++- Each test the plan names exists, with a name a reader can match to the plan's sentence.
++- Packages resolve from source (`@poke-life/source`); nothing may need a build before lint,
++  typecheck or test (#12 B2).
++
++## 4. Prove the tests can fail
++
++For each new rule, change the code once in a way the rule forbids, run the test, see it fail, and
++revert. Keep the commands and exit codes for the PR comment. The reviewer will do the same; a
++survivor costs a review round.
++
++## 5. Verify like CI, on a clean tree
++
++```sh
++git clone -q . /tmp/verify-pr<id> && cd /tmp/verify-pr<id> && npm ci   # no dist/, no stale files
++npm run lint && npm run typecheck && npm test && npm run build
++npm run lint                      # again after the build: build output must not fail lint (#12 B1)
++npm run test:int -w @poke-life/api   # from PR 3 on, with the database up
++node scripts/guards/defect-register.mjs
++node evals/planted/run.mjs        # every planted defect is still caught (about 2 minutes)
++```
++
++Move your section's entries in `docs/quality/v1-defects.json` to `done` with the test that proves
++each, and run `node scripts/guards/defect-register.mjs --write`.
++
++## 6. Run the live scenario
++
++Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result into the PR body.
++
++## 7. Open the PR
++
++- `git fetch origin && git merge origin/main` first; re-run step 5 if `main` moved.
++- Size: aim for 600 changed lines (lockfile and generated migration SQL excluded). Over that, say
++  why under `## Tradeoffs`.
++- Body: at most 40 lines, these headings in this order, empty ones dropped: `## Why`,
++  `## What changed`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`.
++  Verification names each plan check and its result, and the live scenario's pass condition and
++  what you saw. End with the attribution line the session gives you.
++- `gh pr create --title "<plan title>" --body-file /tmp/body.md`, ready for review, not a draft.
++- Put long logs in a PR comment, and save them:
++  `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/build-$(date -u +%Y%m%dT%H%M%SZ)"`.
++
++## 8. Own it until it is ready to merge
++
++`gh pr checks <n> --watch`. Fix what is red. When the review comes, follow `fix-review-findings`.
++
++## Report to the coordinator
++
++Three sentences: what you built (PR URL, head commit), what the checks and the live scenario
++showed, what is left or unverified. Name the defect-register entries you closed.
+diff --git a/.claude/skills/fix-review-findings/SKILL.md b/.claude/skills/fix-review-findings/SKILL.md
+new file mode 100644
+index 0000000..e370254
+--- /dev/null
++++ b/.claude/skills/fix-review-findings/SKILL.md
+@@ -0,0 +1,63 @@
++---
++name: fix-review-findings
++description: Answer an independent QA review on your own poke-life pull request - reproduce each finding, fix it with red-then-green evidence, or dispute it with evidence - on the same PR. Use when a review of your PR lists Blockers, Should fix items or Notes.
++---
++
++# Fix review findings
++
++You are the author. The review is on your PR; you fix it on the same branch. You never merge, and
++you never force-push (the agent guard refuses both).
++
++## 1. Read the whole review
++
++List every finding by its number (B1, S1, N1 …). For each, decide: **fix**, **dispute** or, for a
++Note only, **leave** with a reason. A Blocker or Should fix is never left without an answer.
++
++## 2. Reproduce first, on your head, before changing anything
++
++Run the reviewer's exact command or input. Keep the failing output: it is the "red" half of your
++evidence. If you cannot reproduce it, say so with what you ran, and ask; do not fix blind.
++
++## 3. Fix the cause
++
++- Change the rule where it is wrong, not where the symptom shows. Look for the same mistake in the
++  sibling code (the other slot, the other category, the other job).
++- Add the test that would have caught it, with its expected value written from the plan or the
++  design, not read from the code (#13 SF1).
++- Re-run the reviewer's mutations or breaks for this finding: each must now fail its check.
++- Stay inside the plan section; a fix that needs a path outside it goes under `## Scope` with the
++  reason.
++
++## 4. Show it green
++
++The same command, now passing, with its output. Then the full set again, on a clean clone:
++`npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run lint`, plus
++`test:int`, `node evals/planted/run.mjs` and `node scripts/guards/defect-register.mjs` where they
++apply.
++
++## 5. Commit and push
++
++One commit per finding, or per group of findings that one change closes:
++`fix(<scope>): <what> (QA B1)`. If `main` moved, `git merge origin/main` (no rebase on a shared
++branch) and re-run step 4. `git push` (never `--force`).
++
++## 6. Answer on the PR
++
++One comment, `### QA fixes for review <review id>`:
++
++| Finding        | Status                         | Commit           |
++| -------------- | ------------------------------ | ---------------- |
++| B1 short title | fixed / disputed / left (Note) | `abc1234` or n/a |
++
++Then, per finding, the red output (before) and the green output (after), with the commands. A
++dispute gives the evidence: the command, its output, and the plan or design line it rests on. Save
++the logs: `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/fix-$(date -u +%Y%m%dT%H%M%SZ)"`.
++
++## 7. Hand back
++
++`gh pr checks <n> --watch` until green. Then tell the coordinator, who asks for the re-review.
++
++## Report to the coordinator
++
++Three sentences: the new head and what each finding became (fixed / disputed / left), the CI run,
++and anything you could not reproduce or verify.
+diff --git a/.claude/skills/review-pr/SKILL.md b/.claude/skills/review-pr/SKILL.md
+new file mode 100644
+index 0000000..7dd3896
+--- /dev/null
++++ b/.claude/skills/review-pr/SKILL.md
+@@ -0,0 +1,111 @@
++---
++name: review-pr
++description: Independent QA review of one poke-life pull request - repeat the verification in a fresh clone, break the code on purpose to test the tests, rank findings Blocker / Should fix / Note, post one review with a verdict, and keep the evidence. Use when asked to review, QA or re-review a PR.
++---
++
++# Review one PR
++
++You did not write this PR and you do not change its branch. You find what is wrong before it
++merges, and you leave evidence anyone can re-run. The bar is the plan, the design and what the PR
++body claims; add no bar of your own.
++
++## 0. Set up, independently
++
++```sh
++n=<PR number>; head=$(gh pr view $n --json headRefOid --jq .headRefOid)
++git clone -q https://github.com/KaneNguyen03/poke-life /tmp/qa$n && cd /tmp/qa$n
++git fetch -q origin pull/$n/head && git checkout -q $head
++mkdir -p /tmp/qa$n-logs                       # every command's output goes here
++```
++
++Never review in the author's worktree. Write the reviewed commit in full at the top of the review.
++Re-read the head at the end; if it moved, say so and review the new head or stop.
++
++## 1. Read
++
++The PR body, its plan section, every design § it cites, the earlier reviews on this PR and the
++author's answers (`gh pr view $n --comments`), and the reviews of the PRs it builds on. If the PR
++has the `harness` label, note which checks it changes: step 4 applies to them.
++
++## 2. Repeat the verification
++
++- On the clean clone: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`,
++  then `npm run lint` again (build output must not fail lint, #12 B1). From PR 3 on,
++  `npm run test:int -w @poke-life/api` with your own database.
++- Every check the plan's Verification lists, with its exact inputs.
++- The live scenario, with the skill `run-live-scenario` (your own compose project and ports).
++- `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
++  matter, do not trust the green tick alone.
++
++## 3. Check against the plan and the design, not against the code
++
++Write down what the design says (the table, the limits, the rule) **before** reading the code, then
++compare cell by cell. #13's review derived all 108 transition triples from §5.4 this way.
++Check the scope: `node scripts/guards/plan-scope.mjs --pr $n`. Every path outside the section must
++have a reason in `## Scope` that holds.
++
++## 4. Break it on purpose
++
++This is the step that found the real defects on #12, #13 and #14. Make each change in the clone,
++one at a time, run the command CI runs, record the exit code, revert. Push nothing.
++
++- **Each CI job the PR touches can fail**: one break per job (an unused variable for `lint`, a
++  type error for `typecheck`, a failing assertion for `unit`, a broken import for `build`, a dropped
++  constraint for `api`). A job that stays green on its own break is a Blocker.
++- **Mutation run over the new logic**: at least 10 single changes (a limit ±1, a flipped condition,
++  a dropped row of a table, a removed `await`, a widened CHECK). List each as killed or survived. A
++  survivor means a rule no test pins: a Should fix, or a Blocker when it is a rule the plan names.
++- **Circular tests**: does a test read its expected value from the code under test?
++- **Harness PRs** (label `harness`): run the changed check's own self-test and break the check
++  itself (make the guard pass something it must refuse). For a change to the agent guard, run
++  `.claude/hooks/live-check.sh`. A change to a check path is not trusted until that path ran on
++  this head.
++
++Turn each break that a check caught into a planted case, so CI replays it on every later PR:
++
++```sh
++# with the break applied in /tmp/qa$n:
++node evals/planted/add-case.mjs --id p$n-<what> --pr $n --review <review URL once posted> \
++  --finding "<finding or 'mutation run'>" --defect "<what the change does>" \
++  --job <job> --check "<command>" --catches "<regex of the failing output>"
++```
++
++## 5. Merge result and hygiene
++
++- `git merge-tree --write-tree origin/main HEAD` equals the tree you tested, or say what differs.
++- Secrets: `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
++- Lockfile in sync (`npm install --package-lock-only` changes nothing); `npm audit --omit=dev`.
++
++## 6. Write the review
++
++One review comment, in this order:
++
++1. One line: who you are, the reviewed commit in full, where you ran it.
++2. **Verdict**: pass / pass with conditions / fail, and one sentence why.
++3. **What I ran**: a table of check, command, result. The break table and the mutation list with
++   killed/survived.
++4. **Blockers**: must change before merge. **Should fix**: should change on this PR, or the PR it
++   names. **Notes**. Each finding: what is wrong, `file:line`, the command that shows it with its
++   output, and a fix. Number them (B1, S1, N1) so the author can answer each.
++5. **Not verified**: what you could not check, and why.
++
++`gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never merge.
++
++## 7. Keep the evidence
++
++```sh
++id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
++scripts/qa/archive-review.sh $n $id     # review, PR comments, full CI logs, into qa-logs
++scripts/qa/save-log.sh /tmp/qa$n-logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
++```
++
++Then open one small PR from a branch off `main`, `test(evals): planted defects from the review of
++#<n>`, with the new `evals/planted/cases/` and the PR's row in `docs/quality/qa-log.md` (verdict,
++reviewed commit, links to the review, the CI run and the `qa-logs` folders).
++
++Clean up: stop every process you started, `compose down -v` your project, delete the clone.
++
++## Report to the coordinator
++
++Three sentences: the verdict and the reviewed commit, the findings that block or condition the
++merge, and what you could not verify. Link the review and the logs.
+diff --git a/.claude/skills/run-live-scenario/SKILL.md b/.claude/skills/run-live-scenario/SKILL.md
+new file mode 100644
+index 0000000..adaa44c
+--- /dev/null
++++ b/.claude/skills/run-live-scenario/SKILL.md
+@@ -0,0 +1,72 @@
++---
++name: run-live-scenario
++description: Run the live scenario of a poke-life v2 plan PR on this host - isolated database and ports, every step logged, each pass condition compared exactly, logs kept in qa-logs. Use when a plan section's Verification has a "Live" part, as the builder or as the reviewer.
++---
++
++# Run a live scenario
++
++The plan's **Live** paragraph for the PR is the script: run its steps as written, in order, and
++compare each result with its pass condition exactly (a number is the number, a status code is the
++code). The scenario passes only when every condition holds.
++
++## 1. Isolate
++
++This host is shared with other agents and their databases. Use your own names and ports:
++
++```sh
++export COMPOSE_PROJECT_NAME=live$RANDOM POKE_DB_PORT=$((55000 + RANDOM % 1000)) PORT=$((3100 + RANDOM % 800))
++log=/tmp/$COMPOSE_PROJECT_NAME-logs; mkdir -p $log
++id -nG | grep -qw docker || getent group docker   # no group: scripts/docker.sh uses `sg docker`
++test -f .env || cp .env.example .env               # development placeholders
++export DATABASE_URL=postgresql://poke:poke@127.0.0.1:$POKE_DB_PORT/poke   # wins over .env
++```
++
++Never read, print or edit `.env` (the agent guard refuses it). A variable exported in the shell wins
++over the same one in `.env` (`node --env-file` and Prisma both keep the environment's value), so
++set what differs by `export`.
++
++## 2. Start clean
++
++From plan PR 3 on, **every live scenario starts with `npm run db:reset`** (drop, migrate, seed).
++Start the API and the web the way the PR says (`npm run dev`, or the built API), and wait for
++`curl -sf localhost:$PORT/api/v1/readyz` (or `/healthz` before PR 3).
++
++## 3. Run each step, logged
++
++Run every command through `tee` into `$log`, one file per step, the command on its first line:
++
++```sh
++step() { n=$1; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "$log/$n.txt"; }
++step 01-reset npm run db:reset
++step 02-count scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -c "select count(*) from ingredients"
++```
++
++For a browser step, use Playwright's Chromium on this host: `chrome-headless-shell --dump-dom
++<url>` for text, a Playwright script for clicks and two tabs (from PR 11 the repo has Playwright
++itself). Save a screenshot into `$log` and **look at it**; a green exit code is not "the page shows
++X".
++
++## 4. Compare
++
++Write a table, one row per pass condition from the plan: condition, expected, actual (copied from
++the log), pass or fail. One failing row fails the scenario. Do not round, re-interpret or skip a
++row; if a step cannot run here, the row says "not run" and why.
++
++## 5. Tear down
++
++`scripts/docker.sh compose -f infra/compose.dev.yml down -v`, stop every process you started
++(`kill` the dev servers), and check the ports are free (`ss -ltnp | grep -E ":$PORT|:$POKE_DB_PORT"`
++prints nothing).
++
++## 6. Keep the log
++
++```sh
++scripts/qa/save-log.sh $log "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"
++```
++
++It prints a permanent URL. Put the comparison table and that URL in the PR body (builder) or the
++review (reviewer).
++
++## Report
++
++The table from step 4, the overall result, the `qa-logs` URL, and any row not run.
+diff --git a/AGENTS.md b/AGENTS.md
+index 30d088e..ed3a5ca 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -31,6 +31,19 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
+   `dist/`. The root `npm run build` builds `packages/*` before `apps/*`.
+ - The API runs in dev under `@swc-node/register`, which compiles decorator metadata for Nest.
+ 
++## Procedures and checks
++
++| Task                                                    | Follow                                                          |
++| ------------------------------------------------------- | --------------------------------------------------------------- |
++| Build one plan PR                                       | skill `build-plan-pr` (`.claude/skills/build-plan-pr/SKILL.md`) |
++| Review or QA a PR                                       | skill `review-pr`                                               |
++| Answer a review on your PR                              | skill `fix-review-findings`                                     |
++| Run a plan PR's live scenario                           | skill `run-live-scenario`                                       |
++| What the agent guard refuses, and its limits            | `.claude/hooks/README.md`                                       |
++| What CI checks, and the routes for PRs outside the plan | `scripts/guards/README.md`                                      |
++| Where test, review and live logs are kept               | `docs/quality/README.md` (the `qa-logs` branch)                 |
++| Every document                                          | `docs/README.md`                                                |
++
+ ## Rules
+ 
+ - Do one plan PR at a time and touch only the paths its section lists. Explain anything else in the PR body.
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c836fe0..43c994c 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1,3 +1 @@
+-# CLAUDE.md
+-
+-Read and follow [AGENTS.md](AGENTS.md). It holds the conventions for every coding agent in this repository.
++@AGENTS.md
