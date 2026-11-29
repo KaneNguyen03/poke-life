@@ -119,7 +119,15 @@ jobs:
           npm run db:seed -w @poke-life/api
           npm run db:seed -w @poke-life/api
       # Database tests: each file migrates and uses its own schema (apps/api/test/setup).
-      - run: npm run test:int -w @poke-life/api
+      - run: npm run test:int -w @poke-life/api -- --reporter=default --reporter=junit --outputFile.junit=reports/junit-int.xml
+      - name: Keep database test reports (90 days here; for good in qa-logs)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-api
+          path: apps/api/reports/
+          retention-days: 90
+          if-no-files-found: warn
 
   migrate-diff:
     runs-on: ubuntu-latest

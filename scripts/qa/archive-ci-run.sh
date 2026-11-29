@@ -2,7 +2,7 @@
 # archive-ci-run.sh <run-id>
 #
 # Keeps one GitHub Actions run of the CI workflow for good: its test reports (JUnit XML per
-# workspace) and coverage summary from the `test-reports` artifact, the run's metadata and job
+# workspace, and the API's database tests) and coverage summary from the `test-reports*` artifacts, the run's metadata and job
 # conclusions, a summary.md of test counts, and the log of every failed job. Saves them to
 # qa-logs at ci/<YYYY-MM-DD>/<run-id>-<sha7>/ with save-log.sh.
 # Run by .github/workflows/test-logs.yml after every CI run, and by hand to backfill old runs.
@@ -22,7 +22,7 @@ day="$(jq -r '.created[0:10]' "$out/meta.json")"
 prs="$(gh api "repos/$repo/commits/$sha/pulls" --jq '[.[].number]' 2>/dev/null || echo '[]')"
 jq --argjson prs "$prs" '. + {pull_requests: $prs}' "$out/meta.json" > "$out/m" && mv "$out/m" "$out/meta.json"
 
-if gh run download "$run" --repo "$repo" --name test-reports --dir "$out/reports" 2>/dev/null; then
+if gh run download "$run" --repo "$repo" --pattern 'test-reports*' --dir "$out/reports" 2>/dev/null && [ -n "$(ls -A "$out/reports" 2>/dev/null)" ]; then
   # Keep the small, machine-readable files for good; the HTML coverage stays a 90-day artifact.
   find "$out/reports" -path '*coverage*' -type f ! -name coverage-summary.json -delete
   find "$out/reports" -type d -empty -delete
