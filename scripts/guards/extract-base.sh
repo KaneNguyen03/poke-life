@@ -14,7 +14,11 @@ if git cat-file -e "$base:scripts/guards/plan-scope.mjs" 2>/dev/null; then
   present=(); for f in "${files[@]}"; do git cat-file -e "$base:$f" 2>/dev/null && present+=("$f"); done
   git archive "$base" "${present[@]}" | tar -x -C "$dest"
   echo "guards: from the base commit $base"
-else
-  git archive "$head" "${files[@]}" | tar -x -C "$dest"
+elif git cat-file -e "$head:scripts/guards/plan-scope.mjs" 2>/dev/null; then
+  present=(); for f in "${files[@]}"; do git cat-file -e "$head:$f" 2>/dev/null && present+=("$f"); done
+  git archive "$head" "${present[@]}" | tar -x -C "$dest"
   echo "::warning::guards: the base commit has none; this PR's own copy runs"
+else
+  echo "::error::guards: neither the base nor the head has scripts/guards" >&2
+  exit 1
 fi
