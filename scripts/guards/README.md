@@ -52,6 +52,13 @@ A title that is a merged plan PR's title is refused: the section was used, and a
 fix. A body line cannot map a PR to a section. HTML comments in the body are ignored, so a hidden
 `## Scope` names nothing. `exempt` in `plan-scope.json` takes a PR number and a reason; it is empty.
 
+**Re-anchoring a planted-defect case.** On the **plan** and **fix** routes a PR may also change
+`evals/planted/cases/*/defect.patch` (only that file of a case) without naming it: when its change
+moves the code under a case, it reruns `node evals/planted/run.mjs --regenerate <id>` and commits
+the new patch. The `planted-defects` job judges each case by the base commit's `case.json`, so the
+patch cannot change what the case proves, and `harness-change` still lists it
+(`evals/planted/README.md`).
+
 ## The plan as data
 
 `docs/process/plan-scope.json` holds every plan section's "May touch" list as globs (`**` crosses
