@@ -34,7 +34,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'int',
-          include: ['src/**/*.int.test.ts', 'prisma/**/*.int.test.ts'],
+          include: ['src/**/*.int.test.ts', 'prisma/**/*.int.test.ts', 'test/**/*.int.test.ts'],
           testTimeout: 20_000,
           hookTimeout: 30_000,
         },

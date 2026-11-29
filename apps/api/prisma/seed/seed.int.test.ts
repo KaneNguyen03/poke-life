@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestSchema, type TestSchema } from '../../test/setup/test-schema.js';
+import { describe, expect, it } from 'vitest';
+import { useTestSchema, type TestSchema } from '../../test/setup/test-schema.js';
 import { seed } from './seed.js';
 
 const DEV = { profile: 'dev', devAccountPassword: 'test-password-1' } as const;
@@ -9,13 +9,7 @@ const PROD = {
 } as const;
 
 describe('seed, dev profile', () => {
-  let db: TestSchema;
-  beforeAll(async () => {
-    db = await createTestSchema();
-  });
-  afterAll(async () => {
-    await db.drop();
-  });
+  const db = useTestSchema();
 
   it('creates 20 ingredients, 6 signature bowls, 4 sides and the two development accounts', async () => {
     const counts = await seed(db.prisma, DEV);
@@ -56,13 +50,7 @@ describe('seed, dev profile', () => {
 });
 
 describe('seed, prod profile', () => {
-  let db: TestSchema;
-  beforeAll(async () => {
-    db = await createTestSchema();
-  });
-  afterAll(async () => {
-    await db.drop();
-  });
+  const db = useTestSchema();
 
   it('creates the catalog and the real admin, and no @dev.poke users', async () => {
     const counts = await seed(db.prisma, PROD);
@@ -74,7 +62,7 @@ describe('seed, prod profile', () => {
   });
 });
 
-async function snapshot(db: TestSchema) {
+async function snapshot(db: Pick<TestSchema, 'prisma'>) {
   const [ingredients, products, recipe, users] = await Promise.all([
     db.prisma.ingredient.findMany({ select: { id: true, slug: true }, orderBy: { slug: 'asc' } }),
     db.prisma.product.findMany({ select: { id: true, slug: true }, orderBy: { slug: 'asc' } }),
