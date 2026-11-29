@@ -1,104 +1,325 @@
-// Self-test of defect-register.mjs on altered copies of the real register.
+// Self-test of defect-register.mjs and v1-checks.mjs on altered copies of the real register, the
+// real planted cases and a scratch copy of the repository files they read.
 // Run: node scripts/guards/defect-register.test.mjs   (CI: workflow defect-register)
+// Each test names the wrong change to the scripts it catches (#21 QA S5, and the round-2 notes).
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { check, root } from './defect-register.mjs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { check, defaultRoot, load, MD, render, run, statusOf } from './defect-register.mjs';
+import { runChecks } from './v1-checks.mjs';
 
-const real = JSON.parse(readFileSync(join(root, 'docs/quality/v1-defects.json'), 'utf8'));
-const alter = (id, change) => ({
-  defects: real.defects.map((d) => (d.id === id ? change(structuredClone(d)) : d)),
-});
+const real = load();
+const ctxWith = (change) => {
+  const ctx = {
+    ...real,
+    register: structuredClone(real.register),
+    cases: structuredClone(real.cases),
+  };
+  change(ctx);
+  return ctx;
+};
+const entry = (ctx, id) => ctx.register.defects.find((d) => d.id === id);
+const problems = (change) => check(ctxWith(change)).problems.join('\n');
+
+// A scratch repository with the files both scripts read, to run them end to end.
+const SCRATCH_FILES = [
+  'docs/quality/v1-defects.json',
+  MD,
+  'docs/v1-inventory.md',
+  'docs/v2-plan.md',
+  'docs/v2-design.md',
+  'docs/decisions.md',
+  'evals/planted/cases',
+  '.github/workflows/ci.yml',
+  'package.json',
+  'apps/api/package.json',
+  'apps/web/package.json',
+  'packages/domain/package.json',
+  'packages/contracts/package.json',
+  'packages/config/package.json',
+  'apps/api/prisma/schema.prisma',
+  'apps/api/src',
+  'infra/compose.dev.yml',
+];
+function scratch() {
+  const dir = mkdtempSync(join(tmpdir(), 'register-'));
+  for (const f of SCRATCH_FILES) {
+    mkdirSync(dirname(join(dir, f)), { recursive: true });
+    cpSync(join(defaultRoot, f), join(dir, f), { recursive: true });
+  }
+  return dir;
+}
+const edit = (dir, f, from, to) => {
+  const text = readFileSync(join(dir, f), 'utf8');
+  assert.ok(text.includes(from), `${f} lacks ${from}`);
+  writeFileSync(join(dir, f), text.replace(from, to));
+};
+
 const tests = [
-  ['the real register passes', () => assert.deepEqual(check(real).problems, [])],
   [
-    'a done entry whose test file is gone fails',
-    () =>
-      assert.match(
-        check(
-          alter('S5', (d) => ({
-            ...d,
-            test: { ...d.test, file: 'apps/api/src/modules/config/gone.test.ts' },
-          })),
-        ).problems.join(),
-        /S5: done, but .* does not exist/,
-      ),
-  ],
-  [
-    'a done entry whose test was renamed fails',
-    () =>
-      assert.match(
-        check(
-          alter('C1', (d) => ({ ...d, test: { ...d.test, name: 'kcal ignores portions' } })),
-        ).problems.join(),
-        /C1: done, but "kcal ignores portions" is not in/,
-      ),
-  ],
-  [
-    'a done entry whose proof no longer holds fails',
-    () =>
-      assert.match(
-        check(alter('D7', (d) => ({ ...d, proof: { ...d.proof, only: [] } }))).problems.join(),
-        /D7: done, but its proof fails/,
-      ),
-  ],
-  [
-    'a done entry with neither test nor proof fails',
-    () =>
-      assert.match(
-        check(
-          alter('M4', (d) => ({ id: d.id, title: d.title, status: 'done', pr: '3' })),
-        ).problems.join(),
-        /M4: done without a test or a proof/,
-      ),
-  ],
-  [
-    'a dropped defect and an invented one fail',
+    'the real register passes and its rendering is current',
     () => {
-      const p = check({
-        defects: [
-          ...real.defects.filter((d) => d.id !== 'S2'),
-          { id: 'X9', title: 'x', status: 'cut', decision: 'x' },
-        ],
-      }).problems.join();
-      assert.match(p, /S2: in the inventory, 0 entries/);
-      assert.match(p, /X9: not a defect/);
+      assert.deepEqual(check(real).problems, []);
+      assert.deepEqual(run().problems, []);
     },
   ],
   [
-    'a cut entry needs a decision, a pending one a real plan PR and an expected test',
+    'the inventory has all 31 defects, through M7 (not only Security)',
     () => {
+      assert.equal(real.inventory.length, 31);
+      assert.deepEqual(real.inventory.at(-1)[0], 'M7');
       assert.match(
-        check(alter('D2', (d) => ({ ...d, decision: '' }))).problems.join(),
-        /D2: cut without a decision/,
-      );
-      assert.match(
-        check(alter('S1', (d) => ({ ...d, pr: '99' }))).problems.join(),
-        /S1: plan PR 99 does not exist/,
-      );
-      assert.match(
-        check(alter('S1', (d) => ({ ...d, expect: '' }))).problems.join(),
-        /S1: pending without the expected test/,
+        problems((c) => (c.register.defects = c.register.defects.filter((d) => d.id !== 'M7'))),
+        /M7: in the inventory, 0 entries/,
       );
     },
   ],
   [
-    'a pending entry whose test has landed is reported',
-    () =>
+    'a duplicated, a dropped and an invented entry fail',
+    () => {
       assert.match(
-        check(
-          alter('S2', (d) => ({
-            ...d,
-            test: {
-              file: 'apps/api/src/modules/config/config.test.ts',
-              name: 'names every missing variable',
-            },
-          })),
-        ).notices.join(),
-        /S2: its test now exists/,
-      ),
+        problems((c) => c.register.defects.push({ ...entry(c, 'S1') })),
+        /S1: in the inventory, 2 entries/,
+      );
+      assert.match(
+        problems((c) => (c.register.defects = c.register.defects.filter((d) => d.id !== 'S2'))),
+        /S2: in the inventory, 0 entries/,
+      );
+      assert.match(
+        problems((c) => c.register.defects.push({ id: 'X9', plan: '1', mustAdd: 'x' })),
+        /X9: not a defect/,
+      );
+    },
+  ],
+  [
+    'status is derived: a written status or an unknown field fails',
+    () => {
+      assert.match(
+        problems((c) => (entry(c, 'S1').status = 'done')),
+        /S1: has a status; status is derived/,
+      );
+      assert.match(
+        problems((c) => (entry(c, 'S1').test = { file: 'x', name: 'y' })),
+        /S1: unknown field test/,
+      );
+    },
+  ],
+  [
+    'done only with a planted case: removing the case makes it pending',
+    () => {
+      assert.equal(statusOf(entry(real, 'D5'), real.cases), 'done');
+      const c = ctxWith((x) => (x.cases = x.cases.filter((k) => k.v1 !== 'D5')));
+      assert.equal(statusOf(entry(c, 'D5'), c.cases), 'pending');
+      assert.match(render(c), /\| \*\*D5\*\* .* \| pending \|/);
+    },
+  ],
+  [
+    'a v1 case must name its tag, sit in tier v1 or db, carry a patch and a v1- id',
+    () => {
+      const first = (c) => c.cases.find((k) => k.v1 === 'C1');
+      assert.match(
+        problems((c) => (first(c).check.catches = 'FAIL .*quoteBowl properties')),
+        /catches must name the tag \\\[v1:C1\\\]/,
+      );
+      assert.match(
+        problems((c) => delete first(c).tier),
+        /tier pr; a v1 case runs in tier v1/,
+      );
+      assert.match(
+        problems((c) => (first(c).hasPatch = false)),
+        /no defect\.patch/,
+      );
+      assert.match(
+        problems((c) => (first(c).dir = 'p13-kcal')),
+        /starts with v1-c1-/,
+      );
+      assert.match(
+        problems((c) => (first(c).v1 = 'Z1')),
+        /names v1 defect Z1, which the inventory lacks/,
+      );
+    },
+  ],
+  [
+    'a done or pending entry needs a plan section that exists',
+    () => {
+      assert.match(
+        problems((c) => (entry(c, 'D5').plan = '99')),
+        /D5: plan section 99 does not exist/,
+      );
+      assert.match(
+        problems((c) => delete entry(c, 'D5').plan),
+        /D5: done without a plan section/,
+      );
+      assert.match(
+        problems((c) => (entry(c, 'S1').plan = '99')),
+        /S1: plan section 99 does not exist/,
+      );
+    },
+  ],
+  [
+    "a pending entry quotes its section's verification, or says what to add",
+    () => {
+      assert.match(
+        problems((c) => (entry(c, 'C9').verification = 'Archived items are shown')),
+        /C9: the verification .* is not in plan section 6/,
+      );
+      // The quote exists, but in another section (PR 7's D1 bullet, cited for PR 6).
+      assert.match(
+        problems((c) => (entry(c, 'D1').plan = '6')),
+        /D1: the verification .* is not in plan section 6/,
+      );
+      assert.match(
+        problems((c) => {
+          delete entry(c, 'D4').mustAdd;
+        }),
+        /D4: pending without/,
+      );
+    },
+  ],
+  [
+    'cut needs a decision that docs/decisions.md has',
+    () => {
+      assert.match(
+        problems((c) => (entry(c, 'D2').decision = 99)),
+        /D2: cut by decision 99/,
+      );
+      assert.match(
+        problems((c) => (entry(c, 'D2').decision = null)),
+        /D2: cut by decision null/,
+      );
+    },
+  ],
+  [
+    'gone-by-design needs a quote in that design section and a planted case',
+    () => {
+      assert.match(
+        problems((c) => (entry(c, 'C5').design.quote = 'custom bowls are Food rows')),
+        /C5: the quote is not in design §5\.3/,
+      );
+      assert.match(
+        problems((c) => (entry(c, 'C5').design.section = '2')),
+        /C5: the quote is not in design §2/,
+      );
+      assert.match(
+        problems((c) => (c.cases = c.cases.filter((k) => k.v1 !== 'C5'))),
+        /C5: gone-by-design without a planted case/,
+      );
+    },
+  ],
+  [
+    'a tagged test without a case is reported, so the entry gets its case',
+    () => {
+      const c = ctxWith((x) => (x.tags = new Map([...x.tags, ['C9', ['apps/api/x.test.ts']]])));
+      assert.match(
+        check(c).notices.join(),
+        /C9: a test tagged \[v1:C9\] exists .* but no planted case/,
+      );
+    },
+  ],
+  [
+    'the rendering escapes |, shows each status, and the run fails when it is stale',
+    () => {
+      const c = ctxWith((x) => (entry(x, 'S1').verification = 'a | b'));
+      assert.match(render(c), /a \\\| b/);
+      for (const [id, s] of [
+        ['D5', 'done'],
+        ['C5', 'gone-by-design'],
+        ['D2', 'cut'],
+        ['M1', 'needs-decision'],
+        ['S1', 'pending'],
+      ])
+        assert.match(render(real), new RegExp(`\\| \\*\\*${id}\\*\\* [^|]* \\| ${s} \\|`));
+      const dir = scratch();
+      try {
+        assert.deepEqual(run({ root: dir }).problems, []);
+        writeFileSync(join(dir, MD), `${readFileSync(join(dir, MD), 'utf8')}extra\n`);
+        assert.match(run({ root: dir }).problems.join(), /v1-defects\.md is out of date/);
+        run({ root: dir, write: true });
+        assert.deepEqual(run({ root: dir }).problems, []);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  ],
+  [
+    'v1-checks: each check holds on this tree, and fails with its defect back',
+    () => {
+      assert.deepEqual(
+        runChecks().filter((r) => !r.ok),
+        [],
+      );
+      const dir = scratch();
+      const bad = (f, from, to, id) => {
+        const before = readFileSync(join(dir, f), 'utf8');
+        edit(dir, f, from, to);
+        const r = runChecks(dir).find((x) => x.id === id);
+        writeFileSync(join(dir, f), before);
+        assert.equal(r.ok, false, `${id} held with ${to}`);
+        return r.detail;
+      };
+      try {
+        const audit = '      - run: npm audit --omit=dev --audit-level=high\n';
+        bad('.github/workflows/ci.yml', audit, audit.replace('\n', ' || true\n'), 'S8');
+        bad(
+          '.github/workflows/ci.yml',
+          audit,
+          `      # was: ${audit.trim()}\n      - run: "true"\n`,
+          'S8',
+        );
+        bad('.github/workflows/ci.yml', audit, `      - continue-on-error: true\n${audit}`, 'S8');
+        bad('.github/workflows/ci.yml', audit, `        if: false\n${audit}`, 'S8');
+        bad(
+          'apps/api/prisma/schema.prisma',
+          'model User {',
+          'model Customer {\n  id String @id\n}\n\nmodel User {',
+          'D3',
+        );
+        bad(
+          'apps/api/package.json',
+          '"lint": "eslint . --max-warnings 0"',
+          '"lint": "npm run lint:fix",\n    "lint:fix": "eslint . --fix"',
+          'M5',
+        );
+        bad(
+          'package.json',
+          '"lint": "npm run lint --workspaces',
+          '"lint": "prettier --write . && npm run lint --workspaces',
+          'M5',
+        );
+        bad(
+          'apps/web/package.json',
+          '"dependencies": {',
+          '"dependencies": {\n    "ioredis": "5.0.0",',
+          'M6',
+        );
+        bad(
+          'apps/api/prisma/schema.prisma',
+          '  SIGNATURE_BOWL\n  SIDE\n',
+          '  SIGNATURE_BOWL\n  SIDE\n  CUSTOM_BOWL\n',
+          'C5',
+        );
+        writeFileSync(
+          join(dir, 'apps/api/src/db.ts'),
+          "import { PrismaClient as C } from '@prisma/client';\nexport class Db extends C {}\n",
+        );
+        assert.equal(runChecks(dir).find((x) => x.id === 'D7').ok, false);
+        rmSync(join(dir, 'apps/api/src/db.ts'));
+        // A path that does not exist fails; it never passes vacuously.
+        rmSync(join(dir, 'infra/compose.dev.yml'));
+        assert.match(
+          runChecks(dir).find((x) => x.id === 'M6').detail,
+          /infra\/compose\.dev\.yml does not exist/,
+        );
+        writeFileSync(join(dir, 'apps/api/package.json'), '{ not json');
+        assert.equal(runChecks(dir).find((x) => x.id === 'M5').ok, false);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
   ],
 ];
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try {

@@ -1,90 +1,164 @@
 {
-  "$comment": "Every defect in docs/v1-inventory.md section 5, mapped to the v2 plan PR that removes it and the test that proves it is gone. status: pending (its PR has not landed; `expect` says what the plan's test is), done (`test` names a file and a test title or string that must exist in it, or `proof` is a git-grep check that must hold), cut (the feature was removed by a decision; `decision` says which). scripts/guards/defect-register.mjs checks this file and renders docs/quality/v1-defects.md from it. A PR that lands a listed test moves its entry to done.",
+  "$comment": "Every defect in docs/v1-inventory.md section 5. Status is not written here: scripts/guards/defect-register.mjs derives it. done: a planted case (evals/planted/cases/v1-*/case.json with \"v1\": \"<id>\") puts the defect back and its check must fail, and CI (planted-defects) runs it. gone-by-design: the design removed what the defect lived in (`design` quotes it), and a planted case proves it stays gone. cut: Kane's decision `decision` in docs/decisions.md removed the feature. needs-decision: `needsDecision` asks Kane. pending: no case yet; `plan` is the plan section that does the work, `verification` quotes that section's verification bullet (checked against docs/v2-plan.md) and `mustAdd` says what test that PR has to add when the plan asks for none. A PR closes a defect by adding its planted case and regenerating docs/quality/v1-defects.md (`--write`); nothing here changes.",
   "defects": [
-    { "id": "S1", "title": "Anyone can read and write any chat", "status": "pending", "pr": "17", "expect": "Customer B cannot read A's thread over HTTP (404) or over the socket; sandbox 2's admin cannot see sandbox 1's threads" },
-    { "id": "S2", "title": "Logout signs out every user", "status": "pending", "pr": "4b", "expect": "Logout revokes only the caller's family in the caller's slot (the regression test for v1 S2)" },
-    { "id": "S3", "title": "17 endpoints let any signed-in user read or change other users' data", "status": "pending", "pr": "4a", "expect": "The authorization-matrix harness: every route x {anon, customer A, customer B, real admin, sandbox admins}; a route without rows fails" },
-    { "id": "S4", "title": "Mass assignment through raw Prisma input types", "status": "pending", "pr": "4a", "expect": "An unknown body key gets 400 VALIDATION_FAILED" },
+    {
+      "id": "S1",
+      "plan": "17",
+      "verification": "Customer B cannot read A's thread over HTTP (404) or over the socket, and sandbox 2's admin cannot see sandbox 1's threads."
+    },
+    {
+      "id": "S2",
+      "plan": "4b",
+      "verification": "Logout revokes only the caller's family in the caller's slot (the regression test for v1 S2)."
+    },
+    {
+      "id": "S3",
+      "plan": "8",
+      "verification": "Simulating someone else's order returns 404.",
+      "mustAdd": "Authorization-matrix rows for every route that replaces v1's 17 endpoints: orders and order lines (PR 7), payments (PR 8). The customers and reviews routes are gone (design §2). PR 8 is the last of them, so it closes S3."
+    },
+    {
+      "id": "S4",
+      "plan": "4a",
+      "verification": "An unknown body key gets 400 `VALIDATION_FAILED`."
+    },
     {
       "id": "S5",
-      "title": "Default session secret; no setting checked at boot",
-      "status": "done",
-      "pr": "3",
-      "test": { "file": "apps/api/src/modules/config/config.test.ts", "name": "exits non-zero and names JWT_SECRET when it is unset" }
+      "plan": "3",
+      "verification": "Booting with `JWT_SECRET` unset exits non-zero and names the variable."
     },
-    { "id": "S6", "title": "Tokens in URLs and in localStorage", "status": "pending", "pr": "9a", "expect": "Access token in memory only; the refresh token in an httpOnly slot cookie; no token in localStorage. Google sign-in, the source of the URL tokens, is cut (decision 4)" },
-    { "id": "S7", "title": "Weak input rules at signup", "status": "pending", "pr": "4b", "expect": "Register validates email and password through the contracts schemas; a bad sign-in gets 401" },
+    {
+      "id": "S6",
+      "plan": "9a",
+      "verification": "DevTools must show no token in `localStorage`, and two cookies, `poke_rt_customer` and `poke_rt_admin`.",
+      "mustAdd": "That bullet is the live scenario. PR 9a adds a unit test that the API client keeps the access token in memory and writes no token to localStorage. Google sign-in, the source of the URL tokens, is cut (decision 4)."
+    },
+    {
+      "id": "S7",
+      "plan": "4b",
+      "mustAdd": "PR 4b has merged without a test that register rejects a malformed email; its password-length and 401 tests exist. A fix(api) PR adds the email test, tagged [v1:S7], and the planted case. Review ratings are cut (decision 4)."
+    },
     {
       "id": "S8",
-      "title": "28 known-vulnerable production dependencies",
-      "status": "done",
-      "pr": "1",
-      "test": { "file": ".github/workflows/ci.yml", "name": "npm audit --omit=dev --audit-level=high" }
+      "plan": "1"
     },
-    { "id": "D1", "title": "Order placement is not atomic", "status": "pending", "pr": "7", "expect": "A failure injected after the line inserts leaves no rows (the regression test for v1 D1)" },
-    { "id": "D2", "title": "Every combo order fails after the order row is written", "status": "cut", "decision": "Decision 4: combos are cut (docs/decisions.md)" },
-    { "id": "D3", "title": "Signup makes two separate writes", "status": "pending", "pr": "4b", "expect": "Register writes one user row in one statement; v2 has no separate customer table (schema)" },
-    { "id": "D4", "title": "Soft delete of an order does not delete its lines", "status": "pending", "pr": "7", "expect": "Orders are never deleted; cancel is a transition with an OrderEvent row, tested with the transition table" },
+    {
+      "id": "D1",
+      "plan": "7",
+      "verification": "A failure injected after the line inserts leaves no rows (the regression test for v1 D1)."
+    },
+    {
+      "id": "D2",
+      "decision": 4
+    },
+    {
+      "id": "D3",
+      "design": {
+        "section": "2",
+        "quote": "It duplicated `Users` with no foreign key."
+      }
+    },
+    {
+      "id": "D4",
+      "plan": "7",
+      "mustAdd": "Not in PR 7's verification. PR 7 adds a test that cancelling an order writes an OrderEvent row and deletes nothing (no delete route exists)."
+    },
     {
       "id": "D5",
-      "title": "No order or payment state machine",
-      "status": "done",
-      "pr": "2",
-      "test": { "file": "packages/domain/src/order-status.test.ts", "name": "covers 108 cases, 10 of them allowed" }
+      "plan": "2",
+      "verification": "All 36 order status pairs × 3 actors, and every payment pair."
     },
-    { "id": "D6", "title": "Money as Decimal(10,2) for VND, no snapshot of names or calories", "status": "pending", "pr": "7", "expect": "Orders store integer VND and snapshot names and kcal per line; the PR 3 schema has the integer columns and the total CHECK" },
+    {
+      "id": "D6",
+      "plan": "7",
+      "mustAdd": "Not in PR 7's verification. PR 7 adds orders.totals.spec (design §5.3): integer VND totals, and name and kcal snapshots per line that survive a catalog edit."
+    },
     {
       "id": "D7",
-      "title": "Two Prisma clients, two pools",
-      "status": "done",
-      "pr": "3",
-      "proof": { "pattern": "extends PrismaClient|new PrismaClient\\(", "paths": ["apps/api/src"], "only": ["apps/api/src/modules/prisma/prisma.service.ts"] }
+      "plan": "3"
     },
     {
       "id": "C1",
-      "title": "Custom bowl calories ignore quantity",
-      "status": "done",
-      "pr": "2",
-      "test": { "file": "packages/domain/src/bowl.test.ts", "name": "a valid selection has no violations, and kcal = Σ kcalPerPortion × portions" }
+      "plan": "2",
+      "verification": "Property tests: `kcal = Σ kcalPerPortion × portions`, and a valid selection has no violations."
     },
-    { "id": "C2", "title": "The frontend cannot place an order", "status": "pending", "pr": "11", "expect": "e2e ordering.spec.ts covers the PR 11 live scenario" },
-    { "id": "C3", "title": "Errors are swallowed and returned as 200 with an empty body", "status": "pending", "pr": "4a", "expect": "The problem+json filter: bad input returns problem+json, not 200" },
-    { "id": "C4", "title": "\"No rows\" is treated as an error", "status": "pending", "pr": "6", "expect": "An empty list returns 200 []" },
-    { "id": "C5", "title": "Inverted result for custom dishes", "status": "cut", "decision": "Design §2: custom bowls are order lines, not Food rows, so the custom-dish lookup is gone" },
-    { "id": "C6", "title": "Pagination filters after paging", "status": "cut", "decision": "Design §2: custom bowls are no longer menu rows, so there is nothing to filter out of the menu" },
-    { "id": "C7", "title": "Route shadowing on /ingredient/:id", "status": "pending", "pr": "6", "expect": "Matrix rows for every catalog route; each route resolves to its own handler" },
-    { "id": "C8", "title": "Statistics mix years and group by timestamp", "status": "pending", "pr": "16", "expect": "An order at 23:30 UTC falls on the next local day; revenue matches a hand-computed total" },
-    { "id": "C9", "title": "Deleted rows leak", "status": "pending", "pr": "6", "expect": "Archived items are hidden from public lists" },
+    {
+      "id": "C2",
+      "plan": "11",
+      "verification": "E2E (CI): `ordering.spec.ts` covers the live scenario below."
+    },
+    {
+      "id": "C3",
+      "plan": "6",
+      "mustAdd": "PR 4a's \"never returns the message of an unexpected error\" covers the filter. v1's C3 was services that caught errors and returned 200; PR 6, the first product PR, adds a test that a missing product returns 404 problem+json, not 200."
+    },
+    {
+      "id": "C4",
+      "plan": "6",
+      "mustAdd": "Not in PR 6's verification. PR 6 adds a test that an empty list returns 200 [] (design §6.1: \"An empty list is `200 []`\")."
+    },
+    {
+      "id": "C5",
+      "design": {
+        "section": "5.3",
+        "quote": "**Bowl totals.** A custom bowl is a list of `{ingredientId, portions}`."
+      }
+    },
+    {
+      "id": "C6",
+      "design": {
+        "section": "5.3",
+        "quote": "**Bowl totals.** A custom bowl is a list of `{ingredientId, portions}`."
+      }
+    },
+    {
+      "id": "C7",
+      "plan": "6",
+      "verification": "Matrix rows for every catalog route, including sandbox admin → 403 `DEMO_READ_ONLY` on each write.",
+      "mustAdd": "The plan does not ask that each route resolves to its own handler. PR 6 adds a test that GET /ingredients/:id and every other catalog route with a parameter reach their own handler."
+    },
+    {
+      "id": "C8",
+      "plan": "16",
+      "verification": "An order at 23:30 UTC falls on the next local day."
+    },
+    {
+      "id": "C9",
+      "plan": "6",
+      "verification": "Archived items are hidden from public lists."
+    },
     {
       "id": "M1",
-      "title": "21 spec files only assert \"should be defined\", and 20 cannot load",
-      "status": "done",
-      "pr": "1",
-      "test": { "file": "packages/domain/src/payment-status.test.ts", "name": "leaves FAILED, VOIDED and REFUNDED terminal" }
+      "plan": "1",
+      "needsDecision": "M1 is a property of the whole test suite, which one test cannot prove. Is its proof the unit job (a file that cannot load fails it) plus the domain coverage gate, or does it need a guard against test files whose only assertion is toBeDefined? Until Kane decides, M1 is not done."
     },
-    { "id": "M2", "title": "A 538-line order service", "status": "pending", "pr": "7", "expect": "Orders split into service, transitions (domain) and the controller; reviewed for size in PR 7" },
-    { "id": "M3", "title": "No-op guards", "status": "pending", "pr": "4a", "expect": "A route without a policy fails the boot check" },
+    {
+      "id": "M2",
+      "plan": "7",
+      "mustAdd": "Not a test in the plan (\"reviewed for size\" is a review step). PR 7 adds a size check, for example ESLint max-lines on apps/api/src, and its planted case."
+    },
+    {
+      "id": "M3",
+      "plan": "4a",
+      "verification": "A route without a policy fails the boot check."
+    },
     {
       "id": "M4",
-      "title": "Dead and contradictory configuration",
-      "status": "done",
-      "pr": "3",
-      "test": { "file": "apps/api/src/modules/config/config.test.ts", "name": "names every missing variable" }
+      "plan": "9a",
+      "mustAdd": "PR 4b signs tokens with the JWT_SECRET the config validates (access-tokens.test.ts), and v2 has no unused guard. The hardcoded CORS allowlist is not in any plan section: the first PR that calls the API from another origin (9a) adds a test that the allowed origins come from config (design §6.1, CORS)."
     },
     {
       "id": "M5",
-      "title": "npm run lint runs eslint --fix; no CI at all",
-      "status": "done",
-      "pr": "1",
-      "proof": { "pattern": "\"lint\": \"[^\"]*--fix", "paths": ["package.json", "apps", "packages"], "only": [] }
+      "plan": "1"
     },
     {
       "id": "M6",
-      "title": "A second database only for chat",
-      "status": "done",
-      "pr": "1",
-      "proof": { "pattern": "\"(mongoose|mongodb|@nestjs/mongoose)\"", "paths": ["package.json", "apps", "packages"], "only": [] }
+      "plan": "1"
     },
-    { "id": "M7", "title": "Frontend config spread over 15 env vars, one 1.22 MB chunk, lint crashes", "status": "pending", "pr": "9a", "expect": "One API client with a single base URL; lint already runs on the web app (PR 1)" }
+    {
+      "id": "M7",
+      "plan": "9a",
+      "mustAdd": "Not in PR 9a's verification. PR 9a adds a test that every API call goes through the one client and its single base URL. Lint already runs on the web app (PR 1)."
+    }
   ]
 }
