@@ -49,6 +49,13 @@ describe('authorization matrix', () => {
       imports: [AppModule, FixtureModule],
       actorResolver: testActorResolver,
     }));
+    // The first database connection can take longer than /readyz's 1 s budget while other test
+    // files migrate their schemas. Open it before the matrix runs: this test is about who may
+    // call a route, not about latency.
+    for (let i = 0; i < 20; i++) {
+      if ((await fetch(`${baseUrl}/readyz`)).ok) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
   });
 
   afterAll(async () => {
