@@ -1,39 +1,54 @@
 #!/usr/bin/env node
-// Checks that every relative link in the documentation resolves: the file exists and, for
-// `file.md#anchor`, the heading exists. Starts from docs/README.md (the hub), follows every
-// Markdown file it links to, and also checks the root README.md and AGENTS.md.
+// The documentation's links hold, and the hub indexes every document.
+//
+// 1. Every relative link in every tracked Markdown file (`git ls-files '*.md'`: README.md,
+//    AGENTS.md, CLAUDE.md, docs/, skills, eval READMEs) resolves: the file exists and, for
+//    `file.md#anchor`, the heading exists. Inline, image and reference-style links are checked.
+// 2. Every Markdown file under docs/ is reachable from the hub, docs/README.md, by following
+//    links. A document the hub cannot reach is a failure in itself.
 // External http(s) links are listed, not fetched, so a slow site cannot fail a PR.
 //
-//   node scripts/guards/doc-links.mjs            check, exit 1 on a broken link
+//   node scripts/guards/doc-links.mjs            check, exit 1 on a problem
 //   node scripts/guards/doc-links.mjs --list     also print every link and its result
+//   self-test: node scripts/guards/doc-links.test.mjs
 //
-// Prevents: a hub that points to moved or renamed documents (docs go stale without a check).
+// Prevents: a hub that points to moved documents, and documents nobody can find from it.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const list = process.argv.includes('--list');
-const starts = ['docs/README.md', 'README.md', 'AGENTS.md'];
+export const HUB = 'docs/README.md';
 
-// GitHub's heading anchors: lower case, punctuation dropped, spaces to hyphens.
+// GitHub's heading anchors (github-slugger): lower case, punctuation other than `-` and `_`
+// dropped, each space to a hyphen.
 export function slug(heading) {
   return heading
     .trim()
     .toLowerCase()
     .replace(/<[^>]+>/g, '')
-    .replace(/[`*_~[\]()]/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
     .replace(/\s/g, '-');
 }
 
-function anchors(file) {
+// The text outside fenced code blocks (``` or ~~~) and inline code spans.
+function prose(text) {
+  const out = [];
+  let fence = null;
+  for (const line of text.split('\n')) {
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (m && !fence) fence = m[1][0];
+    else if (m && fence === m[1][0]) fence = null;
+    else if (!fence) out.push(line);
+  }
+  return out.join('\n').replace(/`[^`\n]*`/g, '');
+}
+
+export function anchors(text) {
   const seen = new Map();
   const out = new Set();
-  let fence = false;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    const m = !fence && /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
+  for (const line of prose(text).split('\n')) {
+    const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
     if (!m) continue;
     const base = slug(m[1]);
     const n = seen.get(base) ?? 0;
@@ -43,56 +58,81 @@ function anchors(file) {
   return out;
 }
 
-function links(file) {
-  const text = readFileSync(file, 'utf8')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`[^`\n]*`/g, '');
-  const found = [];
-  for (const m of text.matchAll(/\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g))
-    found.push(m[1]);
-  return found;
+export function links(text) {
+  const p = prose(text);
+  const inline = [
+    ...p.matchAll(/\]\(\s*<?([^\s>)]+(?:\([^\s)]*\))?[^\s>)]*)>?(?:\s+"[^"]*")?\s*\)/g),
+  ];
+  const refs = [...p.matchAll(/^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s+"[^"]*")?\s*$/gm)];
+  return [...inline, ...refs].map((m) => m[1]);
 }
 
-const queue = starts.filter((f) => existsSync(join(root, f)));
-const visited = new Set();
-const broken = [];
-let external = 0;
-let checked = 0;
-while (queue.length) {
-  const rel = queue.shift();
-  if (visited.has(rel)) continue;
-  visited.add(rel);
-  const file = join(root, rel);
-  for (const target of links(file)) {
-    if (/^(https?:|mailto:)/.test(target)) {
-      external++;
-      if (list) console.log(`  external ${rel} -> ${target}`);
-      continue;
+// Checks one repository. `files` are the tracked Markdown paths, relative to `root`.
+export function check(root, files, { list = false } = {}) {
+  const problems = [];
+  const graph = new Map();
+  let checked = 0;
+  let external = 0;
+  for (const rel of files) {
+    const file = join(root, rel);
+    const out = [];
+    for (const target of links(readFileSync(file, 'utf8'))) {
+      if (/^(https?:|mailto:)/.test(target)) {
+        external++;
+        if (list) console.log(`  external ${rel} -> ${target}`);
+        continue;
+      }
+      checked++;
+      const [pathPart, anchor] = target.split('#');
+      const dest = pathPart ? resolve(dirname(file), decodeURIComponent(pathPart)) : file;
+      let problem = null;
+      if (!existsSync(dest)) problem = 'no such file';
+      else if (
+        anchor &&
+        dest.endsWith('.md') &&
+        statSync(dest).isFile() &&
+        !anchors(readFileSync(dest, 'utf8')).has(anchor)
+      )
+        problem = `no heading #${anchor}`;
+      if (problem) problems.push(`${rel}: ${target} (${problem})`);
+      if (list) console.log(`  ${problem ? 'BROKEN' : 'ok'} ${rel} -> ${target}`);
+      if (!problem) out.push(relative(root, dest));
     }
-    checked++;
-    const [pathPart, anchor] = target.split('#');
-    const dest = pathPart ? resolve(dirname(file), decodeURIComponent(pathPart)) : file;
-    const destRel = relative(root, dest);
-    let problem = null;
-    if (!existsSync(dest)) problem = 'no such file';
-    else if (
-      anchor &&
-      statSync(dest).isFile() &&
-      dest.endsWith('.md') &&
-      !anchors(dest).has(anchor)
-    )
-      problem = `no heading #${anchor}`;
-    if (problem) broken.push(`${rel}: ${target} (${problem})`);
-    if (list) console.log(`  ${problem ? 'BROKEN' : 'ok'} ${rel} -> ${target}`);
-    if (!problem && destRel.endsWith('.md') && !destRel.startsWith('..') && statSync(dest).isFile())
-      queue.push(destRel);
+    graph.set(rel, out);
   }
+  // Everything under docs/ must be reachable from the hub.
+  const reached = new Set();
+  const queue = files.includes(HUB) ? [HUB] : [];
+  while (queue.length) {
+    const rel = queue.shift();
+    if (reached.has(rel)) continue;
+    reached.add(rel);
+    for (const next of graph.get(rel) ?? []) if (graph.has(next)) queue.push(next);
+  }
+  if (!files.includes(HUB)) problems.push(`${HUB}: the hub is missing`);
+  for (const rel of files)
+    if (rel.startsWith('docs/') && !reached.has(rel))
+      problems.push(`${rel}: not reachable from ${HUB} (add it to the hub)`);
+  return { problems, documents: files.length, checked, external, reached: reached.size };
 }
 
-console.log(
-  `doc-links: ${visited.size} documents, ${checked} relative links checked, ${external} external links not fetched`,
-);
-if (broken.length) {
-  console.error(`${broken.length} broken:\n${broken.map((b) => `  ${b}`).join('\n')}`);
-  process.exit(1);
+export function trackedMarkdown(root) {
+  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.md'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter(Boolean);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  const r = check(root, trackedMarkdown(root), { list: process.argv.includes('--list') });
+  console.log(
+    `doc-links: ${r.documents} Markdown files, ${r.checked} relative links checked, ${r.external} external links not fetched, ${r.reached} reachable from the hub`,
+  );
+  if (r.problems.length) {
+    console.error(`${r.problems.length} problems:\n${r.problems.map((b) => `  ${b}`).join('\n')}`);
+    process.exit(1);
+  }
 }

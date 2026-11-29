@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # Every relative link from the documentation hub (docs/README.md), the root README and
-  # AGENTS.md resolves, including #anchors. Prevents a hub that points to moved documents.
+  # Every relative link in every tracked Markdown file resolves, including #anchors, and every
+  # document under docs/ is reachable from the hub (docs/README.md). Prevents a hub that points
+  # to moved documents, and documents nobody can find from it.
   docs-links:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -19,4 +24,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+      - run: node scripts/guards/doc-links.test.mjs
       - run: node scripts/guards/doc-links.mjs --list

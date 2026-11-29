@@ -1,6 +1,6 @@
 # Decisions
 
-Kane's decisions for poke-life v2, newest last. Each entry is dated and says who decided. An
+Kane's decisions for poke-life v2, newest last. Each entry is dated; every entry so far is Kane's. An
 entry is never edited after it is recorded: a later entry supersedes it and names the one it
 replaces. Design-level reasoning stays in `docs/v2-design.md`; this file is the short record of
 what was decided.
