@@ -39,7 +39,6 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
 | Review or QA a PR                                       | skill `review-pr`                                               |
 | Answer a review on your PR                              | skill `fix-review-findings`                                     |
 | Run a plan PR's live scenario                           | skill `run-live-scenario`                                       |
-| What the agent guard refuses, and its limits            | `.claude/hooks/README.md`                                       |
 | What CI checks, and the routes for PRs outside the plan | `scripts/guards/README.md`                                      |
 | Where test, review and live logs are kept               | `docs/quality/README.md` (the `qa-logs` branch)                 |
 | Every document                                          | `docs/README.md`                                                |
@@ -52,4 +51,7 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
 - TypeScript is strict with `noUncheckedIndexedAccess`. Do not disable lint rules to get green; fix the code.
 - Tests use Vitest. The API's Vitest config compiles decorators with SWC.
 - Never commit secrets. Configuration comes from the environment and is validated at boot.
-- Agents never deploy.
+- Agents never deploy, merge, approve or request changes, set a commit status, force-push, change
+  repository settings, or read secrets. Each agent keeps these rules itself: no hook on this host
+  enforces them yet (an agent guard is under decision), and GitHub's rules on `main` (green CI and
+  the `qa-review` status, enforced for admins) are the boundary.

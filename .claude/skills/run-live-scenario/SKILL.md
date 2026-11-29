@@ -21,7 +21,7 @@ test -f .env || cp .env.example .env               # development placeholders
 export DATABASE_URL=postgresql://poke:poke@127.0.0.1:$POKE_DB_PORT/poke   # wins over .env
 ```
 
-Never read, print or edit `.env` (the agent guard refuses it). A variable exported in the shell wins
+Never read, print or edit `.env` (`AGENTS.md`, Rules). A variable exported in the shell wins
 over the same one in `.env` (`node --env-file` and Prisma both keep the environment's value), so
 set what differs by `export`.
 
@@ -36,13 +36,15 @@ Start the API and the web the way the PR says (`npm run dev`, or the built API),
 Run every command through `tee` into `$log`, one file per step, the command on its first line:
 
 ```sh
-step() { n=$1; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "$log/$n.txt"; }
+# ${1}, not the bare form: Claude Code replaces a bare dollar-digit in a skill with its argument.
+step() { n=${1}; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "$log/$n.txt"; }
 step 01-reset npm run db:reset
 step 02-count scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -c "select count(*) from ingredients"
 ```
 
-For a browser step, use Playwright's Chromium on this host: `chrome-headless-shell --dump-dom
-<url>` for text, a Playwright script for clicks and two tabs (from PR 11 the repo has Playwright
+For a browser step, use Playwright's Chromium on this host. It is not on `PATH`:
+`ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell` gives the binary;
+run it with `--dump-dom <url>` for text, a Playwright script for clicks and two tabs (from PR 11 the repo has Playwright
 itself). Save a screenshot into `$log` and **look at it**; a green exit code is not "the page shows
 X".
 

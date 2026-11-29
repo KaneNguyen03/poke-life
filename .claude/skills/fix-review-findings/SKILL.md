@@ -6,9 +6,13 @@ description: Answer an independent QA review on your own poke-life pull request 
 # Fix review findings
 
 You are the author. The review is on your PR; you fix it on the same branch. You never merge, and
-you never force-push (the agent guard refuses both).
+you never force-push (`AGENTS.md`, Rules).
 
 ## 1. Read the whole review
+
+The verdict is the review's last line, exactly `Verdict: pass`, `Verdict: pass with conditions` or
+`Verdict: fail`; a verdict worded anywhere else in the text is not the verdict. If the last line is
+not one of these, ask the coordinator which it is.
 
 List every finding by its number (B1, S1, N1 …). For each, decide: **fix**, **dispute** or, for a
 Note only, **leave** with a reason. A Blocker or Should fix is never left without an answer.
@@ -32,14 +36,15 @@ evidence. If you cannot reproduce it, say so with what you ran, and ask; do not 
 
 The same command, now passing, with its output. Then the full set again, on a clean clone:
 `npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run lint`, plus
-`test:int`, `node evals/planted/run.mjs` and `node scripts/guards/defect-register.mjs` where they
-apply.
+`npm run test:int -w @poke-life/api` from plan PR 3 on.
 
 ## 5. Commit and push
 
 One commit per finding, or per group of findings that one change closes:
-`fix(<scope>): <what> (QA B1)`. If `main` moved, `git merge origin/main` (no rebase on a shared
-branch) and re-run step 4. `git push` (never `--force`).
+`fix(<scope>): <what> (QA B1)`. A fix round is the one time you merge `main` in: if it moved,
+`git merge origin/main` (no rebase on a shared branch) and re-run step 4. `git push` (never
+`--force`). Every commit after the reviewed one goes back to the reviewer; only a merge of `main`
+made by GitHub's "Update branch" on a passed PR (the coordinator does that) needs no re-review.
 
 ## 6. Answer on the PR
 

@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Independent QA review of one poke-life pull request - repeat the verification in a fresh clone, break the code on purpose to test the tests, rank findings Blocker / Should fix / Note, post one review with a verdict, and keep the evidence. Use when asked to review, QA or re-review a PR.
+description: Independent QA review of one poke-life pull request - repeat the verification in a fresh clone, break the code on purpose to test the tests, rank findings Blocker / Should fix / Note, post one review ending in its verdict line, and keep the evidence. Use when asked to review, QA or re-review a PR.
 ---
 
 # Review one PR
@@ -33,7 +33,7 @@ has the `harness` label, note which checks it changes: step 4 applies to them.
   then `npm run lint` again (build output must not fail lint, #12 B1). From PR 3 on,
   `npm run test:int -w @poke-life/api` with your own database.
 - Every check the plan's Verification lists, with its exact inputs.
-- The live scenario, with the skill `run-live-scenario` (your own compose project and ports).
+- The live scenario, with the skill `run-live-scenario`.
 - `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
   matter, do not trust the green tick alone.
 
@@ -57,18 +57,11 @@ one at a time, run the command CI runs, record the exit code, revert. Push nothi
   survivor means a rule no test pins: a Should fix, or a Blocker when it is a rule the plan names.
 - **Circular tests**: does a test read its expected value from the code under test?
 - **Harness PRs** (label `harness`): run the changed check's own self-test and break the check
-  itself (make the guard pass something it must refuse). For a change to the agent guard, run
-  `.claude/hooks/live-check.sh`. A change to a check path is not trusted until that path ran on
-  this head.
+  itself (make it pass something it must refuse). A change to a check path is not trusted until
+  that path ran on this head.
 
-Turn each break that a check caught into a planted case, so CI replays it on every later PR:
-
-```sh
-# with the break applied in /tmp/qa$n:
-node evals/planted/add-case.mjs --id p$n-<what> --pr $n --review <review URL once posted> \
-  --finding "<finding or 'mutation run'>" --defect "<what the change does>" \
-  --job <job> --check "<command>" --catches "<regex of the failing output>"
-```
+Keep every break in your log: the change, the command, its exit code and the line of output that
+shows the catch, so the author and the next reviewer can replay it.
 
 ## 5. Merge result and hygiene
 
@@ -80,21 +73,33 @@ node evals/planted/add-case.mjs --id p$n-<what> --pr $n --review <review URL onc
 
 One review comment, in this order:
 
-1. One line: who you are, the reviewed commit in full, where you ran it.
-2. **Verdict**: pass / pass with conditions / fail, and one sentence why.
+1. The first line, in this form (the QA log counts only a review that opens with
+   `Independent QA review`, posted from the owner's account):
+   `Independent QA review by a Claude <model> agent working for Kane, of commit <full SHA>, run in <where>.`
+2. The verdict and one sentence why, in prose.
 3. **What I ran**: a table of check, command, result. The break table and the mutation list with
    killed/survived.
 4. **Blockers**: must change before merge. **Should fix**: should change on this PR, or the PR it
    names. **Notes**. Each finding: what is wrong, `file:line`, the command that shows it with its
    output, and a fix. Number them (B1, S1, N1) so the author can answer each.
 5. **Not verified**: what you could not check, and why.
+6. **The last line**, alone, with nothing after it (no signature, no attribution), exactly one of:
 
-`gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never merge.
+```text
+Verdict: pass
+Verdict: pass with conditions
+Verdict: fail
+```
 
-**Your pass is the verdict in your review, and nothing else.** `main` requires a commit status named
-`qa-review` (decision 11). Only the coordinator sets it, from another machine, after reading your
-verdict. You never set a commit status or a check run, and no skill asks you to (the agent guard
-refuses it).
+That line is the verdict and nothing else is. The QA log (`scripts/qa/qa-log.mjs`) is built from
+it, so a verdict given in any other form is not recorded as one.
+
+`gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never
+`--request-changes`, never merge.
+
+**Your pass is the verdict line in your review, and nothing else.** `main` requires a commit status
+named `qa-review` (decision 11). Only the coordinator sets it, from another machine, after reading
+your verdict. You never set a commit status or a check run (`AGENTS.md`, Rules).
 
 ## 7. Keep the evidence
 
@@ -104,9 +109,8 @@ scripts/qa/archive-review.sh $n $id     # review, PR comments, full CI logs, int
 scripts/qa/save-log.sh /tmp/qa$n-logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-Then open one small PR from a branch off `main`, `test(evals): planted defects from the review of
-#<n>`, with the new `evals/planted/cases/` and the PR's row in `docs/quality/qa-log.md` (verdict,
-reviewed commit, links to the review, the CI run and the `qa-logs` folders).
+The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
+line; never write a row in it.
 
 Clean up: stop every process you started, `compose down -v` your project, delete the clone.
 
