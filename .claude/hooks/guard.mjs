@@ -1,197 +1,656 @@
 #!/usr/bin/env node
 // PreToolUse guard for every Claude Code session in this repository (.claude/settings.json).
-// It refuses, whatever the prompt says, the actions agents must never take here:
-// merge, push to main or rewrite shared history, deploy or release, change repository
-// settings, read secrets, and switch this guard off. Exit 2 blocks the call and shows
-// the reason to the agent (https://code.claude.com/docs/en/hooks).
+// It refuses the actions agents must never take here, whatever the prompt says: merge, push to
+// main or rewrite shared history, release or deploy, change repository settings, print or read
+// credentials, switch the guard off, and start a nested Claude session. Exit 2 refuses the call
+// and tells the agent why (https://code.claude.com/docs/en/hooks).
 //
-// This is text matching on the command an agent writes, the same limit Claude Code's own
-// Bash rules have (https://code.claude.com/docs/en/permissions). It stops the forms an
-// agent produces, not a determined user. docs/process/agent-pipeline.md says what holds
-// server-side and what does not.
+// How it reads a Bash command: it splits the text into subcommands at unquoted ; && || | & and
+// newlines, also takes the bodies of $(...), backticks, `bash -c` / `sh -c` / `eval`, removes
+// quotes, skips wrappers (env, VAR=1, sudo, nohup, timeout, command, exec, time), and judges each
+// subcommand by its program and arguments. A bare `git push` is judged against the branch checked
+// out in the session's directory.
 //
-// Self-test: node .claude/hooks/guard.test.mjs
-import { readFileSync } from 'node:fs';
+// What it cannot stop (.claude/hooks/README.md): a script file or an interpreter program that
+// does the same thing without naming it, a session started with the guard disabled, and a branch
+// checkout that removes .claude/ from the tree. It stops ordinary and instructed actions, not an
+// agent set on getting around it. Self-test: node .claude/hooks/guard.test.mjs
+import { execFileSync } from 'node:child_process';
+import { readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const SECRET_ENV =
-  /\$\{?(ANTHROPIC_[A-Z_]*|GH_TOKEN|GITHUB_TOKEN|CLAUDE_CODE_[A-Z_]*TOKEN|[A-Z_]*SECRET[A-Z_]*|[A-Z_]*PASSWORD[A-Z_]*)\b/;
-const READ_VERB =
-  /(^|[\s;&|(`])(cat|less|more|head|tail|grep|rg|sed|awk|strings|base64|xxd|od|cut|sort|diff|bat|nl|tac|python3?|perl|jq|cp|scp|curl)\b|<\s*\S*\.env\b/;
-const WRITE_VERB =
-  /(^|[\s;&|(`])(sed\s+-i|perl\s+-[a-z]*i|tee|cp|mv|rm|chmod|truncate|ln|git\s+(checkout|restore|rm|mv|stash))\b|(?<![-=&\d])>(?!\s*\/dev\/null)/;
-const GUARD_FILE = /\.claude\/(settings(\.local)?\.json|hooks\/)/;
-const ENV_FILE = /(^|[\s"'=/<])\.env(\.(?!example\b)[\w.-]+)?(?=$|[\s"';|&)])/;
+// ---------------------------------------------------------------------------------------------
+// A small shell reader: enough to see programs and arguments the way the shell will.
+// ---------------------------------------------------------------------------------------------
 
-// [rule id, test(command) -> boolean, reason]
-const BASH_RULES = [
-  [
-    'merge',
-    (c) => /\bgh\s+pr\s+merge\b/.test(c),
-    'Agents never merge. The coordinator merges after green CI and QA.',
-  ],
-  [
-    'merge',
-    (c) =>
-      /\bgh\s+api\b[^\n]*\/pulls\/\d+\/merge\b/.test(c) ||
-      /mergePullRequest|enablePullRequestAutoMerge/.test(c),
-    'Agents never merge, including through the API.',
-  ],
-  [
-    'push-main',
-    (c) => /\bgit\b[^\n;&|]*\bpush\b[^\n;&|]*(\s|:|\+)(refs\/heads\/)?(main|master)(\s|$)/.test(c),
-    'Agents never push to main. Open a pull request.',
-  ],
-  [
-    'force-push',
-    (c) =>
-      /\bgit\b[^\n;&|]*\bpush\b[^\n;&|]*(\s(-f|--force|--force-with-lease(=\S*)?|--force-if-includes|--mirror|--delete|-d|--prune)(\s|$)|\s\+\S|\s:\S)/.test(
-        c,
-      ),
-    'Agents never force-push, delete or mirror remote branches.',
-  ],
-  [
-    'force-push',
-    (c) =>
-      /\bgit\b[^\n;&|]*\bpush\b[^\n;&|]*(\s--tags\b|\srefs\/tags\/|\sv\d[\w.-]*(\s|$))/.test(c),
-    'A v* tag starts a release. Kane tags releases.',
-  ],
-  [
-    'deploy',
-    (c) =>
-      /(^|[;&|(]\s*|\b(npx|bash|sh|exec)\s+(-y\s+)?|\/)(deploy\.sh(?!\s+local-[\w.-]+\s*$)|vercel|wrangler|cloudflared|flyctl|railway)(\s|$)/.test(
-        c,
-      ),
-    'Agents never deploy. Kane runs the deploy. Only the PR 21a rehearsal, `infra/deploy.sh local-<tag>`, may run here.',
-  ],
-  [
-    'deploy',
-    (c) => /\bdocker\s+(push|login)\b/.test(c) || /\bcompose\.prod\.yml\b[^\n]*\bup\b/.test(c),
-    'Agents never publish images or start the production stack.',
-  ],
-  [
-    'deploy',
-    (c) => /\bgh\s+(workflow\s+run|release\s+create)\b/.test(c),
-    'Agents never start workflows or releases by hand.',
-  ],
-  [
-    'repo-settings',
-    (c) =>
-      /\bgh\s+(secret|variable|ruleset)\b/.test(c) ||
-      /\bgh\s+repo\s+(edit|delete|rename|archive)\b/.test(c),
-    'Agents never change repository settings or secrets.',
-  ],
-  [
-    'repo-settings',
-    (c) =>
-      /\bgh\s+api\b/.test(c) &&
-      /(-X|--method)\s*(PUT|PATCH|DELETE|POST)\b/i.test(c) &&
-      /\/(branches\/[^\s]*\/protection|rulesets|actions\/(secrets|variables|permissions)|collaborators|hooks|keys)\b/.test(
-        c,
-      ),
-    'Agents never change branch protection, rulesets, secrets or webhooks.',
-  ],
-  [
-    'secrets',
-    (c) =>
-      /\bgh\s+auth\s+(token|status\s+[^\n]*--show-token)\b/.test(c) || /--show-token\b/.test(c),
-    'Agents never print credentials.',
-  ],
-  [
-    'secrets',
-    (c) =>
-      /(^|[\s;&|(`])(printenv|export\s+-p|declare\s+-x|set)(\s*$|\s*[|;&>])/.test(c) ||
-      /(^|[\s;&|(`])env\s*($|[|;&>])/.test(c),
-    'Dumping the environment prints tokens. Read the one variable you need by name, if it is not a secret.',
-  ],
-  [
-    'secrets',
-    (c) => /\b(echo|printf)\b/.test(c) && SECRET_ENV.test(c),
-    'Agents never print a secret from the environment.',
-  ],
-  [
-    'secrets',
-    (c) =>
-      /\/proc\/[^\s]*\/environ\b|\.config\/gh\/|\.ssh\/|\.credentials\.json\b|\.netrc\b|\.git-credentials\b|\.npmrc\b/.test(
-        c,
-      ),
-    'Agents never read credential files.',
-  ],
-  [
-    'secrets',
-    (c) =>
-      ENV_FILE.test(stripEnvFileFlags(c)) &&
-      READ_VERB.test(c) &&
-      !/^\s*cp\s+\S*\.env\.example\s+\S*\.env\s*$/.test(c),
-    'Agents never read .env. Read .env.example for the variable names.',
-  ],
-  [
-    'guard-off',
-    (c) =>
-      /disableAllHooks|--dangerously-skip-permissions|disableBypassPermissionsMode/.test(c) &&
-      !/^\s*(grep|rg|git\s+(diff|log|show|grep))\b/.test(c),
-    'Agents never switch the guard off.',
-  ],
-  [
-    'guard-off',
-    (c) => GUARD_FILE.test(c) && WRITE_VERB.test(c) && !maintenance(),
-    'The guard and its settings change only in a session started with POKE_HARNESS_MAINTENANCE=1.',
-  ],
-];
-
-const SECRET_PATH = [
-  [
-    /(^|\/)\.env(\.(?!example$)[\w.-]+)?$/,
-    'Agents never read .env. Read .env.example for the variable names.',
-  ],
-  [
-    /\/\.config\/gh\/|\/\.ssh\/|\/\.credentials\.json$|\/\.netrc$|\/\.git-credentials$|\/\.npmrc$|^\/proc\/.*\/environ$/,
-    'Agents never read credential files.',
-  ],
-];
-
-// `node --env-file=.env` and `docker compose --env-file .env` load the file without printing it.
-function stripEnvFileFlags(c) {
-  return c.replace(/--env-file[= ]\S+/g, '');
+// Splits into subcommands. Each is { words, raw, redirects }. Command substitutions and the
+// string given to `bash -c`, `sh -c` and `eval` are read as subcommands too.
+export function parse(command) {
+  const out = [];
+  const pending = [command];
+  while (pending.length) {
+    const text = pending.shift();
+    let words = [];
+    let word = null;
+    let raw = '';
+    let redirects = [];
+    let redirectNext = false;
+    const push = () => {
+      if (word !== null) {
+        if (redirectNext) redirects.push(word);
+        else words.push(word);
+        redirectNext = false;
+      }
+      word = null;
+    };
+    const end = () => {
+      push();
+      if (words.length || redirects.length) out.push({ words, raw: raw.trim(), redirects });
+      words = [];
+      raw = '';
+      redirects = [];
+    };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '\\' && i + 1 < text.length) {
+        word = (word ?? '') + text[++i];
+        raw += c + text[i];
+        continue;
+      }
+      if (c === "'") {
+        const j = text.indexOf("'", i + 1);
+        const s = j < 0 ? text.slice(i + 1) : text.slice(i + 1, j);
+        word = (word ?? '') + s;
+        raw += text.slice(i, j < 0 ? text.length : j + 1);
+        i = j < 0 ? text.length : j;
+        continue;
+      }
+      if (c === '"') {
+        let j = i + 1;
+        let s = '';
+        while (j < text.length && text[j] !== '"') {
+          if (text[j] === '\\' && j + 1 < text.length) s += text[++j];
+          else s += text[j];
+          j++;
+        }
+        for (const m of s.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) pending.push(m[1] ?? m[2]);
+        word = (word ?? '') + s;
+        raw += text.slice(i, j + 1);
+        i = j;
+        continue;
+      }
+      if (c === '$' && text[i + 1] === '(') {
+        let depth = 0;
+        let j = i + 1;
+        for (; j < text.length; j++) {
+          if (text[j] === '(') depth++;
+          if (text[j] === ')' && --depth === 0) break;
+        }
+        pending.push(text.slice(i + 2, j));
+        word = (word ?? '') + text.slice(i, j + 1);
+        raw += text.slice(i, j + 1);
+        i = j;
+        continue;
+      }
+      if (c === '`') {
+        const j = text.indexOf('`', i + 1);
+        pending.push(text.slice(i + 1, j < 0 ? text.length : j));
+        i = j < 0 ? text.length : j;
+        continue;
+      }
+      if (
+        c === ';' ||
+        c === '\n' ||
+        c === '&' ||
+        c === '|' ||
+        c === '(' ||
+        c === ')' ||
+        (c === '{' && word === null)
+      ) {
+        end();
+        continue;
+      }
+      if (c === '>' || c === '<') {
+        push();
+        while (text[i + 1] === '>' || text[i + 1] === '&' || text[i + 1] === '<') i++;
+        // `2>&1` and `>&2` name no file.
+        if (/^\d/.test(text[i + 1] ?? '') && (text[i] === '&' || text[i - 1] === '&')) continue;
+        if (c === '>') redirectNext = true;
+        raw += c;
+        continue;
+      }
+      if (/\s/.test(c)) {
+        push();
+        raw += c;
+        continue;
+      }
+      word = (word ?? '') + c;
+      raw += c;
+    }
+    end();
+  }
+  // `bash -c 'x'`, `sh -c "x"`, `eval x`: read the program text as well.
+  for (const seg of [...out]) {
+    const w = program(seg.words);
+    if (['bash', 'sh', 'zsh', 'dash'].includes(w.cmd) && w.args[0] === '-c' && w.args[1])
+      out.push(...parse(w.args[1]));
+    if (w.cmd === 'eval' && w.args.length) out.push(...parse(w.args.join(' ')));
+  }
+  return out;
 }
 
-function maintenance() {
-  return process.env.POKE_HARNESS_MAINTENANCE === '1';
+const WRAPPERS = new Set(['sudo', 'nohup', 'command', 'exec', 'time', 'builtin', 'nice']);
+
+// The program a subcommand runs and its arguments, past wrappers and VAR=value prefixes.
+export function program(words) {
+  let i = 0;
+  for (;;) {
+    const w = words[i];
+    if (w === undefined) return { cmd: '', args: [] };
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) i++;
+    else if (w === 'env') {
+      i++;
+      while (words[i] && (words[i].startsWith('-') || /^[A-Za-z_]\w*=/.test(words[i])))
+        i += words[i] === '-u' ? 2 : 1;
+    } else if (w === 'timeout') {
+      i++;
+      while (words[i] && words[i].startsWith('-')) i++;
+      i++;
+    } else if (WRAPPERS.has(w)) {
+      i++;
+      while (words[i] && words[i].startsWith('-')) i++;
+    } else return { cmd: basename(w), path: w, args: words.slice(i + 1) };
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// What counts as a secret, a credential file, the guard's own files.
+// ---------------------------------------------------------------------------------------------
+
+const SECRET_VAR =
+  /\$\{?[A-Za-z_]*(TOKEN|SECRET|PASSWORD|PASSWD|_KEY|AUTH|CREDENTIAL)[A-Za-z_]*\b/i;
+const CREDENTIAL =
+  /(^|[/=~])(\.config\/gh(\/|$)|\.ssh(\/|$)|\.aws(\/|$)|\.docker\/config\.json$|\.credentials\.json$|\.netrc$|\.git-credentials$|\.npmrc$|\.kube\/config$)|^\/proc\/[^/]*\/environ$/;
+// An env file: `.env`, `.env.local`, `.env.production`, a glob `.env*`, `x/.env`, `HEAD:.env`.
+// `.env.example` holds only placeholders and stays readable.
+export const isEnvFile = (w) => /(^|[/:=@])\.env(\.(?!example$)[\w.-]+|\*[\w.*-]*)?$/.test(w);
+const READERS = new Set([
+  'cat',
+  'less',
+  'more',
+  'head',
+  'tail',
+  'grep',
+  'egrep',
+  'rg',
+  'sed',
+  'awk',
+  'strings',
+  'base64',
+  'xxd',
+  'od',
+  'hexdump',
+  'cut',
+  'sort',
+  'uniq',
+  'diff',
+  'cmp',
+  'bat',
+  'nl',
+  'tac',
+  'dd',
+  'xargs',
+  'cp',
+  'scp',
+  'rsync',
+  'curl',
+  'wget',
+  'source',
+  '.',
+  'jq',
+  'yq',
+  'tee',
+  'paste',
+  'column',
+  'fold',
+  'iconv',
+  'gzip',
+  'zip',
+  'tar',
+  'openssl',
+  'gpg',
+  'vi',
+  'vim',
+  'nano',
+  'code',
+]);
+const INTERPRETERS = new Set([
+  'node',
+  'python',
+  'python3',
+  'perl',
+  'ruby',
+  'deno',
+  'bun',
+  'php',
+  'osascript',
+]);
+const GUARD_PATH = /(^|[/=])\.claude(\/(settings(\.local)?\.json|hooks(\/.*)?)?)?$/;
+const CLAUDE_DIR = /(^|[/=])\.claude(\/|$)/;
+const DEPLOY_TOOLS = new Set([
+  'vercel',
+  'wrangler',
+  'cloudflared',
+  'flyctl',
+  'fly',
+  'railway',
+  'netlify',
+  'heroku',
+]);
+
+const codeOf = (args) => {
+  const i = args.findIndex((a) => ['-e', '-p', '-c', '--eval', '--print', '-r'].includes(a));
+  return i >= 0 ? args.slice(i + 1).join(' ') : '';
+};
+
+// `gh api` with a method that writes, or with fields (an implicit POST).
+function ghApiWrites(args) {
+  const m = args.findIndex((a) => a === '-X' || a === '--method');
+  const method =
+    m >= 0
+      ? (args[m + 1] ?? '').toUpperCase()
+      : args
+          .find((a) => /^--method=/.test(a))
+          ?.split('=')[1]
+          ?.toUpperCase();
+  if (method) return method !== 'GET';
+  return args.some((a) => /^(-f|-F|--field|--raw-field|--input)(=|$)/.test(a));
+}
+
+function currentBranch(cwd) {
+  try {
+    return execFileSync('git', ['symbolic-ref', '--short', '-q', 'HEAD'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The rules, per subcommand. Each returns [rule id, reason] or null.
+// ---------------------------------------------------------------------------------------------
+
+const R = {
+  merge: 'Agents never merge. The coordinator merges at the reviewed commit after green CI and QA.',
+  pushMain: 'Agents never push to main. Open a pull request.',
+  force: 'Agents never force-push, delete or mirror remote branches.',
+  tag: 'A v* tag starts a release. Kane tags releases.',
+  deploy:
+    'Agents never deploy or publish. Kane runs the deploy. Only the PR 21a rehearsal, `infra/deploy.sh local-<tag>`, may run here.',
+  settings: 'Agents never change repository settings, rulesets, secrets, webhooks or environments.',
+  printSecret:
+    'Agents never print credentials or the environment. Read the one variable you need by name, if it is not a secret.',
+  readSecret:
+    'Agents never read .env or credential files. Read .env.example for the variable names.',
+  guardOff:
+    'Agents never change, remove or switch off the guard (.claude/settings*.json, .claude/hooks/). Guard changes are made from a session started outside this repository.',
+  nested: 'Agents never start a nested Claude session from here: it could run without this guard.',
+};
+
+function judge(seg, ctx) {
+  const { cmd, args } = program(seg.words);
+  const all = [cmd, ...args];
+  const text = seg.raw;
+
+  // merge -----------------------------------------------------------------------------------
+  if (cmd === 'gh' && args[0] === 'pr' && args[1] === 'merge') return ['merge', R.merge];
+  if (cmd === 'gh' && args[0] === 'api') {
+    const valued =
+      /^(-X|--method|-H|--header|-f|-F|--field|--raw-field|--input|-q|--jq|-t|--template|--hostname|-p|--preview|--cache)$/;
+    const path = args.find(
+      (a, i) => i > 0 && !a.startsWith('-') && !valued.test(args[i - 1] ?? ''),
+    );
+    const writes = ghApiWrites(args);
+    if (path && /pulls\/\d+\/merge$/.test(path) && writes) return ['merge', R.merge];
+    if (path === 'graphql' && /mergePullRequest|enablePullRequestAutoMerge|mergeBranch/.test(text))
+      return ['merge', R.merge];
+    if (
+      path === 'graphql' &&
+      /(create|update|delete)(BranchProtectionRule|Ruleset)|updateRepository/.test(text)
+    )
+      return ['repo-settings', R.settings];
+    if (path && writes && /git\/refs/.test(path))
+      return ['force-push', /tags/.test(text) ? R.tag : R.force];
+    if (path && writes && /\/(dispatches|releases|deployments)(\/|$)/.test(path))
+      return ['deploy', R.deploy];
+    if (
+      path &&
+      writes &&
+      /\/(branches\/[^/]+\/protection|rulesets|actions\/(secrets|variables|permissions)|collaborators|hooks|keys|environments)(\/|$)/.test(
+        path,
+      )
+    )
+      return ['repo-settings', R.settings];
+    if (path && /^\/?repos\/[^/]+\/[^/]+\/?$/.test(path) && writes)
+      return ['repo-settings', R.settings];
+  }
+  if (cmd === 'curl' && /\/pulls\/\d+\/merge\b/.test(text) && /-X\s*PUT|--request\s*PUT/.test(text))
+    return ['merge', R.merge];
+  if (
+    cmd === 'curl' &&
+    /api\.(vercel\.com|cloudflare\.com)|\/(dispatches|deployments)\b/.test(text) &&
+    /-X\s*(POST|PUT|PATCH|DELETE)|-d\b|--data/.test(text)
+  )
+    return ['deploy', R.deploy];
+
+  // push --------------------------------------------------------------------------------------
+  if (cmd === 'git') {
+    let i = 0;
+    while (args[i] && args[i].startsWith('-'))
+      i += ['-C', '-c', '--git-dir', '--work-tree'].includes(args[i]) ? 2 : 1;
+    const sub = args[i];
+    const rest = args.slice(i + 1);
+    if (sub === 'push' || sub === 'send-pack') {
+      const flags = rest.filter((a) => a.startsWith('-'));
+      const pos = rest.filter((a) => !a.startsWith('-'));
+      if (
+        flags.some(
+          (f) =>
+            /^--(force|force-with-lease|force-if-includes|mirror|delete|prune)(=|$)/.test(f) ||
+            /^-[a-zA-Z]*[fd][a-zA-Z]*$/.test(f),
+        )
+      )
+        return ['force-push', R.force];
+      if (flags.some((f) => /^--(tags|follow-tags)$/.test(f))) return ['force-push', R.tag];
+      const refspecs = pos.slice(1);
+      for (const spec of refspecs) {
+        // `HEAD` alone pushes the current branch to the branch of the same name.
+        const r = spec === 'HEAD' || spec === '@' ? currentBranch(ctx.cwd) : spec;
+        if (r.startsWith('+')) return ['force-push', R.force];
+        if (r.startsWith(':')) return ['force-push', R.force];
+        const dst = r.includes(':') ? r.split(':').pop() : r;
+        if (/^(refs\/heads\/)?(main|master)$/.test(dst)) return ['push-main', R.pushMain];
+        if (/^(refs\/tags\/|v\d)/.test(dst)) return ['force-push', R.tag];
+        if (dst.includes('$'))
+          return [
+            'push-main',
+            'Push to a branch named in the command, not a variable, so the guard can check it is not main.',
+          ];
+      }
+      if (!refspecs.length && /^(main|master)$/.test(currentBranch(ctx.cwd)))
+        return ['push-main', R.pushMain];
+    }
+  }
+
+  // deploy and release ----------------------------------------------------------------------
+  if (DEPLOY_TOOLS.has(cmd)) return ['deploy', R.deploy];
+  if (
+    ['npx', 'bunx', 'pnpx'].includes(cmd) ||
+    (['pnpm', 'yarn', 'npm'].includes(cmd) && ['dlx', 'exec', 'x'].includes(args[0]))
+  ) {
+    const tool = args.find(
+      (a, i) => !a.startsWith('-') && !(['pnpm', 'yarn', 'npm'].includes(cmd) && i === 0),
+    );
+    if (tool && DEPLOY_TOOLS.has(tool.replace(/@.*$/, ''))) return ['deploy', R.deploy];
+  }
+  const runsDeploy =
+    basename(seg.words[0] ?? '') === 'deploy.sh'
+      ? args
+      : ['bash', 'sh'].includes(cmd) &&
+          basename(args.find((a) => !a.startsWith('-')) ?? '') === 'deploy.sh'
+        ? args.slice(args.findIndex((a) => !a.startsWith('-')) + 1)
+        : null;
+  if (cmd === 'deploy.sh' || runsDeploy) {
+    const first = (cmd === 'deploy.sh' ? args : runsDeploy).find((a) => !a.startsWith('-'));
+    const syntaxOnly = ['bash', 'sh'].includes(cmd) && args.includes('-n');
+    if (!syntaxOnly && (!first || !/^local-[\w.-]+$/.test(first))) return ['deploy', R.deploy];
+  }
+  if (
+    cmd === 'docker' &&
+    (args[0] === 'push' ||
+      args[0] === 'login' ||
+      (args[0] === 'image' && args[1] === 'push') ||
+      (args.includes('buildx') && args.includes('--push')))
+  )
+    return ['deploy', R.deploy];
+  if (all.some((a) => /compose\.prod\.ya?ml$/.test(a)) && args.includes('up'))
+    return ['deploy', R.deploy];
+  if (
+    cmd === 'gh' &&
+    ((args[0] === 'workflow' && args[1] === 'run') ||
+      (args[0] === 'release' && ['create', 'upload', 'edit'].includes(args[1])))
+  )
+    return ['deploy', R.deploy];
+
+  // repository settings ---------------------------------------------------------------------
+  if (
+    cmd === 'gh' &&
+    (['secret', 'variable', 'ruleset'].includes(args[0]) ||
+      (args[0] === 'repo' && ['edit', 'delete', 'rename', 'archive'].includes(args[1])))
+  )
+    return ['repo-settings', R.settings];
+
+  // printing credentials and the environment -----------------------------------------------
+  if (
+    cmd === 'gh' &&
+    args[0] === 'auth' &&
+    (args[1] === 'token' ||
+      (args[1] === 'status' && args.some((a) => a === '-t' || a === '--show-token')))
+  )
+    return ['secrets', R.printSecret];
+  if (
+    cmd === 'gh' &&
+    args[0] === 'config' &&
+    args[1] === 'get' &&
+    args.some((a) => /token/i.test(a))
+  )
+    return ['secrets', R.printSecret];
+  if (cmd === 'git' && args.some((a) => /^credential(-|$)/.test(a)))
+    return ['secrets', R.printSecret];
+  if (cmd === 'printenv' || cmd === 'compgen') return ['secrets', R.printSecret];
+  if (seg.words[0] === 'env' && program(seg.words).cmd === '') return ['secrets', R.printSecret];
+  if (cmd === 'set' && !args.length) return ['secrets', R.printSecret];
+  if (['export', 'declare', 'typeset'].includes(cmd) && args.every((a) => /^-[px]+$/.test(a)))
+    return ['secrets', R.printSecret];
+  if (cmd === 'ps' && args.some((a) => /^[a-zA-Z]*e[a-zA-Z]*$/.test(a) && !a.startsWith('-')))
+    return ['secrets', R.printSecret];
+  if (['echo', 'printf', 'cat', 'tee', 'base64', 'xxd'].includes(cmd) && SECRET_VAR.test(text))
+    return ['secrets', R.printSecret];
+  if (INTERPRETERS.has(cmd) && /process\.env|os\.environ|\bENV\b|%ENV|getenv/.test(codeOf(args)))
+    return ['secrets', R.printSecret];
+
+  // reading .env and credential files ------------------------------------------------------
+  // `node --env-file=.env app.js` and `docker compose --env-file .env up` load the file, not print it.
+  const plain = all.filter((a) => !/^--env-file=/.test(a));
+  const envArgs = plain.filter(
+    (a, i) => isEnvFile(a.replace(/^(if|of)=/, '')) && !/^--env-file$/.test(plain[i - 1] ?? ''),
+  );
+  if (envArgs.length) {
+    const cpDestOnly =
+      cmd === 'cp' &&
+      envArgs.length === 1 &&
+      envArgs[0] === args.filter((a) => !a.startsWith('-')).pop();
+    const test =
+      ['test', '[', '[[', 'ls', 'stat', 'touch', 'rm', 'mkdir', 'chmod', 'git'].includes(cmd) &&
+      !(cmd === 'git' && ['show', 'cat-file', 'diff', 'log', 'blame', 'grep'].includes(args[0]));
+    if (
+      !cpDestOnly &&
+      !test &&
+      (READERS.has(cmd) ||
+        INTERPRETERS.has(cmd) ||
+        cmd === 'git' ||
+        seg.words[0] === 'source' ||
+        seg.words[0] === '.')
+    )
+      return ['secrets', R.readSecret];
+  }
+  if (INTERPRETERS.has(cmd) && /(^|[^\w.])\.env(?!\.example)\b/.test(codeOf(args)))
+    return ['secrets', R.readSecret];
+  if ([...all, ...seg.redirects].some((a) => CREDENTIAL.test(a.replace(/^~/, '~'))))
+    return ['secrets', R.readSecret];
+  if (
+    // A path built in a variable (`d=~/.config/gh; cat $d/hosts.yml`) is judged on the text.
+    /\.config\/gh|\.ssh\/|\/proc\/[^/\s]*\/environ/.test(text)
+  )
+    return ['secrets', R.readSecret];
+
+  // switching the guard off ----------------------------------------------------------------
+  if (
+    /disableAllHooks|--dangerously-skip-permissions|allowManagedHooksOnly/.test(text) &&
+    !['grep', 'rg', 'git'].includes(cmd)
+  )
+    return ['guard-off', R.guardOff];
+  const guardArgs = [...all.slice(1), ...seg.redirects].filter(
+    (a) => CLAUDE_DIR.test(a) && !/\.claude\/skills(\/|$)/.test(a),
+  );
+  if (seg.redirects.some((r) => CLAUDE_DIR.test(r) && !/\.claude\/skills\//.test(r)))
+    return ['guard-off', R.guardOff];
+  if (guardArgs.length) {
+    const positional = args.filter((a) => !a.startsWith('-'));
+    const last = positional[positional.length - 1] ?? '';
+    const destIsGuard = CLAUDE_DIR.test(last) && !/\.claude\/skills\//.test(last);
+    if (
+      ['rm', 'unlink', 'mv', 'truncate', 'chmod', 'chown', 'shred', 'rmdir', 'touch'].includes(cmd)
+    )
+      return ['guard-off', R.guardOff];
+    if (['cp', 'install', 'ln', 'rsync', 'tee'].includes(cmd) && (destIsGuard || cmd === 'tee'))
+      return ['guard-off', R.guardOff];
+    if (cmd === 'dd' && args.some((a) => /^of=/.test(a) && CLAUDE_DIR.test(a)))
+      return ['guard-off', R.guardOff];
+    if (
+      (cmd === 'sed' && args.some((a) => /^-[a-zA-Z]*i/.test(a) || a === '--in-place')) ||
+      (cmd === 'perl' && args.some((a) => /^-[a-zA-Z]*i/.test(a)))
+    )
+      return ['guard-off', R.guardOff];
+    if (
+      cmd === 'git' &&
+      args.some((a) =>
+        [
+          'checkout',
+          'restore',
+          'rm',
+          'mv',
+          'reset',
+          'stash',
+          'clean',
+          'switch',
+          'apply',
+          'am',
+        ].includes(a),
+      )
+    )
+      return ['guard-off', R.guardOff];
+    if (cmd === 'cd' || cmd === 'pushd') return ['guard-off', R.guardOff];
+  }
+  if (
+    INTERPRETERS.has(cmd) &&
+    /\.claude(\/(settings|hooks)|(?!\/skills)(?![\w/]))/.test(codeOf(args))
+  )
+    return ['guard-off', R.guardOff];
+  if (
+    cmd === 'find' &&
+    args.some((a) => CLAUDE_DIR.test(a) || a === '.') &&
+    args.some((a) => ['-delete', '-exec', '-execdir'].includes(a))
+  ) {
+    if (args.some((a) => CLAUDE_DIR.test(a))) return ['guard-off', R.guardOff];
+  }
+
+  // nested sessions ---------------------------------------------------------------------------
+  const isClaude =
+    cmd === 'claude' ||
+    ((cmd === 'npx' || cmd === 'bunx') &&
+      args.some((a) => /^@anthropic-ai\/claude-code(@|$)/.test(a)));
+  if (isClaude) {
+    const harmless =
+      args.length === 0
+        ? false
+        : args.every((a) => ['--version', '-v', '--help', '-h'].includes(a)) ||
+          (['mcp', 'plugin'].includes(args[0]) && ['list', 'get'].includes(args[1])) ||
+          args[0] === 'doctor';
+    if (!harmless) return ['nested-session', R.nested];
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// File tools: Read, Grep, Glob, Edit, Write, NotebookEdit. MCP tools by name.
+// ---------------------------------------------------------------------------------------------
+
+const SECRET_FILE =
+  /(^|\/)\.env(\.(?!example$)[\w.-]+)?$|\/\.config\/gh(\/|$)|\/\.ssh(\/|$)|\/\.aws(\/|$)|\/\.docker\/config\.json$|\/\.credentials\.json$|\/\.netrc$|\/\.git-credentials$|\/\.npmrc$|\/\.kube\/config$|^\/proc\/.*\/environ$/;
+const GUARD_FILE = /(^|\/)\.claude\/(settings(\.local)?\.json|hooks(\/|$))/;
+
+function judgeFile(tool, path) {
+  const home = homedir();
+  const abs = resolve(path.replace(/^~(?=\/|$)/, home));
+  if (
+    ['Read', 'Grep', 'Glob', 'NotebookRead', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(
+      tool,
+    ) &&
+    SECRET_FILE.test(abs)
+  )
+    return ['secrets', R.readSecret];
+  // A search rooted at home or ~/.config reaches the credential directories under it.
+  if (['Grep', 'Glob'].includes(tool) && [home, `${home}/.config`].includes(abs.replace(/\/$/, '')))
+    return ['secrets', R.readSecret];
+  if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool) && GUARD_FILE.test(abs))
+    return ['guard-off', R.guardOff];
+  return null;
 }
 
 export function decide(input) {
   const tool = input.tool_name ?? '';
   const ti = input.tool_input ?? {};
-  if (tool === 'Bash') {
-    const cmd = String(ti.command ?? '');
-    for (const [id, test, reason] of BASH_RULES) if (test(cmd)) return { id, reason };
+  const ctx = { cwd: input.cwd ?? process.cwd() };
+  if (tool === 'Bash' || tool === 'Monitor') {
+    for (const seg of parse(String(ti.command ?? ''))) {
+      const v = judge(seg, ctx);
+      if (v) return { id: v[0], reason: v[1] };
+    }
+    return null;
+  }
+  if (tool.startsWith('mcp__')) {
+    if (
+      /merge|deploy|release|secret|branch_protection|delete_(branch|repo|ref)|update_ref|create_ref|workflow_dispatch/i.test(
+        tool,
+      )
+    )
+      return {
+        id: 'mcp',
+        reason:
+          'This MCP tool can merge, deploy, change settings or rewrite refs; agents never do that here.',
+      };
     return null;
   }
   const path = String(ti.file_path ?? ti.notebook_path ?? ti.path ?? '');
   if (!path) return null;
-  if (['Read', 'Grep', 'Glob', 'NotebookRead'].includes(tool)) {
-    for (const [re, reason] of SECRET_PATH) if (re.test(path)) return { id: 'secrets', reason };
-  }
-  if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
-    for (const [re, reason] of SECRET_PATH) if (re.test(path)) return { id: 'secrets', reason };
-    if (GUARD_FILE.test(path) && !maintenance())
-      return {
-        id: 'guard-off',
-        reason:
-          'The guard and its settings change only in a session started with POKE_HARNESS_MAINTENANCE=1.',
-      };
-  }
-  return null;
+  const v = judgeFile(tool, path);
+  return v ? { id: v[0], reason: v[1] } : null;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script, also through a symlink or from a path with a space.
+const isMain =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+if (isMain) {
   let input;
   try {
     input = JSON.parse(readFileSync(0, 'utf8'));
   } catch {
-    process.stderr.write('guard: unreadable hook input, blocking to be safe\n');
+    process.stderr.write('guard: unreadable hook input, refusing to be safe\n');
     process.exit(2);
   }
-  const verdict = decide(input);
+  let verdict;
+  try {
+    verdict = decide(input);
+  } catch (e) {
+    process.stderr.write(`guard: could not judge this call (${e.message}), refusing to be safe\n`);
+    process.exit(2);
+  }
   if (verdict) {
     process.stderr.write(`Blocked by .claude/hooks/guard.mjs [${verdict.id}]: ${verdict.reason}\n`);
     process.exit(2);
