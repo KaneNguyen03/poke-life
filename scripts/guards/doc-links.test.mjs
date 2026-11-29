@@ -1,10 +1,14 @@
 // Self-test of doc-links.mjs on small repositories built in a temporary directory.
 // Run: node scripts/guards/doc-links.test.mjs   (CI: workflow docs, job docs-links)
 import { strict as assert } from 'node:assert';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { check, slug } from './doc-links.mjs';
+
+const script = fileURLToPath(new URL('./doc-links.mjs', import.meta.url));
 
 function repo(files) {
   const root = mkdtempSync(join(tmpdir(), 'doc-links-'));
@@ -97,6 +101,28 @@ const tests = [
   [
     'GitHub keeps underscores and hyphens in anchors',
     () => assert.equal(slug('The `plan_scope` job: 9a-b'), 'the-plan_scope-job-9a-b'),
+  ],
+  [
+    'run from a path with a space and through a symlink, the script still checks (and fails a broken link)',
+    () => {
+      const root = mkdtempSync(join(tmpdir(), 'doc links '));
+      mkdirSync(join(root, 'scripts/guards'), { recursive: true });
+      mkdirSync(join(root, 'docs'));
+      copyFileSync(script, join(root, 'scripts/guards/doc-links.mjs'));
+      writeFileSync(join(root, 'docs/README.md'), '# Hub\n\n[x](missing.md)\n');
+      execFileSync('git', ['init', '-q'], { cwd: root });
+      execFileSync('git', ['add', '-A'], { cwd: root });
+      symlinkSync(join(root, 'scripts/guards/doc-links.mjs'), join(root, 'link to doc-links.mjs'));
+      for (const entry of [
+        join(root, 'scripts/guards/doc-links.mjs'),
+        join(root, 'link to doc-links.mjs'),
+      ]) {
+        const r = spawnSync(process.execPath, [entry], { encoding: 'utf8' });
+        assert.equal(r.status, 1, `${entry}: exit ${r.status}, stdout "${r.stdout}"`);
+        assert.match(r.stderr, /missing\.md \(no such file\)/);
+      }
+      rmSync(root, { recursive: true, force: true });
+    },
   ],
 ];
 

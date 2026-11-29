@@ -14,9 +14,9 @@
 //
 // Prevents: a hub that points to moved documents, and documents nobody can find from it.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const HUB = 'docs/README.md';
 
@@ -125,7 +125,11 @@ export function trackedMarkdown(root) {
     .filter(Boolean);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script, also through a symlink or from a path with a space (a plain string compare
+// of import.meta.url with argv[1] fails on both, and the check then silently does nothing).
+const isMain =
+  process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+if (isMain) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const r = check(root, trackedMarkdown(root), { list: process.argv.includes('--list') });
   console.log(

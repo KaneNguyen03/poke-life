@@ -108,8 +108,8 @@ Not taken:
 | --- | --- | --- |
 | No merge without green CI | Branch protection (server) | Any session with Kane's token can merge a green PR. Only the agent guard stops an agent doing so. |
 | Agents never merge, deploy, force-push or read secrets | `.claude/settings.json` and its hook (agent side) | Text matching on the command an agent writes. It stops the forms agents produce, not a person working around it. A session started with hooks disabled has no guard; the guard refuses an agent that tries to start one. |
-| The coordinator can still merge | Nothing to exempt: the coordinator merges with `gh` from another machine (Air m4), never from a Claude Code session inside this repository, so the guard, which loads only in sessions started here, never sees its merge | The guard has no exemption an agent could claim. If the coordinator ever runs inside this repository, its merge is refused like any agent's. |
-| Agents cannot weaken the guard | The hook refuses Edit, Write and Bash writes to `.claude/settings*.json` and `.claude/hooks/`, and `disableAllHooks` or `--dangerously-skip-permissions` in a command, unless the session was started with `POKE_HARNESS_MAINTENANCE=1` | In `bypassPermissions` mode Claude Code itself writes to `.claude/` without a prompt ([permission modes](https://code.claude.com/docs/en/permission-modes)), so the hook is the only agent-side stop. A PR that changes the guard anyway (from a maintenance session or by hand) is labelled `harness` by the `harness-change` job and re-runs `agent-guard`; the review skill makes the reviewer re-run the guard's live check. A blanket `Edit(./.claude/**)` deny rule is declined: builders must edit `.claude/skills/`, and a deny rule cannot be lifted for a maintenance session. |
+| The coordinator can still merge | Nothing to exempt: the coordinator merges with `gh` from another machine (Air m4), never from a Claude Code session inside this repository, so the guard, which loads only in sessions started here, never sees its merge | If the coordinator ever runs inside this repository, its merge is refused like any agent's. |
+| Agents do not switch the guard off | The guard has no switch. The hook refuses, from any session started in this repository: edits to `.claude/settings*.json` and `.claude/hooks/` through any tool; `disableAllHooks` and `--dangerously-skip-permissions` in a command; and starting a nested `claude` session, which could run without the project settings. Changes to the guard are made from a session started outside the repository (by Kane, or by a worker the coordinator starts there) and reach `main` only as a PR, which the `harness-change` job labels `harness` | **The guard stops ordinary and instructed actions, not an agent set on getting around it.** It sees only the text of each command, so an agent can still write a script that edits the guard files or starts a session without them, and run that script. In `bypassPermissions` mode Claude Code itself writes to `.claude/` without a prompt ([permission modes](https://code.claude.com/docs/en/permission-modes)). What catches the rest: `harness-change` labels every PR that touches `.claude/`, `agent-guard` re-runs the guard's self-test on it, the review skill makes the reviewer re-run the live check on a `harness` PR, and branch protection keeps every change to `main` behind CI. A blanket `Edit(/.claude/**)` deny rule is declined: builders must edit `.claude/skills/`. |
 | A plan PR stays in its section | `plan-scope` job | A path outside the section passes when the PR body's `## Scope` names it, as the plan's rule allows. |
 | Tests still catch known defects | `planted-defects` job | Only the defects in the set. |
 
@@ -120,11 +120,25 @@ is never deleted or rewritten, and which `docs/quality/qa-log.md` links into by 
 
 | Record | Where | Kept |
 | --- | --- | --- |
-| Each CI run's test results (Vitest JUnit XML per workspace) and coverage summary (`coverage-summary.json`), with the run's id, commit, event and job conclusions | `qa-logs`, under `ci/<YYYY-MM-DD>/<run-id>-<sha7>/`, pushed by the CI run itself | Forever |
+| Each CI run's test results (Vitest JUnit XML per workspace, and from plan PR 11 Playwright's JUnit report and its list of failed tests), coverage summary (`coverage-summary.json`), the run's id, commit, event and job conclusions, and the log of each failed job | `qa-logs`, under `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | Forever |
+| Playwright traces and screenshots of failed end-to-end tests | `qa-logs`, in the same CI folder | Forever |
 | Each review run: commands, outputs, breaks and their exit codes, the posted review | `qa-logs`, under `pr/<n>/<sha7>/review-<UTC time>/` (`scripts/qa/save-log.sh`) | Forever |
 | Each live-scenario run: commands, outputs, screenshots | `qa-logs`, under `pr/<n>/<sha7>/live-<UTC time>/` | Forever |
 | Each evaluation run (planted defects, review cases, skill trials) | `qa-logs`, under `evals/<name>/<UTC time>/` | Forever |
-| Full HTML coverage, raw job logs, browser traces and videos | CI artifacts and GitHub's own run logs | 90 days. A reviewer who needs one past that copies it into the review's `qa-logs` folder |
+| Full HTML coverage, logs of passing jobs, traces and videos of passing end-to-end tests | CI artifacts and GitHub's own run logs | 90 days. A reviewer who needs one past that copies it into the review's `qa-logs` folder |
+
+**Who writes, with which permission.** Pull request runs keep `contents: read`: CI only uploads its
+reports as an artifact. A separate workflow, `test-logs`, triggered by `workflow_run` when CI
+completes, runs the version of itself that is on `main` (never the pull request's), with
+`contents: write` and `actions: read`; it downloads the run's artifact and pushes the folder to
+`qa-logs`. Review, live-scenario and evaluation logs are pushed by the agent with
+`scripts/qa/save-log.sh`, as Kane's account like every other push.
+
+**Protection the branch needs (the coordinator sets it).** A branch protection rule on `qa-logs`
+with "Allow force pushes" off, "Allow deletions" off and "Do not allow bypassing the above
+settings" (enforce for admins) on; no required pull request and no required status checks, so that
+`test-logs` and `save-log.sh` can still push. With it, `qa-logs` can only grow. `save-log.sh` also
+refuses to overwrite a folder, and the agent guard refuses force-pushes and branch deletion.
 
 ## Formats (checked against the official docs on 2026-11-29)
 
@@ -170,7 +184,11 @@ project, user. Lists such as `permissions.deny` merge across files, and a deny a
 over an allow at any level; deny rules block in every mode, including `bypassPermissions`.
 `permissions.allow` from a project file waits for workspace trust; `deny` applies at once. Rule
 syntax: `Bash(gh pr merge *)` (whole command text, `*` for any text, checked per subcommand of a
-compound command), `Read(./.env)` (relative to the project root), `Read(~/.ssh/**)`. A session
+compound command). `Read` and `Edit` paths use gitignore syntax with four anchors: `//path` is
+absolute, `~/path` is under the home directory, `/path` is relative to the settings source (for
+project settings, the session's primary working directory), and `path` or `./path` is relative to
+the current directory, so `Read(./.env)` misses a `.env` once the session works elsewhere. The
+guard therefore denies `Read(//**/.env)` and its variants, which match a `.env` anywhere. A session
 started with `--settings '{"disableAllHooks": true}'` runs with no hooks; that is why the guard
 refuses an agent that writes that flag.
 
