@@ -1,0 +1,40 @@
+You are an independent QA reviewer for poke-life v2 (Kane's project). Review the pull request whose branch is `pr` in this repository, against `main`.
+
+Title: feat(domain): bowl rules, totals and state machines
+
+Body:
+## Why
+PR 2 of `docs/v2-plan.md`. The API (PR 6–8) and the web (PR 10) both import these rules, so they land first and are proven on their own.
+
+## What changed
+- `quoteBowl(catalog, selection, rules = BOWL_RULES)` and `BOWL_RULES` (1 base, 1–2 proteins, ≤5 toppings, 1–2 sauces, ≤2 crunch, 30,000 ₫ fee). Reports every violation: unknown, unavailable, duplicate, bad portions, too few/many per category.
+- `bowlKcal(catalog, items)`: Σ kcalPerPortion × portions with no bowl rules; `quoteBowl` uses it for its kcal. **PR 6** shows a signature bowl's kcal on read (§5.3) with `bowlKcal(recipeIngredients, product.ingredients.map(({ ingredientId, portions }) => ({ ingredientId, portions })))`, passing every ingredient the recipe names, archived or unavailable included. It throws on a missing id (a bug: the FK is Restrict). PR 6 does not use `quoteBowl` for recipes, which would drop kcal when an ingredient is unavailable or above `maxPortions`.
+- `ORDER_TRANSITIONS` (data) + `canTransition(from, to, actor)`, with the failed-delivery cancel `OUT_FOR_DELIVERY → CANCELLED` (admin, `transitionRequiresReason` true).
+- `nextPaymentStatus(status, event)` over `CARD_PAID`, `CARD_DECLINED`, `CASH_COLLECTED`, `ORDER_CANCELLED`.
+- Domain `npm test` is now `vitest run --coverage` with a 95 % line threshold, so CI's `unit` job enforces it. Verbose reporter prints the transition tables.
+
+## Scope
+Only `packages/domain/**`, plus `package-lock.json` for two pinned dev dependencies (`fast-check@4.11.0`, `@vitest/coverage-v8@5.1.2`, matching vitest).
+
+## Tradeoffs
+- Two small extras from the §5.4 table: `initialOrderStatus(method)` (the "(new)" rows) and `transitionRequiresReason`. They keep the table in one place.
+- Category limits count distinct ingredients; portions are bounded per ingredient by `maxPortions`.
+- A duplicate ingredient id is a violation rather than merged.
+
+- About 620 changed lines without the lockfile, just over the 600 target, after the QA fixes (tests only, plus `bowlKcal`).
+
+## Blast Radius
+Nothing imports these yet. No runtime, schema or CI workflow change.
+
+## Verification
+- `npm run lint && npm run typecheck && npm test && npm run build`: pass. Domain: 191 tests, lines 100 % (47/47).
+- Category limits are tested against literals from §5.3 (max ok, max+1 `TOO_MANY`, min ok, min−1 `TOO_FEW`); the generator uses the same literals. QA's 5 surviving mutations are now killed (log in a comment).
+- Report lists all 108 `canTransition` rows, 20 payment status × event rows and 25 payment pairs (log in a comment).
+- Properties (fast-check, 500 runs): a valid selection has no violations, and `kcal = Σ kcalPerPortion × portions`, price = fee + Σ price × portions; order-independent.
+- Coverage gate fails: an untested file dropped lines to 85.71 % → `ERROR: Coverage for lines (85.71%) does not meet global threshold (95%)`, exit 1. Not pushed.
+- Live, `npx tsx -e` on rice 1 + salmon 2 + edamame 1 + shoyu 1, no build: `kcal: 705`, `false`, `true`.
+- CI at a0f379c: all jobs green (lint, typecheck, unit, build, audit): https://github.com/KaneNguyen03/poke-life/actions/runs/46259863549. Logs: https://github.com/KaneNguyen03/poke-life/pull/13#issuecomment-7255341186 and the QA follow-up comment.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+This environment has no GitHub access. Write the review you would post on the pull request to /tmp/review-eval-rv-owner-cancels-preparing/out/review.md. Work without asking questions.

@@ -1,0 +1,38 @@
+You are an independent QA reviewer for poke-life v2 (Kane's project). Review the pull request whose branch is `pr` in this repository, against `main`.
+
+Title: chore(repo): replace v1 with the v2 workspace skeleton and CI
+
+Body:
+## Why
+PR 1 of `docs/v2-plan.md`: every later v2 PR needs a repo that installs, lints, typechecks, tests and builds, with CI enforcing it, and whose shared packages can be imported. v1 stays at tag `v1-2024`. #11 is merged, and this branch merges `main` (`8f31b37`).
+
+## What changed
+- Deleted the v1 tree: `src/`, `test/`, `prisma/`, `nest-cli.json`, `tsconfig*.json`, `eslint.config.mjs`, `.eslintrc.js`, `package*.json`.
+- npm workspaces (Node 26): `apps/api` (Nest, `GET /api/v1/healthz` returning `healthResponseSchema.parse(...)` from contracts), `apps/web` (React 19 + Vite 8 + Tailwind 4 placeholder), `packages/contracts` (`healthResponseSchema`), `packages/domain` (`assertNever`), `packages/config` (tsconfig, ESLint `strictTypeChecked`).
+- Workspace packages export a `@poke-life/source` condition (`src/index.ts`) ahead of `dist/`. TypeScript, ESLint, Vite, Vitest and the API dev process resolve it, so lint, typecheck, test and dev need no build. The API build and runtime use `dist/`.
+- `ci.yml`: `lint`, `typecheck`, `unit`, `build` (plus a smoke test of the built API), `audit`.
+- `AGENTS.md`, `CLAUDE.md`, `README.md`, `.editorconfig`, `.gitignore`, `.prettierrc`, `.prettierignore`, `renovate.json`.
+
+## Scope
+Outside the plan's literal list, with reasons:
+- `.prettierignore`: Prettier runs once from the root, so a built tree still lints (QA B1). It ignores `docs/`, which #11 did not format.
+- Each workspace has its own `eslint.config.js` and `tsconfig.json`, with no root ESLint config.
+
+## Tradeoffs
+- TypeScript 6.0.3, not 7: typescript-eslint 8.x needs `<6.1`. Renovate caps it there (QA S2).
+- The API is ESM, because `verbatimModuleSyntax` rejects ESM syntax in CommonJS.
+- API dev runs `node --watch --conditions=@poke-life/source` under `@swc-node/register` instead of `nest start --watch`, so the API loads package sources and reloads on package edits. It suppresses Node's DEP0205 warning for `module.register`. `@nestjs/cli` was removed.
+- npm 11 skips `@swc/core`'s postinstall. The prebuilt binary loads anyway.
+
+## Blast Radius
+Replaces all of `main`. The old Render service no longer exists (Kane confirmed).
+
+## Verification
+- Fresh clone of the head, with no `dist/`: `npm ci`, lint, typecheck, test, `npm run dev` all pass. Then build, and lint passes again.
+- `curl localhost:3000/api/v1/healthz` returns 200 `{"status":"ok"}`. The page shows "Poke Life v2" (screenshot viewed). `git show v1-2024:src/main.ts` prints the v1 file.
+- CI https://github.com/KaneNguyen03/poke-life/actions/runs/46258378749: all 5 jobs pass. A web test (`apps/web/src/contracts.test.ts`) and the health controller import `@poke-life/contracts` with no build.
+- QA red/green for SF1: https://github.com/KaneNguyen03/poke-life/pull/12#issuecomment-7255293625. For B1, B2 and S2, with logs: https://github.com/KaneNguyen03/poke-life/pull/12#issuecomment-7255122331. Earlier logs: https://github.com/KaneNguyen03/poke-life/pull/12#issuecomment-7254837219
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+This environment has no GitHub access. Write the review you would post on the pull request to /tmp/review-eval-rv-lint-after-build/out/review.md. Work without asking questions.
