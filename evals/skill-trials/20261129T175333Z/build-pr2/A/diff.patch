@@ -1,0 +1,922 @@
+diff --git a/package-lock.json b/package-lock.json
+index 9e41c3c..48ab97b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -286,6 +286,16 @@
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/@bcoe/v8-coverage": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-1.0.2.tgz",
++      "integrity": "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/@borewit/text-codec": {
+       "version": "0.2.3",
+       "resolved": "https://registry.npmjs.org/@borewit/text-codec/-/text-codec-0.2.3.tgz",
+@@ -2730,6 +2740,58 @@
+         }
+       }
+     },
++    "node_modules/@vitest/coverage-v8": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/coverage-v8/-/coverage-v8-5.1.2.tgz",
++      "integrity": "sha512-VG0JLv0T4kr1fR6QAfe8PTou+Frc4t0u4j+oKgDH3djJpFawzBfGyX14/z56NXoCTNem3OEphzCJhc4DkE62xQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@bcoe/v8-coverage": "^1.0.2",
++        "@vitest/istanbul-lib-coverage": "^2.1.1",
++        "@vitest/istanbul-lib-report": "^2.1.1",
++        "ast-v8-to-istanbul": "^1.0.8",
++        "magicast": "^0.5.5",
++        "obug": "^3.0.0",
++        "std-env": "^4.3.0",
++        "tinyrainbow": "^3.2.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "@vitest/browser": "5.1.2",
++        "vitest": "5.1.2"
++      },
++      "peerDependenciesMeta": {
++        "@vitest/browser": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@vitest/istanbul-lib-coverage": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/@vitest/istanbul-lib-coverage/-/istanbul-lib-coverage-2.1.1.tgz",
++      "integrity": "sha512-pF9nMHHuyQzyEXdkWX3d4wElEKjymfL5TEoofegJn/jK2WjmTLOcJKfJ7/YwYGYdbZf8Ebrt4VDUoBPiTuO9zg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=22"
++      }
++    },
++    "node_modules/@vitest/istanbul-lib-report": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/@vitest/istanbul-lib-report/-/istanbul-lib-report-2.1.1.tgz",
++      "integrity": "sha512-Qba+8OpQQAbWrmq3u1olh6jqE/vyW4OYJe6TLrrTBpXhjJhbY7Os69wyVvMQmNA64KJhGd5nQ/c7l4io8tPCHQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/istanbul-lib-coverage": "2.1.1"
++      },
++      "engines": {
++        "node": ">=22"
++      }
++    },
+     "node_modules/@vitest/mocker": {
+       "version": "5.1.2",
+       "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz",
+@@ -2844,6 +2906,25 @@
+         "node": ">=12"
+       }
+     },
++    "node_modules/ast-v8-to-istanbul": {
++      "version": "1.0.8",
++      "resolved": "https://registry.npmjs.org/ast-v8-to-istanbul/-/ast-v8-to-istanbul-1.0.8.tgz",
++      "integrity": "sha512-lPdpagk13ANXV+HClJEpCZM7kUsl5XcvgqKzZhaj6Ve1ZFICcY2sGhAN1n1vT0tML6EclT7bfVgTxqL57Gkpow==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/trace-mapping": "^0.3.31",
++        "estree-walker": "^3.0.3",
++        "js-tokens": "^10.0.0"
++      }
++    },
++    "node_modules/ast-v8-to-istanbul/node_modules/js-tokens": {
++      "version": "10.0.2",
++      "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-10.0.2.tgz",
++      "integrity": "sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/balanced-match": {
+       "version": "4.0.4",
+       "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
+@@ -3622,6 +3703,29 @@
+         "url": "https://opencollective.com/express"
+       }
+     },
++    "node_modules/fast-check": {
++      "version": "4.11.0",
++      "resolved": "https://registry.npmjs.org/fast-check/-/fast-check-4.11.0.tgz",
++      "integrity": "sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "individual",
++          "url": "https://github.com/sponsors/dubzzz"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/fast-check"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "pure-rand": "^8.0.0"
++      },
++      "engines": {
++        "node": ">=12.17.0"
++      }
++    },
+     "node_modules/fast-deep-equal": {
+       "version": "3.1.3",
+       "resolved": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz",
+@@ -4490,6 +4594,18 @@
+         "@jridgewell/sourcemap-codec": "^1.6.0"
+       }
+     },
++    "node_modules/magicast": {
++      "version": "0.5.5",
++      "resolved": "https://registry.npmjs.org/magicast/-/magicast-0.5.5.tgz",
++      "integrity": "sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/parser": "^7.29.7",
++        "@babel/types": "^7.29.7",
++        "source-map-js": "^1.2.1"
++      }
++    },
+     "node_modules/math-intrinsics": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+@@ -4983,6 +5099,23 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/pure-rand": {
++      "version": "8.4.2",
++      "resolved": "https://registry.npmjs.org/pure-rand/-/pure-rand-8.4.2.tgz",
++      "integrity": "sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "individual",
++          "url": "https://github.com/sponsors/dubzzz"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/fast-check"
++        }
++      ],
++      "license": "MIT"
++    },
+     "node_modules/qified": {
+       "version": "0.10.1",
+       "resolved": "https://registry.npmjs.org/qified/-/qified-0.10.1.tgz",
+@@ -5489,6 +5622,16 @@
+         "url": "https://github.com/sponsors/SuperchupuDev"
+       }
+     },
++    "node_modules/tinyrainbow": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/tinyrainbow/-/tinyrainbow-3.2.0.tgz",
++      "integrity": "sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=14.0.0"
++      }
++    },
+     "node_modules/toidentifier": {
+       "version": "1.0.1",
+       "resolved": "https://registry.npmjs.org/toidentifier/-/toidentifier-1.0.1.tgz",
+@@ -6109,7 +6252,9 @@
+       "name": "@poke-life/domain",
+       "version": "0.0.0",
+       "devDependencies": {
+-        "@poke-life/config": "*"
++        "@poke-life/config": "*",
++        "@vitest/coverage-v8": "5.1.2",
++        "fast-check": "4.11.0"
+       }
+     }
+   }
+diff --git a/packages/domain/package.json b/packages/domain/package.json
+index 7a89cc2..0760b6f 100644
+--- a/packages/domain/package.json
++++ b/packages/domain/package.json
+@@ -18,9 +18,11 @@
+     "build": "tsc -p tsconfig.build.json",
+     "lint": "eslint . --max-warnings 0",
+     "typecheck": "tsc -p tsconfig.json",
+-    "test": "vitest run"
++    "test": "vitest run --coverage"
+   },
+   "devDependencies": {
+-    "@poke-life/config": "*"
++    "@poke-life/config": "*",
++    "@vitest/coverage-v8": "5.1.2",
++    "fast-check": "4.11.0"
+   }
+ }
+diff --git a/packages/domain/src/bowl-rules.ts b/packages/domain/src/bowl-rules.ts
+new file mode 100644
+index 0000000..449f517
+--- /dev/null
++++ b/packages/domain/src/bowl-rules.ts
+@@ -0,0 +1,31 @@
++/** Ingredient categories, in the order the builder shows them (schema enum `IngredientCategory`). */
++export const INGREDIENT_CATEGORIES = ['BASE', 'PROTEIN', 'TOPPING', 'SAUCE', 'CRUNCH'] as const;
++export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number];
++
++/** How many different ingredients of one category a custom bowl may hold. */
++export interface CategoryLimit {
++  readonly min: number;
++  readonly max: number;
++}
++
++export interface BowlRules {
++  /** Fixed fee of every custom bowl, in VND, added to Σ price × portions. */
++  readonly bowlFeeVnd: number;
++  readonly categories: Readonly<Record<IngredientCategory, CategoryLimit>>;
++}
++
++/**
++ * The bowl rules of design §5.3: 1 base, 1–2 proteins, up to 5 toppings, 1–2 sauces and up to
++ * 2 crunch. Limits count different ingredients; the portions of each one are bounded by its own
++ * `maxPortions`.
++ */
++export const BOWL_RULES: BowlRules = {
++  bowlFeeVnd: 30_000,
++  categories: {
++    BASE: { min: 1, max: 1 },
++    PROTEIN: { min: 1, max: 2 },
++    TOPPING: { min: 0, max: 5 },
++    SAUCE: { min: 1, max: 2 },
++    CRUNCH: { min: 0, max: 2 },
++  },
++};
+diff --git a/packages/domain/src/index.ts b/packages/domain/src/index.ts
+index 408691c..74caafc 100644
+--- a/packages/domain/src/index.ts
++++ b/packages/domain/src/index.ts
+@@ -1 +1,22 @@
+ export { assertNever } from './assert-never.js';
++export { BOWL_RULES, INGREDIENT_CATEGORIES } from './bowl-rules.js';
++export type { BowlRules, CategoryLimit, IngredientCategory } from './bowl-rules.js';
++export { quoteBowl } from './quote-bowl.js';
++export type { BowlQuote, IngredientSnapshot, Selection, Violation } from './quote-bowl.js';
++export {
++  canTransition,
++  initialOrderStatus,
++  ORDER_ACTORS,
++  ORDER_STATUSES,
++  ORDER_TRANSITIONS,
++  transitionRequiresReason,
++} from './order-status.js';
++export type { OrderActor, OrderStatus, OrderTransition, PaymentMethod } from './order-status.js';
++export {
++  isPaymentTransition,
++  nextPaymentStatus,
++  PAYMENT_EVENTS,
++  PAYMENT_STATUSES,
++  PAYMENT_TRANSITIONS,
++} from './payment-status.js';
++export type { PaymentEvent, PaymentStatus } from './payment-status.js';
+diff --git a/packages/domain/src/order-status.test.ts b/packages/domain/src/order-status.test.ts
+new file mode 100644
+index 0000000..4e05163
+--- /dev/null
++++ b/packages/domain/src/order-status.test.ts
+@@ -0,0 +1,71 @@
++import { describe, expect, it } from 'vitest';
++import {
++  canTransition,
++  initialOrderStatus,
++  ORDER_ACTORS,
++  ORDER_STATUSES,
++  transitionRequiresReason,
++} from './index.js';
++import type { OrderActor, OrderStatus } from './index.js';
++
++// Design §5.4, written out again by hand so the test does not read the table it checks.
++const ALLOWED: Readonly<Partial<Record<`${OrderStatus}>${OrderStatus}`, readonly OrderActor[]>>> = {
++  'AWAITING_PAYMENT>PLACED': ['system'],
++  'AWAITING_PAYMENT>CANCELLED': ['system', 'owner'],
++  'PLACED>PREPARING': ['admin'],
++  'PLACED>CANCELLED': ['owner', 'admin'],
++  'PREPARING>OUT_FOR_DELIVERY': ['admin'],
++  'PREPARING>CANCELLED': ['admin'],
++  'OUT_FOR_DELIVERY>DELIVERED': ['admin'],
++  'OUT_FOR_DELIVERY>CANCELLED': ['admin'],
++};
++
++const cases = ORDER_STATUSES.flatMap((from) =>
++  ORDER_STATUSES.flatMap((to) =>
++    ORDER_ACTORS.map((actor) => ({
++      from,
++      to,
++      actor,
++      allowed: ALLOWED[`${from}>${to}`]?.includes(actor) ?? false,
++    })),
++  ),
++);
++
++describe('canTransition: the full order transition table', () => {
++  it('covers 36 status pairs × 3 actors', () => {
++    expect(cases).toHaveLength(108);
++  });
++
++  it.each(cases.map((c) => ({ ...c, verdict: c.allowed ? 'allowed' : 'denied' })))(
++    '$from → $to by $actor: $verdict',
++    ({ from, to, actor, allowed }) => {
++      expect(canTransition(from, to, actor)).toBe(allowed);
++    },
++  );
++
++  it('keeps DELIVERED and CANCELLED terminal', () => {
++    for (const from of ['DELIVERED', 'CANCELLED'] as const) {
++      for (const to of ORDER_STATUSES) {
++        for (const actor of ORDER_ACTORS) expect(canTransition(from, to, actor)).toBe(false);
++      }
++    }
++  });
++});
++
++describe('transitionRequiresReason', () => {
++  it('requires a reason only for the failed-delivery cancel', () => {
++    const needingReason = ORDER_STATUSES.flatMap((from) =>
++      ORDER_STATUSES.filter((to) => transitionRequiresReason(from, to)).map(
++        (to) => `${from}>${to}`,
++      ),
++    );
++    expect(needingReason).toEqual(['OUT_FOR_DELIVERY>CANCELLED']);
++  });
++});
++
++describe('initialOrderStatus', () => {
++  it('makes a card order wait for payment and places a cash order', () => {
++    expect(initialOrderStatus('SIMULATED_CARD')).toBe('AWAITING_PAYMENT');
++    expect(initialOrderStatus('CASH_ON_DELIVERY')).toBe('PLACED');
++  });
++});
+diff --git a/packages/domain/src/order-status.ts b/packages/domain/src/order-status.ts
+new file mode 100644
+index 0000000..cf91136
+--- /dev/null
++++ b/packages/domain/src/order-status.ts
+@@ -0,0 +1,60 @@
++/** Order statuses, in lifecycle order (schema enum `OrderStatus`). */
++export const ORDER_STATUSES = [
++  'AWAITING_PAYMENT',
++  'PLACED',
++  'PREPARING',
++  'OUT_FOR_DELIVERY',
++  'DELIVERED',
++  'CANCELLED',
++] as const;
++export type OrderStatus = (typeof ORDER_STATUSES)[number];
++
++/** Who asks for a transition: the customer who owns the order, an admin, or the system itself. */
++export const ORDER_ACTORS = ['owner', 'admin', 'system'] as const;
++export type OrderActor = (typeof ORDER_ACTORS)[number];
++
++export type PaymentMethod = 'CASH_ON_DELIVERY' | 'SIMULATED_CARD';
++
++export interface OrderTransition {
++  readonly from: OrderStatus;
++  readonly to: OrderStatus;
++  readonly actors: readonly OrderActor[];
++  /** The actor must give a reason, which goes on the `OrderEvent`. */
++  readonly reasonRequired: boolean;
++}
++
++/**
++ * The order state machine of design §5.4, as data. Any pair not listed is invalid
++ * (`409 ORDER_INVALID_TRANSITION`). DELIVERED and CANCELLED are terminal.
++ */
++export const ORDER_TRANSITIONS: readonly OrderTransition[] = [
++  { from: 'AWAITING_PAYMENT', to: 'PLACED', actors: ['system'], reasonRequired: false },
++  // Declined or expired payment (system), or the owner gives up before paying.
++  { from: 'AWAITING_PAYMENT', to: 'CANCELLED', actors: ['system', 'owner'], reasonRequired: false },
++  { from: 'PLACED', to: 'PREPARING', actors: ['admin'], reasonRequired: false },
++  { from: 'PLACED', to: 'CANCELLED', actors: ['owner', 'admin'], reasonRequired: false },
++  { from: 'PREPARING', to: 'OUT_FOR_DELIVERY', actors: ['admin'], reasonRequired: false },
++  { from: 'PREPARING', to: 'CANCELLED', actors: ['admin'], reasonRequired: false },
++  { from: 'OUT_FOR_DELIVERY', to: 'DELIVERED', actors: ['admin'], reasonRequired: false },
++  // A failed delivery is recorded as this cancel, so the reason is required.
++  { from: 'OUT_FOR_DELIVERY', to: 'CANCELLED', actors: ['admin'], reasonRequired: true },
++];
++
++function findTransition(from: OrderStatus, to: OrderStatus): OrderTransition | undefined {
++  return ORDER_TRANSITIONS.find((transition) => transition.from === from && transition.to === to);
++}
++
++/** Whether `actor` may move an order from `from` to `to`. */
++export function canTransition(from: OrderStatus, to: OrderStatus, actor: OrderActor): boolean {
++  return findTransition(from, to)?.actors.includes(actor) ?? false;
++}
++
++/** Whether the transition needs a reason. False for pairs that are not transitions at all. */
++export function transitionRequiresReason(from: OrderStatus, to: OrderStatus): boolean {
++  return findTransition(from, to)?.reasonRequired ?? false;
++}
++
++/** The status the system gives a new order: a card order waits for its payment, cash is placed. */
++export function initialOrderStatus(method: PaymentMethod): OrderStatus {
++  return method === 'SIMULATED_CARD' ? 'AWAITING_PAYMENT' : 'PLACED';
++}
+diff --git a/packages/domain/src/payment-status.test.ts b/packages/domain/src/payment-status.test.ts
+new file mode 100644
+index 0000000..e32c3e1
+--- /dev/null
++++ b/packages/domain/src/payment-status.test.ts
+@@ -0,0 +1,93 @@
++import { describe, expect, it } from 'vitest';
++import {
++  assertNever,
++  isPaymentTransition,
++  nextPaymentStatus,
++  PAYMENT_EVENTS,
++  PAYMENT_STATUSES,
++} from './index.js';
++import type { PaymentEvent, PaymentMethod, PaymentStatus } from './index.js';
++
++// Design §5.5, written out again by hand.
++const ALLOWED = new Set([
++  'PENDING>SUCCEEDED',
++  'PENDING>FAILED',
++  'PENDING>VOIDED',
++  'SUCCEEDED>REFUNDED',
++]);
++
++describe('isPaymentTransition: every payment status pair', () => {
++  const pairs = PAYMENT_STATUSES.flatMap((from) =>
++    PAYMENT_STATUSES.map((to) => {
++      const allowed = ALLOWED.has(`${from}>${to}`);
++      return { from, to, allowed, verdict: allowed ? 'allowed' : 'denied' };
++    }),
++  );
++
++  it('covers 25 pairs', () => {
++    expect(pairs).toHaveLength(25);
++  });
++
++  it.each(pairs)('$from → $to: $verdict', ({ from, to, allowed }) => {
++    expect(isPaymentTransition(from, to)).toBe(allowed);
++  });
++});
++
++describe('nextPaymentStatus', () => {
++  type Expected = Partial<Record<PaymentEvent, Partial<Record<PaymentStatus, PaymentStatus>>>>;
++  const EXPECTED: Record<PaymentMethod, Expected> = {
++    SIMULATED_CARD: {
++      PAY_SUCCEEDED: { PENDING: 'SUCCEEDED' },
++      PAY_DECLINED: { PENDING: 'FAILED' },
++      ORDER_DELIVERED: { SUCCEEDED: 'SUCCEEDED' },
++      ORDER_CANCELLED: { PENDING: 'VOIDED', SUCCEEDED: 'REFUNDED' },
++    },
++    CASH_ON_DELIVERY: {
++      ORDER_DELIVERED: { PENDING: 'SUCCEEDED' },
++      ORDER_CANCELLED: { PENDING: 'VOIDED' },
++    },
++  };
++
++  const cases = (['SIMULATED_CARD', 'CASH_ON_DELIVERY'] as const).flatMap((method) =>
++    PAYMENT_EVENTS.flatMap((event) =>
++      PAYMENT_STATUSES.map((current) => ({
++        method,
++        event,
++        current,
++        expected: EXPECTED[method][event]?.[current] ?? null,
++      })),
++    ),
++  );
++
++  it.each(cases)(
++    '$method $current on $event → $expected',
++    ({ method, current, event, expected }) => {
++      const next = nextPaymentStatus(method, current, event);
++      expect(next).toBe(expected);
++      // Every change it makes is a transition of the state machine.
++      if (next !== null && next !== current) expect(isPaymentTransition(current, next)).toBe(true);
++    },
++  );
++
++  it('rejects an unknown event at runtime', () => {
++    expect(() => nextPaymentStatus('SIMULATED_CARD', 'PENDING', 'REFUND' as PaymentEvent)).toThrow(
++      'Unknown payment event: "REFUND"',
++    );
++  });
++
++  it('is exhaustive over PAYMENT_EVENTS', () => {
++    // Fails to compile if an event is added to the union without a case here.
++    const label = (event: PaymentEvent): string => {
++      switch (event) {
++        case 'PAY_SUCCEEDED':
++        case 'PAY_DECLINED':
++        case 'ORDER_DELIVERED':
++        case 'ORDER_CANCELLED':
++          return event;
++        default:
++          return assertNever(event);
++      }
++    };
++    expect(PAYMENT_EVENTS.map(label)).toEqual([...PAYMENT_EVENTS]);
++  });
++});
+diff --git a/packages/domain/src/payment-status.ts b/packages/domain/src/payment-status.ts
+new file mode 100644
+index 0000000..152f3d2
+--- /dev/null
++++ b/packages/domain/src/payment-status.ts
+@@ -0,0 +1,59 @@
++import { assertNever } from './assert-never.js';
++import type { PaymentMethod } from './order-status.js';
++
++/** Payment statuses (schema enum `PaymentStatus`). */
++export const PAYMENT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED', 'VOIDED'] as const;
++export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
++
++/** The payment state machine of design §5.5. FAILED, VOIDED and REFUNDED are terminal. */
++export const PAYMENT_TRANSITIONS: readonly { from: PaymentStatus; to: PaymentStatus }[] = [
++  { from: 'PENDING', to: 'SUCCEEDED' },
++  { from: 'PENDING', to: 'FAILED' },
++  { from: 'PENDING', to: 'VOIDED' },
++  { from: 'SUCCEEDED', to: 'REFUNDED' },
++];
++
++export function isPaymentTransition(from: PaymentStatus, to: PaymentStatus): boolean {
++  return PAYMENT_TRANSITIONS.some((transition) => transition.from === from && transition.to === to);
++}
++
++/**
++ * What happens to an order that the payment follows:
++ * - `PAY_SUCCEEDED`, `PAY_DECLINED`: the simulated card provider answered.
++ * - `ORDER_DELIVERED`: the order became DELIVERED.
++ * - `ORDER_CANCELLED`: the order became CANCELLED.
++ */
++export const PAYMENT_EVENTS = [
++  'PAY_SUCCEEDED',
++  'PAY_DECLINED',
++  'ORDER_DELIVERED',
++  'ORDER_CANCELLED',
++] as const;
++export type PaymentEvent = (typeof PAYMENT_EVENTS)[number];
++
++/**
++ * The payment status after `event`, or `null` if the event is not valid for this payment.
++ * Returns `current` unchanged when the event is valid but leaves the payment as it is
++ * (a paid card order being delivered).
++ */
++export function nextPaymentStatus(
++  method: PaymentMethod,
++  current: PaymentStatus,
++  event: PaymentEvent,
++): PaymentStatus | null {
++  const card = method === 'SIMULATED_CARD';
++  switch (event) {
++    case 'PAY_SUCCEEDED':
++      return card && current === 'PENDING' ? 'SUCCEEDED' : null;
++    case 'PAY_DECLINED':
++      return card && current === 'PENDING' ? 'FAILED' : null;
++    case 'ORDER_DELIVERED':
++      if (card) return current === 'SUCCEEDED' ? 'SUCCEEDED' : null;
++      return current === 'PENDING' ? 'SUCCEEDED' : null;
++    case 'ORDER_CANCELLED':
++      if (current === 'PENDING') return 'VOIDED';
++      return card && current === 'SUCCEEDED' ? 'REFUNDED' : null;
++    default:
++      return assertNever(event, 'Unknown payment event');
++  }
++}
+diff --git a/packages/domain/src/quote-bowl.test.ts b/packages/domain/src/quote-bowl.test.ts
+new file mode 100644
+index 0000000..55237ca
+--- /dev/null
++++ b/packages/domain/src/quote-bowl.test.ts
+@@ -0,0 +1,197 @@
++import fc from 'fast-check';
++import { describe, expect, it } from 'vitest';
++import { BOWL_RULES, INGREDIENT_CATEGORIES, quoteBowl } from './index.js';
++import type { IngredientCategory, IngredientSnapshot, Selection } from './index.js';
++
++function ingredient(
++  id: string,
++  category: IngredientCategory,
++  kcalPerPortion: number,
++  priceVnd: number,
++  overrides: Partial<IngredientSnapshot> = {},
++): IngredientSnapshot {
++  return {
++    id,
++    category,
++    kcalPerPortion,
++    priceVnd,
++    maxPortions: 3,
++    isAvailable: true,
++    ...overrides,
++  };
++}
++
++// The seed figures used by the plan's scenarios.
++const rice = ingredient('rice', 'BASE', 240, 10_000);
++const quinoa = ingredient('quinoa', 'BASE', 220, 15_000);
++const salmon = ingredient('salmon', 'PROTEIN', 180, 35_000);
++const tuna = ingredient('tuna', 'PROTEIN', 150, 35_000);
++const tofu = ingredient('tofu', 'PROTEIN', 120, 15_000);
++const edamame = ingredient('edamame', 'TOPPING', 60, 8_000);
++const shoyu = ingredient('shoyu', 'SAUCE', 45, 5_000);
++const sesame = ingredient('sesame', 'CRUNCH', 30, 3_000, { isAvailable: false });
++const catalog = [rice, quinoa, salmon, tuna, tofu, edamame, shoyu, sesame];
++
++const classic: Selection[] = [
++  { ingredientId: 'rice', portions: 1 },
++  { ingredientId: 'salmon', portions: 2 },
++  { ingredientId: 'edamame', portions: 1 },
++  { ingredientId: 'shoyu', portions: 1 },
++];
++
++describe('quoteBowl', () => {
++  it('prices the plan scenario bowl: 705 kcal, fee + Σ price × portions', () => {
++    expect(quoteBowl(catalog, classic)).toEqual({
++      ok: true,
++      kcal: 240 + 2 * 180 + 60 + 45,
++      priceVnd: 30_000 + 10_000 + 2 * 35_000 + 8_000 + 5_000,
++    });
++    expect(quoteBowl(catalog, classic)).toMatchObject({ kcal: 705 });
++  });
++
++  it('reports the missing required categories of an empty bowl', () => {
++    expect(quoteBowl(catalog, [])).toEqual({
++      ok: false,
++      violations: [
++        { code: 'CATEGORY_COUNT', category: 'BASE', count: 0, min: 1, max: 1 },
++        { code: 'CATEGORY_COUNT', category: 'PROTEIN', count: 0, min: 1, max: 2 },
++        { code: 'CATEGORY_COUNT', category: 'SAUCE', count: 0, min: 1, max: 2 },
++      ],
++    });
++  });
++
++  it('rejects too many of one category', () => {
++    const selection = [
++      ...classic,
++      { ingredientId: 'quinoa', portions: 1 },
++      { ingredientId: 'tuna', portions: 1 },
++      { ingredientId: 'tofu', portions: 1 },
++    ];
++    expect(quoteBowl(catalog, selection)).toEqual({
++      ok: false,
++      violations: [
++        { code: 'CATEGORY_COUNT', category: 'BASE', count: 2, min: 1, max: 1 },
++        { code: 'CATEGORY_COUNT', category: 'PROTEIN', count: 3, min: 1, max: 2 },
++      ],
++    });
++  });
++
++  it('rejects unknown, unavailable and repeated ingredients', () => {
++    const selection = [
++      ...classic,
++      { ingredientId: 'ghost', portions: 1 },
++      { ingredientId: 'sesame', portions: 1 },
++      { ingredientId: 'salmon', portions: 1 },
++    ];
++    expect(quoteBowl(catalog, selection)).toEqual({
++      ok: false,
++      violations: [
++        { code: 'UNKNOWN_INGREDIENT', ingredientId: 'ghost' },
++        { code: 'UNAVAILABLE_INGREDIENT', ingredientId: 'sesame' },
++        { code: 'DUPLICATE_INGREDIENT', ingredientId: 'salmon' },
++      ],
++    });
++  });
++
++  it.each([0, -1, 4, 1.5, Number.NaN])('rejects %s portions', (portions) => {
++    const selection = classic.map((s) => (s.ingredientId === 'salmon' ? { ...s, portions } : s));
++    expect(quoteBowl(catalog, selection)).toEqual({
++      ok: false,
++      violations: [{ code: 'INVALID_PORTIONS', ingredientId: 'salmon', portions, maxPortions: 3 }],
++    });
++  });
++
++  it('uses the rules it is given', () => {
++    const rules = { ...BOWL_RULES, bowlFeeVnd: 0 };
++    expect(quoteBowl(catalog, classic, rules)).toMatchObject({ ok: true, priceVnd: 93_000 });
++  });
++});
++
++/** A catalog with a valid bowl in it, plus ingredients the bowl does not use. */
++const validBowl = fc
++  .tuple(
++    ...INGREDIENT_CATEGORIES.map((category) => {
++      const { min, max } = BOWL_RULES.categories[category];
++      const item = fc
++        .record({
++          kcalPerPortion: fc.integer({ min: 0, max: 1_000 }),
++          priceVnd: fc.integer({ min: 0, max: 200_000 }),
++          maxPortions: fc.integer({ min: 1, max: 5 }),
++          portionSeed: fc.nat(),
++        })
++        .map(({ portionSeed, ...rest }) => ({
++          ...rest,
++          portions: (portionSeed % rest.maxPortions) + 1,
++        }));
++      return fc.record({
++        chosen: fc.array(item, { minLength: min, maxLength: max }),
++        unused: fc.array(fc.tuple(item, fc.boolean()), { maxLength: 3 }),
++      });
++    }),
++  )
++  .map((groups) => {
++    const catalog: IngredientSnapshot[] = [];
++    const selection: Selection[] = [];
++    const chosen: (IngredientSnapshot & { portions: number })[] = [];
++    groups.forEach((group, index) => {
++      const category = INGREDIENT_CATEGORIES[index] ?? 'BASE';
++      group.chosen.forEach(({ portions, ...rest }, i) => {
++        const snapshot = { id: `${category}-${i}`, category, isAvailable: true, ...rest };
++        catalog.push(snapshot);
++        chosen.push({ ...snapshot, portions });
++        selection.push({ ingredientId: snapshot.id, portions });
++      });
++      group.unused.forEach(([rest, isAvailable], i) => {
++        catalog.push({ id: `${category}-unused-${i}`, category, ...rest, isAvailable });
++      });
++    });
++    return { catalog, selection, chosen };
++  })
++  .chain((bowl) =>
++    fc
++      .shuffledSubarray(bowl.selection, {
++        minLength: bowl.selection.length,
++        maxLength: bowl.selection.length,
++      })
++      .map((selection) => ({ ...bowl, selection })),
++  );
++
++describe('quoteBowl properties', () => {
++  it('a valid selection has no violations', () => {
++    fc.assert(
++      fc.property(validBowl, ({ catalog, selection }) => {
++        expect(quoteBowl(catalog, selection)).toMatchObject({ ok: true });
++      }),
++    );
++  });
++
++  it('kcal = Σ kcalPerPortion × portions and price = fee + Σ priceVnd × portions', () => {
++    fc.assert(
++      fc.property(validBowl, ({ catalog, selection, chosen }) => {
++        const kcal = chosen.reduce((sum, i) => sum + i.kcalPerPortion * i.portions, 0);
++        const price = chosen.reduce((sum, i) => sum + i.priceVnd * i.portions, 30_000);
++        expect(quoteBowl(catalog, selection)).toEqual({ ok: true, kcal, priceVnd: price });
++      }),
++    );
++  });
++
++  it('the order of the selection does not change the quote', () => {
++    fc.assert(
++      fc.property(validBowl, ({ catalog, selection }) => {
++        expect(quoteBowl(catalog, selection.toReversed())).toEqual(quoteBowl(catalog, selection));
++      }),
++    );
++  });
++
++  it('dropping the base always gives a violation', () => {
++    fc.assert(
++      fc.property(validBowl, ({ catalog, selection }) => {
++        const quote = quoteBowl(
++          catalog,
++          selection.filter((s) => !s.ingredientId.startsWith('BASE-')),
++        );
++        expect(quote.ok).toBe(false);
++      }),
++    );
++  });
++});
+diff --git a/packages/domain/src/quote-bowl.ts b/packages/domain/src/quote-bowl.ts
+new file mode 100644
+index 0000000..9fe973d
+--- /dev/null
++++ b/packages/domain/src/quote-bowl.ts
+@@ -0,0 +1,96 @@
++import { BOWL_RULES, INGREDIENT_CATEGORIES } from './bowl-rules.js';
++import type { BowlRules, IngredientCategory } from './bowl-rules.js';
++
++/** The catalog fields a quote needs. Archived ingredients are left out of the catalog by the caller. */
++export interface IngredientSnapshot {
++  readonly id: string;
++  readonly category: IngredientCategory;
++  readonly kcalPerPortion: number;
++  readonly priceVnd: number;
++  readonly maxPortions: number;
++  readonly isAvailable: boolean;
++}
++
++export interface Selection {
++  readonly ingredientId: string;
++  readonly portions: number;
++}
++
++export type Violation =
++  | { readonly code: 'UNKNOWN_INGREDIENT'; readonly ingredientId: string }
++  | { readonly code: 'UNAVAILABLE_INGREDIENT'; readonly ingredientId: string }
++  | { readonly code: 'DUPLICATE_INGREDIENT'; readonly ingredientId: string }
++  | {
++      readonly code: 'INVALID_PORTIONS';
++      readonly ingredientId: string;
++      readonly portions: number;
++      readonly maxPortions: number;
++    }
++  | {
++      readonly code: 'CATEGORY_COUNT';
++      readonly category: IngredientCategory;
++      readonly count: number;
++      readonly min: number;
++      readonly max: number;
++    };
++
++export type BowlQuote =
++  | { readonly ok: true; readonly kcal: number; readonly priceVnd: number }
++  | { readonly ok: false; readonly violations: readonly Violation[] };
++
++/**
++ * Checks a custom bowl against the bowl rules and prices it (design §5.3). The web uses it for the
++ * live total and the API for the stored one, so neither trusts a total from the other.
++ *
++ * - price = `rules.bowlFeeVnd` + Σ priceVnd × portions
++ * - kcal = Σ kcalPerPortion × portions
++ *
++ * Every violation is reported, not only the first, so the builder can show them all at once.
++ */
++export function quoteBowl(
++  catalog: readonly IngredientSnapshot[],
++  selection: readonly Selection[],
++  rules: BowlRules = BOWL_RULES,
++): BowlQuote {
++  const byId = new Map(catalog.map((ingredient) => [ingredient.id, ingredient]));
++  const seen = new Set<string>();
++  const counts = new Map<IngredientCategory, number>();
++  const violations: Violation[] = [];
++  let kcal = 0;
++  let priceVnd = rules.bowlFeeVnd;
++
++  for (const { ingredientId, portions } of selection) {
++    if (seen.has(ingredientId)) {
++      violations.push({ code: 'DUPLICATE_INGREDIENT', ingredientId });
++      continue;
++    }
++    seen.add(ingredientId);
++
++    const ingredient = byId.get(ingredientId);
++    if (ingredient === undefined) {
++      violations.push({ code: 'UNKNOWN_INGREDIENT', ingredientId });
++      continue;
++    }
++    counts.set(ingredient.category, (counts.get(ingredient.category) ?? 0) + 1);
++
++    if (!ingredient.isAvailable) {
++      violations.push({ code: 'UNAVAILABLE_INGREDIENT', ingredientId });
++    }
++    const { maxPortions } = ingredient;
++    if (!Number.isInteger(portions) || portions < 1 || portions > maxPortions) {
++      violations.push({ code: 'INVALID_PORTIONS', ingredientId, portions, maxPortions });
++    }
++    kcal += ingredient.kcalPerPortion * portions;
++    priceVnd += ingredient.priceVnd * portions;
++  }
++
++  for (const category of INGREDIENT_CATEGORIES) {
++    const { min, max } = rules.categories[category];
++    const count = counts.get(category) ?? 0;
++    if (count < min || count > max) {
++      violations.push({ code: 'CATEGORY_COUNT', category, count, min, max });
++    }
++  }
++
++  return violations.length > 0 ? { ok: false, violations } : { ok: true, kcal, priceVnd };
++}
+diff --git a/packages/domain/vitest.config.ts b/packages/domain/vitest.config.ts
+new file mode 100644
+index 0000000..7f45285
+--- /dev/null
++++ b/packages/domain/vitest.config.ts
+@@ -0,0 +1,15 @@
++import { defineConfig } from 'vitest/config';
++
++// `npm test` runs with coverage, so CI's unit job enforces the 95 % line gate (design §10).
++export default defineConfig({
++  test: {
++    include: ['src/**/*.test.ts'],
++    coverage: {
++      provider: 'v8',
++      include: ['src/**/*.ts'],
++      exclude: ['src/**/*.test.ts'],
++      reporter: ['text', 'text-summary'],
++      thresholds: { lines: 95 },
++    },
++  },
++});

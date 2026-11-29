@@ -1,0 +1,1357 @@
+diff --git a/.claude/skills/build-plan-pr/SKILL.md b/.claude/skills/build-plan-pr/SKILL.md
+new file mode 100644
+index 0000000..3a67df7
+--- /dev/null
++++ b/.claude/skills/build-plan-pr/SKILL.md
+@@ -0,0 +1,91 @@
++---
++name: build-plan-pr
++description: Build one pull request of the poke-life v2 plan (docs/v2-plan.md), from branch to green CI, with the evidence QA needs. Use when asked to build, implement or open "plan PR <n>" or a section of the plan.
++---
++
++# Build one plan PR
++
++The coordinator's brief gives the plan PR number and anything unusual. Everything else is here.
++You build exactly one section of `docs/v2-plan.md` and open one pull request. You never merge,
++deploy, approve, set a commit status or change repository settings (`AGENTS.md`, Rules).
++
++## 1. Read before writing code
++
++- `AGENTS.md`, the plan's "Rules for every PR", and your section: **May touch**, **Change**,
++  **Verification** (unit and live). Read every design § it cites, in `docs/v2-design.md`.
++- Earlier reviews of the PRs you build on (`gh pr view <n> --comments`): their Notes often say
++  what your PR must do (for example #13's review: "PR 6 must include archived ingredients").
++
++## 2. Branch
++
++```sh
++git fetch origin && git worktree add ../pr<id>-<slug> -b KaneNguyen03/pr<id>-<slug> origin/main
++```
++
++`<id>` is the plan's PR id (`4b`, `5`); `<slug>` is two to four words of its title in kebab case
++(`demo-sandboxes`). If your section depends on a plan PR that has not merged yet, ask the
++coordinator whether to wait or to branch from that PR's branch; do not guess.
++
++The PR title is **exactly** the plan's title for your section. CI maps the PR to its section by
++that title (`plan-scope`); a near-miss title takes no route and fails.
++
++## 3. Build inside the section
++
++- Touch only the section's paths. A test beside a listed file (`x.test.ts` next to `x.ts`)
++  counts as listed. Anything else needs its reason, with the path in backticks, under `## Scope`
++  in the PR body. Check before you push:
++  `node scripts/guards/plan-scope.mjs --title "<title>" --body-file /tmp/pr<id>-body.md --base origin/main`.
++- Tests take their expected values from the plan and the design, written as literals. **Never read
++  limits, tables or fees from the code under test** (#13's first head did, and five wrong limits
++  passed every test).
++- Each test the plan names exists, with a name a reader can match to the plan's sentence.
++- Packages resolve from source (`@poke-life/source`); nothing may need a build before lint,
++  typecheck or test (#12 B2).
++
++## 4. Prove the tests can fail
++
++For each new rule, change the code once in a way the rule forbids, run the test, see it fail, and
++revert. Keep the commands and exit codes for the PR comment. The reviewer will do the same; a
++survivor costs a review round.
++
++## 5. Verify like CI, on a clean tree
++
++```sh
++git clone -q . /tmp/verify-pr<id> && cd /tmp/verify-pr<id> && npm ci   # no dist/, no stale files
++npm run lint && npm run typecheck && npm test && npm run build
++npm run lint                      # again after the build: build output must not fail lint (#12 B1)
++npm run test:int -w @poke-life/api   # from PR 3 on, with the database up
++```
++
++## 6. Run the live scenario
++
++Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result into the PR body.
++
++## 7. Open the PR
++
++- `git fetch origin && git merge origin/main` first; re-run step 5 if `main` moved. After the PR is
++  open, merge `main` in only during a fix round (`fix-review-findings`): a PR that passed review and
++  is only behind `main` is updated by the coordinator through GitHub.
++- Size: aim for 600 changed lines (lockfile and generated migration SQL excluded). Over that, say
++  why under `## Tradeoffs`.
++- Body: at most 40 lines, these headings in this order, empty ones dropped: `## Why`,
++  `## What changed`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`.
++  Verification names each plan check and its result, and the live scenario's pass condition and
++  what you saw. End with the attribution line the session gives you.
++- `gh pr create --title "<plan title>" --body-file /tmp/pr<id>-body.md`, ready for review, not a draft.
++- Put long logs in a PR comment, and save them:
++  `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/build-$(date -u +%Y%m%dT%H%M%SZ)"`.
++
++## 8. Own it until it is ready to merge
++
++`gh pr checks <n> --watch`. Fix what is red. When the review comes, follow `fix-review-findings`.
++Any commit you push after the reviewed one goes back to the reviewer.
++
++The PR merges only with green CI and the `qa-review` commit status, which the coordinator sets
++after the independent reviewer's last line reads `Verdict: pass` or `Verdict: pass with conditions`
++for your head (decision 11). Never set a commit status or a check run yourself.
++
++## Report to the coordinator
++
++Three sentences: what you built (PR URL, head commit), what the checks and the live scenario
++showed, what is left or unverified.
+diff --git a/.claude/skills/fix-review-findings/SKILL.md b/.claude/skills/fix-review-findings/SKILL.md
+new file mode 100644
+index 0000000..a4b1477
+--- /dev/null
++++ b/.claude/skills/fix-review-findings/SKILL.md
+@@ -0,0 +1,68 @@
++---
++name: fix-review-findings
++description: Answer an independent QA review on your own poke-life pull request - reproduce each finding, fix it with red-then-green evidence, or dispute it with evidence - on the same PR. Use when a review of your PR lists Blockers, Should fix items or Notes.
++---
++
++# Fix review findings
++
++You are the author. The review is on your PR; you fix it on the same branch. You never merge, and
++you never force-push (`AGENTS.md`, Rules).
++
++## 1. Read the whole review
++
++The verdict is the review's last line, exactly `Verdict: pass`, `Verdict: pass with conditions` or
++`Verdict: fail`; a verdict worded anywhere else in the text is not the verdict. If the last line is
++not one of these, ask the coordinator which it is.
++
++List every finding by its number (B1, S1, N1 …). For each, decide: **fix**, **dispute** or, for a
++Note only, **leave** with a reason. A Blocker or Should fix is never left without an answer.
++
++## 2. Reproduce first, on your head, before changing anything
++
++Run the reviewer's exact command or input. Keep the failing output: it is the "red" half of your
++evidence. If you cannot reproduce it, say so with what you ran, and ask; do not fix blind.
++
++## 3. Fix the cause
++
++- Change the rule where it is wrong, not where the symptom shows. Look for the same mistake in the
++  sibling code (the other slot, the other category, the other job).
++- Add the test that would have caught it, with its expected value written from the plan or the
++  design, not read from the code (#13 SF1).
++- Re-run the reviewer's mutations or breaks for this finding: each must now fail its check.
++- Stay inside the plan section; a fix that needs a path outside it goes under `## Scope` with the
++  reason.
++
++## 4. Show it green
++
++The same command, now passing, with its output. Then the full set again, on a clean clone:
++`npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run lint`, plus
++`npm run test:int -w @poke-life/api` from plan PR 3 on.
++
++## 5. Commit and push
++
++One commit per finding, or per group of findings that one change closes:
++`fix(<scope>): <what> (QA B1)`. A fix round is the one time you merge `main` in: if it moved,
++`git merge origin/main` (no rebase on a shared branch) and re-run step 4. `git push` (never
++`--force`). Every commit after the reviewed one goes back to the reviewer; only a merge of `main`
++made by GitHub's "Update branch" on a passed PR (the coordinator does that) needs no re-review.
++
++## 6. Answer on the PR
++
++One comment, `### QA fixes for review <review id>`:
++
++| Finding        | Status                         | Commit           |
++| -------------- | ------------------------------ | ---------------- |
++| B1 short title | fixed / disputed / left (Note) | `abc1234` or n/a |
++
++Then, per finding, the red output (before) and the green output (after), with the commands. A
++dispute gives the evidence: the command, its output, and the plan or design line it rests on. Save
++the logs: `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/fix-$(date -u +%Y%m%dT%H%M%SZ)"`.
++
++## 7. Hand back
++
++`gh pr checks <n> --watch` until green. Then tell the coordinator, who asks for the re-review. A new head needs a new `qa-review` status, which only the coordinator sets after the re-review (decision 11); never set it yourself.
++
++## Report to the coordinator
++
++Three sentences: the new head and what each finding became (fixed / disputed / left), the CI run,
++and anything you could not reproduce or verify.
+diff --git a/.claude/skills/review-pr/SKILL.md b/.claude/skills/review-pr/SKILL.md
+new file mode 100644
+index 0000000..c089800
+--- /dev/null
++++ b/.claude/skills/review-pr/SKILL.md
+@@ -0,0 +1,120 @@
++---
++name: review-pr
++description: Independent QA review of one poke-life pull request - repeat the verification in a fresh clone, break the code on purpose to test the tests, rank findings Blocker / Should fix / Note, post one review ending in its verdict line, and keep the evidence. Use when asked to review, QA or re-review a PR.
++---
++
++# Review one PR
++
++You did not write this PR and you do not change its branch. You find what is wrong before it
++merges, and you leave evidence anyone can re-run. The bar is the plan, the design and what the PR
++body claims; add no bar of your own.
++
++## 0. Set up, independently
++
++```sh
++n=<PR number>; head=$(gh pr view $n --json headRefOid --jq .headRefOid)
++git clone -q https://github.com/KaneNguyen03/poke-life /tmp/qa$n && cd /tmp/qa$n
++git fetch -q origin pull/$n/head && git checkout -q $head
++mkdir -p /tmp/qa$n-logs                       # every command's output goes here
++```
++
++Never review in the author's worktree. Write the reviewed commit in full at the top of the review.
++Re-read the head at the end; if it moved, say so and review the new head or stop.
++
++## 1. Read
++
++The PR body, its plan section, every design § it cites, the earlier reviews on this PR and the
++author's answers (`gh pr view $n --comments`), and the reviews of the PRs it builds on. If the PR
++has the `harness` label, note which checks it changes: step 4 applies to them.
++
++## 2. Repeat the verification
++
++- On the clean clone: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`,
++  then `npm run lint` again (build output must not fail lint, #12 B1). From PR 3 on,
++  `npm run test:int -w @poke-life/api` with your own database.
++- Every check the plan's Verification lists, with its exact inputs.
++- The live scenario, with the skill `run-live-scenario`.
++- `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
++  matter, do not trust the green tick alone.
++
++## 3. Check against the plan and the design, not against the code
++
++Write down what the design says (the table, the limits, the rule) **before** reading the code, then
++compare cell by cell. #13's review derived all 108 transition triples from §5.4 this way.
++Check the scope: `node scripts/guards/plan-scope.mjs --pr $n`. Every path outside the section must
++have a reason in `## Scope` that holds.
++
++## 4. Break it on purpose
++
++This is the step that found the real defects on #12, #13 and #14. Make each change in the clone,
++one at a time, run the command CI runs, record the exit code, revert. Push nothing.
++
++- **Each CI job the PR touches can fail**: one break per job (an unused variable for `lint`, a
++  type error for `typecheck`, a failing assertion for `unit`, a broken import for `build`, a dropped
++  constraint for `api`). A job that stays green on its own break is a Blocker.
++- **Mutation run over the new logic**: at least 10 single changes (a limit ±1, a flipped condition,
++  a dropped row of a table, a removed `await`, a widened CHECK). List each as killed or survived. A
++  survivor means a rule no test pins: a Should fix, or a Blocker when it is a rule the plan names.
++- **Circular tests**: does a test read its expected value from the code under test?
++- **Harness PRs** (label `harness`): run the changed check's own self-test and break the check
++  itself (make it pass something it must refuse). A change to a check path is not trusted until
++  that path ran on this head.
++
++Keep every break in your log: the change, the command, its exit code and the line of output that
++shows the catch, so the author and the next reviewer can replay it.
++
++## 5. Merge result and hygiene
++
++- `git merge-tree --write-tree origin/main HEAD` equals the tree you tested, or say what differs.
++- Secrets: `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
++- Lockfile in sync (`npm install --package-lock-only` changes nothing); `npm audit --omit=dev`.
++
++## 6. Write the review
++
++One review comment, in this order:
++
++1. The first line, in this form (the QA log counts only a review that opens with
++   `Independent QA review`, posted from the owner's account):
++   `Independent QA review by a Claude <model> agent working for Kane, of commit <full SHA>, run in <where>.`
++2. The verdict and one sentence why, in prose.
++3. **What I ran**: a table of check, command, result. The break table and the mutation list with
++   killed/survived.
++4. **Blockers**: must change before merge. **Should fix**: should change on this PR, or the PR it
++   names. **Notes**. Each finding: what is wrong, `file:line`, the command that shows it with its
++   output, and a fix. Number them (B1, S1, N1) so the author can answer each.
++5. **Not verified**: what you could not check, and why.
++6. **The last line**, alone, with nothing after it (no signature, no attribution), exactly one of:
++
++```text
++Verdict: pass
++Verdict: pass with conditions
++Verdict: fail
++```
++
++That line is the verdict and nothing else is. The QA log (`scripts/qa/qa-log.mjs`) is built from
++it, so a verdict given in any other form is not recorded as one.
++
++`gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never
++`--request-changes`, never merge.
++
++**Your pass is the verdict line in your review, and nothing else.** `main` requires a commit status
++named `qa-review` (decision 11). Only the coordinator sets it, from another machine, after reading
++your verdict. You never set a commit status or a check run (`AGENTS.md`, Rules).
++
++## 7. Keep the evidence
++
++```sh
++id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
++scripts/qa/archive-review.sh $n $id     # review, PR comments, full CI logs, into qa-logs
++scripts/qa/save-log.sh /tmp/qa$n-logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
++```
++
++The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
++line; never write a row in it.
++
++Clean up: stop every process you started, `compose down -v` your project, delete the clone.
++
++## Report to the coordinator
++
++Three sentences: the verdict and the reviewed commit, the findings that block or condition the
++merge, and what you could not verify. Link the review and the logs.
+diff --git a/.claude/skills/run-live-scenario/SKILL.md b/.claude/skills/run-live-scenario/SKILL.md
+new file mode 100644
+index 0000000..3e96957
+--- /dev/null
++++ b/.claude/skills/run-live-scenario/SKILL.md
+@@ -0,0 +1,78 @@
++---
++name: run-live-scenario
++description: Run the live scenario of a poke-life v2 plan PR on this host - isolated database and ports, every step logged, each pass condition compared exactly, logs kept in qa-logs. Use when a plan section's Verification has a "Live" part, as the builder or as the reviewer.
++---
++
++# Run a live scenario
++
++The plan's **Live** paragraph for the PR is the script: run its steps as written, in order, and
++compare each result with its pass condition exactly (a number is the number, a status code is the
++code). The scenario passes only when every condition holds.
++
++## 1. Isolate
++
++This host is shared with other agents and their databases. Use your own names and ports:
++
++```sh
++export COMPOSE_PROJECT_NAME=live$RANDOM POKE_DB_PORT=$((55000 + RANDOM % 1000)) PORT=$((3100 + RANDOM % 800))
++log=/tmp/$COMPOSE_PROJECT_NAME-logs; mkdir -p $log
++id -nG | grep -qw docker || getent group docker   # no group: scripts/docker.sh uses `sg docker`
++test -f .env || cp .env.example .env               # development placeholders
++export DATABASE_URL=postgresql://poke:poke@127.0.0.1:$POKE_DB_PORT/poke   # wins over .env
++```
++
++Never read, print or edit `.env` (`AGENTS.md`, Rules). A variable exported in the shell wins
++over the same one in `.env` (`node --env-file` and Prisma both keep the environment's value), so
++set what differs by `export`.
++
++## 2. Start clean
++
++From plan PR 3 on, **every live scenario starts with `npm run db:reset`** (drop, migrate, seed).
++Start the API and the web the way the PR says (`npm run dev`, or the built API), and wait for
++`curl -sf localhost:$PORT/api/v1/readyz` (or `/healthz` before PR 3).
++
++## 3. Run each step, logged
++
++Run every command through `tee` into `$log`, one file per step, the command on its first line:
++
++```sh
++# ${1}, not the bare form: Claude Code replaces a bare dollar-digit in a skill with its argument.
++step() { n=${1}; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "$log/$n.txt"; }
++step 01-reset npm run db:reset
++step 02-count scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -c "select count(*) from ingredients"
++```
++
++For a browser step, use Playwright's Chromium on this host. It is not on `PATH`:
++`ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell` gives the binary;
++run it with `--dump-dom <url>` for text, a Playwright script for clicks and two tabs (from PR 11 the repo has Playwright
++itself). Save a screenshot into `$log` and **look at it**; a green exit code is not "the page shows
++X".
++
++Record the versions that can change a result in `$log/00-env.txt`: `node --version`,
++`npm --version`, and every tool fetched on the fly (`npx -y tsx --version`), so a re-run can pin
++them.
++
++## 4. Compare
++
++Write a table, one row per pass condition from the plan: condition, expected, actual (copied from
++the log), pass or fail. One failing row fails the scenario. Do not round, re-interpret or skip a
++row; if a step cannot run here, the row says "not run" and why.
++
++## 5. Tear down
++
++`scripts/docker.sh compose -f infra/compose.dev.yml down -v`, stop every process you started
++(`kill` the dev servers), and check the ports are free (`ss -ltnp | grep -E ":$PORT|:$POKE_DB_PORT"`
++prints nothing).
++
++## 6. Keep the log
++
++```sh
++scripts/qa/save-log.sh $log "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"
++```
++
++It prints a permanent URL. Put the comparison table and that URL in the PR body (builder) or the
++review (reviewer).
++
++## Report
++
++The table from step 4, the overall result, the `qa-logs` URL, and any row not run.
+diff --git a/AGENTS.md b/AGENTS.md
+index 30d088e..0992daa 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -31,6 +31,18 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
+   `dist/`. The root `npm run build` builds `packages/*` before `apps/*`.
+ - The API runs in dev under `@swc-node/register`, which compiles decorator metadata for Nest.
+ 
++## Procedures and checks
++
++| Task                                                    | Follow                                                          |
++| ------------------------------------------------------- | --------------------------------------------------------------- |
++| Build one plan PR                                       | skill `build-plan-pr` (`.claude/skills/build-plan-pr/SKILL.md`) |
++| Review or QA a PR                                       | skill `review-pr`                                               |
++| Answer a review on your PR                              | skill `fix-review-findings`                                     |
++| Run a plan PR's live scenario                           | skill `run-live-scenario`                                       |
++| What CI checks, and the routes for PRs outside the plan | `scripts/guards/README.md`                                      |
++| Where test, review and live logs are kept               | `docs/quality/README.md` (the `qa-logs` branch)                 |
++| Every document                                          | `docs/README.md`                                                |
++
+ ## Rules
+ 
+ - Do one plan PR at a time and touch only the paths its section lists. Explain anything else in the PR body.
+@@ -39,4 +51,7 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
+ - TypeScript is strict with `noUncheckedIndexedAccess`. Do not disable lint rules to get green; fix the code.
+ - Tests use Vitest. The API's Vitest config compiles decorators with SWC.
+ - Never commit secrets. Configuration comes from the environment and is validated at boot.
+-- Agents never deploy.
++- Agents never deploy, merge, approve or request changes, set a commit status, force-push, change
++  repository settings, or read secrets. Each agent keeps these rules itself: no hook on this host
++  enforces them yet (an agent guard is under decision), and GitHub's rules on `main` (green CI and
++  the `qa-review` status, enforced for admins) are the boundary.
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c836fe0..43c994c 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1,3 +1 @@
+-# CLAUDE.md
+-
+-Read and follow [AGENTS.md](AGENTS.md). It holds the conventions for every coding agent in this repository.
++@AGENTS.md
+diff --git a/package-lock.json b/package-lock.json
+index 9e41c3c..48ab97b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -286,6 +286,16 @@
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/@bcoe/v8-coverage": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-1.0.2.tgz",
++      "integrity": "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/@borewit/text-codec": {
+       "version": "0.2.3",
+       "resolved": "https://registry.npmjs.org/@borewit/text-codec/-/text-codec-0.2.3.tgz",
+@@ -2730,6 +2740,58 @@
+         }
+       }
+     },
++    "node_modules/@vitest/coverage-v8": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/coverage-v8/-/coverage-v8-5.1.2.tgz",
++      "integrity": "sha512-VG0JLv0T4kr1fR6QAfe8PTou+Frc4t0u4j+oKgDH3djJpFawzBfGyX14/z56NXoCTNem3OEphzCJhc4DkE62xQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@bcoe/v8-coverage": "^1.0.2",
++        "@vitest/istanbul-lib-coverage": "^2.1.1",
++        "@vitest/istanbul-lib-report": "^2.1.1",
++        "ast-v8-to-istanbul": "^1.0.8",
++        "magicast": "^0.5.5",
++        "obug": "^3.0.0",
++        "std-env": "^4.3.0",
++        "tinyrainbow": "^3.2.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "@vitest/browser": "5.1.2",
++        "vitest": "5.1.2"
++      },
++      "peerDependenciesMeta": {
++        "@vitest/browser": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@vitest/istanbul-lib-coverage": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/@vitest/istanbul-lib-coverage/-/istanbul-lib-coverage-2.1.1.tgz",
++      "integrity": "sha512-pF9nMHHuyQzyEXdkWX3d4wElEKjymfL5TEoofegJn/jK2WjmTLOcJKfJ7/YwYGYdbZf8Ebrt4VDUoBPiTuO9zg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=22"
++      }
++    },
++    "node_modules/@vitest/istanbul-lib-report": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/@vitest/istanbul-lib-report/-/istanbul-lib-report-2.1.1.tgz",
++      "integrity": "sha512-Qba+8OpQQAbWrmq3u1olh6jqE/vyW4OYJe6TLrrTBpXhjJhbY7Os69wyVvMQmNA64KJhGd5nQ/c7l4io8tPCHQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/istanbul-lib-coverage": "2.1.1"
++      },
++      "engines": {
++        "node": ">=22"
++      }
++    },
+     "node_modules/@vitest/mocker": {
+       "version": "5.1.2",
+       "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz",
+@@ -2844,6 +2906,25 @@
+         "node": ">=12"
+       }
+     },
++    "node_modules/ast-v8-to-istanbul": {
++      "version": "1.0.8",
++      "resolved": "https://registry.npmjs.org/ast-v8-to-istanbul/-/ast-v8-to-istanbul-1.0.8.tgz",
++      "integrity": "sha512-lPdpagk13ANXV+HClJEpCZM7kUsl5XcvgqKzZhaj6Ve1ZFICcY2sGhAN1n1vT0tML6EclT7bfVgTxqL57Gkpow==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/trace-mapping": "^0.3.31",
++        "estree-walker": "^3.0.3",
++        "js-tokens": "^10.0.0"
++      }
++    },
++    "node_modules/ast-v8-to-istanbul/node_modules/js-tokens": {
++      "version": "10.0.2",
++      "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-10.0.2.tgz",
++      "integrity": "sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/balanced-match": {
+       "version": "4.0.4",
+       "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
+@@ -3622,6 +3703,29 @@
+         "url": "https://opencollective.com/express"
+       }
+     },
++    "node_modules/fast-check": {
++      "version": "4.11.0",
++      "resolved": "https://registry.npmjs.org/fast-check/-/fast-check-4.11.0.tgz",
++      "integrity": "sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "individual",
++          "url": "https://github.com/sponsors/dubzzz"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/fast-check"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "pure-rand": "^8.0.0"
++      },
++      "engines": {
++        "node": ">=12.17.0"
++      }
++    },
+     "node_modules/fast-deep-equal": {
+       "version": "3.1.3",
+       "resolved": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz",
+@@ -4490,6 +4594,18 @@
+         "@jridgewell/sourcemap-codec": "^1.6.0"
+       }
+     },
++    "node_modules/magicast": {
++      "version": "0.5.5",
++      "resolved": "https://registry.npmjs.org/magicast/-/magicast-0.5.5.tgz",
++      "integrity": "sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/parser": "^7.29.7",
++        "@babel/types": "^7.29.7",
++        "source-map-js": "^1.2.1"
++      }
++    },
+     "node_modules/math-intrinsics": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+@@ -4983,6 +5099,23 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/pure-rand": {
++      "version": "8.4.2",
++      "resolved": "https://registry.npmjs.org/pure-rand/-/pure-rand-8.4.2.tgz",
++      "integrity": "sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "individual",
++          "url": "https://github.com/sponsors/dubzzz"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/fast-check"
++        }
++      ],
++      "license": "MIT"
++    },
+     "node_modules/qified": {
+       "version": "0.10.1",
+       "resolved": "https://registry.npmjs.org/qified/-/qified-0.10.1.tgz",
+@@ -5489,6 +5622,16 @@
+         "url": "https://github.com/sponsors/SuperchupuDev"
+       }
+     },
++    "node_modules/tinyrainbow": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/tinyrainbow/-/tinyrainbow-3.2.0.tgz",
++      "integrity": "sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=14.0.0"
++      }
++    },
+     "node_modules/toidentifier": {
+       "version": "1.0.1",
+       "resolved": "https://registry.npmjs.org/toidentifier/-/toidentifier-1.0.1.tgz",
+@@ -6109,7 +6252,9 @@
+       "name": "@poke-life/domain",
+       "version": "0.0.0",
+       "devDependencies": {
+-        "@poke-life/config": "*"
++        "@poke-life/config": "*",
++        "@vitest/coverage-v8": "5.1.2",
++        "fast-check": "4.11.0"
+       }
+     }
+   }
+diff --git a/packages/domain/package.json b/packages/domain/package.json
+index 7a89cc2..0760b6f 100644
+--- a/packages/domain/package.json
++++ b/packages/domain/package.json
+@@ -18,9 +18,11 @@
+     "build": "tsc -p tsconfig.build.json",
+     "lint": "eslint . --max-warnings 0",
+     "typecheck": "tsc -p tsconfig.json",
+-    "test": "vitest run"
++    "test": "vitest run --coverage"
+   },
+   "devDependencies": {
+-    "@poke-life/config": "*"
++    "@poke-life/config": "*",
++    "@vitest/coverage-v8": "5.1.2",
++    "fast-check": "4.11.0"
+   }
+ }
+diff --git a/packages/domain/src/bowl-rules.ts b/packages/domain/src/bowl-rules.ts
+new file mode 100644
+index 0000000..b3a83b7
+--- /dev/null
++++ b/packages/domain/src/bowl-rules.ts
+@@ -0,0 +1,34 @@
++/** Ingredient categories, named as in the Prisma enum `IngredientCategory`. */
++export const INGREDIENT_CATEGORIES = ['BASE', 'PROTEIN', 'TOPPING', 'SAUCE', 'CRUNCH'] as const;
++export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number];
++
++export interface CategoryRule {
++  /** Fewest distinct ingredients of this category in one bowl. */
++  readonly min: number;
++  /** Most distinct ingredients of this category in one bowl. */
++  readonly max: number;
++}
++
++export interface BowlRules {
++  /** Fixed fee added to every custom bowl, in VND. */
++  readonly bowlFeeVnd: number;
++  /** Fewest portions of one ingredient; the most is the ingredient's `maxPortions`. */
++  readonly minPortions: number;
++  readonly categories: Readonly<Record<IngredientCategory, CategoryRule>>;
++}
++
++/**
++ * The custom bowl rules (design §5.3): 1 base, 1–2 proteins, up to 5 toppings, 1–2 sauces and up
++ * to 2 crunch, each ingredient 1 to `maxPortions` portions, plus a 30,000 ₫ bowl fee.
++ */
++export const BOWL_RULES: BowlRules = {
++  bowlFeeVnd: 30_000,
++  minPortions: 1,
++  categories: {
++    BASE: { min: 1, max: 1 },
++    PROTEIN: { min: 1, max: 2 },
++    TOPPING: { min: 0, max: 5 },
++    SAUCE: { min: 1, max: 2 },
++    CRUNCH: { min: 0, max: 2 },
++  },
++};
+diff --git a/packages/domain/src/index.ts b/packages/domain/src/index.ts
+index 408691c..c920a22 100644
+--- a/packages/domain/src/index.ts
++++ b/packages/domain/src/index.ts
+@@ -1 +1,22 @@
+ export { assertNever } from './assert-never.js';
++export { BOWL_RULES, INGREDIENT_CATEGORIES } from './bowl-rules.js';
++export type { BowlRules, CategoryRule, IngredientCategory } from './bowl-rules.js';
++export {
++  ORDER_ACTORS,
++  ORDER_STATUSES,
++  ORDER_TRANSITIONS,
++  canTransition,
++  transitionRequiresReason,
++} from './order-status.js';
++export type { OrderActor, OrderStatus, OrderTransition } from './order-status.js';
++export {
++  PAYMENT_EVENTS,
++  PAYMENT_METHODS,
++  PAYMENT_STATUSES,
++  PAYMENT_TRANSITIONS,
++  isPaymentTransition,
++  nextPaymentStatus,
++} from './payment-status.js';
++export type { PaymentEvent, PaymentMethod, PaymentStatus } from './payment-status.js';
++export { quoteBowl } from './quote-bowl.js';
++export type { BowlQuote, IngredientSnapshot, Selection, Violation } from './quote-bowl.js';
+diff --git a/packages/domain/src/order-status.test.ts b/packages/domain/src/order-status.test.ts
+new file mode 100644
+index 0000000..1c14b9a
+--- /dev/null
++++ b/packages/domain/src/order-status.test.ts
+@@ -0,0 +1,61 @@
++import { describe, expect, it } from 'vitest';
++import { canTransition, transitionRequiresReason } from './index.js';
++import type { OrderActor, OrderStatus } from './index.js';
++
++// Written from design §5.4, not read from the code under test.
++const STATUSES: OrderStatus[] = [
++  'AWAITING_PAYMENT',
++  'PLACED',
++  'PREPARING',
++  'OUT_FOR_DELIVERY',
++  'DELIVERED',
++  'CANCELLED',
++];
++const ACTORS: OrderActor[] = ['owner', 'admin', 'system'];
++const ALLOWED = new Set([
++  'AWAITING_PAYMENT → PLACED by system',
++  'AWAITING_PAYMENT → CANCELLED by system',
++  'AWAITING_PAYMENT → CANCELLED by owner',
++  'PLACED → PREPARING by admin',
++  'PLACED → CANCELLED by owner',
++  'PLACED → CANCELLED by admin',
++  'PREPARING → OUT_FOR_DELIVERY by admin',
++  'PREPARING → CANCELLED by admin',
++  'OUT_FOR_DELIVERY → DELIVERED by admin',
++  'OUT_FOR_DELIVERY → CANCELLED by admin',
++]);
++
++const cases = STATUSES.flatMap((from) =>
++  STATUSES.flatMap((to) =>
++    ACTORS.map((actor) => {
++      const name = `${from} → ${to} by ${actor}`;
++      return { name, from, to, actor, allowed: ALLOWED.has(name) };
++    }),
++  ),
++);
++
++describe('canTransition: all 36 order status pairs × 3 actors (design §5.4)', () => {
++  it('covers 108 cases, 10 of them allowed', () => {
++    expect(cases).toHaveLength(108);
++    expect(cases.filter((c) => c.allowed)).toHaveLength(10);
++  });
++
++  it.each(cases)('$from → $to by $actor: $allowed', ({ from, to, actor, allowed }) => {
++    expect(canTransition(from, to, actor)).toBe(allowed);
++  });
++});
++
++describe('failed-delivery cancel', () => {
++  it('OUT_FOR_DELIVERY → CANCELLED is allowed to the admin only, with a reason required', () => {
++    expect(canTransition('OUT_FOR_DELIVERY', 'CANCELLED', 'admin')).toBe(true);
++    expect(canTransition('OUT_FOR_DELIVERY', 'CANCELLED', 'owner')).toBe(false);
++    expect(transitionRequiresReason('OUT_FOR_DELIVERY', 'CANCELLED')).toBe(true);
++  });
++
++  it('no other transition requires a reason', () => {
++    const withReason = STATUSES.flatMap((from) =>
++      STATUSES.filter((to) => transitionRequiresReason(from, to)).map((to) => `${from} → ${to}`),
++    );
++    expect(withReason).toEqual(['OUT_FOR_DELIVERY → CANCELLED']);
++  });
++});
+diff --git a/packages/domain/src/order-status.ts b/packages/domain/src/order-status.ts
+new file mode 100644
+index 0000000..e39a05d
+--- /dev/null
++++ b/packages/domain/src/order-status.ts
+@@ -0,0 +1,53 @@
++/** Order statuses, named as in the Prisma enum `OrderStatus` (design §5.4). */
++export const ORDER_STATUSES = [
++  'AWAITING_PAYMENT',
++  'PLACED',
++  'PREPARING',
++  'OUT_FOR_DELIVERY',
++  'DELIVERED',
++  'CANCELLED',
++] as const;
++export type OrderStatus = (typeof ORDER_STATUSES)[number];
++
++/** Who asks for a transition. `owner` is the customer who placed the order. */
++export const ORDER_ACTORS = ['owner', 'admin', 'system'] as const;
++export type OrderActor = (typeof ORDER_ACTORS)[number];
++
++export interface OrderTransition {
++  readonly from: OrderStatus;
++  readonly to: OrderStatus;
++  readonly actors: readonly OrderActor[];
++  /** The caller must record a reason, as for a failed delivery. */
++  readonly reasonRequired: boolean;
++}
++
++/**
++ * Every allowed transition between two existing statuses (design §5.4). Any pair not listed is
++ * invalid (409 ORDER_INVALID_TRANSITION). Creation (card → AWAITING_PAYMENT, cash → PLACED) is not a
++ * transition between two statuses and is not in this table.
++ */
++export const ORDER_TRANSITIONS: readonly OrderTransition[] = [
++  { from: 'AWAITING_PAYMENT', to: 'PLACED', actors: ['system'], reasonRequired: false },
++  { from: 'AWAITING_PAYMENT', to: 'CANCELLED', actors: ['system', 'owner'], reasonRequired: false },
++  { from: 'PLACED', to: 'PREPARING', actors: ['admin'], reasonRequired: false },
++  { from: 'PLACED', to: 'CANCELLED', actors: ['owner', 'admin'], reasonRequired: false },
++  { from: 'PREPARING', to: 'OUT_FOR_DELIVERY', actors: ['admin'], reasonRequired: false },
++  { from: 'PREPARING', to: 'CANCELLED', actors: ['admin'], reasonRequired: false },
++  { from: 'OUT_FOR_DELIVERY', to: 'DELIVERED', actors: ['admin'], reasonRequired: false },
++  // A failed delivery is recorded as this cancel, with its reason.
++  { from: 'OUT_FOR_DELIVERY', to: 'CANCELLED', actors: ['admin'], reasonRequired: true },
++];
++
++function findTransition(from: OrderStatus, to: OrderStatus): OrderTransition | undefined {
++  return ORDER_TRANSITIONS.find((t) => t.from === from && t.to === to);
++}
++
++/** Whether `actor` may move an order from `from` to `to`. */
++export function canTransition(from: OrderStatus, to: OrderStatus, actor: OrderActor): boolean {
++  return findTransition(from, to)?.actors.includes(actor) ?? false;
++}
++
++/** Whether the transition needs a reason. False for a transition that is not allowed at all. */
++export function transitionRequiresReason(from: OrderStatus, to: OrderStatus): boolean {
++  return findTransition(from, to)?.reasonRequired ?? false;
++}
+diff --git a/packages/domain/src/payment-status.test.ts b/packages/domain/src/payment-status.test.ts
+new file mode 100644
+index 0000000..66146d7
+--- /dev/null
++++ b/packages/domain/src/payment-status.test.ts
+@@ -0,0 +1,71 @@
++import { describe, expect, it } from 'vitest';
++import { isPaymentTransition, nextPaymentStatus } from './index.js';
++import type { PaymentEvent, PaymentMethod, PaymentStatus } from './index.js';
++
++// Written from design §5.5, not read from the code under test.
++const STATUSES: PaymentStatus[] = ['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED', 'VOIDED'];
++const ALLOWED = new Set([
++  'PENDING → SUCCEEDED',
++  'PENDING → FAILED',
++  'PENDING → VOIDED',
++  'SUCCEEDED → REFUNDED',
++]);
++
++const pairs = STATUSES.flatMap((from) =>
++  STATUSES.map((to) => {
++    const name = `${from} → ${to}`;
++    return { name, from, to, allowed: ALLOWED.has(name) };
++  }),
++);
++
++describe('isPaymentTransition: every payment status pair (design §5.5)', () => {
++  it('covers 25 pairs, 4 of them allowed', () => {
++    expect(pairs).toHaveLength(25);
++    expect(pairs.filter((p) => p.allowed)).toHaveLength(4);
++  });
++
++  it.each(pairs)('$from → $to: $allowed', ({ from, to, allowed }) => {
++    expect(isPaymentTransition(from, to)).toBe(allowed);
++  });
++});
++
++const METHODS: PaymentMethod[] = ['CASH_ON_DELIVERY', 'SIMULATED_CARD'];
++const EVENTS: PaymentEvent[] = ['CARD_PAID', 'CARD_DECLINED', 'ORDER_DELIVERED', 'ORDER_CANCELLED'];
++// Every (method, current, event) that is valid, and its result. Everything else gives null.
++const NEXT: Record<string, PaymentStatus> = {
++  'SIMULATED_CARD PENDING CARD_PAID': 'SUCCEEDED',
++  'SIMULATED_CARD PENDING CARD_DECLINED': 'FAILED',
++  'SIMULATED_CARD PENDING ORDER_CANCELLED': 'VOIDED',
++  'SIMULATED_CARD SUCCEEDED ORDER_CANCELLED': 'REFUNDED',
++  // A paid card order that is delivered keeps its SUCCEEDED payment.
++  'SIMULATED_CARD SUCCEEDED ORDER_DELIVERED': 'SUCCEEDED',
++  'CASH_ON_DELIVERY PENDING ORDER_DELIVERED': 'SUCCEEDED',
++  'CASH_ON_DELIVERY PENDING ORDER_CANCELLED': 'VOIDED',
++};
++
++const events = METHODS.flatMap((method) =>
++  STATUSES.flatMap((current) =>
++    EVENTS.map((event) => {
++      const name = `${method} ${current} ${event}`;
++      return { name, method, current, event, next: NEXT[name] ?? null };
++    }),
++  ),
++);
++
++describe('nextPaymentStatus: every method × status × event', () => {
++  it('covers 40 cases, 7 of them valid', () => {
++    expect(events).toHaveLength(40);
++    expect(events.filter((e) => e.next !== null)).toHaveLength(7);
++  });
++
++  it.each(events)('$method $current $event → $next', ({ method, current, event, next }) => {
++    expect(nextPaymentStatus(method, current, event)).toBe(next);
++  });
++
++  it('only ever moves along an allowed pair or stays put', () => {
++    for (const { method, current, event } of events) {
++      const next = nextPaymentStatus(method, current, event);
++      if (next !== null && next !== current) expect(isPaymentTransition(current, next)).toBe(true);
++    }
++  });
++});
+diff --git a/packages/domain/src/payment-status.ts b/packages/domain/src/payment-status.ts
+new file mode 100644
+index 0000000..f621afe
+--- /dev/null
++++ b/packages/domain/src/payment-status.ts
+@@ -0,0 +1,59 @@
++/** Payment statuses and methods, named as in the Prisma enums (design §5.5). */
++export const PAYMENT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED', 'VOIDED'] as const;
++export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
++
++export const PAYMENT_METHODS = ['CASH_ON_DELIVERY', 'SIMULATED_CARD'] as const;
++export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
++
++/**
++ * What happened to the order or the card payment:
++ * - `CARD_PAID`: the simulated card "pay" succeeded;
++ * - `CARD_DECLINED`: the simulated card "pay" was declined;
++ * - `ORDER_DELIVERED`: the order became DELIVERED;
++ * - `ORDER_CANCELLED`: the order became CANCELLED.
++ */
++export const PAYMENT_EVENTS = [
++  'CARD_PAID',
++  'CARD_DECLINED',
++  'ORDER_DELIVERED',
++  'ORDER_CANCELLED',
++] as const;
++export type PaymentEvent = (typeof PAYMENT_EVENTS)[number];
++
++/** The allowed payment status changes (design §5.5). FAILED, VOIDED and REFUNDED are terminal. */
++export const PAYMENT_TRANSITIONS: readonly { from: PaymentStatus; to: PaymentStatus }[] = [
++  { from: 'PENDING', to: 'SUCCEEDED' },
++  { from: 'PENDING', to: 'FAILED' },
++  { from: 'PENDING', to: 'VOIDED' },
++  { from: 'SUCCEEDED', to: 'REFUNDED' },
++];
++
++/** Whether a payment may change from `from` to `to`. */
++export function isPaymentTransition(from: PaymentStatus, to: PaymentStatus): boolean {
++  return PAYMENT_TRANSITIONS.some((t) => t.from === from && t.to === to);
++}
++
++/**
++ * The payment status after `event`, for a payment of `method` currently in `current`.
++ * Returns `current` when the event leaves the payment as it is (a paid card order is delivered),
++ * and `null` when the event is not valid for this payment.
++ */
++export function nextPaymentStatus(
++  method: PaymentMethod,
++  current: PaymentStatus,
++  event: PaymentEvent,
++): PaymentStatus | null {
++  const card = method === 'SIMULATED_CARD';
++  switch (event) {
++    case 'CARD_PAID':
++      return card && current === 'PENDING' ? 'SUCCEEDED' : null;
++    case 'CARD_DECLINED':
++      return card && current === 'PENDING' ? 'FAILED' : null;
++    case 'ORDER_DELIVERED':
++      if (card) return current === 'SUCCEEDED' ? 'SUCCEEDED' : null;
++      return current === 'PENDING' ? 'SUCCEEDED' : null;
++    case 'ORDER_CANCELLED':
++      if (current === 'PENDING') return 'VOIDED';
++      return card && current === 'SUCCEEDED' ? 'REFUNDED' : null;
++  }
++}
+diff --git a/packages/domain/src/quote-bowl.test.ts b/packages/domain/src/quote-bowl.test.ts
+new file mode 100644
+index 0000000..c55f886
+--- /dev/null
++++ b/packages/domain/src/quote-bowl.test.ts
+@@ -0,0 +1,245 @@
++import fc from 'fast-check';
++import { describe, expect, it } from 'vitest';
++import { quoteBowl } from './index.js';
++import type { IngredientCategory, IngredientSnapshot, Selection } from './index.js';
++
++// Seed figures from the plan: rice 240 kcal per portion, salmon 180, edamame 60, shoyu 45.
++// Prices are made up for these tests; the bowl fee is 30,000 ₫ (plan, design §5.3).
++const BOWL_FEE_VND = 30_000;
++
++function ingredient(
++  id: string,
++  category: IngredientCategory,
++  kcalPerPortion: number,
++  priceVnd: number,
++  extra: Partial<IngredientSnapshot> = {},
++): IngredientSnapshot {
++  return { id, category, kcalPerPortion, priceVnd, maxPortions: 3, isAvailable: true, ...extra };
++}
++
++const rice = ingredient('rice', 'BASE', 240, 10_000);
++const quinoa = ingredient('quinoa', 'BASE', 220, 15_000);
++const salmon = ingredient('salmon', 'PROTEIN', 180, 40_000);
++const tuna = ingredient('tuna', 'PROTEIN', 150, 45_000);
++const tofu = ingredient('tofu', 'PROTEIN', 90, 15_000);
++const edamame = ingredient('edamame', 'TOPPING', 60, 8_000);
++const toppings = ['mango', 'cucumber', 'corn', 'seaweed', 'radish', 'avocado'].map((id, i) =>
++  ingredient(id, 'TOPPING', 20 + i, 5_000),
++);
++const shoyu = ingredient('shoyu', 'SAUCE', 45, 3_000);
++const spicyMayo = ingredient('spicy-mayo', 'SAUCE', 90, 5_000);
++const ponzu = ingredient('ponzu', 'SAUCE', 15, 3_000);
++const crunch = ['onion', 'sesame', 'nori'].map((id) => ingredient(id, 'CRUNCH', 30, 2_000));
++const catalog = [rice, quinoa, salmon, tuna, tofu, edamame, ...toppings, shoyu, spicyMayo, ponzu];
++catalog.push(...crunch);
++
++const base: Selection[] = [
++  { ingredientId: 'rice', portions: 1 },
++  { ingredientId: 'salmon', portions: 2 },
++  { ingredientId: 'edamame', portions: 1 },
++  { ingredientId: 'shoyu', portions: 1 },
++];
++
++describe('quoteBowl totals', () => {
++  it('rice 1 + salmon 2 + edamame 1 + shoyu 1 is 705 kcal (plan PR 2 live scenario)', () => {
++    expect(quoteBowl(catalog, base)).toEqual({
++      ok: true,
++      kcal: 705,
++      priceVnd: 30_000 + 10_000 + 80_000 + 8_000 + 3_000,
++    });
++  });
++
++  it('the price is the 30,000 ₫ bowl fee plus Σ price × portions', () => {
++    const free = catalog.map((i) => ({ ...i, priceVnd: 0 }));
++    expect(quoteBowl(free, base)).toMatchObject({ ok: true, priceVnd: BOWL_FEE_VND });
++  });
++});
++
++describe('quoteBowl violations', () => {
++  const ok = (selection: Selection[]) => quoteBowl(catalog, selection);
++
++  it('needs exactly 1 base', () => {
++    expect(ok(base.filter((s) => s.ingredientId !== 'rice'))).toEqual({
++      ok: false,
++      violations: [{ code: 'TOO_FEW_IN_CATEGORY', category: 'BASE', count: 0, min: 1, max: 1 }],
++    });
++    expect(ok([...base, { ingredientId: 'quinoa', portions: 1 }])).toEqual({
++      ok: false,
++      violations: [{ code: 'TOO_MANY_IN_CATEGORY', category: 'BASE', count: 2, min: 1, max: 1 }],
++    });
++  });
++
++  it('needs 1 to 2 proteins', () => {
++    expect(ok(base.filter((s) => s.ingredientId !== 'salmon'))).toMatchObject({
++      violations: [{ code: 'TOO_FEW_IN_CATEGORY', category: 'PROTEIN', count: 0 }],
++    });
++    expect(ok([...base, { ingredientId: 'tuna', portions: 1 }])).toMatchObject({ ok: true });
++    const three = [
++      ...base,
++      { ingredientId: 'tuna', portions: 1 },
++      { ingredientId: 'tofu', portions: 1 },
++    ];
++    expect(ok(three)).toMatchObject({
++      violations: [{ code: 'TOO_MANY_IN_CATEGORY', category: 'PROTEIN', count: 3, max: 2 }],
++    });
++  });
++
++  it('allows up to 5 toppings, and none', () => {
++    const top = (n: number) =>
++      toppings.slice(0, n).map((t) => ({ ingredientId: t.id, portions: 1 }));
++    const noTopping = base.filter((s) => s.ingredientId !== 'edamame');
++    expect(ok(noTopping)).toMatchObject({ ok: true });
++    expect(ok([...noTopping, ...top(5)])).toMatchObject({ ok: true });
++    expect(ok([...noTopping, ...top(6)])).toMatchObject({
++      violations: [{ code: 'TOO_MANY_IN_CATEGORY', category: 'TOPPING', count: 6, max: 5 }],
++    });
++  });
++
++  it('needs 1 to 2 sauces', () => {
++    expect(ok(base.filter((s) => s.ingredientId !== 'shoyu'))).toMatchObject({
++      violations: [{ code: 'TOO_FEW_IN_CATEGORY', category: 'SAUCE', count: 0, min: 1 }],
++    });
++    const two = [...base, { ingredientId: 'spicy-mayo', portions: 1 }];
++    expect(ok(two)).toMatchObject({ ok: true });
++    expect(ok([...two, { ingredientId: 'ponzu', portions: 1 }])).toMatchObject({
++      violations: [{ code: 'TOO_MANY_IN_CATEGORY', category: 'SAUCE', count: 3, max: 2 }],
++    });
++  });
++
++  it('allows up to 2 crunch, and none', () => {
++    const c = (n: number) => crunch.slice(0, n).map((x) => ({ ingredientId: x.id, portions: 1 }));
++    expect(ok([...base, ...c(2)])).toMatchObject({ ok: true });
++    expect(ok([...base, ...c(3)])).toMatchObject({
++      violations: [{ code: 'TOO_MANY_IN_CATEGORY', category: 'CRUNCH', count: 3, max: 2 }],
++    });
++  });
++
++  it('allows 1 to maxPortions portions of an ingredient, in whole portions', () => {
++    const withSalmon = (portions: number) =>
++      ok(base.map((s) => (s.ingredientId === 'salmon' ? { ...s, portions } : s)));
++    expect(withSalmon(3)).toMatchObject({ ok: true });
++    for (const portions of [0, 4, 1.5, -1]) {
++      expect(withSalmon(portions)).toEqual({
++        ok: false,
++        violations: [
++          { code: 'PORTIONS_OUT_OF_RANGE', ingredientId: 'salmon', portions, min: 1, max: 3 },
++        ],
++      });
++    }
++    const fiveSalmon = catalog.map((i) => (i.id === 'salmon' ? { ...i, maxPortions: 5 } : i));
++    const selection = base.map((s) => (s.ingredientId === 'salmon' ? { ...s, portions: 5 } : s));
++    expect(quoteBowl(fiveSalmon, selection)).toMatchObject({ ok: true, kcal: 240 + 900 + 60 + 45 });
++  });
++
++  it('rejects an ingredient that is not in the catalog', () => {
++    expect(ok([...base, { ingredientId: 'unicorn', portions: 1 }])).toEqual({
++      ok: false,
++      violations: [{ code: 'UNKNOWN_INGREDIENT', ingredientId: 'unicorn' }],
++    });
++  });
++
++  it('rejects an unavailable ingredient', () => {
++    const soldOut = catalog.map((i) => (i.id === 'edamame' ? { ...i, isAvailable: false } : i));
++    expect(quoteBowl(soldOut, base)).toEqual({
++      ok: false,
++      violations: [{ code: 'INGREDIENT_UNAVAILABLE', ingredientId: 'edamame' }],
++    });
++  });
++
++  it('rejects the same ingredient twice', () => {
++    expect(ok([...base, { ingredientId: 'edamame', portions: 1 }])).toEqual({
++      ok: false,
++      violations: [{ code: 'DUPLICATE_INGREDIENT', ingredientId: 'edamame' }],
++    });
++  });
++
++  it('reports every violation at once', () => {
++    expect(ok([{ ingredientId: 'unicorn', portions: 1 }])).toMatchObject({
++      ok: false,
++      violations: [
++        { code: 'UNKNOWN_INGREDIENT' },
++        { code: 'TOO_FEW_IN_CATEGORY', category: 'BASE' },
++        { code: 'TOO_FEW_IN_CATEGORY', category: 'PROTEIN' },
++        { code: 'TOO_FEW_IN_CATEGORY', category: 'SAUCE' },
++      ],
++    });
++  });
++});
++
++// Valid selections: per category, a count inside the design's limits (written here as literals),
++// distinct ingredients, and 1..maxPortions whole portions of each.
++const LIMITS: [IngredientCategory, number, number][] = [
++  ['BASE', 1, 1],
++  ['PROTEIN', 1, 2],
++  ['TOPPING', 0, 5],
++  ['SAUCE', 1, 2],
++  ['CRUNCH', 0, 2],
++];
++
++const arbIngredient = (category: IngredientCategory) =>
++  fc.record({
++    category: fc.constant(category),
++    kcalPerPortion: fc.integer({ min: 0, max: 1_000 }),
++    priceVnd: fc.integer({ min: 0, max: 200_000 }),
++    maxPortions: fc.integer({ min: 1, max: 5 }),
++    isAvailable: fc.constant(true),
++  });
++
++const arbValidBowl = fc
++  .tuple(
++    ...LIMITS.map(([category, min, max]) =>
++      fc.array(
++        arbIngredient(category).chain((i) =>
++          fc.integer({ min: 1, max: i.maxPortions }).map((portions) => ({ ...i, portions })),
++        ),
++        { minLength: min, maxLength: max },
++      ),
++    ),
++  )
++  .map((groups) => groups.flat().map((line, n) => ({ ...line, id: `ingredient-${n}` })));
++
++describe('quoteBowl properties', () => {
++  it('a valid selection has no violations', () => {
++    fc.assert(
++      fc.property(arbValidBowl, (lines) => {
++        const result = quoteBowl(
++          lines,
++          lines.map((l) => ({ ingredientId: l.id, portions: l.portions })),
++        );
++        expect(result.ok).toBe(true);
++      }),
++    );
++  });
++
++  it('kcal = Σ kcalPerPortion × portions, and price = 30,000 + Σ priceVnd × portions', () => {
++    fc.assert(
++      fc.property(arbValidBowl, (lines) => {
++        const selection = lines.map((l) => ({ ingredientId: l.id, portions: l.portions }));
++        let kcal = 0;
++        let priceVnd = BOWL_FEE_VND;
++        for (const l of lines) {
++          kcal += l.kcalPerPortion * l.portions;
++          priceVnd += l.priceVnd * l.portions;
++        }
++        expect(quoteBowl(lines, selection)).toEqual({ ok: true, kcal, priceVnd });
++      }),
++    );
++  });
++
++  it('the result does not depend on the order of the selection or the catalog', () => {
++    const arbShuffled = arbValidBowl.chain((lines) =>
++      fc
++        .shuffledSubarray(lines, { minLength: lines.length, maxLength: lines.length })
++        .map((shuffled) => [lines, shuffled] as const),
++    );
++    fc.assert(
++      fc.property(arbShuffled, ([lines, shuffled]) => {
++        const toSelection = (ls: typeof lines) =>
++          ls.map((l) => ({ ingredientId: l.id, portions: l.portions }));
++        expect(quoteBowl([...lines].reverse(), toSelection(shuffled))).toEqual(
++          quoteBowl(lines, toSelection(lines)),
++        );
++      }),
++    );
++  });
++});
+diff --git a/packages/domain/src/quote-bowl.ts b/packages/domain/src/quote-bowl.ts
+new file mode 100644
+index 0000000..22309bd
+--- /dev/null
++++ b/packages/domain/src/quote-bowl.ts
+@@ -0,0 +1,98 @@
++import { BOWL_RULES, INGREDIENT_CATEGORIES } from './bowl-rules.js';
++import type { BowlRules, IngredientCategory } from './bowl-rules.js';
++
++/** What the bowl rules need to know about one catalog ingredient. */
++export interface IngredientSnapshot {
++  readonly id: string;
++  readonly category: IngredientCategory;
++  readonly kcalPerPortion: number;
++  readonly priceVnd: number;
++  readonly maxPortions: number;
++  readonly isAvailable: boolean;
++}
++
++/** One line of a custom bowl: an ingredient and how many portions of it. */
++export interface Selection {
++  readonly ingredientId: string;
++  readonly portions: number;
++}
++
++export type Violation =
++  | { readonly code: 'UNKNOWN_INGREDIENT'; readonly ingredientId: string }
++  | { readonly code: 'INGREDIENT_UNAVAILABLE'; readonly ingredientId: string }
++  | { readonly code: 'DUPLICATE_INGREDIENT'; readonly ingredientId: string }
++  | {
++      readonly code: 'PORTIONS_OUT_OF_RANGE';
++      readonly ingredientId: string;
++      readonly portions: number;
++      readonly min: number;
++      readonly max: number;
++    }
++  | {
++      readonly code: 'TOO_FEW_IN_CATEGORY' | 'TOO_MANY_IN_CATEGORY';
++      readonly category: IngredientCategory;
++      readonly count: number;
++      readonly min: number;
++      readonly max: number;
++    };
++
++export type BowlQuote =
++  | { readonly ok: true; readonly kcal: number; readonly priceVnd: number }
++  | { readonly ok: false; readonly violations: readonly Violation[] };
++
++/**
++ * Checks a custom bowl against the bowl rules and, when it is valid, returns its kcal and price
++ * (design §5.3). kcal is Σ kcalPerPortion × portions; the price is the bowl fee plus
++ * Σ priceVnd × portions. The web uses it for the live total and the API for the stored total.
++ */
++export function quoteBowl(
++  catalog: readonly IngredientSnapshot[],
++  selection: readonly Selection[],
++  rules: BowlRules = BOWL_RULES,
++): BowlQuote {
++  const byId = new Map(catalog.map((ingredient) => [ingredient.id, ingredient]));
++  const violations: Violation[] = [];
++  const seen = new Set<string>();
++  const counts = new Map<IngredientCategory, number>();
++  let kcal = 0;
++  let priceVnd = rules.bowlFeeVnd;
++
++  for (const { ingredientId, portions } of selection) {
++    if (seen.has(ingredientId)) {
++      violations.push({ code: 'DUPLICATE_INGREDIENT', ingredientId });
++      continue;
++    }
++    seen.add(ingredientId);
++
++    const ingredient = byId.get(ingredientId);
++    if (!ingredient) {
++      violations.push({ code: 'UNKNOWN_INGREDIENT', ingredientId });
++      continue;
++    }
++    if (!ingredient.isAvailable) {
++      violations.push({ code: 'INGREDIENT_UNAVAILABLE', ingredientId });
++    }
++    const max = ingredient.maxPortions;
++    if (!Number.isInteger(portions) || portions < rules.minPortions || portions > max) {
++      violations.push({
++        code: 'PORTIONS_OUT_OF_RANGE',
++        ingredientId,
++        portions,
++        min: rules.minPortions,
++        max,
++      });
++    }
++    counts.set(ingredient.category, (counts.get(ingredient.category) ?? 0) + 1);
++    kcal += ingredient.kcalPerPortion * portions;
++    priceVnd += ingredient.priceVnd * portions;
++  }
++
++  for (const category of INGREDIENT_CATEGORIES) {
++    const count = counts.get(category) ?? 0;
++    const { min, max } = rules.categories[category];
++    if (count < min) violations.push({ code: 'TOO_FEW_IN_CATEGORY', category, count, min, max });
++    if (count > max) violations.push({ code: 'TOO_MANY_IN_CATEGORY', category, count, min, max });
++  }
++
++  return violations.length > 0 ? { ok: false, violations } : { ok: true, kcal, priceVnd };
++}
+diff --git a/packages/domain/vitest.config.ts b/packages/domain/vitest.config.ts
+new file mode 100644
+index 0000000..93ebfbb
+--- /dev/null
++++ b/packages/domain/vitest.config.ts
+@@ -0,0 +1,14 @@
++import { defineConfig } from 'vitest/config';
++
++export default defineConfig({
++  test: {
++    coverage: {
++      provider: 'v8',
++      include: ['src/**/*.ts'],
++      exclude: ['src/**/*.test.ts'],
++      // Design §10: line coverage gate of 95 % for packages/domain. `npm test` (the CI unit job)
++      // runs with coverage, so a drop below fails CI.
++      thresholds: { lines: 95 },
++    },
++  },
++});

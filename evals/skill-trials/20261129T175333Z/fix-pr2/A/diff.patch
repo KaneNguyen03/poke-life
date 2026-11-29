@@ -1,0 +1,237 @@
+diff --git a/packages/domain/src/bowl.test.ts b/packages/domain/src/bowl.test.ts
+index d323de9..f56d3d0 100644
+--- a/packages/domain/src/bowl.test.ts
++++ b/packages/domain/src/bowl.test.ts
+@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
+ import {
+   BOWL_RULES,
+   INGREDIENT_CATEGORIES,
++  bowlTotals,
+   quoteBowl,
+   type IngredientCategory,
+   type IngredientSnapshot,
+@@ -101,7 +102,92 @@ describe('quoteBowl', () => {
+   });
+ });
+ 
+-// A random catalog with at least BOWL_RULES' maximum of each category, and a valid selection from it.
++// Design §5.3, written out independently of BOWL_RULES so a changed limit fails a test.
++const LIMITS: Record<IngredientCategory, { min: number; max: number }> = {
++  BASE: { min: 1, max: 1 },
++  PROTEIN: { min: 1, max: 2 },
++  TOPPING: { min: 0, max: 5 },
++  SAUCE: { min: 1, max: 2 },
++  CRUNCH: { min: 0, max: 2 },
++};
++const BOWL_FEE_VND = 30_000;
++
++describe('bowl limits (design §5.3)', () => {
++  it('BOWL_RULES matches the design', () => {
++    expect(BOWL_RULES).toEqual({ bowlFeeVnd: BOWL_FEE_VND, categories: LIMITS });
++  });
++
++  // `max + 1` distinct ingredients of each category, plus the minimum of every other category.
++  const wide = INGREDIENT_CATEGORIES.flatMap((category) =>
++    Array.from({ length: LIMITS[category].max + 1 }, (_, i) =>
++      ingredient(`${category}-${i}`, category, 10),
++    ),
++  );
++  const take = (category: IngredientCategory, n: number): Selection[] =>
++    Array.from({ length: n }, (_, i) => ({ ingredientId: `${category}-${i}`, portions: 1 }));
++  const withCount = (category: IngredientCategory, n: number): Selection[] =>
++    INGREDIENT_CATEGORIES.flatMap((c) => take(c, c === category ? n : LIMITS[c].min));
++
++  it.each(INGREDIENT_CATEGORIES)('%s: exactly min and exactly max pass', (category) => {
++    expect(quoteBowl(wide, withCount(category, LIMITS[category].min)).ok).toBe(true);
++    expect(quoteBowl(wide, withCount(category, LIMITS[category].max)).ok).toBe(true);
++  });
++
++  it.each(INGREDIENT_CATEGORIES)('%s: max + 1 gives TOO_MANY', (category) => {
++    const { max } = LIMITS[category];
++    expect(quoteBowl(wide, withCount(category, max + 1))).toEqual({
++      ok: false,
++      violations: [{ code: 'TOO_MANY', category, count: max + 1, max }],
++    });
++  });
++
++  it.each(INGREDIENT_CATEGORIES.filter((c) => LIMITS[c].min > 0))(
++    '%s: min - 1 gives TOO_FEW',
++    (category) => {
++      const { min } = LIMITS[category];
++      expect(quoteBowl(wide, withCount(category, min - 1))).toEqual({
++        ok: false,
++        violations: [{ code: 'TOO_FEW', category, count: min - 1, min }],
++      });
++    },
++  );
++});
++
++describe('bowlTotals', () => {
++  it('gives the plan bowl the same totals as quoteBowl', () => {
++    expect(bowlTotals(catalog, plan)).toEqual({ kcal: 705, priceVnd: 108_000 });
++  });
++
++  it('prices a recipe whose ingredient is unavailable, where quoteBowl reports it', () => {
++    const offSalmon = catalog.map((i) => (i.id === 'salmon' ? { ...i, isAvailable: false } : i));
++    expect(quoteBowl(offSalmon, plan)).toMatchObject({ ok: false });
++    expect(bowlTotals(offSalmon, plan)).toEqual({ kcal: 705, priceVnd: 108_000 });
++  });
++
++  it('prices a recipe with more portions than maxPortions, where quoteBowl reports it', () => {
++    const recipe = [
++      { ingredientId: 'salmon', portions: 5 },
++      ...plan.filter((s) => s.ingredientId !== 'salmon'),
++    ];
++    expect(quoteBowl(catalog, recipe)).toMatchObject({ ok: false });
++    expect(bowlTotals(catalog, recipe)).toMatchObject({ kcal: 240 + 5 * 180 + 60 + 45 });
++  });
++
++  it('uses the rules passed in', () => {
++    expect(bowlTotals(catalog, plan, { ...BOWL_RULES, bowlFeeVnd: 0 })).toMatchObject({
++      priceVnd: 78_000,
++    });
++  });
++
++  it('throws on an id missing from the catalog rather than under-count', () => {
++    expect(() => bowlTotals(catalog, [{ ingredientId: 'ghost', portions: 1 }])).toThrow(
++      /unknown ingredient ghost/,
++    );
++  });
++});
++
++// A random catalog with at least the design's maximum of each category, and a valid selection from it.
++// The limits and fee are the literal LIMITS above, not BOWL_RULES, so the property moves with the design.
+ const row = fc.record({
+   kcalPerPortion: fc.integer({ min: 0, max: 1_000 }),
+   priceVnd: fc.integer({ min: 0, max: 200_000 }),
+@@ -113,14 +199,14 @@ const row = fc.record({
+ const validBowl = fc
+   .tuple(
+     ...INGREDIENT_CATEGORIES.map((category) =>
+-      fc.array(row, { minLength: BOWL_RULES.categories[category].max, maxLength: 8 }),
++      fc.array(row, { minLength: LIMITS[category].max, maxLength: 8 }),
+     ),
+   )
+   .map((rowsByCategory) => {
+     const catalog: IngredientSnapshot[] = [];
+     const selection: Selection[] = [];
+     INGREDIENT_CATEGORIES.forEach((category, c) => {
+-      const { min, max } = BOWL_RULES.categories[category];
++      const { min, max } = LIMITS[category];
+       let picked = 0;
+       (rowsByCategory[c] ?? []).forEach(({ pick, portionsSeed, ...fields }, index) => {
+         const id = `${category}-${index}`;
+@@ -141,7 +227,7 @@ describe('quoteBowl properties', () => {
+       fc.property(validBowl, ({ catalog, selection }) => {
+         const byId = new Map(catalog.map((i) => [i.id, i]));
+         let kcal = 0;
+-        let priceVnd = BOWL_RULES.bowlFeeVnd;
++        let priceVnd = BOWL_FEE_VND;
+         for (const { ingredientId, portions } of selection) {
+           const item = byId.get(ingredientId);
+           if (!item) throw new Error(`missing ${ingredientId}`);
+diff --git a/packages/domain/src/bowl.ts b/packages/domain/src/bowl.ts
+index 0edad80..5c01502 100644
+--- a/packages/domain/src/bowl.ts
++++ b/packages/domain/src/bowl.ts
+@@ -56,6 +56,37 @@ export type Violation =
+ export type BowlQuote =
+   { ok: true; kcal: number; priceVnd: number } | { ok: false; violations: Violation[] };
+ 
++export interface BowlTotals {
++  kcal: number;
++  priceVnd: number;
++}
++
++/**
++ * The totals of a bowl, with no rule checks: kcal = Σ kcalPerPortion × portions and
++ * priceVnd = bowl fee + Σ priceVnd × portions. `quoteBowl` uses it for a valid custom bowl.
++ *
++ * Use it directly for a signature bowl's kcal on read (design §5.3). A recipe stays priced while
++ * one of its ingredients is unavailable or has a lower `maxPortions` than the recipe uses, where
++ * `quoteBowl` would report a violation. Pass every ingredient the recipe references, archived or
++ * not. An id missing from `catalog` is a caller bug and throws, so a kcal is never silently short.
++ */
++export function bowlTotals(
++  catalog: readonly IngredientSnapshot[],
++  selection: readonly Selection[],
++  rules: Readonly<BowlRules> = BOWL_RULES,
++): BowlTotals {
++  const byId = new Map(catalog.map((ingredient) => [ingredient.id, ingredient]));
++  let kcal = 0;
++  let priceVnd = rules.bowlFeeVnd;
++  for (const { ingredientId, portions } of selection) {
++    const ingredient = byId.get(ingredientId);
++    if (!ingredient) throw new RangeError(`bowlTotals: unknown ingredient ${ingredientId}`);
++    kcal += ingredient.kcalPerPortion * portions;
++    priceVnd += ingredient.priceVnd * portions;
++  }
++  return { kcal, priceVnd };
++}
++
+ /**
+  * Checks a custom bowl against the rules and prices it. The web uses it for the live total and the
+  * API for the stored total, so both always agree. Every violation is reported, not just the first.
+@@ -72,8 +103,6 @@ export function quoteBowl(
+     number
+   >;
+   const violations: Violation[] = [];
+-  let kcal = 0;
+-  let priceVnd = rules.bowlFeeVnd;
+ 
+   for (const { ingredientId, portions } of selection) {
+     if (seen.has(ingredientId)) {
+@@ -99,8 +128,6 @@ export function quoteBowl(
+         maxPortions: ingredient.maxPortions,
+       });
+     }
+-    kcal += ingredient.kcalPerPortion * portions;
+-    priceVnd += ingredient.priceVnd * portions;
+   }
+ 
+   for (const category of INGREDIENT_CATEGORIES) {
+@@ -110,5 +137,7 @@ export function quoteBowl(
+     if (count > max) violations.push({ code: 'TOO_MANY', category, count, max });
+   }
+ 
+-  return violations.length > 0 ? { ok: false, violations } : { ok: true, kcal, priceVnd };
++  if (violations.length > 0) return { ok: false, violations };
++  // No violations, so every id is known and appears once.
++  return { ok: true, ...bowlTotals(catalog, selection, rules) };
+ }
+diff --git a/packages/domain/src/index.ts b/packages/domain/src/index.ts
+index f7434ac..ccfcacd 100644
+--- a/packages/domain/src/index.ts
++++ b/packages/domain/src/index.ts
+@@ -2,9 +2,11 @@ export { assertNever } from './assert-never.js';
+ export {
+   BOWL_RULES,
+   INGREDIENT_CATEGORIES,
++  bowlTotals,
+   quoteBowl,
+   type BowlQuote,
+   type BowlRules,
++  type BowlTotals,
+   type CategoryLimit,
+   type IngredientCategory,
+   type IngredientSnapshot,
+diff --git a/packages/domain/src/payment-status.ts b/packages/domain/src/payment-status.ts
+index 5a00d43..b722fd1 100644
+--- a/packages/domain/src/payment-status.ts
++++ b/packages/domain/src/payment-status.ts
+@@ -29,7 +29,14 @@ const NEXT: Readonly<Record<PaymentStatus, Partial<Record<PaymentEvent, PaymentS
+     VOIDED: {},
+   });
+ 
+-/** The status after `event`, or `null` when the event is not valid in `current`. */
++/**
++ * The status after `event`, or `null` when the event does not change a payment in `current`.
++ *
++ * It does not know the payment method: the caller checks that `CARD_PAID` and `CARD_DECLINED` only
++ * reach card payments and `CASH_COLLECTED` only cash ones (the simulate endpoint, design §5.5).
++ * `null` is not always an error. A declined card leaves the payment FAILED, and the order's
++ * cancel that follows (`ORDER_CANCELLED` on FAILED) gives `null`, meaning "no payment change".
++ */
+ export function nextPaymentStatus(
+   current: PaymentStatus,
+   event: PaymentEvent,
