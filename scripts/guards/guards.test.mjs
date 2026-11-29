@@ -11,11 +11,14 @@ import { fileURLToPath } from 'node:url';
 import { harnessFiles } from './harness-change.mjs';
 import { changedFiles, globToRegExp, matchesAny, root } from './lib.mjs';
 import {
+  changedPackageEntries,
   changedPackageFields,
   checkScope,
+  lockfileProblems,
   loadScope,
   mergedPlanTitles,
   scopeSection,
+  versionProblems,
 } from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
 
@@ -581,6 +584,180 @@ test('no-env-files: .env, .env.local, prod.env and .envrc fail at any depth; .en
     assert.equal(r.status, status, `${file}: ${r.stdout}`);
   }
 });
+
+// --- third review of #17 (6103501509): SF1 sources, SF2 seven mutants ---------------------------
+test('SF1: the deps route refuses URL, git, file, alias and new dependencies, and a non-npm packageManager', () => {
+  const t = 'chore(deps): update minor and patch updates';
+  const files = ['apps/api/package.json', 'package-lock.json'];
+  const run = (entries) =>
+    checkScope({
+      title: t,
+      body: '',
+      files,
+      packageFields: () => ['dependencies'],
+      packageEntries: () => entries,
+    });
+  assert.ok(
+    run([{ field: 'dependencies', name: 'zod', before: '4.6.6', after: '4.6.7' }]).ok,
+    'a version bump passes',
+  );
+  assert.ok(
+    run([{ field: 'devDependencies', name: 'vitest', before: '^5.1.2', after: '^5.1.3' }]).ok,
+    'a range bump passes',
+  );
+  for (const [after, before] of [
+    ['https://example.invalid/left-pad-1.3.0.tgz', '1.3.0'],
+    ['github:someone/left-pad#main', '1.3.0'],
+    ['git+https://github.com/x/y.git', '1.0.0'],
+    ['file:../x', '1.0.0'],
+    ['npm:not-semver@7.6.3', '7.6.3'],
+    ['1.3.0', undefined],
+  ])
+    assert.ok(
+      !run([{ field: 'dependencies', name: 'left-pad', before, after }]).ok,
+      `${after} (before ${before})`,
+    );
+  assert.ok(
+    !run([{ field: 'overrides', name: 'semver', before: undefined, after: 'npm:not-semver@7.6.3' }])
+      .ok,
+    'an aliasing override',
+  );
+  assert.ok(
+    !run([{ field: 'packageManager', name: '', before: 'npm@11.20.0', after: 'yarn@4.5.0' }]).ok,
+    'yarn',
+  );
+  assert.deepEqual(
+    versionProblems([{ field: 'dependencies', name: 'gone', before: '1.0.0', after: undefined }]),
+    [],
+    'a removal passes',
+  );
+});
+test('SF1: on any route, a lockfile entry from another host or without integrity fails', () => {
+  const real = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+  assert.deepEqual(lockfileProblems(real), [], 'the real lockfile is clean');
+  const bad = structuredClone(real);
+  const key = Object.keys(bad.packages).find(
+    (k) => k.startsWith('node_modules/') && bad.packages[k].resolved,
+  );
+  bad.packages[key].resolved = 'https://registry.evil.invalid/x.tgz';
+  for (const title of ['chore(deps): lockfile maintenance', S('2'), 'fix(api): x'])
+    assert.equal(
+      checkScope({
+        title,
+        body: '## Scope\n`package-lock.json`\n',
+        files: ['package-lock.json'],
+        lockfile: bad,
+      }).route,
+      'lockfile',
+      title,
+    );
+  const noInt = structuredClone(real);
+  delete noInt.packages[key].integrity;
+  assert.ok(
+    !checkScope({
+      title: 'chore(deps): x',
+      body: '',
+      files: ['package-lock.json'],
+      lockfile: noInt,
+    }).ok,
+  );
+});
+test('D2: the field check covers workspace package.json files, not only the root', () => {
+  const r = checkScope({
+    title: 'chore(deps): x',
+    body: '',
+    files: ['apps/api/package.json'],
+    packageFields: (f) => (f === 'apps/api/package.json' ? ['scripts'] : []),
+  });
+  assert.ok(!r.ok);
+  assert.match(r.lines.join('\n'), /apps\/api\/package\.json: scripts/);
+});
+function pkgRepo() {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-pkg2-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest' }, devDependencies: { a: '1.0.0' } }),
+  );
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  return dir;
+}
+test('D3: a removed field counts as changed', () => {
+  const dir = pkgRepo();
+  git(dir, 'checkout', '-qb', 'pr');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', devDependencies: { a: '1.0.0' } }),
+  );
+  git(dir, 'commit', '-qam', 'drop scripts');
+  const fields = changedPackageFields('main', 'pr', 'package.json', dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(fields, ['scripts']);
+});
+test('D4: fields are compared with the merge base, not with a main that moved on', () => {
+  const dir = pkgRepo();
+  git(dir, 'checkout', '-qb', 'pr');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest' }, devDependencies: { a: '1.0.1' } }),
+  );
+  git(dir, 'commit', '-qam', 'bump');
+  git(dir, 'checkout', '-q', 'main');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest run' }, devDependencies: { a: '1.0.0' } }),
+  );
+  git(dir, 'commit', '-qam', 'main changes scripts');
+  const fields = changedPackageFields('main', 'pr', 'package.json', dir);
+  const entries = changedPackageEntries('main', 'pr', 'package.json', dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(fields, ['devDependencies']);
+  assert.deepEqual(entries, [
+    { field: 'devDependencies', name: 'a', before: '1.0.0', after: '1.0.1' },
+  ]);
+});
+test('S1a: a test is explained only by the full path of the file it sits beside', () => {
+  const r = checkScope({
+    title: S('2'),
+    body: '## Scope\n`other/x.ts`\n',
+    files: [...PR13_FILES, 'apps/y/x.test.ts'],
+  });
+  assert.deepEqual(r.unexplained, ['apps/y/x.test.ts']);
+});
+test('X3, X4: extract-base fails with no guards anywhere, and copies the base file list even when the PR deletes a file', () => {
+  const dir = repoWithGuards();
+  writeFileSync(join(dir, 'README.md'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'no guards');
+  const r0 = sh('extract-base.sh', ['main', join(dir, '../none-' + Date.now()), 'main'], dir);
+  assert.notEqual(r0.status, 0, 'no guards anywhere fails');
+  mkdirSync(join(dir, 'scripts/guards'), { recursive: true });
+  writeFileSync(join(dir, 'scripts/guards/plan-scope.mjs'), 'strict\n');
+  writeFileSync(join(dir, '.gitleaks.toml'), 'title = "base"\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'guards');
+  git(dir, 'checkout', '-qb', 'pr');
+  git(dir, 'rm', '-q', '.gitleaks.toml');
+  git(dir, 'commit', '-qm', 'drop the gitleaks config');
+  const out = join(dir, '../x4-' + Date.now());
+  sh('extract-base.sh', ['main', out, 'pr'], dir);
+  assert.equal(readFileSync(join(out, '.gitleaks.toml'), 'utf8'), 'title = "base"\n');
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(out, { recursive: true, force: true });
+});
+test('V3: only an exact .env.example is exempt; .env.example.bak fails', () => {
+  const dir = repoWithGuards();
+  writeFileSync(join(dir, '.env.example.bak'), 'X=1\n');
+  git(dir, 'add', '-A');
+  const r = sh('no-env-files.sh', [dir], dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(r.status, 1, r.stdout);
+});
+test('.gitleaksignore is a harness file', () =>
+  assert.deepEqual(harnessFiles(['.gitleaksignore']), ['.gitleaksignore']));
 
 let failed = 0;
 for (const [name, fn] of tests) {

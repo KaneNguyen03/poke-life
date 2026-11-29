@@ -16,6 +16,7 @@ export const HARNESS = [
   'scripts/qa/**',
   'evals/**',
   '.gitleaks.toml',
+  '.gitleaksignore',
   'renovate.json',
   'docs/process/plan-scope.json',
   'docs/process/guardrails.md',
