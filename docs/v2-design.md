@@ -199,7 +199,7 @@ The payment module never writes `Order`. It calls `OrdersService.applyEvent()`, 
   - Peer not in the list: the client IP is the peer address, and any header is ignored.
   - In development the API runs natively, the list is empty, and the peer address is used.
   - PR 4a tests all four cases. PR 21a shows two header values landing in two separate buckets.
-- **Rate limits** (in memory, single instance), keyed by the client IP above: sign-in and register 10 per minute, sandbox creation 5 per hour, writes 60 per minute per user. AI limits are in §9.4.
+- **Rate limits** (in memory, single instance, with a bounded number of keys), keyed by the client IP above. An IPv6 client is keyed by its /64 prefix, because every subscriber holds at least a whole /64 and could otherwise rotate addresses inside it. An IPv4-mapped IPv6 address counts as its IPv4 address. The limits: sign-in and register 10 per minute, sandbox creation 5 per hour, writes 60 per minute per user. AI limits are in §9.4.
 - **Logging:** pino JSON. Tokens, passwords, message bodies, phone numbers and addresses are never logged.
 - **Health:** `/healthz` (process up) and `/readyz` (database answers within 1 s).
 
