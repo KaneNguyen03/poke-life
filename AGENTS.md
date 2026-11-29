@@ -29,17 +29,23 @@ the API and tests at the same time.
 
 - `npm run dev:env` prints this checkout's values. The API is on `PORT`, not 3000:
   `curl "localhost:$(npm run -s dev:env -- --get PORT)/api/v1/readyz"`.
-- The root `.env` holds them in a block that `npm ci` and every npm script rewrite, so `npx prisma`,
-  `npx vitest` and `node --env-file-if-exists=../../.env` from `apps/api` reach the same database as
-  `npm run db:reset`. Do not edit that block; export a variable to override, for every command in the
-  shell, for example `export POKE_DB_PORT=23291` then `npm run db:reset`.
+- The root `.env` holds them in a marked block, rewritten for this checkout (a copied `.env`
+  included) by `npm ci`, `npm run dev:env`, the root `db:up`, `db:migrate`, `db:seed` and `db:reset`,
+  the `-w @poke-life/api` scripts, `npm run dev -w @poke-life/web`, and `npx prisma` or `npx vitest`
+  from `apps/api`. So `npx prisma migrate status` reaches the database `npm run db:reset` prepared. Do
+  not edit the block.
+- To override a value, export it: `export POKE_DB_PORT=23294` then `npm run db:reset`. The block
+  follows the last command that wrote it, and a tool shell keeps no exports between calls, so
+  repeat the export in every command.
+- An exported `DATABASE_URL` is used as is by the `-w @poke-life/api` scripts and the tools (CI's
+  way); the root `db:*` scripts refuse it unless it names this checkout's database.
 - A command stops and names the variable when its port is taken, including a database port held by
   another checkout's container.
 - Run compose as `scripts/docker.sh compose -f infra/compose.dev.yml ...`, for example
   `... exec db psql -U poke`; plain `docker compose` refuses the file. Never touch a container or
   volume that is not this checkout's, such as an old `poke-life-dev`.
-- `npm run db:destroy` removes this checkout's container and volume, and refuses what another
-  checkout created. Run it before deleting a checkout.
+- `npm run db:destroy` removes this checkout's container and volume, and refuses any it did not
+  create. Run it before deleting a checkout.
 
 ## Workspace packages
 
