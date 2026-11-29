@@ -1,0 +1,257 @@
+// poke-life v2 database schema (design §5.2). Models are copied from docs/v2-schema.prisma as each PR
+// lands them: PR 3 adds users, refresh tokens, catalog, orders and payments. Sandbox (PR 5), chat (PR 17)
+// and AI (PR 19) arrive with their own migrations, together with the sandboxId columns and relations.
+// Row CHECK constraints (design §5.3) are hand-written in the migrations; Prisma does not model them.
+// The connection URL lives in prisma.config.ts (Prisma 7).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum IngredientCategory {
+  BASE
+  PROTEIN
+  TOPPING
+  SAUCE
+  CRUNCH
+}
+
+enum ProductKind {
+  SIGNATURE_BOWL
+  SIDE
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PLACED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  SIMULATED_CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  VOIDED
+}
+
+enum LineKind {
+  PRODUCT
+  CUSTOM_BOWL
+}
+
+// [PR 3] Users. sandboxId (and Order.sandboxId) arrive with Sandbox in PR 5: null for real accounts,
+// set for demo guests (design §6.5). Relations to chat and AI tables arrive with those tables.
+model User {
+  id           String   @id @db.Uuid
+  email        String   @unique // CHECK (email = lower(email))
+  passwordHash String   @map("password_hash")
+  name         String
+  phone        String?
+  role         Role     @default(CUSTOMER)
+  locale       String   @default("vi")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  refreshTokens RefreshToken[]
+  orders        Order[]
+  orderEvents   OrderEvent[]
+
+  @@map("users")
+}
+
+// [PR 3] Opaque refresh tokens, rotated on every use (§6.2).
+model RefreshToken {
+  id           String    @id @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  replacedAt   DateTime? @map("replaced_at") // start of the 10 s race grace window
+  replacedById String?   @unique @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("Rotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("Rotation")
+
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+// [PR 3] Catalog. Archived, never deleted.
+model Ingredient {
+  id             String             @id @db.Uuid
+  slug           String             @unique
+  nameEn         String             @map("name_en")
+  nameVi         String             @map("name_vi")
+  category       IngredientCategory
+  kcalPerPortion Int                @map("kcal_per_portion") // CHECK >= 0
+  priceVnd       Int                @map("price_vnd") // CHECK >= 0
+  portionGrams   Int                @map("portion_grams") // CHECK > 0
+  tags           String[]
+  maxPortions    Int                @default(3) @map("max_portions") // CHECK 1..5
+  isAvailable    Boolean            @default(true) @map("is_available")
+  archivedAt     DateTime?          @map("archived_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  inRecipes    ProductIngredient[]
+  inOrderLines OrderLineIngredient[]
+
+  @@map("ingredients")
+}
+
+// [PR 3] Menu items. A SIGNATURE_BOWL's kcal is computed from its recipe on read, never stored;
+// a SIDE stores kcal. CHECK ((kind = 'SIDE') = (kcal IS NOT NULL)).
+model Product {
+  id          String      @id @db.Uuid
+  slug        String      @unique
+  kind        ProductKind
+  nameEn      String      @map("name_en")
+  nameVi      String      @map("name_vi")
+  descEn      String      @map("desc_en")
+  descVi      String      @map("desc_vi")
+  priceVnd    Int         @map("price_vnd") // CHECK >= 0
+  kcal        Int? // SIDE only, CHECK >= 0
+  imageUrl    String?     @map("image_url")
+  isAvailable Boolean     @default(true) @map("is_available")
+  archivedAt  DateTime?   @map("archived_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  recipe     ProductIngredient[]
+  orderLines OrderLine[]
+
+  @@map("products")
+}
+
+// [PR 3] Recipe of a signature bowl.
+model ProductIngredient {
+  productId    String @map("product_id") @db.Uuid
+  ingredientId String @map("ingredient_id") @db.Uuid
+  portions     Int // CHECK 1..5
+
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@id([productId, ingredientId])
+  @@map("product_ingredients")
+}
+
+// [PR 3] Orders. CHECK (total_vnd = subtotal_vnd + delivery_fee_vnd), money and kcal >= 0.
+model Order {
+  id             String      @id @db.Uuid
+  number         Int         @unique @default(autoincrement())
+  userId         String      @map("user_id") @db.Uuid
+  status         OrderStatus
+  subtotalVnd    Int         @map("subtotal_vnd")
+  deliveryFeeVnd Int         @map("delivery_fee_vnd")
+  totalVnd       Int         @map("total_vnd")
+  totalKcal      Int         @map("total_kcal")
+  contactName    String      @map("contact_name")
+  phone          String
+  address        String
+  note           String?
+  idempotencyKey String      @map("idempotency_key")
+  requestHash    String      @map("request_hash") // sha256 of the canonical request body
+  version        Int         @default(0)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: NoAction)
+  lines   OrderLine[]
+  events  OrderEvent[]
+  payment Payment?
+
+  @@unique([userId, idempotencyKey])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+// [PR 3] CHECK ((kind = 'PRODUCT') = (product_id IS NOT NULL)), quantity 1..20.
+model OrderLine {
+  id           String   @id @db.Uuid
+  orderId      String   @map("order_id") @db.Uuid
+  kind         LineKind
+  productId    String?  @map("product_id") @db.Uuid
+  nameEn       String   @map("name_en")
+  nameVi       String   @map("name_vi")
+  unitPriceVnd Int      @map("unit_price_vnd")
+  unitKcal     Int      @map("unit_kcal")
+  quantity     Int
+
+  order       Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product?              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  ingredients OrderLineIngredient[]
+
+  @@index([orderId])
+  @@map("order_lines")
+}
+
+// [PR 3] Ingredients of a CUSTOM_BOWL line, with snapshots. portions 1..5.
+model OrderLineIngredient {
+  orderLineId    String @map("order_line_id") @db.Uuid
+  ingredientId   String @map("ingredient_id") @db.Uuid
+  portions       Int
+  kcalPerPortion Int    @map("kcal_per_portion")
+  priceVnd       Int    @map("price_vnd")
+
+  orderLine  OrderLine  @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@id([orderLineId, ingredientId])
+  @@map("order_line_ingredients")
+}
+
+// [PR 3] Status timeline and audit trail. actorId null = system.
+model OrderEvent {
+  id        String       @id @db.Uuid
+  orderId   String       @map("order_id") @db.Uuid
+  from      OrderStatus?
+  to        OrderStatus
+  actorId   String?      @map("actor_id") @db.Uuid
+  reason    String?
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+// [PR 3] One payment per order. amount_vnd >= 0; amount = order total is a service rule.
+model Payment {
+  id          String        @id @db.Uuid
+  orderId     String        @unique @map("order_id") @db.Uuid
+  method      PaymentMethod
+  status      PaymentStatus
+  amountVnd   Int           @map("amount_vnd")
+  provider    String        @default("simulated")
+  providerRef String?       @map("provider_ref")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
