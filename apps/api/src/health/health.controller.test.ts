@@ -24,6 +24,7 @@ describe('health without a database', () => {
   it('GET /readyz returns 503 when the database does not answer', async () => {
     const response = await fetch(`${baseUrl}/readyz`);
     expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ status: 'unavailable' });
+    expect(response.headers.get('content-type')).toMatch(/^application\/problem\+json/);
+    expect(await response.json()).toMatchObject({ status: 503, code: 'UNAVAILABLE' });
   });
 });
