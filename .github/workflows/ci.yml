@@ -52,7 +52,7 @@ jobs:
       - run: npm ci
       # npm test, plus a JUnit report per workspace and the coverage summary. The test-logs
       # workflow copies them to the qa-logs branch, where they are kept for good.
-      - run: npm run test --workspaces --if-present -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=html
+      - run: npm run test --workspaces --if-present -- --reporter=verbose --reporter=junit --outputFile.junit=reports/junit.xml --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=html
       - name: Keep test reports (90 days here; for good in qa-logs)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -119,7 +119,7 @@ jobs:
           npm run db:seed -w @poke-life/api
           npm run db:seed -w @poke-life/api
       # Database tests: each file migrates and uses its own schema (apps/api/test/setup).
-      - run: npm run test:int -w @poke-life/api -- --reporter=default --reporter=junit --outputFile.junit=reports/junit-int.xml
+      - run: npm run test:int -w @poke-life/api -- --reporter=verbose --reporter=junit --outputFile.junit=reports/junit-int.xml
       - name: Keep database test reports (90 days here; for good in qa-logs)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
