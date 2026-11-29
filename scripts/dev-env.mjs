@@ -11,8 +11,14 @@
 //                                               ARGS use infra/compose.dev.yml
 //   node scripts/dev-env.mjs --destroy          remove this checkout's container and volume, refusing
 //                                               anything another checkout created
-//   node scripts/dev-env.mjs [--free VAR,...] cmd [args...]
-//                                               write .env, check the ports, run cmd with the values
+//   node scripts/dev-env.mjs [--own-db] [--free VAR,...] [cmd [args...]]
+//                                               write .env, check the ports, run cmd with the values.
+//                                               --own-db: refuse an exported DATABASE_URL that names
+//                                               another database than this checkout's container's
+//
+// An exported DATABASE_URL is a database you run yourself (CI's Postgres service): the workspace
+// scripts and the tools use it as is, and the root db:* scripts, which manage this checkout's
+// container, refuse it unless it names that container's database.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
@@ -46,6 +52,10 @@ values.DATABASE_URL =
   `postgresql://poke:poke@127.0.0.1:${values.POKE_DB_PORT}/${values.POKE_DB_NAME}`;
 values.PORT = env.PORT || String(21000 + offset);
 values.POKE_WEB_PORT = env.POKE_WEB_PORT || String(22000 + offset);
+// The origins the API accepts on its state-changing auth routes (#25): this checkout's web app.
+values.WEB_ORIGINS =
+  env.WEB_ORIGINS ||
+  `http://localhost:${values.POKE_WEB_PORT},http://127.0.0.1:${values.POKE_WEB_PORT}`;
 
 const how = (name) => (env[name] ? 'set in your environment' : 'derived for this checkout');
 const quote = (v) => `'${v.replaceAll("'", `'\\''`)}'`;
@@ -59,6 +69,12 @@ const BEGIN =
   '# >>> scripts/dev-env.mjs: this checkout. Rewritten on every run; export a variable to override.';
 const END = '# <<< scripts/dev-env.mjs';
 
+// The comment of the .env.example before #24, which a copied .env still carries.
+const STALE_COMMENTS = [
+  '# infra/compose.dev.yml publishes Postgres on 127.0.0.1:5432. If that port is taken, export',
+  '# POKE_DB_PORT before `npm run db:up` and change the port here to match.',
+];
+
 function syncEnvFile() {
   const file = resolve(root, '.env');
   const example = resolve(root, '.env.example');
@@ -67,12 +83,15 @@ function syncEnvFile() {
   const kept = [];
   const replaced = [];
   let inBlock = false;
+  let blockOwner = null;
   for (const line of source.split('\n')) {
     if (line === BEGIN) inBlock = true;
     if (inBlock) {
+      if (line.startsWith('POKE_CHECKOUT=')) blockOwner = line.slice('POKE_CHECKOUT='.length);
       if (line === END) inBlock = false;
       continue;
     }
+    if (STALE_COMMENTS.includes(line)) continue;
     const key = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line);
     if (key && key[1] in values) {
       if (key[2].trim().replace(/^['"]|['"]$/g, '') !== values[key[1]]) replaced.push(key[1]);
@@ -81,7 +100,7 @@ function syncEnvFile() {
     kept.push(line);
   }
   while (kept.length && kept.at(-1) === '') kept.pop();
-  const block = Object.entries(values).map(([k, v]) => `${k}=${v}`);
+  const block = [`POKE_CHECKOUT=${root}`, ...Object.entries(values).map(([k, v]) => `${k}=${v}`)];
   const after = [...kept, '', BEGIN, ...block, END, ''].join('\n');
   if (after === before) return;
   const tmp = `${file}.${process.pid}.tmp`;
@@ -89,6 +108,10 @@ function syncEnvFile() {
   renameSync(tmp, file);
   if (replaced.length)
     console.error(`dev-env: .env had its own ${replaced.join(', ')}; now this checkout's values.`);
+  if (blockOwner && blockOwner !== root)
+    console.error(
+      `dev-env: .env was written for checkout ${blockOwner}; now this checkout's values.`,
+    );
 }
 
 // --- Docker ------------------------------------------------------------------------------------
@@ -131,6 +154,28 @@ async function dbPortProblem() {
   return (
     `port ${port} (POKE_DB_PORT, ${how('POKE_DB_PORT')}) is held by ${who}, not this checkout's database.\n` +
     `Pick a free port and export it for every command in this checkout: export POKE_DB_PORT=<port>`
+  );
+}
+
+// The database the root db:* scripts act on: the drop runs in the container's own database, so an
+// exported DATABASE_URL must name that same database, or migrate and seed would go elsewhere.
+function foreignUrlProblem() {
+  if (!env.DATABASE_URL) return null;
+  let url;
+  try {
+    url = new URL(env.DATABASE_URL);
+  } catch {
+    return `DATABASE_URL is exported but is not a URL: ${env.DATABASE_URL}`;
+  }
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+  const name = decodeURIComponent(url.pathname.slice(1));
+  if (local && url.port === values.POKE_DB_PORT && name === values.POKE_DB_NAME) return null;
+  return (
+    `DATABASE_URL is exported and names ${url.host}/${name}, not this checkout's database ` +
+    `(127.0.0.1:${values.POKE_DB_PORT}/${values.POKE_DB_NAME}).\n` +
+    `The root db:* scripts reset, migrate and seed this checkout's database only. Unset it ` +
+    `(unset DATABASE_URL; the scripts derive it), or run the workspace scripts against your own ` +
+    `database: npm run db:migrate -w @poke-life/api, npm run db:seed -w @poke-life/api`
   );
 }
 
@@ -204,9 +249,19 @@ if (args.length === 0) {
 } else {
   let command = args;
   let free = [];
-  if (args[0] === '--free') {
-    free = args[1].split(',');
-    command = args.slice(2);
+  let ownDb = false;
+  for (;;) {
+    if (command[0] === '--own-db') {
+      ownDb = true;
+      command = command.slice(1);
+    } else if (command[0] === '--free') {
+      free = command[1].split(',');
+      command = command.slice(2);
+    } else break;
+  }
+  if (ownDb) {
+    const problem = foreignUrlProblem();
+    if (problem) fail(problem);
   }
   syncEnvFile();
   // With a derived DATABASE_URL, check that its port is this checkout's database (or free) before
@@ -216,6 +271,7 @@ if (args.length === 0) {
     const problem = await portProblem(name);
     if (problem) fail(problem);
   }
+  if (command.length === 0) process.exit(0);
   const child = spawn(command[0], command.slice(1), {
     env: { ...env, ...values },
     stdio: 'inherit',
