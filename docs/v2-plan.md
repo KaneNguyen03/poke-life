@@ -5,7 +5,7 @@ One section per pull request, in landing order. Each PR does one change, fits in
 **Rules for every PR**
 
 - Title: `type(scope): subject`. Merge needs a green CI and an independent QA pass.
-- A PR touches only the paths listed in its section. Anything else needs a reason in the PR body.
+- A PR touches only the paths listed in its section. A test file beside a listed file (`x.test.ts` or `x.int.test.ts` next to `x.ts`) counts as listed, and so does `package-lock.json` when a listed `package.json` changes. Anything else is named in backticks under the PR body's `## Scope` with its reason. CI checks this (`plan-scope`, `docs/process/plan-scope.json`). A change outside the plan is a dependency update or a small fix, with the rules in `scripts/guards/README.md`.
 - **Verification** has two parts, and both must pass: the automated checks, and a live scenario. The author runs the scenario, QA repeats it, and the PR body records the result.
 - **Every live scenario starts with `npm run db:reset`** (drop, migrate, seed).
 - From PR 5 on, "the demo customer" is the customer of a fresh sandbox created through "Try the demo". "The demo admin" is that sandbox's admin, opened with **"Open admin view"**, which opens a new tab in the same browser (§6.2 session slots, §6.5). Before PR 5, scenarios use the development-seed accounts `customer@dev.poke` and `admin@dev.poke` (password in `.env.example`).
