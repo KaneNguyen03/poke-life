@@ -1,27 +1,29 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app.module.js';
-import { configureApp } from '../app.setup.js';
+import { startApp } from '../../test/setup/app.js';
 
-describe('GET /api/v1/healthz', () => {
+// Unit project: DATABASE_URL points at a closed port (vitest.config.ts), so no database answers.
+describe('health without a database', () => {
   let app: INestApplication;
   let baseUrl: string;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = configureApp(moduleRef.createNestApplication());
-    await app.listen(0, '127.0.0.1');
-    baseUrl = await app.getUrl();
+    ({ app, baseUrl } = await startApp());
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it('returns 200 with status ok', async () => {
-    const response = await fetch(`${baseUrl}/api/v1/healthz`);
+  it('GET /healthz returns 200 with status ok', async () => {
+    const response = await fetch(`${baseUrl}/healthz`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok' });
+  });
+
+  it('GET /readyz returns 503 when the database does not answer', async () => {
+    const response = await fetch(`${baseUrl}/readyz`);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: 'unavailable' });
   });
 });
