@@ -6,10 +6,14 @@
 //   node evals/planted/add-case.mjs --id p15-short-name --pr 15 \
 //     --review https://github.com/KaneNguyen03/poke-life/pull/15#pullrequestreview-N \
 //     --finding "what the review said" --defect "what the change does" \
-//     --job unit --check "npm test -w @poke-life/domain" --catches "Tests\s+\d+ failed" [--tier db]
+//     --job unit --check "npm test -w @poke-life/domain" \
+//     --catches "× .*TOPPING: 5 \+ 1 is TOO_MANY" [--tier db]
 //
-// It saves the diff as cases/<id>/defect.patch with case.json, puts the tree back, and runs the
-// case once with run.mjs: it must come out CAUGHT, or the case is removed again.
+// `--catches` names the guarding test (Vitest prints `× <file> > <describe> > <test>`) or the exact
+// message, never "some test failed". Start from a tree with no other change: every tracked change
+// outside evals/planted is recorded. It saves the diff (full blob ids) as cases/<id>/defect.patch
+// with case.json, puts the tree back, and runs the case once with run.mjs (in a temporary worktree):
+// it must come out CAUGHT, or the case is removed again and the change is put back.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,12 +33,22 @@ if (!/^p\d+-[a-z0-9-]+$/.test(id)) {
   console.error('--id is p<PR>-<short-name>, for example p15-limit-off-by-one');
   process.exit(2);
 }
+if (!/^\d+$/.test(flag('pr'))) {
+  console.error('--pr is the number of the PR whose review made the break');
+  process.exit(2);
+}
+try {
+  new RegExp(flag('catches'), 'im');
+} catch (e) {
+  console.error(`--catches is not a valid regular expression: ${e.message}`);
+  process.exit(2);
+}
 const dir = join(root, 'evals/planted/cases', id);
 if (existsSync(dir)) {
   console.error(`${id} exists; cases are never overwritten`);
   process.exit(2);
 }
-const diff = execFileSync('git', ['diff', 'HEAD', '--', '.', ':!evals/planted'], {
+const diff = execFileSync('git', ['diff', '--full-index', 'HEAD', '--', '.', ':!evals/planted'], {
   cwd: root,
   encoding: 'utf8',
 });
