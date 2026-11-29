@@ -1,15 +1,18 @@
-import { Controller, Get, HttpException, HttpStatus, Inject } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { healthResponseSchema, type HealthResponse } from '@poke-life/contracts';
+import { AppError } from '../common/app-error.js';
+import { Policy } from '../common/policy.js';
 import { PrismaService } from '../modules/prisma/prisma.service.js';
 
 /** How long the database has to answer before `/readyz` reports it unavailable (design §6.1). */
 export const READY_TIMEOUT_MS = 1000;
 
 export interface ReadyResponse {
-  status: 'ok' | 'unavailable';
+  status: 'ok';
 }
 
 @Controller()
+@Policy.public()
 export class HealthController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
@@ -19,12 +22,11 @@ export class HealthController {
     return healthResponseSchema.parse({ status: 'ok' });
   }
 
-  /** Readiness: 200 when the database answers `select 1` within 1 s, 503 otherwise. */
+  /** Readiness: 200 when the database answers `select 1` within 1 s, 503 `UNAVAILABLE` otherwise. */
   @Get('readyz')
   async readyz(): Promise<ReadyResponse> {
     if (await this.databaseAnswers()) return { status: 'ok' };
-    const body: ReadyResponse = { status: 'unavailable' };
-    throw new HttpException(body, HttpStatus.SERVICE_UNAVAILABLE);
+    throw new AppError('UNAVAILABLE', 'The database does not answer.');
   }
 
   private async databaseAnswers(): Promise<boolean> {
