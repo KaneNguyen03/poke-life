@@ -2,7 +2,8 @@
 
 Known-bad changes, each with the check that must catch it. CI applies each one, runs its check,
 and passes only when every one is caught (`.github/workflows/planted-defects.yml`: job
-`planted-defects` on every PR, `planted-defects-db` for the cases that need Postgres, nightly and on
+`planted-defects` on every PR, `planted-defects-v1` (the v1 defects of the register) beside it,
+`planted-defects-db` for the cases that need Postgres, nightly and on
 a PR that changes this dataset, the migrations or the seed; `planted-runner-selftest` tests the
 runner itself).
 

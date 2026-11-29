@@ -94,7 +94,7 @@ line can be marked `gitleaks:allow` after review; the reviewer looks for that ma
 `node scripts/guards/defect-register.mjs` derives each one's status and renders
 `docs/quality/v1-defects.md` (workflow `defect-register`). A defect is **done** only when a planted
 case with `"v1": "<id>"` puts it back in v2 and its check fails; the `planted-defects` job replays
-those cases (tier `v1`) on every PR. Each case names its test by the tag `[v1:<id>]`, which the test
+those cases (tier `v1`, job `planted-defects-v1`) on every PR. Each case names its test by the tag `[v1:<id>]`, which the test
 title carries (or `scripts/guards/v1-checks.mjs` prints), so:
 
 - **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes.
