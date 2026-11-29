@@ -70,7 +70,19 @@ describe('BearerActorResolver', () => {
     expect(resolve({ authorization: `Bearer ${tokens.sign(ACTOR)}` })).toEqual(ACTOR);
     expect(resolve({})).toBeNull();
     expect(resolve({ authorization: tokens.sign(ACTOR) })).toBeNull();
-    // PR 4a's test-only caller header is not read by the real resolver.
-    expect(resolve({ 'x-test-actor': 'customerA' })).toBeNull();
+    // PR 4a's test-only caller header is not read by the real resolver, whatever it names.
+    for (const name of [
+      'customerA',
+      'customerB',
+      'realAdmin',
+      'adminReal',
+      'sandbox1Admin',
+      'sandbox2Admin',
+      'admin',
+      'ADMIN',
+      ACTOR.userId,
+      'true',
+    ])
+      expect(resolve({ 'x-test-actor': name })).toBeNull();
   });
 });

@@ -256,6 +256,54 @@ describe('auth: session slots and refresh rotation', () => {
     }
   });
 
+  it('refresh checks the slot too: a cookie in the wrong slot, or a role changed since login, is 403', async () => {
+    // A customer's refresh token presented as the admin cookie.
+    const jar = new Jar();
+    await login(jar, 'customer', users.customerA.email);
+    const customerToken = jar.cookies.get(COOKIE.customer) ?? '';
+    const crossed = await refresh(new Jar(), 'admin', customerToken);
+    expect(crossed.status).toBe(403);
+    expect(await codeOf(crossed)).toBe('SLOT_ROLE_MISMATCH');
+
+    // A customer promoted to ADMIN after signing in no longer refreshes in the customer slot.
+    const passwordHash = (
+      await schema.prisma.user.findUniqueOrThrow({ where: { id: users.customerA.id } })
+    ).passwordHash;
+    const promoted = await schema.prisma.user.create({
+      data: { id: randomUUID(), email: 'promoted@example.test', name: 'P', passwordHash },
+    });
+    const promotedJar = new Jar();
+    await login(promotedJar, 'customer', promoted.email);
+    await schema.prisma.user.update({ where: { id: promoted.id }, data: { role: 'ADMIN' } });
+    const after = await refresh(promotedJar, 'customer');
+    expect(after.status).toBe(403);
+    expect(await codeOf(after)).toBe('SLOT_ROLE_MISMATCH');
+  });
+
+  it('counts login and register under the sign-in limit: the 11th call in a minute from one IP is 429', async () => {
+    const from = (clientIp: string, path: string, headers: Record<string, string>, body: unknown) =>
+      post(path, { ...headers, 'cf-connecting-ip': clientIp }, body);
+    const wrongLogin = { email: users.customerA.email, password: 'not-the-password' };
+    for (let i = 1; i <= 10; i++)
+      expect(
+        (await from('198.51.100.77', '/auth/login', { 'x-poke-slot': 'customer' }, wrongLogin))
+          .status,
+      ).toBe(401);
+    const limited = await from(
+      '198.51.100.77',
+      '/auth/login',
+      { 'x-poke-slot': 'customer' },
+      wrongLogin,
+    );
+    expect(limited.status).toBe(429);
+    expect(await codeOf(limited)).toBe('RATE_LIMITED');
+
+    const badRegister = { email: 'x@example.test', password: 'short', name: 'X' };
+    for (let i = 1; i <= 10; i++)
+      expect((await from('198.51.100.78', '/auth/register', {}, badRegister)).status).toBe(400);
+    expect((await from('198.51.100.78', '/auth/register', {}, badRegister)).status).toBe(429);
+  });
+
   it('rejects a wrong password, an unknown email and a missing slot', async () => {
     const wrong = await post(
       '/auth/login',
@@ -285,6 +333,13 @@ describe('auth: session slots and refresh rotation', () => {
       { origin: ORIGIN },
       { 'x-requested-with': 'poke-web' },
       { 'x-requested-with': 'poke-web', origin: 'https://evil.example' },
+      // Look-alikes that share only a prefix or only a suffix with the allowed origin.
+      { 'x-requested-with': 'poke-web', origin: `${ORIGIN}.evil.example` },
+      { 'x-requested-with': 'poke-web', origin: `${ORIGIN}0` },
+      { 'x-requested-with': 'poke-web', origin: 'http://evil.localhost:5173' },
+      { 'x-requested-with': 'poke-web', origin: `https://evil.example/${ORIGIN}` },
+      { 'x-requested-with': 'poke-web', origin: `${ORIGIN}/` },
+      { 'x-requested-with': 'poke-web', origin: 'null' },
     ]) {
       for (const path of ['/auth/refresh', '/auth/logout']) {
         const response = await post(path, {
@@ -307,7 +362,8 @@ describe('auth: session slots and refresh rotation', () => {
       where: { email: 'new@example.test' },
     });
     expect(user.role).toBe('CUSTOMER');
-    expect(user.passwordHash).toMatch(/^\$argon2id\$/);
+    // argon2id at 64 MiB, 3 passes, 4 lanes; a weaker setting fails here.
+    expect(user.passwordHash).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=4\$/);
     expect(await codeOf(await post('/auth/register', {}, body))).toBe('EMAIL_TAKEN');
     const short = await post(
       '/auth/register',
@@ -332,8 +388,15 @@ describe('auth: session slots and refresh rotation', () => {
       locale: 'en',
       name: 'B',
     });
-    expect((await patch({ role: 'ADMIN' })).status).toBe(400);
+    for (const body of [
+      { role: 'ADMIN' },
+      { email: 'taken-over@example.test' },
+      { id: users.customerA.id },
+      { sandboxId: randomUUID() },
+      { passwordHash: 'x' },
+    ])
+      expect((await patch(body)).status).toBe(400);
     const user = await schema.prisma.user.findUniqueOrThrow({ where: { id: users.customerB.id } });
-    expect(user.role).toBe('CUSTOMER');
+    expect(user).toMatchObject({ role: 'CUSTOMER', email: users.customerB.email });
   });
 });

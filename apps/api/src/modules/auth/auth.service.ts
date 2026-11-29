@@ -7,8 +7,8 @@ import {
   type SessionResponse,
   type Slot,
 } from '@poke-life/contracts';
-import type { RefreshToken, User } from '@prisma/client';
-import { argon2id, hash, verify } from 'argon2';
+import type { Prisma, RefreshToken, User } from '@prisma/client';
+import { argon2id, hash, verify, type HashOptions } from 'argon2';
 import { AppError } from '../../common/app-error.js';
 import { AppConfig } from '../config/app-config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -31,11 +31,19 @@ export function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-/** Lets a sign-in for an unknown email cost one argon2 verify too, so timing does not tell. */
-const DUMMY_HASH = hash('not-a-password-of-anyone', { type: argon2id });
+/** argon2id at 64 MiB, 3 passes, 4 lanes: RFC 9106's second recommended setting (design §6.2). */
+export const ARGON2_OPTIONS = {
+  type: argon2id,
+  memoryCost: 65_536,
+  timeCost: 3,
+  parallelism: 4,
+} as const satisfies HashOptions;
 
-/** Thrown inside the rotation transaction when another request rotated the token first. */
-class LostRotation extends Error {}
+/** Lets a sign-in for an unknown email cost one argon2 verify too, so timing does not tell. */
+export const DUMMY_HASH = hash('not-a-password-of-anyone', ARGON2_OPTIONS);
+
+type Tx = Prisma.TransactionClient;
+type Verdict = 'rotate' | 'reuse' | AppError;
 
 @Injectable()
 export class AuthService {
@@ -51,7 +59,7 @@ export class AuthService {
   async register(body: RegisterBody): Promise<IssuedSession> {
     if (!this.config.env.REGISTRATION_ENABLED)
       throw new AppError('REGISTRATION_DISABLED', 'Registration is switched off.');
-    const passwordHash = await hash(body.password, { type: argon2id });
+    const passwordHash = await hash(body.password, ARGON2_OPTIONS);
     const user = await this.users.createCustomer({
       email: body.email,
       name: body.name,
@@ -74,34 +82,42 @@ export class AuthService {
    * - an unknown or expired token is 401 `UNAUTHENTICATED`;
    * - a token replaced less than 10 s ago is 409 `REFRESH_RACE`, and nothing is revoked;
    * - a token replaced earlier, or revoked, is reuse: the family is revoked, 401 `REFRESH_REUSED`.
+   *
+   * The decision and the write happen under the family lock (`lockFamily`), so they see every
+   * earlier rotation and revocation of the family, and none can run in between.
    */
   async refresh(slot: Slot, presented: string | undefined): Promise<IssuedSession> {
-    const row = await this.findToken(presented);
-    if (!row) throw new AppError('UNAUTHENTICATED', 'Sign in again.');
-    await this.assertUsable(row);
-    assertSlotRole(slot, row.user);
+    const found = await this.findToken(presented);
+    if (!found) throw new AppError('UNAUTHENTICATED', 'Sign in again.');
     const token = newRefreshToken();
-    const now = this.clock.now();
-    try {
-      await this.prisma.$transaction(async (tx) => {
-        const created = await tx.refreshToken.create({
-          data: this.tokenRow(row.user, row.familyId, token, now),
-        });
-        // Only one request can mark the old token replaced; a concurrent one updates no row.
-        const { count } = await tx.refreshToken.updateMany({
-          where: { id: row.id, replacedAt: null, revokedAt: null },
-          data: { replacedAt: now, replacedById: created.id },
-        });
-        if (count !== 1) throw new LostRotation();
+    const result = await this.prisma.$transaction(async (tx) => {
+      if (!(await lockFamily(tx, found.familyId))) return { verdict: unauthenticated() };
+      // Read again under the lock: this statement sees everything the lock's earlier holders did.
+      const row = await tx.refreshToken.findUnique({
+        where: { id: found.id },
+        include: { user: true },
       });
-    } catch (error) {
-      if (!(error instanceof LostRotation)) throw error;
-      const current = await this.findToken(presented);
-      if (!current) throw new AppError('UNAUTHENTICATED', 'Sign in again.');
-      await this.assertUsable(current);
-      throw new AppError('REFRESH_RACE', 'Another tab refreshed this session. Retry once.');
-    }
-    return { body: this.sessionBody(row.user), refreshToken: token };
+      if (!row) return { verdict: unauthenticated() };
+      const now = this.clock.now();
+      const verdict = this.judge(row, now);
+      if (verdict === 'reuse') await revokeFamilyLocked(tx, row, now);
+      if (verdict !== 'rotate') return { verdict };
+      if (row.user.role !== SLOT_ROLES[slot]) return { verdict: slotMismatch(slot) };
+      const created = await tx.refreshToken.create({
+        data: this.tokenRow(row.user, row.familyId, token, now),
+      });
+      await tx.refreshToken.update({
+        where: { id: row.id },
+        data: { replacedAt: now, replacedById: created.id },
+      });
+      return { verdict, user: row.user };
+    });
+    // A reuse verdict commits its revocation before the 401 goes out.
+    if (result.verdict === 'reuse')
+      throw new AppError('REFRESH_REUSED', 'This session was signed out. Sign in again.');
+    if (result.verdict instanceof AppError) throw result.verdict;
+    if (!result.user) throw unauthenticated();
+    return { body: this.sessionBody(result.user), refreshToken: token };
   }
 
   /**
@@ -111,7 +127,9 @@ export class AuthService {
   async logout(presented: string | undefined): Promise<void> {
     const row = await this.findToken(presented);
     if (!row) return;
-    await this.revokeFamily(row);
+    await this.prisma.$transaction(async (tx) => {
+      if (await lockFamily(tx, row.familyId)) await revokeFamilyLocked(tx, row, this.clock.now());
+    });
   }
 
   private async findToken(
@@ -124,37 +142,22 @@ export class AuthService {
     });
   }
 
-  /** Throws unless the token may be rotated now. On reuse, revokes the family first. */
-  private async assertUsable(row: RefreshToken): Promise<void> {
-    const now = this.clock.now().getTime();
-    if (row.revokedAt === null && row.replacedAt === null) {
-      if (row.expiresAt.getTime() <= now) throw new AppError('UNAUTHENTICATED', 'Sign in again.');
-      return;
-    }
-    if (
-      row.revokedAt === null &&
-      row.replacedAt &&
-      now - row.replacedAt.getTime() < REFRESH_RACE_GRACE_MS
-    )
-      throw new AppError('REFRESH_RACE', 'Another tab refreshed this session. Retry once.');
-    await this.revokeFamily(row);
-    throw new AppError('REFRESH_REUSED', 'This session was signed out. Sign in again.');
+  /** What a presented token allows, judged under the family lock. */
+  private judge(row: RefreshToken, now: Date): Verdict {
+    if (row.revokedAt !== null) return 'reuse';
+    if (row.replacedAt !== null)
+      return now.getTime() - row.replacedAt.getTime() < REFRESH_RACE_GRACE_MS
+        ? new AppError('REFRESH_RACE', 'Another tab refreshed this session. Retry once.')
+        : 'reuse';
+    if (row.expiresAt.getTime() <= now.getTime()) return unauthenticated();
+    return 'rotate';
   }
 
-  private async revokeFamily(row: Pick<RefreshToken, 'familyId' | 'userId'>): Promise<void> {
-    // Both filters are non-null strings read from the row: Prisma drops `undefined` filters, which
-    // is how v1's logout matched every user (S2).
-    if (!row.familyId || !row.userId) throw new Error('A refresh token row lacks its family.');
-    await this.prisma.refreshToken.updateMany({
-      where: { familyId: row.familyId, userId: row.userId, revokedAt: null },
-      data: { revokedAt: this.clock.now() },
-    });
-  }
-
+  /** Starts a family. Its first token's id is the family id: the row `lockFamily` locks. */
   private async issue(user: User, familyId: string): Promise<IssuedSession> {
     const token = newRefreshToken();
     await this.prisma.refreshToken.create({
-      data: this.tokenRow(user, familyId, token, this.clock.now()),
+      data: { ...this.tokenRow(user, familyId, token, this.clock.now()), id: familyId },
     });
     return { body: this.sessionBody(user), refreshToken: token };
   }
@@ -172,6 +175,8 @@ export class AuthService {
 
   private sessionBody(user: User): SessionResponse {
     return {
+      // PR 5 adds users.sandbox_id and must sign it here: a sandbox admin signed with null would
+      // pass as a real admin in the policy guard and in scopeFor.
       accessToken: this.accessTokens.sign({ userId: user.id, role: user.role, sandboxId: null }),
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       user: toMe(user),
@@ -184,9 +189,45 @@ function newRefreshToken(): string {
 }
 
 function assertSlotRole(slot: Slot, user: User): void {
-  if (user.role !== SLOT_ROLES[slot])
-    throw new AppError(
-      'SLOT_ROLE_MISMATCH',
-      `The ${slot} slot accepts only ${SLOT_ROLES[slot]} accounts.`,
-    );
+  if (user.role !== SLOT_ROLES[slot]) throw slotMismatch(slot);
+}
+
+function slotMismatch(slot: Slot): AppError {
+  return new AppError(
+    'SLOT_ROLE_MISMATCH',
+    `The ${slot} slot accepts only ${SLOT_ROLES[slot]} accounts.`,
+  );
+}
+
+function unauthenticated(): AppError {
+  return new AppError('UNAUTHENTICATED', 'Sign in again.');
+}
+
+/**
+ * Takes the family lock: a row lock on the family's first token, whose id is the family id
+ * (`issue`). Every write to a family (rotation and revocation) runs inside a transaction that
+ * takes this lock first, so writes to one family run one at a time, each seeing the ones before.
+ * False when the family has no first row, which only a deleted user leaves; callers fail closed.
+ */
+async function lockFamily(tx: Tx, familyId: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM refresh_tokens WHERE id = ${familyId}::uuid FOR UPDATE`;
+  return rows.length === 1;
+}
+
+/**
+ * Revokes every token of the family. Call only while holding `lockFamily`: no rotation can then
+ * insert a token this statement does not see. Both filters are non-null strings read from the row;
+ * Prisma drops `undefined` filters, which is how v1's logout matched every user (S2).
+ */
+async function revokeFamilyLocked(
+  tx: Tx,
+  row: Pick<RefreshToken, 'familyId' | 'userId'>,
+  now: Date,
+): Promise<void> {
+  if (!row.familyId || !row.userId) throw new Error('A refresh token row lacks its family.');
+  await tx.refreshToken.updateMany({
+    where: { familyId: row.familyId, userId: row.userId, revokedAt: null },
+    data: { revokedAt: now },
+  });
 }
