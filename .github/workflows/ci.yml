@@ -78,10 +78,78 @@ jobs:
       - run: npm run build
       # The built API imports @poke-life/contracts from its dist/, as in production.
       - name: Smoke-test the built API
+        # The API validates its environment at boot. No database runs here: /healthz needs none.
+        env:
+          DATABASE_URL: postgresql://poke:poke@127.0.0.1:5432/poke
+          JWT_SECRET: ci-only-jwt-secret-for-the-smoke-test
         run: |
           PORT=3000 node apps/api/dist/main.js &
           for i in $(seq 1 30); do curl -sf localhost:3000/api/v1/healthz && break; sleep 1; done
           test "$(curl -sf localhost:3000/api/v1/healthz)" = '{"status":"ok"}'
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: poke
+          POSTGRES_PASSWORD: poke
+          POSTGRES_DB: poke
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U poke -d poke" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://poke:poke@localhost:5432/poke
+      JWT_SECRET: ci-only-jwt-secret-for-the-api-job
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate -w @poke-life/api
+      - name: Seed twice with the dev profile
+        env:
+          SEED_PROFILE: dev
+          DEV_ACCOUNT_PASSWORD: ci-only-dev-password
+        run: |
+          npm run db:seed -w @poke-life/api
+          npm run db:seed -w @poke-life/api
+      # Database tests: each file migrates and uses its own schema (apps/api/test/setup).
+      - run: npm run test:int -w @poke-life/api
+
+  migrate-diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: poke
+          POSTGRES_PASSWORD: poke
+          POSTGRES_DB: poke
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U poke -d poke" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://poke:poke@localhost:5432/poke
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      # Apply every migration to an empty database, then fail (exit 2) if schema.prisma differs from it.
+      - run: npx prisma migrate deploy
+      - run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
   audit:
     runs-on: ubuntu-latest
