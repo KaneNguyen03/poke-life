@@ -46,7 +46,8 @@ export function runsExactly(yaml, job, command) {
   const esc = command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const line = new RegExp(`^\\s+(- )?run: ${esc}\\s*$`, 'm');
   if (!line.test(text)) return `no step in \`${job}\` runs exactly \`${command}\``;
-  if (/^\s+(- )?continue-on-error:\s*(?!false\b)/m.test(text)) return `\`${job}\` continues on error`;
+  if (/^\s+(- )?continue-on-error:\s*(?!false\b)/m.test(text))
+    return `\`${job}\` continues on error`;
   if (/^\s+(- )?if:/m.test(text)) return `\`${job}\` has an \`if:\`, so the step may not run`;
   return null;
 }
