@@ -13,19 +13,17 @@ concurrency:
   group: pr-guards-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Each check runs the guards of the base commit (scripts/guards/README.md), extracted to
-# /tmp/guards, so a PR is never judged by guard code or data it can edit. Only when the base has
-# no guards yet does the PR's own copy run, with a warning.
+# Each check runs the guards of the base commit, extracted to /tmp/guards by
+# scripts/guards/extract-base.sh (taken from the base too, when the base has it), so a PR is
+# never judged by guard scripts or data it can edit. This workflow file itself is not protected
+# that way: a PR that edits it is labelled `harness` and its change is for the reviewer to judge.
 env:
   EXTRACT_GUARDS: |
     base="${BASE_SHA:-${{ github.event.before }}}"
-    mkdir -p /tmp/guards
-    if git cat-file -e "$base:scripts/guards/plan-scope.mjs" 2>/dev/null; then
-      git archive "$base" scripts/guards docs/process/plan-scope.json .gitleaks.toml | tar -x -C /tmp/guards
-      echo "Guards from the base commit $base"
+    if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+      git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
     else
-      git archive HEAD scripts/guards docs/process/plan-scope.json .gitleaks.toml | tar -x -C /tmp/guards
-      echo "::warning::The base commit has no guards; this PR's own copy runs."
+      bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
     fi
 
 jobs:
@@ -108,11 +106,7 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
       - name: No tracked .env file
-        run: |
-          if git ls-files | grep -E '(^|/)(\.env(\.[^/]+)?|[^/]+\.env|\.envrc)$' | grep -v '\.env\.example$'; then
-            echo "::error::A .env file is tracked. Remove it with git rm --cached, and rotate anything it held."
-            exit 1
-          fi
+        run: bash /tmp/guards/scripts/guards/no-env-files.sh .
       - name: gitleaks over the new commits
         run: /tmp/gitleaks git . --no-banner --redact --verbose -c /tmp/guards/.gitleaks.toml --log-opts="$RANGE"
         env:

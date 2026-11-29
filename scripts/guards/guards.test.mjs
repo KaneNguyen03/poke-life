@@ -10,7 +10,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { harnessFiles } from './harness-change.mjs';
 import { changedFiles, globToRegExp, matchesAny, root } from './lib.mjs';
-import { checkScope, loadScope, scopeSection } from './plan-scope.mjs';
+import {
+  changedPackageFields,
+  checkScope,
+  loadScope,
+  mergedPlanTitles,
+  scopeSection,
+} from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
 
 const tests = [];
@@ -394,6 +400,186 @@ test('the CLI exits 1 on a violation and 0 on a clean change, also through a sym
   });
   assert.equal(title.status, 1);
   rmSync(dir, { recursive: true, force: true });
+});
+
+// --- re-review of #17 (6103289785) --------------------------------------------------------------
+test('S1: a test beside a file named in full under ## Scope counts; an unrelated test does not', () => {
+  const files = [
+    ...PR13_FILES,
+    'apps/api/src/health/health.controller.ts',
+    'apps/api/src/health/health.controller.test.ts',
+    'apps/api/src/app.module.test.ts',
+  ];
+  const r = checkScope({
+    title: S('2'),
+    body: '## Scope\n`apps/api/src/health/health.controller.ts`, `health.controller.test.ts`\n',
+    files,
+  });
+  assert.deepEqual(r.unexplained, ['apps/api/src/app.module.test.ts']);
+});
+test('S1: a path named by basename only fails with a hint to write the full path', () => {
+  const r = checkScope({
+    title: S('2'),
+    body: '## Scope\n`main.ts`\n',
+    files: [...PR13_FILES, 'apps/api/src/main.ts'],
+  });
+  assert.deepEqual(r.unexplained, ['apps/api/src/main.ts']);
+  assert.match(r.lines.join('\n'), /named as `main\.ts`; write the full path/);
+});
+test('S2: the deps route refuses a change to scripts or any non-dependency field', () => {
+  const files = ['package.json', 'package-lock.json'];
+  const t = 'chore(deps): bump vitest';
+  assert.ok(checkScope({ title: t, body: '', files, packageFields: () => ['devDependencies'] }).ok);
+  const r = checkScope({
+    title: t,
+    body: '',
+    files,
+    packageFields: () => ['devDependencies', 'scripts'],
+  });
+  assert.ok(!r.ok);
+  assert.match(r.lines.join('\n'), /NOT A DEPENDENCY FIELD: package\.json: scripts/);
+});
+test('S2: changedPackageFields reads the fields that differ from the merge base', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-pkg-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest' }, devDependencies: { a: '1' } }),
+  );
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'checkout', '-qb', 'pr');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'true' }, devDependencies: { a: '2' } }),
+  );
+  git(dir, 'commit', '-qam', 'pr');
+  const fields = changedPackageFields('main', 'pr', 'package.json', dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(fields.sort(), ['devDependencies', 'scripts']);
+});
+test('mutants: own PR number excluded from merged titles; deps title needs chore/fix/build', () => {
+  const list = () => `14\t${S('3')}\n13\t${S('2')}\n`;
+  assert.deepEqual([...mergedPlanTitles(scope, '14', list)], [S('2')]);
+  assert.deepEqual([...mergedPlanTitles(scope, '', list)].sort(), [S('2'), S('3')].sort());
+  assert.equal(
+    checkScope({ title: 'docs(deps): bump x', body: '', files: ['package.json'] }).route,
+    null,
+  );
+});
+test('mutants: the lockfile counts only with a package.json the section lists', () => {
+  const r = checkScope({
+    title: S('6'),
+    body: '',
+    files: ['apps/api/src/modules/catalog/c.ts', 'apps/web/package.json', 'package-lock.json'],
+  });
+  assert.deepEqual(r.unexplained, ['apps/web/package.json', 'package-lock.json']);
+});
+test('mutants: the deps route takes workspace package.json files only, not any depth', () => {
+  assert.ok(
+    !checkScope({
+      title: 'chore(deps): x',
+      body: '',
+      files: ['apps/api/node_modules/x/package.json', 'package-lock.json'],
+    }).ok,
+  );
+});
+test('mutants: only TypeScript and .mjs tests travel with their file', () => {
+  assert.deepEqual(
+    checkScope({ title: S('21a'), body: '', files: ['infra/deploy.sh', 'infra/deploy.test.sh'] })
+      .unexplained,
+    ['infra/deploy.test.sh'],
+  );
+});
+test('mutants: .nvmrc is a product path; the lockfile is not counted toward the fix cap', () => {
+  assert.notEqual(checkScope({ title: 'docs(x): y', body: '', files: ['.nvmrc'] }).route, 'none');
+  const ten = Array.from({ length: 10 }, (_, i) => `apps/api/src/f${i}.ts`);
+  assert.ok(
+    checkScope({
+      title: 'fix(api): x',
+      body: `## Scope\n${ten.map((f) => `\`${f}\``).join(' ')}\n`,
+      files: [...ten, 'package-lock.json'],
+    }).ok,
+  );
+});
+
+// --- the workflow's shell steps, as scripts ------------------------------------------------------
+function repoWithGuards() {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-base-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  return dir;
+}
+const sh = (script, args, cwd) =>
+  spawnSync('bash', [join(here, script), ...args], { cwd, encoding: 'utf8' });
+test('extract-base: the base copy judges a PR that weakens the guards, or deletes them', () => {
+  const dir = repoWithGuards();
+  mkdirSync(join(dir, 'scripts/guards'), { recursive: true });
+  writeFileSync(join(dir, 'scripts/guards/plan-scope.mjs'), 'strict\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'checkout', '-qb', 'weaken');
+  writeFileSync(join(dir, 'scripts/guards/plan-scope.mjs'), 'weak\n');
+  git(dir, 'commit', '-qam', 'weaken');
+  const out1 = join(dir, '../out1-' + Date.now());
+  const r1 = sh('extract-base.sh', ['main', out1, 'weaken'], dir);
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.equal(readFileSync(join(out1, 'scripts/guards/plan-scope.mjs'), 'utf8'), 'strict\n');
+  git(dir, 'checkout', '-qb', 'delete', 'main');
+  git(dir, 'rm', '-rq', 'scripts/guards');
+  git(dir, 'commit', '-qm', 'delete');
+  const out2 = join(dir, '../out2-' + Date.now());
+  const r2 = sh('extract-base.sh', ['main', out2, 'delete'], dir);
+  assert.equal(
+    readFileSync(join(out2, 'scripts/guards/plan-scope.mjs'), 'utf8'),
+    'strict\n',
+    r2.stderr,
+  );
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(out1, { recursive: true, force: true });
+  rmSync(out2, { recursive: true, force: true });
+});
+test('extract-base: with no guards on the base, the head copy runs with a warning', () => {
+  const dir = repoWithGuards();
+  writeFileSync(join(dir, 'README.md'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'checkout', '-qb', 'introduce');
+  mkdirSync(join(dir, 'scripts/guards'), { recursive: true });
+  writeFileSync(join(dir, 'scripts/guards/plan-scope.mjs'), 'new\n');
+  mkdirSync(join(dir, 'docs/process'), { recursive: true });
+  writeFileSync(join(dir, 'docs/process/plan-scope.json'), '{}\n');
+  writeFileSync(join(dir, '.gitleaks.toml'), '\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'introduce');
+  const out = join(dir, '../out3-' + Date.now());
+  const r = sh('extract-base.sh', ['main', out, 'introduce'], dir);
+  assert.equal(readFileSync(join(out, 'scripts/guards/plan-scope.mjs'), 'utf8'), 'new\n');
+  assert.match(r.stdout, /::warning::/);
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(out, { recursive: true, force: true });
+});
+test('no-env-files: .env, .env.local, prod.env and .envrc fail at any depth; .env.example passes', () => {
+  for (const [file, status] of [
+    ['.env', 1],
+    ['apps/api/.env.local', 1],
+    ['infra/prod.env', 1],
+    ['.envrc', 1],
+    ['.env.example', 0],
+    ['apps/api/.env.example', 0],
+    ['docs/env.md', 0],
+  ]) {
+    const dir = repoWithGuards();
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), 'X=1\n');
+    git(dir, 'add', '-A');
+    const r = sh('no-env-files.sh', [dir], dir);
+    rmSync(dir, { recursive: true, force: true });
+    assert.equal(r.status, status, `${file}: ${r.stdout}`);
+  }
 });
 
 let failed = 0;

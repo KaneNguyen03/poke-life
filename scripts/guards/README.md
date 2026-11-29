@@ -4,12 +4,17 @@ The checks in `.github/workflows/pr-guards.yml`, each with the failure it preven
 every pull request (the self-test and the secret scan also on every push to `main`), each in
 seconds. Every script has a self-test: `node scripts/guards/guards.test.mjs`.
 
-**A PR is judged by the guards on its base branch, not by its own copy.** Each job extracts
-`scripts/guards/`, `docs/process/plan-scope.json` and `.gitleaks.toml` from the PR's base commit
-and runs that copy against the PR's changes. A PR that edits a guard therefore cannot weaken the
-check on itself; its edits take effect for the PRs after it, and `guards-selftest` runs its own
-copy's tests. Only when the base has no guards yet (the PR that introduced them) does the PR's
-copy run, with a warning in the log.
+**What a PR cannot change about how it is judged, and what it can.** Each job runs
+`scripts/guards/extract-base.sh`, which writes `scripts/guards/`, `docs/process/plan-scope.json`
+and `.gitleaks.toml` **as they are on the PR's base commit** to a temporary directory, and runs
+that copy against the PR's changes. A PR that edits or deletes those files is still judged by the
+base's copy; its edits apply to the PRs after it, and `guards-selftest` runs its own copy's tests.
+Only when the base has no guards yet (the PR that introduced them) does the PR's copy run, with a
+warning. **The workflow file, `.github/workflows/pr-guards.yml`, is not protected this way**: on a
+`pull_request` event GitHub runs the PR's version of it, so a PR can change which copy runs or drop
+a job. What makes such an edit visible is the `harness` label that `harness-change` puts on it (from
+the base's list) and the review; a mechanical stop would need a ruleset or required code-owner
+review on `.github/**`, a repository setting that is Kane's call.
 
 | Job               | Fails when                                                                                                                                                                                                                                                                                                                             | Prevents                                                                                                                                                                                                                 |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -32,6 +37,16 @@ reviewer sees at a glance how the PR was judged.
 | **plan** | A title that is exactly the title of a plan PR in `docs/v2-plan.md` that has not merged yet (looked up in the merged PRs of the repository) | Its section's "May touch" paths; a test file beside a listed file (`x.test.ts`, `x.int.test.ts` next to `x.ts`); `package-lock.json` when a listed `package.json` changes. Anything else only when the body's `## Scope` names it, or a directory of at least two levels that contains it, in backticks | `feat(api): catalog`                           |
 | **deps** | A title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...` (Renovate's titles)                                                      | Only `package.json`, `apps/*/package.json`, `packages/*/package.json` and `package-lock.json`                                                                                                                                                                                                           | `chore(deps): update minor and patch updates`  |
 | **fix**  | A title `fix(<scope>): ...` that is not a plan title, and a `## Scope` that names every changed file exactly, in backticks                  | At most 10 files (the lockfile not counted), none of them a harness file                                                                                                                                                                                                                                | `fix(api): listen on 127.0.0.1 in development` |
+
+On the **deps** route a `package.json` may change only in `dependencies`, `devDependencies`,
+`peerDependencies`, `optionalDependencies`, `overrides`, `engines` and `packageManager`; a change to
+`scripts` (which could turn a CI job into a no-op) or any other field fails. On the **plan** route a
+path outside the section is explained by its full path in backticks, by a directory of at least two
+levels that contains it, or, for a test, by the full path of the file it sits beside.
+
+**Updates that are not npm packages** (`.nvmrc`, the `postgres` image in `infra/compose.dev.yml`)
+have no route of their own: no such Renovate PR has been opened yet. Until one shows what it needs,
+such an update goes through the **fix** route (a person writes its `## Scope`) or a plan PR.
 
 A title that is a merged plan PR's title is refused: the section was used, and a follow-up is a
 fix. A body line cannot map a PR to a section. HTML comments in the body are ignored, so a hidden
