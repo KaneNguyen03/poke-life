@@ -1,5 +1,4 @@
 {
-  "$comment": "Every defect in docs/v1-inventory.md section 5. Status is not written here: scripts/guards/defect-register.mjs derives it. done: a planted case (evals/planted/cases/v1-*/case.json with \"v1\": \"<id>\") puts the defect back and its check must fail, and CI (planted-defects) runs it. gone-by-design: the design removed what the defect lived in (`design` quotes it), and a planted case proves it stays gone. cut: Kane's decision `decision` in docs/decisions.md removed the feature. needs-decision: `needsDecision` asks Kane. pending: no case yet; `plan` is the plan section that does the work, `verification` quotes that section's verification bullet (checked against docs/v2-plan.md) and `mustAdd` says what test that PR has to add when the plan asks for none. A PR closes a defect by adding its planted case and regenerating docs/quality/v1-defects.md (`--write`); nothing here changes.",
   "defects": [
     {
       "id": "S1",
@@ -145,7 +144,7 @@
     {
       "id": "M4",
       "plan": "9a",
-      "mustAdd": "PR 4b signs tokens with the JWT_SECRET the config validates (access-tokens.test.ts), and v2 has no unused guard. The hardcoded CORS allowlist is not in any plan section: the first PR that calls the API from another origin (9a) adds a test that the allowed origins come from config (design §6.1, CORS)."
+      "mustAdd": "Two parts, each with a [v1:M4] test and a planted case. CORS: PR 9a (#32) added the tagged test (apps/api/src/app.setup.int.test.ts, the allowlist comes from WEB_ORIGINS); it still needs its db-tier case. Signing: PR 4b signs with the JWT_SECRET the config validates and has no unused guard, proven by access-tokens.test.ts \"rejects another secret, a changed payload, alg none and garbage\", which a fix(test) PR must tag [v1:M4] before its case can name it. M4 is done when both cases land."
     },
     {
       "id": "M5",
