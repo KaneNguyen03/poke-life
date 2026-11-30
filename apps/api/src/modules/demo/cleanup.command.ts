@@ -1,8 +1,3 @@
-// Deletes expired demo sandboxes once and exits (design §6.5). From apps/api:
-//   npm run demo:cleanup                          (from source)
-//   node dist/modules/demo/cleanup.command.js     (from the build)
-// It reads the API's own environment (DATABASE_URL, JWT_SECRET, ...). Production runs it hourly
-// from a systemd timer (plan PR 21b). Exit code 0 on success, 1 on failure.
 import 'reflect-metadata';
 import { Clock } from '../../common/clock.js';
 import { AppConfig } from '../config/app-config.js';

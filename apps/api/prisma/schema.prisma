@@ -1,6 +1,6 @@
 // poke-life v2 database schema (design §5.2). Models are copied from docs/v2-schema.prisma as each PR
-// lands them: PR 3 adds users, refresh tokens, catalog, orders and payments; PR 5 adds Sandbox and the
-// sandboxId columns of users and orders. Chat (PR 17) and AI (PR 19) arrive with their own migrations.
+// lands them: PR 3 adds users, refresh tokens, catalog, orders and payments. Sandbox (PR 5), chat (PR 17)
+// and AI (PR 19) arrive with their own migrations, together with the sandboxId columns and relations.
 // Row CHECK constraints (design §5.3) are hand-written in the migrations; Prisma does not model them.
 // The connection URL lives in prisma.config.ts (Prisma 7).
 
@@ -100,8 +100,6 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-// [PR 5] One per "Try the demo" visitor. Deleting it removes its guest users and orders (and, from
-// PR 17, chat). ipHash is an HMAC of the client key, never the address (design §6.5).
 model Sandbox {
   id        String   @id @db.Uuid
   ipHash    String   @map("ip_hash")
@@ -180,7 +178,7 @@ model Order {
   id             String      @id @db.Uuid
   number         Int         @unique @default(autoincrement())
   userId         String      @map("user_id") @db.Uuid
-  sandboxId      String?     @map("sandbox_id") @db.Uuid // copied from the user; service rule
+  sandboxId      String?     @map("sandbox_id") @db.Uuid
   status         OrderStatus
   subtotalVnd    Int         @map("subtotal_vnd")
   deliveryFeeVnd Int         @map("delivery_fee_vnd")

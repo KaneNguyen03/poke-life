@@ -5,7 +5,6 @@ import type { SessionIssuer } from '../../common/session-issuer.js';
 import { AuthService } from './auth.service.js';
 import { setSlotCookie } from './cookies.js';
 
-/** The auth module's `SESSION_ISSUER`: a new refresh family, its slot cookie, and the session body. */
 @Injectable()
 export class SlotSessionIssuer implements SessionIssuer {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}

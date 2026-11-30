@@ -2,7 +2,6 @@ import { Clock } from '../../src/modules/auth/clock.js';
 
 export const ORIGIN = 'http://localhost:5173';
 
-/** A clock that stands still until a test moves it, so expiry boundaries can be hit exactly. */
 export class ManualClock extends Clock {
   ms = Date.now();
   override now(): Date {
@@ -10,10 +9,8 @@ export class ManualClock extends Clock {
   }
 }
 
-/** One browser: the cookies the API set, as curl's cookie jar would hold them. */
 export class Jar {
   readonly cookies = new Map<string, string>();
-  /** Names of the cookies the last response set or cleared. */
   lastSet: string[] = [];
 
   take(response: Response): void {
@@ -32,7 +29,6 @@ export class Jar {
   }
 }
 
-/** Calls the demo and auth routes of one app as a browser would, each call from a given client IP. */
 export class DemoClient {
   constructor(readonly baseUrl: string) {}
 

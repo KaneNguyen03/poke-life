@@ -9,7 +9,6 @@ import { CLIENT_IP_HEADER, normalizeIp, resolveClientKey } from '../http/client-
 import { RateLimit } from '../http/rate-limit.decorator.js';
 import { DemoService } from './demo.service.js';
 
-/** "Try the demo" and "Open admin view" (design §6.4, §6.5). */
 @Controller('demo/sandboxes')
 export class DemoController {
   private readonly trustedProxies: ReadonlySet<string>;
@@ -22,7 +21,6 @@ export class DemoController {
     this.trustedProxies = new Set(config.env.TRUSTED_PROXY_IPS.map(normalizeIp));
   }
 
-  /** A new sandbox; its customer is signed in to the customer slot. 5 per hour per client IP. */
   @Post()
   @Policy.public()
   @RateLimit('sandboxCreate')
@@ -40,12 +38,6 @@ export class DemoController {
     return { ...session, sandbox: { id: sandbox.id, expiresAt: sandbox.expiresAt.toISOString() } };
   }
 
-  /**
-   * Sets the admin-slot cookie for the admin of the caller's own sandbox and answers 204, with no
-   * token in the body: the admin tab gets its access token from `POST /auth/refresh` in the admin
-   * slot. `authenticated` lets any signed-in caller in; the service refuses everyone but a live
-   * sandbox's guest customer.
-   */
   @Post('current/admin-session')
   @HttpCode(204)
   @Policy.authenticated()

@@ -5,10 +5,6 @@ import { AccessTokens } from '../../src/modules/auth/access-tokens.js';
 export const SANDBOX_1 = '00000000-0000-4000-8000-000000000501';
 export const SANDBOX_2 = '00000000-0000-4000-8000-000000000502';
 
-/**
- * The callers every route is run as (design §6.3, §10): the six of the design, plus each sandbox's
- * guest customer, the only caller `admin-session` serves (§6.5).
- */
 export const ACTORS = {
   customerA: { userId: '00000000-0000-4000-8000-0000000000a1', role: 'CUSTOMER', sandboxId: null },
   customerB: { userId: '00000000-0000-4000-8000-0000000000b1', role: 'CUSTOMER', sandboxId: null },

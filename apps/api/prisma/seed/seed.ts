@@ -41,8 +41,7 @@ interface SeedUser {
 }
 
 /**
- * Writes the catalog, the seed sandbox (design §6.5, both profiles) and the profile's accounts in
- * one transaction. Safe to run again: rows are
+ * Writes the catalog and the profile's accounts in one transaction. Safe to run again: rows are
  * upserted on their natural keys with fixed ids, and a password is set only when the user is created.
  */
 export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<SeedCounts> {
@@ -65,8 +64,6 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
   );
 
   await prisma.$transaction(async (tx) => {
-    // The seed sandbox that every sandbox admin also reads; it never expires. Its fictional orders
-    // arrive with the orders (plan PR 7 on).
     await tx.sandbox.upsert({
       where: { id: SEED_SANDBOX_ID },
       create: { id: SEED_SANDBOX_ID, ipHash: 'seed', expiresAt: SEED_SANDBOX_EXPIRES_AT },

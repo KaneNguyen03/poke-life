@@ -17,7 +17,6 @@ const sandboxAdmin: Actor = {
 
 describe('scopeFor', () => {
   it('filters nothing for the real admin, for reads and for writes', () => {
-    // `{ sandboxId: null }` would mean `sandbox_id IS NULL` to Prisma and hide every demo row.
     expect(scopeFor(realAdmin, 'read')).toEqual({});
     expect(scopeFor(realAdmin, 'write')).toEqual({});
   });

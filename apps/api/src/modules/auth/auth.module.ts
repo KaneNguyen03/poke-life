@@ -8,10 +8,6 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SlotSessionIssuer } from './session-issuer.js';
 
-/**
- * Global only to export `SESSION_ISSUER`: the demo module signs its guests in through it, and may
- * not import `auth` (design §6.6), as the policy guard reads `ACTOR_RESOLVER`.
- */
 @Global()
 @Module({
   imports: [ConfigModule, PrismaModule, UsersModule, AccessTokensModule],

@@ -78,10 +78,6 @@ export class AuthService {
     return this.issue(user, randomUUID());
   }
 
-  /**
-   * Signs a user the caller has already chosen in to one slot, without a password: the
-   * `SESSION_ISSUER` the demo module uses (design §6.5). The same slot and sandbox rules apply.
-   */
   async issueFor(slot: Slot, userId: string): Promise<IssuedSession> {
     const user = await this.users.findById(userId);
     if (!user) throw unauthenticated();
@@ -94,9 +90,7 @@ export class AuthService {
    * Rotates the slot's refresh token (design §6.2):
    * - an unknown or expired token is 401 `UNAUTHENTICATED`;
    * - a token replaced less than 10 s ago is 409 `REFRESH_RACE`, and nothing is revoked;
-   * - a token replaced earlier, or revoked, is reuse: the family is revoked, 401 `REFRESH_REUSED`;
-   * - a demo guest's token is refused from the sandbox's `expiresAt` on: 401 `SANDBOX_EXPIRED`
-   *   (design §6.5). The cleanup waits 15 minutes past `expiresAt`, so no access token outlives it.
+   * - a token replaced earlier, or revoked, is reuse: the family is revoked, 401 `REFRESH_REUSED`.
    *
    * The decision and the write happen under the family lock (`lockFamily`), so they see every
    * earlier rotation and revocation of the family, and none can run in between.
@@ -158,7 +152,6 @@ export class AuthService {
     });
   }
 
-  /** False for a demo guest whose sandbox has reached `expiresAt` (or is gone); true otherwise. */
   private async sandboxLive(
     db: Tx,
     user: Pick<User, 'sandboxId'>,
@@ -206,8 +199,6 @@ export class AuthService {
 
   private sessionBody(user: User): SessionResponse {
     return {
-      // A sandbox admin signed with a null `sbx` would pass as a real admin in the policy guard
-      // and in scopeFor, so the claim always comes from the user row.
       accessToken: this.accessTokens.sign({
         userId: user.id,
         role: user.role,

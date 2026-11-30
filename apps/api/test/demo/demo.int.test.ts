@@ -25,7 +25,6 @@ describe('demo sandboxes', () => {
   let app: INestApplication;
   let demo: DemoClient;
   let ipCounter = 0;
-  /** A fresh client IP per call site, so the 5-per-hour limit only bites where a test wants it. */
   const ip = () => `203.0.113.${++ipCounter}`;
 
   const realCustomer = { userId: randomUUID(), role: 'CUSTOMER', sandboxId: null } as const;
@@ -65,7 +64,6 @@ describe('demo sandboxes', () => {
     await app.close();
   });
 
-  /** A new sandbox, its customer's session and the jar holding the customer cookie. */
   async function newSandbox() {
     const { response, body, jar } = await demo.createSandbox(ip());
     expect(response.status).toBe(201);
@@ -109,7 +107,6 @@ describe('demo sandboxes', () => {
     expect(await response.text()).toBe('');
     expect(a.jar.lastSet).toEqual(['poke_rt_admin']);
 
-    // The admin tab gets its token from refresh in the admin slot.
     const refreshed = await demo.refresh(ip(), 'admin', a.jar);
     expect(refreshed.status).toBe(200);
     const adminSession = sessionResponseSchema.parse(await refreshed.json());
@@ -120,12 +117,10 @@ describe('demo sandboxes', () => {
     });
     expect(adminMe.id).toBe(aAdmin.id);
 
-    // The customer tab keeps its own session, side by side in the same jar.
     const customerMe = meResponseSchema.parse(await (await demo.me(a.session.accessToken)).json());
     expect(customerMe).toMatchObject({ id: a.session.user.id, role: 'CUSTOMER' });
     expect((await demo.refresh(ip(), 'customer', a.jar)).status).toBe(200);
 
-    // B's customer gets B's admin, never A's.
     expect((await demo.adminSession(ip(), b.session.accessToken, b.jar)).status).toBe(204);
     const bAdmin = sessionResponseSchema.parse(
       await (await demo.refresh(ip(), 'admin', b.jar)).json(),
@@ -173,18 +168,16 @@ describe('demo sandboxes', () => {
         data: { expiresAt: at },
       });
 
-    // One millisecond before expiry, both still work.
     await expire(new Date(clock.ms + 1));
     expect((await demo.refresh(ip(), 'customer', a.jar)).status).toBe(200);
     expect((await demo.adminSession(ip(), a.session.accessToken, a.jar)).status).toBe(204);
 
-    // At expiresAt exactly, the customer slot, the admin slot and admin-session are refused.
     await expire(new Date(clock.ms));
     for (const slot of ['customer', 'admin'] as const) {
       const response = await demo.refresh(ip(), slot, a.jar);
       expect({ slot, status: response.status }).toEqual({ slot, status: 401 });
       expect(problemSchema.parse(await response.json()).code).toBe('SANDBOX_EXPIRED');
-      expect(a.jar.lastSet).toEqual([`poke_rt_${slot}`]); // cleared
+      expect(a.jar.lastSet).toEqual([`poke_rt_${slot}`]);
     }
     const again = await demo.adminSession(ip(), a.session.accessToken, new Jar());
     expect(again.status).toBe(401);
@@ -204,7 +197,7 @@ describe('demo sandboxes', () => {
         { id: randomUUID(), ipHash: 'test', expiresAt: new Date(clock.ms - 1) },
       ],
     });
-    expect((await demo.createSandbox(ip())).response.status).toBe(201); // the 500th
+    expect((await demo.createSandbox(ip())).response.status).toBe(201);
     const full = await demo.createSandbox(ip());
     expect(full.response.status).toBe(503);
     expect(problemSchema.parse(full.body).code).toBe('DEMO_FULL');

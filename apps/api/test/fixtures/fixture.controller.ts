@@ -65,7 +65,6 @@ export class FixtureController {
     return { ok: true };
   }
 
-  /** Reads a user through `scopeFor`, as every admin read of orders, chat and stats will (§6.5). */
   @Get('scoped-users/:id')
   @Policy.admin()
   async scopedUser(

@@ -48,10 +48,6 @@ export class UsersService {
     }
   }
 
-  /**
-   * Creates the guest users of a demo sandbox inside the caller's transaction, the one that creates
-   * the sandbox (design §6.5), so a sandbox never exists without its guests.
-   */
   async createSandboxGuests(
     tx: Prisma.TransactionClient,
     sandboxId: string,

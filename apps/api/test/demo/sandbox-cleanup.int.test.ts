@@ -76,7 +76,6 @@ describe('sandbox cleanup', () => {
       ],
     }));
     demo = new DemoClient(baseUrl);
-    // The app's own instance: its cutoff comes from the same Clock the access tokens use.
     cleanup = app.get(SandboxCleanup);
   });
 
@@ -84,7 +83,6 @@ describe('sandbox cleanup', () => {
     await app.close();
   });
 
-  /** An order with a product line, a custom-bowl line, an event and a payment, as PR 7 will write. */
   async function placeOrder(
     db: PrismaClient,
     userId: string,
@@ -152,10 +150,6 @@ describe('sandbox cleanup', () => {
     return orderId;
   }
 
-  /**
-   * A sandbox made by every flow that exists so far (design §5.3): "Try the demo", admin-session,
-   * refresh in both slots, `PATCH /me`, and orders by the guest with a transition by its admin.
-   */
   async function sandboxThroughEveryFlow(): Promise<string> {
     const { body, jar } = await demo.createSandbox(ip());
     const session = sandboxSessionResponseSchema.parse(body);
@@ -187,7 +181,6 @@ describe('sandbox cleanup', () => {
     });
   }
 
-  /** Every row that belongs to a sandbox, directly or through its users and orders. */
   async function rowsOf(sandboxId: string) {
     const db = schema.prisma;
     const users = await db.user.findMany({ where: { sandboxId }, select: { id: true } });
@@ -218,10 +211,10 @@ describe('sandbox cleanup', () => {
   it('removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago', async () => {
     const old = await sandboxThroughEveryFlow();
     const recent = await sandboxThroughEveryFlow();
-    const boundary = await sandboxThroughEveryFlow();
+    const exactlyAtCutoff = await sandboxThroughEveryFlow();
     await expireAt(old, 20 * MINUTE);
     await expireAt(recent, 10 * MINUTE);
-    await expireAt(boundary, 15 * MINUTE); // exactly 15 minutes: not yet "more than"
+    await expireAt(exactlyAtCutoff, 15 * MINUTE);
     const before = await rowsOf(old);
     expect(before).toMatchObject({ sandbox: 1, users: 2, orders: 2, payments: 2 });
     expect(before.refreshTokens).toBeGreaterThanOrEqual(4);
@@ -231,9 +224,9 @@ describe('sandbox cleanup', () => {
     expect(result.cutoff.getTime()).toBe(clock.ms - 15 * MINUTE);
     expect(await rowsOf(old)).toEqual(GONE);
     expect(await rowsOf(recent)).toMatchObject({ sandbox: 1, users: 2, orders: 2 });
-    expect(await rowsOf(boundary)).toMatchObject({ sandbox: 1, users: 2, orders: 2 });
+    expect(await rowsOf(exactlyAtCutoff)).toMatchObject({ sandbox: 1, users: 2, orders: 2 });
     await expireAt(recent, 20 * MINUTE);
-    await expireAt(boundary, 20 * MINUTE);
+    await expireAt(exactlyAtCutoff, 20 * MINUTE);
     expect((await cleanup.run()).deleted).toBe(2);
   });
 
