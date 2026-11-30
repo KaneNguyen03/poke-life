@@ -586,7 +586,6 @@ test('no-env-files: .env, .env.local, prod.env and .envrc fail at any depth; .en
   }
 });
 
-// --- third review of #17 (6103501509): SF1 sources, SF2 seven mutants ---------------------------
 test('SF1: the deps route refuses URL, git, file, alias and new dependencies, and a non-npm packageManager', () => {
   const t = 'chore(deps): update minor and patch updates';
   const files = ['apps/api/package.json', 'package-lock.json'];
@@ -760,7 +759,6 @@ test('V3: only an exact .env.example is exempt; .env.example.bak fails', () => {
 test('.gitleaksignore is a harness file', () =>
   assert.deepEqual(harnessFiles(['.gitleaksignore']), ['.gitleaksignore']));
 
-// --- QA review 6103881338 on #26: S1-S5 and mutants F2-F14 ------------------------------------
 const SHA = `sha512-${'A'.repeat(86)}==`;
 const reg = (name, version) =>
   `https://registry.npmjs.org/${name}/-/${name.split('/').pop()}-${version}.tgz`;
@@ -851,17 +849,6 @@ test('S5: a resolved URL must be the tarball of its own package and version', ()
     ),
     [],
   );
-  assert.deepEqual(
-    lockfileProblems({
-      ...lock({}),
-      packages: {
-        '': { name: 'x', dependencies: { str: 'npm:string-width@^4.2.3' } },
-        'node_modules/str': good('string-width', '4.2.3', { name: 'string-width' }),
-      },
-    }),
-    [],
-    'a declared alias names its real package',
-  );
   for (const resolved of [
     reg('some-other-pkg', '1.0.0'),
     reg('@babel/code-frame', '7.0.0'),
@@ -877,17 +864,59 @@ test('S5: a resolved URL must be the tarball of its own package and version', ()
       resolved,
     );
 });
-test('S5b: a name field that disagrees with the key is an alias, accepted only when one is asked for', () => {
-  const evil = { 'node_modules/a': { ...good('evil-pkg', '1.0.0'), name: 'evil-pkg' } };
-  const p = lockfileProblems(lock(evil));
-  assert.equal(p.length, 1);
-  assert.match(
-    p[0],
-    /says it is evil-pkg, but nothing in the lockfile asks for a as an alias of it/,
+test('S5b: every alias is refused, wherever the lockfile declares it', () => {
+  const alias = { ...good('some-other-pkg', '1.0.0'), name: 'some-other-pkg' };
+  const decl = { '@babel/code-frame': 'npm:some-other-pkg@1.0.0' };
+  const forms = {
+    'no declaration': {},
+    'declared in its parent': {
+      'node_modules/@babel/core': { ...good('@babel/core', '7.0.0'), dependencies: decl },
+    },
+    'declared in an unrelated entry': {
+      'node_modules/semver': { ...good('semver', '7.6.3'), peerDependencies: decl },
+    },
+    'declared in a made-up folder': { 'docs/x': { dependencies: decl } },
+  };
+  for (const [name, extra] of Object.entries(forms)) {
+    const p = lockfileProblems(lock({ ...extra, 'node_modules/@babel/code-frame': alias }));
+    assert.equal(p.length, 1, name);
+    assert.match(
+      p[0],
+      /an alias of some-other-pkg; aliases are refused on every route \(an honest one needs a harness pull request\)/,
+      name,
+    );
+  }
+  const root = lock({ 'node_modules/@babel/code-frame': alias });
+  root.packages[''].dependencies = decl;
+  assert.equal(lockfileProblems(root).length, 1, 'declared in the root entry');
+  assert.equal(
+    lockfileProblems(
+      lock({
+        'node_modules/a': good('a', '1.0.0'),
+        'node_modules/a/node_modules/b': { ...good('evil', '1.0.0'), name: 'evil' },
+      }),
+    ).length,
+    1,
+    'a nested alias',
   );
-  const asked = lock(evil);
-  asked.packages[''] = { name: 'x', dependencies: { a: 'npm:other@1.0.0' } };
-  assert.equal(lockfileProblems(asked).length, 1, 'an alias of another package does not count');
+});
+test('H5, H6: integrity is exactly one full sha512 hash', () => {
+  for (const integrity of ['sha512-short', `sha1-${'A'.repeat(27)}= ${SHA}`, `${SHA} sha1-x`])
+    assert.equal(
+      lockfileProblems(lock({ 'node_modules/a': { ...good('a', '1.0.0'), integrity } })).length,
+      1,
+      integrity,
+    );
+});
+test('H7: an .npmrc below the root is refused too', () => {
+  assert.equal(
+    checkScope({
+      title: S('2'),
+      body: '## Scope\n`apps/web/.npmrc`: x\n',
+      files: [...PR13_FILES, 'apps/web/.npmrc'],
+    }).route,
+    'npmrc',
+  );
 });
 test('a non-sha512 integrity fails (as lockfile-lint --validate-integrity does)', () => {
   const p = lockfileProblems(
@@ -1005,7 +1034,6 @@ test('S4: .npmrc, at any depth, is a harness file, so the deps and fix routes re
     'deps route',
   );
 });
-// End to end through the command line, as CI runs it (F8, F10, F11, F13).
 function cliRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'guards-cli-'));
   git(dir, 'init', '-q', '-b', 'main');

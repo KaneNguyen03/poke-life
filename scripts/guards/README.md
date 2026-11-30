@@ -48,23 +48,20 @@ compared with the merge base, so a change `main` made since does not count again
 On **every** route, a changed `package-lock.json` fails unless it is `lockfileVersion` 3 with a
 `packages` object, and every installed entry resolves to exactly the registry tarball of its own
 name and version (`https://registry.npmjs.org/<name>/-/<base>-<version>.tgz`) with a `sha512`
-integrity hash. The name is the entry's key; a `name` field that differs is an alias, accepted only
-when a package of the lockfile asks for it (`"<key>": "npm:<name>@..."`). A lockfile that is
+integrity hash. The name is the entry's own key. An entry whose `name` field differs from its key
+is an alias, and every alias is refused on every route: no lockfile here uses one, and an alias
+declared in the same file it installs from proves nothing. An honest alias, if one is ever needed,
+goes in an allowlist file under `scripts/guards/` in a harness pull request. A lockfile that is
 deleted, empty, `null` or not JSON is refused. Exempt only: a bundled entry with no `resolved`, a workspace `link` to a folder of this
 repository, and a workspace folder itself. A lockfile can point at another host, or at another
 package's tarball, without any `package.json` change. No route accepts a change to an `.npmrc` (any
 depth), the plan route with it under `## Scope` included: it can move npm to another registry.
 
-**Why not lockfile-lint.** Compared on the same fixtures (PR #26), `lockfile-lint` 4.14.1 with
-`-a npm -s -n -i` and this rule each catch something the other misses: lockfile-lint passed another
-version's tarball of the same package, a missing integrity and a link outside the repository; this
-rule (before #26's last round) passed a `name` field naming another package and a `sha1` hash, both
-now closed. This rule runs with plain Node in the `plan-scope` job; lockfile-lint would add 55
-packages and an install to that job, and adding it is a `package.json` change that a harness PR has
-no route for.
-On the **plan** route a
-path outside the section is explained by its full path in backticks, by a directory of at least two
-levels that contains it, or, for a test, by the full path of the file it sits beside.
+**Why not lockfile-lint.** PR #26 ran `lockfile-lint` 4.14.1 (`-a npm -s -n -i`) and this rule on
+the same hand-built fixtures (the results are in that PR's comments; the fixtures are not kept).
+lockfile-lint missed another version's tarball of the same package, a missing integrity and a link
+outside the repository; this rule then missed a `sha1` hash and an alias, both closed since. The
+rule runs with plain Node in the `plan-scope` job; lockfile-lint would add an install there.
 
 **Updates that are not npm packages** (`.nvmrc`, the `postgres` image in `infra/compose.dev.yml`)
 have no route of their own: no such Renovate PR has been opened yet. Until one shows what it needs,

@@ -101,14 +101,6 @@ export function inSection(path, globs) {
   return tested !== null && matchesAny(tested, globs);
 }
 
-// Every package the lockfile installs comes from the npm registry, as the tarball of that very
-// package and version, with an integrity hash (QA reviews 6103501509 SF1 and 6103881338 S1, S2,
-// S5 on #17 and #26). Prevents: a dependency arriving from another host, or another package's
-// tarball installed under a trusted name (the lockfile form of an `npm:` alias).
-// Exempt only for what an entry truly cannot have: a bundled package (`inBundle`) with no
-// `resolved` (it ships inside its parent's tarball), and a workspace `link` whose `resolved` is a
-// relative path inside the repository, and a workspace folder (outside node_modules, no
-// `resolved`). A lockfile this rule cannot read is refused.
 export const REGISTRY = 'https://registry.npmjs.org/';
 const LOCK_FORMAT = 'lockfileVersion 3 with a "packages" object (npm 9 and later)';
 const SHA512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
@@ -117,16 +109,8 @@ export function lockfileProblems(lock) {
   if (lock?.lockfileVersion !== 3 || !lock.packages || typeof lock.packages !== 'object')
     return [`package-lock.json is not ${LOCK_FORMAT}; regenerate it with this repository's npm`];
   const out = [];
-  // Every `npm:` alias some package of the lockfile asks for, as "<alias>\0<real name>".
-  const aliases = new Set();
-  for (const e of Object.values(lock.packages))
-    for (const f of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
-      for (const [k, v] of Object.entries(e?.[f] ?? {})) {
-        const m = /^npm:((?:@[^/@]+\/)?[^@]+)@/.exec(String(v));
-        if (m) aliases.add(`${k}\0${m[1]}`);
-      }
   for (const [path, entry] of Object.entries(lock.packages)) {
-    if (path === '') continue; // the root project
+    if (path === '') continue;
     const resolved = entry.resolved;
     if (entry.inBundle && resolved === undefined) continue;
     if (entry.link) {
@@ -140,7 +124,6 @@ export function lockfileProblems(lock) {
       continue;
     }
     if (!path.startsWith('node_modules/') && !path.includes('/node_modules/')) {
-      // A workspace folder of this repository: its source is here, nothing is fetched.
       if (resolved === undefined && !path.startsWith('/') && !path.split('/').includes('..'))
         continue;
       out.push(
@@ -148,20 +131,14 @@ export function lockfileProblems(lock) {
       );
       continue;
     }
-    // The name is the entry's own key, as npm reads it (QA S5b on #26). A `name` field that
-    // differs makes the entry an alias, accepted only when some package of the lockfile asks for
-    // exactly that alias (`"<key>": "npm:<name>@..."`); the tarball must then be <name>'s.
     const key = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
-    let name = key;
     if (entry.name !== undefined && entry.name !== key) {
-      if (!aliases.has(`${key}\0${entry.name}`)) {
-        out.push(
-          `${path}: says it is ${entry.name}, but nothing in the lockfile asks for ${key} as an alias of it`,
-        );
-        continue;
-      }
-      name = entry.name;
+      out.push(
+        `${path}: an alias of ${entry.name}; aliases are refused on every route (an honest one needs a harness pull request)`,
+      );
+      continue;
     }
+    const name = key;
     const want = `${REGISTRY}${name}/-/${name.split('/').pop()}-${entry.version}.tgz`;
     if (resolved !== want) out.push(`${path}: resolved from ${resolved ?? 'nowhere'}, not ${want}`);
     else if (!SHA512.test(entry.integrity ?? ''))
@@ -170,17 +147,12 @@ export function lockfileProblems(lock) {
   return out;
 }
 
-// A semver range as npm reads one: comparators of up to three numeric or x/* parts, with an
-// optional prerelease and build, joined by spaces, ` - ` or `||`. Nothing else (a URL, a path, a
-// tag, `npm:`, `github:`, a file name such as `4.17.21.tgz`).
 const V = '[vV]?[0-9xX*]+(?:\\.[0-9xX*]+){0,2}(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?';
 const C = `(?:(?:[~^]|[<>]=?|=)\\s*)?${V}`;
 const SET = `${C}(?:\\s+(?:-\\s+)?${C})*`;
 export const RANGE = new RegExp(`^\\s*${SET}(?:\\s*\\|\\|\\s*${SET})*\\s*$`);
 const NPM = /^npm@\d+\.\d+\.\d+(?:\+sha(?:256|512)\.[0-9a-f]+)?$/;
 
-// On the deps route a dependency moves to another registry version: not a URL, a git repo, a
-// local path or an alias of another package, and not a dependency that was not there before.
 export function versionProblems(entries) {
   const out = [];
   for (const e of entries) {
@@ -189,7 +161,7 @@ export function versionProblems(entries) {
         out.push(`packageManager: ${e.after} is not an npm version (npm@x.y.z)`);
       continue;
     }
-    if (e.after === undefined) continue; // a removal
+    if (e.after === undefined) continue;
     if (e.before === undefined)
       out.push(
         `${e.field}.${e.name}: a new dependency (a dependency update changes versions only; add it in the plan PR that needs it, or in a fix(<scope>) PR that names the package.json under ## Scope)`,
@@ -220,8 +192,6 @@ export function checkScope({
       lines: [`PR #${number} is exempt: ${scope.exempt[number]}`],
     };
   const product = files.filter((f) => matchesAny(f, scope.productPaths));
-  // Any route: a changed lockfile installs only registry packages with integrity hashes.
-  // A `.npmrc` can point npm at another registry; no route accepts one (QA S4, S4b on #26).
   const npmrc = files.filter((f) => /(^|\/)\.npmrc$/.test(f));
   if (npmrc.length)
     return {
@@ -355,8 +325,6 @@ export function mergedPlanTitles(scope, number = '', list = ghMergedList) {
   );
 }
 
-// A package.json at the merge base of base and head, and at head (a missing file counts as {}).
-// The merge base, not base: main may have moved on, and its changes are not this PR's.
 function packageAtBaseAndHead(base, head, file, cwd) {
   const read = (rev) => {
     try {
@@ -378,7 +346,6 @@ function packageAtBaseAndHead(base, head, file, cwd) {
   return [read(mergeBase), read(head)];
 }
 
-// Top-level package.json fields that differ between the merge base and head.
 export function changedPackageFields(base, head, file, cwd = repo) {
   const [a, b] = packageAtBaseAndHead(base, head, file, cwd);
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
@@ -386,7 +353,6 @@ export function changedPackageFields(base, head, file, cwd = repo) {
   );
 }
 
-// The dependency entries of a package.json that differ from the merge base, and packageManager.
 export function changedPackageEntries(base, head, file, cwd = repo) {
   const [a, b] = packageAtBaseAndHead(base, head, file, cwd);
   const out = [];
@@ -413,7 +379,6 @@ export function changedPackageEntries(base, head, file, cwd = repo) {
   return out;
 }
 
-// The lockfile at head, or { unreadable } when it is deleted, empty, null or not JSON (QA U1).
 export function lockfileAt(head, cwd = repo) {
   let text;
   try {
