@@ -139,6 +139,10 @@ grep -qE '^not text \(not valid UTF-8\): zlibtail.bin ' "$t/nk"; ok $? 0 "Q3 a N
 grep -qE '^not text \(not valid UTF-8\): latin1.bin ' "$t/nk"; ok $? 0 "Latin-1 text is not valid UTF-8, so not kept"
 grep -qxE 'not text \(not a regular file\): link.txt \([0-9]+ bytes, sha256 \(not a regular file\)\)' "$t/nk"; ok $? 0 "Q4 Q11 a symlink is recorded, not followed"
 ok "$(save "$t/a/bin/shot.png" qa-log.md)" 3 "SF2 a single-file source that is not text is refused"
+mkdir -p "$t/a/bname" && echo ok > "$t/a/bname/a.txt" && fx "$t/a/bname/$(fake_token).png" png
+ok "$(save "$t/a/bname" "pr/2/abcdef0/live-20261129T000205Z")" 3 "SF2 a binary named with a token is refused: its record is scanned"
+mkdir -p "$t/a/tname" && echo ok > "$t/a/tname/$(fake_token).txt"
+ok "$(save "$t/a/tname" "pr/2/abcdef0/live-20261129T000206Z")" 3 "a text file named with a token is refused: file names are scanned"
 mkdir -p "$t/a/env" && echo "ok" > "$t/a/env/a.txt"
 envtok="$(head -c 30 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 24)"; printf 'x%sx' "$envtok" | gzip -1 > "$t/a/env/env.gz"; printf '%s' "$envtok" >> "$t/a/env/env.gz"
 ok "$(GH_TOKEN="$envtok" save "$t/a/env" "pr/2/abcdef0/live-20261129T000204Z")" 3 "the value of \$GH_TOKEN is refused even inside a binary that would not be kept"
