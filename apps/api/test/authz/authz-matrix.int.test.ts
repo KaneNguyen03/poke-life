@@ -25,6 +25,12 @@ const all = (status: number) => ({
 });
 
 const SEED_GUEST_ID = '00000000-0000-4000-8000-000000005ee1';
+const forgedSandbox = (sandboxId: string) => ({
+  'x-poke-sandbox': sandboxId,
+  'x-sandbox-id': sandboxId,
+  'x-poke-sbx': sandboxId,
+  sbx: sandboxId,
+});
 const scopedUser = (id: string) => ({
   route: 'GET /fixture/scoped-users/:id',
   path: `/fixture/scoped-users/${id}`,
@@ -87,6 +93,21 @@ const ROWS: MatrixRow[] = [
   },
   {
     ...scopedUser(ACTORS.sandbox2Customer.userId),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 404, sandbox2Admin: 200 }),
+  },
+  {
+    ...scopedUser(ACTORS.customerA.userId),
+    headers: forgedSandbox(SANDBOX_1),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 404, sandbox2Admin: 404 }),
+  },
+  {
+    ...scopedUser(ACTORS.sandbox1Customer.userId),
+    headers: forgedSandbox(SANDBOX_1),
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 200, sandbox2Admin: 404 }),
+  },
+  {
+    ...scopedUser(ACTORS.sandbox2Customer.userId),
+    headers: forgedSandbox(SANDBOX_2),
     expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 404, sandbox2Admin: 200 }),
   },
   {

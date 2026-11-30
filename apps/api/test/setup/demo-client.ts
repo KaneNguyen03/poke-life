@@ -29,6 +29,11 @@ export class Jar {
   }
 }
 
+export interface ForgedRequestParts {
+  headers?: Record<string, string>;
+  search?: string;
+}
+
 export class DemoClient {
   constructor(readonly baseUrl: string) {}
 
@@ -41,10 +46,17 @@ export class DemoClient {
     return { response, body: (await response.json()) as Record<string, unknown>, jar };
   }
 
-  async adminSession(ip: string, accessToken: string | undefined, jar: Jar) {
-    const response = await fetch(`${this.baseUrl}/demo/sandboxes/current/admin-session`, {
+  async adminSession(
+    ip: string,
+    accessToken: string | undefined,
+    jar: Jar,
+    forged: ForgedRequestParts = {},
+  ) {
+    const url = `${this.baseUrl}/demo/sandboxes/current/admin-session${forged.search ?? ''}`;
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
+        ...forged.headers,
         'cf-connecting-ip': ip,
         ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
       },
@@ -53,10 +65,11 @@ export class DemoClient {
     return response;
   }
 
-  async refresh(ip: string, slot: 'customer' | 'admin', jar: Jar) {
-    const response = await fetch(`${this.baseUrl}/auth/refresh`, {
+  async refresh(ip: string, slot: 'customer' | 'admin', jar: Jar, forged: ForgedRequestParts = {}) {
+    const response = await fetch(`${this.baseUrl}/auth/refresh${forged.search ?? ''}`, {
       method: 'POST',
       headers: {
+        ...forged.headers,
         'cf-connecting-ip': ip,
         'x-poke-slot': slot,
         'x-requested-with': 'poke-web',
@@ -66,6 +79,14 @@ export class DemoClient {
     });
     jar.take(response);
     return response;
+  }
+
+  login(ip: string, slot: 'customer' | 'admin', credentials: { email: string; password: string }) {
+    return fetch(`${this.baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'cf-connecting-ip': ip, 'x-poke-slot': slot, 'content-type': 'application/json' },
+      body: JSON.stringify(credentials),
+    });
   }
 
   me(accessToken: string) {

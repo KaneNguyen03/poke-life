@@ -2,13 +2,17 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { sandboxSessionResponseSchema, sessionResponseSchema } from '@poke-life/contracts';
 import type { PrismaClient } from '@prisma/client';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp } from '../setup/app.js';
 import { DemoClient, ManualClock, ORIGIN } from '../setup/demo-client.js';
 import { useTestSchema } from '../setup/test-schema.js';
 import { Clock } from '../../src/modules/auth/clock.js';
 import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
-import { SandboxCleanup } from '../../src/modules/demo/sandbox-cleanup.js';
+import {
+  SANDBOX_CLEANUP_ADVISORY_LOCK,
+  SandboxCleanup,
+} from '../../src/modules/demo/sandbox-cleanup.js';
 import {
   SEED_SANDBOX_EXPIRES_AT,
   SEED_SANDBOX_ID,
@@ -285,5 +289,30 @@ describe('sandbox cleanup', () => {
     const results = await Promise.all([cleanup.run(), cleanup.run()]);
     expect(results.map((r) => r.deleted).sort()).toEqual([0, 3]);
     for (const id of ids) expect(await rowsOf(id)).toEqual(GONE);
+  });
+
+  it('waits while another run holds the cleanup lock, then deletes', async () => {
+    const id = await sandboxThroughEveryFlow();
+    await expireAt(id, 20 * MINUTE);
+    const otherRun = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await otherRun.connect();
+    const lock = String(SANDBOX_CLEANUP_ADVISORY_LOCK);
+    try {
+      await otherRun.query('SELECT pg_advisory_lock($1::bigint)', [lock]);
+      let finished = false;
+      const waiting = cleanup.run().then((result) => {
+        finished = true;
+        return result;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      expect(finished).toBe(false);
+      expect(await rowsOf(id)).toMatchObject({ sandbox: 1, users: 2 });
+
+      await otherRun.query('SELECT pg_advisory_unlock($1::bigint)', [lock]);
+      expect((await waiting).deleted).toBe(1);
+      expect(await rowsOf(id)).toEqual(GONE);
+    } finally {
+      await otherRun.end();
+    }
   });
 });

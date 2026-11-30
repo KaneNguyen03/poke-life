@@ -3,7 +3,7 @@ import { Clock } from '../../common/clock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SANDBOX_CLEANUP_DELAY_MS, SEED_SANDBOX_ID } from './sandbox.constants.js';
 
-const SANDBOX_CLEANUP_ADVISORY_LOCK = 0x706f6b6502n;
+export const SANDBOX_CLEANUP_ADVISORY_LOCK = 0x706f6b6502n;
 
 export interface CleanupResult {
   cutoff: Date;

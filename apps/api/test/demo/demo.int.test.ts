@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import {
   meResponseSchema,
@@ -6,10 +8,12 @@ import {
   sandboxSessionResponseSchema,
   sessionResponseSchema,
 } from '@poke-life/contracts';
+import { argon2id, hash } from 'argon2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp } from '../setup/app.js';
 import { DemoClient, Jar, ManualClock, ORIGIN } from '../setup/demo-client.js';
 import { useTestSchema } from '../setup/test-schema.js';
+import { SESSION_ISSUER, type SessionIssuer } from '../../src/common/session-issuer.js';
 import { AccessTokens } from '../../src/modules/auth/access-tokens.js';
 import { Clock } from '../../src/modules/auth/clock.js';
 import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
@@ -63,6 +67,12 @@ describe('demo sandboxes', () => {
   afterAll(async () => {
     await app.close();
   });
+
+  const expireSandbox = (sandboxId: string, at: Date) =>
+    schema.prisma.sandbox.update({ where: { id: sandboxId }, data: { expiresAt: at } });
+
+  const adminOf = (sandboxId: string) =>
+    schema.prisma.user.findFirstOrThrow({ where: { sandboxId, role: 'ADMIN' } });
 
   async function newSandbox() {
     const { response, body, jar } = await demo.createSandbox(ip());
@@ -204,5 +214,70 @@ describe('demo sandboxes', () => {
     expect(full.jar.lastSet).toEqual([]);
     expect(Number(full.response.headers.get('retry-after'))).toBe(2 * 3600);
     await schema.prisma.sandbox.deleteMany({ where: { id: { not: SEED_SANDBOX_ID } } });
+  });
+
+  it('login refuses a guest from the sandbox’s expiresAt on: 401 SANDBOX_EXPIRED', async () => {
+    const a = await newSandbox();
+    const password = 'fake-guest-password-123';
+    await schema.prisma.user.update({
+      where: { id: a.session.user.id },
+      data: { passwordHash: await hash(password, { type: argon2id }) },
+    });
+    const credentials = { email: a.session.user.email, password };
+
+    await expireSandbox(a.session.sandbox.id, new Date(clock.ms + 1));
+    expect((await demo.login(ip(), 'customer', credentials)).status).toBe(200);
+
+    await expireSandbox(a.session.sandbox.id, new Date(clock.ms));
+    const refused = await demo.login(ip(), 'customer', credentials);
+    expect(refused.status).toBe(401);
+    expect(problemSchema.parse(await refused.json()).code).toBe('SANDBOX_EXPIRED');
+    expect(refused.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('the session issuer refuses a guest whose sandbox has expired, whoever calls it', async () => {
+    const a = await newSandbox();
+    const admin = await adminOf(a.session.sandbox.id);
+    const issuer = app.get<SessionIssuer>(SESSION_ISSUER, { strict: false });
+    const responseOf = () => new ServerResponse(new IncomingMessage(new Socket()));
+
+    await expireSandbox(a.session.sandbox.id, new Date(clock.ms + 1));
+    const live = responseOf();
+    const session = await issuer.issue(live, 'admin', admin.id);
+    expect(session.user).toMatchObject({ id: admin.id, sandboxId: a.session.sandbox.id });
+    expect(String(live.getHeader('set-cookie'))).toMatch(/^poke_rt_admin=/);
+
+    await expireSandbox(a.session.sandbox.id, new Date(clock.ms));
+    for (const [slot, userId] of [
+      ['admin', admin.id],
+      ['customer', a.session.user.id],
+    ] as const) {
+      const expired = responseOf();
+      await expect(issuer.issue(expired, slot, userId)).rejects.toMatchObject({
+        code: 'SANDBOX_EXPIRED',
+      });
+      expect(expired.getHeader('set-cookie')).toBeUndefined();
+    }
+  });
+
+  it('sbx comes from the user row, never from a header or query the request carries', async () => {
+    const a = await newSandbox();
+    const b = await newSandbox();
+    const other = b.session.sandbox.id;
+    const forged = {
+      headers: { 'x-poke-sandbox': other, 'x-sandbox-id': other, 'x-poke-sbx': other, sbx: other },
+      search: `?sbx=${other}&sandboxId=${other}`,
+    };
+    const tokens = app.get(AccessTokens);
+
+    expect((await demo.adminSession(ip(), a.session.accessToken, a.jar, forged)).status).toBe(204);
+    const adminRefresh = await demo.refresh(ip(), 'admin', a.jar, forged);
+    const adminSession = sessionResponseSchema.parse(await adminRefresh.json());
+    expect(adminSession.user.id).toBe((await adminOf(a.session.sandbox.id)).id);
+    expect(tokens.verify(adminSession.accessToken)?.sandboxId).toBe(a.session.sandbox.id);
+
+    const customerRefresh = await demo.refresh(ip(), 'customer', a.jar, forged);
+    const customerSession = sessionResponseSchema.parse(await customerRefresh.json());
+    expect(tokens.verify(customerSession.accessToken)?.sandboxId).toBe(a.session.sandbox.id);
   });
 });
