@@ -1,8 +1,8 @@
-import type { INestApplication, ModuleMetadata } from '@nestjs/common';
+import { Global, Module, type INestApplication, type ModuleMetadata } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
-import { ACTOR_RESOLVER, type ActorResolver } from '../../src/common/actor.js';
+import { ACTOR_RESOLVER } from '../../src/common/actor.js';
 import { AppConfig } from '../../src/modules/config/app-config.js';
 import { parseEnv, type Env } from '../../src/modules/config/config.schema.js';
 
@@ -11,9 +11,20 @@ export interface StartAppOptions {
   imports?: ModuleMetadata['imports'];
   /** Variables that override the environment, already parsed. */
   env?: Partial<Env>;
-  /** Replaces the anonymous resolver, for example with the test actors. */
-  actorResolver?: ActorResolver;
+  /** Providers to replace, for example `PrismaService` with a test schema's client, or the clock. */
+  overrides?: { provide: unknown; useValue: unknown }[];
 }
+
+/**
+ * For tests that boot the HTTP module without the auth module: every caller is anonymous. The real
+ * app has no such module; `AccessTokensModule` provides the resolver.
+ */
+@Global()
+@Module({
+  providers: [{ provide: ACTOR_RESOLVER, useValue: { resolve: () => null } }],
+  exports: [ACTOR_RESOLVER],
+})
+export class AnonymousActorsModule {}
 
 /** Boots the app on a random loopback port. The environment must already be valid. */
 export async function startApp(
@@ -24,8 +35,8 @@ export async function startApp(
     builder = builder
       .overrideProvider(AppConfig)
       .useValue(new AppConfig({ ...parseEnv(process.env), ...options.env }));
-  if (options.actorResolver)
-    builder = builder.overrideProvider(ACTOR_RESOLVER).useValue(options.actorResolver);
+  for (const { provide, useValue } of options.overrides ?? [])
+    builder = builder.overrideProvider(provide).useValue(useValue);
   const moduleRef = await builder.compile();
   const app = configureApp(moduleRef.createNestApplication());
   await app.listen(0, '127.0.0.1');

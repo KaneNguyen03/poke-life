@@ -1,24 +1,33 @@
 # Development database. The apps run natively (design §3); only Postgres runs in Docker.
-# Start it with `npm run db:up`, which calls Docker through scripts/docker.sh.
-name: poke-life-dev
+# Start it with `npm run db:up`, which calls Docker through scripts/docker.sh. That script sets the
+# project, volume, database name and port for this checkout (scripts/dev-env.mjs), so checkouts never
+# share a database. The poke.checkout label lets `npm run db:destroy` remove only its own.
+name: ${POKE_DB_PROJECT:?run compose through scripts/docker.sh, which sets this checkout's project}
 
 services:
   db:
     image: postgres:17
+    labels:
+      poke.checkout: ${POKE_CHECKOUT:?}
     environment:
       POSTGRES_USER: poke
       POSTGRES_PASSWORD: poke # development only
-      POSTGRES_DB: poke
+      POSTGRES_DB: ${POKE_DB_NAME:?}
+      # So `exec db psql -U poke` opens this checkout's database without naming it.
+      PGDATABASE: ${POKE_DB_NAME:?}
     ports:
-      # Loopback only: the host is shared. Override the host port with POKE_DB_PORT.
-      - '127.0.0.1:${POKE_DB_PORT:-5432}:5432'
+      # Loopback only: the host is shared. The port is per checkout; override it with POKE_DB_PORT.
+      - '127.0.0.1:${POKE_DB_PORT:?}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U poke -d poke']
+      test: ['CMD-SHELL', 'pg_isready -U poke']
       interval: 2s
       timeout: 3s
       retries: 30
 
 volumes:
   pgdata:
+    name: ${POKE_DB_VOLUME:?}
+    labels:
+      poke.checkout: ${POKE_CHECKOUT:?}

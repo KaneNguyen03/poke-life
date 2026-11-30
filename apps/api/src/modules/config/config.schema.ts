@@ -21,6 +21,27 @@ export const envSchema = z.object({
         .filter(Boolean),
     )
     .refine((ips) => ips.every((ip) => isIP(ip) !== 0), 'must be a comma-separated list of IPs'),
+  // Off on the public demo (design §6.2, §6.5). Only the exact string `true` switches it on.
+  REGISTRATION_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  // Comma-separated exact origins of the web app. `/auth/refresh` and `/auth/logout` accept only
+  // these as `Origin` (design §6.2 CSRF).
+  WEB_ORIGINS: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .refine(
+      (origins) =>
+        origins.every((origin) => URL.canParse(origin) && new URL(origin).origin === origin),
+      'must be a comma-separated list of origins such as https://poke.example.com',
+    ),
 });
 
 export type Env = z.infer<typeof envSchema>;
