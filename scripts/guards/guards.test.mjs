@@ -261,7 +261,6 @@ test('#21: a plan PR closing a v1 defect adds its case and the register with no 
     r.lines.join('\n'),
     /closes a v1 defect \(allowed on every plan PR\): docs\/quality\/v1-defects\.md/,
   );
-  // Only v1 cases and the rendering: the register's data, another case or the runner still need Scope.
   for (const extra of [
     'docs/quality/v1-defects.json',
     'evals/planted/cases/p13-fee-25000/case.json',
@@ -271,7 +270,6 @@ test('#21: a plan PR closing a v1 defect adds its case and the register with no 
       checkScope({ title: S('6'), body: '', files: [...files, extra] }).unexplained,
       [extra],
     );
-  // The fix route does not get them: a v1 case is a harness file there.
   assert.ok(
     !checkScope({
       title: 'fix(api): x',

@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Static checks that a v1 defect (docs/v1-inventory.md §5) is still gone where no unit test can
-// say it: the CI audit step, the one Prisma client, a lint script that never rewrites files, one
-// data store, and custom bowls that are not menu rows. Each prints `[v1:<id>] ok` or
-// `[v1:<id>] FAIL: <why>`, so a planted case (evals/planted/cases/v1-*) can name its line.
-//   node scripts/guards/v1-checks.mjs [--root <dir>]      (CI: workflow defect-register, and the
-//                                                          planted cases that put each defect back)
-// Every file a check reads must exist: a moved or misspelt path fails, it never passes vacuously.
-// Prevents: S8 (audit commented out, `|| true`, continue-on-error), D7 (a second PrismaClient,
-// also renamed on import), M5 (`lint` reaching `--fix` through `npm run` chains), M6 (a second
-// data store), C5/C6 (a custom bowl stored as a Product), D3 (a second account table).
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,8 +16,6 @@ function reader(root) {
   };
 }
 
-// The steps of one job in a workflow, as {run, block} with the job's text. Line-based: a job is
-// a two-space key under `jobs:`; a step is a `- ` item four or more spaces in.
 export function jobText(yaml, job) {
   const lines = yaml.split('\n');
   const start = lines.findIndex((l) => l === `  ${job}:`);
@@ -38,8 +26,6 @@ export function jobText(yaml, job) {
   return lines.slice(start, end).join('\n');
 }
 
-// A job runs `command` as a step of its own, exactly: not commented out, not `|| true`, not
-// skipped by an `if:`, and the job does not continue on error.
 export function runsExactly(yaml, job, command) {
   const text = jobText(yaml, job);
   if (text === null) return `the job \`${job}\` is gone`;
@@ -71,8 +57,6 @@ const WORKSPACES = (root) =>
       : [],
   );
 
-// The script `name` of the package in `dir`, with every `npm run <x>` it reaches expanded:
-// in the same package, in every workspace (`--workspaces`, `-ws`), or in one (`-w <name>`).
 export function expandScript(read, root, dir, name, seen = new Set()) {
   const key = `${dir}:${name}`;
   if (seen.has(key)) return [];
@@ -122,7 +106,6 @@ const DATASTORES = [
 ];
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 
-// The block `enum Name { ... }` or `model Name { ... }` of a Prisma schema.
 const prismaBlock = (schema, kind, name) =>
   new RegExp(`^${kind} ${name} \\{([^}]*)\\}`, 'm').exec(schema)?.[1] ?? null;
 
@@ -173,13 +156,9 @@ export const CHECKS = {
     return all.length ? `a second data store: ${all.join(', ')}` : null;
   },
 
-  // C5 and C6 were bugs of custom bowls stored as menu rows (v1 `Food`); in v2 a custom bowl is
-  // an order line (design §5.3), so a Product is a signature bowl or a side, never custom.
   C5: (read) => customProduct(read('apps/api/prisma/schema.prisma')),
   C6: (read) => customProduct(read('apps/api/prisma/schema.prisma')),
 
-  // D3 was signup writing a User and then a Customer; v2 has no Customers table (design §2,
-  // "Also removed"), so signup writes one row.
   D3: (read) => {
     const schema = read('apps/api/prisma/schema.prisma');
     if (prismaBlock(schema, 'model', 'User') === null) return 'schema.prisma has no `model User`';

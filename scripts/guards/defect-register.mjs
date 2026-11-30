@@ -1,21 +1,4 @@
 #!/usr/bin/env node
-// The v1 defect register: where each defect of docs/v1-inventory.md §5 stands in v2, derived from
-// what exists, never written by hand.
-//   - Every inventory defect has exactly one entry in docs/quality/v1-defects.json, and no others.
-//   - Status is derived. done: a planted case (evals/planted/cases/v1-*/case.json with
-//     "v1": "<id>") puts the defect back in v2 and names the check that must fail; CI
-//     (planted-defects) replays it on every PR, so a skipped, emptied or deleted test makes the
-//     case SURVIVE and the job red. gone-by-design: the design removed it (`design` is quoted from
-//     docs/v2-design.md) and a planted case proves it. cut: a decision in docs/decisions.md.
-//     needs-decision: a question for Kane. pending: none of these yet.
-//   - A pending entry names its plan section, and quotes that section's verification bullet
-//     (checked against docs/v2-plan.md) or says what test the PR must add.
-//   - A v1 case names its test by the tag `[v1:<id>]` (in the test title, or printed by
-//     scripts/guards/v1-checks.mjs), so a PR may rename or move the test without a harness edit.
-//   - docs/quality/v1-defects.md is the rendering (`--write` regenerates it).
-//   node scripts/guards/defect-register.mjs [--write] [--root <dir>]   (CI: workflow defect-register)
-// Prevents: a defect marked gone while the test that proves it passes with the defect back (#21
-// B1, B2), a register edited by hand, and a defect silently dropped from the list.
 import {
   existsSync,
   readdirSync,
@@ -34,8 +17,6 @@ const FIELDS = ['id', 'plan', 'verification', 'mustAdd', 'decision', 'design', '
 const CASE_TIERS = ['v1', 'db'];
 const TAG = /\[v1:([SDCM]\d+)\]/g;
 
-// --- reading the repository ---------------------------------------------------------------------
-
 export function inventoryIds(text) {
   const section = text.split(/^## 5\. Defects/m)[1]?.split(/^## 6\./m)[0] ?? '';
   return [...section.matchAll(/^- \*\*([SDCM]\d+)\. (.+?)\*\*/gm)].map((m) => [
@@ -44,7 +25,6 @@ export function inventoryIds(text) {
   ]);
 }
 
-// Plan sections by id ("4a"): the PR table lists the ids, each `## PR <id> — ` heading its text.
 export function planSections(text) {
   const ids = new Set([...text.matchAll(/^\| (\w+) \| `/gm)].map((m) => m[1]));
   const out = new Map();
@@ -55,7 +35,6 @@ export function planSections(text) {
   return out;
 }
 
-// Design sections by number ("2", "5.3"), each with its subsections.
 export function designSections(text) {
   const lines = text.split('\n');
   const out = new Map();
@@ -69,14 +48,12 @@ export function designSections(text) {
   return out;
 }
 
-// Kane's decisions by number: `| 4 | 2026-11-29 | Combos, reviews and Google sign-in are cut. |`.
 export function decisions(text) {
   return new Map(
     [...text.matchAll(/^\| (\d+) \| [\d-]+ \| (.+?) \|/gm)].map((m) => [Number(m[1]), m[2]]),
   );
 }
 
-// Planted cases that name a v1 defect.
 export function v1Cases(root) {
   const dir = join(root, 'evals/planted/cases');
   if (!existsSync(dir)) return [];
@@ -93,7 +70,6 @@ export function v1Cases(root) {
     .filter((c) => c.v1 !== undefined);
 }
 
-// Test files that carry a `[v1:<id>]` tag, by id.
 export function taggedTests(root) {
   const out = new Map();
   const walk = (rel) => {
@@ -124,8 +100,6 @@ export function load(root = defaultRoot) {
     tags: taggedTests(root),
   };
 }
-
-// --- status and checks --------------------------------------------------------------------------
 
 export function statusOf(entry, cases) {
   if (entry.decision !== undefined) return 'cut';
@@ -206,8 +180,6 @@ export function check(ctx) {
   return { problems, notices };
 }
 
-// --- rendering ----------------------------------------------------------------------------------
-
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const caseLinks = (id, cases) =>
   cases
@@ -257,8 +229,6 @@ export function render(ctx) {
   }
   return `${lines.join('\n')}\n`;
 }
-
-// --- the run ------------------------------------------------------------------------------------
 
 export function run({ root = defaultRoot, write = false } = {}) {
   const ctx = load(root);

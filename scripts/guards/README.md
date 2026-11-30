@@ -115,7 +115,20 @@ line can be marked `gitleaks:allow` after review; the reviewer looks for that ma
 `docs/quality/v1-defects.md` (workflow `defect-register`). A defect is **done** only when a planted
 case with `"v1": "<id>"` puts it back in v2 and its check fails; the `planted-defects` job replays
 those cases (tier `v1`, job `planted-defects-v1`) on every PR. Each case names its test by the tag `[v1:<id>]`, which the test
-title carries (or `scripts/guards/v1-checks.mjs` prints), so:
+title carries (or `scripts/guards/v1-checks.mjs` prints). The status is never written in the JSON:
+
+- **done**: a planted case with `"v1": "<id>"` puts the defect back and its check fails.
+- **gone-by-design**: the design removed what the defect lived in (`design` quotes
+  `docs/v2-design.md`), and a planted case proves it stays gone.
+- **cut**: `decision` names a decision in `docs/decisions.md`.
+- **needs-decision**: `needsDecision` asks Kane.
+- **pending**: none of these yet. `plan` is the plan section that does the work, and either
+  `verification` quotes that section's verification bullet (checked against `docs/v2-plan.md`) or
+  `mustAdd` says what test that PR has to add.
+
+`node scripts/guards/v1-checks.mjs` holds the static checks no unit test can make (the CI audit
+step, one Prisma client, `lint` without `--fix`, one data store, no custom-bowl product, no
+Customers table); a path it reads that does not exist fails. So:
 
 - **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes.
 - **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
