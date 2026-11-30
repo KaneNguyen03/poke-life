@@ -1,7 +1,3 @@
-// Self-test of defect-register.mjs and v1-checks.mjs on altered copies of the real register, the
-// real planted cases and a scratch copy of the repository files they read.
-// Run: node scripts/guards/defect-register.test.mjs   (CI: workflow defect-register)
-// Each test names the wrong change to the scripts it catches (#21 QA S5, and the round-2 notes).
 import { strict as assert } from 'node:assert';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,7 +18,6 @@ const ctxWith = (change) => {
 const entry = (ctx, id) => ctx.register.defects.find((d) => d.id === id);
 const problems = (change) => check(ctxWith(change)).problems.join('\n');
 
-// A scratch repository with the files both scripts read, to run them end to end.
 const SCRATCH_FILES = [
   'docs/quality/v1-defects.json',
   MD,
@@ -115,6 +110,32 @@ const tests = [
     },
   ],
   [
+    'D5 is proven by its transition tests, never by the fixture count in the same tagged block',
+    () => {
+      const d5 = real.cases.filter((k) => k.v1 === 'D5');
+      assert.equal(d5.length, 2);
+      const fixture =
+        'FAIL src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > covers 108 cases, 10 of them allowed';
+      const order =
+        'FAIL src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by owner: allowed=false';
+      const payment =
+        'FAIL src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → PENDING: allowed=true';
+      const terminal =
+        'FAIL src/payment-status.test.ts > payment status pairs [v1:D5] > leaves FAILED, VOIDED and REFUNDED terminal';
+      for (const k of d5) {
+        const re = new RegExp(k.check.catches, 'im');
+        for (const line of [fixture, terminal]) assert.doesNotMatch(line, re, k.id);
+      }
+      const matched = [order, payment].map((line) =>
+        d5.filter((k) => new RegExp(k.check.catches, 'im').test(line)).map((k) => k.id),
+      );
+      assert.deepEqual(matched, [
+        ['v1-d5-any-order-transition'],
+        ['v1-d5-payment-back-to-pending'],
+      ]);
+    },
+  ],
+  [
     'a v1 case must name its tag, sit in tier v1 or db, carry a patch and a v1- id',
     () => {
       const first = (c) => c.cases.find((k) => k.v1 === 'C1');
@@ -164,7 +185,6 @@ const tests = [
         problems((c) => (entry(c, 'C9').verification = 'Archived items are shown')),
         /C9: the verification .* is not in plan section 6/,
       );
-      // The quote exists, but in another section (PR 7's D1 bullet, cited for PR 6).
       assert.match(
         problems((c) => (entry(c, 'D1').plan = '6')),
         /D1: the verification .* is not in plan section 6/,
@@ -305,7 +325,6 @@ const tests = [
         );
         assert.equal(runChecks(dir).find((x) => x.id === 'D7').ok, false);
         rmSync(join(dir, 'apps/api/src/db.ts'));
-        // A path that does not exist fails; it never passes vacuously.
         rmSync(join(dir, 'infra/compose.dev.yml'));
         assert.match(
           runChecks(dir).find((x) => x.id === 'M6').detail,
