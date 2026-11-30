@@ -19,10 +19,14 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "db:up": "scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db",
+    "postinstall": "node scripts/dev-env.mjs --sync",
+    "dev:env": "node scripts/dev-env.mjs",
+    "db:up": "node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db",
     "db:migrate": "npm run db:up && npm run db:migrate -w @poke-life/api",
     "db:seed": "npm run db:up && npm run db:seed -w @poke-life/api",
-    "db:reset": "npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -d poke -v ON_ERROR_STOP=1 -q -c \"SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;\" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api"
+    "db:reset": "npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c \"SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;\" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api",
+    "db:destroy": "node scripts/dev-env.mjs --destroy",
+    "test:int": "npm run test:int -w @poke-life/api"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
