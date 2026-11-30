@@ -32,7 +32,7 @@ const cases = ORDER_STATUSES.flatMap((from) =>
   ),
 );
 
-describe('canTransition: all 36 order status pairs × 3 actors', () => {
+describe('canTransition: all 36 order status pairs × 3 actors [v1:D5]', () => {
   it('covers 108 cases, 10 of them allowed', () => {
     expect(cases).toHaveLength(108);
     expect(cases.filter((c) => c.allowed)).toHaveLength(ALLOWED.size);
