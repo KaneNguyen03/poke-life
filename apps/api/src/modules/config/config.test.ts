@@ -66,7 +66,7 @@ describe('parseEnv', () => {
 });
 
 describe('booting the API', () => {
-  it('exits non-zero and names JWT_SECRET when it is unset', () => {
+  it('exits non-zero and names JWT_SECRET when it is unset [v1:S5]', () => {
     const env: NodeJS.ProcessEnv = { ...process.env, ...VALID, PORT: '0' };
     delete env.JWT_SECRET;
     const result = spawnSync(

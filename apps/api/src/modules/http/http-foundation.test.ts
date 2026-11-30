@@ -59,7 +59,7 @@ describe('validation and errors', () => {
     expect(await response.json()).toEqual({ name: 'bowl', qty: 2 });
   });
 
-  it('rejects an unknown body key with 400 VALIDATION_FAILED at its path', async () => {
+  it('rejects an unknown body key with 400 VALIDATION_FAILED at its path [v1:S4]', async () => {
     const response = await post('{"name":"bowl","qty":2,"role":"ADMIN"}');
     expect(response.status).toBe(400);
     expect(await problemOf(response)).toMatchObject({
@@ -94,7 +94,7 @@ describe('validation and errors', () => {
     });
   });
 
-  it('fails closed with 500 on a parameter that has no schema', async () => {
+  it('fails closed with 500 on a parameter that has no schema [v1:S4]', async () => {
     const response = await fetch(`${baseUrl}/broken/param/anything`);
     expect(response.status).toBe(500);
     expect(await problemOf(response)).toMatchObject({ code: 'INTERNAL' });
@@ -111,7 +111,7 @@ describe('validation and errors', () => {
     expect(text).not.toMatch(/hunter2|db\.internal/);
   });
 
-  it('answers unknown routes and policy failures with problem+json', async () => {
+  it('answers unknown routes and policy failures with problem+json [v1:M3]', async () => {
     expect(await problemOf(await fetch(`${baseUrl}/nope`))).toMatchObject({
       code: 'NOT_FOUND',
       detail: 'No route matches this request.',
@@ -190,7 +190,7 @@ describe('policy boot check', () => {
     }
   }
 
-  it('fails the boot on a route without a policy, and names it', async () => {
+  it('fails the boot on a route without a policy, and names it [v1:M3]', async () => {
     await expect(boot(UnannotatedController)).rejects.toThrow(
       'GET /unannotated (UnannotatedController.open): no policy',
     );

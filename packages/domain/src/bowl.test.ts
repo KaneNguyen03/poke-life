@@ -207,7 +207,7 @@ const validBowl = fc
   });
 
 describe('quoteBowl properties', () => {
-  it('a valid selection has no violations, and kcal = Σ kcalPerPortion × portions', () => {
+  it('a valid selection has no violations, and kcal = Σ kcalPerPortion × portions [v1:C1]', () => {
     fc.assert(
       fc.property(validBowl, ({ catalog, selection }) => {
         const byId = new Map(catalog.map((i) => [i.id, i]));
