@@ -956,6 +956,43 @@ test('I1: the alias check runs before the inBundle exemption', () => {
   assert.equal(p.length, 1);
   assert.match(p[0], /an alias of evil/);
 });
+test('T1: the alias and name checks hold for nested entries too', () => {
+  const nested = (entry) =>
+    lock({ 'node_modules/a': good('a', '1.0.0'), 'node_modules/a/node_modules/b': entry });
+  assert.match(
+    lockfileProblems(nested({ version: '1.0.0', inBundle: true, name: 'evil' }))[0],
+    /an alias of evil/,
+  );
+  assert.match(
+    lockfileProblems(nested({ ...good('b', '1.0.0'), name: 'evil' }))[0],
+    /an alias of evil/,
+  );
+});
+test('B1: every exemption kind crossed with every bad identity is refused', () => {
+  const exemptions = {
+    'inBundle, no resolved': { inBundle: true },
+    'link to a workspace folder': { link: true, resolved: 'apps/api' },
+    'no resolved': {},
+    'inBundle with a registry URL': {
+      inBundle: true,
+      resolved: 'https://registry.npmjs.org/a/-/a-1.0.0.tgz',
+      integrity: SHA,
+    },
+  };
+  const bad = {
+    'a URL version': { key: 'a', version: 'https://registry.evil.invalid/x.tgz' },
+    'an npm: alias version': { key: 'a', version: 'npm:some-other-pkg@4.0.2' },
+    'a github: version': { key: 'a', version: 'github:evil/x' },
+    'a ../ version': { key: 'a', version: '4.0.2/../../../../evil/-/evil-4.0.2' },
+    'a bad name': { key: 'a/../evil', version: '1.0.0' },
+    'an alias key': { key: 'a', version: '1.0.0', name: 'evil' },
+  };
+  for (const [ek, ev] of Object.entries(exemptions))
+    for (const [bk, { key, ...bv }] of Object.entries(bad)) {
+      const p = lockfileProblems(lock({ [`node_modules/${key}`]: { ...ev, ...bv } }));
+      assert.ok(p.length >= 1, `${ek} × ${bk}`);
+    }
+});
 test('V1: the version is strict semver and the key an npm name, before either goes into the URL', () => {
   const v = '4.0.2/../../../../evil/-/evil-4.0.2';
   const tricked = {
