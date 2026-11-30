@@ -40,6 +40,8 @@ The same command, now passing, with its output. Then the full set again, on a cl
 
 ## 5. Commit and push
 
+Before each push, delete every comment your commits add that is not a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link (`AGENTS.md`, Rules).
+
 One commit per finding, or per group of findings that one change closes:
 `fix(<scope>): <what> (QA B1)`. A fix round is the one time you merge `main` in: if it moved,
 `git merge origin/main` (no rebase on a shared branch) and re-run step 4. `git push` (never

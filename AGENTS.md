@@ -78,6 +78,7 @@ the API and tests at the same time.
 - Tests use Vitest. The API's Vitest config compiles decorators with SWC.
 - Never commit secrets. Configuration comes from the environment and is validated at boot.
 - Agents never deploy, merge, approve or request changes, set a commit status, force-push, change
-  repository settings, or read secrets. Each agent keeps these rules itself: no hook on this host
-  enforces them yet (an agent guard is under decision), and GitHub's rules on `main` (green CI and
-  the `qa-review` status, enforced for admins) are the boundary.
+  repository settings, or read secrets. A small agent guard stops mistakes; GitHub's branch
+  protection on `main` (green CI and the `qa-review` status, enforced for admins) is the boundary.
+- No code comments, except: a licence header; a dependency, platform, vendor or protocol rule with
+  its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link.

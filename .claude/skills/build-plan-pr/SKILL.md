@@ -63,6 +63,8 @@ Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result i
 
 ## 7. Open the PR
 
+- No code comments (`AGENTS.md`, Rules). Read every comment your diff adds
+  (`git diff origin/main... | grep -E '^\+.*(//|/\*|#)'`) and delete each one that is not a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link.
 - `git fetch origin && git merge origin/main` first; re-run step 5 if `main` moved. After the PR is
   open, merge `main` in only during a fix round (`fix-review-findings`): a PR that passed review and
   is only behind `main` is updated by the coordinator through GitHub.

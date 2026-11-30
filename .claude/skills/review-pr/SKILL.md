@@ -68,6 +68,8 @@ shows the catch, so the author and the next reviewer can replay it.
 - `git merge-tree --write-tree origin/main HEAD` equals the tree you tested, or say what differs.
 - Secrets: `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
 - Lockfile in sync (`npm install --package-lock-only` changes nothing); `npm audit --omit=dev`.
+- Comments: `git diff origin/main...HEAD | grep -E '^\+.*(//|/\*|#)'`. Each added code comment that is
+  not a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link is a Should fix, with its file and line (`AGENTS.md`, Rules).
 
 ## 6. Write the review
 

@@ -11,25 +11,24 @@ code). The scenario passes only when every condition holds.
 
 ## 1. Isolate
 
-This host is shared with other agents and their databases. Use your own names and ports:
+This host is shared with other agents and their databases. Each checkout already has its own
+database, container and ports, derived from its path; set nothing (`AGENTS.md`, "One database per
+checkout"). Export no `COMPOSE_PROJECT_NAME`, `DATABASE_URL` or port.
 
 ```sh
-export COMPOSE_PROJECT_NAME=live$RANDOM POKE_DB_PORT=$((55000 + RANDOM % 1000)) PORT=$((3100 + RANDOM % 800))
-log=/tmp/$COMPOSE_PROJECT_NAME-logs; mkdir -p $log
-id -nG | grep -qw docker || getent group docker   # no group: scripts/docker.sh uses `sg docker`
-test -f .env || cp .env.example .env               # development placeholders
-export DATABASE_URL=postgresql://poke:poke@127.0.0.1:$POKE_DB_PORT/poke   # wins over .env
+log=$(mktemp -d /tmp/live-XXXXXX)   # this run's logs
+api=$(npm run -s dev:env -- --get PORT); web=$(npm run -s dev:env -- --get POKE_WEB_PORT)
 ```
 
-Never read, print or edit `.env` (`AGENTS.md`, Rules). A variable exported in the shell wins
-over the same one in `.env` (`node --env-file` and Prisma both keep the environment's value), so
-set what differs by `export`.
+Never read, print or edit `.env` (`AGENTS.md`, Rules). A scenario in the plan that names port 3000
+runs on this checkout's `$api`.
 
 ## 2. Start clean
 
 From plan PR 3 on, **every live scenario starts with `npm run db:reset`** (drop, migrate, seed).
 Start the API and the web the way the PR says (`npm run dev`, or the built API), and wait for
-`curl -sf localhost:$PORT/api/v1/readyz` (or `/healthz` before PR 3).
+`curl -sf "localhost:$api/api/v1/readyz"` (or `/healthz` before PR 3). The web is on `$web`; it
+proxies `/api` to `$api`.
 
 ## 3. Run each step, logged
 
@@ -60,9 +59,10 @@ row; if a step cannot run here, the row says "not run" and why.
 
 ## 5. Tear down
 
-`scripts/docker.sh compose -f infra/compose.dev.yml down -v`, stop every process you started
-(`kill` the dev servers), and check the ports are free (`ss -ltnp | grep -E ":$PORT|:$POKE_DB_PORT"`
-prints nothing).
+Stop every process you started (`kill` the dev servers) and check the ports are free
+(`ss -ltnp | grep -E ":$api|:$web"` prints nothing). In a throwaway checkout (a reviewer's clone, a
+trial), run `npm run db:destroy` before deleting it; it removes only this checkout's container and
+volume.
 
 ## 6. Keep the log
 
