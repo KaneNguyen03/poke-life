@@ -111,8 +111,6 @@ Flows as built:
 
 ## 5. Defects
 
-Where each defect stands in v2, and the test that proves it gone: the [v1 defect register](quality/v1-defects.md).
-
 Ranked within each group, most serious first.
 
 ### Security

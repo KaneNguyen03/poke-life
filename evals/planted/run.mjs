@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   applyDefect,
+  DEFINITION,
   changedFields,
   checkoutDatabase,
   describeSignature,
@@ -125,7 +126,7 @@ for (const [id, c] of base) {
     id,
     result: 'CHANGED',
     detail:
-      `${what.join(', ')} changed from the base commit's case. A case is redefined only by a change ` +
+      `${what.join(', ')} changed from the base commit's case (definition fields: ${DEFINITION.join(', ')}). A case is redefined only by a change ` +
       `that touches no product path; here ${why}. The base's ${linesChanged ? 'case and patch' : 'case'} run instead.` +
       (linesChanged
         ? `\n  base defect lines:\n${describeSignature(c.patch)}\n  this change's:\n${describeSignature(h.patch) || '    (none)'}`
