@@ -104,6 +104,48 @@ export function inSection(path, globs) {
 export const REGISTRY = 'https://registry.npmjs.org/';
 const LOCK_FORMAT = 'lockfileVersion 3 with a "packages" object (npm 9 and later)';
 const SHA512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
+const NAME = /^(?:@[a-zA-Z0-9-~][a-zA-Z0-9-._~]*\/)?[a-zA-Z0-9-~][a-zA-Z0-9-._~]*$/;
+const SEMVER =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+function identityProblems(path, entry, installed, key) {
+  const out = [];
+  if (installed && entry.name !== undefined && entry.name !== key)
+    out.push(
+      `${path}: an alias of ${entry.name}; aliases are refused on every route (an honest one needs a harness pull request)`,
+    );
+  if (installed && !NAME.test(key)) out.push(`${path}: ${key} is not an npm package name`);
+  if (entry.version !== undefined && !SEMVER.test(String(entry.version)))
+    out.push(`${path}: version ${entry.version} is not a semver version`);
+  else if (entry.version === undefined && installed && !entry.link) out.push(`${path}: no version`);
+  return out;
+}
+
+function sourceProblems(path, entry, installed, key) {
+  const resolved = entry.resolved;
+  if (entry.link) {
+    const local =
+      typeof resolved === 'string' &&
+      !/^(\/|[a-z][\w+.-]*:)/i.test(resolved) &&
+      !resolved.split('/').includes('..');
+    return local ? [] : [`${path}: a link to ${resolved}, not a folder of this repository`];
+  }
+  if (!installed) {
+    const local =
+      resolved === undefined && !path.startsWith('/') && !path.split('/').includes('..');
+    return local
+      ? []
+      : [
+          `${path}: a package outside node_modules that is fetched from ${resolved ?? 'outside the repository'}`,
+        ];
+  }
+  if (entry.inBundle && resolved === undefined) return [];
+  const want = `${REGISTRY}${key}/-/${key.split('/').pop()}-${entry.version}.tgz`;
+  if (resolved !== want) return [`${path}: resolved from ${resolved ?? 'nowhere'}, not ${want}`];
+  if (!SHA512.test(entry.integrity ?? ''))
+    return [`${path}: integrity ${entry.integrity ? 'is not a sha512 hash' : 'missing'}`];
+  return [];
+}
+
 export function lockfileProblems(lock) {
   if (lock?.unreadable) return [`package-lock.json cannot be read: ${lock.unreadable}`];
   if (lock?.lockfileVersion !== 3 || !lock.packages || typeof lock.packages !== 'object')
@@ -111,38 +153,12 @@ export function lockfileProblems(lock) {
   const out = [];
   for (const [path, entry] of Object.entries(lock.packages)) {
     if (path === '') continue;
-    const resolved = entry.resolved;
-    if (entry.inBundle && resolved === undefined) continue;
-    if (entry.link) {
-      if (
-        typeof resolved === 'string' &&
-        !/^(\/|[a-z][\w+.-]*:)/i.test(resolved) &&
-        !resolved.split('/').includes('..')
-      )
-        continue;
-      out.push(`${path}: a link to ${resolved}, not a folder of this repository`);
-      continue;
-    }
-    if (!path.startsWith('node_modules/') && !path.includes('/node_modules/')) {
-      if (resolved === undefined && !path.startsWith('/') && !path.split('/').includes('..'))
-        continue;
-      out.push(
-        `${path}: a package outside node_modules that is fetched from ${resolved ?? 'outside the repository'}`,
-      );
-      continue;
-    }
-    const key = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
-    if (entry.name !== undefined && entry.name !== key) {
-      out.push(
-        `${path}: an alias of ${entry.name}; aliases are refused on every route (an honest one needs a harness pull request)`,
-      );
-      continue;
-    }
-    const name = key;
-    const want = `${REGISTRY}${name}/-/${name.split('/').pop()}-${entry.version}.tgz`;
-    if (resolved !== want) out.push(`${path}: resolved from ${resolved ?? 'nowhere'}, not ${want}`);
-    else if (!SHA512.test(entry.integrity ?? ''))
-      out.push(`${path}: integrity ${entry.integrity ? 'is not a sha512 hash' : 'missing'}`);
+    const installed = path.startsWith('node_modules/') || path.includes('/node_modules/');
+    const key = installed
+      ? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)
+      : '';
+    const identity = identityProblems(path, entry, installed, key);
+    out.push(...(identity.length ? identity : sourceProblems(path, entry, installed, key)));
   }
   return out;
 }
