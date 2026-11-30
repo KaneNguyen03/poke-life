@@ -1,36 +1,33 @@
 name: planted-defects
 
-# Replays the known-bad changes in evals/planted/ and passes only when every one is caught by
-# the check its case names. Prevents a later PR from weakening a test so that a defect a reviewer
-# already proved catchable (for example #13's category limits, read from the code under test)
-# slips through again unnoticed.
 on:
   pull_request:
   push:
     branches: [main]
   schedule:
-    - cron: '17 19 * * *' # 02:17 in Asia/Ho_Chi_Minh, the database tier
+    - cron: '17 19 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A PR is judged by the base commit's runner and case definitions (evals/planted/ at the PR's base,
-# extracted to /tmp/planted-base), as pr-guards does with scripts/guards: a PR can re-anchor a case
-# (its defect.patch), but cannot change or delete what the case proves, or the runner that judges
-# it. On push, schedule and dispatch there is no base: the commit's own copy runs. The PR that adds
-# the dataset has no base copy either: its own copy runs, with a warning. fetch-depth 0 lets a
-# 3-way apply find the blobs a patch was made against.
 env:
   EXTRACT_PLANTED: |
     base="${BASE_SHA:-}"
+    from=""
     if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+      from="$base"
+    elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+      from="origin/$BASE_REF"
+      echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+    fi
+    if [ -n "$from" ]; then
       mkdir -p /tmp/planted-base
-      git archive "$base" evals/planted | tar -x -C /tmp/planted-base
-      echo "planted: runner and case definitions from the base commit $base"
-      echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases" >> "$GITHUB_ENV"
+      git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+      echo "planted: runner and case definitions from $from, product paths from $base"
+      echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
     else
-      [ -n "$base" ] && echo "::warning::planted: the base commit has no evals/planted; this PR's own copy runs"
+      [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
       echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
     fi
 
@@ -39,9 +36,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The runner's own test, on this PR's copy: a toy repository with one case of each outcome, a
-  # case judged by a base copy, --regenerate, and an interrupt. Prevents a runner edit that hides a
-  # SURVIVED, STALE or failing baseline (QA mutants M1-M5 on #20). Seconds; no npm ci.
   planted-runner-selftest:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -52,12 +46,12 @@ jobs:
           node-version-file: .nvmrc
       - run: node evals/planted/run.test.mjs
 
-  # Cases that need no database: lint, typecheck, unit, build. Budget: under 3 minutes.
   planted-defects:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.base_ref }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -78,8 +72,6 @@ jobs:
           path: reports/planted/
           retention-days: 90
 
-  # Cases that need Postgres (the api job's setup). Nightly, by hand, and on a PR that changes
-  # the dataset or the migrations.
   planted-defects-db:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -98,6 +90,7 @@ jobs:
       DATABASE_URL: postgresql://poke:poke@localhost:5432/poke
       JWT_SECRET: ci-only-jwt-secret-for-the-api-job
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.base_ref }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -120,6 +113,8 @@ jobs:
         run: eval "$EXTRACT_PLANTED"
       - if: steps.scope.outputs.run == '1'
         run: node $RUNNER --tier db --out reports/planted-db
+      - if: ${{ !cancelled() && steps.scope.outputs.run == '1' }}
+        run: cat reports/planted-db/results.md >> "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && steps.scope.outputs.run == '1' }}
         uses: actions/upload-artifact@v4
         with:
