@@ -34,7 +34,6 @@ gh api --paginate "repos/$repo/issues/$pr/comments" \
 for run in $(gh run list --repo "$repo" --commit "$sha" --json databaseId --jq '.[].databaseId'); do
   gh run view "$run" --repo "$repo" --json databaseId,name,conclusion,url,jobs \
     --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' >> "$out/ci-runs.txt"
-  # As text: valid UTF-8 without NUL bytes, since only text is kept (save-log.sh).
   { gh run view "$run" --repo "$repo" --log 2>/dev/null || echo "log expired"; } | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } > "$out/run-$run.log"
 done
 stamp="$(date -u -d "$at" +%Y%m%dT%H%M%SZ)"

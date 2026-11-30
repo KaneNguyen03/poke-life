@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
 # keep-reports.sh <downloaded-artifacts-dir> <archive-dir> [<run-url> [<artifacts.json>]]
 #
-# Copies into <archive-dir>/reports/ only the artifact files worth keeping for good, since a pull
-# request controls what its CI run uploads and qa-logs never shrinks: *.xml (JUnit),
-# coverage-summary.json, results.json and results.md, each at most 2 MB, 25 MB in all, and only
-# when the whole file is text (is-text.sh, by content: save-log.sh refuses a folder that holds
-# anything else). Every other file (screenshots, Playwright traces, any binary, other names, files
-# over a limit) stays a CI artifact for GitHub's 90 days and is recorded instead, one line in
-# <archive-dir>/dropped.txt with the reason, path, size, sha256 and a link: the artifact's own
-# page when <artifacts.json> (the run's `actions/runs/<run>/artifacts` API answer) names the
-# artifact the file came from (the first folder of its path), else <run-url>.
+# Copies into <archive-dir>/reports/ the text files (is-text.sh) named *.xml, coverage-summary.json,
+# results.json or results.md, each at most 2 MB, 25 MB in all. Records every other file in
+# <archive-dir>/dropped.txt: reason, path, size, sha256, and the link to its artifact from
+# <artifacts.json> (the run's artifacts API answer), else <run-url>.
 set -euo pipefail
 in="${1:?artifacts dir}"; out="${2:?archive dir}"; run_url="${3:-}"; artifacts="${4:-}"
 here="$(cd "$(dirname "$0")" && pwd)"

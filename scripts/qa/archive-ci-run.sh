@@ -56,8 +56,6 @@ for job in $(jq -r '.[] | select(.conclusion == "failure") | .id' "$out/.jobs.js
   { echo "=== job $job"; gh api "repos/$repo/actions/jobs/$job/logs" 2>/dev/null || echo "(log not available)"; } >> "$out/failed-jobs.log"
 done
 rm -f "$out/.jobs.json"
-# Cut at 5 MB, and made valid UTF-8 without NUL bytes (only text is kept: a cut through a
-# multi-byte character, or a test that printed binary, would otherwise stop the whole archive).
 [ ! -f "$out/failed-jobs.log" ] || { head -c 5242880 "$out/failed-jobs.log" | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } > "$out/f" && mv "$out/f" "$out/failed-jobs.log"; }
 node "$here/junit-summary.mjs" "$out" > "$out/summary.md" || echo "summary.md could not be built; the raw files are kept" > "$out/summary.md"
 cat "$out/summary.md"
