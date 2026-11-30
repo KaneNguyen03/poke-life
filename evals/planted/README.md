@@ -29,9 +29,10 @@ node evals/planted/run.mjs --help
 The runner never edits your checkout. Each run makes one directory with `mktemp` (`planted-run-*`
 under `$TMPDIR`), puts a `git worktree` of your working tree in it (uncommitted changes to tracked
 files included), shares `node_modules` by symlink, and removes the directory when it ends, also on
-Ctrl-C. A run killed with `SIGKILL` leaves its directory behind; the next run removes it. The checks
-get this checkout's database (`scripts/dev-env.mjs`, as the npm scripts do), so the `db` tier needs
-no export; an exported `DATABASE_URL` still wins, as CI's does.
+Ctrl-C. A run killed with `SIGKILL` leaves its directory behind; the next run removes it. The checks of
+`db` cases get this checkout's `DATABASE_URL` (`scripts/dev-env.mjs`, as the npm scripts do), so the
+`db` tier needs no export; an exported `DATABASE_URL` still wins, as CI's does. Other checks get
+none, so tests that derive their own values (`scripts/dev-env.test.mjs`) see a clean environment.
 
 First every check runs once on the clean tree and must pass. Then for each case: apply the defect,
 run `check.command`, reset. Results:

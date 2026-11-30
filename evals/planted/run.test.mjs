@@ -160,6 +160,12 @@ function toyRepo() {
     patch: topping,
     tier: 'db',
   });
+  writeCase(cases, 'p1-nodb', {
+    check: `[ -z "$DATABASE_URL" ] || { echo "a check outside the db tier got $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: topping,
+    tier: 'nodb',
+  });
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'cases');
   const runTmp = mkdtempSync(join(scratch, 'tmp-'));
@@ -233,11 +239,13 @@ test('uncommitted work is what the cases run against, and it is neither touched 
   assert.deepEqual(leftInTmp(toy), []);
 });
 
-test('the checks get the checkout’s own database, not one derived from the worktree path', () => {
+test('db-tier checks get the checkout’s own database, not one derived from the worktree path; others get none', () => {
   const toy = toyRepo();
   const r = run(toy, '--only', 'p1-db');
   assert.equal(label(r.out, 'p1-db'), 'CAUGHT', r.out);
   assert.equal(r.status, 0, r.out);
+  const n = run(toy, '--only', 'p1-nodb');
+  assert.equal(label(n.out, 'p1-nodb'), 'CAUGHT', n.out);
 });
 
 test('a moved defect applies 3-way, then by its lines with the most context that is unique', () => {

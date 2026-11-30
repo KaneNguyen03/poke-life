@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   applyDefect,
   changedFields,
-  checkoutEnv,
+  checkoutDatabase,
   defectSignature,
   describeSignature,
   diffOf,
@@ -180,10 +180,15 @@ if (fromWorktree && !handMade.trim()) {
 if (handMade) selected[0] = { ...selected[0], stored: selected[0].patch, patch: handMade };
 for (const gone of sweepAbandoned(root))
   console.log(`note: removed ${gone}, left by a run that was killed`);
-const env = checkoutEnv(root);
+const database = checkoutDatabase(root);
+const needsDatabase = new Set(selected.filter((c) => c.tier === 'db').map((c) => c.check.command));
 w = makeRun(root, { rev: fromWorktree ? 'HEAD' : undefined });
 const check = (command) =>
-  runCheck(command, w.wt, { timeout: TIMEOUT, env, onChild: (c) => (child = c) });
+  runCheck(command, w.wt, {
+    timeout: TIMEOUT,
+    env: needsDatabase.has(command) ? database : {},
+    onChild: (c) => (child = c),
+  });
 const results = [...problems];
 const logs = new Map();
 let rewritten = 0;

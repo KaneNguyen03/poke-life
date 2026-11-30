@@ -332,24 +332,15 @@ const hasRepoLink = (dir, root) =>
     return lstatSync(p).isSymbolicLink() && intoRepo(p, root);
   });
 
-const CHECKOUT_DB = [
-  'DATABASE_URL',
-  'POKE_DB_PROJECT',
-  'POKE_DB_VOLUME',
-  'POKE_DB_NAME',
-  'POKE_DB_PORT',
-];
-export function checkoutEnv(root) {
+export function checkoutDatabase(root) {
   const devEnv = join(root, 'scripts/dev-env.mjs');
   if (!existsSync(devEnv)) return {};
-  const out = {};
-  for (const name of CHECKOUT_DB)
-    out[name] = execFileSync(process.execPath, [devEnv, '--get', name], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
-  return out;
+  const url = execFileSync(process.execPath, [devEnv, '--get', 'DATABASE_URL'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+  return url ? { DATABASE_URL: url } : {};
 }
 
 export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {}, env = {} } = {}) {
