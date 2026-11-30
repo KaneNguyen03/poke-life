@@ -10,6 +10,7 @@ export const ERROR_CODES = [
   'UNAUTHENTICATED',
   'INVALID_CREDENTIALS',
   'REFRESH_REUSED',
+  'SANDBOX_EXPIRED',
   'FORBIDDEN',
   'SLOT_ROLE_MISMATCH',
   'REGISTRATION_DISABLED',
@@ -21,6 +22,7 @@ export const ERROR_CODES = [
   'RATE_LIMITED',
   'INTERNAL',
   'UNAVAILABLE',
+  'DEMO_FULL',
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);
@@ -33,6 +35,7 @@ export const ERRORS = {
   UNAUTHENTICATED: { status: 401, title: 'Authentication required' },
   INVALID_CREDENTIALS: { status: 401, title: 'Wrong email or password' },
   REFRESH_REUSED: { status: 401, title: 'Refresh token reused' },
+  SANDBOX_EXPIRED: { status: 401, title: 'Demo sandbox expired' },
   FORBIDDEN: { status: 403, title: 'Forbidden' },
   SLOT_ROLE_MISMATCH: { status: 403, title: 'Wrong session slot for this account' },
   REGISTRATION_DISABLED: { status: 403, title: 'Registration is off' },
@@ -44,6 +47,7 @@ export const ERRORS = {
   RATE_LIMITED: { status: 429, title: 'Too many requests' },
   INTERNAL: { status: 500, title: 'Internal error' },
   UNAVAILABLE: { status: 503, title: 'Service unavailable' },
+  DEMO_FULL: { status: 503, title: 'The demo is full' },
 } as const satisfies Record<ErrorCode, { status: number; title: string }>;
 
 /** The problem `type` URI of a code, for example `urn:poke-life:problem:not-found`. */

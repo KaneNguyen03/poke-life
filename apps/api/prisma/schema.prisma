@@ -67,13 +67,16 @@ model User {
   phone        String?
   role         Role     @default(CUSTOMER)
   locale       String   @default("vi")
+  sandboxId    String?  @map("sandbox_id") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  sandbox       Sandbox?       @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
   orders        Order[]
   orderEvents   OrderEvent[]
 
+  @@index([sandboxId])
   @@map("users")
 }
 
@@ -95,6 +98,19 @@ model RefreshToken {
 
   @@index([familyId])
   @@map("refresh_tokens")
+}
+
+model Sandbox {
+  id        String   @id @db.Uuid
+  ipHash    String   @map("ip_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users  User[]
+  orders Order[]
+
+  @@index([expiresAt])
+  @@map("sandboxes")
 }
 
 // [PR 3] Catalog. Archived, never deleted.
@@ -162,6 +178,7 @@ model Order {
   id             String      @id @db.Uuid
   number         Int         @unique @default(autoincrement())
   userId         String      @map("user_id") @db.Uuid
+  sandboxId      String?     @map("sandbox_id") @db.Uuid
   status         OrderStatus
   subtotalVnd    Int         @map("subtotal_vnd")
   deliveryFeeVnd Int         @map("delivery_fee_vnd")
@@ -178,12 +195,14 @@ model Order {
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
   user    User         @relation(fields: [userId], references: [id], onDelete: NoAction)
+  sandbox Sandbox?     @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
   lines   OrderLine[]
   events  OrderEvent[]
   payment Payment?
 
   @@unique([userId, idempotencyKey])
   @@index([status, createdAt])
+  @@index([sandboxId, createdAt])
   @@map("orders")
 }
 

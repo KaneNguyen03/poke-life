@@ -2,7 +2,9 @@ import type { INestApplicationContext } from '@nestjs/common';
 import type { Actor } from '../../src/common/actor.js';
 import { AccessTokens } from '../../src/modules/auth/access-tokens.js';
 
-/** The six callers every route is run as (design §6.3, §10). */
+export const SANDBOX_1 = '00000000-0000-4000-8000-000000000501';
+export const SANDBOX_2 = '00000000-0000-4000-8000-000000000502';
+
 export const ACTORS = {
   customerA: { userId: '00000000-0000-4000-8000-0000000000a1', role: 'CUSTOMER', sandboxId: null },
   customerB: { userId: '00000000-0000-4000-8000-0000000000b1', role: 'CUSTOMER', sandboxId: null },
@@ -10,12 +12,22 @@ export const ACTORS = {
   sandbox1Admin: {
     userId: '00000000-0000-4000-8000-0000000001ad',
     role: 'ADMIN',
-    sandboxId: '00000000-0000-4000-8000-000000000501',
+    sandboxId: SANDBOX_1,
   },
   sandbox2Admin: {
     userId: '00000000-0000-4000-8000-0000000002ad',
     role: 'ADMIN',
-    sandboxId: '00000000-0000-4000-8000-000000000502',
+    sandboxId: SANDBOX_2,
+  },
+  sandbox1Customer: {
+    userId: '00000000-0000-4000-8000-0000000001c1',
+    role: 'CUSTOMER',
+    sandboxId: SANDBOX_1,
+  },
+  sandbox2Customer: {
+    userId: '00000000-0000-4000-8000-0000000002c1',
+    role: 'CUSTOMER',
+    sandboxId: SANDBOX_2,
   },
 } as const satisfies Record<string, Actor>;
 

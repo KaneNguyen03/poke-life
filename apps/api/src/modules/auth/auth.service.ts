@@ -74,6 +74,15 @@ export class AuthService {
     const valid = await verify(user?.passwordHash ?? (await DUMMY_HASH), body.password);
     if (!user || !valid) throw new AppError('INVALID_CREDENTIALS', 'Wrong email or password.');
     assertSlotRole(slot, user);
+    await this.assertSandboxLive(this.prisma, user);
+    return this.issue(user, randomUUID());
+  }
+
+  async issueFor(slot: Slot, userId: string): Promise<IssuedSession> {
+    const user = await this.users.findById(userId);
+    if (!user) throw unauthenticated();
+    assertSlotRole(slot, user);
+    await this.assertSandboxLive(this.prisma, user);
     return this.issue(user, randomUUID());
   }
 
@@ -103,6 +112,7 @@ export class AuthService {
       if (verdict === 'reuse') await revokeFamilyLocked(tx, row, now);
       if (verdict !== 'rotate') return { verdict };
       if (row.user.role !== SLOT_ROLES[slot]) return { verdict: slotMismatch(slot) };
+      if (!(await this.sandboxLive(tx, row.user, now))) return { verdict: sandboxExpired() };
       const created = await tx.refreshToken.create({
         data: this.tokenRow(row.user, row.familyId, token, now),
       });
@@ -142,6 +152,20 @@ export class AuthService {
     });
   }
 
+  private async sandboxLive(
+    db: Tx,
+    user: Pick<User, 'sandboxId'>,
+    now: Date = this.clock.now(),
+  ): Promise<boolean> {
+    if (user.sandboxId === null) return true;
+    const sandbox = await db.sandbox.findUnique({ where: { id: user.sandboxId } });
+    return sandbox !== null && sandbox.expiresAt.getTime() > now.getTime();
+  }
+
+  private async assertSandboxLive(db: Tx, user: Pick<User, 'sandboxId'>): Promise<void> {
+    if (!(await this.sandboxLive(db, user))) throw sandboxExpired();
+  }
+
   /** What a presented token allows, judged under the family lock. */
   private judge(row: RefreshToken, now: Date): Verdict {
     if (row.revokedAt !== null) return 'reuse';
@@ -175,9 +199,11 @@ export class AuthService {
 
   private sessionBody(user: User): SessionResponse {
     return {
-      // PR 5 adds users.sandbox_id and must sign it here: a sandbox admin signed with null would
-      // pass as a real admin in the policy guard and in scopeFor.
-      accessToken: this.accessTokens.sign({ userId: user.id, role: user.role, sandboxId: null }),
+      accessToken: this.accessTokens.sign({
+        userId: user.id,
+        role: user.role,
+        sandboxId: user.sandboxId,
+      }),
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       user: toMe(user),
     };
@@ -197,6 +223,10 @@ function slotMismatch(slot: Slot): AppError {
     'SLOT_ROLE_MISMATCH',
     `The ${slot} slot accepts only ${SLOT_ROLES[slot]} accounts.`,
   );
+}
+
+function sandboxExpired(): AppError {
+  return new AppError('SANDBOX_EXPIRED', 'This demo has expired. Start a new one.');
 }
 
 function unauthenticated(): AppError {
