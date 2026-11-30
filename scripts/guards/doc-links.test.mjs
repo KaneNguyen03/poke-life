@@ -196,21 +196,56 @@ const tests = [
     },
   ],
   [
-    'a skill that names a fixed /tmp path, uses compose down or removes by pattern fails',
+    'N1: a skill that deletes by glob fails; the ten lines of review 6108895653 on #22',
     () => {
-      const skill = (body) => ({
+      const skill = (line) => ({
         ...GOOD,
-        '.claude/skills/x/SKILL.md': `---\nname: x\n---\n${body}\n`,
+        'infra/compose.dev.yml': '',
+        'scripts/docker.sh': '',
+        'package.json': JSON.stringify({ scripts: { 'db:destroy': 'x' } }),
+        '.claude/skills/x/SKILL.md': `---\nname: x\n---\n\n${line}\n`,
       });
-      assert.equal(repo(skill('git clone -q . /tmp/verify-pr5')).length, 1);
-      assert.equal(repo(skill('`docker compose -f x.yml down -v`')).length, 1);
-      assert.equal(repo(skill('rm -rf /x/planted-*/')).length, 1);
-      assert.deepEqual(
-        repo(
-          skill('Agents share `/tmp`: make <scratch> with `mktemp -d`, then `rm -rf <scratch>`.'),
-        ),
-        [],
-      );
+      const cases = [
+        ['git clone -q . /tmp/qa22 && cd /tmp/qa22', 'pass'],
+        ['`scripts/docker.sh compose -f infra/compose.dev.yml down -v`', 'pass'],
+        ['`rm -rf /x/planted-*/`', 'fail'],
+        ['`rm -Rf ../planted-*`', 'fail'],
+        ['`find . -maxdepth 1 -name "planted-*" -exec rm -rf {} +`', 'fail'],
+        ['Agents share `/tmp` on this host, so make every folder with `mktemp -d`.', 'pass'],
+        ['Never write directly under /tmp/ on this host.', 'pass'],
+        ['Run `mktemp -d /tmp/qa-XXXXXX` and note the path.', 'pass'],
+        ['Then `rm -rf <scratch>`, that exact path.', 'pass'],
+        ['Plain compose cannot bring the database down; use `npm run db:destroy`.', 'pass'],
+      ];
+      for (const [line, want] of cases) {
+        const p = repo(skill(line));
+        assert.equal(p.length ? 'fail' : 'pass', want, `${line}: ${p.join('; ')}`);
+        if (want === 'fail') assert.match(p[0], /SKILL\.md: deletes by glob \(/);
+      }
+    },
+  ],
+  [
+    'N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass',
+    () => {
+      const p = (line) =>
+        repo({ ...GOOD, '.claude/skills/x/SKILL.md': `---\nname: x\n---\n${line}\n` });
+      for (const line of [
+        'rm -fr /tmp/x-*',
+        'rm -r -f planted-?',
+        'rm --recursive --force a/[0-9]',
+        'rm -vR a/*.log',
+        'sudo rm -rf -- "/tmp/planted-*"',
+        '```sh\nfind /tmp -name "tmp.*" -delete\n```',
+        'find . -type d -execdir rm -r {} +',
+      ])
+        assert.equal(p(line).length, 1, line);
+      for (const line of [
+        'rm -rf <scratch>',
+        'rm -f a*.txt',
+        'rm -rf /tmp/tmp.Abc123',
+        'find . -name "*.md"',
+      ])
+        assert.deepEqual(p(line), [], line);
     },
   ],
 ];

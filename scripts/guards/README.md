@@ -107,6 +107,9 @@ Markdown file and that the hub reaches every document under `docs/`. For the fil
 agents (the skills, `AGENTS.md`, `CLAUDE.md`) it also fails when they name a repository path or an
 `npm run` script that does not exist (paths under `dist/` are build output and skipped). A skill
 also fails when it holds a bare `$0`-`$9` or `$ARGUMENTS` (Claude Code replaces them with the
-skill's argument; `${1}` survives), names a fixed `/tmp/` path, uses `compose ... down` (refused
-since #24; `npm run db:destroy` removes a checkout's database), or removes files by a glob. Agents
-share `/tmp` on this host. Self-test: `node scripts/guards/doc-links.test.mjs`.
+skill's argument; `${1}` survives), or deletes by a glob: `rm` with a recursive flag in any
+spelling (`-r`, `-R`, `-rf`, `-fr`, `--recursive`) and a glob in its arguments, `find ... -delete`
+or `find ... -exec rm`. Agents share `/tmp` on this host, and one glob there once removed about 300
+folders of other agents; a skill makes and removes its scratch folders only through
+`scripts/qa/scratch.sh`. Prose about `/tmp`, `mktemp` or compose is not judged. Self-test:
+`node scripts/guards/doc-links.test.mjs`.

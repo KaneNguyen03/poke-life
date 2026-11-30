@@ -72,18 +72,31 @@ export const isInstructions = (rel) =>
 const PATH =
   /(?<![\w./-])((?:scripts|docs|evals|apps|packages|infra|\.claude|\.github)\/[\w.@/-]*)/g;
 const NPM_RUN = /\bnpm run (?:-s )?([\w:.-]+)((?: -- [^\n`]*)?)(?: -w (@?[\w/-]+))?/g;
+const GLOB = /[*?]|\[[^\]\s]*\]/;
+export function globDeletes(text) {
+  const found = [];
+  for (const m of text.matchAll(/\brm\s+([^\n`;|&]*)/g)) {
+    const words = m[1].trim().split(/\s+/);
+    const end = words.indexOf('--');
+    const flags = (end < 0 ? words : words.slice(0, end)).filter((w) => w.startsWith('-'));
+    const args = words.filter((w, i) => (end < 0 ? !w.startsWith('-') : i > end));
+    if (
+      flags.some((f) => /^-[a-zA-Z]*[rR]/.test(f) || f === '--recursive') &&
+      args.some((a) => GLOB.test(a))
+    )
+      found.push(m[0].trim());
+  }
+  for (const m of text.matchAll(/\bfind\s[^\n`;|&]*?(?:-delete\b|-exec(?:dir)?\s+rm\b)/g))
+    found.push(m[0].trim());
+  return found;
+}
 export function instructionProblems(root, rel, text) {
   const problems = [];
-  if (rel.endsWith('SKILL.md')) {
-    for (const m of text.matchAll(/\/tmp\/[^\s`'")]*/g))
+  if (rel.endsWith('SKILL.md'))
+    for (const command of globDeletes(text))
       problems.push(
-        `${rel}: names the fixed path ${m[0]} (agents share /tmp: make a folder with mktemp -d)`,
+        `${rel}: deletes by glob (${command}): use scripts/qa/scratch.sh clean <folder>, one exact path`,
       );
-    if (/\bcompose\b[^\n]*\bdown\b/.test(text))
-      problems.push(`${rel}: uses compose down (refused since #24: run npm run db:destroy)`);
-    for (const m of text.matchAll(/\brm\s+-[a-z]*r[a-z]*\s+[^\n`]*\*/g))
-      problems.push(`${rel}: removes by pattern (${m[0].trim()}): remove one exact path`);
-  }
   if (rel.endsWith('SKILL.md'))
     for (const m of text.matchAll(/\$(\d|ARGUMENTS)/g))
       problems.push(
