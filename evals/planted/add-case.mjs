@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-// Turns a break a reviewer just made into a planted-defect case. Make the bad change in the
-// working tree (tracked files only, or new files added with `git add -N`), confirm the check
-// fails, then run:
-//
-//   node evals/planted/add-case.mjs --id p15-short-name --pr 15 \
-//     --review https://github.com/KaneNguyen03/poke-life/pull/15#pullrequestreview-N \
-//     --finding "what the review said" --defect "what the change does" \
-//     --job unit --check "npm test -w @poke-life/domain" \
-//     --catches "× .*TOPPING: 5 \+ 1 is TOO_MANY" [--tier db]
-//
-// `--catches` names the guarding test (Vitest prints `× <file> > <describe> > <test>`) or the exact
-// message, never "some test failed". Start from a tree with no other change: every tracked change
-// outside evals/planted is recorded. It saves the diff (full blob ids) as cases/<id>/defect.patch
-// with case.json, puts the tree back, and runs the case once with run.mjs (in a temporary worktree):
-// it must come out CAUGHT, or the case is removed again and the change is put back.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -21,11 +6,27 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
+const USAGE = `Usage: node evals/planted/add-case.mjs --id p15-short-name --pr 15 \\
+  --review https://github.com/KaneNguyen03/poke-life/pull/15#pullrequestreview-N \\
+  --finding "what the review said" --defect "what the change does" \\
+  --job unit --check "npm test -w @poke-life/domain" \\
+  --catches "FAIL .* > quoteBowl category limits .* > TOPPING: 5 \\+ 1 is TOO_MANY" [--tier db]
+
+Turns a break you just made in this checkout into a planted-defect case. Start from a tree with no
+other change: every tracked change outside evals/planted is recorded (new files: git add -N).
+--catches names the guarding test as Vitest prints it, or the exact message, never "some test
+failed". The diff is saved with full blob ids as cases/<id>/defect.patch, with case.json; the
+change is taken out of the tree and the case runs once. If it is not CAUGHT, the case is removed
+and the change is put back. See evals/planted/README.md.`;
+if (argv.includes('--help') || argv.includes('-h')) {
+  console.log(USAGE);
+  process.exit(0);
+}
 const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : undefined);
 const need = ['id', 'pr', 'review', 'finding', 'defect', 'job', 'check', 'catches'];
 const missing = need.filter((n) => !flag(n));
 if (missing.length) {
-  console.error(`missing: ${missing.map((m) => `--${m}`).join(' ')}`);
+  console.error(`missing: ${missing.map((m) => `--${m}`).join(' ')}\n\n${USAGE}`);
   process.exit(2);
 }
 const id = flag('id');
