@@ -1,0 +1,8 @@
+export const SEED_SANDBOX_ID = '00000000-5eed-4000-8000-000000000001';
+export const SEED_SANDBOX_EXPIRES_AT = new Date('9999-12-31T00:00:00.000Z');
+
+export const SANDBOX_TTL_MS = 24 * 60 * 60 * 1000;
+
+export const SANDBOX_CLEANUP_DELAY_MS = 15 * 60 * 1000;
+
+export const MAX_LIVE_SANDBOXES = 500;
