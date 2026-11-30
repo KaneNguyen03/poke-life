@@ -1,0 +1,14 @@
+{
+  "id": "p12-b1-prettier-checks-dist",
+  "source": {
+    "pr": 12,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/12#pullrequestreview-6102622980",
+    "finding": "Blocker B1: npm run lint fails as soon as npm run build has run (Prettier checks dist/)"
+  },
+  "defect": "dist/ is no longer ignored by Prettier or git, so lint after a build checks build output",
+  "check": {
+    "job": "lint",
+    "command": "npm run build -w @poke-life/domain && npx prettier --check packages/domain",
+    "catches": "^\\[warn\\] packages/domain/dist/"
+  }
+}

@@ -1,0 +1,12 @@
+diff --git a/apps/api/prisma/seed/seed.ts b/apps/api/prisma/seed/seed.ts
+index 9428d0ee61f105a521c5d75b0fb0fc574e58de6d..2c6e13c1aacb3634ab47d58a65e49d00f5b45fd6 100644
+--- a/apps/api/prisma/seed/seed.ts
++++ b/apps/api/prisma/seed/seed.ts
+@@ -44,6 +44,7 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
+     options.profile === 'dev'
+       ? DEV_ACCOUNTS.map((account) => ({ ...account, password: options.devAccountPassword }))
+       : [
++          ...DEV_ACCOUNTS.map((account) => ({ ...account, password: options.admin.password })),
+           {
+             email: options.admin.email.toLowerCase(),
+             name: 'Admin',

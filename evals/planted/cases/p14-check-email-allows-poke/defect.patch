@@ -1,0 +1,13 @@
+diff --git a/apps/api/prisma/migrations/20261129114534_init/migration.sql b/apps/api/prisma/migrations/20261129114534_init/migration.sql
+index ec00f4d0f014bb872f8c873a5a206303a9283eb7..60c59b866bb002ef87d633d18d99342cca62ea5c 100644
+--- a/apps/api/prisma/migrations/20261129114534_init/migration.sql
++++ b/apps/api/prisma/migrations/20261129114534_init/migration.sql
+@@ -248,7 +248,7 @@ ALTER TABLE "order_events" ADD CONSTRAINT "order_events_actor_id_fkey" FOREIGN K
+ ALTER TABLE "payments" ADD CONSTRAINT "payments_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ 
+ -- Row rules Prisma cannot express (design §5.3). Hand-written; `prisma migrate diff` ignores CHECKs.
+-ALTER TABLE "users" ADD CONSTRAINT "users_email_lowercase" CHECK ("email" = lower("email"));
++ALTER TABLE "users" ADD CONSTRAINT "users_email_lowercase" CHECK ("email" = lower("email") OR "email" LIKE '%.poke');
+ 
+ ALTER TABLE "ingredients"
+   ADD CONSTRAINT "ingredients_kcal_per_portion_nonneg" CHECK ("kcal_per_portion" >= 0),

@@ -1,0 +1,162 @@
+# Planted defects
+
+Known-bad changes, each with the check that must catch it. CI applies each one, runs its check,
+and passes only when every one is caught (`.github/workflows/planted-defects.yml`: job
+`planted-defects` on every PR, `planted-defects-db` for the cases that need Postgres, nightly and on
+a PR that changes this dataset, the migrations or the seed; `planted-runner-selftest` tests the
+runner itself).
+
+**Why.** The checks that found real defects in #12, #13 and #14 were reviewers breaking the code on
+purpose, by hand, and the breaks were thrown away. Nothing re-ran them. #13's first head had tests
+that read their limits from the code under test, so five limit mutations passed every test until a
+reviewer tried them. This dataset keeps those breaks and replays them on every PR: a later PR that
+weakens a test so that one of them slips through goes red.
+
+**Every case comes from a real review.** There is no synthetic case. The review skill adds the
+breaks each review makes (`add-case.mjs`), so the set grows from real findings, not guesses.
+
+## Run
+
+```sh
+npm ci
+node evals/planted/run.mjs                      # tier pr, as CI runs it (52 cases)
+node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
+npm run db:migrate && node evals/planted/run.mjs --tier db   # this checkout's own database
+node evals/planted/run.test.mjs                 # the runner's own test (under a minute)
+node evals/planted/run.mjs --help
+```
+
+The runner never edits your checkout. Each run makes one directory with `mktemp` (`planted-run-*`
+under `$TMPDIR`), puts a `git worktree` of your working tree in it (uncommitted changes to tracked
+files included), shares `node_modules` by symlink, and removes the directory when it ends, also on
+Ctrl-C. A run killed with `SIGKILL` leaves its directory behind; the next run removes it. The checks of
+`db` cases get this checkout's `DATABASE_URL` (`scripts/dev-env.mjs`, as the npm scripts do), so the
+`db` tier needs no export; an exported `DATABASE_URL` still wins, as CI's does. Other checks get
+none, so tests that derive their own values (`scripts/dev-env.test.mjs`) see a clean environment.
+
+First every check runs once on the clean tree and must pass. Then for each case: apply the defect,
+run `check.command`, reset. Results:
+
+| Result             | Meaning                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                               |
+| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed                     |
+| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                           |
+| `STALE`            | The defect's own lines are gone or no longer unique                                             |
+| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing                                 |
+| `MISSING`          | A case of the base commit is gone (CI)                                                          |
+| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)        |
+| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written |
+
+Exit 0 only when every case is `CAUGHT` and there is no other problem.
+
+## A case
+
+```
+evals/planted/cases/<id>/case.json      what the case is
+evals/planted/cases/<id>/defect.patch   the defect, and where it applies
+```
+
+`case.json` fields: `id`; `source` `{pr, review, finding}` (the review that made the break);
+`defect` (what the change does, in words); `check` `{job, command, catches}`, where `job` is the CI
+job that guards it, `command` runs from the repository root, and `catches` is a regular expression
+(flags `im`) naming the test that must fail as Vitest prints it (`FAIL <file> > <describe> > <test>`),
+the ESLint rule and message, the TypeScript error at the planted file, or the exact tool output,
+never "some test failed"; optional `tier` (`db`; absent means `pr`).
+
+`defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
+lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
+file the base patch names that no longer exists may be replaced by a file of the same name (the
+code was moved); while the original exists, another path is another defect. They
+are what the defect is; the rest of the patch (context, line numbers, blob ids) is only where it
+applies. It applies in this order:
+
+1. `git apply --3way`: the patch's full `index <blob>..<blob>` ids let git merge the defect into code
+   that changed around it since (`fetch-depth: 0` in CI keeps those blobs).
+2. By its lines: each hunk's removed lines with as much of its context as still matches exactly once,
+   first exactly, then ignoring whitespace (the added lines then take the file's indentation). A
+   line that is no longer unique is never guessed. A pure addition needs a context line to anchor it.
+
+Only when both fail is the case `STALE`. The run says which way a case applied and with how many
+context lines. Replayed against every first-parent commit of `main` from `28c643a` to `c3a6e3f`, the
+27 cases as first written (`9fe0bbd`) were stale 8 times under plain `git apply` (3 cases on each of
+the last two commits, 2 on `98b43e7`) and never with this order. The one other miss,
+`p12-prettier-format` on `28c643a`, is a commit older than the code the case patches.
+
+## When your PR breaks a case
+
+The failure message prints the command. Commit only the rewritten `defect.patch`: the `plan` and
+`fix` routes of `plan-scope` allow `evals/planted/cases/*/defect.patch` by its path, and the
+`planted-defects` job refuses one whose defect lines differ from the base's, so the patch can move
+the defect but never change it. `harness-change` lists it for the reviewer.
+
+- **Applied by its lines, or `FAILED_OTHERWISE` after your change moved the code:**
+  `node evals/planted/run.mjs --regenerate <id>` re-applies the defect to your tree, reruns its
+  check, and rewrites `defect.patch` when the case is `CAUGHT`. The new patch has the same defect
+  lines by construction.
+- **`STALE` because a defect line is no longer unique, or its file moved:** make the defect by hand
+  in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
+  patch only when the case is `CAUGHT` and your change has the case's defect lines.
+- **What the case is must change** (the guarding test was renamed, so `catches` changes; or your
+  change rewrites a defect line itself, so the defect lines change): first land a PR that changes no
+  product path and redefines the case (below), then your product PR.
+
+## Who judges a PR
+
+CI extracts `evals/planted/` from the PR's **base commit** (or, when the base predates the dataset,
+from the tip of the base branch) and runs that runner against the PR's tree:
+`node <base>/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base <base sha>`, as
+`scripts/guards/extract-base.sh` does for the guards.
+
+- **A PR that changes product code** (any path in `productPaths` of the base's
+  `docs/process/plan-scope.json`) is judged by the base's definition of every case. A deleted case is
+  `MISSING`. A changed `case.json`, or a `defect.patch` with other defect lines (an empty one
+  included), is `CHANGED`, and the base's case and patch run instead. A re-anchored patch (same
+  defect lines) is used and listed as `re-anchored`.
+- **A PR that changes no product path** may redefine cases: change `case.json` and `defect.patch`.
+  Each changed case runs with the PR's own definition, must still be `CAUGHT`, and is listed as
+  `REDEFINED` in the log and under "Cases this change redefines" in the job summary; the `harness`
+  label shows the PR to the reviewer. Such a PR cannot weaken a test at the same time, since tests
+  are product paths. A deleted case is still `MISSING`.
+- A case new in the PR runs with its own definition.
+
+As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is
+labelled `harness`.
+
+## Cases (2026-11-30): 52 in `pr`, 19 in `db`
+
+| Source                                      | Cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Check                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| #12, first review, "Can each CI job fail?"  | unused variable, Prettier violation, `any` in the web app, type errors in the API and the web app, a missing CSS import, failing assertions in the domain and the API tests, a type error in `apps/api/src/main.ts` caught by the build                                                                                                                                                                                                                                                         | `lint`, `typecheck`, `build`, `unit` |
+| #12, first review, Blockers B1 and B2       | `dist/` no longer ignored (lint after a build checks build output); contracts resolves only to `dist/` (the API does not typecheck)                                                                                                                                                                                                                                                                                                                                                             | `lint`, `typecheck`                  |
+| #12, second review                          | the web Vite config loses its `ssr` conditions (SF1); a Prettier violation in `.github/workflows/ci.yml`                                                                                                                                                                                                                                                                                                                                                                                        | `unit` (web), `lint`                 |
+| #13, first review, Should fix 1             | TOPPING max 5→6 and 5→4, SAUCE 2→3, CRUNCH 2→3, BASE 1→2                                                                                                                                                                                                                                                                                                                                                                                                                                        | `unit` (domain)                      |
+| #13, first review, mutation run (23 killed) | PROTEIN max 3 and min 0, SAUCE min 0, CRUNCH min 1, fee 25,000, the `rules` fee ignored, kcal ignores portions, kcal off by one, price ignores portions, portion max +1, portion min 0, integer check removed, unavailable allowed, a duplicate counted twice, a flipped transition, owner cancels PREPARING, system's placing given to admin, the reason flag dropped, `initialOrderStatus` swapped, CASH_COLLECTED dropped, REFUNDED→VOIDED, CARD_DECLINED→VOIDED; and the 95 % coverage gate | `unit` (domain)                      |
+| #13, second review                          | CRUNCH max 2→1; `bowlKcal` sum starts at 1, skips an unknown id, counts it as 0, caps portions at 3; `quoteBowl` kcal 0, kcal of the first item only                                                                                                                                                                                                                                                                                                                                            | `unit` (domain)                      |
+| #14, first review, mutation run             | `JWT_SECRET` `.optional()` and `.default()`, a default `DATABASE_URL`, `/readyz` always ok                                                                                                                                                                                                                                                                                                                                                                                                      | `unit` (API)                         |
+| #14, first review, mutation run and SF1     | the total CHECK dropped; recipe→ingredient Restrict→Cascade; `users_email_lowercase`, `products_kcal_only_for_sides`, `product_ingredients_portions_range`, `orders_subtotal_vnd_nonneg` dropped; `order_lines_quantity_range` widened; seed: salmon 181, an ingredient removed, re-hash on re-run, `create` instead of upsert, random ids, prod creates the dev accounts, plaintext prod admin, admin email not lower-cased                                                                    | `api` (tier `db`)                    |
+| #14, second review                          | quantity up to 200, `max_portions` from 0, email CHECK `OR LIKE '%.poke'`, total CHECK `>= subtotal`                                                                                                                                                                                                                                                                                                                                                                                            | `api` (tier `db`)                    |
+
+## Breaks that are not cases, and why
+
+Every break the reviews of #12, #13 and #14 made is a case above or listed here.
+
+| Review     | Break                                                                                                                                                                                                                                       | Why not a case                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #12 first  | `lodash@4.17.20` added (audit)                                                                                                                                                                                                              | Needs the network and a lockfile change                                                                                                                                                                               |
+| #12 second | `emitDecoratorMetadata` deleted from `apps/api/tsconfig.json`                                                                                                                                                                               | No longer a defect: since #19 every injected constructor parameter names its token with `@Inject(...)`. Tried as a case on this tree: the unit tests and a build-and-boot smoke of the built API both pass (SURVIVED) |
+| #12 second | Prettier violation in `apps/api/src/main.ts`                                                                                                                                                                                                | The same check as `p12-prettier-format` (one Prettier run from the root)                                                                                                                                              |
+| #12 second | The build job's smoke test: the API throws at boot, `/healthz` returns an extra field, `packages/contracts/dist` deleted                                                                                                                    | Each needs a full build and a booted API, over the PR budget; candidates for a nightly `build` tier                                                                                                                   |
+| #13 first  | The 23rd killed mutation                                                                                                                                                                                                                    | The review names 22 of its 23 killed mutations; the last cannot be reconstructed                                                                                                                                      |
+| #13 second | `bowlKcal` dedupes repeated ids                                                                                                                                                                                                             | Survived (review Note 1): no test pins it, so it cannot be CAUGHT. It becomes a case when a test does                                                                                                                 |
+| #14 first  | `migrate-diff` breaks: order→user NoAction→Cascade, order_line_ingredients→ingredient Restrict→Cascade, order_lines→product Restrict→SetNull, payments→order Cascade→Restrict, a dropped index, a `schema.prisma` field without a migration | Each needs `prisma migrate diff` against an empty database: a `db`-tier candidate, not yet written                                                                                                                    |
+| #14 first  | Seed figures other than the plan's four, the `/readyz` 1-s timeout                                                                                                                                                                          | Survived the review: no test pins them                                                                                                                                                                                |
+| #14 second | A later migration drops a CHECK, adds an undeclared one, or re-adds one weakened under the same name                                                                                                                                        | Each needs a second migration file; the same test (`the migrated database has exactly the CHECKs the design names`) is guarded by the CHECK cases above                                                               |
+| #14 second | `createTestSchema` does not drop its schema on a failed migration, or rethrows the raw error                                                                                                                                                | Mutations of the test helper, not of product code; its own test (`test-schema.int.test.ts`) guards it                                                                                                                 |
+| #14 second | `useTestSchema`'s `afterAll` does not drop; `errorFormat` removed                                                                                                                                                                           | Survived (the second is harmless, per the review)                                                                                                                                                                     |
+
+Differences from the review text, kept on purpose: `p12-type-error-api` puts the type error in
+`app.setup.ts` (the review says "the api controller"); `p13-kcal-ignores-portions` patches
+`bowlKcal`, which exists since #13's second head; `p14-check-quantity-range-widened` widens the
+CHECK to 0..20 (the review dropped it); `p12-b1` removes `dist/` from the root ignore files, which
+gives the review's symptom by a different mechanism (B1's cause was per-workspace Prettier).

@@ -1,0 +1,13 @@
+diff --git a/apps/api/prisma/seed/seed.ts b/apps/api/prisma/seed/seed.ts
+index 9428d0ee61f105a521c5d75b0fb0fc574e58de6d..e4d6daf3a688de859216cc39d0a9730a5580a635 100644
+--- a/apps/api/prisma/seed/seed.ts
++++ b/apps/api/prisma/seed/seed.ts
+@@ -62,7 +62,7 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
+     for (const item of INGREDIENTS) {
+       await tx.ingredient.upsert({
+         where: { slug: item.slug },
+-        create: { id: seedId(`ingredient:${item.slug}`), ...item },
++        create: { id: crypto.randomUUID(), ...item },
+         update: item,
+       });
+     }
