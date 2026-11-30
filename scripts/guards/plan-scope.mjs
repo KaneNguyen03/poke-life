@@ -33,10 +33,6 @@ const DEPS_PATHS = [
   'package-lock.json',
 ];
 const TEST = /\.(int\.)?test(\.tsx?|\.mjs)$/;
-// Where a planted-defect case's defect applies, and nothing else about the case. A plan or fix PR
-// whose change moved the code under a case re-anchors it (`node evals/planted/run.mjs --regenerate
-// <id>`) in the same PR. The planted-defects job runs the base's definition of every case, so this
-// file cannot change what a case proves; harness-change still lists it.
 export const PLANTED_APPLICATION = ['evals/planted/cases/*/defect.patch'];
 const reanchored = (f) => matchesAny(f, PLANTED_APPLICATION);
 

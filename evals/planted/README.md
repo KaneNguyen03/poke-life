@@ -21,32 +21,39 @@ breaks each review makes (`add-case.mjs`), so the set grows from real findings, 
 npm ci
 node evals/planted/run.mjs                      # tier pr, as CI runs it (52 cases)
 node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
-node evals/planted/run.mjs --tier db            # needs DATABASE_URL, JWT_SECRET and migrations applied
-node evals/planted/run.test.mjs                 # the runner's own test (seconds)
+npm run db:migrate && node evals/planted/run.mjs --tier db   # this checkout's own database
+node evals/planted/run.test.mjs                 # the runner's own test (under a minute)
+node evals/planted/run.mjs --help
 ```
 
-The runner never edits your checkout. It makes a temporary `git worktree` of your working tree
-(uncommitted changes included), shares `node_modules` by symlink, and removes the worktree when it
-ends, also on Ctrl-C. First every check runs once on the clean tree and must pass. Then for each
-case: apply the defect, run `check.command`, reset. Results:
+The runner never edits your checkout. Each run makes one directory with `mktemp` (`planted-run-*`
+under `$TMPDIR`), puts a `git worktree` of your working tree in it (uncommitted changes to tracked
+files included), shares `node_modules` by symlink, and removes the directory when it ends, also on
+Ctrl-C. A run killed with `SIGKILL` leaves its directory behind; the next run removes it. The checks
+get this checkout's database (`scripts/dev-env.mjs`, as the npm scripts do), so the `db` tier needs
+no export; an exported `DATABASE_URL` still wins, as CI's does.
 
-| Result             | Meaning                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                       |
-| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed             |
-| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                   |
-| `STALE`            | The defect's own lines are gone or no longer unique                                     |
-| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing                         |
-| `MISSING`          | A case of the base commit is gone (CI only)                                             |
-| `CHANGED`          | A case's `source`, `defect`, `check` or `tier` differs from the base commit's (CI only) |
+First every check runs once on the clean tree and must pass. Then for each case: apply the defect,
+run `check.command`, reset. Results:
+
+| Result             | Meaning                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                               |
+| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed                     |
+| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                           |
+| `STALE`            | The defect's own lines are gone or no longer unique                                             |
+| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing                                 |
+| `MISSING`          | A case of the base commit is gone (CI)                                                          |
+| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)        |
+| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written |
 
 Exit 0 only when every case is `CAUGHT` and there is no other problem.
 
 ## A case
 
 ```
-evals/planted/cases/<id>/case.json      what the case is (never changes once merged)
-evals/planted/cases/<id>/defect.patch   where the defect applies (re-anchored as the code moves)
+evals/planted/cases/<id>/case.json      what the case is
+evals/planted/cases/<id>/defect.patch   the defect, and where it applies
 ```
 
 `case.json` fields: `id`; `source` `{pr, review, finding}` (the review that made the break);
@@ -56,45 +63,62 @@ job that guards it, `command` runs from the repository root, and `catches` is a 
 the ESLint rule and message, the TypeScript error at the planted file, or the exact tool output,
 never "some test failed"; optional `tier` (`db`; absent means `pr`).
 
-`defect.patch` is a `git diff --full-index` of the defect. It applies in this order:
+`defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
+lines it removes and the lines it adds, compared with all whitespace removed and in any order. They
+are what the defect is; the rest of the patch (context, line numbers, blob ids) is only where it
+applies. It applies in this order:
 
 1. `git apply --3way`: the patch's full `index <blob>..<blob>` ids let git merge the defect into code
    that changed around it since (`fetch-depth: 0` in CI keeps those blobs).
-2. By its lines: each hunk's `-`/`+` lines, with as much of its context as still matches exactly
-   once. A pure addition needs at least one context line to anchor it.
+2. By its lines: each hunk's removed lines with as much of its context as still matches exactly once,
+   first exactly, then ignoring whitespace (the added lines then take the file's indentation). A
+   line that is no longer unique is never guessed. A pure addition needs a context line to anchor it.
 
-Only when both fail is the case `STALE`. Replayed against every first-parent commit of `main`
-from `28c643a` to `c3a6e3f`, the 27 cases as first written (`9fe0bbd`) were stale 8 times under
-plain `git apply` (3 cases on each of the last two commits, 2 on `98b43e7`) and never with this
-order. The one other miss, `p12-prettier-format` on `28c643a`, is a commit older than the code the
-case patches.
+Only when both fail is the case `STALE`. The run says which way a case applied and with how many
+context lines. Replayed against every first-parent commit of `main` from `28c643a` to `c3a6e3f`, the
+27 cases as first written (`9fe0bbd`) were stale 8 times under plain `git apply` (3 cases on each of
+the last two commits, 2 on `98b43e7`) and never with this order. The one other miss,
+`p12-prettier-format` on `28c643a`, is a commit older than the code the case patches.
 
 ## When your PR breaks a case
 
-The failure message prints the command. Either way, commit only the rewritten `defect.patch`; the
-`plan` and `fix` routes of `plan-scope` allow `evals/planted/cases/*/defect.patch` without a
-`## Scope` line, and `harness-change` still lists it for the reviewer.
+The failure message prints the command. Commit only the rewritten `defect.patch`: the `plan` and
+`fix` routes of `plan-scope` allow `evals/planted/cases/*/defect.patch` by its path, and the
+`planted-defects` job refuses one whose defect lines differ from the base's, so the patch can move
+the defect but never change it. `harness-change` lists it for the reviewer.
 
-- **Applied with a fallback, or `FAILED_OTHERWISE` after your change moved the code:**
+- **Applied by its lines, or `FAILED_OTHERWISE` after your change moved the code:**
   `node evals/planted/run.mjs --regenerate <id>` re-applies the defect to your tree, reruns its
-  check, and rewrites `defect.patch` only if the case is `CAUGHT`.
-- **`STALE` (the defect's own lines changed):** make the defect by hand in your checkout, as the
-  case's `defect` describes, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`
-  takes that change as the new patch if it is `CAUGHT`. Undo your hand edit afterwards.
-- **The guarding test was renamed or rewritten**, so `catches` must change: that changes what the
-  case proves. CI runs the base commit's `case.json`, so the PR stays red here until a person
-  reviews and merges it as a harness change. Never delete a case to get green.
+  check, and rewrites `defect.patch` when the case is `CAUGHT`. The new patch has the same defect
+  lines by construction.
+- **`STALE` because a defect line is no longer unique, or its file moved:** make the defect by hand
+  in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
+  patch only when the case is `CAUGHT` and your change has the case's defect lines.
+- **What the case is must change** (the guarding test was renamed, so `catches` changes; or your
+  change rewrites a defect line itself, so the defect lines change): first land a PR that changes no
+  product path and redefines the case (below), then your product PR.
 
 ## Who judges a PR
 
-CI extracts `evals/planted/` from the PR's **base commit** and runs that runner and those case
-definitions against the PR's tree (`node <base>/evals/planted/run.mjs --root . --head-cases
-evals/planted/cases`), as `scripts/guards/extract-base.sh` does for the guards. The PR's
-`defect.patch` files are used (that is how a case is re-anchored), and the run lists each one that
-changed: `re-anchored` when its `-`/`+` lines are the base's, `DEFECT LINES CHANGED` when they are
-not, for the reviewer to compare with the case's `defect`. A deleted base case, or a changed
-`case.json`, fails the job. A new case runs from the PR's copy. As with `pr-guards.yml`, the
-workflow file itself is not protected this way; a PR that edits it is labelled `harness`.
+CI extracts `evals/planted/` from the PR's **base commit** (or, when the base predates the dataset,
+from the tip of the base branch) and runs that runner against the PR's tree:
+`node <base>/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base <base sha>`, as
+`scripts/guards/extract-base.sh` does for the guards.
+
+- **A PR that changes product code** (any path in `productPaths` of the base's
+  `docs/process/plan-scope.json`) is judged by the base's definition of every case. A deleted case is
+  `MISSING`. A changed `case.json`, or a `defect.patch` with other defect lines (an empty one
+  included), is `CHANGED`, and the base's case and patch run instead. A re-anchored patch (same
+  defect lines) is used and listed as `re-anchored`.
+- **A PR that changes no product path** may redefine cases: change `case.json` and `defect.patch`.
+  Each changed case runs with the PR's own definition, must still be `CAUGHT`, and is listed as
+  `REDEFINED` in the log and under "Cases this change redefines" in the job summary; the `harness`
+  label shows the PR to the reviewer. Such a PR cannot weaken a test at the same time, since tests
+  are product paths. A deleted case is still `MISSING`.
+- A case new in the PR runs with its own definition.
+
+As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is
+labelled `harness`.
 
 ## Cases (2026-11-30): 52 in `pr`, 19 in `db`
 

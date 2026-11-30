@@ -293,7 +293,6 @@ test('a plan or fix PR may re-anchor a planted case (defect.patch only), and it 
   assert.ok(plan.ok, plan.lines.join('\n'));
   assert.deepEqual(plan.outside, []);
   assert.deepEqual(harnessFiles([patch]), [patch]);
-  // Anything else about a case, or the runner, is still a harness change those routes refuse.
   for (const other of [
     'evals/planted/cases/p13-fee-25000/case.json',
     'evals/planted/cases/p13-fee-25000/defect.patch.orig',
