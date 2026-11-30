@@ -40,9 +40,28 @@ reviewer sees at a glance how the PR was judged.
 
 On the **deps** route a `package.json` may change only in `dependencies`, `devDependencies`,
 `peerDependencies`, `optionalDependencies`, `overrides`, `engines` and `packageManager`; a change to
-`scripts` (which could turn a CI job into a no-op) or any other field fails. On the **plan** route a
-path outside the section is explained by its full path in backticks, by a directory of at least two
-levels that contains it, or, for a test, by the full path of the file it sits beside.
+`scripts` (which could turn a CI job into a no-op) or any other field fails. Each changed entry
+must still be a registry version range (`1.2.3`, `^1.2.3`, `>=1 <2`): a URL, `github:`, `git+`,
+`file:` or `npm:` alias, a nested override object, a dependency that was not there before, or a
+`packageManager` other than `npm@` fails (`NOT A REGISTRY VERSION UPDATE`). Fields and entries are
+compared with the merge base, so a change `main` made since does not count against the PR.
+On **every** route, a changed `package-lock.json` fails unless it is `lockfileVersion` 3 with a
+`packages` object, and every installed entry resolves to exactly the registry tarball of its own
+name and version (`https://registry.npmjs.org/<name>/-/<base>-<version>.tgz`) with a `sha512`
+integrity hash. The name is the entry's own key. An entry whose `name` field differs from its key
+is an alias, and every alias is refused on every route: no lockfile here uses one, and an alias
+declared in the same file it installs from proves nothing. An honest alias, if one is ever needed,
+goes in an allowlist file under `scripts/guards/` in a harness pull request. A lockfile that is
+deleted, empty, `null` or not JSON is refused. Exempt only: a bundled entry with no `resolved`, a workspace `link` to a folder of this
+repository, and a workspace folder itself. A lockfile can point at another host, or at another
+package's tarball, without any `package.json` change. No route accepts a change to an `.npmrc` (any
+depth), the plan route with it under `## Scope` included: it can move npm to another registry.
+
+**Why not lockfile-lint.** PR #26 ran `lockfile-lint` 4.14.1 (`-a npm -s -n -i`) and this rule on
+the same hand-built fixtures (the results are in that PR's comments; the fixtures are not kept).
+lockfile-lint missed another version's tarball of the same package, a missing integrity and a link
+outside the repository; this rule then missed a `sha1` hash and an alias, both closed since. The
+rule runs with plain Node in the `plan-scope` job; lockfile-lint would add an install there.
 
 **Updates that are not npm packages** (`.nvmrc`, the `postgres` image in `infra/compose.dev.yml`)
 have no route of their own: no such Renovate PR has been opened yet. Until one shows what it needs,
