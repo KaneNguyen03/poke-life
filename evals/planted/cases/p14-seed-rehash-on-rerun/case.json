@@ -1,0 +1,15 @@
+{
+  "id": "p14-seed-rehash-on-rerun",
+  "source": {
+    "pr": 14,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/14#pullrequestreview-6102838136",
+    "finding": "mutation run: re-hashing the password on a re-run (caught by tests)"
+  },
+  "defect": "Seeding again overwrites an existing user's password hash",
+  "check": {
+    "job": "api",
+    "command": "npm run test:int -w @poke-life/api -- prisma/seed",
+    "catches": "FAIL .*seed\\.int\\.test\\.ts > seed, dev profile > is idempotent: a second run leaves ids, counts and password hashes unchanged"
+  },
+  "tier": "db"
+}

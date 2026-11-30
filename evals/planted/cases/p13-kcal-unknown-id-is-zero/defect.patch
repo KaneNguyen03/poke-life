@@ -1,0 +1,13 @@
+diff --git a/packages/domain/src/bowl.ts b/packages/domain/src/bowl.ts
+index 99fe8fc6eb478d1d67fd9f585cfb55095712b6f3..8b8b8651dff8041d41cd8b60188f0d03d9f72e49 100644
+--- a/packages/domain/src/bowl.ts
++++ b/packages/domain/src/bowl.ts
+@@ -69,7 +69,7 @@ export function bowlKcal(
+   const kcalById = new Map(catalog.map((ingredient) => [ingredient.id, ingredient.kcalPerPortion]));
+   let kcal = 0;
+   for (const { ingredientId, portions } of items) {
+-    const kcalPerPortion = kcalById.get(ingredientId);
++    const kcalPerPortion = kcalById.get(ingredientId) ?? 0;
+     if (kcalPerPortion === undefined) throw new Error(`Unknown ingredient: ${ingredientId}`);
+     kcal += kcalPerPortion * portions;
+   }
