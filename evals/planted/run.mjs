@@ -6,7 +6,6 @@ import {
   applyDefect,
   changedFields,
   checkoutDatabase,
-  defectSignature,
   describeSignature,
   diffOf,
   git,
@@ -14,6 +13,7 @@ import {
   makeRun,
   matchesAny,
   readCases,
+  sameDefect,
   removeRun,
   resetTree,
   runCheck,
@@ -104,7 +104,7 @@ for (const [id, c] of base) {
     continue;
   }
   const fields = changedFields(c, h);
-  const linesChanged = defectSignature(h.patch) !== defectSignature(c.patch);
+  const linesChanged = !sameDefect(root, h.patch, c.patch);
   const what = [...fields, ...(linesChanged ? ['defect lines'] : [])];
   if (!what.length) {
     if (h.patch !== c.patch) notes.push(`${id}: re-anchored (same defect lines, new context)`);
@@ -263,7 +263,7 @@ try {
     if (result !== 'CAUGHT') {
       console.log(`         ${c.id}: not rewritten, it is not CAUGHT as its case says`);
       results.push({ id: c.id, result: 'NOT_REWRITTEN', detail: 'not CAUGHT' });
-    } else if (defectSignature(patch) !== defectSignature(stored)) {
+    } else if (!sameDefect(root, patch, stored)) {
       console.log(
         `         ${c.id}: not rewritten, the change is not this case's defect.\n` +
           `         The case's defect lines:\n${describeSignature(stored)}\n` +

@@ -65,7 +65,9 @@ the ESLint rule and message, the TypeScript error at the planted file, or the ex
 never "some test failed"; optional `tier` (`db`; absent means `pr`).
 
 `defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
-lines it removes and the lines it adds, compared with all whitespace removed and in any order. They
+lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
+file the base patch names that no longer exists may be replaced by a file of the same name (the
+code was moved); while the original exists, another path is another defect. They
 are what the defect is; the rest of the patch (context, line numbers, blob ids) is only where it
 applies. It applies in this order:
 

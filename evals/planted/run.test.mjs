@@ -160,6 +160,12 @@ function toyRepo() {
     patch: topping,
     tier: 'db',
   });
+  writeCase(cases, 'p1-move', {
+    check: `f=src/limits.txt; [ -f "$f" ] || f=src/moved/limits.txt; grep -qx 'topping=5' "$f" || { echo '× moved topping is 5'; exit 1; }`,
+    catches: '× moved topping is 5',
+    patch: topping,
+    tier: 'move',
+  });
   writeCase(cases, 'p1-nodb', {
     check: `[ -z "$DATABASE_URL" ] || { echo "a check outside the db tier got $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
     catches: '× limits > topping is 5',
@@ -334,6 +340,21 @@ test('--from-worktree takes a hand-made defect only when it is CAUGHT and has th
   assert.equal(git(toy.dir, 'diff', '--name-only', '--', 'evals/planted/cases/p1-caught'), '');
 });
 
+test('when the defect’s file was moved, --from-worktree takes the same lines at the new path', () => {
+  const toy = toyRepo();
+  mkdirSync(join(toy.dir, 'src/moved'));
+  git(toy.dir, 'mv', 'src/limits.txt', 'src/moved/limits.txt');
+  git(toy.dir, 'commit', '-qm', 'move');
+  let r = run(toy, '--only', 'p1-move');
+  assert.equal(label(r.out, 'p1-move'), 'STALE', r.out);
+  writeFileSync(join(toy.dir, 'src/moved/limits.txt'), LIMITS.replace('topping=5', 'topping=6'));
+  r = run(toy, '--regenerate', 'p1-move', '--from-worktree');
+  assert.equal(r.status, 0, r.out);
+  const p = readFileSync(join(toy.cases, 'p1-move/defect.patch'), 'utf8');
+  assert.match(p, /^\+\+\+ b\/src\/moved\/limits\.txt$/m);
+  assert.match(p, /^\+topping=6$/m);
+});
+
 function prOnBase(toy) {
   const baseRev = git(toy.dir, 'rev-parse', 'HEAD').trim();
   const baseCases = mkdtempSync(join(scratch, 'base-'));
@@ -396,6 +417,19 @@ test('a PR that changes product code cannot plant another defect through defect.
   assert.match(r.out, /p1-caught CHANGED defect lines changed/);
   assert.match(r.out, /- topping=5/);
   assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
+  mkdirSync(join(toy.dir, 'src/copy'));
+  writeFileSync(join(toy.dir, 'src/copy/limits.txt'), LIMITS);
+  writeFileSync(
+    p,
+    patchFor(toy.dir, 'src/limits.txt', 'topping=5', 'topping=6').replaceAll(
+      'src/limits.txt',
+      'src/copy/limits.txt',
+    ),
+  );
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED defect lines changed/);
   writeFileSync(p, '');
   pr.commit();
   r = pr.judge('--only', 'p1-caught');

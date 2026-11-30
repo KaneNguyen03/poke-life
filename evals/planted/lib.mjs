@@ -80,10 +80,13 @@ export function parsePatch(text) {
 
 const squash = (line) => line.replace(/\s+/g, '');
 
-export function defectSignature(text) {
+export const patchPaths = (text) =>
+  parsePatch(text).map((f) => (f.to === '/dev/null' ? f.from : f.to));
+
+export function defectSignature(text, place = (path) => path) {
   const byFile = new Map();
   for (const f of parsePatch(text)) {
-    const path = f.to === '/dev/null' ? f.from : f.to;
+    const path = place(f.to === '/dev/null' ? f.from : f.to);
     const entry = byFile.get(path) ?? { removed: [], added: [] };
     for (const h of f.hunks)
       for (const l of h.lines) {
@@ -99,6 +102,16 @@ export function defectSignature(text) {
       .filter(([, e]) => e.removed.length || e.added.length)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([path, e]) => [path, e.removed.sort(), e.added.sort()]),
+  );
+}
+
+export function sameDefect(root, patch, basePatch) {
+  const gone = patchPaths(basePatch).filter((p) => !existsSync(join(root, p)));
+  const goneNames = new Set(gone.map((p) => basename(p)));
+  const moved = (p) => `moved:${basename(p)}`;
+  return (
+    defectSignature(patch, (p) => (goneNames.has(basename(p)) ? moved(p) : p)) ===
+    defectSignature(basePatch, (p) => (gone.includes(p) ? moved(p) : p))
   );
 }
 
