@@ -949,6 +949,56 @@ test('S4b: no route accepts an .npmrc, the plan route with it named under ## Sco
   assert.equal(r.route, 'npmrc');
   assert.ok(!r.ok);
 });
+test('I1: the alias check runs before the inBundle exemption', () => {
+  const p = lockfileProblems(
+    lock({ 'node_modules/a': { version: '1.0.0', inBundle: true, name: 'evil' } }),
+  );
+  assert.equal(p.length, 1);
+  assert.match(p[0], /an alias of evil/);
+});
+test('V1: the version is strict semver and the key an npm name, before either goes into the URL', () => {
+  const v = '4.0.2/../../../../evil/-/evil-4.0.2';
+  const tricked = {
+    version: v,
+    resolved: `https://registry.npmjs.org/a/-/a-${v}.tgz`,
+    integrity: SHA,
+  };
+  assert.match(lockfileProblems(lock({ 'node_modules/a': tricked }))[0], /is not a semver version/);
+  for (const version of ['1.0', 'v1.0.0', '1.0.0 ', '01.0.0'])
+    assert.equal(
+      lockfileProblems(lock({ 'node_modules/a': { ...good('a', '1.0.0'), version } })).length,
+      1,
+      version,
+    );
+  assert.match(
+    lockfileProblems(lock({ 'node_modules/a/../evil': good('a/../evil', '1.0.0') }))[0],
+    /is not an npm package name/,
+  );
+  assert.deepEqual(
+    lockfileProblems(
+      lock({
+        'node_modules/JSONStream': good('JSONStream', '1.3.5'),
+        'node_modules/@scope/x': good('@scope/x', '1.0.0-rc.1+build.2'),
+      }),
+    ),
+    [],
+  );
+});
+test('J7: the URL comparison is exact, not case-insensitive', () => {
+  const up = { ...good('a', '1.0.0'), resolved: 'https://REGISTRY.npmjs.org/a/-/a-1.0.0.tgz' };
+  assert.equal(lockfileProblems(lock({ 'node_modules/a': up })).length, 1);
+  assert.equal(
+    lockfileProblems(
+      lock({
+        'node_modules/a': {
+          ...good('a', '1.0.0'),
+          resolved: 'https://registry.npmjs.org/A/-/A-1.0.0.tgz',
+        },
+      }),
+    ).length,
+    1,
+  );
+});
 test('F2, F3: nested and dev entries are judged like any other', () => {
   const bad = { version: '1.0.0', resolved: 'https://evil.invalid/b.tgz', integrity: SHA };
   assert.equal(
