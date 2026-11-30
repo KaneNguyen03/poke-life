@@ -1,0 +1,18 @@
+$ npm run db:seed
+
+> poke-life@2.0.0 db:seed
+> npm run db:up && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container poke-life-clone-a-a36f34-db-1 Running 
+ Container poke-life-clone-a-a36f34-db-1 Waiting 
+ Container poke-life-clone-a-a36f34-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: { ingredients: 20, products: 10, recipeRows: 41, users: 2 }
+exit=0
