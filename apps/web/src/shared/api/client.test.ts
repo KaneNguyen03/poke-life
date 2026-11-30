@@ -26,6 +26,7 @@ const USERS: Record<Slot, MeResponse> = {
     phone: null,
     role: 'CUSTOMER',
     locale: 'en',
+    sandboxId: null,
   },
   admin: {
     id: '00000000-0000-4000-8000-000000000002',
@@ -34,6 +35,7 @@ const USERS: Record<Slot, MeResponse> = {
     phone: null,
     role: 'ADMIN',
     locale: 'en',
+    sandboxId: '00000000-0000-4000-8000-000000000501',
   },
 };
 
