@@ -90,6 +90,26 @@ export function globDeletes(text) {
     found.push(m[0].trim());
   return found;
 }
+export function codeText(text) {
+  const out = [];
+  let fence = null;
+  for (const line of text.split('\n')) {
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (m && !fence) fence = m[1][0];
+    else if (m && fence === m[1][0]) fence = null;
+    else if (fence) out.push(line);
+    else for (const span of line.matchAll(/`([^`\n]+)`/g)) out.push(span[1]);
+  }
+  return out.join('\n');
+}
+
+export function ownCheckouts(text) {
+  return [
+    ...[...text.matchAll(/\bgit\s+clone\b[^\n`]*/g)].map((m) => m[0].trim()),
+    ...[...codeText(text).matchAll(/\bcompose\b[^\n]*\bdown\b[^\n]*/g)].map((m) => m[0].trim()),
+  ];
+}
+
 export function instructionProblems(root, rel, text) {
   const problems = [];
   if (rel.endsWith('SKILL.md'))
@@ -98,13 +118,18 @@ export function instructionProblems(root, rel, text) {
         `${rel}: deletes by glob (${command}): use scripts/qa/scratch.sh clean <folder>, one exact path`,
       );
   if (rel.endsWith('SKILL.md'))
+    for (const command of ownCheckouts(text))
+      problems.push(
+        `${rel}: makes or removes a checkout itself (${command}): use scripts/qa/scratch.sh new and clean`,
+      );
+  if (rel.endsWith('SKILL.md'))
     for (const m of text.matchAll(/\$(\d|ARGUMENTS)/g))
       problems.push(
         `${rel}: \`${m[0]}\` is replaced by the skill's argument when Claude Code loads it (write \`\${${m[1]}}\` in shell)`,
       );
   for (const m of text.matchAll(PATH)) {
     const path = m[1].replace(/[.:-]+$/, '');
-    if (/(^|\/)dist(\/|$)/.test(path)) continue; // build output, there after `npm run build`
+    if (/(^|\/)dist(\/|$)/.test(path)) continue;
     if (!existsSync(join(root, path))) problems.push(`${rel}: names ${path}, which does not exist`);
   }
   const scripts = (pkg) => {

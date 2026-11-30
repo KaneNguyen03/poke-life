@@ -196,7 +196,7 @@ const tests = [
     },
   ],
   [
-    'N1: a skill that deletes by glob fails; the ten lines of review 6108895653 on #22',
+    'N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22',
     () => {
       const skill = (line) => ({
         ...GOOD,
@@ -206,8 +206,8 @@ const tests = [
         '.claude/skills/x/SKILL.md': `---\nname: x\n---\n\n${line}\n`,
       });
       const cases = [
-        ['git clone -q . /tmp/qa22 && cd /tmp/qa22', 'pass'],
-        ['`scripts/docker.sh compose -f infra/compose.dev.yml down -v`', 'pass'],
+        ['git clone -q . /tmp/qa22 && cd /tmp/qa22', 'fail'],
+        ['`scripts/docker.sh compose -f infra/compose.dev.yml down -v`', 'fail'],
         ['`rm -rf /x/planted-*/`', 'fail'],
         ['`rm -Rf ../planted-*`', 'fail'],
         ['`find . -maxdepth 1 -name "planted-*" -exec rm -rf {} +`', 'fail'],
@@ -220,7 +220,8 @@ const tests = [
       for (const [line, want] of cases) {
         const p = repo(skill(line));
         assert.equal(p.length ? 'fail' : 'pass', want, `${line}: ${p.join('; ')}`);
-        if (want === 'fail') assert.match(p[0], /SKILL\.md: deletes by glob \(/);
+        if (want === 'fail')
+          assert.match(p[0], /SKILL\.md: (deletes by glob|makes or removes a checkout itself) \(/);
       }
     },
   ],
