@@ -279,6 +279,38 @@ test('fix route: every file named exactly passes; an unnamed file, a harness fil
     'a directory does not name files on the fix route',
   );
 });
+test('a plan or fix PR may re-anchor a planted case (defect.patch only), and it is still a harness file', () => {
+  const patch = 'evals/planted/cases/p13-fee-25000/defect.patch';
+  const fixBody = '## Scope\n`packages/domain/src/bowl.ts` moves the fee.\n';
+  const fix = checkScope({
+    title: 'fix(domain): x',
+    body: fixBody,
+    files: ['packages/domain/src/bowl.ts', patch],
+  });
+  assert.ok(fix.ok, fix.lines.join('\n'));
+  assert.ok(fix.lines.some((l) => l.includes(`re-anchored planted case (allowed): ${patch}`)));
+  const plan = checkScope({
+    title: S('2'),
+    body: '',
+    files: ['packages/domain/src/bowl.ts', patch],
+  });
+  assert.ok(plan.ok, plan.lines.join('\n'));
+  assert.deepEqual(plan.outside, []);
+  assert.deepEqual(harnessFiles([patch]), [patch]);
+  for (const other of [
+    'evals/planted/cases/p13-fee-25000/case.json',
+    'evals/planted/cases/p13-fee-25000/defect.patch.orig',
+    'evals/planted/cases/p13-fee-25000/x/defect.patch',
+    'evals/planted/run.mjs',
+  ]) {
+    const files = ['packages/domain/src/bowl.ts', other];
+    assert.ok(
+      !checkScope({ title: 'fix(domain): x', body: `${fixBody}\`${other}\``, files }).ok,
+      other,
+    );
+    assert.deepEqual(checkScope({ title: S('2'), body: '', files }).unexplained, [other], other);
+  }
+});
 test('a docs or harness PR with no product path needs no route; the root package.json is product', () => {
   assert.equal(
     checkScope({

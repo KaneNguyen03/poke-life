@@ -33,6 +33,8 @@ const DEPS_PATHS = [
   'package-lock.json',
 ];
 const TEST = /\.(int\.)?test(\.tsx?|\.mjs)$/;
+export const PLANTED_APPLICATION = ['evals/planted/cases/*/defect.patch'];
+const reanchored = (f) => matchesAny(f, PLANTED_APPLICATION);
 
 export function loadScope() {
   return JSON.parse(readFileSync(join(root, 'docs/process/plan-scope.json'), 'utf8'));
@@ -239,12 +241,14 @@ export function checkScope({
     const globs = expand(scope.sections[id].paths, scope.aliases);
     const changesPackage = files.some((f) => /(^|\/)package\.json$/.test(f) && inSection(f, globs));
     const outside = files.filter(
-      (f) => !inSection(f, globs) && !(f === 'package-lock.json' && changesPackage),
+      (f) =>
+        !inSection(f, globs) && !(f === 'package-lock.json' && changesPackage) && !reanchored(f),
     );
     const unexplained = outside.filter((f) => !explainedByPlan(f, names));
     const lines = [
       `Route: plan PR ${id} (${scope.sections[id].title})`,
       `${files.length} changed, ${outside.length} outside the section.`,
+      ...files.filter(reanchored).map((f) => `  re-anchored planted case (allowed): ${f}`),
       ...outside.map((f) =>
         unexplained.includes(f)
           ? `  NOT EXPLAINED: ${f}${basenameHint(f, names)}`
@@ -292,10 +296,13 @@ export function checkScope({
     };
   }
   if (/^fix(\([a-z0-9-]+\))?!?: /.test(title)) {
-    const counted = files.filter((f) => f !== 'package-lock.json');
-    const harness = files.filter((f) => matchesAny(f, HARNESS));
+    const counted = files.filter((f) => f !== 'package-lock.json' && !reanchored(f));
+    const harness = counted.filter((f) => matchesAny(f, HARNESS));
     const unnamed = counted.filter((f) => !names.includes(f));
-    const lines = [`Route: fix between plan PRs. ${files.length} changed.`];
+    const lines = [
+      `Route: fix between plan PRs. ${files.length} changed.`,
+      ...files.filter(reanchored).map((f) => `  re-anchored planted case (allowed): ${f}`),
+    ];
     if (counted.length > FIX_MAX_FILES)
       lines.push(`  ${counted.length} files, more than ${FIX_MAX_FILES}: not a small fix.`);
     for (const f of harness)

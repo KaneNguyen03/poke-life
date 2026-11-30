@@ -1,0 +1,15 @@
+{
+  "id": "p14-check-total-at-least-subtotal",
+  "source": {
+    "pr": 14,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/14#pullrequestreview-6102941351",
+    "finding": "mutant: total CHECK -> total_vnd >= subtotal_vnd (caught)"
+  },
+  "defect": "An order total may be anything at least its subtotal",
+  "check": {
+    "job": "api",
+    "command": "npm run test:int -w @poke-life/api -- src/modules/prisma",
+    "catches": "FAIL .*schema\\.int\\.test\\.ts > CHECK constraints .* > rejects a row that breaks orders_total_is_subtotal_plus_fee"
+  },
+  "tier": "db"
+}

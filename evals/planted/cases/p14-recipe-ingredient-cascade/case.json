@@ -1,0 +1,15 @@
+{
+  "id": "p14-recipe-ingredient-cascade",
+  "source": {
+    "pr": 14,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/14#pullrequestreview-6102838136",
+    "finding": "mutation run: recipe -> ingredient Restrict -> Cascade (caught by tests)"
+  },
+  "defect": "Deleting an ingredient deletes the recipe rows that use it",
+  "check": {
+    "job": "api",
+    "command": "npm run test:int -w @poke-life/api -- src/modules/prisma",
+    "catches": "FAIL .*schema\\.int\\.test\\.ts > delete rules .* > rejects deleting an ingredient used in a recipe \\(Restrict\\)"
+  },
+  "tier": "db"
+}

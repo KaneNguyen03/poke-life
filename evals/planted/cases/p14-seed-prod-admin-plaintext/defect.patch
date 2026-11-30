@@ -1,0 +1,14 @@
+diff --git a/apps/api/prisma/seed/seed.ts b/apps/api/prisma/seed/seed.ts
+index 9428d0ee61f105a521c5d75b0fb0fc574e58de6d..4545a5bb7a273fcffca4960e077226e7dece8904 100644
+--- a/apps/api/prisma/seed/seed.ts
++++ b/apps/api/prisma/seed/seed.ts
+@@ -54,7 +54,8 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
+   const hashed = await Promise.all(
+     users.map(async (user) => ({
+       ...user,
+-      passwordHash: await hash(user.password, { type: argon2id }),
++      passwordHash:
++        options.profile === 'prod' ? user.password : await hash(user.password, { type: argon2id }),
+     })),
+   );
+ 
