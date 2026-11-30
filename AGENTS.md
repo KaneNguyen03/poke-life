@@ -6,8 +6,8 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
 
 ## Layout
 
-- `apps/api`: NestJS HTTP API, served under `/api/v1` on port 3000.
-- `apps/web`: React 19 + Vite + Tailwind 4, on port 5173. Vite proxies `/api` to the API.
+- `apps/api`: NestJS HTTP API, served under `/api/v1` on this checkout's `PORT` (below).
+- `apps/web`: React 19 + Vite + Tailwind 4, on `POKE_WEB_PORT`. Vite proxies `/api` to the API.
 - `packages/contracts`: Zod schemas shared by the API and the web app.
 - `packages/domain`: pure TypeScript business rules. No I/O.
 - `packages/config`: shared tsconfig files and the ESLint flat config.
@@ -20,6 +20,32 @@ pull request, is `docs/v2-plan.md`. The v1 code is kept at tag `v1-2024` and des
   root (ignores in `.prettierignore`). It never fixes.
 - `npm run typecheck`, `npm test`, `npm run build`.
 - Run one workspace with `-w`, for example `npm test -w @poke-life/domain`.
+
+## One database per checkout
+
+Many agents share this host, so each checkout has its own Postgres, database name and ports, derived
+from its path by `scripts/dev-env.mjs`. Nothing to set: two checkouts can run `npm run db:reset`,
+the API and tests at the same time.
+
+- `npm run dev:env` prints this checkout's values. The API is on `PORT`, not 3000:
+  `curl "localhost:$(npm run -s dev:env -- --get PORT)/api/v1/readyz"`.
+- The root `.env` holds them in a marked block, rewritten for this checkout (a copied `.env`
+  included) by `npm ci`, `npm run dev:env`, the root `db:up`, `db:migrate`, `db:seed` and `db:reset`,
+  the `dev`, `test`, `test:int`, `db:migrate` and `db:seed` scripts of `@poke-life/api`,
+  `npm run dev -w @poke-life/web`, and `npx prisma` or `npx vitest` from `apps/api`. So
+  `npx prisma migrate status` reaches the database `npm run db:reset` prepared. Do not edit the block.
+- To override a value, export it: `export POKE_DB_PORT=23294` then `npm run db:reset`. The block
+  follows the last command that wrote it, and a tool shell keeps no exports between calls, so
+  repeat the export in every command.
+- An exported `DATABASE_URL` is used as is by the `-w @poke-life/api` scripts and the tools (CI's
+  way); the root `db:*` scripts refuse it unless it names this checkout's database.
+- A command stops and names the variable when its port is taken, including a database port held by
+  another checkout's container.
+- Run compose as `scripts/docker.sh compose -f infra/compose.dev.yml ...`, for example
+  `... exec db psql -U poke`; plain `docker compose` refuses the file. Never touch a container or
+  volume that is not this checkout's, such as an old `poke-life-dev`.
+- `npm run db:destroy` removes this checkout's container and volume, and refuses any it did not
+  create. Run it before deleting a checkout.
 
 ## Workspace packages
 

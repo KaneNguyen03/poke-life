@@ -11,11 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { harnessFiles } from './harness-change.mjs';
 import { changedFiles, globToRegExp, matchesAny, root } from './lib.mjs';
 import {
+  changedPackageEntries,
   changedPackageFields,
   checkScope,
+  lockfileProblems,
+  RANGE,
   loadScope,
   mergedPlanTitles,
   scopeSection,
+  versionProblems,
 } from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
 
@@ -654,6 +658,555 @@ test('no-env-files: .env, .env.local, prod.env and .envrc fail at any depth; .en
     const r = sh('no-env-files.sh', [dir], dir);
     rmSync(dir, { recursive: true, force: true });
     assert.equal(r.status, status, `${file}: ${r.stdout}`);
+  }
+});
+
+test('SF1: the deps route refuses URL, git, file, alias and new dependencies, and a non-npm packageManager', () => {
+  const t = 'chore(deps): update minor and patch updates';
+  const files = ['apps/api/package.json', 'package-lock.json'];
+  const run = (entries) =>
+    checkScope({
+      title: t,
+      body: '',
+      files,
+      packageFields: () => ['dependencies'],
+      packageEntries: () => entries,
+    });
+  assert.ok(
+    run([{ field: 'dependencies', name: 'zod', before: '4.6.6', after: '4.6.7' }]).ok,
+    'a version bump passes',
+  );
+  assert.ok(
+    run([{ field: 'devDependencies', name: 'vitest', before: '^5.1.2', after: '^5.1.3' }]).ok,
+    'a range bump passes',
+  );
+  for (const [after, before] of [
+    ['https://example.invalid/left-pad-1.3.0.tgz', '1.3.0'],
+    ['github:someone/left-pad#main', '1.3.0'],
+    ['git+https://github.com/x/y.git', '1.0.0'],
+    ['file:../x', '1.0.0'],
+    ['npm:not-semver@7.6.3', '7.6.3'],
+    ['1.3.0', undefined],
+  ])
+    assert.ok(
+      !run([{ field: 'dependencies', name: 'left-pad', before, after }]).ok,
+      `${after} (before ${before})`,
+    );
+  assert.ok(
+    !run([{ field: 'overrides', name: 'semver', before: undefined, after: 'npm:not-semver@7.6.3' }])
+      .ok,
+    'an aliasing override',
+  );
+  assert.ok(
+    !run([{ field: 'packageManager', name: '', before: 'npm@11.20.0', after: 'yarn@4.5.0' }]).ok,
+    'yarn',
+  );
+  assert.deepEqual(
+    versionProblems([{ field: 'dependencies', name: 'gone', before: '1.0.0', after: undefined }]),
+    [],
+    'a removal passes',
+  );
+});
+test('SF1: on any route, a lockfile entry from another host or without integrity fails', () => {
+  const real = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+  assert.deepEqual(lockfileProblems(real), [], 'the real lockfile is clean');
+  const bad = structuredClone(real);
+  const key = Object.keys(bad.packages).find(
+    (k) => k.startsWith('node_modules/') && bad.packages[k].resolved,
+  );
+  bad.packages[key].resolved = 'https://registry.evil.invalid/x.tgz';
+  for (const title of ['chore(deps): lockfile maintenance', S('2'), 'fix(api): x'])
+    assert.equal(
+      checkScope({
+        title,
+        body: '## Scope\n`package-lock.json`\n',
+        files: ['package-lock.json'],
+        lockfile: bad,
+      }).route,
+      'lockfile',
+      title,
+    );
+  const noInt = structuredClone(real);
+  delete noInt.packages[key].integrity;
+  assert.ok(
+    !checkScope({
+      title: 'chore(deps): x',
+      body: '',
+      files: ['package-lock.json'],
+      lockfile: noInt,
+    }).ok,
+  );
+});
+test('D2: the field check covers workspace package.json files, not only the root', () => {
+  const r = checkScope({
+    title: 'chore(deps): x',
+    body: '',
+    files: ['apps/api/package.json'],
+    packageFields: (f) => (f === 'apps/api/package.json' ? ['scripts'] : []),
+  });
+  assert.ok(!r.ok);
+  assert.match(r.lines.join('\n'), /apps\/api\/package\.json: scripts/);
+});
+function pkgRepo() {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-pkg2-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest' }, devDependencies: { a: '1.0.0' } }),
+  );
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  return dir;
+}
+test('D3: a removed field counts as changed', () => {
+  const dir = pkgRepo();
+  git(dir, 'checkout', '-qb', 'pr');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', devDependencies: { a: '1.0.0' } }),
+  );
+  git(dir, 'commit', '-qam', 'drop scripts');
+  const fields = changedPackageFields('main', 'pr', 'package.json', dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(fields, ['scripts']);
+});
+test('D4: fields are compared with the merge base, not with a main that moved on', () => {
+  const dir = pkgRepo();
+  git(dir, 'checkout', '-qb', 'pr');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest' }, devDependencies: { a: '1.0.1' } }),
+  );
+  git(dir, 'commit', '-qam', 'bump');
+  git(dir, 'checkout', '-q', 'main');
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'x', scripts: { test: 'vitest run' }, devDependencies: { a: '1.0.0' } }),
+  );
+  git(dir, 'commit', '-qam', 'main changes scripts');
+  const fields = changedPackageFields('main', 'pr', 'package.json', dir);
+  const entries = changedPackageEntries('main', 'pr', 'package.json', dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(fields, ['devDependencies']);
+  assert.deepEqual(entries, [
+    { field: 'devDependencies', name: 'a', before: '1.0.0', after: '1.0.1' },
+  ]);
+});
+test('S1a: a test is explained only by the full path of the file it sits beside', () => {
+  const r = checkScope({
+    title: S('2'),
+    body: '## Scope\n`other/x.ts`\n',
+    files: [...PR13_FILES, 'apps/y/x.test.ts'],
+  });
+  assert.deepEqual(r.unexplained, ['apps/y/x.test.ts']);
+});
+test('X3, X4: extract-base fails with no guards anywhere, and copies the base file list even when the PR deletes a file', () => {
+  const dir = repoWithGuards();
+  writeFileSync(join(dir, 'README.md'), 'x\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'no guards');
+  const r0 = sh('extract-base.sh', ['main', join(dir, '../none-' + Date.now()), 'main'], dir);
+  assert.notEqual(r0.status, 0, 'no guards anywhere fails');
+  mkdirSync(join(dir, 'scripts/guards'), { recursive: true });
+  writeFileSync(join(dir, 'scripts/guards/plan-scope.mjs'), 'strict\n');
+  writeFileSync(join(dir, '.gitleaks.toml'), 'title = "base"\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'guards');
+  git(dir, 'checkout', '-qb', 'pr');
+  git(dir, 'rm', '-q', '.gitleaks.toml');
+  git(dir, 'commit', '-qm', 'drop the gitleaks config');
+  const out = join(dir, '../x4-' + Date.now());
+  sh('extract-base.sh', ['main', out, 'pr'], dir);
+  assert.equal(readFileSync(join(out, '.gitleaks.toml'), 'utf8'), 'title = "base"\n');
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(out, { recursive: true, force: true });
+});
+test('V3: only an exact .env.example is exempt; .env.example.bak fails', () => {
+  const dir = repoWithGuards();
+  writeFileSync(join(dir, '.env.example.bak'), 'X=1\n');
+  git(dir, 'add', '-A');
+  const r = sh('no-env-files.sh', [dir], dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(r.status, 1, r.stdout);
+});
+test('.gitleaksignore is a harness file', () =>
+  assert.deepEqual(harnessFiles(['.gitleaksignore']), ['.gitleaksignore']));
+
+const SHA = `sha512-${'A'.repeat(86)}==`;
+const reg = (name, version) =>
+  `https://registry.npmjs.org/${name}/-/${name.split('/').pop()}-${version}.tgz`;
+const lock = (packages) => ({
+  name: 'x',
+  lockfileVersion: 3,
+  requires: true,
+  packages: { '': { name: 'x' }, ...packages },
+});
+const good = (name, version, extra = {}) => ({
+  version,
+  resolved: reg(name, version),
+  integrity: SHA,
+  ...extra,
+});
+test('S1: inBundle and link exempt only what they cannot have, never where an entry resolves', () => {
+  const evil = 'https://registry.evil.invalid/x.tgz';
+  assert.deepEqual(
+    lockfileProblems(
+      lock({ 'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true } }),
+    ),
+    [],
+    'bundled, no resolved',
+  );
+  assert.equal(
+    lockfileProblems(
+      lock({
+        'node_modules/@babel/code-frame': {
+          version: '7.0.0',
+          resolved: evil,
+          integrity: SHA,
+          inBundle: true,
+        },
+      }),
+    ).length,
+    1,
+    'inBundle with an off-registry resolved',
+  );
+  assert.deepEqual(
+    lockfileProblems(
+      lock({
+        'node_modules/@poke-life/api': { resolved: 'apps/api', link: true },
+        'apps/api': { name: '@poke-life/api', version: '0.0.0' },
+      }),
+    ),
+    [],
+    'a workspace link and its folder',
+  );
+  for (const resolved of ['../outside', '/etc', 'https://evil.invalid/x', 'file:../x', undefined])
+    assert.equal(
+      lockfileProblems(lock({ 'node_modules/w': { resolved, link: true } })).length,
+      1,
+      `link to ${resolved}`,
+    );
+  assert.equal(
+    lockfileProblems(lock({ 'vendor/x': { version: '1.0.0', resolved: evil } })).length,
+    1,
+    'outside node_modules, fetched',
+  );
+  assert.equal(
+    lockfileProblems(lock({ '../x': { version: '1.0.0' } })).length,
+    1,
+    'a folder outside the repository',
+  );
+});
+test('S2: a lockfile the rule cannot read is refused, and says which format it expects', () => {
+  const v1 = {
+    name: 'x',
+    lockfileVersion: 1,
+    dependencies: { x: { version: 'https://evil.invalid/x.tgz' } },
+  };
+  for (const l of [
+    v1,
+    { ...lock({}), lockfileVersion: 2 },
+    { lockfileVersion: 3 },
+    { lockfileVersion: 3, packages: 'x' },
+    null,
+  ]) {
+    const p = lockfileProblems(l);
+    assert.equal(p.length, 1, JSON.stringify(l));
+    assert.match(p[0], /lockfileVersion 3 with a "packages" object/);
+  }
+});
+test('S5: a resolved URL must be the tarball of its own package and version', () => {
+  assert.deepEqual(
+    lockfileProblems(
+      lock({ 'node_modules/@babel/code-frame': good('@babel/code-frame', '7.27.1') }),
+    ),
+    [],
+  );
+  for (const resolved of [
+    reg('some-other-pkg', '1.0.0'),
+    reg('@babel/code-frame', '7.0.0'),
+    'https://registry.npmjs.org.evil.invalid/@babel/code-frame/-/code-frame-7.27.1.tgz',
+  ])
+    assert.equal(
+      lockfileProblems(
+        lock({
+          'node_modules/@babel/code-frame': { version: '7.27.1', resolved, integrity: SHA },
+        }),
+      ).length,
+      1,
+      resolved,
+    );
+});
+test('S5b: every alias is refused, wherever the lockfile declares it', () => {
+  const alias = { ...good('some-other-pkg', '1.0.0'), name: 'some-other-pkg' };
+  const decl = { '@babel/code-frame': 'npm:some-other-pkg@1.0.0' };
+  const forms = {
+    'no declaration': {},
+    'declared in its parent': {
+      'node_modules/@babel/core': { ...good('@babel/core', '7.0.0'), dependencies: decl },
+    },
+    'declared in an unrelated entry': {
+      'node_modules/semver': { ...good('semver', '7.6.3'), peerDependencies: decl },
+    },
+    'declared in a made-up folder': { 'docs/x': { dependencies: decl } },
+  };
+  for (const [name, extra] of Object.entries(forms)) {
+    const p = lockfileProblems(lock({ ...extra, 'node_modules/@babel/code-frame': alias }));
+    assert.equal(p.length, 1, name);
+    assert.match(
+      p[0],
+      /an alias of some-other-pkg; aliases are refused on every route \(an honest one needs a harness pull request\)/,
+      name,
+    );
+  }
+  const root = lock({ 'node_modules/@babel/code-frame': alias });
+  root.packages[''].dependencies = decl;
+  assert.equal(lockfileProblems(root).length, 1, 'declared in the root entry');
+  assert.equal(
+    lockfileProblems(
+      lock({
+        'node_modules/a': good('a', '1.0.0'),
+        'node_modules/a/node_modules/b': { ...good('evil', '1.0.0'), name: 'evil' },
+      }),
+    ).length,
+    1,
+    'a nested alias',
+  );
+});
+test('H5, H6: integrity is exactly one full sha512 hash', () => {
+  for (const integrity of ['sha512-short', `sha1-${'A'.repeat(27)}= ${SHA}`, `${SHA} sha1-x`])
+    assert.equal(
+      lockfileProblems(lock({ 'node_modules/a': { ...good('a', '1.0.0'), integrity } })).length,
+      1,
+      integrity,
+    );
+});
+test('H7: an .npmrc below the root is refused too', () => {
+  assert.equal(
+    checkScope({
+      title: S('2'),
+      body: '## Scope\n`apps/web/.npmrc`: x\n',
+      files: [...PR13_FILES, 'apps/web/.npmrc'],
+    }).route,
+    'npmrc',
+  );
+});
+test('a non-sha512 integrity fails (as lockfile-lint --validate-integrity does)', () => {
+  const p = lockfileProblems(
+    lock({ 'node_modules/a': { ...good('a', '1.0.0'), integrity: `sha1-${'A'.repeat(27)}=` } }),
+  );
+  assert.match(p[0], /not a sha512 hash/);
+});
+test('T1: a nested inBundle entry that has a resolved is judged like any other', () => {
+  assert.equal(
+    lockfileProblems(
+      lock({
+        'node_modules/a': good('a', '1.0.0'),
+        'node_modules/a/node_modules/b': {
+          version: '1.0.0',
+          resolved: 'https://evil.invalid/b.tgz',
+          integrity: SHA,
+          inBundle: true,
+        },
+      }),
+    ).length,
+    1,
+  );
+});
+test('S4b: no route accepts an .npmrc, the plan route with it named under ## Scope included', () => {
+  const r = checkScope({
+    title: S('2'),
+    body: '## Scope\n`.npmrc`: a mirror\n',
+    files: [...PR13_FILES, '.npmrc'],
+  });
+  assert.equal(r.route, 'npmrc');
+  assert.ok(!r.ok);
+});
+test('F2, F3: nested and dev entries are judged like any other', () => {
+  const bad = { version: '1.0.0', resolved: 'https://evil.invalid/b.tgz', integrity: SHA };
+  assert.equal(
+    lockfileProblems(lock({ 'node_modules/a/node_modules/b': bad })).length,
+    1,
+    'nested',
+  );
+  assert.equal(
+    lockfileProblems(lock({ 'node_modules/b': { ...bad, dev: true } })).length,
+    1,
+    'dev',
+  );
+});
+test('F2: a package under a workspace node_modules is an installed package, not a workspace folder', () => {
+  assert.equal(
+    lockfileProblems(lock({ 'apps/api/node_modules/x': { version: '1.0.0' } })).length,
+    1,
+  );
+});
+test('S4: a nested .npmrc is a product path too, so a PR that only adds one takes no route and fails', () => {
+  assert.ok(
+    !checkScope({ title: 'ci(x): registry', body: '', files: ['docs/.npmrc'] }).ok,
+    'outside the product folders',
+  );
+  assert.ok(!checkScope({ title: 'ci(x): registry', body: '', files: ['.npmrc'] }).ok);
+});
+test('F6, F9, F14: only registry ranges pass; objects, file names and tags do not; a new override is new', () => {
+  for (const r of [
+    '1.2.3',
+    '^1.2.3',
+    '~1.2.3',
+    '5.x',
+    '*',
+    '>=10.0.7 <11',
+    '1.2.3 - 2.3.4',
+    '^1 || ^2',
+    '1.0.0-beta.1',
+  ])
+    assert.ok(RANGE.test(r), r);
+  for (const r of [
+    '1.0.0 || evil',
+    '4.17.21.tgz',
+    '1.tar',
+    'latest',
+    'npm:a@1',
+    'github:x/y',
+    '1.2.3 evil',
+  ])
+    assert.ok(!RANGE.test(r), r);
+  const one = (e) =>
+    versionProblems([{ field: 'overrides', name: 'esbuild', before: '0.25.0', ...e }]);
+  assert.equal(
+    one({ after: { '.': '7.0.0', esbuild: '0.25.1' } }).length,
+    1,
+    'a nested override object',
+  );
+  assert.equal(
+    one({ before: undefined, after: '7.6.3' }).length,
+    1,
+    'a new override with a plain version',
+  );
+});
+test('F7, F10: packageManager must stay an exact npm version, in any change', () => {
+  const pm = (before, after) =>
+    versionProblems([{ field: 'packageManager', name: '', before, after }]);
+  assert.deepEqual(pm('npm@11.20.0', 'npm@11.21.0+sha512.abc123'), []);
+  for (const after of ['yarn@4.5.0', 'yarn@4+npm@1.2.3', 'npm@11', 'pnpm@9.0.0 npm@1.0.0'])
+    assert.equal(pm('npm@11.20.0', after).length, 1, after);
+});
+test('S4: .npmrc, at any depth, is a harness file, so the deps and fix routes refuse it', () => {
+  assert.deepEqual(harnessFiles(['.npmrc', 'apps/web/.npmrc']), ['.npmrc', 'apps/web/.npmrc']);
+  assert.ok(
+    !checkScope({ title: 'fix(web): registry', body: '## Scope\n`.npmrc`\n', files: ['.npmrc'] })
+      .ok,
+    'fix route',
+  );
+  assert.ok(
+    !checkScope({
+      title: 'chore(deps): lock file maintenance',
+      body: '',
+      files: ['.npmrc', 'package-lock.json'],
+    }).ok,
+    'deps route',
+  );
+});
+function cliRepo() {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-cli-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 't@t');
+  git(dir, 'config', 'user.name', 't');
+  const pkg = {
+    name: 'x',
+    packageManager: 'npm@11.20.0',
+    devDependencies: { a: '1.0.0' },
+    overrides: { semver: '7.6.3' },
+  };
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, 2));
+  writeFileSync(
+    join(dir, 'package-lock.json'),
+    JSON.stringify(
+      lock({
+        'node_modules/a': good('a', '1.0.0'),
+        'node_modules/semver': good('semver', '7.6.3'),
+      }),
+      null,
+      2,
+    ),
+  );
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'checkout', '-qb', 'pr');
+  return { dir, pkg };
+}
+const cli = (dir, title) =>
+  spawnSync(process.execPath, [join(root, 'scripts/guards/plan-scope.mjs')], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      GUARDS_REPO: dir,
+      GUARDS_OFFLINE: '1',
+      PR_TITLE: title,
+      PR_BODY: '',
+      BASE_SHA: 'main',
+      HEAD_SHA: 'pr',
+    },
+  });
+test('S3: through the CLI, an honest bump passes; an aliased override, yarn and an off-registry lockfile entry fail', () => {
+  const cases = [
+    [
+      'an honest bump',
+      (pkg, l) => (
+        (pkg.devDependencies.a = '1.0.1'),
+        (l.packages['node_modules/a'] = good('a', '1.0.1'))
+      ),
+      0,
+      /dependency update/,
+    ],
+    [
+      'U1 an empty lockfile',
+      (_pkg, l) => (l.__raw = ''),
+      1,
+      /package-lock\.json cannot be read: it is not JSON/,
+    ],
+    ['U1 a null lockfile', (_pkg, l) => (l.__raw = 'null'), 1, /cannot be read: it holds null/],
+    [
+      'U1 a deleted lockfile',
+      (_pkg, l) => (l.__raw = null),
+      1,
+      /cannot be read: it is not in pr \(deleted\)/,
+    ],
+    [
+      'F8 an existing override aliased',
+      (pkg) => (pkg.overrides.semver = 'npm:not-semver@7.6.3'),
+      1,
+      /NOT A REGISTRY VERSION UPDATE: package\.json: overrides\.semver/,
+    ],
+    [
+      'F10 packageManager to yarn',
+      (pkg) => (pkg.packageManager = 'yarn@4.5.0'),
+      1,
+      /packageManager: yarn@4\.5\.0 is not an npm version/,
+    ],
+    [
+      'F11 F13 a lockfile entry on another host, at the head',
+      (_pkg, l) => (l.packages['node_modules/a'].resolved = 'https://evil.invalid/a.tgz'),
+      1,
+      /node_modules\/a: resolved from https:\/\/evil\.invalid/,
+    ],
+  ];
+  for (const [name, change, status, out] of cases) {
+    const { dir, pkg } = cliRepo();
+    const l = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'));
+    change(pkg, l);
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, 2));
+    if (!('__raw' in l)) writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(l, null, 2));
+    else if (l.__raw === null) git(dir, 'rm', '-q', 'package-lock.json');
+    else writeFileSync(join(dir, 'package-lock.json'), l.__raw);
+    git(dir, 'commit', '-qam', name);
+    const r = cli(dir, 'chore(deps): update minor and patch updates');
+    rmSync(dir, { recursive: true, force: true });
+    assert.equal(r.status, status, `${name}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stdout + r.stderr, out, `${name}: ${r.stdout}${r.stderr}`);
   }
 });
 
