@@ -1,11 +1,18 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import swc from 'unplugin-swc';
 import { defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-// Database tests read DATABASE_URL from the root .env locally; CI sets it. Variables already set win.
-const envFile = resolve(import.meta.dirname, '../../.env');
+// Database tests read DATABASE_URL from the root .env locally, which scripts/dev-env.mjs first
+// rewrites for this checkout (so a stale or copied .env cannot point `npx vitest` at another
+// checkout's database); CI sets it. Variables already set win.
+const root = resolve(import.meta.dirname, '../..');
+execFileSync(process.execPath, [resolve(root, 'scripts/dev-env.mjs'), '--sync'], {
+  stdio: ['ignore', 'ignore', 'inherit'],
+});
+const envFile = resolve(root, '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 // SWC compiles the decorators and their metadata, which Nest's dependency injection reads.

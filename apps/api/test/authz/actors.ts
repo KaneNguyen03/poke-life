@@ -1,5 +1,6 @@
-import type { IncomingMessage } from 'node:http';
-import type { Actor, ActorResolver } from '../../src/common/actor.js';
+import type { INestApplicationContext } from '@nestjs/common';
+import type { Actor } from '../../src/common/actor.js';
+import { AccessTokens } from '../../src/modules/auth/access-tokens.js';
 
 /** The six callers every route is run as (design §6.3, §10). */
 export const ACTORS = {
@@ -24,12 +25,10 @@ export const ACTOR_NAMES: ActorName[] = [
   ...(Object.keys(ACTORS) as (keyof typeof ACTORS)[]),
 ];
 
-/** Test-only header naming the caller. PR 4b replaces it with real access tokens. */
-export const TEST_ACTOR_HEADER = 'x-test-actor';
-
-export const testActorResolver: ActorResolver = {
-  resolve(request) {
-    const name = (request as IncomingMessage).headers[TEST_ACTOR_HEADER];
-    return typeof name === 'string' && name in ACTORS ? ACTORS[name as keyof typeof ACTORS] : null;
-  },
-};
+/**
+ * A real access token for a named caller, signed by the app's own `AccessTokens` and checked by the
+ * real resolver, so the matrix calls every route as callers the API itself would accept.
+ */
+export function accessTokenFor(app: INestApplicationContext, name: keyof typeof ACTORS): string {
+  return app.get(AccessTokens).sign(ACTORS[name]);
+}

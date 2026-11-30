@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { RouteRegistry } from '../../src/modules/http/routes.js';
-import { ACTOR_NAMES, TEST_ACTOR_HEADER, type ActorName } from './actors.js';
+import { ACTOR_NAMES, accessTokenFor, type ActorName } from './actors.js';
 
 /** One route's expected status for every caller. */
 export interface MatrixRow {
@@ -9,13 +9,18 @@ export interface MatrixRow {
   /** A concrete path to call, when the route has params. Defaults to the route's path. */
   path?: string;
   body?: unknown;
+  /** Extra request headers, for example `X-Poke-Slot`. */
+  headers?: Record<string, string>;
   expect: Record<ActorName, number>;
 }
 
 /**
- * Runs every route of the app as every caller and returns the mismatches (design §10). A route
- * with no row, or a row for a route that does not exist, is a mismatch too, so a new route cannot
- * skip the matrix.
+ * Runs every route of the app as every caller and returns the mismatches (design §10). A caller is
+ * a real `Authorization: Bearer` access token; anonymous sends none. A route with no row, or a row
+ * for a route that does not exist, is a mismatch too, so a new route cannot skip the matrix.
+ *
+ * Each caller comes from its own client IP (`CF-Connecting-IP`, with the app trusting loopback as
+ * its proxy), so the sign-in limit counts each caller separately.
  */
 export async function checkAuthzMatrix(
   app: INestApplication,
@@ -37,12 +42,14 @@ export async function checkAuthzMatrix(
 
   for (const row of rows) {
     const [method = 'GET', routePath = '/'] = row.route.split(' ');
-    for (const actor of ACTOR_NAMES) {
+    for (const [index, actor] of ACTOR_NAMES.entries()) {
       const response = await fetch(`${baseUrl}${row.path ?? routePath}`, {
         method,
         headers: {
-          ...(actor === 'anon' ? {} : { [TEST_ACTOR_HEADER]: actor }),
+          'cf-connecting-ip': `198.51.100.${index + 10}`,
+          ...(actor === 'anon' ? {} : { authorization: `Bearer ${accessTokenFor(app, actor)}` }),
           ...(row.body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...row.headers,
         },
         ...(row.body === undefined ? {} : { body: JSON.stringify(row.body) }),
       });
