@@ -175,6 +175,7 @@ describe('sandbox cleanup', () => {
     expect(patched.status).toBe(200);
     await placeOrder(schema.prisma, session.user.id, session.sandbox.id, admin.user.id);
     await placeOrder(schema.prisma, session.user.id, session.sandbox.id);
+    expect(await rowsOf(session.sandbox.id)).toMatchObject({ sandbox: 1, users: 2, orders: 2 });
     return session.sandbox.id;
   }
 
@@ -185,17 +186,23 @@ describe('sandbox cleanup', () => {
     });
   }
 
+  const idsSeenIn = new Map<string, { userIds: Set<string>; orderIds: Set<string> }>();
+
   async function rowsOf(sandboxId: string) {
     const db = schema.prisma;
-    const users = await db.user.findMany({ where: { sandboxId }, select: { id: true } });
-    const orders = await db.order.findMany({ where: { sandboxId }, select: { id: true } });
-    const userIds = users.map((u) => u.id);
-    const orderIds = orders.map((o) => o.id);
+    const seen = idsSeenIn.get(sandboxId) ?? { userIds: new Set(), orderIds: new Set() };
+    idsSeenIn.set(sandboxId, seen);
+    for (const { id } of await db.user.findMany({ where: { sandboxId }, select: { id: true } }))
+      seen.userIds.add(id);
+    for (const { id } of await db.order.findMany({ where: { sandboxId }, select: { id: true } }))
+      seen.orderIds.add(id);
+    const userIds = [...seen.userIds];
+    const orderIds = [...seen.orderIds];
     return {
       sandbox: await db.sandbox.count({ where: { id: sandboxId } }),
-      users: users.length,
+      users: await db.user.count({ where: { id: { in: userIds } } }),
       refreshTokens: await db.refreshToken.count({ where: { userId: { in: userIds } } }),
-      orders: orders.length,
+      orders: await db.order.count({ where: { id: { in: orderIds } } }),
       lines: await db.orderLine.count({ where: { orderId: { in: orderIds } } }),
       events: await db.orderEvent.count({ where: { orderId: { in: orderIds } } }),
       payments: await db.payment.count({ where: { orderId: { in: orderIds } } }),
