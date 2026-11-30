@@ -23,39 +23,50 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check | the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
 
-`scripts/qa/save-log.sh <dir> <path>` is the only writer. It refuses a path outside this layout
-(exit 2), a folder that already exists, and **any save when gitleaks (or `file`, `iconv`) is not
-installed**: no check, no push (exit 1). It refuses with exit 3 a folder that may not be kept: one
-that holds **any file that is not text**, whatever its name (below); one in which gitleaks finds a
-secret; or one that holds the value of a token from the environment. Gitleaks prints its findings
-with `--redact`, so a refused secret never reaches a public Actions log. Only `qa-log.md` is ever
-replaced (`QA_LOGS_REPLACE=qa-log.md`). Two saves at once both land (it retries on the new tip);
-any other push error stops it and is shown. Self-test: `bash scripts/qa/qa.test.sh` (workflow
-`qa-scripts`), with a stub `gh` for the scripts that read GitHub.
+`scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
+and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
+name, size and sha256 (below). Its exit codes:
+
+| Exit | Meaning | What `archive-pr.sh` does with a review |
+| --- | --- | --- |
+| 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
+| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, a file holds the value of a token from the environment, or a single-file source is not text | `withheld.txt`, for good |
+
+A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
+Gitleaks prints its findings with `--redact`, so a refused secret never reaches a public Actions
+log. Only `qa-log.md` is ever replaced (`QA_LOGS_REPLACE=qa-log.md`). Two saves at once both land
+(it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
+with a stub `gh` for the scripts that read GitHub.
 
 ## What is kept, and for how long
 
 ### Only text is kept forever
 
 `qa-logs` is never rewritten, so a secret committed there stays public for good. Only a file the
-scan reads end to end is committed: `scripts/qa/is-text.sh` decides **by content, never by name**.
-A file is text when `file --mime-type` says `text/*`, `application/json`, `application/xml` or
-`application/x-ndjson` (or it is empty), it holds no NUL byte, and the whole of it is valid UTF-8
-(`file` reads only the first MiB, and calls UTF-16 text, whose NUL bytes hide a token from the scan,
-`text/plain`). Every such file is scanned by gitleaks under a neutral name, because gitleaks skips
-paths it takes for binaries (`*.png`, `*.gif`, `*.svg`, `node_modules/` and more, in any case):
-text named `notes.gif` is scanned like any other.
+scan reads end to end is committed. `scripts/qa/is-text.sh` decides from the content of the
+**whole file**, never from its name or a MIME type: a regular file (not a symlink) with no NUL
+byte that is valid UTF-8 from its first byte to its last. A MIME list over-refuses honest text
+(`file` 5.45 calls Markdown that quotes `import { x } from "y"` `application/javascript`) and
+reads only the first MiB; the whole-file check refuses every binary form tried (PNG, JPEG, zip at
+any depth, a zip appended to a PNG, a compressed PNG text chunk, a compressed token after the
+first MiB, UTF-16, Latin-1).
 
-Images, zip archives, Playwright traces and any other binary are never committed: a container can
-hide a token from any scanner (a zip appended to a PNG, a compressed PNG text chunk, zips nested
-deeper than the scan opens), and no list of formats keeps up.
+Every kept file, the list of file names and `not-kept.txt` are scanned by gitleaks, each file
+under a neutral name, because gitleaks skips paths it takes for binaries (`*.png`, `*.gif`,
+`*.svg`, `package-lock.json`, `node_modules/` and more, in any case): text named `notes.gif` is
+scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<id>.log`,
+`failed-jobs.log`) keeps its name for the one relaxation in `scripts/qa/gitleaks-logs.toml`.
+The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
+through a character, or a test that printed a binary byte, does not cost the log.
 
 | Record | Kept |
 | --- | --- |
 | Test results and logs: JUnit XML, coverage summaries (`coverage-summary.json`), planted-defect `results.json` / `results.md`, `meta.json`, `summary.md`, failed-job logs, run logs | Forever, in `qa-logs` |
 | Reviews (with the full logs of the runs on the reviewed commit), the text of live-scenario and evaluation runs | Forever, in `qa-logs` |
 | The QA log | Forever, in `qa-logs` (each regeneration is a commit) |
-| Screenshots, browser traces, videos, any binary | 90 days, as CI artifacts. Their record (name, size, sha256, link to the artifact) is kept forever in the run's `dropped.txt` |
+| Screenshots, browser traces, videos, any binary | 90 days, as CI artifacts. Their record (name, size, sha256, link to the artifact) is kept forever in the run's `dropped.txt`. A binary in a hand-saved folder is not kept anywhere by these scripts; its record (name, size, sha256) is kept forever in that folder's `not-kept.txt` |
 | Full HTML coverage, logs of passing jobs | 90 days, as CI artifacts and GitHub's run logs |
 
 **What an uploaded artifact may put in `qa-logs`.** A pull request controls what its CI run

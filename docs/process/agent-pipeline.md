@@ -123,7 +123,7 @@ is never deleted or rewritten, and which the [QA log](https://github.com/KaneNgu
 | Each CI run's test results (Vitest JUnit XML per workspace, and from plan PR 11 Playwright's JUnit report and its list of failed tests), coverage summary (`coverage-summary.json`), the run's id, commit, event and job conclusions, and the log of each failed job | `qa-logs`, under `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | Forever |
 | Playwright traces and screenshots of failed end-to-end tests, and any other binary file | CI artifacts; their name, size, sha256 and link are recorded in the CI folder's `dropped.txt` on `qa-logs` | 90 days (the record forever). Only text goes on `qa-logs` ([why](../quality/README.md#only-text-is-kept-forever)) |
 | Each review run: commands, outputs, breaks and their exit codes, the posted review | `qa-logs`, under `pr/<n>/<sha7>/review-<UTC time>/` (`scripts/qa/save-log.sh`) | Forever |
-| Each live-scenario run: commands and outputs (text; a screenshot is described in text, or left as a CI artifact) | `qa-logs`, under `pr/<n>/<sha7>/live-<UTC time>/` | Forever |
+| Each live-scenario run: commands and outputs (text; a screenshot is left out and recorded with its name, size and sha256 in the folder's `not-kept.txt`) | `qa-logs`, under `pr/<n>/<sha7>/live-<UTC time>/` | Forever |
 | Each evaluation run (planted defects, review cases, skill trials) | `qa-logs`, under `evals/<name>/<UTC time>/` | Forever |
 | Full HTML coverage, logs of passing jobs, traces and videos of passing end-to-end tests | CI artifacts and GitHub's own run logs | 90 days. A reviewer who needs a text one past that copies it into the review's `qa-logs` folder |
 
