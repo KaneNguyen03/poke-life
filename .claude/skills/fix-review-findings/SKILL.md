@@ -34,9 +34,19 @@ evidence. If you cannot reproduce it, say so with what you ran, and ask; do not 
 
 ## 4. Show it green
 
-The same command, now passing, with its output. Then the full set again, on a clean clone:
-`npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run lint`, plus
-`npm run test:int -w @poke-life/api` from plan PR 3 on.
+The same command, now passing, with its output. Then commit, and run the full set again on a clean
+clone of your branch merged with `origin/main`, made only with `scripts/qa/scratch.sh`:
+
+```sh
+scripts/qa/scratch.sh new <your branch>
+cd <clone> && npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run lint
+npm run test:int -w @poke-life/api
+```
+
+`<clone>` is the `clone` path it prints, written out in full. `test:int` runs from plan PR 3 on,
+after `npm run db:reset` in the clone. If the merge conflicts, the script stops and removes what it
+made: merge `main` in first (step 5). Then `scripts/qa/scratch.sh clean <folder>` with the `folder`
+path it printed: it runs `npm run db:destroy` in the clone and removes the folder.
 
 ## 5. Commit and push
 

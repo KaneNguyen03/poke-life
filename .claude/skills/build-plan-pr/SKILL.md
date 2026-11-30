@@ -31,9 +31,9 @@ that title (`plan-scope`); a near-miss title takes no route and fails.
 
 ## 3. Build inside the section
 
-- Make one scratch folder with `mktemp -d` and note the path; `<scratch>` below is that path,
-  written out in full in each command. Never name a fixed `/tmp` path, and never remove by pattern:
-  agents share `/tmp` on this host.
+- Make one scratch folder with `scripts/qa/scratch.sh new` and note the `folder` it prints;
+  `<scratch>` below is that path, written out in full in each command. Agents share `/tmp` on this
+  host: make and remove scratch folders and clones only with that script.
 - Touch only the section's paths. A test beside a listed file (`x.test.ts` next to `x.ts`)
   counts as listed. Anything else needs its reason, with the path in backticks, under `## Scope`
   in the PR body. Check before you push:
@@ -53,16 +53,22 @@ survivor costs a review round.
 
 ## 5. Verify like CI, on a clean tree
 
+Commit first; the clone takes your branch's last commit, merged with `origin/main`.
+
 ```sh
-git clone -q . <scratch>/verify && cd <scratch>/verify && npm ci
+scripts/qa/scratch.sh new KaneNguyen03/pr<id>-<slug>
+cd <clone> && npm ci
 npm run lint && npm run typecheck && npm test && npm run build
 npm run lint
 npm run test:int -w @poke-life/api
 ```
 
-The clean clone has no `dist/` and no stale files. Lint runs again after the build, because build
-output must not fail lint (#12 B1). `test:int` runs from PR 3 on, with this clone's own database
-(`npm run db:reset` first). Then `npm run db:destroy` in `<scratch>/verify`.
+`<clone>` is the `clone` path it prints. If the merge conflicts, the script stops and removes what
+it made: merge `main` into your branch (step 7) and run this again. The clean clone has no `dist/`
+and no stale files. Lint runs again after the build, because build output must not fail lint
+(#12 B1). `test:int` runs from PR 3 on, with this clone's own database (`npm run db:reset` first).
+Then `scripts/qa/scratch.sh clean <scratch>` from your worktree: it runs `npm run db:destroy` in the
+clone and removes the folder. Make a new folder for each run of this step.
 
 ## 6. Run the live scenario
 
@@ -82,6 +88,7 @@ Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result i
   Verification names each plan check and its result, and the live scenario's pass condition and
   what you saw. End with the attribution line the session gives you.
 - `gh pr create --title "<plan title>" --body-file <scratch>/body.md`, ready for review, not a draft.
+  Then `scripts/qa/scratch.sh clean <scratch>`.
 - Put long logs in a PR comment, and save them:
   `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/build-$(date -u +%Y%m%dT%H%M%SZ)"`.
 

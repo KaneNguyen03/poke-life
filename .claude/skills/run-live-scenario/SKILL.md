@@ -15,9 +15,10 @@ This host is shared with other agents and their databases. Each checkout already
 database, container and ports, derived from its path; set nothing (`AGENTS.md`, "One database per
 checkout"). Export no `COMPOSE_PROJECT_NAME`, `DATABASE_URL` or port.
 
-Make one log folder with `mktemp -d` and note the path; `<log>` below is that path, written out in
-full in each command (a tool shell keeps no variables between calls). Never name a fixed `/tmp`
-path, and never remove by pattern: agents share `/tmp` on this host.
+Make one log folder with `scripts/qa/scratch.sh new` (no ref: a folder only) and note the `folder`
+it prints; `<log>` below is that path, written out in full in each command (a tool shell keeps no
+variables between calls). Agents share `/tmp` on this host: make and remove folders only with that
+script.
 
 ```sh
 api=$(npm run -s dev:env -- --get PORT); web=$(npm run -s dev:env -- --get POKE_WEB_PORT)
@@ -64,9 +65,9 @@ row; if a step cannot run here, the row says "not run" and why.
 ## 5. Tear down
 
 Stop every process you started (`kill` the dev servers) and check the ports are free
-(`ss -ltnp | grep -E ":$api|:$web"` prints nothing). In a throwaway checkout (a reviewer's clone, a
-trial), run `npm run db:destroy` before deleting it; it removes only this checkout's container and
-volume.
+(`ss -ltnp | grep -E ":$api|:$web"` prints nothing). A throwaway checkout made by
+`scripts/qa/scratch.sh` (a reviewer's clone, a trial) is removed with `scripts/qa/scratch.sh clean`,
+which runs `npm run db:destroy` in it first; it removes only that checkout's container and volume.
 
 ## 6. Keep the log
 
@@ -75,7 +76,7 @@ scripts/qa/save-log.sh <log> "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
 It prints a permanent URL. Put the comparison table and that URL in the PR body (builder) or the
-review (reviewer). Then `rm -rf <log>`, that exact path.
+review (reviewer). Then `scripts/qa/scratch.sh clean <log>`.
 
 ## Report
 

@@ -11,18 +11,23 @@ body claims; add no bar of your own.
 
 ## 0. Set up, independently
 
-Make one scratch folder with `mktemp -d` and note the path it prints; `<scratch>` below is that
-path, written out in full in every command (a tool shell keeps no variables between calls). Agents
-share `/tmp` on this host: never name a fixed `/tmp` path, and never remove by pattern.
+Agents share this host and its `/tmp`. Make your folder and clone only with
+`scripts/qa/scratch.sh`, and remove them only with it (step 7):
 
 ```sh
-n=<PR number>; head=$(gh pr view $n --json headRefOid --jq .headRefOid)
-git clone -q https://github.com/KaneNguyen03/poke-life <scratch>/clone && cd <scratch>/clone
-git fetch -q origin pull/$n/head && git checkout -q $head
-mkdir -p <scratch>/logs
+n=<PR number>; gh pr view $n --json headRefOid --jq .headRefOid
+scripts/qa/scratch.sh new <full head SHA>
 ```
 
-Every command's output goes into `<scratch>/logs`.
+It prints `folder <path>`, `clone <path>/clone`, the head, the merge and the clone's database
+project. `<scratch>` below is that folder, written out in full in every command (a tool shell keeps
+no variables between calls). The clone is the head **merged with `origin/main`**: you check what
+would land, and `npm run dev:env` and `npm run db:destroy` exist even on a head older than #24. If
+the merge conflicts, the script removes what it made and stops: the review is "merge `main` first",
+with the conflicting files it printed. Add `--no-merge` only for a check about the head alone (for
+example, whether CI's result on the head can be reproduced); a head older than #24 then has no
+database of its own, so start none in it. `mkdir -p <scratch>/logs`; every command's output goes
+there.
 
 Never review in the author's worktree. Write the reviewed commit in full at the top of the review.
 Re-read the head at the end; if it moved, say so and review the new head or stop.
@@ -122,8 +127,9 @@ scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%
 The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
 line; never write a row in it.
 
-Clean up: stop every process you started, run `npm run db:destroy` in `<scratch>/clone` (it
-removes only that checkout's container and volume), then `rm -rf <scratch>`, that exact path.
+Clean up: stop every process you started, then `scripts/qa/scratch.sh clean <scratch>`. It runs
+`npm run db:destroy` in each clone in that folder (only this clone's container and volume), then
+removes the folder. It refuses a folder it did not make; never remove one yourself.
 
 ## Report to the coordinator
 
