@@ -38,11 +38,13 @@ proxies `/api` to `$api`.
 
 Run every command through `tee` into `<log>`, one file per step, the command on its first line.
 `step` takes its first argument as `${1}`: Claude Code replaces a bare dollar and digit in a skill
-with the skill's argument.
+with the skill's argument. It returns its command's exit status, not `tee`'s, so join the steps with
+`&&`: a failed step (a `db:reset` that did not reset) stops the scenario, and its row in step 4 is a
+fail.
 
 ```sh
-step() { n=${1}; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "<log>/$n.txt"; }
-step 01-reset npm run db:reset
+step() ( set -o pipefail; n=${1}; shift; { echo "\$ $*"; "$@"; s=$?; echo "exit=$s"; exit "$s"; } 2>&1 | tee "<log>/$n.txt" )
+step 01-reset npm run db:reset &&
 step 02-count scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -c "select count(*) from ingredients"
 ```
 
