@@ -40,7 +40,9 @@ new() {
   abandon() { say "$1"; rm -rf -- "$dir"; say "removed $dir"; exit 1; }
   git clone -q "$src" "$c" || abandon "cannot clone $src"
   if ! git -C "$c" fetch -q origin "$ref" 2>/dev/null; then
-    git -C "$c" fetch -q "$repo" "$ref" || abandon "no ref $ref on $src or in $repo"
+    local sha
+    sha="$(git -C "$repo" rev-parse -q --verify "$ref^{commit}")" || abandon "no ref $ref on $src or in $repo"
+    git -C "$c" fetch -q --update-shallow "$repo" "$sha" || abandon "cannot fetch $ref ($sha) from $repo"
   fi
   git -C "$c" checkout -q --detach FETCH_HEAD || abandon "cannot check out $ref"
   echo "clone $c"
