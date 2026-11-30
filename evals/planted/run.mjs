@@ -1,54 +1,61 @@
 #!/usr/bin/env node
-// The planted-defect dataset: known-bad changes that reviewers proved a check must catch.
-// For each case in cases/<id>/ this applies defect.patch to a disposable worktree of the checkout,
-// runs the case's check there, and resets. A case is CAUGHT when the check exits non-zero and its
-// output matches `check.catches` (which names the guarding test or message); SURVIVED when the
-// check passes; FAILED_OTHERWISE when it fails some other way; STALE when the defect no longer
-// applies. Before the cases, every check runs once on the clean tree and must pass
-// (BASELINE_FAILS otherwise). The checkout the run starts from is never edited.
-//
-//   node evals/planted/run.mjs                      the `pr` tier, as CI runs it
-//   node evals/planted/run.mjs --tier db            cases that need Postgres
-//   node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
-//   node evals/planted/run.mjs --regenerate <id>[,<id>]
-//        re-anchors a case whose code moved: applies its defect to the current tree (3-way, or by
-//        its lines), checks that it is still CAUGHT, and rewrites cases/<id>/defect.patch only.
-//   node evals/planted/run.mjs --regenerate <id> --from-worktree
-//        for a STALE case (its own lines changed): make the defect by hand in the checkout as its
-//        `defect` describes, then this takes that change as the new defect.patch if it is CAUGHT.
-//        Undo the hand edit afterwards (git checkout -- <file>).
-//
-// CI (planted-defects.yml) runs the PR base commit's copy of this directory against the PR:
-//   node <base>/evals/planted/run.mjs --root . --head-cases evals/planted/cases
-// Then each case is defined by the base (source, defect, check, tier, v1), and the PR may change only
-// its defect.patch: a base case that is missing, or whose definition differs, is a problem.
-//
-// Exit 0 only when every selected case is CAUGHT and no problem was found; 1 otherwise; 2 on a
-// usage error; 130 or 143 when interrupted (the worktree is removed first).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   applyDefect,
-  DEFINITION,
-  defectLines,
-  definitionOf,
+  changedFields,
+  checkoutDatabase,
+  describeSignature,
   diffOf,
   git,
   killGroup,
-  makeWorktree,
+  makeRun,
+  matchesAny,
   readCases,
-  removeWorktree,
+  sameDefect,
+  removeRun,
   resetTree,
   runCheck,
+  sweepAbandoned,
 } from './lib.mjs';
+
+const USAGE = `Usage: node evals/planted/run.mjs [options]
+
+Applies each planted defect in evals/planted/cases/<id>/ to a temporary worktree of this checkout
+(uncommitted changes included), runs the case's check there, and reports CAUGHT, SURVIVED,
+FAILED_OTHERWISE, STALE or BASELINE_FAILS. The checkout is never edited. See evals/planted/README.md.
+
+  --tier pr|db|v1               the cases of one tier (default pr)
+  --only <id>[,<id>]            these cases, in any tier unless --tier is given
+  --out <dir>                   write results.json, results.md and one log per case
+  --regenerate <id>[,<id>]      re-apply each defect to the current tree and, when it is still
+                                CAUGHT with the same defect lines, rewrite only its defect.patch
+  --regenerate <id> --from-worktree
+                                take the defect you made by hand in this checkout as the new patch,
+                                when it is CAUGHT and has the case's defect lines
+  --timeout <seconds>           per check (default 240)
+
+CI, judged by the base commit's copy of evals/planted:
+  --root <dir>                  the checkout to judge (default: the one this file is in)
+  --cases <dir>                 the case definitions that judge (default: next to this file)
+  --head-cases <dir>            the checkout's own cases
+  --base <rev>                  the PR's base; a PR that changes no product path may redefine cases
+
+Exit 0 when every selected case is CAUGHT and nothing else is wrong, 1 otherwise, 2 on a usage
+error, 129, 130 or 143 when interrupted.`;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
+if (argv.includes('--help') || argv.includes('-h')) {
+  console.log(USAGE);
+  process.exit(0);
+}
 const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : undefined);
 const root = resolve(flag('root') ?? join(here, '../..'));
 const casesDir = resolve(flag('cases') ?? join(here, 'cases'));
 const headDir = resolve(flag('head-cases') ?? join(root, 'evals/planted/cases'));
+const baseRev = flag('base');
 const tier = flag('tier') ?? 'pr';
 const regenerate = flag('regenerate')?.split(',');
 const fromWorktree = argv.includes('--from-worktree');
@@ -61,11 +68,30 @@ const out = flag('out');
 const TIMEOUT = Number(flag('timeout') ?? 240) * 1000;
 const self = 'node evals/planted/run.mjs';
 
-// --- which cases, defined by whom ---------------------------------------------------------------
+function productChanges() {
+  if (!baseRev) return { known: false, files: [] };
+  const files = git(root, 'diff', '--name-only', '--no-renames', `${baseRev}...HEAD`)
+    .split('\n')
+    .filter(Boolean);
+  let productPaths = null;
+  try {
+    productPaths = JSON.parse(
+      git(root, 'show', `${baseRev}:docs/process/plan-scope.json`),
+    ).productPaths;
+  } catch {
+    productPaths = null;
+  }
+  if (!Array.isArray(productPaths)) return { known: true, files, unknownPaths: true };
+  return { known: true, files: files.filter((f) => matchesAny(f, productPaths)) };
+}
+const product = productChanges();
+const mayRedefine = product.known && !product.unknownPaths && product.files.length === 0;
+
 const base = readCases(casesDir);
 const head = headDir === casesDir ? base : readCases(headDir);
 const problems = [];
 const notes = [];
+const redefined = [];
 const cases = [];
 for (const [id, c] of base) {
   const h = head.get(id);
@@ -77,19 +103,35 @@ for (const [id, c] of base) {
     });
     continue;
   }
-  if (definitionOf(h) !== definitionOf(c))
-    problems.push({
-      id,
-      result: 'CHANGED',
-      detail: `its definition (${DEFINITION.join(', ')}) differs from the base commit's; a PR may change only defect.patch, and the base's definition is what runs`,
-    });
-  if (h.patch !== c.patch)
-    notes.push(
-      defectLines(h.patch) === defectLines(c.patch)
-        ? `${id}: re-anchored (same defect lines, new context)`
-        : `${id}: DEFECT LINES CHANGED from the base commit's patch; the reviewer compares them with "${c.defect}"`,
-    );
-  cases.push({ ...c, patch: h.patch || c.patch });
+  const fields = changedFields(c, h);
+  const linesChanged = !sameDefect(root, h.patch, c.patch);
+  const what = [...fields, ...(linesChanged ? ['defect lines'] : [])];
+  if (!what.length) {
+    if (h.patch !== c.patch) notes.push(`${id}: re-anchored (same defect lines, new context)`);
+    cases.push({ ...c, patch: h.patch });
+    continue;
+  }
+  if (mayRedefine) {
+    redefined.push({ id, what });
+    cases.push(h);
+    continue;
+  }
+  const why = !baseRev
+    ? 'no --base was given'
+    : product.unknownPaths
+      ? 'the base has no product paths to judge by, so every change counts as one'
+      : `this change also changes product paths (${product.files.slice(0, 3).join(', ')}${product.files.length > 3 ? ', ...' : ''})`;
+  problems.push({
+    id,
+    result: 'CHANGED',
+    detail:
+      `${what.join(', ')} changed from the base commit's case. A case is redefined only by a change ` +
+      `that touches no product path; here ${why}. The base's ${linesChanged ? 'case and patch' : 'case'} run instead.` +
+      (linesChanged
+        ? `\n  base defect lines:\n${describeSignature(c.patch)}\n  this change's:\n${describeSignature(h.patch) || '    (none)'}`
+        : ''),
+  });
+  cases.push({ ...c, patch: linesChanged ? c.patch : h.patch });
 }
 for (const [id, h] of head)
   if (!base.has(id)) {
@@ -109,8 +151,11 @@ if (!selected.length) {
   process.exit(2);
 }
 for (const n of notes) console.log(`note: ${n}`);
+for (const r of redefined)
+  console.log(
+    `REDEFINED ${r.id}: ${r.what.join(', ')} changed; this change touches no product path, so its own definition runs`,
+  );
 
-// --- a disposable worktree, removed on every exit ----------------------------------------------
 let w = null;
 let child = null;
 const started = Date.now();
@@ -121,12 +166,10 @@ for (const [sig, code] of [
 ])
   process.on(sig, () => {
     if (child) killGroup(child);
-    removeWorktree(root, w);
+    removeRun(root, w);
     console.error(`interrupted (${sig}); the worktree is removed, the checkout was not touched`);
     process.exit(code);
   });
-// --from-worktree: the builder's hand-made defect (tracked files, outside evals/planted) is the
-// patch, applied to a worktree of HEAD.
 const handMade = fromWorktree
   ? git(root, 'diff', '--full-index', '--no-color', 'HEAD', '--', '.', ':!evals/planted')
   : null;
@@ -135,14 +178,22 @@ if (fromWorktree && !handMade.trim()) {
   process.exit(2);
 }
 if (handMade) selected[0] = { ...selected[0], stored: selected[0].patch, patch: handMade };
-w = makeWorktree(root, { rev: fromWorktree ? 'HEAD' : undefined });
+for (const gone of sweepAbandoned(root))
+  console.log(`note: removed ${gone}, left by a run that was killed`);
+const database = checkoutDatabase(root);
+const needsDatabase = new Set(selected.filter((c) => c.tier === 'db').map((c) => c.check.command));
+w = makeRun(root, { rev: fromWorktree ? 'HEAD' : undefined });
 const check = (command) =>
-  runCheck(command, w.wt, { timeout: TIMEOUT, onChild: (c) => (child = c) });
+  runCheck(command, w.wt, {
+    timeout: TIMEOUT,
+    env: needsDatabase.has(command) ? database : {},
+    onChild: (c) => (child = c),
+  });
 const results = [...problems];
 const logs = new Map();
+let rewritten = 0;
 
 try {
-  // 1. Every check passes on the clean tree. A case whose check already fails proves nothing.
   const brokenBaseline = new Set();
   for (const command of [...new Set(selected.map((c) => c.check.command))]) {
     const r = await check(command);
@@ -156,7 +207,6 @@ try {
     }
   }
 
-  // 2. Each case: apply, check, reset.
   for (const c of selected) {
     const row = { id: c.id, pr: c.source?.pr, job: c.check.job, command: c.check.command };
     if (brokenBaseline.has(c.check.command)) {
@@ -173,9 +223,9 @@ try {
       results.push({ ...row, result: 'STALE', detail: applied.error.slice(0, 400) });
       console.log(
         `STALE    ${c.id}: the defect no longer applies (${applied.error.slice(0, 300)})\n` +
-          `         The lines it changes are gone or no longer unique. Make the defect by hand in your checkout\n` +
-          `         ("${c.defect}"), then run: ${self} --regenerate ${c.id} --from-worktree\n` +
-          `         It rewrites only defect.patch if the case is still CAUGHT. Never delete a case.`,
+          `         Make the defect by hand in your checkout ("${c.defect}"), then run:\n` +
+          `         ${self} --regenerate ${c.id} --from-worktree\n` +
+          `         It rewrites only defect.patch, when the case is CAUGHT and the lines are the case's. Never delete a case.`,
       );
       continue;
     }
@@ -208,27 +258,37 @@ try {
       `${result.padEnd(8)} ${c.id} (${c.check.job}, exit ${r.status}, ${r.seconds.toFixed(1)} s)${moved} ${evidence}`,
     );
     if (result === 'FAILED_OTHERWISE') console.log(r.output.slice(-1500));
-    if (regenerate && result === 'CAUGHT') {
-      const file = join(headDir, c.id, 'defect.patch');
-      if (patch === (c.stored ?? c.patch))
-        console.log(`         ${c.id}: defect.patch is already current`);
-      else {
-        writeFileSync(file, patch);
-        console.log(`         ${c.id}: rewrote ${file} (definition unchanged)`);
-      }
-    } else if (regenerate)
+    if (!regenerate) continue;
+    const stored = c.stored ?? c.patch;
+    if (result !== 'CAUGHT') {
       console.log(`         ${c.id}: not rewritten, it is not CAUGHT as its case says`);
+      results.push({ id: c.id, result: 'NOT_REWRITTEN', detail: 'not CAUGHT' });
+    } else if (!sameDefect(root, patch, stored)) {
+      console.log(
+        `         ${c.id}: not rewritten, the change is not this case's defect.\n` +
+          `         The case's defect lines:\n${describeSignature(stored)}\n` +
+          `         This change's:\n${describeSignature(patch) || '    (none)'}\n` +
+          `         Redefining a case is a change of its own that touches no product path (evals/planted/README.md).`,
+      );
+      results.push({ id: c.id, result: 'NOT_REWRITTEN', detail: 'different defect lines' });
+    } else if (patch === stored) {
+      console.log(`         ${c.id}: defect.patch is already current`);
+    } else {
+      const file = join(headDir, c.id, 'defect.patch');
+      writeFileSync(file, patch);
+      rewritten++;
+      console.log(`         ${c.id}: rewrote ${file} (same defect lines, definition unchanged)`);
+    }
   }
 } finally {
-  removeWorktree(root, w);
+  removeRun(root, w);
   w = null;
 }
 
-// 3. Report.
 const bad = results.filter((r) => r.result !== 'CAUGHT');
 const caught = results.filter((r) => r.result === 'CAUGHT').length;
 const total = (Date.now() - started) / 1000;
-const summary = `planted defects (${regenerate ? 'regenerate' : tier}): ${caught}/${selected.length} caught, ${bad.length} problems, ${total.toFixed(0)} s`;
+const summary = `planted defects (${regenerate ? 'regenerate' : tier}): ${caught}/${selected.length} caught, ${bad.length} problems, ${total.toFixed(0)} s${regenerate ? `, ${rewritten} rewritten` : ''}`;
 console.log(summary);
 if (out) {
   mkdirSync(out, { recursive: true });
@@ -236,7 +296,14 @@ if (out) {
   writeFileSync(
     join(out, 'results.json'),
     JSON.stringify(
-      { tier, commit: git(root, 'rev-parse', 'HEAD').trim(), total, notes, results },
+      {
+        tier,
+        commit: git(root, 'rev-parse', 'HEAD').trim(),
+        total,
+        notes,
+        redefined,
+        results,
+      },
       null,
       2,
     ),
@@ -246,17 +313,23 @@ if (out) {
     '| --- | --- | --- | --- | ---: | --- |',
     ...results.map(
       (r) =>
-        `| ${r.id} | ${r.pr ?? ''} | \`${r.command ?? ''}\` | ${r.result} | ${r.seconds?.toFixed(1) ?? ''} | ${(r.evidence ?? r.detail ?? '').replace(/\|/g, '\\|')} |`,
+        `| ${r.id} | ${r.pr ?? ''} | \`${r.command ?? ''}\` | ${r.result} | ${r.seconds?.toFixed(1) ?? ''} | ${(r.evidence ?? r.detail ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`,
     ),
   ];
+  const redefinedMd = redefined.length
+    ? `\n\n## Cases this change redefines\n\nThis change touches no product path, so these cases ran with its own definition:\n\n${redefined.map((r) => `- \`${r.id}\`: ${r.what.join(', ')}`).join('\n')}`
+    : '';
   const notesMd = notes.length ? `\n\n${notes.map((n) => `- ${n}`).join('\n')}` : '';
-  writeFileSync(join(out, 'results.md'), `# ${summary}\n\n${md.join('\n')}${notesMd}\n`);
+  writeFileSync(
+    join(out, 'results.md'),
+    `# ${summary}\n\n${md.join('\n')}${redefinedMd}${notesMd}\n`,
+  );
 }
 for (const b of bad) console.error(`problem: ${b.id} ${b.result} ${b.detail ?? ''}`);
 if (bad.some((b) => b.result === 'FAILED_OTHERWISE'))
   console.error(
-    'FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above). If the\n' +
-      "guarding test was renamed, the case's `catches` must follow in a harness PR; this job runs the base's\n" +
-      'definition, so that PR is red here until a person accepts it (evals/planted/README.md).',
+    'FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above).\n' +
+      "If the guarding test was renamed, change the case's `catches` first, in a change that touches no\n" +
+      'product path (evals/planted/README.md).',
   );
 process.exit(bad.length ? 1 : 0);

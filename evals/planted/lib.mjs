@@ -1,5 +1,3 @@
-// Shared by run.mjs, add-case.mjs and run.test.mjs: reading cases, a disposable worktree to run
-// them in, and applying a defect to code that has moved since the case was written.
 import { execFileSync, spawn } from 'node:child_process';
 import {
   existsSync,
@@ -14,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 export const git = (cwd, ...args) =>
   execFileSync('git', args, {
@@ -31,16 +29,11 @@ const tryGit = (cwd, ...args) => {
   }
 };
 
-// --- cases ----------------------------------------------------------------------------------
-
-// What a case is: where it came from, what the defect does, which check must catch it how, and
-// (optional) the v1 defect it proves gone (`v1`: an id of docs/v1-inventory.md §5, read by
-// scripts/guards/defect-register.mjs). Only defect.patch (where the defect applies) may differ
-// between a PR and its base. A missing optional field counts as null, so adding one to this list
-// leaves every case without it unchanged.
 export const DEFINITION = ['source', 'defect', 'check', 'tier', 'v1'];
 export const definitionOf = (c) =>
   JSON.stringify(Object.fromEntries(DEFINITION.map((k) => [k, c[k] ?? null])));
+export const changedFields = (a, b) =>
+  DEFINITION.filter((k) => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null));
 
 export function readCases(dir) {
   if (!existsSync(dir)) return new Map();
@@ -60,8 +53,6 @@ export function readCases(dir) {
   return out;
 }
 
-// --- a unified diff, and its defect lines -----------------------------------------------------
-
 export function parsePatch(text) {
   const files = [];
   let file = null;
@@ -78,8 +69,6 @@ export function parsePatch(text) {
       hunk = { lines: [] };
       file.hunks.push(hunk);
     } else if (hunk && /^[ +-]/.test(line)) hunk.lines.push(line);
-    else if (hunk && line.startsWith('\\'))
-      continue; // "\ No newline at end of file"
     else if (!hunk) {
       file.header.push(line);
       if (line.startsWith('new file mode')) file.newFile = true;
@@ -89,29 +78,67 @@ export function parsePatch(text) {
   return files;
 }
 
-// The defect itself: per file, the lines it removes and adds, without context or line numbers.
-// Two patches with the same defect lines make the same change, wherever they anchor it.
-export const defectLines = (text) =>
-  JSON.stringify(
-    parsePatch(text).map((f) => [
-      f.to === '/dev/null' ? f.from : f.to,
-      f.hunks.flatMap((h) => h.lines.filter((l) => l[0] !== ' ')),
-    ]),
-  );
+const squash = (line) => line.replace(/\s+/g, '');
 
-const countAt = (hay, needle) => {
+export const patchPaths = (text) =>
+  parsePatch(text).map((f) => (f.to === '/dev/null' ? f.from : f.to));
+
+export function defectSignature(text, place = (path) => path) {
+  const byFile = new Map();
+  for (const f of parsePatch(text)) {
+    const path = place(f.to === '/dev/null' ? f.from : f.to);
+    const entry = byFile.get(path) ?? { removed: [], added: [] };
+    for (const h of f.hunks)
+      for (const l of h.lines) {
+        const s = squash(l.slice(1));
+        if (!s) continue;
+        if (l[0] === '-') entry.removed.push(s);
+        if (l[0] === '+') entry.added.push(s);
+      }
+    byFile.set(path, entry);
+  }
+  return JSON.stringify(
+    [...byFile.entries()]
+      .filter(([, e]) => e.removed.length || e.added.length)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([path, e]) => [path, e.removed.sort(), e.added.sort()]),
+  );
+}
+
+export function sameDefect(root, patch, basePatch) {
+  const gone = patchPaths(basePatch).filter((p) => !existsSync(join(root, p)));
+  const goneNames = new Set(gone.map((p) => basename(p)));
+  const moved = (p) => `moved:${basename(p)}`;
+  return (
+    defectSignature(patch, (p) => (goneNames.has(basename(p)) ? moved(p) : p)) ===
+    defectSignature(basePatch, (p) => (gone.includes(p) ? moved(p) : p))
+  );
+}
+
+export function describeSignature(text) {
+  return JSON.parse(defectSignature(text))
+    .map(([path, removed, added]) =>
+      [`  ${path}`, ...removed.map((l) => `    - ${l}`), ...added.map((l) => `    + ${l}`)].join(
+        '\n',
+      ),
+    )
+    .join('\n');
+}
+
+const indentOf = (line) => /^\s*/.exec(line)[0];
+
+function findAll(hay, needle, eq) {
   const at = [];
   if (!needle.length) return at;
   for (let i = 0; i + needle.length <= hay.length; i++)
-    if (needle.every((l, j) => hay[i + j] === l)) at.push(i);
+    if (needle.every((l, j) => eq(hay[i + j], l))) at.push(i);
   return at;
-};
+}
 
-// Applies one hunk by its lines: the removed lines, with as much surrounding context as still
-// matches, must occur exactly once. A pure addition needs at least one context line to anchor it.
-function applyHunk(content, hunk) {
+export function applyHunk(content, hunk) {
   const body = hunk.lines;
   const first = body.findIndex((l) => l[0] !== ' ');
+  if (first < 0) return null;
   let last = body.length - 1;
   while (body[last][0] === ' ') last--;
   const before = body.slice(0, first).map((l) => l.slice(1));
@@ -123,59 +150,82 @@ function applyHunk(content, hunk) {
   for (let k = Math.max(before.length, after.length); k >= 1; k--)
     tries.push([k, k], [k, 0], [0, k]);
   if (oldCore.length) tries.push([0, 0]);
-  for (const [b, a] of tries) {
-    if (b > before.length || a > after.length) continue;
-    const pre = b ? before.slice(-b) : [];
-    const post = after.slice(0, a);
-    const old = [...pre, ...oldCore, ...post];
-    const at = countAt(content, old);
-    if (at.length === 1)
-      return [
-        ...content.slice(0, at[0]),
-        ...pre,
-        ...newCore,
-        ...post,
-        ...content.slice(at[0] + old.length),
-      ];
-  }
+  const exact = (x, y) => x === y;
+  const loose = (x, y) => squash(x) === squash(y);
+  for (const [eq, ignoringWhitespace] of [
+    [exact, false],
+    [loose, true],
+  ])
+    for (const [b, a] of tries) {
+      if (b > before.length || a > after.length) continue;
+      const pre = b ? before.slice(-b) : [];
+      const post = after.slice(0, a);
+      const old = [...pre, ...oldCore, ...post];
+      const at = findAll(content, old, eq);
+      if (at.length !== 1) continue;
+      const start = at[0];
+      const patchAnchor = oldCore.length ? oldCore[0] : (pre.at(-1) ?? post[0]);
+      const fileAnchor = oldCore.length
+        ? content[start + b]
+        : b
+          ? content[start + b - 1]
+          : content[start];
+      const from = indentOf(patchAnchor);
+      const to = indentOf(fileAnchor);
+      const reindent = (l) =>
+        ignoringWhitespace && from !== to && l.startsWith(from) ? to + l.slice(from.length) : l;
+      return {
+        content: [
+          ...content.slice(0, start + b),
+          ...newCore.map(reindent),
+          ...content.slice(start + b + oldCore.length),
+        ],
+        context: b + a,
+        ignoringWhitespace,
+      };
+    }
   return null;
 }
 
-// Applies a patch to the files under `dir` by its defect lines, or explains why it cannot.
 export function applyByLines(dir, text) {
   const files = parsePatch(text);
-  if (!files.length) return 'no file in the patch';
+  if (!files.length) return { error: 'no file in the patch' };
   const writes = [];
+  let context = Infinity;
+  let ignoringWhitespace = false;
   for (const f of files) {
-    if (f.from !== f.to && !f.newFile && !f.deleted) return `${f.to}: a rename`;
+    if (f.from !== f.to && !f.newFile && !f.deleted) return { error: `${f.to}: a rename` };
     if (f.header.some((h) => h.startsWith('GIT binary patch') || h.startsWith('Binary files')))
-      return `${f.to}: binary`;
-    if (f.deleted) return `${f.from}: a deletion`;
+      return { error: `${f.to}: binary` };
+    if (f.deleted) return { error: `${f.from}: a deletion` };
     const path = join(dir, f.to);
     if (f.newFile) {
-      if (existsSync(path)) return `${f.to}: exists, the patch creates it`;
+      if (existsSync(path)) return { error: `${f.to}: exists, the patch creates it` };
       const lines = f.hunks.flatMap((h) => h.lines.map((l) => l.slice(1)));
       writes.push([path, `${lines.join('\n')}\n`]);
       continue;
     }
-    if (!existsSync(path)) return `${f.to}: no such file`;
+    if (!existsSync(path)) return { error: `${f.to}: no such file` };
     let content = readFileSync(path, 'utf8').split('\n');
     for (const [i, h] of f.hunks.entries()) {
       const next = applyHunk(content, h);
-      if (!next) return `${f.to}: hunk ${i + 1} (its lines are gone, or not unique)`;
-      content = next;
+      if (!next) return { error: `${f.to}: hunk ${i + 1} (its lines are gone, or not unique)` };
+      content = next.content;
+      context = Math.min(context, next.context);
+      ignoringWhitespace ||= next.ignoringWhitespace;
     }
     writes.push([path, content.join('\n')]);
   }
   for (const [path, content] of writes) {
-    mkdirSync(resolve(path, '..'), { recursive: true });
+    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   }
-  return null;
+  const ctx = Number.isFinite(context) ? context : 0;
+  return {
+    method: `by its lines, ${ctx} context line${ctx === 1 ? '' : 's'}${ignoringWhitespace ? ', whitespace ignored' : ''}`,
+  };
 }
 
-// Applies a defect to the worktree `wt`: first as a 3-way merge from the blobs the patch names
-// (so edits next to the defect's lines merge in), then by its lines. Returns {method} or {error}.
 export function applyDefect(wt, text, scratch) {
   const file = join(scratch, 'defect.patch');
   writeFileSync(file, text);
@@ -183,14 +233,14 @@ export function applyDefect(wt, text, scratch) {
   if (three.ok && !git(wt, 'diff', '--name-only', '--diff-filter=U').trim())
     return { method: '3-way' };
   resetTree(wt);
-  const err = applyByLines(wt, text);
-  if (!err) return { method: 'by its lines' };
+  const lines = applyByLines(wt, text);
+  if (lines.method) return lines;
   resetTree(wt);
-  return { error: `3-way: ${three.out.split('\n').slice(-2).join(' ')}; by its lines: ${err}` };
+  return {
+    error: `3-way: ${three.out.split('\n').slice(-2).join(' ')}; by its lines: ${lines.error}`,
+  };
 }
 
-// The patch for what is now changed in `wt` (new files included), with full blob ids so that a
-// later 3-way apply can find the code it was made against.
 export function diffOf(wt) {
   git(wt, 'add', '-A');
   const out = git(wt, 'diff', '--cached', '--full-index', '--no-color', '--no-ext-diff');
@@ -198,47 +248,68 @@ export function diffOf(wt) {
   return out;
 }
 
-// Back to the commit, and nothing the checks built (dist/, coverage/) except node_modules.
 export function resetTree(wt) {
   git(wt, 'reset', '-q', '--hard');
   git(wt, 'clean', '-fdxq', '-e', 'node_modules');
 }
 
-// --- a disposable worktree ------------------------------------------------------------------
-
-// A detached worktree of `root` at its working tree as it is now (uncommitted changes to tracked
-// files included, via `git stash create`, which touches nothing), so a run never edits the
-// checkout it was started from.
-export function makeWorktree(root, { rev: at } = {}) {
-  const scratch = mkdtempSync(join(tmpdir(), 'planted-'));
-  const wt = join(scratch, 'tree');
-  const rev = at
-    ? git(root, 'rev-parse', at).trim()
-    : git(root, 'stash', 'create').trim() || git(root, 'rev-parse', 'HEAD').trim();
-  git(root, 'worktree', 'add', '-q', '--detach', wt, rev);
-  linkNodeModules(root, wt);
-  return { scratch, wt, rev };
-}
-
-export function removeWorktree(root, w) {
-  if (!w) return;
+const RUN_PREFIX = 'planted-run-';
+const alive = (pid) => {
   try {
-    git(root, 'worktree', 'remove', '--force', w.wt);
-  } catch {
-    rmSync(w.wt, { recursive: true, force: true });
-    try {
-      git(root, 'worktree', 'prune');
-    } catch {
-      /* nothing to prune */
-    }
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
   }
-  rmSync(w.scratch, { recursive: true, force: true });
+};
+
+export function sweepAbandoned(root) {
+  const removed = [];
+  const list = tryGit(root, 'worktree', 'list', '--porcelain');
+  if (!list.ok) return removed;
+  for (const line of list.out.split('\n')) {
+    if (!line.startsWith('worktree ')) continue;
+    const wt = line.slice('worktree '.length);
+    const parent = dirname(wt);
+    if (basename(wt) !== 'tree' || !basename(parent).startsWith(RUN_PREFIX)) continue;
+    const pidFile = join(parent, 'pid');
+    const pid = existsSync(pidFile) ? Number(readFileSync(pidFile, 'utf8')) : NaN;
+    if (Number.isInteger(pid) && alive(pid)) continue;
+    if (!existsSync(pidFile) && existsSync(parent)) continue;
+    tryGit(root, 'worktree', 'remove', '--force', wt);
+    rmSync(parent, { recursive: true, force: true });
+    removed.push(parent);
+  }
+  tryGit(root, 'worktree', 'prune');
+  return removed;
 }
 
-// The installed dependencies, shared by symlink, without `npm ci`. Workspace links (relative
-// symlinks into the repository, such as node_modules/@poke-life/domain -> ../../packages/domain)
-// are recreated as they are, so they point at the worktree's packages, where the defect is.
-// Tool caches (dot directories) are not shared, so a run writes none into the checkout.
+export function makeRun(root, { rev: at } = {}) {
+  const parent = mkdtempSync(join(tmpdir(), RUN_PREFIX));
+  writeFileSync(join(parent, 'pid'), String(process.pid));
+  const wt = join(parent, 'tree');
+  try {
+    const rev = at
+      ? git(root, 'rev-parse', at).trim()
+      : git(root, 'stash', 'create').trim() || git(root, 'rev-parse', 'HEAD').trim();
+    git(root, 'worktree', 'add', '-q', '--detach', wt, rev);
+    linkNodeModules(root, wt);
+    return { parent, scratch: parent, wt, rev };
+  } catch (e) {
+    removeRun(root, { parent, wt });
+    throw e;
+  }
+}
+
+export function removeRun(root, w) {
+  if (!w) return;
+  if (!tryGit(root, 'worktree', 'remove', '--force', w.wt).ok) {
+    rmSync(w.wt, { recursive: true, force: true });
+    tryGit(root, 'worktree', 'prune');
+  }
+  rmSync(w.parent, { recursive: true, force: true });
+}
+
 const SHARED_DOT = new Set(['.bin', '.prisma', '.package-lock.json']);
 function linkNodeModules(root, wt) {
   const dirs = ['node_modules'];
@@ -274,16 +345,24 @@ const hasRepoLink = (dir, root) =>
     return lstatSync(p).isSymbolicLink() && intoRepo(p, root);
   });
 
-// --- running a check ------------------------------------------------------------------------
+export function checkoutDatabase(root) {
+  const devEnv = join(root, 'scripts/dev-env.mjs');
+  if (!existsSync(devEnv)) return {};
+  const url = execFileSync(process.execPath, [devEnv, '--get', 'DATABASE_URL'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+  return url ? { DATABASE_URL: url } : {};
+}
 
-// Runs a check in its own process group, so a timeout or an interrupt stops all of it.
-export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {} } = {}) {
+export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {}, env = {} } = {}) {
   return new Promise((done) => {
     const t = Date.now();
     const child = spawn('bash', ['-c', command], {
       cwd,
       detached: true,
-      env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' },
+      env: { ...process.env, ...env, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' },
     });
     onChild(child);
     let output = '';
@@ -301,6 +380,22 @@ export const killGroup = (child) => {
   try {
     process.kill(-child.pid, 'SIGKILL');
   } catch {
-    /* gone */
+    return;
   }
 };
+
+export function globToRegExp(glob) {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*') {
+      re += '.*';
+      i++;
+      if (glob[i + 1] === '/') i++;
+    } else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`);
+}
+export const matchesAny = (path, globs) => globs.some((g) => globToRegExp(g).test(path));

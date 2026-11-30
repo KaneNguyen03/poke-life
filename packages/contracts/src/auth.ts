@@ -60,6 +60,8 @@ export const meResponseSchema = z.strictObject({
   phone: z.string().nullable(),
   role: roleSchema,
   locale: localeSchema,
+  /** The demo sandbox of a guest (design §6.5); null for a real account. */
+  sandboxId: z.uuid().nullable(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

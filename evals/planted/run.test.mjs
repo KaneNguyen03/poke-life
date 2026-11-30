@@ -1,29 +1,61 @@
 #!/usr/bin/env node
-// Self-test of the planted-defect runner, on a toy repository with one case of each outcome.
-// A runner that hides a SURVIVED, STALE, BASELINE_FAILS or FAILED_OTHERWISE, that lets the exit
-// status or the regex alone decide, that accepts a changed or deleted case, that rewrites more than
-// defect.patch when it regenerates, or that leaves a defect behind when interrupted, fails here.
-// Run: node evals/planted/run.test.mjs   (CI: workflow planted-defects, job planted-runner-selftest)
 import { strict as assert } from 'node:assert';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
+const scratch = mkdtempSync(join(tmpdir(), 'planted-selftest-'));
+const cleanup = () => rmSync(scratch, { recursive: true, force: true });
+for (const [sig, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+])
+  process.on(sig, () => {
+    cleanup();
+    process.exit(code);
+  });
+
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 const git = (cwd, ...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
-// The toy repository: src/limits.txt holds the rule, the checks read it.
 const LIMITS = 'header\nbase=1\nprotein=2\ntopping=5\nsauce=2\nfooter\n';
+const DUP = 'a\nx=1\nb\nx=1\nc\n';
 const CHECK_TOPPING = `grep -qx 'topping=5' src/limits.txt && echo 'checked topping' || { echo '× limits > topping is 5'; exit 1; }`;
-// Passes whatever the tree holds, and still prints the text its case expects (mutant M5).
 const CHECK_WEAK = `echo 'checked: × limits > sauce is 2 (skipped)'`;
 const CHECK_BROKEN = `echo '× limits > broken on the clean tree'; exit 1`;
 const CHECK_OTHER = `grep -qx 'protein=2' src/limits.txt || { echo 'Error: something else'; exit 1; }`;
+const CHECK_NEXT = `grep -qx 'topping=5' src/limits.txt || { echo 'leftover from another case'; exit 1; }; grep -qx 'slow=1' src/slow.txt || { echo '× slow is 1'; exit 1; }`;
+const CHECK_WIP = `grep -qx 'wip=1' src/limits.txt || { echo 'no uncommitted wip line'; exit 1; }; ${CHECK_TOPPING}`;
+const CHECK_DUP = `[ "$(grep -c '^x=1$' src/dup.txt)" -ge 2 ] || { echo '× dup x=1 changed'; exit 1; }`;
+const CHECK_INDENT = `grep -Eqx '[[:space:]]*topping=5' src/limits.txt || { echo '× indented topping is 5'; exit 1; }`;
+const DEV_ENV = `import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+const root = realpathSync(resolve(import.meta.dirname, '..'));
+const values = {
+  DATABASE_URL: process.env.DATABASE_URL || 'toy-db-for:' + root,
+  POKE_DB_PROJECT: 'toy',
+  POKE_DB_VOLUME: 'toy',
+  POKE_DB_NAME: 'toy',
+  POKE_DB_PORT: '1',
+};
+if (process.argv[2] === '--get') console.log(values[process.argv[3]]);
+`;
 
 function patchFor(dir, file, from, to) {
   const p = join(dir, file);
@@ -33,6 +65,8 @@ function patchFor(dir, file, from, to) {
   writeFileSync(p, before);
   return diff;
 }
+const FAKE_BLOBS = (patch) =>
+  patch.replace(/^index \w+\.\.\w+/m, `index ${'1'.repeat(40)}..${'2'.repeat(40)}`);
 function writeCase(casesDir, id, { check, catches, patch, defect = id, tier }) {
   mkdirSync(join(casesDir, id), { recursive: true });
   const c = {
@@ -47,20 +81,34 @@ function writeCase(casesDir, id, { check, catches, patch, defect = id, tier }) {
 }
 
 function toyRepo() {
-  const dir = mkdtempSync(join(tmpdir(), 'planted-toy-'));
+  const dir = realpathSync(mkdtempSync(join(scratch, 'toy-')));
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'config', 'user.email', 'toy@example.invalid');
   git(dir, 'config', 'user.name', 'toy');
   mkdirSync(join(dir, 'src'));
+  mkdirSync(join(dir, 'scripts'));
+  mkdirSync(join(dir, 'docs/process'), { recursive: true });
   writeFileSync(join(dir, 'src/limits.txt'), LIMITS);
   writeFileSync(join(dir, 'src/slow.txt'), 'slow=1\n');
+  writeFileSync(join(dir, 'src/dup.txt'), DUP);
+  writeFileSync(join(dir, 'scripts/dev-env.mjs'), DEV_ENV);
+  writeFileSync(
+    join(dir, 'docs/process/plan-scope.json'),
+    JSON.stringify({ productPaths: ['src/**'] }),
+  );
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'toy');
   const cases = join(dir, 'evals/planted/cases');
+  const topping = patchFor(dir, 'src/limits.txt', 'topping=5', 'topping=6');
   writeCase(cases, 'p1-caught', {
     check: CHECK_TOPPING,
     catches: '× limits > topping is 5',
-    patch: patchFor(dir, 'src/limits.txt', 'topping=5', 'topping=6'),
+    patch: topping,
+  });
+  writeCase(cases, 'p1-caught-next', {
+    check: CHECK_NEXT,
+    catches: '× slow is 1',
+    patch: patchFor(dir, 'src/slow.txt', 'slow=1', 'slow=2'),
   });
   writeCase(cases, 'p1-survived', {
     check: CHECK_WEAK,
@@ -70,9 +118,7 @@ function toyRepo() {
   writeCase(cases, 'p1-stale', {
     check: CHECK_TOPPING,
     catches: '× limits > topping is 5',
-    patch: patchFor(dir, 'src/limits.txt', 'topping=5', 'topping=6')
-      .replace(/^index \w+\.\.\w+/m, `index ${'1'.repeat(40)}..${'2'.repeat(40)}`)
-      .replaceAll('topping=5', 'crunch=2'),
+    patch: FAKE_BLOBS(topping).replaceAll('topping=5', 'crunch=2'),
   });
   writeCase(cases, 'p1-baseline-fails', {
     check: CHECK_BROKEN,
@@ -87,32 +133,79 @@ function toyRepo() {
   writeCase(cases, 'p1-slow', {
     check: `grep -qx topping=6 src/limits.txt && sleep 30; ${CHECK_TOPPING}`,
     catches: '× limits > topping is 5',
-    patch: patchFor(dir, 'src/limits.txt', 'topping=5', 'topping=6'),
+    patch: topping,
     tier: 'slow',
+  });
+  writeCase(cases, 'p1-wip', {
+    check: CHECK_WIP,
+    catches: '× limits > topping is 5',
+    patch: topping,
+    tier: 'wip',
+  });
+  writeCase(cases, 'p1-dup', {
+    check: CHECK_DUP,
+    catches: '× dup x=1 changed',
+    patch: patchFor(dir, 'src/dup.txt', 'b\nx=1', 'b\nx=2'),
+    tier: 'dup',
+  });
+  writeCase(cases, 'p1-indent', {
+    check: CHECK_INDENT,
+    catches: '× indented topping is 5',
+    patch: topping,
+    tier: 'indent',
+  });
+  writeCase(cases, 'p1-db', {
+    check: `test "$DATABASE_URL" = 'toy-db-for:${dir}' || { echo "wrong database: $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: topping,
+    tier: 'db',
+  });
+  writeCase(cases, 'p1-move', {
+    check: `f=src/limits.txt; [ -f "$f" ] || f=src/moved/limits.txt; grep -qx 'topping=5' "$f" || { echo '× moved topping is 5'; exit 1; }`,
+    catches: '× moved topping is 5',
+    patch: topping,
+    tier: 'move',
+  });
+  writeCase(cases, 'p1-nodb', {
+    check: `[ -z "$DATABASE_URL" ] || { echo "a check outside the db tier got $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: topping,
+    tier: 'nodb',
   });
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'cases');
-  return { dir, cases };
+  const runTmp = mkdtempSync(join(scratch, 'tmp-'));
+  return { dir, cases, runTmp };
 }
 
-const run = (dir, ...args) => {
+const runnerEnv = (runTmp) => {
+  const env = { ...process.env, TMPDIR: runTmp };
+  delete env.DATABASE_URL;
+  return env;
+};
+const run = (toy, ...args) => {
   const r = spawnSync(
     process.execPath,
-    [runner, '--root', dir, '--cases', join(dir, 'evals/planted/cases'), ...args],
-    {
-      cwd: dir,
-      encoding: 'utf8',
-    },
+    [runner, '--root', toy.dir, '--cases', join(toy.dir, 'evals/planted/cases'), ...args],
+    { cwd: toy.dir, encoding: 'utf8', env: runnerEnv(toy.runTmp) },
   );
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 };
-const label = (out, id) => new RegExp(`^(\\w+)\\s+${id}\\b`, 'm').exec(out)?.[1];
+const label = (out, id) =>
+  new RegExp(`^(CAUGHT|SURVIVED|STALE|FAILED_OTHERWISE|BASELINE_FAILS)\\s+${id}\\b`, 'm').exec(
+    out,
+  )?.[1];
 const clean = (dir) => git(dir, 'status', '--porcelain', '--untracked-files=all');
 const worktrees = (dir) => git(dir, 'worktree', 'list').trim().split('\n').length;
+const leftInTmp = (toy) => readdirSync(toy.runTmp);
+const commitFile = (toy, file, text, message = 'change') => {
+  writeFileSync(join(toy.dir, file), text);
+  git(toy.dir, 'commit', '-qam', message);
+};
 
-test('each outcome gets its label and exit code, and the tree is untouched', () => {
-  const { dir } = toyRepo();
-  const one = (id) => run(dir, '--only', id);
+test('each outcome gets its label and exit code, the tree is untouched, nothing is left in TMPDIR', () => {
+  const toy = toyRepo();
+  const one = (id) => run(toy, '--only', id);
   let r = one('p1-caught');
   assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
   assert.equal(r.status, 0, r.out);
@@ -129,166 +222,349 @@ test('each outcome gets its label and exit code, and the tree is untouched', () 
   r = one('p1-failed-otherwise');
   assert.equal(label(r.out, 'p1-failed-otherwise'), 'FAILED_OTHERWISE', r.out);
   assert.equal(r.status, 1, r.out);
-  r = run(dir);
+  r = run(toy);
   assert.equal(r.status, 1, r.out);
-  assert.match(r.out, /1\/5 caught, 4 problems/, r.out);
-  assert.equal(clean(dir), '');
-  assert.equal(worktrees(dir), 1, 'the temporary worktree is removed');
+  assert.equal(label(r.out, 'p1-caught-next'), 'CAUGHT', r.out);
+  assert.match(r.out, /2\/6 caught, 4 problems/, r.out);
+  assert.equal(clean(toy.dir), '');
+  assert.equal(worktrees(toy.dir), 1, 'the temporary worktree is removed');
+  assert.deepEqual(leftInTmp(toy), []);
 });
 
-test('uncommitted work in the checkout is neither touched nor reported as a problem', () => {
-  const { dir } = toyRepo();
-  writeFileSync(join(dir, 'src/limits.txt'), `${LIMITS}mine=1\n`);
-  writeFileSync(join(dir, 'src/untracked.txt'), 'mine\n');
-  const r = run(dir, '--only', 'p1-caught');
+test('uncommitted work is what the cases run against, and it is neither touched nor reported', () => {
+  const toy = toyRepo();
+  const mine = `${LIMITS}wip=1\n`;
+  writeFileSync(join(toy.dir, 'src/limits.txt'), mine);
+  writeFileSync(join(toy.dir, 'src/untracked.txt'), 'mine\n');
+  const r = run(toy, '--only', 'p1-wip,p1-caught');
+  assert.equal(label(r.out, 'p1-wip'), 'CAUGHT', r.out);
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
   assert.equal(r.status, 0, r.out);
-  assert.equal(readFileSync(join(dir, 'src/limits.txt'), 'utf8'), `${LIMITS}mine=1\n`);
-  assert.equal(clean(dir), ' M src/limits.txt\n?? src/untracked.txt\n');
+  assert.equal(readFileSync(join(toy.dir, 'src/limits.txt'), 'utf8'), mine);
+  assert.equal(clean(toy.dir), ' M src/limits.txt\n?? src/untracked.txt\n');
+  assert.deepEqual(leftInTmp(toy), []);
 });
 
-test('a defect whose surrounding lines moved still applies (3-way, then by its lines)', () => {
-  const { dir } = toyRepo();
-  // Commit an edit next to the defect: plain `git apply` of the old patch no longer applies.
-  writeFileSync(join(dir, 'src/limits.txt'), LIMITS.replace('sauce=2', 'sauce=2\nextra=1'));
-  git(dir, 'commit', '-qam', 'move');
-  const p = join(dir, 'evals/planted/cases/p1-caught/defect.patch');
-  assert.throws(() => git(dir, 'apply', '--check', p));
-  let r = run(dir, '--only', 'p1-caught');
+test('db-tier checks get the checkout’s own database, not one derived from the worktree path; others get none', () => {
+  const toy = toyRepo();
+  const r = run(toy, '--only', 'p1-db');
+  assert.equal(label(r.out, 'p1-db'), 'CAUGHT', r.out);
+  assert.equal(r.status, 0, r.out);
+  const n = run(toy, '--only', 'p1-nodb');
+  assert.equal(label(n.out, 'p1-nodb'), 'CAUGHT', n.out);
+});
+
+test('a moved defect applies 3-way, then by its lines with the most context that is unique', () => {
+  const toy = toyRepo();
+  commitFile(toy, 'src/limits.txt', LIMITS.replace('sauce=2', 'sauce=2\nextra=1'));
+  const p = join(toy.cases, 'p1-caught/defect.patch');
+  assert.throws(() => git(toy.dir, 'apply', '--check', p));
+  let r = run(toy, '--only', 'p1-caught');
   assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
-  // Without the blobs (abbreviated, unknown ids), it applies by its lines.
-  writeFileSync(p, readFileSync(p, 'utf8').replace(/^index \w+\.\.\w+/m, 'index 1111111..2222222'));
-  git(dir, 'commit', '-qam', 'no blobs');
-  r = run(dir, '--only', 'p1-caught');
+  assert.doesNotMatch(r.out, /applied by its lines/);
+  commitFile(toy, p.slice(toy.dir.length + 1), FAKE_BLOBS(readFileSync(p, 'utf8')), 'no blobs');
+  r = run(toy, '--only', 'p1-caught');
   assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
-  assert.match(r.out, /applied by its lines/);
+  assert.match(r.out, /applied by its lines, 3 context lines;/);
+});
+
+test('by its lines, a defect line that is no longer unique is STALE, never planted on a lookalike', () => {
+  const toy = toyRepo();
+  const p = join(toy.cases, 'p1-dup/defect.patch');
+  commitFile(toy, p.slice(toy.dir.length + 1), FAKE_BLOBS(readFileSync(p, 'utf8')), 'no blobs');
+  let r = run(toy, '--only', 'p1-dup');
+  assert.equal(label(r.out, 'p1-dup'), 'CAUGHT', r.out);
+  commitFile(toy, 'src/dup.txt', 'A\nx=1\nB\nx=1\nC\n');
+  r = run(toy, '--only', 'p1-dup');
+  assert.equal(label(r.out, 'p1-dup'), 'STALE', r.out);
+  assert.equal(r.status, 1, r.out);
+});
+
+test('by its lines, indentation is ignored and the file’s own indentation is kept', () => {
+  const toy = toyRepo();
+  const indented = LIMITS.split('\n')
+    .map((l) => (l ? `    ${l}` : l))
+    .join('\n');
+  commitFile(toy, 'src/limits.txt', indented);
+  const p = join(toy.cases, 'p1-indent/defect.patch');
+  commitFile(toy, p.slice(toy.dir.length + 1), FAKE_BLOBS(readFileSync(p, 'utf8')), 'no blobs');
+  const r = run(toy, '--regenerate', 'p1-indent');
+  assert.equal(label(r.out, 'p1-indent'), 'CAUGHT', r.out);
+  assert.match(r.out, /whitespace ignored/);
+  assert.equal(r.status, 0, r.out);
+  assert.match(readFileSync(p, 'utf8'), /^\+ {4}topping=6$/m);
 });
 
 test('--regenerate rewrites only defect.patch, which then applies as is; a STALE case is left alone', () => {
-  const { dir, cases } = toyRepo();
-  writeFileSync(join(dir, 'src/limits.txt'), LIMITS.replace('sauce=2', 'sauce=2\nextra=1'));
-  git(dir, 'commit', '-qam', 'move');
-  const json = readFileSync(join(cases, 'p1-caught/case.json'), 'utf8');
-  const before = readFileSync(join(cases, 'p1-caught/defect.patch'), 'utf8');
-  const r = run(dir, '--regenerate', 'p1-caught');
+  const toy = toyRepo();
+  commitFile(toy, 'src/limits.txt', LIMITS.replace('sauce=2', 'sauce=2\nextra=1'));
+  const json = readFileSync(join(toy.cases, 'p1-caught/case.json'), 'utf8');
+  const before = readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8');
+  const r = run(toy, '--regenerate', 'p1-caught');
   assert.equal(r.status, 0, r.out);
-  assert.equal(clean(dir), ' M evals/planted/cases/p1-caught/defect.patch\n');
-  assert.equal(readFileSync(join(cases, 'p1-caught/case.json'), 'utf8'), json);
-  const after = readFileSync(join(cases, 'p1-caught/defect.patch'), 'utf8');
+  assert.match(r.out, /1 rewritten/);
+  assert.equal(clean(toy.dir), ' M evals/planted/cases/p1-caught/defect.patch\n');
+  assert.equal(readFileSync(join(toy.cases, 'p1-caught/case.json'), 'utf8'), json);
+  const after = readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8');
   assert.notEqual(after, before);
-  git(dir, 'apply', '--check', join(cases, 'p1-caught/defect.patch'));
-  assert.match(after, /^-topping=5$/m);
-  assert.match(after, /^\+topping=6$/m);
-  const s = run(dir, '--regenerate', 'p1-stale');
+  git(toy.dir, 'apply', '--check', join(toy.cases, 'p1-caught/defect.patch'));
+  const v = run(toy, '--regenerate', 'p1-survived');
+  assert.equal(v.status, 1, v.out);
+  assert.match(v.out, /p1-survived: not rewritten, it is not CAUGHT/);
+  assert.equal(clean(toy.dir), ' M evals/planted/cases/p1-caught/defect.patch\n');
+  const s = run(toy, '--regenerate', 'p1-stale');
   assert.equal(s.status, 1, s.out);
   assert.match(s.out, /--regenerate p1-stale --from-worktree/);
-  assert.equal(clean(dir), ' M evals/planted/cases/p1-caught/defect.patch\n');
+  assert.equal(clean(toy.dir), ' M evals/planted/cases/p1-caught/defect.patch\n');
 });
 
-test('--regenerate --from-worktree takes a hand-made defect, only when it is CAUGHT', () => {
-  const { dir, cases } = toyRepo();
-  writeFileSync(join(dir, 'src/limits.txt'), LIMITS.replace('topping=5', 'topping=7'));
-  let r = run(dir, '--regenerate', 'p1-stale', '--from-worktree');
-  assert.equal(r.status, 0, r.out);
-  assert.match(readFileSync(join(cases, 'p1-stale/defect.patch'), 'utf8'), /^\+topping=7$/m);
-  git(dir, 'checkout', '--', '.');
-  writeFileSync(join(dir, 'src/limits.txt'), LIMITS.replace('header', 'heading'));
-  r = run(dir, '--regenerate', 'p1-caught', '--from-worktree');
+test('--from-worktree takes a hand-made defect only when it is CAUGHT and has the case’s lines', () => {
+  const toy = toyRepo();
+  commitFile(toy, 'src/dup.txt', 'A\nx=1\nB\nx=1\nC\n');
+  const p = join(toy.cases, 'p1-dup/defect.patch');
+  commitFile(toy, p.slice(toy.dir.length + 1), FAKE_BLOBS(readFileSync(p, 'utf8')), 'no blobs');
+  const stored = readFileSync(p, 'utf8');
+  writeFileSync(join(toy.dir, 'src/dup.txt'), 'A\nx=1\nB\nx=3\nC\n');
+  let r = run(toy, '--regenerate', 'p1-dup', '--from-worktree');
   assert.equal(r.status, 1, r.out);
-  assert.equal(git(dir, 'diff', '--name-only', '--', 'evals'), '');
+  assert.match(r.out, /not this case's defect/);
+  assert.equal(readFileSync(p, 'utf8'), stored);
+  writeFileSync(join(toy.dir, 'src/dup.txt'), 'A\nx=1\nB\nx=2\nC\n');
+  r = run(toy, '--regenerate', 'p1-dup', '--from-worktree');
+  assert.equal(r.status, 0, r.out);
+  assert.match(readFileSync(p, 'utf8'), /^\+x=2$/m);
+  writeFileSync(join(toy.dir, 'src/dup.txt'), 'A\nx=1\nB\nx=1\nC\n');
+  writeFileSync(join(toy.dir, 'src/limits.txt'), LIMITS.replace('header', 'heading'));
+  r = run(toy, '--regenerate', 'p1-caught', '--from-worktree');
+  assert.equal(r.status, 1, r.out);
+  assert.equal(git(toy.dir, 'diff', '--name-only', '--', 'evals/planted/cases/p1-caught'), '');
 });
 
-test('judged by the base: a changed definition or a deleted case is a problem; the base check runs', () => {
-  const { dir, cases } = toyRepo();
-  const base = mkdtempSync(join(tmpdir(), 'planted-base-'));
-  cpSync(cases, base, { recursive: true });
-  // The PR weakens the check of p1-caught (now passes) in its own copy, and deletes p1-survived.
-  const c = JSON.parse(readFileSync(join(cases, 'p1-caught/case.json'), 'utf8'));
-  c.check.command = `echo '× limits > topping is 5'; exit 1`;
-  writeFileSync(join(cases, 'p1-caught/case.json'), JSON.stringify(c));
-  rmSync(join(cases, 'p1-survived'), { recursive: true });
-  const r = spawnSync(
-    process.execPath,
-    [runner, '--root', dir, '--cases', base, '--head-cases', cases, '--only', 'p1-caught'],
-    { cwd: dir, encoding: 'utf8' },
+test('when the defect’s file was moved, --from-worktree takes the same lines at the new path', () => {
+  const toy = toyRepo();
+  mkdirSync(join(toy.dir, 'src/moved'));
+  git(toy.dir, 'mv', 'src/limits.txt', 'src/moved/limits.txt');
+  git(toy.dir, 'commit', '-qm', 'move');
+  let r = run(toy, '--only', 'p1-move');
+  assert.equal(label(r.out, 'p1-move'), 'STALE', r.out);
+  writeFileSync(join(toy.dir, 'src/moved/limits.txt'), LIMITS.replace('topping=5', 'topping=6'));
+  r = run(toy, '--regenerate', 'p1-move', '--from-worktree');
+  assert.equal(r.status, 0, r.out);
+  const p = readFileSync(join(toy.cases, 'p1-move/defect.patch'), 'utf8');
+  assert.match(p, /^\+\+\+ b\/src\/moved\/limits\.txt$/m);
+  assert.match(p, /^\+topping=6$/m);
+});
+
+function prOnBase(toy) {
+  const baseRev = git(toy.dir, 'rev-parse', 'HEAD').trim();
+  const baseCases = mkdtempSync(join(scratch, 'base-'));
+  cpSync(toy.cases, baseCases, { recursive: true });
+  const judge = (...args) => {
+    const r = spawnSync(
+      process.execPath,
+      [
+        runner,
+        '--root',
+        toy.dir,
+        '--cases',
+        baseCases,
+        '--head-cases',
+        toy.cases,
+        '--base',
+        baseRev,
+        ...args,
+      ],
+      { cwd: toy.dir, encoding: 'utf8', env: runnerEnv(toy.runTmp) },
+    );
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  const editCase = (id, fn) => {
+    const file = join(toy.cases, id, 'case.json');
+    const c = JSON.parse(readFileSync(file, 'utf8'));
+    fn(c);
+    writeFileSync(file, JSON.stringify(c));
+  };
+  const commit = () => {
+    git(toy.dir, 'add', '-A');
+    git(toy.dir, 'commit', '-qm', 'pr', '--allow-empty');
+  };
+  return { judge, editCase, commit };
+}
+
+test('a PR that changes product code cannot change a case: the base definition and patch run', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.editCase('p1-caught', (c) => (c.check.command = 'true'));
+  rmSync(join(toy.cases, 'p1-survived'), { recursive: true });
+  pr.commit();
+  const r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED check changed/);
+  assert.match(r.out, /p1-survived MISSING/);
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
+});
+
+test('a PR that changes product code cannot plant another defect through defect.patch', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  const p = join(toy.cases, 'p1-caught/defect.patch');
+  writeFileSync(p, patchFor(toy.dir, 'src/limits.txt', 'base=1', 'base=9'));
+  pr.commit();
+  let r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED defect lines changed/);
+  assert.match(r.out, /- topping=5/);
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
+  mkdirSync(join(toy.dir, 'src/copy'));
+  writeFileSync(join(toy.dir, 'src/copy/limits.txt'), LIMITS);
+  writeFileSync(
+    p,
+    patchFor(toy.dir, 'src/limits.txt', 'topping=5', 'topping=6').replaceAll(
+      'src/limits.txt',
+      'src/copy/limits.txt',
+    ),
   );
-  const out = `${r.stdout}${r.stderr}`;
-  assert.equal(r.status, 1, out);
-  assert.match(out, /p1-caught CHANGED/);
-  assert.match(out, /p1-survived MISSING/);
-  // A patch-only change (re-anchored) is no problem, and is listed.
-  rmSync(cases, { recursive: true });
-  cpSync(base, cases, { recursive: true });
-  const p = join(cases, 'p1-caught/defect.patch');
-  writeFileSync(p, readFileSync(p, 'utf8').replace(/^index \w+\.\.\w+/m, 'index 1111111..2222222'));
-  const ok = spawnSync(
-    process.execPath,
-    [runner, '--root', dir, '--cases', base, '--head-cases', cases, '--only', 'p1-caught'],
-    { cwd: dir, encoding: 'utf8' },
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED defect lines changed/);
+  writeFileSync(p, '');
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED defect lines changed/);
+  writeFileSync(p, FAKE_BLOBS(patchFor(toy.dir, 'src/limits.txt', 'topping=5', ' topping=6 ')));
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /p1-caught: re-anchored/);
+});
+
+test('a PR that changes no product path may redefine a case; it runs and is listed', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  writeFileSync(
+    join(toy.cases, 'p1-survived/defect.patch'),
+    patchFor(toy.dir, 'src/limits.txt', 'topping=5', 'topping=7'),
   );
-  assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`);
-  assert.match(ok.stdout, /p1-caught: re-anchored/);
+  pr.editCase('p1-survived', (c) => {
+    c.check.command = CHECK_TOPPING;
+    c.check.catches = '× limits > topping is 5';
+  });
+  pr.commit();
+  const out = join(toy.runTmp, 'report');
+  let r = pr.judge('--only', 'p1-caught,p1-survived', '--out', out);
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /REDEFINED p1-caught: check changed/);
+  assert.match(r.out, /REDEFINED p1-survived: check, defect lines changed/);
+  assert.equal(label(r.out, 'p1-survived'), 'CAUGHT', r.out);
+  assert.match(
+    readFileSync(join(out, 'results.md'), 'utf8'),
+    /Cases this change redefines[\s\S]*p1-survived/,
+  );
+  rmSync(out, { recursive: true });
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught,p1-survived');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-survived CHANGED/);
+  assert.equal(label(r.out, 'p1-survived'), 'SURVIVED', r.out);
+});
+
+test('a case new in the PR runs with its own definition', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeCase(toy.cases, 'p1-new', {
+    check: CHECK_WEAK,
+    catches: '× limits > sauce is 2',
+    patch: patchFor(toy.dir, 'src/limits.txt', 'sauce=2', 'sauce=4'),
+  });
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.commit();
+  const r = pr.judge('--only', 'p1-new');
+  assert.match(r.out, /p1-new: new in this change/);
+  assert.equal(label(r.out, 'p1-new'), 'SURVIVED', r.out);
+  assert.equal(r.status, 1, r.out);
 });
 
 test('the optional v1 field is part of a case: absent equals absent, a change is CHANGED', () => {
-  const { dir, cases } = toyRepo();
-  const base = mkdtempSync(join(tmpdir(), 'planted-base-'));
-  cpSync(cases, base, { recursive: true });
-  const args = [
-    runner,
-    '--root',
-    dir,
-    '--cases',
-    base,
-    '--head-cases',
-    cases,
-    '--only',
-    'p1-caught',
-  ];
-  const same = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
-  assert.equal(same.status, 0, `${same.stdout}${same.stderr}`);
-  const file = join(cases, 'p1-caught/case.json');
-  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), v1: 'D5' }));
-  const r = spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8' });
-  assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
-  assert.match(`${r.stdout}${r.stderr}`, /p1-caught CHANGED .*source, defect, check, tier, v1/);
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.commit();
+  let r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.doesNotMatch(r.out, /CHANGED|REDEFINED/);
+  pr.editCase('p1-caught', (c) => (c.v1 = 'D5'));
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED v1 changed/);
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
 });
 
-test('an interrupt mid-check leaves the checkout clean and removes the worktree', async () => {
-  const { dir } = toyRepo();
+async function startSlow(toy) {
   const child = spawn(
     process.execPath,
-    [runner, '--root', dir, '--cases', join(dir, 'evals/planted/cases'), '--tier', 'slow'],
-    {
-      cwd: dir,
-      detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
+    [runner, '--root', toy.dir, '--cases', join(toy.dir, 'evals/planted/cases'), '--tier', 'slow'],
+    { cwd: toy.dir, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: runnerEnv(toy.runTmp) },
   );
   let out = '';
   child.stdout.on('data', (d) => (out += d));
   child.stderr.on('data', (d) => (out += d));
-  // Wait for the baseline to finish and the case check (with the defect applied) to start.
   const until = Date.now() + 60_000;
   while (!/baseline pass/.test(out) && Date.now() < until)
     await new Promise((r) => setTimeout(r, 100));
   await new Promise((r) => setTimeout(r, 1000));
-  process.kill(-child.pid, 'SIGINT');
-  const code = await new Promise((r) => child.on('close', (c, s) => r(c ?? s)));
-  assert.equal(code, 130, out);
-  assert.equal(clean(dir), '');
-  assert.equal(worktrees(dir), 1, git(dir, 'worktree', 'list'));
-  assert.equal(readFileSync(join(dir, 'src/limits.txt'), 'utf8'), LIMITS);
+  const code = new Promise((r) => child.on('close', (c, s) => r(c ?? s)));
+  return { child, code, out: () => out };
+}
+
+test('an interrupt mid-check leaves the checkout clean and removes the worktree and its directory', async () => {
+  const toy = toyRepo();
+  const slow = await startSlow(toy);
+  assert.equal(worktrees(toy.dir), 2, slow.out());
+  process.kill(-slow.child.pid, 'SIGINT');
+  assert.equal(await slow.code, 130, slow.out());
+  assert.equal(clean(toy.dir), '');
+  assert.equal(worktrees(toy.dir), 1, git(toy.dir, 'worktree', 'list'));
+  assert.equal(readFileSync(join(toy.dir, 'src/limits.txt'), 'utf8'), LIMITS);
+  assert.deepEqual(leftInTmp(toy), []);
+});
+
+test('a run killed with SIGKILL leaves a worktree that the next run removes', async () => {
+  const toy = toyRepo();
+  const slow = await startSlow(toy);
+  process.kill(-slow.child.pid, 'SIGKILL');
+  await slow.code;
+  assert.equal(worktrees(toy.dir), 2);
+  assert.equal(leftInTmp(toy).length, 1);
+  assert.equal(clean(toy.dir), '');
+  const r = run(toy, '--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /removed .*planted-run-.*, left by a run that was killed/);
+  assert.equal(worktrees(toy.dir), 1);
+  assert.deepEqual(leftInTmp(toy), []);
 });
 
 let failed = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok   ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`FAIL ${name}\n${e.stack ?? e}`);
+try {
+  for (const [name, fn] of tests) {
+    try {
+      await fn();
+      console.log(`ok   ${name}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${name}\n${e.stack ?? e}`);
+    }
   }
+} finally {
+  cleanup();
 }
-console.log(`${tests.length - failed}/${tests.length} passed`);
+console.log(
+  `${tests.length - failed}/${tests.length} passed${existsSync(scratch) ? '' : ', scratch removed'}`,
+);
 process.exit(failed ? 1 : 0);

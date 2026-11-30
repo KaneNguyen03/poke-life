@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { useTestSchema, type TestSchema } from '../../test/setup/test-schema.js';
+import { SEED_SANDBOX_ID } from '../../src/modules/demo/sandbox.constants.js';
 import { seed } from './seed.js';
 
 const DEV = { profile: 'dev', devAccountPassword: 'test-password-1' } as const;
@@ -14,6 +15,9 @@ describe('seed, dev profile', () => {
   it('creates 20 ingredients, 6 signature bowls, 4 sides and the two development accounts', async () => {
     const counts = await seed(db.prisma, DEV);
     expect(counts.ingredients).toBe(20);
+    expect(counts.sandboxes).toBe(1);
+    const sandbox = await db.prisma.sandbox.findUniqueOrThrow({ where: { id: SEED_SANDBOX_ID } });
+    expect(sandbox.expiresAt.getUTCFullYear()).toBe(9999);
     expect(await db.prisma.product.count({ where: { kind: 'SIGNATURE_BOWL' } })).toBe(6);
     expect(await db.prisma.product.count({ where: { kind: 'SIDE' } })).toBe(4);
     const users = await db.prisma.user.findMany({
@@ -54,7 +58,7 @@ describe('seed, prod profile', () => {
 
   it('creates the catalog and the real admin, and no @dev.poke users', async () => {
     const counts = await seed(db.prisma, PROD);
-    expect(counts).toMatchObject({ ingredients: 20, products: 10, users: 1 });
+    expect(counts).toMatchObject({ ingredients: 20, products: 10, users: 1, sandboxes: 1 });
     expect(await db.prisma.user.count({ where: { email: { endsWith: '@dev.poke' } } })).toBe(0);
     const admin = await db.prisma.user.findUniqueOrThrow({ where: { email: 'owner@example.com' } });
     expect(admin.role).toBe('ADMIN');
