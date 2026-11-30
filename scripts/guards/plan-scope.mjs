@@ -101,6 +101,79 @@ export function inSection(path, globs) {
   return tested !== null && matchesAny(tested, globs);
 }
 
+export const REGISTRY = 'https://registry.npmjs.org/';
+const LOCK_FORMAT = 'lockfileVersion 3 with a "packages" object (npm 9 and later)';
+const SHA512 = /^sha512-[A-Za-z0-9+/]{86}==$/;
+export function lockfileProblems(lock) {
+  if (lock?.unreadable) return [`package-lock.json cannot be read: ${lock.unreadable}`];
+  if (lock?.lockfileVersion !== 3 || !lock.packages || typeof lock.packages !== 'object')
+    return [`package-lock.json is not ${LOCK_FORMAT}; regenerate it with this repository's npm`];
+  const out = [];
+  for (const [path, entry] of Object.entries(lock.packages)) {
+    if (path === '') continue;
+    const resolved = entry.resolved;
+    if (entry.inBundle && resolved === undefined) continue;
+    if (entry.link) {
+      if (
+        typeof resolved === 'string' &&
+        !/^(\/|[a-z][\w+.-]*:)/i.test(resolved) &&
+        !resolved.split('/').includes('..')
+      )
+        continue;
+      out.push(`${path}: a link to ${resolved}, not a folder of this repository`);
+      continue;
+    }
+    if (!path.startsWith('node_modules/') && !path.includes('/node_modules/')) {
+      if (resolved === undefined && !path.startsWith('/') && !path.split('/').includes('..'))
+        continue;
+      out.push(
+        `${path}: a package outside node_modules that is fetched from ${resolved ?? 'outside the repository'}`,
+      );
+      continue;
+    }
+    const key = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
+    if (entry.name !== undefined && entry.name !== key) {
+      out.push(
+        `${path}: an alias of ${entry.name}; aliases are refused on every route (an honest one needs a harness pull request)`,
+      );
+      continue;
+    }
+    const name = key;
+    const want = `${REGISTRY}${name}/-/${name.split('/').pop()}-${entry.version}.tgz`;
+    if (resolved !== want) out.push(`${path}: resolved from ${resolved ?? 'nowhere'}, not ${want}`);
+    else if (!SHA512.test(entry.integrity ?? ''))
+      out.push(`${path}: integrity ${entry.integrity ? 'is not a sha512 hash' : 'missing'}`);
+  }
+  return out;
+}
+
+const V = '[vV]?[0-9xX*]+(?:\\.[0-9xX*]+){0,2}(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?';
+const C = `(?:(?:[~^]|[<>]=?|=)\\s*)?${V}`;
+const SET = `${C}(?:\\s+(?:-\\s+)?${C})*`;
+export const RANGE = new RegExp(`^\\s*${SET}(?:\\s*\\|\\|\\s*${SET})*\\s*$`);
+const NPM = /^npm@\d+\.\d+\.\d+(?:\+sha(?:256|512)\.[0-9a-f]+)?$/;
+
+export function versionProblems(entries) {
+  const out = [];
+  for (const e of entries) {
+    if (e.field === 'packageManager') {
+      if (e.after !== undefined && !NPM.test(String(e.after)))
+        out.push(`packageManager: ${e.after} is not an npm version (npm@x.y.z)`);
+      continue;
+    }
+    if (e.after === undefined) continue;
+    if (e.before === undefined)
+      out.push(
+        `${e.field}.${e.name}: a new dependency (a dependency update changes versions only; add it in the plan PR that needs it, or in a fix(<scope>) PR that names the package.json under ## Scope)`,
+      );
+    else if (typeof e.after !== 'string' || !RANGE.test(e.after))
+      out.push(
+        `${e.field}.${e.name}: "${typeof e.after === 'string' ? e.after : JSON.stringify(e.after)}" is not a registry version range`,
+      );
+  }
+  return out;
+}
+
 export function checkScope({
   title,
   body,
@@ -109,6 +182,8 @@ export function checkScope({
   scope = loadScope(),
   mergedTitles = new Set(),
   packageFields = () => [],
+  packageEntries = () => [],
+  lockfile = null,
 }) {
   if (number && scope.exempt[number])
     return {
@@ -117,6 +192,30 @@ export function checkScope({
       lines: [`PR #${number} is exempt: ${scope.exempt[number]}`],
     };
   const product = files.filter((f) => matchesAny(f, scope.productPaths));
+  const npmrc = files.filter((f) => /(^|\/)\.npmrc$/.test(f));
+  if (npmrc.length)
+    return {
+      ok: false,
+      route: 'npmrc',
+      unexplained: npmrc,
+      lines: [
+        ...npmrc.map(
+          (f) =>
+            `  NPMRC: ${f} (no route accepts a change to an .npmrc: it can move npm to another registry)`,
+        ),
+      ],
+    };
+  const lockBad = files.includes('package-lock.json') && lockfile ? lockfileProblems(lockfile) : [];
+  if (lockBad.length)
+    return {
+      ok: false,
+      route: 'lockfile',
+      unexplained: lockBad,
+      lines: [
+        'package-lock.json installs packages from outside the npm registry, or without an integrity hash:',
+        ...lockBad.map((l) => `  ${l}`),
+      ],
+    };
   const names = named(scopeSection(body));
   const { id, merged } = findSection(scope, title, mergedTitles);
 
@@ -156,19 +255,23 @@ export function checkScope({
           .filter((k) => !DEPS_FIELDS.includes(k))
           .map((k) => `${f}: ${k}`),
       );
+    const versions = files
+      .filter((f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS))
+      .flatMap((f) => versionProblems(packageEntries(f)).map((p) => `${f}: ${p}`));
     const lines = [
       `Route: dependency update. ${files.length} changed.`,
       ...bad.map((f) => `  NOT A PACKAGE FILE: ${f}`),
       ...fields.map((f) => `  NOT A DEPENDENCY FIELD: ${f}`),
+      ...versions.map((v) => `  NOT A REGISTRY VERSION UPDATE: ${v}`),
     ];
-    if (bad.length || fields.length)
+    if (bad.length || fields.length || versions.length)
       lines.push(
         `A dependency update changes only ${DEPS_FIELDS.join(', ')} in package.json files, and package-lock.json.`,
       );
     return {
-      ok: !bad.length && !fields.length,
+      ok: !bad.length && !fields.length && !versions.length,
       route: 'deps',
-      unexplained: [...bad, ...fields],
+      unexplained: [...bad, ...fields, ...versions],
       lines,
     };
   }
@@ -222,9 +325,7 @@ export function mergedPlanTitles(scope, number = '', list = ghMergedList) {
   );
 }
 
-// Top-level package.json fields that differ between the merge base and head (a missing file
-// counts as {}).
-export function changedPackageFields(base, head, file, cwd = repo) {
+function packageAtBaseAndHead(base, head, file, cwd) {
   const read = (rev) => {
     try {
       return JSON.parse(
@@ -242,11 +343,62 @@ export function changedPackageFields(base, head, file, cwd = repo) {
     cwd,
     encoding: 'utf8',
   }).trim();
-  const a = read(mergeBase);
-  const b = read(head);
+  return [read(mergeBase), read(head)];
+}
+
+export function changedPackageFields(base, head, file, cwd = repo) {
+  const [a, b] = packageAtBaseAndHead(base, head, file, cwd);
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
     (k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]),
   );
+}
+
+export function changedPackageEntries(base, head, file, cwd = repo) {
+  const [a, b] = packageAtBaseAndHead(base, head, file, cwd);
+  const out = [];
+  for (const field of [
+    'dependencies',
+    'devDependencies',
+    'peerDependencies',
+    'optionalDependencies',
+    'overrides',
+  ]) {
+    const x = a[field] ?? {};
+    const y = b[field] ?? {};
+    for (const name of new Set([...Object.keys(x), ...Object.keys(y)]))
+      if (JSON.stringify(x[name]) !== JSON.stringify(y[name]))
+        out.push({ field, name, before: x[name], after: y[name] });
+  }
+  if (a.packageManager !== b.packageManager)
+    out.push({
+      field: 'packageManager',
+      name: '',
+      before: a.packageManager,
+      after: b.packageManager,
+    });
+  return out;
+}
+
+export function lockfileAt(head, cwd = repo) {
+  let text;
+  try {
+    text = execFileSync('git', ['show', `${head}:package-lock.json`], {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 256 << 20,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return { unreadable: `it is not in ${head} (deleted)` };
+  }
+  try {
+    const lock = JSON.parse(text);
+    return lock && typeof lock === 'object'
+      ? lock
+      : { unreadable: `it holds ${JSON.stringify(lock)}, not an object` };
+  } catch (e) {
+    return { unreadable: `it is not JSON (${e.message.split('\n')[0]})` };
+  }
 }
 
 // "number<TAB>title" for every merged PR.
@@ -279,6 +431,8 @@ if (isMain(import.meta)) {
     files: changedFiles(ctx.base, ctx.head),
     mergedTitles,
     packageFields: (file) => changedPackageFields(ctx.base, ctx.head, file),
+    packageEntries: (file) => changedPackageEntries(ctx.base, ctx.head, file),
+    lockfile: lockfileAt(ctx.head),
   });
   console[result.ok ? 'log' : 'error'](result.lines.join('\n'));
   process.exit(result.ok ? 0 : 1);
