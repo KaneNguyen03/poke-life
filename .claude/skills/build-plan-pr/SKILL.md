@@ -31,10 +31,13 @@ that title (`plan-scope`); a near-miss title takes no route and fails.
 
 ## 3. Build inside the section
 
+- Make one scratch folder with `mktemp -d` and note the path; `<scratch>` below is that path,
+  written out in full in each command. Never name a fixed `/tmp` path, and never remove by pattern:
+  agents share `/tmp` on this host.
 - Touch only the section's paths. A test beside a listed file (`x.test.ts` next to `x.ts`)
   counts as listed. Anything else needs its reason, with the path in backticks, under `## Scope`
   in the PR body. Check before you push:
-  `node scripts/guards/plan-scope.mjs --title "<title>" --body-file /tmp/pr<id>-body.md --base origin/main`.
+  `node scripts/guards/plan-scope.mjs --title "<title>" --body-file <scratch>/body.md --base origin/main`.
 - Tests take their expected values from the plan and the design, written as literals. **Never read
   limits, tables or fees from the code under test** (#13's first head did, and five wrong limits
   passed every test).
@@ -51,11 +54,15 @@ survivor costs a review round.
 ## 5. Verify like CI, on a clean tree
 
 ```sh
-git clone -q . /tmp/verify-pr<id> && cd /tmp/verify-pr<id> && npm ci   # no dist/, no stale files
+git clone -q . <scratch>/verify && cd <scratch>/verify && npm ci
 npm run lint && npm run typecheck && npm test && npm run build
-npm run lint                      # again after the build: build output must not fail lint (#12 B1)
-npm run test:int -w @poke-life/api   # from PR 3 on, with the database up
+npm run lint
+npm run test:int -w @poke-life/api
 ```
+
+The clean clone has no `dist/` and no stale files. Lint runs again after the build, because build
+output must not fail lint (#12 B1). `test:int` runs from PR 3 on, with this clone's own database
+(`npm run db:reset` first). Then `npm run db:destroy` in `<scratch>/verify`.
 
 ## 6. Run the live scenario
 
@@ -74,7 +81,7 @@ Follow the skill `run-live-scenario`. Its log goes to `qa-logs` and its result i
   `## What changed`, `## Scope`, `## Tradeoffs`, `## Blast Radius`, `## Verification`.
   Verification names each plan check and its result, and the live scenario's pass condition and
   what you saw. End with the attribution line the session gives you.
-- `gh pr create --title "<plan title>" --body-file /tmp/pr<id>-body.md`, ready for review, not a draft.
+- `gh pr create --title "<plan title>" --body-file <scratch>/body.md`, ready for review, not a draft.
 - Put long logs in a PR comment, and save them:
   `scripts/qa/save-log.sh <dir> "pr/<n>/<sha7>/build-$(date -u +%Y%m%dT%H%M%SZ)"`.
 

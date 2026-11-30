@@ -80,3 +80,14 @@ gitleaks git . -c .gitleaks.toml --log-opts="origin/main..HEAD"
 `*.int.test.ts`, `apps/api/test/`, a top-level `e2e/` and `.env.example`, where fixture values live
 by design (#14's `config.test.ts` holds a fake `JWT_SECRET`). A provider token there still fails. A
 line can be marked `gitleaks:allow` after review; the reviewer looks for that marker in the diff.
+
+## Documentation links and agent instructions (`doc-links`)
+
+`node scripts/guards/doc-links.mjs` (job `docs-links`) checks every relative link in every tracked
+Markdown file and that the hub reaches every document under `docs/`. For the files that instruct
+agents (the skills, `AGENTS.md`, `CLAUDE.md`) it also fails when they name a repository path or an
+`npm run` script that does not exist (paths under `dist/` are build output and skipped). A skill
+also fails when it holds a bare `$0`-`$9` or `$ARGUMENTS` (Claude Code replaces them with the
+skill's argument; `${1}` survives), names a fixed `/tmp/` path, uses `compose ... down` (refused
+since #24; `npm run db:destroy` removes a checkout's database), or removes files by a glob. Agents
+share `/tmp` on this host. Self-test: `node scripts/guards/doc-links.test.mjs`.

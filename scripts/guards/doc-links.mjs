@@ -6,21 +6,13 @@
 //    `file.md#anchor`, the heading exists. Inline, image and reference-style links are checked.
 // 2. Every Markdown file under docs/ is reachable from the hub, docs/README.md, by following
 //    links. A document the hub cannot reach is a failure in itself.
-// 3. What an agent is told to run exists (skills, AGENTS.md, CLAUDE.md): every repository path
-//    they name (scripts/, docs/, evals/, apps/, packages/, infra/, .claude/, .github/), in code or
-//    prose, exists; every `npm run <script>` they name is a script of the root package.json or,
-//    with `-w <workspace>`, of that workspace (paths under `dist/` are build output and skipped).
-//    And a skill holds no `$0`-`$9` or `$ARGUMENTS`:
-//    Claude Code replaces them with the skill's arguments when it loads the skill (write `${1}`).
 // External http(s) links are listed, not fetched, so a slow site cannot fail a PR.
 //
 //   node scripts/guards/doc-links.mjs            check, exit 1 on a problem
 //   node scripts/guards/doc-links.mjs --list     also print every link and its result
 //   self-test: node scripts/guards/doc-links.test.mjs
 //
-// Prevents: a hub that points to moved documents, and documents nobody can find from it; a skill
-// that sends every agent to a script that is not there yet (QA review 6103752978 on #22, S4), and
-// shell in a skill that Claude Code rewrites on load (S3: `n=$1` reached the agent as `n=PR`).
+// Prevents: a hub that points to moved documents, and documents nobody can find from it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -75,7 +67,6 @@ export function links(text) {
   return [...inline, ...refs].map((m) => m[1]);
 }
 
-// What an agent is told to run must exist: the files that instruct agents.
 export const isInstructions = (rel) =>
   /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(rel) || rel === 'AGENTS.md' || rel === 'CLAUDE.md';
 const PATH =
@@ -83,6 +74,16 @@ const PATH =
 const NPM_RUN = /\bnpm run (?:-s )?([\w:.-]+)((?: -- [^\n`]*)?)(?: -w (@?[\w/-]+))?/g;
 export function instructionProblems(root, rel, text) {
   const problems = [];
+  if (rel.endsWith('SKILL.md')) {
+    for (const m of text.matchAll(/\/tmp\/[^\s`'")]*/g))
+      problems.push(
+        `${rel}: names the fixed path ${m[0]} (agents share /tmp: make a folder with mktemp -d)`,
+      );
+    if (/\bcompose\b[^\n]*\bdown\b/.test(text))
+      problems.push(`${rel}: uses compose down (refused since #24: run npm run db:destroy)`);
+    for (const m of text.matchAll(/\brm\s+-[a-z]*r[a-z]*\s+[^\n`]*\*/g))
+      problems.push(`${rel}: removes by pattern (${m[0].trim()}): remove one exact path`);
+  }
   if (rel.endsWith('SKILL.md'))
     for (const m of text.matchAll(/\$(\d|ARGUMENTS)/g))
       problems.push(

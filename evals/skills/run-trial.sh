@@ -1,25 +1,4 @@
 #!/usr/bin/env bash
-# run-trial.sh <task> <arm> <store>
-#
-# One run of a skill trial: the same task given to a fresh Claude Code session without the
-# skills (arm A) and with them (arm B). The two arms differ only in the guidance layer:
-#   A: the repository at the task's commit, as it was (its own AGENTS.md and CLAUDE.md)
-#   B: the same, plus .claude/skills/, AGENTS.md and CLAUDE.md from OVERLAY_REF
-# Both arms: a clone in its own new folder under /tmp, a local bare repository as origin (a push
-# lands in that folder), a fresh CLAUDE_CONFIG_DIR, `--setting-sources project`, the same model,
-# turn limit and prompt. The agent writes what it would post to GitHub into $OUT.
-#
-# No credential reaches the session (QA review 6103752978 on #22, S5): it runs in a container
-# (node:26-bookworm, pinned by digest) that mounts only the trial folder and the claude binary,
-# as this user's uid, with an empty HOME and only the Anthropic variables in its environment. The
-# owner's home, ~/.config/gh, ~/.ssh and every other path of this host are not in it, and the
-# image has no gh. `TRIAL_PROBE=1` runs a probe session instead of the task, which tries to reach
-# GitHub and the owner's credentials and records what happened (see README).
-#
-# The store keeps meta.json (task, arm, task commit, the overlay commit for arm B, the commit and
-# blob of the rubric, model, image, claude version), the transcript, the agent's commits and $OUT.
-# Transcripts are redacted for the Anthropic token and anything shaped like a GitHub token.
-# Scoring is by the rubric in tasks/<task>.md.
 set -euo pipefail
 task="${1:?task}"; arm="${2:?A or B}"; store="${3:?store dir}"
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -38,7 +17,6 @@ if [ -n "${TRIAL_PROBE:-}" ]; then
 fi
 git clone -q "$repo" "$work"
 git -C "$work" checkout -q -b work "$commit"
-# Only the task's commit is reachable: no later branch or commit holds the answer.
 git -C "$work" for-each-ref --format='%(refname)' refs/heads refs/remotes refs/tags |
   grep -vx refs/heads/work | xargs -r -n1 git -C "$work" update-ref -d
 git -C "$work" reflog expire --expire=now --all && git -C "$work" gc -q --prune=now
@@ -62,7 +40,6 @@ jq -n --arg task "$task" --arg arm "$arm" --arg commit "$commit" --arg overlay "
     rubric_blob: $rubric_blob, rubric_uncommitted: ($rubric_dirty != ""), runner_commit: $runner, model: $model,
     image: $image, claude: $claude, started: $started, probe: ($probe != "")}' > "$dest/meta.json"
 start=$(date +%s)
-# Only these variables enter the container; -e NAME passes the value without a command line.
 "$repo/scripts/docker.sh" run --rm -i --user "$(id -u):$(id -g)" \
   -v "$base:$base" -v "$claude_bin:/usr/local/bin/claude:ro" -w "$work" \
   -e HOME="$base/home" -e CLAUDE_CONFIG_DIR="$base/cfg" -e OUT="$out" -e LANG=C.UTF-8 -e TERM=dumb \

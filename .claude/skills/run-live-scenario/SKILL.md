@@ -15,8 +15,11 @@ This host is shared with other agents and their databases. Each checkout already
 database, container and ports, derived from its path; set nothing (`AGENTS.md`, "One database per
 checkout"). Export no `COMPOSE_PROJECT_NAME`, `DATABASE_URL` or port.
 
+Make one log folder with `mktemp -d` and note the path; `<log>` below is that path, written out in
+full in each command (a tool shell keeps no variables between calls). Never name a fixed `/tmp`
+path, and never remove by pattern: agents share `/tmp` on this host.
+
 ```sh
-log=$(mktemp -d /tmp/live-XXXXXX)   # this run's logs
 api=$(npm run -s dev:env -- --get PORT); web=$(npm run -s dev:env -- --get POKE_WEB_PORT)
 ```
 
@@ -32,11 +35,12 @@ proxies `/api` to `$api`.
 
 ## 3. Run each step, logged
 
-Run every command through `tee` into `$log`, one file per step, the command on its first line:
+Run every command through `tee` into `<log>`, one file per step, the command on its first line.
+`step` takes its first argument as `${1}`: Claude Code replaces a bare dollar and digit in a skill
+with the skill's argument.
 
 ```sh
-# ${1}, not the bare form: Claude Code replaces a bare dollar-digit in a skill with its argument.
-step() { n=${1}; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "$log/$n.txt"; }
+step() { n=${1}; shift; { echo "\$ $*"; "$@"; echo "exit=$?"; } 2>&1 | tee "<log>/$n.txt"; }
 step 01-reset npm run db:reset
 step 02-count scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -c "select count(*) from ingredients"
 ```
@@ -44,10 +48,10 @@ step 02-count scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql
 For a browser step, use Playwright's Chromium on this host. It is not on `PATH`:
 `ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell` gives the binary;
 run it with `--dump-dom <url>` for text, a Playwright script for clicks and two tabs (from PR 11 the repo has Playwright
-itself). Save a screenshot into `$log` and **look at it**; a green exit code is not "the page shows
+itself). Save a screenshot into `<log>` and **look at it**; a green exit code is not "the page shows
 X".
 
-Record the versions that can change a result in `$log/00-env.txt`: `node --version`,
+Record the versions that can change a result in `<log>/00-env.txt`: `node --version`,
 `npm --version`, and every tool fetched on the fly (`npx -y tsx --version`), so a re-run can pin
 them.
 
@@ -67,11 +71,11 @@ volume.
 ## 6. Keep the log
 
 ```sh
-scripts/qa/save-log.sh $log "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"
+scripts/qa/save-log.sh <log> "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
 It prints a permanent URL. Put the comparison table and that URL in the PR body (builder) or the
-review (reviewer).
+review (reviewer). Then `rm -rf <log>`, that exact path.
 
 ## Report
 

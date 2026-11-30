@@ -124,7 +124,6 @@ const tests = [
       rmSync(root, { recursive: true, force: true });
     },
   ],
-  // QA review 6103752978 on #22: S3 (substituted text in a skill) and S4 (unbuilt tools named).
   [
     'S3: a bare $1 or $ARGUMENTS in a skill fails; ${1} and $n pass',
     () => {
@@ -194,6 +193,24 @@ const tests = [
         '.claude/skills/x/SKILL.md: names `npm run test:e2e` -w @poke-life/api, which is not a script',
         '.claude/skills/x/SKILL.md: names workspace @poke-life/nope, which does not exist',
       ]);
+    },
+  ],
+  [
+    'a skill that names a fixed /tmp path, uses compose down or removes by pattern fails',
+    () => {
+      const skill = (body) => ({
+        ...GOOD,
+        '.claude/skills/x/SKILL.md': `---\nname: x\n---\n${body}\n`,
+      });
+      assert.equal(repo(skill('git clone -q . /tmp/verify-pr5')).length, 1);
+      assert.equal(repo(skill('`docker compose -f x.yml down -v`')).length, 1);
+      assert.equal(repo(skill('rm -rf /x/planted-*/')).length, 1);
+      assert.deepEqual(
+        repo(
+          skill('Agents share `/tmp`: make <scratch> with `mktemp -d`, then `rm -rf <scratch>`.'),
+        ),
+        [],
+      );
     },
   ],
 ];

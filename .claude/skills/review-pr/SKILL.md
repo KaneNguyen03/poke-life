@@ -11,12 +11,18 @@ body claims; add no bar of your own.
 
 ## 0. Set up, independently
 
+Make one scratch folder with `mktemp -d` and note the path it prints; `<scratch>` below is that
+path, written out in full in every command (a tool shell keeps no variables between calls). Agents
+share `/tmp` on this host: never name a fixed `/tmp` path, and never remove by pattern.
+
 ```sh
 n=<PR number>; head=$(gh pr view $n --json headRefOid --jq .headRefOid)
-git clone -q https://github.com/KaneNguyen03/poke-life /tmp/qa$n && cd /tmp/qa$n
+git clone -q https://github.com/KaneNguyen03/poke-life <scratch>/clone && cd <scratch>/clone
 git fetch -q origin pull/$n/head && git checkout -q $head
-mkdir -p /tmp/qa$n-logs                       # every command's output goes here
+mkdir -p <scratch>/logs
 ```
+
+Every command's output goes into `<scratch>/logs`.
 
 Never review in the author's worktree. Write the reviewed commit in full at the top of the review.
 Re-read the head at the end; if it moved, say so and review the new head or stop.
@@ -96,7 +102,7 @@ Verdict: fail
 That line is the verdict and nothing else is. The QA log (`scripts/qa/qa-log.mjs`) is built from
 it, so a verdict given in any other form is not recorded as one.
 
-`gh pr review $n --comment --body-file /tmp/qa$n-review.md`. Never `--approve`, never
+`gh pr review $n --comment --body-file <scratch>/review.md`. Never `--approve`, never
 `--request-changes`, never merge.
 
 **Your pass is the verdict line in your review, and nothing else.** `main` requires a commit status
@@ -107,14 +113,17 @@ your verdict. You never set a commit status or a check run (`AGENTS.md`, Rules).
 
 ```sh
 id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
-scripts/qa/archive-review.sh $n $id     # review, PR comments, full CI logs, into qa-logs
-scripts/qa/save-log.sh /tmp/qa$n-logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
+scripts/qa/archive-review.sh $n $id
+scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
+
+`archive-review.sh` keeps the review, the PR comments and the full CI logs on `qa-logs`.
 
 The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
 line; never write a row in it.
 
-Clean up: stop every process you started, `compose down -v` your project, delete the clone.
+Clean up: stop every process you started, run `npm run db:destroy` in `<scratch>/clone` (it
+removes only that checkout's container and volume), then `rm -rf <scratch>`, that exact path.
 
 ## Report to the coordinator
 
