@@ -17,7 +17,7 @@ link() {
   fi
   if [ -n "$id" ]; then echo "$run_url/artifacts/$id"; else echo "${run_url:-(no link: run URL not given)}"; fi
 }
-drop() { # <reason> <file> <rel> <size>
+drop() {
   local sum="(a symlink, not followed)"
   [ -L "$2" ] || sum="$(sha256sum < "$2" | cut -d' ' -f1)"
   printf '%s: %s (%s bytes, sha256 %s) %s\n' "$1" "$3" "$4" "$sum" "$(link "$3")" >> "$out/dropped.txt"

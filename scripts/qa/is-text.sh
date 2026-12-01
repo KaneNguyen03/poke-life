@@ -7,4 +7,4 @@ set -euo pipefail
 f="${1:?file}"
 if [ -L "$f" ] || [ ! -f "$f" ]; then echo "not a regular file"; exit 1; fi
 if [ "$(tr -d '\000' < "$f" | wc -c)" -ne "$(stat -c %s -- "$f")" ]; then echo "NUL bytes"; exit 1; fi
-iconv -f UTF-8 -t UTF-8 -- "$f" > /dev/null 2>&1 || { echo "not valid UTF-8"; exit 1; }
+node "$(dirname "$0")/valid-utf8.mjs" "$f" || { echo "not valid UTF-8"; exit 1; }

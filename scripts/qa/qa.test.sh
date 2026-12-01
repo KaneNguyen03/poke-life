@@ -287,6 +287,43 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+valid_case() {
+  name="$1"; hex="$2"; expected="$3"; file="$t/utf8-$name"
+  printf '%s' "$hex" | xxd -r -p > "$file"
+  "$here/is-text.sh" "$file" >/dev/null 2>&1; rc=$?
+  ok "$rc" "$expected" "UTF-8 $name"
+}
+valid_case f4-out-of-range f4908080 1
+valid_case f5-lead f5808080 1
+valid_case overlong c080 1
+valid_case three-byte-overlong e08080 1
+valid_case lone-surrogate eda080 1
+valid_case cesu8-pair eda0bdedb880 1
+valid_case truncated e282 1
+valid_case stray-continuation 80 1
+valid_case empty '' 0
+valid_case bom-only efbbbf 0
+utf8_mutant() {
+  name="$1"; old="$2"; new="$3"; fixture="$4"; expected="$5"
+  mutant="$t/valid-utf8-$name.mjs"
+  python3 - "$here/valid-utf8.mjs" "$mutant" "$old" "$new" <<'PY'
+import sys
+src, dst, old, new = sys.argv[1:]
+s = open(src).read()
+if s.count(old) != 1:
+    raise SystemExit(2)
+open(dst, 'w').write(s.replace(old, new))
+PY
+  node "$mutant" "$fixture" >/dev/null 2>&1; rc=$?
+  ok "$rc" "$expected" "UTF-8 mutant $name is caught by its fixture"
+}
+utf8_mutant empty-rejected "if (ok && eof && carry.length === 0)" "if (ok && eof && carry.length === 0 && pos > 0)" "$t/utf8-empty" 1
+utf8_mutant surrogate-pair "if (a === 0xed && chunk[i + 1] > 0x9f)" "if (false && a === 0xed && chunk[i + 1] > 0x9f)" "$t/utf8-lone-surrogate" 0
+utf8_mutant cesu8-surrogate "if (a === 0xed && chunk[i + 1] > 0x9f)" "if (false && a === 0xed && chunk[i + 1] > 0x9f)" "$t/utf8-cesu8-pair" 0
+utf8_mutant perl-surrogate-decoder "if (a === 0xed && chunk[i + 1] > 0x9f)" "if (false && a === 0xed && chunk[i + 1] > 0x9f)" "$t/utf8-lone-surrogate" 0
+utf8_mutant bom-rejected "if (!file) process.exit(2);" "if (!file) process.exit(2);\nif (require('fs').readFileSync(file).subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))) process.exit(1);" "$t/utf8-bom-only" 1
+utf8_mutant out-of-range "if (a === 0xf4 && chunk[i + 1] > 0x8f)" "if (false && a === 0xf4 && chunk[i + 1] > 0x8f)" "$t/utf8-f4-out-of-range" 0
+utf8_mutant structural-overlong "if (a === 0xe0 && chunk[i + 1] < 0xa0)" "if (false && a === 0xe0 && chunk[i + 1] < 0xa0)" "$t/utf8-three-byte-overlong" 0
 bad=0; found=0
 while read -r obj; do
   git -C "$t/remote.git" cat-file blob "$obj" > "$t/blob"
