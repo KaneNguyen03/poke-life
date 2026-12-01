@@ -206,7 +206,7 @@ const tests = [
         '.claude/skills/x/SKILL.md': `---\nname: x\n---\n\n${line}\n`,
       });
       const cases = [
-        ['git clone -q . /tmp/qa22 && cd /tmp/qa22', 'fail'],
+        ['`git clone -q . /tmp/qa22 && cd /tmp/qa22`', 'fail'],
         ['`scripts/docker.sh compose -f infra/compose.dev.yml down -v`', 'fail'],
         ['`rm -rf /x/planted-*/`', 'fail'],
         ['`rm -Rf ../planted-*`', 'fail'],
@@ -223,6 +223,24 @@ const tests = [
         if (want === 'fail')
           assert.match(p[0], /SKILL\.md: (deletes by glob|makes or removes a checkout itself) \(/);
       }
+    },
+  ],
+  [
+    'N4: git clone in prose passes, and git clone in skill code fails',
+    () => {
+      const skill = (body) => ({
+        ...GOOD,
+        '.claude/skills/x/SKILL.md': `---\nname: x\n---\n${body}\n`,
+      });
+      assert.deepEqual(
+        repo(skill('Never run git clone yourself: `scratch.sh new` makes the clone.')),
+        [],
+      );
+      assert.equal(repo(skill('```sh\ngit clone -q . /tmp/qa22\n```')).length, 1);
+      assert.equal(
+        repo(skill('Run `git clone -q . /tmp/qa22` only in a disposable repo.')).length,
+        1,
+      );
     },
   ],
   [

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-repo="$(git -C "$here" rev-parse --show-toplevel)"
+repo="$(git -C "${QA_SCRATCH_REPO:-$here}" rev-parse --show-toplevel)"
 mark=.poke-scratch
 
 usage() {
@@ -36,15 +36,24 @@ new() {
   echo "folder $dir"
   [ -n "$ref" ] || return 0
   local src="${QA_SCRATCH_REMOTE:-$(git -C "$repo" remote get-url origin)}"
-  local c="$dir/clone"
+  local c="$dir/clone" sha local_ref=0
   abandon() { say "$1"; rm -rf -- "$dir"; say "removed $dir"; exit 1; }
-  git clone -q "$src" "$c" || abandon "cannot clone $src"
-  if ! git -C "$c" fetch -q origin "$ref" 2>/dev/null; then
-    local sha
-    sha="$(git -C "$repo" rev-parse -q --verify "$ref^{commit}")" || abandon "no ref $ref on $src or in $repo"
-    git -C "$c" fetch -q --update-shallow "$repo" "$sha" || abandon "cannot fetch $ref ($sha) from $repo"
+  if sha="$(git -C "$repo" rev-parse -q --verify "$ref^{commit}" 2>/dev/null)"; then
+    local_ref=1
+    git clone -q --no-checkout "$repo" "$c" || abandon "cannot clone local repository $repo"
+  else
+    git clone -q --no-checkout "$src" "$c" || abandon "cannot clone $src"
   fi
-  git -C "$c" checkout -q --detach FETCH_HEAD || abandon "cannot check out $ref"
+  if [ "$local_ref" = 1 ]; then
+    git -C "$c" remote set-url origin "$src" || abandon "cannot set origin to $src"
+    git -C "$c" fetch -q --update-shallow "$repo" "$sha" || abandon "cannot fetch local ref $ref ($sha)"
+  else
+    git -C "$c" fetch -q origin "$ref" 2>/dev/null || abandon "no ref $ref on $src or in $repo"
+  fi
+  sha="$(git -C "$c" rev-parse FETCH_HEAD)" || abandon "cannot resolve $ref in the clone"
+  git -C "$c" checkout -q --detach "$sha" || abandon "cannot check out $ref"
+  git -C "$c" fetch -q origin main || abandon "cannot fetch origin/main from $src"
+  [ "$(git -C "$c" rev-parse HEAD)" = "$sha" ] || abandon "clone did not check out exact ref $ref ($sha)"
   echo "clone $c"
   echo "head $(git -C "$c" rev-parse HEAD) ($ref)"
   if [ "$merge" = 1 ]; then
@@ -92,7 +101,17 @@ clean() {
     [ -d "$c/.git" ] && [ ! -L "$c" ] || continue
     if has_destroy "$c"; then
       echo "npm run db:destroy in $c"
+      local project
+      project="$(cd "$c" && node scripts/dev-env.mjs --get POKE_DB_PROJECT)" || { say "cannot get database project in $c: $real is kept"; exit 1; }
       (cd "$c" && npm run -s db:destroy) || { say "db:destroy failed in $c: $real is kept; remove its database, then run clean again"; exit 1; }
+      local remaining
+      remaining="$(cd "$c" && scripts/docker.sh ps -a --filter "label=com.docker.compose.project=$project" --format '{{.Names}}' && scripts/docker.sh volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}')" || { say "cannot verify database resources for $project: $real is kept"; exit 1; }
+      if [ -n "$remaining" ]; then
+        sleep 2
+        (cd "$c" && npm run -s db:destroy) || { say "second db:destroy failed for $project: $real is kept; remaining: $remaining"; exit 1; }
+        remaining="$(cd "$c" && scripts/docker.sh ps -a --filter "label=com.docker.compose.project=$project" --format '{{.Names}}' && scripts/docker.sh volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}')" || { say "cannot verify database resources for $project: $real is kept"; exit 1; }
+        if [ -n "$remaining" ]; then say "database resources remain for $project: $remaining; $real is kept"; exit 1; fi
+      fi
     else
       echo "no db:destroy in $c (before #24): no database removed for it"
     fi

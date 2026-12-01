@@ -53,22 +53,26 @@ survivor costs a review round.
 
 ## 5. Verify like CI, on a clean tree
 
-Commit first; the clone takes your branch's last commit, merged with `origin/main`.
+Commit first; `scratch.sh new "$(git rev-parse HEAD)"` clones this exact local commit, merged with
+the current `origin/main`.
 
 ```sh
-scripts/qa/scratch.sh new KaneNguyen03/pr<id>-<slug>
+scripts/qa/scratch.sh new "$(git rev-parse HEAD)"
 cd <clone> && npm ci
 npm run lint && npm run typecheck && npm test && npm run build
 npm run lint
 npm run test:int -w @poke-life/api
 ```
 
-`<clone>` is the `clone` path it prints. If the merge conflicts, the script stops and removes what
-it made: merge `main` into your branch (step 7) and run this again. The clean clone has no `dist/`
+`<clone>` is the `clone` path it prints. Check that `head` equals `$(git rev-parse HEAD)` before
+running tests; if it does not, stop. If the merge conflicts, the script stops and removes what it
+made: merge `main` into your branch (step 7) and run this again. The clean clone has no `dist/`
 and no stale files. Lint runs again after the build, because build output must not fail lint
 (#12 B1). `test:int` runs from PR 3 on, with this clone's own database (`npm run db:reset` first).
 Then `scripts/qa/scratch.sh clean <scratch>` from your worktree: it runs `npm run db:destroy` in the
-clone and removes the folder. Make a new folder for each run of this step.
+clone, confirms its project has no containers or volumes (retrying destroy once if needed), and
+removes the folder. If any resource remains, it keeps the folder and names the resource. Make a new
+folder for each run of this step.
 
 ## 6. Run the live scenario
 

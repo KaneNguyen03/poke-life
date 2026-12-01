@@ -105,7 +105,7 @@ export function codeText(text) {
 
 export function ownCheckouts(text) {
   return [
-    ...[...text.matchAll(/\bgit\s+clone\b[^\n`]*/g)].map((m) => m[0].trim()),
+    ...[...codeText(text).matchAll(/\bgit\s+clone\b[^\n`]*/g)].map((m) => m[0].trim()),
     ...[...codeText(text).matchAll(/\bcompose\b[^\n]*\bdown\b[^\n]*/g)].map((m) => m[0].trim()),
   ];
 }

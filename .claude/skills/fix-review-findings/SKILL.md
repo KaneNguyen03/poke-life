@@ -38,15 +38,19 @@ The same command, now passing, with its output. Then commit, and run the full se
 clone of your branch merged with `origin/main`, made only with `scripts/qa/scratch.sh`:
 
 ```sh
-scripts/qa/scratch.sh new <your branch>
+scripts/qa/scratch.sh new "$(git rev-parse HEAD)"
 cd <clone> && npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run lint
 npm run test:int -w @poke-life/api
 ```
 
-`<clone>` is the `clone` path it prints, written out in full. `test:int` runs from plan PR 3 on,
-after `npm run db:reset` in the clone. If the merge conflicts, the script stops and removes what it
+`<clone>` is the `clone` path it prints, written out in full. It prints the exact checked-out SHA;
+check it equals `$(git rev-parse HEAD)` before running tests, and stop on a mismatch. The local
+commit is copied even when its branch was already pushed; `origin/main` is fetched from the actual
+remote and merged. `test:int` runs from plan PR 3 on, after `npm run db:reset` in the clone. If the merge conflicts, the script stops and removes what it
 made: merge `main` in first (step 5). Then `scripts/qa/scratch.sh clean <folder>` with the `folder`
-path it printed: it runs `npm run db:destroy` in the clone and removes the folder.
+path it printed: it runs `npm run db:destroy` in the clone, verifies that project's containers and
+volumes are gone (retrying once if needed), then removes the folder. If resources remain, it keeps
+the folder and names them.
 
 ## 5. Commit and push
 
