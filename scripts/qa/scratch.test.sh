@@ -140,9 +140,9 @@ ok "$(grep -c 'run -s db:destroy' "$NPM_LOG")" 2 "db:destroy is retried once"
 grep -q 'database resources remain for test-project: test-db' "$t/out"; ok $? 0 "the error identifies the clone project"
 rm -f "$DOCKER_STATE"; unset NPM_LEAVE_STATE
 grep -q "poke-life scratch $s7" "$s7/.poke-scratch"; ok $? 0 "the marker remains after refusing cleanup"
-rm -f "$s7/clone/scripts/docker.sh"; git -C "$t/work" checkout -q feature
 : > "$NPM_LOG"
-run_status clean "$s7"; ok "$?" 0 "clean removes the folder after the resources disappear"
+run clean "$s7"; ok "$?" 0 "clean removes the folder after the resources disappear"
+ok "$([ -e "$s7" ] && echo there || echo gone)" gone "the recovered cleanup removes its folder"
 unset DOCKER_STATE
 before="$(listing)"
 ok "$(run_status new no-such-ref)" 1 "an unknown ref stops"
