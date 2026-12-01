@@ -26,6 +26,11 @@ const INPUT_LOCATIONS = new Map<string, keyof Inputs>([
   [String(RouteParamtypes.QUERY), 'query'],
   [String(RouteParamtypes.PARAM), 'path'],
 ]);
+const SLOT_HEADER_ROUTES = new Set([
+  'AuthController.login',
+  'AuthController.refresh',
+  'AuthController.logout',
+]);
 
 function jsonSchema(schema: z.ZodType): JsonSchema {
   const json: JsonSchema = z.toJSONSchema(schema, { io: 'input' });
@@ -82,7 +87,20 @@ function operation(route: RouteInfo) {
   return {
     operationId: route.handler,
     ...(policy ? { 'x-policy': describePolicy(policy) } : {}),
-    parameters: [...parameters(inputs.path, 'path'), ...parameters(inputs.query, 'query')],
+    parameters: [
+      ...parameters(inputs.path, 'path'),
+      ...parameters(inputs.query, 'query'),
+      ...(SLOT_HEADER_ROUTES.has(route.handler)
+        ? [
+            {
+              name: 'X-Poke-Slot',
+              in: 'header',
+              required: true,
+              schema: { type: 'string', enum: ['customer', 'admin'] },
+            },
+          ]
+        : []),
+    ],
     ...(inputs.body
       ? {
           requestBody: { required: true, content: { 'application/json': { schema: inputs.body } } },

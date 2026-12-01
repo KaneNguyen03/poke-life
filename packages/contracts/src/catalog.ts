@@ -52,7 +52,9 @@ export const adminIngredientSchema = ingredientSchema.extend({
 });
 export type AdminIngredientView = z.infer<typeof adminIngredientSchema>;
 
-export const recipeItemSchema = z.strictObject({ ingredientId: z.uuid(), portions });
+const normalizedId = z.uuid().transform((id) => id.toLowerCase());
+
+export const recipeItemSchema = z.strictObject({ ingredientId: normalizedId, portions });
 export type RecipeItem = z.infer<typeof recipeItemSchema>;
 
 export const productSchema = z.strictObject({
@@ -170,7 +172,7 @@ export type ReplaceRecipeBody = z.infer<typeof replaceRecipeBodySchema>;
 
 export const quoteBodySchema = z.strictObject({
   selection: z
-    .array(z.strictObject({ ingredientId: z.uuid(), portions: z.int() }))
+    .array(z.strictObject({ ingredientId: normalizedId, portions: z.int() }))
     .max(MAX_QUOTE_ITEMS),
 });
 export type QuoteBody = z.infer<typeof quoteBodySchema>;

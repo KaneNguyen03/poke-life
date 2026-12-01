@@ -239,8 +239,14 @@ describe('admin catalog writes on the seeded catalog', () => {
       ['POST', `/admin/products/${UNKNOWN_ID}/archive`, undefined],
     ] as const) {
       const reply = await client.admin(method, path, body);
-      expect(reply.status === 404 || path.endsWith('/recipe')).toBe(true);
-      if (reply.status === 404) expect(problemSchema.parse(reply.body).code).toBe('NOT_FOUND');
+      if (path.endsWith('/recipe')) {
+        expect([400, 404]).toContain(reply.status);
+        const problem = problemSchema.parse(reply.body);
+        expect(['BAD_REQUEST', 'NOT_FOUND', 'VALIDATION_FAILED']).toContain(problem.code);
+      } else {
+        expect(reply.status).toBe(404);
+        expect(problemSchema.parse(reply.body).code).toBe('NOT_FOUND');
+      }
     }
     const recipe = await client.admin('PATCH', `/admin/products/${UNKNOWN_ID}/recipe`, {
       recipe: [{ ingredientId: id('rice'), portions: 1 }],

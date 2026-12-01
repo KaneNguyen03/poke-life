@@ -71,6 +71,20 @@ describe('OpenAPI JSON through a public controller', () => {
     expect(schema?.properties).toHaveProperty(field);
   });
 
+  it.each(['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/logout'])(
+    'documents the required slot header for %s',
+    (path) => {
+      expect(document.paths[path]?.post?.parameters).toContainEqual(
+        expect.objectContaining({
+          name: 'X-Poke-Slot',
+          in: 'header',
+          required: true,
+          schema: { type: 'string', enum: ['customer', 'admin'] },
+        }),
+      );
+    },
+  );
+
   it('documents path and query schemas', () => {
     expect(document.paths['/api/v1/products/{slug}']?.get?.parameters).toEqual([
       expect.objectContaining({ name: 'slug', in: 'path', required: true }),

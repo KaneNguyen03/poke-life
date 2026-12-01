@@ -137,6 +137,7 @@ export class CatalogAdminService {
       if (!current) throw new AppError('NOT_FOUND', 'No such product.');
       if (current.kind === 'SIDE') throw new AppError('BAD_REQUEST', 'A side has no recipe.');
       await checkRecipe(tx, recipe);
+      await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid FOR UPDATE`;
       await tx.productIngredient.deleteMany({ where: { productId: id } });
       await tx.productIngredient.createMany({
         data: recipe.map((item) => ({ productId: id, ...item })),
