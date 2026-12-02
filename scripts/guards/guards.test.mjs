@@ -22,6 +22,7 @@ import {
   versionProblems,
 } from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
+import { assertions, checkRepo, checkText } from './no-exists-only-tests.mjs';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -1291,6 +1292,103 @@ test('S3: through the CLI, an honest bump passes; an aliased override, yarn and 
     rmSync(dir, { recursive: true, force: true });
     assert.equal(r.status, status, `${name}: ${r.stdout}${r.stderr}`);
     assert.match(r.stdout + r.stderr, out, `${name}: ${r.stdout}${r.stderr}`);
+  }
+});
+
+// --- v1 M1: no test file whose only check is "exists" ----------------------------------------
+const V1_SPEC = `import { describe, expect, it } from 'vitest';
+import { CatalogService } from './catalog.service.js';
+
+describe('CatalogService', () => {
+  const service = new CatalogService();
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+});
+`;
+const HONEST = V1_SPEC.replace(
+  'expect(service).toBeDefined()',
+  'expect(service.list()).toEqual([])',
+);
+test('M1: a v1-style file whose only check is toBeDefined is refused, and says why', () => {
+  const r = checkText(V1_SPEC);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /only "exists" checks: 1x expect\(\.\.\.\)\.toBeDefined\(\)/);
+});
+test('M1: an honest file with toEqual passes', () => {
+  assert.deepEqual(checkText(HONEST), { ok: true, strong: 1 });
+});
+test('M1: the other "exists" forms are refused; no expect at all is refused', () => {
+  for (const body of [
+    'expect(service).toBeTruthy();',
+    'expect(service).not.toBeUndefined();',
+    'expect(service).not.toBeNull();',
+    'expect(service).not.toBeFalsy();',
+    'await expect(service.load()).resolves.toBeDefined();',
+    'expect(service);',
+    'assert.ok(service);',
+    'assert(this.service);',
+    '// expect(service).toEqual(1);\n/* expect(service).toBe(2); */\nexpect(service).toBeDefined();',
+    "it('should be defined', () => {});",
+  ])
+    assert.equal(checkText(body).ok, false, body);
+  assert.match(checkText("it('x', () => {});").reason, /no assertion at all/);
+});
+test('M1: the honest forms this repository uses pass', () => {
+  for (const body of [
+    'expect(isValid(x)).toBeTruthy();',
+    'expect(a === b).toBeTruthy();',
+    'expect(x).toBeUndefined();',
+    "await expect(load()).rejects.toThrow('boom');",
+    'expect(spy).toHaveBeenCalledWith(1);',
+    'expect(html).toMatchSnapshot();',
+    'expect.soft(res.status).toBe(200);',
+    'expectTypeOf(x).toEqualTypeOf<string>();',
+    "await request(app).get('/healthz').expect(200);",
+    'assert.equal(a, 1);',
+    'assert(a === 1);',
+    "ruleTester.run('module-boundaries', rule, { valid: [], invalid: [] });",
+    "expect(fn(')')).toBe(1);",
+  ])
+    assert.equal(checkText(body).ok, true, body);
+  assert.deepEqual(assertions('expect(service).toBeDefined(); expect(x).toBe(1);').weak, [
+    'expect(...).toBeDefined()',
+  ]);
+});
+test('M1: every test file in this repository passes', () => {
+  const results = checkRepo(root);
+  assert.ok(results.length >= 30, `only ${results.length} test files found`);
+  assert.deepEqual(
+    results.filter((r) => !r.ok).map((r) => `${r.file}: ${r.reason}`),
+    [],
+  );
+});
+test('M1: the script exits 1 and names the file, scanning apps/ and packages/ only', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-m1-'));
+  try {
+    const put = (p, t) => {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), t);
+    };
+    put('apps/api/src/a.test.ts', HONEST);
+    put('apps/api/node_modules/x/y.test.ts', V1_SPEC);
+    put('scripts/z.test.mjs', V1_SPEC);
+    const run = () =>
+      spawnSync(process.execPath, [join(here, 'no-exists-only-tests.mjs'), '--root', dir], {
+        encoding: 'utf8',
+      });
+    let r = run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /1 checked, 0 refused/);
+    put('packages/domain/src/b.spec.tsx', V1_SPEC);
+    r = run();
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(
+      r.stdout,
+      /^\[v1:M1\] FAIL packages\/domain\/src\/b\.spec\.tsx: only "exists" checks/m,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
