@@ -1,0 +1,82 @@
+$ (cd packages/contracts && npx vitest run src/auth.test.ts)  # with this break applied
+
+diff --git a/packages/contracts/src/auth.ts b/packages/contracts/src/auth.ts
+index f8aa875..708f590 100644
+--- a/packages/contracts/src/auth.ts
++++ b/packages/contracts/src/auth.ts
+@@ -61,7 +61,7 @@ export const meResponseSchema = z.strictObject({
+   role: roleSchema,
+   locale: localeSchema,
+   /** The demo sandbox of a guest (design §6.5); null for a real account. */
+-  sandboxId: z.uuid().nullable(),
++  sandboxId: z.uuid().nullable().optional(),
+ });
+ export type MeResponse = z.infer<typeof meResponseSchema>;
+ 
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/packages/contracts
+
+ ❯ src/auth.test.ts (9 tests | 6 failed) 72ms
+   ❯ sandboxId through meResponseSchema (3)
+     × rejects a user without the sandboxId key 31ms
+     × rejects sandboxId: undefined 5ms
+   ❯ sandboxId through sessionResponseSchema (3)
+     × rejects a user without the sandboxId key 10ms
+     × rejects sandboxId: undefined 1ms
+   ❯ sandboxId through sandboxSessionResponseSchema (3)
+     × rejects a user without the sandboxId key 9ms
+     × rejects sandboxId: undefined 5ms
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 3 passed (9)
+   Start at  13:07:39
+   Duration  630ms (import 68%, tests 19%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/auth.test.ts > sandboxId through meResponseSchema > rejects a user without the sandboxId key
+ FAIL  src/auth.test.ts > sandboxId through sessionResponseSchema > rejects a user without the sandboxId key
+ FAIL  src/auth.test.ts > sandboxId through sandboxSessionResponseSchema > rejects a user without the sandboxId key
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/auth.test.ts:42:34
+     40|
+     41|   it('rejects a user without the sandboxId key', () => {
+     42|     expect(accepts(USER_FIELDS)).toBe(false);
+       |                                  ^
+     43|   });
+     44|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/auth.test.ts > sandboxId through meResponseSchema > rejects sandboxId: undefined
+ FAIL  src/auth.test.ts > sandboxId through sessionResponseSchema > rejects sandboxId: undefined
+ FAIL  src/auth.test.ts > sandboxId through sandboxSessionResponseSchema > rejects sandboxId: undefined
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/auth.test.ts:46:63
+     44|
+     45|   it('rejects sandboxId: undefined', () => {
+     46|     expect(accepts({ ...USER_FIELDS, sandboxId: undefined })).toBe(fal…
+       |                                                               ^
+     47|   });
+     48|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

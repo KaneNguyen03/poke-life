@@ -1,0 +1,66 @@
+$ (cd apps/web && npx vitest run src/shared/api/client.test.ts)  # with this break applied
+
+diff --git a/apps/web/src/shared/api/client.ts b/apps/web/src/shared/api/client.ts
+index 50b95bd..653cc0f 100644
+--- a/apps/web/src/shared/api/client.ts
++++ b/apps/web/src/shared/api/client.ts
+@@ -242,10 +242,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
+         credentials: 'include',
+       });
+       if (!response.ok) throw await ApiError.from(response);
+-      const { accessToken, expiresIn, user } = sandboxSessionResponseSchema.parse(
+-        await response.json(),
+-      );
+-      return begin({ accessToken, expiresIn, user });
++      return begin(sandboxSessionResponseSchema.parse(await response.json()));
+     },
+     async openDemoAdminSession() {
+       await authorized('/demo/sandboxes/current/admin-session', {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/shared/api/client.test.ts (12 tests | 1 failed) 220ms
+   ❯ API client (12)
+     × hands the demo session to a second customer tab and never to an admin tab 17ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  13:07:31
+   Duration  755ms (tests 49%, import 42%, transform 8%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/api/client.test.ts > API client > hands the demo session to a second customer tab and never to an admin tab
+AssertionError: expected { status: 'unknown' } to deeply equal { status: 'signed-in', user: { …(7) } }
+
+- Expected
++ Received
+
+  {
+-   "status": "signed-in",
+-   "user": {
+-     "email": "guest-1@sandbox.invalid",
+-     "id": "00000000-0000-4000-8000-000000000003",
+-     "locale": "en",
+-     "name": "Demo guest",
+-     "phone": null,
+-     "role": "CUSTOMER",
+-     "sandboxId": "00000000-0000-4000-8000-000000000502",
+-   },
++   "status": "unknown",
+  }
+
+ ❯ src/shared/api/client.test.ts:426:31
+    424|     await settle(first.startDemo());
+    425|
+    426|     expect(second.getState()).toEqual({ status: 'signed-in', user: GUE…
+       |                               ^
+    427|     expect(admin.getState()).toEqual({ status: 'unknown' });
+    428|     expect(broadcast.received.get('poke-refresh:admin')).toBeUndefined…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

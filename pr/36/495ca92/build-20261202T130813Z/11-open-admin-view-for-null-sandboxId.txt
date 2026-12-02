@@ -1,0 +1,51 @@
+$ (cd apps/web && npx vitest run src/features/demo/DemoPanel.test.tsx)  # with this break applied
+
+diff --git a/apps/web/src/features/demo/DemoPanel.tsx b/apps/web/src/features/demo/DemoPanel.tsx
+index 99cd039..6bce205 100644
+--- a/apps/web/src/features/demo/DemoPanel.tsx
++++ b/apps/web/src/features/demo/DemoPanel.tsx
+@@ -20,7 +20,7 @@ type Offer = 'try-demo' | 'open-admin' | null;
+ 
+ function demoOffer(session: SessionState): Offer {
+   if (session.status === 'signed-out') return 'try-demo';
+-  if (session.status === 'signed-in' && session.user.sandboxId !== null) return 'open-admin';
++  if (session.status === 'signed-in') return 'open-admin';
+   return null;
+ }
+ 
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/demo/DemoPanel.test.tsx (3 tests | 1 failed) 76ms
+   ❯ DemoPanel (3)
+     × offers neither button to a real account, whose sandboxId is null 10ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  13:07:43
+   Duration  523ms (import 59%, tests 25%, transform 14%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/demo/DemoPanel.test.tsx > DemoPanel > offers neither button to a real account, whose sandboxId is null
+AssertionError: expected '<div data-testid="demo-panel" class="…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ <div data-testid="demo-panel" class="flex flex-col items-start gap-2"><p class="text-sm text-muted">See this demo from the restaurant side in a second tab.</p><button type="button" class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 bg-brand text-on-brand hover:bg-brand-strong">Open admin view</button></div>
+
+ ❯ src/features/demo/DemoPanel.test.tsx:35:62
+     33|
+     34|   it('offers neither button to a real account, whose sandboxId is null…
+     35|     expect(renderPanel({ status: 'signed-in', user: USER })).toBe('');
+       |                                                              ^
+     36|   });
+     37|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

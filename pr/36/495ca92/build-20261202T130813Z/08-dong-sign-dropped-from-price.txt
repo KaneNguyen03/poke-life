@@ -1,0 +1,82 @@
+$ (cd apps/web && npx vitest run src/features/menu/ProductCard.test.tsx)  # with this break applied
+
+diff --git a/apps/web/src/shared/i18n/format.ts b/apps/web/src/shared/i18n/format.ts
+index 5d58d61..fe7ce7f 100644
+--- a/apps/web/src/shared/i18n/format.ts
++++ b/apps/web/src/shared/i18n/format.ts
+@@ -3,7 +3,7 @@ import type { Locale } from './messages.js';
+ const NO_BREAK_SPACE = ' ';
+ 
+ export function formatVnd(amount: number, locale: Locale): string {
+-  return `${new Intl.NumberFormat(locale).format(amount)}${NO_BREAK_SPACE}₫`;
++  return `${new Intl.NumberFormat(locale).format(amount)}`;
+ }
+ 
+ export function formatKcal(kcal: number, locale: Locale): string {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/menu/ProductCard.test.tsx (3 tests | 2 failed) 71ms
+   ❯ ProductCard (3)
+     × renders kcal and ₫ from the contract in English 62ms
+     × renders nameVi and the Vietnamese price in Vietnamese 6ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  13:07:34
+   Duration  851ms (import 65%, transform 15%, tests 15%, worker 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/ProductCard.test.tsx > ProductCard > renders kcal and ₫ from the contract in English
+AssertionError: expected { name: 'Classic Salmon', …(3) } to match object { name: 'Classic Salmon', …(2) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "kcal": "843 kcal",
+    "name": "Classic Salmon",
+-   "price": "159,000 ₫",
++   "price": "159,000",
+  }
+
+ ❯ src/features/menu/ProductCard.test.tsx:35:30
+     33| describe('ProductCard', () => {
+     34|   it('renders kcal and ₫ from the contract in English', () => {
+     35|     expect(renderCard('en')).toMatchObject({
+       |                              ^
+     36|       name: 'Classic Salmon',
+     37|       kcal: '843 kcal',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/menu/ProductCard.test.tsx > ProductCard > renders nameVi and the Vietnamese price in Vietnamese
+AssertionError: expected { name: 'Cá hồi truyền thống', …(3) } to match object { name: 'Cá hồi truyền thống', …(2) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "kcal": "843 kcal",
+    "name": "Cá hồi truyền thống",
+-   "price": "159.000 ₫",
++   "price": "159.000",
+  }
+
+ ❯ src/features/menu/ProductCard.test.tsx:43:30
+     41|
+     42|   it('renders nameVi and the Vietnamese price in Vietnamese', () => {
+     43|     expect(renderCard('vi')).toMatchObject({
+       |                              ^
+     44|       name: 'Cá hồi truyền thống',
+     45|       kcal: '843 kcal',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

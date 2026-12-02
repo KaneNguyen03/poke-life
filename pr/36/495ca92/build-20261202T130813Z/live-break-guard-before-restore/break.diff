@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index c211998..66e7cd6 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -16,7 +16,7 @@ function isAdmin(session: SessionState): session is SignedIn {
+ 
+ export async function adminGuard(): Promise<Response | null> {
+   const admin = clientFor('admin');
+-  await admin.restore();
++  void admin.restore();
+   return isAdmin(admin.getState()) ? null : replace(ADMIN_SIGN_IN);
+ }
+ 
