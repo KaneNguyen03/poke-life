@@ -15,8 +15,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { decide, workspaceDirs } from './db-scope.mjs';
+import { readCases } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
+const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scratch = mkdtempSync(join(tmpdir(), 'planted-selftest-'));
 const cleanup = () => rmSync(scratch, { recursive: true, force: true });
 for (const [sig, code] of [
@@ -388,7 +392,15 @@ function prOnBase(toy) {
     git(toy.dir, 'add', '-A');
     git(toy.dir, 'commit', '-qm', 'pr', '--allow-empty');
   };
-  return { judge, editCase, commit };
+  const judgeWithoutBase = (...args) => {
+    const r = spawnSync(
+      process.execPath,
+      [runner, '--root', toy.dir, '--cases', baseCases, '--head-cases', toy.cases, ...args],
+      { cwd: toy.dir, encoding: 'utf8', env: runnerEnv(toy.runTmp) },
+    );
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  return { judge, judgeWithoutBase, editCase, commit };
 }
 
 test('a PR that changes product code cannot change a case: the base definition and patch run', () => {
@@ -474,6 +486,81 @@ test('a PR that changes no product path may redefine a case; it runs and is list
   assert.equal(label(r.out, 'p1-survived'), 'SURVIVED', r.out);
 });
 
+test('S1: a change outside evals/planted/ and Markdown cannot redefine a case, product path or not', () => {
+  for (const [path, text] of [
+    ['.prettierignore', 'src/limits.txt\n'],
+    ['.gitignore', 'src/\n'],
+    ['scripts/dev-env.mjs', "process.stdout.write('')\n"],
+    ['.github/workflows/ci.yml', 'x\n'],
+    ['docs/process/plan-scope.json', JSON.stringify({ productPaths: [] })],
+  ]) {
+    const toy = toyRepo();
+    const pr = prOnBase(toy);
+    mkdirSync(join(toy.dir, dirname(path)), { recursive: true });
+    writeFileSync(join(toy.dir, path), text);
+    pr.editCase('p1-caught', (c) => (c.check.command = 'true'));
+    pr.commit();
+    const r = pr.judge('--only', 'p1-caught');
+    assert.equal(r.status, 1, `${path}: ${r.out}`);
+    assert.match(r.out, /p1-caught CHANGED check changed/, path);
+    assert.match(
+      r.out,
+      new RegExp(
+        `outside evals/planted/ and Markdown documentation \\(${path.replace(/[.]/g, '\\.')}`,
+      ),
+      path,
+    );
+  }
+});
+
+test('S1: Markdown documentation beside a redefinition is allowed', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  mkdirSync(join(toy.dir, 'docs'), { recursive: true });
+  writeFileSync(join(toy.dir, 'docs/notes.md'), 'x\n');
+  writeFileSync(join(toy.dir, 'README.md'), 'x\n');
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  pr.commit();
+  const r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /REDEFINED p1-caught: check changed/);
+});
+
+test('N8: a product file moved into evals/planted/ still counts at its old path', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  git(toy.dir, 'mv', 'src/slow.txt', 'evals/planted/slow.txt');
+  pr.editCase('p1-caught', (c) => (c.check.command = 'true'));
+  pr.commit();
+  const r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED/);
+  assert.match(r.out, /src\/slow\.txt/);
+});
+
+test('without --base nothing may be redefined', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  pr.commit();
+  const r = pr.judgeWithoutBase('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED .*no --base was given/s);
+});
+
+test('N7, N14: the gate reads no product-path list, so neither the base nor the PR can widen it', () => {
+  const toy = toyRepo();
+  git(toy.dir, 'rm', '-q', 'docs/process/plan-scope.json');
+  git(toy.dir, 'commit', '-qm', 'no product paths');
+  const pr = prOnBase(toy);
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  pr.commit();
+  assert.equal(pr.judge('--only', 'p1-caught').status, 0, 'an evals/planted-only change still may');
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.commit();
+  assert.equal(pr.judge('--only', 'p1-caught').status, 1, 'a src change still may not');
+});
+
 test('a case new in the PR runs with its own definition', () => {
   const toy = toyRepo();
   const pr = prOnBase(toy);
@@ -522,6 +609,101 @@ async function startSlow(toy) {
   const code = new Promise((r) => child.on('close', (c, s) => r(c ?? s)));
   return { child, code, out: () => out };
 }
+
+function dbScopeToy() {
+  const dir = realpathSync(mkdtempSync(join(scratch, 'dbscope-')));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 'toy@example.invalid');
+  git(dir, 'config', 'user.name', 'toy');
+  const auth = 'apps/api/src/modules/auth';
+  mkdirSync(join(dir, auth), { recursive: true });
+  mkdirSync(join(dir, 'apps/web/src'), { recursive: true });
+  writeFileSync(join(dir, 'apps/api/package.json'), '{ "name": "@poke-life/api" }\n');
+  writeFileSync(join(dir, auth, 'auth.service.ts'), 'revoke(family)\n');
+  writeFileSync(join(dir, auth, 'auth.int.test.ts'), "it('logout [v1:S2]', () => {});\n");
+  writeFileSync(join(dir, 'apps/web/src/app.ts'), 'app\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'toy');
+  const baseCases = join(dir, 'base-cases');
+  writeCase(baseCases, 'v1-s2-toy', {
+    check: `npm run test:int -w @poke-life/api -- src/modules/auth/auth.int.test.ts -t '\\[v1:S2\\]'`,
+    catches: 'FAIL .*\\[v1:S2\\]',
+    patch: patchFor(dir, `${auth}/auth.service.ts`, 'revoke(family)', 'revoke(all)'),
+    tier: 'db',
+  });
+  const base = git(dir, 'rev-parse', 'HEAD').trim();
+  const scope = (event, ...cases) => {
+    const r = spawnSync(
+      process.execPath,
+      [
+        dbScope,
+        '--root',
+        dir,
+        '--event',
+        event,
+        '--base',
+        base,
+        ...cases.flatMap((c) => ['--cases', c]),
+      ],
+      { cwd: dir, encoding: 'utf8' },
+    );
+    return { status: r.status, out: r.stdout, err: r.stderr };
+  };
+  return { dir, auth, baseCases, base, scope };
+}
+
+test('#21 SF2: a PR that only skips the S2 test runs the db tier; one that touches nothing cited does not', () => {
+  const t = dbScopeToy();
+  const empty = join(t.dir, 'no-cases');
+  writeFileSync(join(t.dir, 'apps/web/src/app.ts'), 'app 2\n');
+  git(t.dir, 'commit', '-qam', 'web only');
+  let r = t.scope('pull_request', join(t.dir, 'evals/planted/cases'), t.baseCases);
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, 'run=0\n', r.err);
+  writeFileSync(join(t.dir, t.auth, 'auth.int.test.ts'), "it.skip('logout [v1:S2]', () => {});\n");
+  git(t.dir, 'commit', '-qam', 'skip S2');
+  r = t.scope('pull_request', join(t.dir, 'evals/planted/cases'), t.baseCases);
+  assert.equal(r.out, 'run=1\n', r.err);
+  assert.match(r.err, /auth\.int\.test\.ts is cited by db case v1-s2-toy/);
+  r = t.scope('pull_request', empty);
+  assert.equal(r.out, 'run=0\n', 'without a db case nothing is cited');
+  r = t.scope('pull_request', empty, t.baseCases);
+  assert.equal(r.out, 'run=1\n', 'a db case from any --cases dir counts');
+  for (const event of ['schedule', 'workflow_dispatch'])
+    assert.equal(t.scope(event, empty).out, 'run=1\n', event);
+});
+
+test('#21 SF2: the db tier also runs on the defect file a db case patches, the dataset and the migrations', () => {
+  const ws = workspaceDirs(repoRoot);
+  const cases = [...readCases(join(repoRoot, 'evals/planted/cases')).values()];
+  const pr = (...changed) => decide({ event: 'pull_request', changed, cases, workspaces: ws }).run;
+  assert.equal(pr('apps/api/src/modules/auth/auth.int.test.ts'), true);
+  assert.equal(pr('apps/api/src/modules/auth/auth.service.ts'), true);
+  assert.equal(pr('apps/api/prisma/seed/seed.ts'), true);
+  assert.equal(pr('apps/api/src/modules/prisma/schema-checks.int.test.ts'), true);
+  assert.equal(pr('evals/planted/README.md'), true);
+  assert.equal(pr('apps/web/src/app/App.tsx', 'docs/v2-plan.md'), false);
+  assert.equal(pr('packages/domain/src/bowl.test.ts'), false);
+  const s2 = cases.find((c) => c.id === 'v1-s2-logout-revokes-everyone');
+  assert.equal(
+    decide({
+      event: 'pull_request',
+      changed: ['apps/api/src/modules/auth/auth.int.test.ts'],
+      cases: [],
+      workspaces: ws,
+    }).run,
+    false,
+  );
+  assert.equal(
+    decide({
+      event: 'pull_request',
+      changed: ['apps/api/src/modules/auth/auth.int.test.ts'],
+      cases: [s2],
+      workspaces: ws,
+    }).run,
+    true,
+  );
+});
 
 test('an interrupt mid-check leaves the checkout clean and removes the worktree and its directory', async () => {
   const toy = toyRepo();
