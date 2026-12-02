@@ -56,6 +56,7 @@ for tool in gitleaks iconv node; do
   fi
 done
 here="$(cd "$(dirname "$0")" && pwd)"
+not_text="$(cat "$here/not-text-exit")" || { echo "save-log: cannot read $here/not-text-exit; nothing was saved" >&2; exit 1; }
 stage="$(mktemp -d)"; scan="$(mktemp -d)"; tmp="$(mktemp -d)"
 trap 'rm -rf "$stage" "$scan" "$tmp"' EXIT
 if [ -d "$src" ]; then cp -R "$src/." "$stage/"; else cp "$src" "$stage/"; fi
@@ -64,7 +65,7 @@ while IFS= read -r -d '' f; do
   rel="${f#"$stage"/}"
   rc=0; why="$("$here/is-text.sh" "$f")" || rc=$?
   [ "$rc" = 0 ] && continue
-  if [ "$rc" != 1 ]; then echo "save-log: $rel: $why; nothing was saved" >&2; exit 1; fi
+  if [ "$rc" != "$not_text" ]; then echo "save-log: $rel: $why; nothing was saved" >&2; exit 1; fi
   if [ ! -d "$src" ]; then echo "save-log: $rel is not text ($why); nothing was saved" >&2; exit 3; fi
   sum="(not a regular file)"
   if [ -f "$f" ] && [ ! -L "$f" ]; then sum="$(sha256sum < "$f" | cut -d' ' -f1)"; fi

@@ -1,10 +1,11 @@
-import { closeSync, openSync, readSync, statSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 
+const NOT_TEXT = Number(readFileSync(new URL('./not-text-exit', import.meta.url), 'utf8'));
 const file = process.argv[2];
 if (!file) process.exit(2);
 let fd;
 try {
-  if (!statSync(file).isFile()) process.exit(1);
+  if (!statSync(file).isFile()) process.exit(2);
   fd = openSync(file, 'r');
 } catch {
   process.exit(2);
@@ -17,7 +18,7 @@ try {
   decoder.decode();
 } catch (e) {
   closeSync(fd);
-  process.exit(e instanceof TypeError ? 1 : 2);
+  process.exit(e instanceof TypeError ? NOT_TEXT : 2);
 }
 closeSync(fd);
 process.exit(0);

@@ -293,21 +293,22 @@ valid_case() {
   "$here/is-text.sh" "$file" >/dev/null 2>&1; rc=$?
   ok "$rc" "$expected" "UTF-8 $name"
 }
-valid_case f4-out-of-range f4908080 1
-valid_case f5-lead f5808080 1
-valid_case overlong c080 1
-valid_case three-byte-overlong e08080 1
-valid_case lone-surrogate eda080 1
-valid_case cesu8-pair eda0bdedb880 1
-valid_case truncated e282 1
-valid_case stray-continuation 80 1
+valid_case f4-out-of-range f4908080 10
+valid_case f5-lead f5808080 10
+valid_case overlong c080 10
+valid_case three-byte-overlong e08080 10
+valid_case lone-surrogate eda080 10
+valid_case cesu8-pair eda0bdedb880 10
+valid_case truncated e282 10
+valid_case stray-continuation 80 10
 valid_case empty '' 0
 valid_case bom-only efbbbf 0
-valid_case v10-f0-overlong f08fbfbf 1
-valid_case v11-fourth-byte f09f9840 1
+valid_case v10-f0-overlong f08fbfbf 10
+valid_case v11-fourth-byte f09f9840 10
 utf8_mutant() {
   name="$1"; old="$2"; new="$3"; fixture="$4"; expected="$5"
-  mutant="$t/valid-utf8-$name.mjs"
+  mkdir -p "$t/mut-$name" && cp "$here/not-text-exit" "$t/mut-$name/"
+  mutant="$t/mut-$name/valid-utf8.mjs"
   python3 - "$here/valid-utf8.mjs" "$mutant" "$old" "$new" <<'PY'
 import sys
 src, dst, old, new = sys.argv[1:]
@@ -327,8 +328,8 @@ node "$here/valid-utf8.mjs" "$t/utf8-unreadable" >/dev/null 2>&1; ok $? 2 "an un
 utf8_mutant open-error-as-not-text "} catch {
   process.exit(2);
 }" "} catch {
-  process.exit(1);
-}" "$t/utf8-unreadable" 1
+  process.exit(NOT_TEXT);
+}" "$t/utf8-unreadable" 10
 mkdir -p "$t/nonode"
 for f in /usr/bin/*; do [ "$(basename "$f")" = node ] || ln -s "$f" "$t/nonode/$(basename "$f")"; done
 ln -sf "$(command -v gitleaks)" "$t/nonode/gitleaks"
@@ -348,6 +349,33 @@ PATH="$t/badnode:$PATH" "$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; o
 ok "$(cd "$repo" && PATH="$t/badnode:$PATH" "$here/save-log.sh" "$t/nn" "pr/1/abcdef0/review-20261129T000021Z" >"$t/badnode.out" 2>&1; echo $?)" 1 "SF-1 a failing validator stops save-log.sh (exit 1)"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000021Z" 2>/dev/null; ok $? 128 "SF-1 and nothing is saved"
 PATH="$t/badnode:$PATH" "$here/keep-reports.sh" "$t/kn/in" "$t/kn/out" >/dev/null 2>&1; ok $? 1 "SF-1 a failing validator stops keep-reports.sh (exit 1)"
+broken_qa() {
+  rm -rf "$t/qa-$1" && cp -R "$here" "$t/qa-$1"
+  case "$1" in
+    nomodule) rm -f "$t/qa-$1/valid-utf8.mjs" ;;
+    exit1) printf 'process.exit(1);\n' > "$t/qa-$1/valid-utf8.mjs" ;;
+  esac
+  echo "$t/qa-$1"
+}
+mkdir -p "$t/inv" && echo "a text file" > "$t/inv/ok.txt" && printf 'caf\351\n' > "$t/inv/latin1.txt"
+mkdir -p "$t/kv/in" && echo '<testsuites/>' > "$t/kv/in/junit.xml" && printf 'caf\351\n' > "$t/kv/in/bad.xml"
+n=30
+for mode in nomodule exit1; do
+  q="$(broken_qa "$mode")"
+  "$q/is-text.sh" "$t/inv/ok.txt" >/dev/null 2>&1; ok $? 2 "SF $mode: is-text.sh cannot check (exit 2), never 'not text'"
+  n=$((n + 1)); d="pr/1/abcdef0/review-20261202T0000${n}Z"
+  ok "$(cd "$repo" && "$q/save-log.sh" "$t/inv" "$d" >"$t/$mode.out" 2>&1; echo $?)" 1 "SF $mode: save-log.sh stops (exit 1)"
+  git -C "$t/remote.git" cat-file -e "qa-logs:$d" 2>/dev/null; ok $? 128 "SF $mode: and saves nothing, not even not-kept.txt"
+  rm -rf "$t/kv/out" && mkdir -p "$t/kv/out"
+  "$q/keep-reports.sh" "$t/kv/in" "$t/kv/out" >/dev/null 2>&1; ok $? 1 "SF $mode: keep-reports.sh stops (exit 1)"
+  ok "$(find "$t/kv/out/reports" -type f 2>/dev/null | wc -l | tr -d ' ')" 0 "SF $mode: and keeps no report"
+done
+d="pr/1/abcdef0/review-20261202T000040Z"
+ok "$(save "$t/inv" "$d")" 0 "SF a real invalid file is left out and the run exits 0"
+ok "$(git -C "$t/remote.git" show "qa-logs:$d/not-kept.txt" | grep -c 'not text (not valid UTF-8): latin1.txt')" 1 "SF and it is recorded in not-kept.txt"
+ok "$(git -C "$t/remote.git" show "qa-logs:$d/ok.txt")" "a text file" "SF and the text beside it is kept"
+rm -rf "$t/kv/out" && mkdir -p "$t/kv/out" && "$here/keep-reports.sh" "$t/kv/in" "$t/kv/out" >/dev/null 2>&1; ok $? 0 "SF keep-reports.sh with a real invalid report exits 0"
+grep -q '^not text (not valid UTF-8), kept as a CI artifact only: bad.xml ' "$t/kv/out/dropped.txt"; ok $? 0 "SF and records it in dropped.txt"
 bad=0; found=0
 while read -r obj; do
   git -C "$t/remote.git" cat-file blob "$obj" > "$t/blob"

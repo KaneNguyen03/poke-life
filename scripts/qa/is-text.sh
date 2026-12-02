@@ -2,15 +2,13 @@
 # is-text.sh <file>
 #
 # Exit 0 when the whole file is text: a regular file, not a symlink, with no NUL byte, that is
-# valid UTF-8 from its first byte to its last. Exit 1, with the reason, when it is not; exit 2 when
-# it cannot be checked (node missing or the validator failing), which callers must treat as fatal.
+# valid UTF-8 from its first byte to its last. Exit with the code in not-text-exit, and the reason,
+# when it is not. Any other exit means it could not be checked, and callers must stop.
 set -euo pipefail
 f="${1:?file}"
-if [ -L "$f" ] || [ ! -f "$f" ]; then echo "not a regular file"; exit 1; fi
-if [ "$(tr -d '\000' < "$f" | wc -c)" -ne "$(stat -c %s -- "$f")" ]; then echo "NUL bytes"; exit 1; fi
+not_text="$(cat "$(dirname "$0")/not-text-exit")"
+if [ -L "$f" ] || [ ! -f "$f" ]; then echo "not a regular file"; exit "$not_text"; fi
+if [ "$(tr -d '\000' < "$f" | wc -c)" -ne "$(stat -c %s -- "$f")" ]; then echo "NUL bytes"; exit "$not_text"; fi
 rc=0; node "$(dirname "$0")/valid-utf8.mjs" "$f" || rc=$?
-case "$rc" in
-  0) ;;
-  1) echo "not valid UTF-8"; exit 1 ;;
-  *) echo "cannot check: the UTF-8 validator exited $rc"; exit 2 ;;
-esac
+if [ "$rc" = "$not_text" ]; then echo "not valid UTF-8"; exit "$not_text"; fi
+if [ "$rc" != 0 ]; then echo "cannot check: the UTF-8 validator exited $rc"; exit 2; fi
