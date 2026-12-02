@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/http/zod-validation.pipe.ts b/apps/api/src/modules/http/zod-validation.pipe.ts
+index 0853a6e7b24807806c6014ecf82a7f435a01cfd6..32bc1af81b9bc11fcde2548955392865e7bf17da 100644
+--- a/apps/api/src/modules/http/zod-validation.pipe.ts
++++ b/apps/api/src/modules/http/zod-validation.pipe.ts
+@@ -23,7 +23,7 @@ export function fieldErrors(error: z.ZodError): FieldError[] {
+ @Injectable()
+ export class ZodValidationPipe implements PipeTransform {
+   transform(value: unknown, metadata: ArgumentMetadata): unknown {
+-    if (metadata.type === 'custom') return value;
++    if (metadata.type === 'custom' || metadata.type === 'body') return value;
+     const schema = schemaOf(metadata.metatype);
+     if (!schema)
+       throw new AppError(

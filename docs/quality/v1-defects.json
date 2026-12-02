@@ -1,0 +1,163 @@
+{
+  "defects": [
+    {
+      "id": "S1",
+      "plan": "17",
+      "verification": "Customer B cannot read A's thread over HTTP (404) or over the socket, and sandbox 2's admin cannot see sandbox 1's threads."
+    },
+    {
+      "id": "S2",
+      "plan": "4b",
+      "verification": "Logout revokes only the caller's family in the caller's slot (the regression test for v1 S2)."
+    },
+    {
+      "id": "S3",
+      "plan": "8",
+      "verification": "Simulating someone else's order returns 404.",
+      "mustAdd": "Authorization-matrix rows for every route that replaces v1's 17 endpoints: orders and order lines (PR 7), payments (PR 8). The customers and reviews routes are gone (design §2). PR 8 is the last of them, so it closes S3."
+    },
+    {
+      "id": "S4",
+      "plan": "4a",
+      "verification": "An unknown body key gets 400 `VALIDATION_FAILED`."
+    },
+    {
+      "id": "S5",
+      "plan": "3",
+      "verification": "Booting with `JWT_SECRET` unset exits non-zero and names the variable."
+    },
+    {
+      "id": "S6",
+      "plan": "9a",
+      "verification": "DevTools must show no token in `localStorage`, and two cookies, `poke_rt_customer` and `poke_rt_admin`.",
+      "mustAdd": "That bullet is the live scenario. PR 9a adds a unit test that the API client keeps the access token in memory and writes no token to localStorage. Google sign-in, the source of the URL tokens, is cut (decision 4)."
+    },
+    {
+      "id": "S7",
+      "plan": "4b",
+      "mustAdd": "PR 4b has merged without a test that register rejects a malformed email; its password-length and 401 tests exist. A fix(api) PR adds the email test, tagged [v1:S7], and the planted case. Review ratings are cut (decision 4)."
+    },
+    {
+      "id": "S8",
+      "plan": "1"
+    },
+    {
+      "id": "D1",
+      "plan": "7",
+      "verification": "A failure injected after the line inserts leaves no rows (the regression test for v1 D1)."
+    },
+    {
+      "id": "D2",
+      "decision": 4
+    },
+    {
+      "id": "D3",
+      "design": {
+        "section": "2",
+        "quote": "It duplicated `Users` with no foreign key."
+      }
+    },
+    {
+      "id": "D4",
+      "plan": "7",
+      "mustAdd": "Not in PR 7's verification. PR 7 adds a test that cancelling an order writes an OrderEvent row and deletes nothing (no delete route exists)."
+    },
+    {
+      "id": "D5",
+      "plan": "2",
+      "verification": "All 36 order status pairs × 3 actors, and every payment pair."
+    },
+    {
+      "id": "D6",
+      "plan": "7",
+      "mustAdd": "Not in PR 7's verification. PR 7 adds orders.totals.spec (design §5.3): integer VND totals, and name and kcal snapshots per line that survive a catalog edit."
+    },
+    {
+      "id": "D7",
+      "plan": "3"
+    },
+    {
+      "id": "C1",
+      "plan": "2",
+      "verification": "Property tests: `kcal = Σ kcalPerPortion × portions`, and a valid selection has no violations."
+    },
+    {
+      "id": "C2",
+      "plan": "11",
+      "verification": "E2E (CI): `ordering.spec.ts` covers the live scenario below."
+    },
+    {
+      "id": "C3",
+      "plan": "6",
+      "mustAdd": "PR 4a's \"never returns the message of an unexpected error\" covers the filter. v1's C3 was services that caught errors and returned 200; PR 6, the first product PR, adds a test that a missing product returns 404 problem+json, not 200."
+    },
+    {
+      "id": "C4",
+      "plan": "6",
+      "mustAdd": "Not in PR 6's verification. PR 6 adds a test that an empty list returns 200 [] (design §6.1: \"An empty list is `200 []`\")."
+    },
+    {
+      "id": "C5",
+      "design": {
+        "section": "5.3",
+        "quote": "**Bowl totals.** A custom bowl is a list of `{ingredientId, portions}`."
+      }
+    },
+    {
+      "id": "C6",
+      "design": {
+        "section": "5.3",
+        "quote": "**Bowl totals.** A custom bowl is a list of `{ingredientId, portions}`."
+      }
+    },
+    {
+      "id": "C7",
+      "plan": "6",
+      "verification": "Matrix rows for every catalog route, including sandbox admin → 403 `DEMO_READ_ONLY` on each write.",
+      "mustAdd": "The plan does not ask that each route resolves to its own handler. PR 6 adds a test that GET /ingredients/:id and every other catalog route with a parameter reach their own handler."
+    },
+    {
+      "id": "C8",
+      "plan": "16",
+      "verification": "An order at 23:30 UTC falls on the next local day."
+    },
+    {
+      "id": "C9",
+      "plan": "6",
+      "verification": "Archived items are hidden from public lists."
+    },
+    {
+      "id": "M1",
+      "plan": "1",
+      "needsDecision": "M1 is a property of the whole test suite, which one test cannot prove. Is its proof the unit job (a file that cannot load fails it) plus the domain coverage gate, or does it need a guard against test files whose only assertion is toBeDefined? Until Kane decides, M1 is not done."
+    },
+    {
+      "id": "M2",
+      "plan": "7",
+      "mustAdd": "Not a test in the plan (\"reviewed for size\" is a review step). PR 7 adds a size check, for example ESLint max-lines on apps/api/src, and its planted case."
+    },
+    {
+      "id": "M3",
+      "plan": "4a",
+      "verification": "A route without a policy fails the boot check."
+    },
+    {
+      "id": "M4",
+      "plan": "9a",
+      "mustAdd": "Two parts, each with a [v1:M4] test and a planted case. CORS: PR 9a (#32) added the tagged test (apps/api/src/app.setup.int.test.ts, the allowlist comes from WEB_ORIGINS); it still needs its db-tier case. Signing: PR 4b signs with the JWT_SECRET the config validates and has no unused guard, proven by access-tokens.test.ts \"rejects another secret, a changed payload, alg none and garbage\", which a fix(test) PR must tag [v1:M4] before its case can name it. M4 is done when both cases land."
+    },
+    {
+      "id": "M5",
+      "plan": "1"
+    },
+    {
+      "id": "M6",
+      "plan": "1"
+    },
+    {
+      "id": "M7",
+      "plan": "9a",
+      "mustAdd": "Not in PR 9a's verification. PR 9a adds a test that every API call goes through the one client and its single base URL. Lint already runs on the web app (PR 1)."
+    }
+  ]
+}

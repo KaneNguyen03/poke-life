@@ -1,0 +1,16 @@
+{
+  "id": "v1-s5-jwt-secret-fallback",
+  "v1": "S5",
+  "source": {
+    "pr": 21,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/21#pullrequestreview-6103803149",
+    "finding": "B1/B2: every done entry is backed by its defect put back"
+  },
+  "defect": "main.ts falls back to a hardcoded JWT_SECRET when it is unset (v1 S5: SESSION_SECRET || 'my-secret')",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/api -- src/modules/config -t '\\[v1:S5\\]'",
+    "catches": "FAIL .*booting the API.*\\[v1:S5\\]"
+  },
+  "tier": "v1"
+}

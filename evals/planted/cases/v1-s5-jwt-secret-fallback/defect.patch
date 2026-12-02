@@ -1,0 +1,12 @@
+diff --git a/apps/api/src/main.ts b/apps/api/src/main.ts
+index 522d29b624bd2ebf1336cc626f4fd6a5539f2f48..937db192d3bafdf8d45445f84dcaad3a193df053 100644
+--- a/apps/api/src/main.ts
++++ b/apps/api/src/main.ts
+@@ -4,6 +4,7 @@ import { AppModule } from './app.module.js';
+ import { configureApp } from './app.setup.js';
+ 
+ async function bootstrap(): Promise<void> {
++  process.env.JWT_SECRET ||= 'my-secret';
+   const app = configureApp(await NestFactory.create(AppModule));
+   await app.listen(Number(process.env.PORT ?? 3000));
+ }

@@ -72,6 +72,32 @@ jobs:
           path: reports/planted/
           retention-days: 90
 
+  planted-defects-v1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: eval "$EXTRACT_PLANTED"
+      - run: node $RUNNER --tier v1 --out reports/planted-v1
+      - if: ${{ !cancelled() }}
+        run: cat reports/planted-v1/results.md >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: planted-defects-v1
+          path: reports/planted-v1/
+          retention-days: 90
+
   planted-defects-db:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
