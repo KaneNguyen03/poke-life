@@ -117,6 +117,21 @@ export const CHECKS = {
       'npm audit --omit=dev --audit-level=high',
     ),
 
+  M1: (read) => {
+    const yaml = read('.github/workflows/pr-guards.yml');
+    const step = runsExactly(
+      yaml,
+      'guards-selftest',
+      'node /tmp/guards/scripts/guards/no-exists-only-tests.mjs',
+    );
+    if (step) return step;
+    if (
+      !/^\s+GUARDS_REPO: \$\{\{ github\.workspace \}\}\s*$/m.test(jobText(yaml, 'guards-selftest'))
+    )
+      return '`guards-selftest` does not set GUARDS_REPO to the checkout';
+    return null;
+  },
+
   D7: (read, root) => {
     read('apps/api/src/modules/prisma/prisma.service.ts');
     const allowed = 'apps/api/src/modules/prisma/prisma.service.ts';
