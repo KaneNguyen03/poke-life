@@ -36,9 +36,15 @@ function storeLocale(locale: Locale): void {
   }
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+export function I18nProvider({
+  children,
+  initialLocale,
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
   const [locale, setLocaleState] = useState<Locale>(
-    () => storedLocale() ?? preferredLocale(navigator.languages),
+    () => initialLocale ?? storedLocale() ?? preferredLocale(navigator.languages),
   );
 
   useEffect(() => {

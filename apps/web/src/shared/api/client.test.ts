@@ -1,6 +1,7 @@
 import {
   CSRF_HEADER,
   meResponseSchema,
+  productSchema,
   SLOT_HEADER,
   type MeResponse,
   type SessionResponse,
@@ -37,6 +38,16 @@ const USERS: Record<Slot, MeResponse> = {
     locale: 'en',
     sandboxId: '00000000-0000-4000-8000-000000000501',
   },
+};
+
+const GUEST: MeResponse = {
+  id: '00000000-0000-4000-8000-000000000003',
+  email: 'guest-1@sandbox.invalid',
+  name: 'Demo guest',
+  phone: null,
+  role: 'CUSTOMER',
+  locale: 'en',
+  sandboxId: '00000000-0000-4000-8000-000000000502',
 };
 
 function fakeLocks(): Locks & { names: string[] } {
@@ -132,8 +143,9 @@ class FakeApi {
     bearer: string | null;
     at: number;
   }[] = [];
-  readonly refreshAnswers: ('race' | 'session')[] = [];
+  readonly refreshAnswers: ('race' | 'session' | 'UNAUTHENTICATED' | 'SANDBOX_EXPIRED')[] = [];
   expiresIn = 900;
+  sandboxExpired = false;
   private readonly valid = new Map<string, Slot>();
   private readonly issued: Record<Slot, number> = { customer: 0, admin: 0 };
 
@@ -141,11 +153,11 @@ class FakeApi {
     this.valid.delete(token);
   }
 
-  private issue(slot: Slot): SessionResponse {
+  private issue(slot: Slot, user = USERS[slot]): SessionResponse {
     this.issued[slot] += 1;
     const accessToken = `access-${slot}-${this.issued[slot]}`;
     this.valid.set(accessToken, slot);
-    return { accessToken, expiresIn: this.expiresIn, user: USERS[slot] };
+    return { accessToken, expiresIn: this.expiresIn, user };
   }
 
   readonly fetch = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
@@ -163,14 +175,26 @@ class FakeApi {
       at: Date.now(),
     });
     await new Promise((resolve) => setTimeout(resolve, NETWORK_DELAY_MS));
-    if (url.pathname === '/api/v1/auth/refresh' && this.refreshAnswers.shift() === 'race')
-      return problem(409, 'REFRESH_RACE');
+    const bearer = headers.get('authorization')?.replace('Bearer ', '') ?? '';
+    const answer = url.pathname === '/api/v1/auth/refresh' ? this.refreshAnswers.shift() : null;
+    if (answer === 'race') return problem(409, 'REFRESH_RACE');
+    if (answer === 'UNAUTHENTICATED' || answer === 'SANDBOX_EXPIRED') return problem(401, answer);
+    if (url.pathname === '/api/v1/products') return Response.json([]);
+    if (url.pathname === '/api/v1/demo/sandboxes')
+      return Response.json({
+        ...this.issue('customer', GUEST),
+        sandbox: { id: GUEST.sandboxId, expiresAt: '2026-12-03T00:00:00.000Z' },
+      });
+    if (url.pathname === '/api/v1/demo/sandboxes/current/admin-session') {
+      if (!this.valid.has(bearer)) return problem(401, 'UNAUTHENTICATED');
+      if (this.sandboxExpired) return problem(401, 'SANDBOX_EXPIRED');
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === '/api/v1/auth/logout') return new Response(null, { status: 204 });
     if (url.pathname === '/api/v1/auth/login' || url.pathname === '/api/v1/auth/refresh')
       return Response.json(this.issue(slot ?? 'customer'));
     if (url.pathname === '/api/v1/me') {
-      const token = headers.get('authorization')?.replace('Bearer ', '') ?? '';
-      const owner = this.valid.get(token);
+      const owner = this.valid.get(bearer);
       if (owner) return Response.json(USERS[owner]);
       return problem(401, 'UNAUTHENTICATED');
     }
@@ -362,6 +386,61 @@ describe('API client', () => {
       ['https://api.example.test/api/v1/me', null, undefined],
       ['https://api.example.test/api/v1/auth/refresh', 'admin', 'include'],
       ['https://api.example.test/api/v1/me', null, undefined],
+    ]);
+  });
+
+  it('starts a demo with credentials: include, then asks for the admin-slot cookie with credentials: include and resolves its 204', async () => {
+    const customer = openTab('customer');
+    expect(await settle(customer.startDemo())).toEqual(GUEST);
+    await expect(settle(customer.openDemoAdminSession())).resolves.toBeUndefined();
+
+    expect(api.calls.map(({ path, credentials, bearer }) => [path, credentials, bearer])).toEqual([
+      ['/api/v1/demo/sandboxes', 'include', null],
+      ['/api/v1/demo/sandboxes/current/admin-session', 'include', 'Bearer access-customer-1'],
+    ]);
+    expect(customer.getState()).toEqual({ status: 'signed-in', user: GUEST });
+  });
+
+  it('signs the customer out when admin-session answers 401 SANDBOX_EXPIRED and the refresh is refused', async () => {
+    const customer = openTab('customer');
+    await settle(customer.startDemo());
+    api.sandboxExpired = true;
+    api.refreshAnswers.push('SANDBOX_EXPIRED');
+
+    const failure = await settle(customer.openDemoAdminSession().catch((error: unknown) => error));
+
+    expect(failure).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    expect(api.calls.slice(1).map(({ path, slot }) => [path, slot])).toEqual([
+      ['/api/v1/demo/sandboxes/current/admin-session', null],
+      ['/api/v1/auth/refresh', 'customer'],
+    ]);
+    expect(customer.getState()).toEqual({ status: 'signed-out' });
+  });
+
+  it('hands the demo session to a second customer tab and never to an admin tab', async () => {
+    const first = openTab('customer');
+    const second = openTab('customer');
+    const admin = openTab('admin');
+    await settle(first.startDemo());
+
+    expect(second.getState()).toEqual({ status: 'signed-in', user: GUEST });
+    expect(admin.getState()).toEqual({ status: 'unknown' });
+    expect(broadcast.received.get('poke-refresh:admin')).toBeUndefined();
+    await settle(second.openDemoAdminSession());
+    expect(api.refreshes('customer')).toBe(0);
+  });
+
+  it('calls a public route with no Authorization, no cookies and no refresh while signed out', async () => {
+    const customer = openTab('customer');
+    api.refreshAnswers.push('UNAUTHENTICATED');
+    await settle(customer.restore());
+    expect(customer.getState()).toEqual({ status: 'signed-out' });
+
+    expect(await settle(customer.publicGet('/products', productSchema.array()))).toEqual([]);
+
+    expect(api.calls.map(({ path, bearer, credentials }) => [path, bearer, credentials])).toEqual([
+      ['/api/v1/auth/refresh', null, 'include'],
+      ['/api/v1/products', null, 'omit'],
     ]);
   });
 });

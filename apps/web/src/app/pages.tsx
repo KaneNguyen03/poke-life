@@ -1,26 +1,10 @@
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
-import { SessionCheck } from '../features/auth/SessionCheck.js';
 import { useI18n } from '../shared/i18n/i18n.js';
-import type { MessageKey } from '../shared/i18n/messages.js';
 import { buttonClass } from '../shared/ui/Field.js';
 
-function Placeholder({ title, body }: { title: MessageKey; body: MessageKey }) {
+export function SessionLoading() {
   const { t } = useI18n();
-  return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-4xl font-semibold tracking-tight">{t(title)}</h1>
-      <p className="max-w-prose text-muted">{t(body)}</p>
-      <SessionCheck />
-    </section>
-  );
-}
-
-export function HomePage() {
-  return <Placeholder title="home.title" body="home.body" />;
-}
-
-export function AdminHomePage() {
-  return <Placeholder title="admin.title" body="admin.body" />;
+  return <p className="text-muted">{t('session.loading')}</p>;
 }
 
 export function NotFoundPage() {
