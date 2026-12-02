@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+set -u
+LOG=/tmp/tmp.Z901kEYcy4
+SEC=/tmp/tmp.DknS4kggcA
+cd /home/ubuntu/orca/workspaces/poke-life/pr7-orders
+
+api=$(npm run -s dev:env -- --get PORT)
+origin=$(npm run -s dev:env -- --get WEB_ORIGINS | cut -d, -f1)
+B="http://localhost:$api/api/v1"
+
+step() ( set -o pipefail; n=$1; shift; { echo "\$ $*"; "$@"; s=$?; echo "exit=$s"; exit "$s"; } 2>&1 | tee "$LOG/$n.txt" )
+redact() { sed -E 's/"accessToken":"[^"]+"/"accessToken":"[redacted]"/g'; }
+lastjson() { sed '$d' "$SEC/last.out"; }
+laststatus() { tail -n 1 "$SEC/last.out" | sed 's/status=//'; }
+
+call() {
+  local who=$1 method=$2 path=$3 body=$4
+  shift 4
+  local args=(-sS -X "$method" "$B$path" -w '\nstatus=%{http_code}\n')
+  [ "$who" != anon ] && args+=(-H "@$SEC/auth-$who")
+  [ -n "$body" ] && args+=(-H 'content-type: application/json' --data-binary "@$body")
+  args+=("$@")
+  echo "+ curl ${args[*]}" | sed "s#$SEC#<scratch>#g"
+  [ -n "$body" ] && { echo "+ request body:"; cat "$body"; echo; }
+  echo "+ response:"
+  curl "${args[@]}" > "$SEC/last.out"
+  redact < "$SEC/last.out"
+}
+
+env_versions() {
+  node --version; npm --version; curl --version | head -1; jq --version
+  git rev-parse HEAD; echo "api=$B origin=$origin"
+}
+wait_ready() {
+  for _ in $(seq 1 120); do
+    curl -sf "$B/readyz" && { echo; return 0; }
+    sleep 1
+  done
+  return 1
+}
+create_sandbox() {
+  call anon POST /demo/sandboxes '' -c "$SEC/jar" -b "$SEC/jar" || return 1
+  printf 'Authorization: Bearer %s\n' "$(lastjson | jq -r .accessToken)" > "$SEC/auth-customer"
+  lastjson | jq -c '{sandbox, user: {id: .user.id, role: .user.role, sandboxId: .user.sandboxId}}'
+  [ "$(laststatus)" = 201 ]
+}
+admin_session() {
+  call customer POST /demo/sandboxes/current/admin-session '' -c "$SEC/jar" -b "$SEC/jar" || return 1
+  [ "$(laststatus)" = 204 ]
+}
+admin_refresh() {
+  call anon POST /auth/refresh '' -c "$SEC/jar" -b "$SEC/jar" \
+    -H 'x-poke-slot: admin' -H 'x-requested-with: poke-web' -H "origin: $origin" || return 1
+  printf 'Authorization: Bearer %s\n' "$(lastjson | jq -r .accessToken)" > "$SEC/auth-admin"
+  lastjson | jq -c '{role: .user.role, sandboxId: .user.sandboxId}'
+  [ "$(laststatus)" = 200 ]
+}
+read_ingredients() {
+  call anon GET '/ingredients?limit=50' '' > /dev/null || return 1
+  echo "+ curl -sS -X GET $B/ingredients?limit=50 (full body omitted; the four ids:)"
+  lastjson | jq -c '[.[] | select(.slug == "rice" or .slug == "salmon" or .slug == "edamame" or .slug == "shoyu") | {slug, id, kcalPerPortion, priceVnd, category}]' | tee "$SEC/ingredients.json"
+  [ "$(laststatus)" = 200 ]
+}
+read_side() {
+  call anon GET /products/miso-soup '' || return 1
+  lastjson | jq -c '{slug, id, kind, priceVnd, kcal}' | tee "$SEC/side.json"
+  [ "$(laststatus)" = 200 ]
+}
+write_order_body() {
+  jq -n --slurpfile ing "$SEC/ingredients.json" --slurpfile side "$SEC/side.json" '
+    def id(s): ($ing[0][] | select(.slug == s) | .id);
+    {
+      paymentMethod: "CASH_ON_DELIVERY",
+      contactName: "Fictional Customer",
+      phone: "0900 000 000",
+      address: "1 Fictional Street, District 1",
+      lines: [
+        { kind: "CUSTOM_BOWL", quantity: 1, selection: [
+          { ingredientId: id("rice"), portions: 1 },
+          { ingredientId: id("salmon"), portions: 2 },
+          { ingredientId: id("edamame"), portions: 1 },
+          { ingredientId: id("shoyu"), portions: 1 } ] },
+        { kind: "PRODUCT", productId: $side[0].id, quantity: 1 }
+      ],
+      expectedTotalVnd: 185000
+    }' > "$SEC/order.json"
+  node -e 'console.log(crypto.randomUUID())' > "$SEC/key"
+  echo "idempotency-key: $(cat "$SEC/key")"
+}
+summary() { lastjson | jq -c '{id, number, status, totalKcal, totalVnd, subtotalVnd, deliveryFeeVnd, paymentStatus, code, detail}' 2>/dev/null; }
+place_order() {
+  call customer POST /orders "$SEC/order.json" -H "idempotency-key: $(cat "$SEC/key")" || return 1
+  echo "+ summary:"; summary
+  lastjson | jq -r .id > "$SEC/order-id"
+}
+transition() {
+  printf '{"to":"%s"}' "$1" > "$SEC/transition.json"
+  call admin POST "/admin/orders/$(cat "$SEC/order-id")/transition" "$SEC/transition.json" || return 1
+  echo "+ summary:"; summary
+}
+timeline() {
+  call customer GET "/orders/$(cat "$SEC/order-id")" '' > /dev/null || return 1
+  echo "+ curl -sS -X GET $B/orders/$(cat "$SEC/order-id") -H @<scratch>/auth-customer"
+  echo "+ status=$(laststatus); order and timeline:"
+  lastjson | jq '{id, number, status, totalKcal, totalVnd, paymentMethod, paymentStatus, lines: [.lines[] | {nameEn, unitPriceVnd, unitKcal, quantity}], events}'
+}
+
+step 00-env env_versions &&
+step 01-reset npm run db:reset || exit 1
+
+setsid npm run dev -w @poke-life/api > "$SEC/api.log" 2>&1 &
+echo $! > "$SEC/api.pid"
+
+step 02-readyz wait_ready &&
+step 03-create-sandbox create_sandbox &&
+step 04-admin-session admin_session &&
+step 05-admin-refresh admin_refresh &&
+step 06-ingredients read_ingredients &&
+step 07-side read_side &&
+step 08-order-body write_order_body &&
+step 09-place place_order &&
+cp "$SEC/last.out" "$SEC/place.out" &&
+step 10-replay place_order &&
+cp "$SEC/last.out" "$SEC/replay.out" &&
+step 11-preparing transition PREPARING &&
+cp "$SEC/last.out" "$SEC/preparing.out" &&
+step 12-delivered-too-early transition DELIVERED &&
+cp "$SEC/last.out" "$SEC/early.out" &&
+step 13-out-for-delivery transition OUT_FOR_DELIVERY &&
+step 14-delivered transition DELIVERED &&
+step 15-timeline timeline
+echo "scenario exit=$?"
+
+kill -- -"$(cat "$SEC/api.pid")" 2>/dev/null
+sleep 2
+ss -ltnp 2>/dev/null | grep -E ":$api\b" && echo "port $api still held" || echo "port $api free"

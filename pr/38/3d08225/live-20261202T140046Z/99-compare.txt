@@ -1,0 +1,13 @@
+Plan PR 7 live scenario (docs/v2-plan.md:249-252), run 2026-12-02T13:55Z on 3d08225
+
+| # | Condition | Expected | Actual (from the log) | Result |
+|---|---|---|---|---|
+| 1 | Customer places a cash order: bowl (rice 1, salmon 2, edamame 1, shoyu 1) + miso-soup (09-place) | 201, status PLACED, totalKcal 705 + 40 = 745 | 201, PLACED, totalKcal 745 | pass |
+| 2 | Admin moves it to PREPARING (11-preparing) | 200 | 200, status PREPARING | pass |
+| 3 | Admin then asks for DELIVERED (12-delivered-too-early) | 409 ORDER_INVALID_TRANSITION | 409 ORDER_INVALID_TRANSITION | pass |
+| 4 | Same key and body again (10-replay) | 200, same id | 200, same id | pass |
+| 5 | Totals of the order (09-place) | 170,000 + 15,000 = 185,000 VND | 170000 + 15000 = 185000 | pass |
+| 6 | Visible result: OUT_FOR_DELIVERY, DELIVERED, customer timeline (13-15) | 200, 200, four events system/admin/admin/admin | 13: status=200, 14: status=200, events by: system admin admin admin  | pass |
+
+Rows 1-3 are the plan's pass conditions; the scenario passes when all three hold.
+Payment stays PENDING on DELIVERED: PR 8 adds the payment step to applyEvent (docs/v2-plan.md:258-264).

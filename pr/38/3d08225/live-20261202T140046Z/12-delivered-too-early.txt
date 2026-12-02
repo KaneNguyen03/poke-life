@@ -1,0 +1,10 @@
+$ transition DELIVERED
++ curl -sS -X POST http://localhost:21470/api/v1/admin/orders/01a23709-0f6b-7984-a32b-21304a214f6d/transition -w \nstatus=%{http_code}\n -H @<scratch>/auth-admin -H content-type: application/json --data-binary @<scratch>/transition.json
++ request body:
+{"to":"DELIVERED"}
++ response:
+{"type":"urn:poke-life:problem:order-invalid-transition","title":"This order cannot move to that status","status":409,"code":"ORDER_INVALID_TRANSITION","detail":"An order cannot move from PREPARING to DELIVERED this way.","traceId":"69d52037-b720-40c1-abfb-4b08b9521edc"}
+status=409
++ summary:
+{"id":null,"number":null,"status":409,"totalKcal":null,"totalVnd":null,"subtotalVnd":null,"deliveryFeeVnd":null,"paymentStatus":null,"code":"ORDER_INVALID_TRANSITION","detail":"An order cannot move from PREPARING to DELIVERED this way."}
+exit=0

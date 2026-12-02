@@ -1,0 +1,46 @@
+$ place_order
++ curl -sS -X POST http://localhost:21470/api/v1/orders -w \nstatus=%{http_code}\n -H @<scratch>/auth-customer -H content-type: application/json --data-binary @<scratch>/order.json -H idempotency-key: <K, one fresh lowercase UUID, the same in 08, 09 and 10>
++ request body:
+{
+  "paymentMethod": "CASH_ON_DELIVERY",
+  "contactName": "Fictional Customer",
+  "phone": "0900 000 000",
+  "address": "1 Fictional Street, District 1",
+  "lines": [
+    {
+      "kind": "CUSTOM_BOWL",
+      "quantity": 1,
+      "selection": [
+        {
+          "ingredientId": "2675e701-156f-8a7e-8b30-7c07fe199900",
+          "portions": 1
+        },
+        {
+          "ingredientId": "819587ec-36e1-839a-92d8-55bd46cc020f",
+          "portions": 2
+        },
+        {
+          "ingredientId": "448ca21d-ab6d-8d0e-9c0c-11cfe269562e",
+          "portions": 1
+        },
+        {
+          "ingredientId": "ab54f79f-f04b-8429-96f6-c3a4503fd932",
+          "portions": 1
+        }
+      ]
+    },
+    {
+      "kind": "PRODUCT",
+      "productId": "f8c23912-6f31-8e40-ace8-b5a85908f5c5",
+      "quantity": 1
+    }
+  ],
+  "expectedTotalVnd": 185000
+}
+
++ response:
+{"id":"01a23709-0f6b-7984-a32b-21304a214f6d","number":1,"status":"PLACED","paymentMethod":"CASH_ON_DELIVERY","paymentStatus":"PENDING","subtotalVnd":170000,"deliveryFeeVnd":15000,"totalVnd":185000,"totalKcal":745,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-02T13:54:30.383Z","updatedAt":"2026-12-02T13:54:30.383Z","lines":[{"id":"01a23709-0f71-787d-a29f-de4e76a7fb7c","kind":"CUSTOM_BOWL","productId":null,"nameEn":"Custom bowl","nameVi":"Bát tự chọn","unitPriceVnd":145000,"unitKcal":705,"quantity":1,"ingredients":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":1,"kcalPerPortion":240,"priceVnd":10000},{"ingredientId":"448ca21d-ab6d-8d0e-9c0c-11cfe269562e","portions":1,"kcalPerPortion":60,"priceVnd":10000},{"ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":2,"kcalPerPortion":180,"priceVnd":45000},{"ingredientId":"ab54f79f-f04b-8429-96f6-c3a4503fd932","portions":1,"kcalPerPortion":45,"priceVnd":5000}]},{"id":"01a23709-0f71-7b64-af8a-8bd6b79e64bf","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"PLACED","by":"system","reason":null,"at":"2026-12-02T13:54:30.403Z"}]}
+status=200
++ summary:
+{"id":"01a23709-0f6b-7984-a32b-21304a214f6d","number":1,"status":"PLACED","totalKcal":745,"totalVnd":185000,"subtotalVnd":170000,"deliveryFeeVnd":15000,"paymentStatus":"PENDING","code":null,"detail":null}
+exit=0
