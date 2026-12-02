@@ -1,0 +1,137 @@
+---
+name: review-pr
+description: Independent QA review of one poke-life pull request - repeat the verification in a fresh clone, break the code on purpose to test the tests, rank findings Blocker / Should fix / Note, post one review ending in its verdict line, and keep the evidence. Use when asked to review, QA or re-review a PR.
+---
+
+# Review one PR
+
+You did not write this PR and you do not change its branch. You find what is wrong before it
+merges, and you leave evidence anyone can re-run. The bar is the plan, the design and what the PR
+body claims; add no bar of your own.
+
+## 0. Set up, independently
+
+Agents share this host and its `/tmp`. Make your folder and clone only with
+`scripts/qa/scratch.sh`, and remove them only with it (step 7):
+
+```sh
+n=<PR number>; gh pr view $n --json headRefOid --jq .headRefOid
+scripts/qa/scratch.sh new <full head SHA>
+```
+
+It prints `folder <path>`, `clone <path>/clone`, the head, the merge and the clone's database
+project. `<scratch>` below is that folder, written out in full in every command (a tool shell keeps
+no variables between calls). The clone is the head **merged with `origin/main`**: you check what
+would land, and `npm run dev:env` and `npm run db:destroy` exist even on a head older than #24. If
+the merge conflicts, the script removes what it made and stops: the review is "merge `main` first",
+with the conflicting files it printed. Add `--no-merge` only for a check about the head alone (for
+example, whether CI's result on the head can be reproduced); a head older than #24 then has no
+database of its own, so start none in it. `mkdir -p <scratch>/logs`; every command's output goes
+there.
+
+Never review in the author's worktree. Write the reviewed commit in full at the top of the review.
+Re-read the head at the end; if it moved, say so and review the new head or stop.
+
+## 1. Read
+
+The PR body, its plan section, every design § it cites, the earlier reviews on this PR and the
+author's answers (`gh pr view $n --comments`), and the reviews of the PRs it builds on. If the PR
+has the `harness` label, note which checks it changes: step 4 applies to them.
+
+## 2. Repeat the verification
+
+- On the clean clone: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`,
+  then `npm run lint` again (build output must not fail lint, #12 B1). From PR 3 on,
+  `npm run test:int -w @poke-life/api` with your own database.
+- Every check the plan's Verification lists, with its exact inputs.
+- The live scenario, with the skill `run-live-scenario`.
+- `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
+  matter, do not trust the green tick alone.
+
+## 3. Check against the plan and the design, not against the code
+
+Write down what the design says (the table, the limits, the rule) **before** reading the code, then
+compare cell by cell. #13's review derived all 108 transition triples from §5.4 this way.
+Check the scope: `node scripts/guards/plan-scope.mjs --pr $n`. Every path outside the section must
+have a reason in `## Scope` that holds.
+
+## 4. Break it on purpose
+
+This is the step that found the real defects on #12, #13 and #14. Make each change in the clone,
+one at a time, run the command CI runs, record the exit code, revert. Push nothing.
+
+- **Each CI job the PR touches can fail**: one break per job (an unused variable for `lint`, a
+  type error for `typecheck`, a failing assertion for `unit`, a broken import for `build`, a dropped
+  constraint for `api`). A job that stays green on its own break is a Blocker.
+- **Mutation run over the new logic**: at least 10 single changes (a limit ±1, a flipped condition,
+  a dropped row of a table, a removed `await`, a widened CHECK). List each as killed or survived. A
+  survivor means a rule no test pins: a Should fix, or a Blocker when it is a rule the plan names.
+- **Circular tests**: does a test read its expected value from the code under test?
+- **Harness PRs** (label `harness`): run the changed check's own self-test and break the check
+  itself (make it pass something it must refuse). A change to a check path is not trusted until
+  that path ran on this head.
+
+Keep every break in your log: the change, the command, its exit code and the line of output that
+shows the catch, so the author and the next reviewer can replay it.
+
+## 5. Merge result and hygiene
+
+- `git merge-tree --write-tree origin/main HEAD` equals the tree you tested, or say what differs.
+- Secrets: `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
+- Lockfile in sync (`npm install --package-lock-only` changes nothing); `npm audit --omit=dev`.
+- Comments: `git diff origin/main...HEAD | grep -E '^\+.*(//|/\*|#)'`. Each added code comment that is
+  not a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link is a Should fix, with its file and line (`AGENTS.md`, Rules).
+
+## 6. Write the review
+
+One review comment, in this order:
+
+1. The first line, in this form (the QA log counts only a review that opens with
+   `Independent QA review`, posted from the owner's account):
+   `Independent QA review by a Claude <model> agent working for Kane, of commit <full SHA>, run in <where>.`
+2. The verdict and one sentence why, in prose.
+3. **What I ran**: a table of check, command, result. The break table and the mutation list with
+   killed/survived.
+4. **Blockers**: must change before merge. **Should fix**: should change on this PR, or the PR it
+   names. **Notes**. Each finding: what is wrong, `file:line`, the command that shows it with its
+   output, and a fix. Number them (B1, S1, N1) so the author can answer each.
+5. **Not verified**: what you could not check, and why.
+6. **The last line**, alone, with nothing after it (no signature, no attribution), exactly one of:
+
+```text
+Verdict: pass
+Verdict: pass with conditions
+Verdict: fail
+```
+
+That line is the verdict and nothing else is. The QA log (`scripts/qa/qa-log.mjs`) is built from
+it, so a verdict given in any other form is not recorded as one.
+
+`gh pr review $n --comment --body-file <scratch>/review.md`. Never `--approve`, never
+`--request-changes`, never merge.
+
+**Your pass is the verdict line in your review, and nothing else.** `main` requires a commit status
+named `qa-review` (decision 11). Only the coordinator sets it, from another machine, after reading
+your verdict. You never set a commit status or a check run (`AGENTS.md`, Rules).
+
+## 7. Keep the evidence
+
+```sh
+id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
+scripts/qa/archive-review.sh $n $id
+scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
+`archive-review.sh` keeps the review, the PR comments and the full CI logs on `qa-logs`.
+
+The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
+line; never write a row in it.
+
+Clean up: stop every process you started, then `scripts/qa/scratch.sh clean <scratch>`. It runs
+`npm run db:destroy` in each clone in that folder (only this clone's container and volume), then
+removes the folder. It refuses a folder it did not make; never remove one yourself.
+
+## Report to the coordinator
+
+Three sentences: the verdict and the reviewed commit, the findings that block or condition the
+merge, and what you could not verify. Link the review and the logs.

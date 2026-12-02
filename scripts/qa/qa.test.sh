@@ -205,5 +205,7 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+bash "$here/scratch.test.sh" > "$t/scratch" 2>&1; ok $? 0 "scratch.sh self-test ($(tail -1 "$t/scratch"))"
+grep '^FAIL' "$t/scratch"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]

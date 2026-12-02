@@ -137,3 +137,19 @@ Customers table); a path it reads that does not exist fails. So:
   a `## Scope` line; `harness-change` still labels the PR, since a case is a new check.
 - A skipped, `todo`, emptied or commented-out tagged test no longer fails with its defect back, so
   its case comes out `SURVIVED` and the job fails.
+
+## Documentation links and agent instructions (`doc-links`)
+
+`node scripts/guards/doc-links.mjs` (job `docs-links`) checks every relative link in every tracked
+Markdown file and that the hub reaches every document under `docs/`. For the files that instruct
+agents (the skills, `AGENTS.md`, `CLAUDE.md`) it also fails when they name a repository path or an
+`npm run` script that does not exist (paths under `dist/` are build output and skipped). A skill
+also fails when it holds a bare `$0`-`$9` or `$ARGUMENTS` (Claude Code replaces them with the
+skill's argument; `${1}` survives), or deletes by a glob: `rm` with a recursive flag in any
+spelling (`-r`, `-R`, `-rf`, `-fr`, `--recursive`) and a glob in its arguments, `find ... -delete`
+or `find ... -exec rm`. Agents share `/tmp` on this host, and one glob there once removed about 300
+folders of other agents; a skill makes and removes its scratch folders only through
+`scripts/qa/scratch.sh`. It also checks that `git clone` appears only in code (shell blocks or inline
+code), and that `compose ... down` appears only in code; prose about these commands, `/tmp` or
+`mktemp` is not judged. Self-test:
+`node scripts/guards/doc-links.test.mjs`.

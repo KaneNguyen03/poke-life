@@ -67,6 +67,109 @@ export function links(text) {
   return [...inline, ...refs].map((m) => m[1]);
 }
 
+export const isInstructions = (rel) =>
+  /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(rel) || rel === 'AGENTS.md' || rel === 'CLAUDE.md';
+const PATH =
+  /(?<![\w./-])((?:scripts|docs|evals|apps|packages|infra|\.claude|\.github)\/[\w.@/-]*)/g;
+const NPM_RUN = /\bnpm run (?:-s )?([\w:.-]+)((?: -- [^\n`]*)?)(?: -w (@?[\w/-]+))?/g;
+const GLOB = /[*?]|\[[^\]\s]*\]/;
+export function globDeletes(text) {
+  const found = [];
+  for (const m of text.matchAll(/\brm\s+([^\n`;|&]*)/g)) {
+    const words = m[1].trim().split(/\s+/);
+    const end = words.indexOf('--');
+    const flags = (end < 0 ? words : words.slice(0, end)).filter((w) => w.startsWith('-'));
+    const args = words.filter((w, i) => (end < 0 ? !w.startsWith('-') : i > end));
+    if (
+      flags.some((f) => /^-[a-zA-Z]*[rR]/.test(f) || f === '--recursive') &&
+      args.some((a) => GLOB.test(a))
+    )
+      found.push(m[0].trim());
+  }
+  for (const m of text.matchAll(/\bfind\s[^\n`;|&]*?(?:-delete\b|-exec(?:dir)?\s+rm\b)/g))
+    found.push(m[0].trim());
+  return found;
+}
+export function codeText(text) {
+  const out = [];
+  let fence = null;
+  for (const line of text.split('\n')) {
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (m && !fence) fence = m[1][0];
+    else if (m && fence === m[1][0]) fence = null;
+    else if (fence) out.push(line);
+    else for (const span of line.matchAll(/`([^`\n]+)`/g)) out.push(span[1]);
+  }
+  return out.join('\n');
+}
+
+export function ownCheckouts(text) {
+  return [
+    ...[...codeText(text).matchAll(/\bgit\s+clone\b[^\n`]*/g)].map((m) => m[0].trim()),
+    ...[...codeText(text).matchAll(/\bcompose\b[^\n]*\bdown\b[^\n]*/g)].map((m) => m[0].trim()),
+  ];
+}
+
+export function instructionProblems(root, rel, text) {
+  const problems = [];
+  if (rel.endsWith('SKILL.md'))
+    for (const command of globDeletes(text))
+      problems.push(
+        `${rel}: deletes by glob (${command}): use scripts/qa/scratch.sh clean <folder>, one exact path`,
+      );
+  if (rel.endsWith('SKILL.md'))
+    for (const command of ownCheckouts(text))
+      problems.push(
+        `${rel}: makes or removes a checkout itself (${command}): use scripts/qa/scratch.sh new and clean`,
+      );
+  if (rel.endsWith('SKILL.md'))
+    for (const m of text.matchAll(/\$(\d|ARGUMENTS)/g))
+      problems.push(
+        `${rel}: \`${m[0]}\` is replaced by the skill's argument when Claude Code loads it (write \`\${${m[1]}}\` in shell)`,
+      );
+  for (const m of text.matchAll(PATH)) {
+    const path = m[1].replace(/[.:-]+$/, '');
+    if (/(^|\/)dist(\/|$)/.test(path)) continue;
+    if (!existsSync(join(root, path))) problems.push(`${rel}: names ${path}, which does not exist`);
+  }
+  const scripts = (pkg) => {
+    try {
+      return JSON.parse(readFileSync(join(root, pkg, 'package.json'), 'utf8')).scripts ?? {};
+    } catch {
+      return {};
+    }
+  };
+  const workspaces = Object.fromEntries(
+    ['apps', 'packages'].flatMap((d) =>
+      existsSync(join(root, d))
+        ? execFileSync('ls', [join(root, d)], { encoding: 'utf8' })
+            .split('\n')
+            .filter(Boolean)
+            .flatMap((w) => {
+              try {
+                const name = JSON.parse(
+                  readFileSync(join(root, d, w, 'package.json'), 'utf8'),
+                ).name;
+                return [[name, `${d}/${w}`]];
+              } catch {
+                return [];
+              }
+            })
+        : [],
+    ),
+  );
+  for (const m of text.matchAll(NPM_RUN)) {
+    const [, script, , ws] = m;
+    const dir = ws ? workspaces[ws] : '.';
+    if (ws && !dir) problems.push(`${rel}: names workspace ${ws}, which does not exist`);
+    else if (!(script in scripts(dir)))
+      problems.push(
+        `${rel}: names \`npm run ${script}\`${ws ? ` -w ${ws}` : ''}, which is not a script`,
+      );
+  }
+  return problems;
+}
+
 // Checks one repository. `files` are the tracked Markdown paths, relative to `root`.
 export function check(root, files, { list = false } = {}) {
   const problems = [];
@@ -76,6 +179,8 @@ export function check(root, files, { list = false } = {}) {
   for (const rel of files) {
     const file = join(root, rel);
     const out = [];
+    if (isInstructions(rel))
+      problems.push(...instructionProblems(root, rel, readFileSync(file, 'utf8')));
     for (const target of links(readFileSync(file, 'utf8'))) {
       if (/^(https?:|mailto:)/.test(target)) {
         external++;
