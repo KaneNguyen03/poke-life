@@ -388,7 +388,15 @@ function prOnBase(toy) {
     git(toy.dir, 'add', '-A');
     git(toy.dir, 'commit', '-qm', 'pr', '--allow-empty');
   };
-  return { judge, editCase, commit };
+  const judgeWithoutBase = (...args) => {
+    const r = spawnSync(
+      process.execPath,
+      [runner, '--root', toy.dir, '--cases', baseCases, '--head-cases', toy.cases, ...args],
+      { cwd: toy.dir, encoding: 'utf8', env: runnerEnv(toy.runTmp) },
+    );
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  return { judge, judgeWithoutBase, editCase, commit };
 }
 
 test('a PR that changes product code cannot change a case: the base definition and patch run', () => {
@@ -472,6 +480,81 @@ test('a PR that changes no product path may redefine a case; it runs and is list
   assert.equal(r.status, 1, r.out);
   assert.match(r.out, /p1-survived CHANGED/);
   assert.equal(label(r.out, 'p1-survived'), 'SURVIVED', r.out);
+});
+
+test('S1: a change outside evals/planted/ and Markdown cannot redefine a case, product path or not', () => {
+  for (const [path, text] of [
+    ['.prettierignore', 'src/limits.txt\n'],
+    ['.gitignore', 'src/\n'],
+    ['scripts/dev-env.mjs', "process.stdout.write('')\n"],
+    ['.github/workflows/ci.yml', 'x\n'],
+    ['docs/process/plan-scope.json', JSON.stringify({ productPaths: [] })],
+  ]) {
+    const toy = toyRepo();
+    const pr = prOnBase(toy);
+    mkdirSync(join(toy.dir, dirname(path)), { recursive: true });
+    writeFileSync(join(toy.dir, path), text);
+    pr.editCase('p1-caught', (c) => (c.check.command = 'true'));
+    pr.commit();
+    const r = pr.judge('--only', 'p1-caught');
+    assert.equal(r.status, 1, `${path}: ${r.out}`);
+    assert.match(r.out, /p1-caught CHANGED check changed/, path);
+    assert.match(
+      r.out,
+      new RegExp(
+        `outside evals/planted/ and Markdown documentation \\(${path.replace(/[.]/g, '\\.')}`,
+      ),
+      path,
+    );
+  }
+});
+
+test('S1: Markdown documentation beside a redefinition is allowed', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  mkdirSync(join(toy.dir, 'docs'), { recursive: true });
+  writeFileSync(join(toy.dir, 'docs/notes.md'), 'x\n');
+  writeFileSync(join(toy.dir, 'README.md'), 'x\n');
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  pr.commit();
+  const r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /REDEFINED p1-caught: check changed/);
+});
+
+test('N8: a product file moved into evals/planted/ still counts at its old path', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  git(toy.dir, 'mv', 'src/slow.txt', 'evals/planted/slow.txt');
+  pr.editCase('p1-caught', (c) => (c.check.command = 'true'));
+  pr.commit();
+  const r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED/);
+  assert.match(r.out, /src\/slow\.txt/);
+});
+
+test('without --base nothing may be redefined', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  pr.commit();
+  const r = pr.judgeWithoutBase('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED .*no --base was given/s);
+});
+
+test('N7, N14: the gate reads no product-path list, so neither the base nor the PR can widen it', () => {
+  const toy = toyRepo();
+  git(toy.dir, 'rm', '-q', 'docs/process/plan-scope.json');
+  git(toy.dir, 'commit', '-qm', 'no product paths');
+  const pr = prOnBase(toy);
+  pr.editCase('p1-caught', (c) => (c.check.catches = '(× limits > topping is 5|\\[tag\\])'));
+  pr.commit();
+  assert.equal(pr.judge('--only', 'p1-caught').status, 0, 'an evals/planted-only change still may');
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.commit();
+  assert.equal(pr.judge('--only', 'p1-caught').status, 1, 'a src change still may not');
 });
 
 test('a case new in the PR runs with its own definition', () => {

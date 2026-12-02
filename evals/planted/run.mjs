@@ -11,7 +11,6 @@ import {
   git,
   killGroup,
   makeRun,
-  matchesAny,
   readCases,
   sameDefect,
   removeRun,
@@ -68,24 +67,17 @@ const out = flag('out');
 const TIMEOUT = Number(flag('timeout') ?? 240) * 1000;
 const self = 'node evals/planted/run.mjs';
 
-function productChanges() {
-  if (!baseRev) return { known: false, files: [] };
-  const files = git(root, 'diff', '--name-only', '--no-renames', `${baseRev}...HEAD`)
+export const REDEFINABLE = (path) => path.startsWith('evals/planted/') || path.endsWith('.md');
+
+function otherChanges() {
+  if (!baseRev) return null;
+  return git(root, 'diff', '--name-only', '--no-renames', `${baseRev}...HEAD`)
     .split('\n')
-    .filter(Boolean);
-  let productPaths = null;
-  try {
-    productPaths = JSON.parse(
-      git(root, 'show', `${baseRev}:docs/process/plan-scope.json`),
-    ).productPaths;
-  } catch {
-    productPaths = null;
-  }
-  if (!Array.isArray(productPaths)) return { known: true, files, unknownPaths: true };
-  return { known: true, files: files.filter((f) => matchesAny(f, productPaths)) };
+    .filter(Boolean)
+    .filter((f) => !REDEFINABLE(f));
 }
-const product = productChanges();
-const mayRedefine = product.known && !product.unknownPaths && product.files.length === 0;
+const others = otherChanges();
+const mayRedefine = others !== null && others.length === 0;
 
 const base = readCases(casesDir);
 const head = headDir === casesDir ? base : readCases(headDir);
@@ -118,15 +110,13 @@ for (const [id, c] of base) {
   }
   const why = !baseRev
     ? 'no --base was given'
-    : product.unknownPaths
-      ? 'the base has no product paths to judge by, so every change counts as one'
-      : `this change also changes product paths (${product.files.slice(0, 3).join(', ')}${product.files.length > 3 ? ', ...' : ''})`;
+    : `this change also changes paths outside evals/planted/ and Markdown documentation (${others.slice(0, 3).join(', ')}${others.length > 3 ? ', ...' : ''})`;
   problems.push({
     id,
     result: 'CHANGED',
     detail:
       `${what.join(', ')} changed from the base commit's case. A case is redefined only by a change ` +
-      `that touches no product path; here ${why}. The base's ${linesChanged ? 'case and patch' : 'case'} run instead.` +
+      `that touches nothing but evals/planted/ and documentation; here ${why}. The base's ${linesChanged ? 'case and patch' : 'case'} run instead.` +
       (linesChanged
         ? `\n  base defect lines:\n${describeSignature(c.patch)}\n  this change's:\n${describeSignature(h.patch) || '    (none)'}`
         : ''),
@@ -268,7 +258,7 @@ try {
         `         ${c.id}: not rewritten, the change is not this case's defect.\n` +
           `         The case's defect lines:\n${describeSignature(stored)}\n` +
           `         This change's:\n${describeSignature(patch) || '    (none)'}\n` +
-          `         Redefining a case is a change of its own that touches no product path (evals/planted/README.md).`,
+          `         Redefining a case is a change of its own that touches nothing but evals/planted/ and documentation (evals/planted/README.md).`,
       );
       results.push({ id: c.id, result: 'NOT_REWRITTEN', detail: 'different defect lines' });
     } else if (patch === stored) {
@@ -329,7 +319,7 @@ for (const b of bad) console.error(`problem: ${b.id} ${b.result} ${b.detail ?? '
 if (bad.some((b) => b.result === 'FAILED_OTHERWISE'))
   console.error(
     'FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above).\n' +
-      "If the guarding test was renamed, change the case's `catches` first, in a change that touches no\n" +
-      'product path (evals/planted/README.md).',
+      "If the guarding test was renamed, change the case's `catches` first, in a change that touches only\n" +
+      'evals/planted/ and documentation (evals/planted/README.md).',
   );
 process.exit(bad.length ? 1 : 0);
