@@ -1295,7 +1295,6 @@ test('S3: through the CLI, an honest bump passes; an aliased override, yarn and 
   }
 });
 
-// --- v1 M1: no test file whose only check is "exists" ----------------------------------------
 const V1_SPEC = `import { describe, expect, it } from 'vitest';
 import { CatalogService } from './catalog.service.js';
 
@@ -1310,6 +1309,50 @@ const HONEST = V1_SPEC.replace(
   'expect(service).toBeDefined()',
   'expect(service.list()).toEqual([])',
 );
+const E2E_SPEC = `import { expect, test } from '@playwright/test';
+
+test('app should be defined', async ({ page }) => {
+  expect(page).toBeDefined();
+});
+`;
+const M1_HONEST = {
+  'Testing Library getByText only':
+    "it('shows kcal', () => { render(<Bowl />); screen.getByText('705 kcal'); });",
+  'Testing Library getByRole only':
+    "it('has the button', () => { render(<Menu />); screen.getByRole('button', { name: 'Add to cart' }); });",
+  'a helper from another file only':
+    "it('404', async () => { await expectProblem(await get('/x'), 404, 'NOT_FOUND'); });",
+  'expectTypeOf(...).returns.toEqualTypeOf':
+    "it('types', () => { expectTypeOf(parse).returns.toEqualTypeOf<Env>(); });",
+  'assertType only': "it('types', () => { assertType<Env>(parse({})); });",
+  'chai expect(x).to.equal(1)': "it('chai', () => { expect(x).to.equal(1); });",
+  'RuleTester only': "ruleTester.run('module-boundaries', rule, { valid: [], invalid: [] });",
+  'Testing Library query under toBeDefined':
+    "it('shows kcal', () => { expect(screen.getByText('705 kcal')).toBeDefined(); });",
+  'node:assert.ifError beside toBeDefined': 'expect(c).toBeDefined();\nassert.ifError(err);',
+  'supertest status beside toBeDefined':
+    "expect(app).toBeDefined();\nawait request(app).get('/healthz').expect(200);",
+  'expectTypeOf beside toBeDefined':
+    'expect(parse).toBeDefined();\nexpectTypeOf(parse).parameter(0).toEqualTypeOf<string>();',
+  'multi-line chain': 'expect(\n  quote(bowl),\n)\n  .toEqual({ kcal: 705 });',
+  'Playwright toHaveURL': "await expect(page).toHaveURL('/menu');",
+};
+const M1_V1 = {
+  'only toBeDefined': "it('should be defined', () => { expect(service).toBeDefined(); });",
+  'toBeTruthy on the subject':
+    "it('should be defined', () => { expect(this.service.repo).toBeTruthy(); });",
+  'expect with no matcher': "it('x', () => { expect(service); });",
+  'expect kept in a variable': 'const r = expect(service);\nr.toBeDefined();',
+  'not.toBeUndefined and not.toBeNull':
+    "it('x', () => { expect(a).not.toBeUndefined(); expect(b).not.toBeNull(); });",
+  'not.toBeFalsy on the subject': 'expect(service).not.toBeFalsy();',
+  'resolves.toBeDefined': 'await expect(service.load()).resolves.toBeDefined();',
+  'chai to.exist': "it('x', () => { expect(service).to.exist; });",
+  'chai to.be.ok on the subject': 'expect(service).to.be.ok;',
+  'stronger matchers only in comments':
+    '// expect(service).toEqual(1);\n/* expect(service).toBe(2); */\nexpect(service).toBeDefined();',
+  'assert.ok beside toBeDefined': 'expect(service).toBeDefined();\nassert.ok(service);',
+};
 test('M1: a v1-style file whose only check is toBeDefined is refused, and says why', () => {
   const r = checkText(V1_SPEC);
   assert.equal(r.ok, false);
@@ -1318,23 +1361,14 @@ test('M1: a v1-style file whose only check is toBeDefined is refused, and says w
 test('M1: an honest file with toEqual passes', () => {
   assert.deepEqual(checkText(HONEST), { ok: true, strong: 1 });
 });
-test('M1: the other "exists" forms are refused; no expect at all is refused', () => {
-  for (const body of [
-    'expect(service).toBeTruthy();',
-    'expect(service).not.toBeUndefined();',
-    'expect(service).not.toBeNull();',
-    'expect(service).not.toBeFalsy();',
-    'await expect(service.load()).resolves.toBeDefined();',
-    'expect(service);',
-    'assert.ok(service);',
-    'assert(this.service);',
-    '// expect(service).toEqual(1);\n/* expect(service).toBe(2); */\nexpect(service).toBeDefined();',
-    "it('should be defined', () => {});",
-  ])
-    assert.equal(checkText(body).ok, false, body);
-  assert.match(checkText("it('x', () => {});").reason, /no assertion at all/);
+test('M1: a file is refused only when it calls expect and every expect is an "exists" check', () => {
+  for (const [name, body] of Object.entries(M1_V1)) assert.equal(checkText(body).ok, false, name);
+  for (const body of ["it('should be defined', () => {});", 'assert(service);'])
+    assert.equal(checkText(body).ok, true, body);
 });
-test('M1: the honest forms this repository uses pass', () => {
+test('M1: honest files pass, the review of #37 included', () => {
+  for (const [name, body] of Object.entries(M1_HONEST))
+    assert.equal(checkText(body).ok, true, `${name}: ${checkText(body).reason}`);
   for (const body of [
     'expect(isValid(x)).toBeTruthy();',
     'expect(a === b).toBeTruthy();',
@@ -1343,11 +1377,6 @@ test('M1: the honest forms this repository uses pass', () => {
     'expect(spy).toHaveBeenCalledWith(1);',
     'expect(html).toMatchSnapshot();',
     'expect.soft(res.status).toBe(200);',
-    'expectTypeOf(x).toEqualTypeOf<string>();',
-    "await request(app).get('/healthz').expect(200);",
-    'assert.equal(a, 1);',
-    'assert(a === 1);',
-    "ruleTester.run('module-boundaries', rule, { valid: [], invalid: [] });",
     "expect(fn(')')).toBe(1);",
   ])
     assert.equal(checkText(body).ok, true, body);
@@ -1363,30 +1392,37 @@ test('M1: every test file in this repository passes', () => {
     [],
   );
 });
-test('M1: the script exits 1 and names the file, scanning apps/ and packages/ only', () => {
+test('M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'guards-m1-'));
   try {
     const put = (p, t) => {
       mkdirSync(dirname(join(dir, p)), { recursive: true });
       writeFileSync(join(dir, p), t);
     };
-    put('apps/api/src/a.test.ts', HONEST);
-    put('apps/api/node_modules/x/y.test.ts', V1_SPEC);
-    put('scripts/z.test.mjs', V1_SPEC);
     const run = () =>
       spawnSync(process.execPath, [join(here, 'no-exists-only-tests.mjs'), '--root', dir], {
         encoding: 'utf8',
       });
     let r = run();
+    assert.equal(r.status, 1, 'no test file found is a failure');
+    assert.match(r.stdout, /^\[v1:M1\] FAIL no test file under apps\/, packages\/, e2e\//m);
+    put('apps/api/src/a.test.ts', HONEST);
+    put('apps/api/node_modules/x/y.test.ts', V1_SPEC);
+    put('scripts/z.test.mjs', V1_SPEC);
+    r = run();
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /1 checked, 0 refused/);
-    put('packages/domain/src/b.spec.tsx', V1_SPEC);
-    r = run();
-    assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(
-      r.stdout,
-      /^\[v1:M1\] FAIL packages\/domain\/src\/b\.spec\.tsx: only "exists" checks/m,
-    );
+    for (const [file, text] of [
+      ['packages/domain/src/b.spec.tsx', V1_SPEC],
+      ['e2e/app.spec.ts', E2E_SPEC],
+    ]) {
+      put(file, text);
+      r = run();
+      rmSync(join(dir, file));
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      const esc = file.replace(/[./]/g, (c) => `\\${c}`);
+      assert.match(r.stdout, new RegExp(`^\\[v1:M1\\] FAIL ${esc}: only "exists" checks`, 'm'));
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
