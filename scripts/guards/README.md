@@ -130,7 +130,8 @@ title carries (or `scripts/guards/v1-checks.mjs` prints). The status is never wr
 step, one Prisma client, `lint` without `--fix`, one data store, no custom-bowl product, no
 Customers table); a path it reads that does not exist fails. So:
 
-- **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes.
+- **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes:
+  a case's `catches` matches the tag, not the title's words (D5's also names its test file).
 - **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
   (`case.json` with `"v1"` and `"tier": "v1"`, and `defect.patch`; see `evals/planted/README.md`),
   then `node scripts/guards/defect-register.mjs --write`. The plan route allows those files without

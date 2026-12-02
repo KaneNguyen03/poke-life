@@ -66,7 +66,11 @@ the ESLint rule and message, the TypeScript error at the planted file, or the ex
 never "some test failed"; optional `tier` (`db`, `v1`; absent means `pr`); optional `v1`, the id of
 the v1 defect (`docs/v1-inventory.md` §5) the case proves gone, which makes that defect done in the
 v1 defect register (`scripts/guards/README.md`). A v1 case's id starts with `v1-<id>-`, it runs in
-tier `v1` (or `db`), and its `catches` names the tag `\[v1:<id>\]`.
+tier `v1` (or `db`), and its `catches` names the tag `\[v1:<id>\]` and none of the title's words,
+so a test renamed or moved with its tag kept is still `CAUGHT`. Where one tag covers tests a case
+must not count, the case adds the test file and excludes those titles: the D5 cases name
+`order-status.test.ts` or `payment-status.test.ts` and exclude the fixture count and the terminal
+statuses test. `node scripts/guards/defect-register.test.mjs` checks each case against renamed titles.
 
 `defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
 lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
