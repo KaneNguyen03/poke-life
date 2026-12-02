@@ -39,7 +39,7 @@ CI, judged by the base commit's copy of evals/planted:
   --root <dir>                  the checkout to judge (default: the one this file is in)
   --cases <dir>                 the case definitions that judge (default: next to this file)
   --head-cases <dir>            the checkout's own cases
-  --base <rev>                  the PR's base; a PR that changes no product path may redefine cases
+  --base <rev>                  the PR's base; a PR that changes only evals/planted/ and Markdown may redefine cases
 
 Exit 0 when every selected case is CAUGHT and nothing else is wrong, 1 otherwise, 2 on a usage
 error, 129, 130 or 143 when interrupted.`;
@@ -143,7 +143,7 @@ if (!selected.length) {
 for (const n of notes) console.log(`note: ${n}`);
 for (const r of redefined)
   console.log(
-    `REDEFINED ${r.id}: ${r.what.join(', ')} changed; this change touches no product path, so its own definition runs`,
+    `REDEFINED ${r.id}: ${r.what.join(', ')} changed; this change touches only evals/planted/ and Markdown, so its own definition runs`,
   );
 
 let w = null;
@@ -307,7 +307,7 @@ if (out) {
     ),
   ];
   const redefinedMd = redefined.length
-    ? `\n\n## Cases this change redefines\n\nThis change touches no product path, so these cases ran with its own definition:\n\n${redefined.map((r) => `- \`${r.id}\`: ${r.what.join(', ')}`).join('\n')}`
+    ? `\n\n## Cases this change redefines\n\nThis change touches only evals/planted/ and Markdown, so these cases ran with its own definition:\n\n${redefined.map((r) => `- \`${r.id}\`: ${r.what.join(', ')}`).join('\n')}`
     : '';
   const notesMd = notes.length ? `\n\n${notes.map((n) => `- ${n}`).join('\n')}` : '';
   writeFileSync(

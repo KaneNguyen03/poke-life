@@ -98,8 +98,8 @@ the defect but never change it. `harness-change` lists it for the reviewer.
   in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
   patch only when the case is `CAUGHT` and your change has the case's defect lines.
 - **What the case is must change** (the guarding test was renamed, so `catches` changes; or your
-  change rewrites a defect line itself, so the defect lines change): first land a PR that changes no
-  product path and redefines the case (below), then your product PR.
+  change rewrites a defect line itself, so the defect lines change): first land a PR that changes
+  nothing but `evals/planted/` and Markdown and redefines the case (below), then your product PR.
 
 ## Who judges a PR
 
@@ -108,16 +108,19 @@ from the tip of the base branch) and runs that runner against the PR's tree:
 `node <base>/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base <base sha>`, as
 `scripts/guards/extract-base.sh` does for the guards.
 
-- **A PR that changes product code** (any path in `productPaths` of the base's
-  `docs/process/plan-scope.json`) is judged by the base's definition of every case. A deleted case is
+- **A PR that changes anything outside `evals/planted/` and Markdown files** is judged by the
+  base's definition of every case. This covers product code and every file a check reads or runs:
+  `.prettierignore`, `.gitignore`, `scripts/dev-env.mjs`, the workflows, `plan-scope.json`. A
+  product file moved into `evals/planted/` still counts at its old path. A deleted case is
   `MISSING`. A changed `case.json`, or a `defect.patch` with other defect lines (an empty one
   included), is `CHANGED`, and the base's case and patch run instead. A re-anchored patch (same
   defect lines) is used and listed as `re-anchored`.
-- **A PR that changes no product path** may redefine cases: change `case.json` and `defect.patch`.
+- **A PR that changes nothing but `evals/planted/` and Markdown** may redefine cases: change
+  `case.json` and `defect.patch`.
   Each changed case runs with the PR's own definition, must still be `CAUGHT`, and is listed as
   `REDEFINED` in the log and under "Cases this change redefines" in the job summary; the `harness`
-  label shows the PR to the reviewer. Such a PR cannot weaken a test at the same time, since tests
-  are product paths. A deleted case is still `MISSING`.
+  label shows the PR to the reviewer. Such a PR cannot weaken a test, or anything a check reads, at
+  the same time. Without `--base` nothing may be redefined. A deleted case is still `MISSING`.
 - A case new in the PR runs with its own definition.
 
 As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is
