@@ -22,7 +22,7 @@ review on `.github/**`, a repository setting that is Kane's call.
 | `plan-scope`      | A PR that changes product paths takes none of the routes below, or leaves its route                                                                                                                                                                                                                                                    | An out-of-plan or out-of-section change with no stated reason. #14 changed `apps/api/tsconfig.json` and `apps/api/vitest.config.ts`, outside plan PR 3's list, and explained both; this makes that explanation mandatory |
 | `secret-scan`     | gitleaks finds a secret in a commit the PR adds, or a `.env` file is tracked                                                                                                                                                                                                                                                           | What v1's frontend did: a tracked `.env`, changed in 10 commits (inventory §6). GitHub push protection is on but covers provider token formats only                                                                      |
 | `harness-change`  | Never fails on its own. Labels the PR `harness` and lists the files in the job summary when it changes `.claude/`, `.github/`, `scripts/guards/`, `scripts/qa/`, `evals/`, `.gitleaks.toml`, `renovate.json`, `docs/process/plan-scope.json`, `docs/process/guardrails.md`, `docs/quality/v1-defects.json`, `AGENTS.md` or `CLAUDE.md` | A weakened check passing review unnoticed. #13's first head had tests that read their limits from the code under test; a reviewer found it only by mutating the code                                                     |
-| `guards-selftest` | The guard scripts' own tests fail, or `docs/process/plan-scope.json` disagrees with the plan's PR table                                                                                                                                                                                                                                | A guard edit that passes everything, and a map that drifts from the plan                                                                                                                                                 |
+| `guards-selftest` | The guard scripts' own tests fail, or `docs/process/plan-scope.json` disagrees with the plan's PR table; then, with the base's copy, `no-exists-only-tests.mjs` finds a test file under `apps/` or `packages/` whose only checks are "exists"                                                                                          | A guard edit that passes everything, and a map that drifts from the plan; v1's 21 spec files that asserted only `should be defined` (M1)                                                                                 |
 
 ## Routes for a product change
 
@@ -125,6 +125,20 @@ title carries (or `scripts/guards/v1-checks.mjs` prints). The status is never wr
 - **pending**: none of these yet. `plan` is the plan section that does the work, and either
   `verification` quotes that section's verification bullet (checked against `docs/v2-plan.md`) or
   `mustAdd` says what test that PR has to add.
+
+**M1 (no "exists"-only test files).** Kane decided (decision 11) that M1 is proven gone by a guard
+in CI, not by the unit job plus the coverage gate. `node scripts/guards/no-exists-only-tests.mjs`
+reads every `*.test.*` and `*.spec.*` file under `apps/` and `packages/` (every Vitest project's
+`include`, and the `node:test` files of `packages/config`) and refuses a file with no assertion
+stronger than "exists". It finds each `expect(...)`, `expect.soft(...)` or `expectTypeOf(...)` call
+and the matcher after it (through `.not`, `.resolves`, `.rejects`). Weak: `toBeDefined()`,
+`not.toBeUndefined()`, `not.toBeNull()`, `toBeTruthy()` or `not.toBeFalsy()` on a bare name or
+property path, `assert(x)` or `assert.ok(x)` on one, and an `expect(...)` with no matcher. Any other
+matcher, any other `assert` call, a supertest `.expect(...)` and a `RuleTester` run count. A file
+with no strong assertion fails, and the log prints `[v1:M1] FAIL <file>: <reason>`. It is text
+matching, not a parser: an assertion inside a string or a trailing comment counts. It runs in
+`guards-selftest`, from the base's copy (the PR's own copy when the base has none), and the planted
+case `v1-m1-should-be-defined-test` puts a v1-style spec back.
 
 `node scripts/guards/v1-checks.mjs` holds the static checks no unit test can make (the CI audit
 step, one Prisma client, `lint` without `--fix`, one data store, no custom-bowl product, no

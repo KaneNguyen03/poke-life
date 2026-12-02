@@ -246,10 +246,14 @@ const tests = [
         ['D5', 'done'],
         ['C5', 'gone-by-design'],
         ['D2', 'cut'],
-        ['M1', 'needs-decision'],
+        ['M1', 'done'],
         ['S1', 'pending'],
       ])
         assert.match(render(real), new RegExp(`\\| \\*\\*${id}\\*\\* [^|]* \\| ${s} \\|`));
+      assert.match(
+        render(ctxWith((x) => (entry(x, 'M2').needsDecision = 'Kane?'))),
+        /\| \*\*M2\*\* [^|]* \| needs-decision \| 7 \| Needs Kane: Kane\? \|/,
+      );
       const dir = scratch();
       try {
         assert.deepEqual(run({ root: dir }).problems, []);
