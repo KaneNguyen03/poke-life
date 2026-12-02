@@ -12,6 +12,7 @@ import {
 } from '../../src/modules/demo/sandbox.constants.js';
 import { ACTORS, SANDBOX_1, SANDBOX_2 } from './actors.js';
 import { checkAuthzMatrix, type MatrixRow } from './matrix.js';
+import { CATALOG_ROWS, seedMatrixCatalog } from '../catalog/matrix-rows.js';
 
 const all = (status: number) => ({
   anon: status,
@@ -51,6 +52,7 @@ const ORIGIN = 'http://localhost:5173';
 const COOKIE_ROUTE = { 'x-poke-slot': 'customer', 'x-requested-with': 'poke-web', origin: ORIGIN };
 
 const ROWS: MatrixRow[] = [
+  ...CATALOG_ROWS,
   // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
   {
     route: 'POST /auth/register',
@@ -131,6 +133,7 @@ describe('authorization matrix', () => {
   let baseUrl: string;
 
   beforeAll(async () => {
+    await seedMatrixCatalog(schema.prisma);
     const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
     await schema.prisma.sandbox.createMany({
       data: [
