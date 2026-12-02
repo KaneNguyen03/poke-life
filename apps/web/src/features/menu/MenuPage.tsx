@@ -1,6 +1,7 @@
 import { productSchema, type ProductView } from '@poke-life/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { clientFor } from '../../shared/api/browser.js';
+import type { ApiClient } from '../../shared/api/client.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
 import { SessionCheck } from '../auth/SessionCheck.js';
@@ -12,6 +13,12 @@ const SECTIONS: readonly { kind: ProductView['kind']; title: MessageKey }[] = [
   { kind: 'SIGNATURE_BOWL', title: 'menu.bowls' },
   { kind: 'SIDE', title: 'menu.sides' },
 ];
+
+export const menuQuery = (client: Pick<ApiClient, 'publicGet'>) =>
+  queryOptions({
+    queryKey: ['products'],
+    queryFn: () => client.publicGet('/products', productSchema.array()),
+  });
 
 function Menu({ products }: { products: readonly ProductView[] }) {
   const { t } = useI18n();
@@ -35,10 +42,7 @@ export function MenuPage() {
   const { t } = useI18n();
   const customer = clientFor('customer');
   const session = useSession(customer);
-  const products = useQuery({
-    queryKey: ['products'],
-    queryFn: () => customer.publicGet('/products', productSchema.array()),
-  });
+  const products = useQuery(menuQuery(customer));
 
   return (
     <>
@@ -48,7 +52,7 @@ export function MenuPage() {
         <DemoPanel session={session} />
         <SessionCheck />
       </section>
-      {products.isSuccess ? (
+      {products.data ? (
         <Menu products={products.data} />
       ) : (
         <p role={products.isError ? 'alert' : 'status'} className="text-muted">
