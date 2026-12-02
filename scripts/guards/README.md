@@ -126,7 +126,7 @@ title carries (or `scripts/guards/v1-checks.mjs` prints). The status is never wr
   `verification` quotes that section's verification bullet (checked against `docs/v2-plan.md`) or
   `mustAdd` says what test that PR has to add.
 
-**M1 (no "exists"-only test files).** Kane decided (decision 11) that M1 is proven gone by a guard
+**M1 (no "exists"-only test files).** Kane decided (decision 13) that M1 is proven gone by a guard
 in CI, not by the unit job plus the coverage gate. `node scripts/guards/no-exists-only-tests.mjs`
 reads every `*.test.*` and `*.spec.*` file under `apps/` and `packages/` (every Vitest project's
 `include`, and the `node:test` files of `packages/config`) and refuses a file with no assertion

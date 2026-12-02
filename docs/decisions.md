@@ -17,7 +17,7 @@ what was decided.
 | 8 | 2026-11-29 | `main` requires no approving review but requires green CI, and the rule is enforced for admins. | [agent pipeline](process/agent-pipeline.md), "What this host has" |
 | 9 | 2026-11-29 | The old Render service no longer exists. | [plan](v2-plan.md) PR 1 (its auto-deploy step is moot) |
 | 10 | 2026-11-29 | Agents never deploy. Kane runs every deploy. | [plan](v2-plan.md) PRs 21a and 21b, [agent pipeline](process/agent-pipeline.md) |
-| 11 | 2026-12-02 | Kane decided (Vietnam time) that v1 defect M1, test files whose only check is "should be defined", is proven gone by a small guard in CI, not by the unit job plus the coverage gate. | [CI guards](../scripts/guards/README.md), [v1 defect register](quality/v1-defects.md) |
+| 13 | 2026-12-02 | Kane decided (Vietnam time) that v1 defect M1, test files whose only check is "should be defined", is proven gone by a small guard in CI, not by the unit job plus the coverage gate. | [CI guards](../scripts/guards/README.md), [v1 defect register](quality/v1-defects.md) |
 
 ## Open
 
