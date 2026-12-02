@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   applyDefect,
+  DEFINITION,
   changedFields,
   checkoutDatabase,
   describeSignature,
@@ -25,7 +26,7 @@ Applies each planted defect in evals/planted/cases/<id>/ to a temporary worktree
 (uncommitted changes included), runs the case's check there, and reports CAUGHT, SURVIVED,
 FAILED_OTHERWISE, STALE or BASELINE_FAILS. The checkout is never edited. See evals/planted/README.md.
 
-  --tier pr|db                  the cases of one tier (default pr)
+  --tier pr|db|v1               the cases of one tier (default pr)
   --only <id>[,<id>]            these cases, in any tier unless --tier is given
   --out <dir>                   write results.json, results.md and one log per case
   --regenerate <id>[,<id>]      re-apply each defect to the current tree and, when it is still
@@ -115,7 +116,7 @@ for (const [id, c] of base) {
     id,
     result: 'CHANGED',
     detail:
-      `${what.join(', ')} changed from the base commit's case. A case is redefined only by a change ` +
+      `${what.join(', ')} changed from the base commit's case (definition fields: ${DEFINITION.join(', ')}). A case is redefined only by a change ` +
       `that touches nothing but evals/planted/ and documentation; here ${why}. The base's ${linesChanged ? 'case and patch' : 'case'} run instead.` +
       (linesChanged
         ? `\n  base defect lines:\n${describeSignature(c.patch)}\n  this change's:\n${describeSignature(h.patch) || '    (none)'}`

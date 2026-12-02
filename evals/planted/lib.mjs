@@ -29,7 +29,7 @@ const tryGit = (cwd, ...args) => {
   }
 };
 
-export const DEFINITION = ['source', 'defect', 'check', 'tier'];
+export const DEFINITION = ['source', 'defect', 'check', 'tier', 'v1'];
 export const definitionOf = (c) =>
   JSON.stringify(Object.fromEntries(DEFINITION.map((k) => [k, c[k] ?? null])));
 export const changedFields = (a, b) =>

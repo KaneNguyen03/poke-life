@@ -1,0 +1,16 @@
+{
+  "id": "v1-s4-no-schema-passes",
+  "v1": "S4",
+  "source": {
+    "pr": 21,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/21#pullrequestreview-6103803149",
+    "finding": "S2: S4 has its test on main since #19"
+  },
+  "defect": "the Zod pipe returns the value unchanged for a parameter without a schema, so unparsed input reaches a handler (v1 S4)",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/api -- src/modules/http -t '\\[v1:S4\\]'",
+    "catches": "FAIL .*fails closed with 500 on a parameter that has no schema.*\\[v1:S4\\]"
+  },
+  "tier": "v1"
+}

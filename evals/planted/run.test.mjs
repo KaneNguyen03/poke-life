@@ -573,6 +573,22 @@ test('a case new in the PR runs with its own definition', () => {
   assert.equal(r.status, 1, r.out);
 });
 
+test('the optional v1 field is part of a case: absent equals absent, a change is CHANGED', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeFileSync(join(toy.dir, 'src/feature.txt'), 'new\n');
+  pr.commit();
+  let r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.doesNotMatch(r.out, /CHANGED|REDEFINED/);
+  pr.editCase('p1-caught', (c) => (c.v1 = 'D5'));
+  pr.commit();
+  r = pr.judge('--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /p1-caught CHANGED v1 changed/);
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
+});
+
 async function startSlow(toy) {
   const child = spawn(
     process.execPath,

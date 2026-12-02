@@ -1,0 +1,16 @@
+{
+  "id": "v1-d5-payment-back-to-pending",
+  "v1": "D5",
+  "source": {
+    "pr": 21,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/21#pullrequestreview-6103803149",
+    "finding": "B1: no payment state machine; v1 reset a transaction to Pending on any update"
+  },
+  "defect": "nextPaymentStatus sends every event that is not valid back to PENDING, as v1's update without a status did",
+  "check": {
+    "job": "unit",
+    "command": "cd packages/domain && npx vitest run -t '\\[v1:D5\\]'",
+    "catches": "FAIL .*payment status pairs \\[v1:D5\\] > \\w+ → \\w+: allowed="
+  },
+  "tier": "v1"
+}
