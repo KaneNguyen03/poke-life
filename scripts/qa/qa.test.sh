@@ -357,5 +357,7 @@ done < <(git -C "$t/remote.git" rev-list --objects --all | cut -d' ' -f1 |
   git -C "$t/remote.git" cat-file --batch-check='%(objecttype) %(objectname)' | sed -n 's/^blob //p')
 ok "$bad" 0 "SF-A every file ever pushed to the remote is text"
 ok "$found" 0 "SF-A no fake token made by this test is in any of them"
+bash "$here/scratch.test.sh" > "$t/scratch" 2>&1; ok $? 0 "scratch.sh self-test ($(tail -1 "$t/scratch"))"
+grep '^FAIL' "$t/scratch"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]

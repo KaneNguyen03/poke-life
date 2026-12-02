@@ -40,6 +40,22 @@ log. Only `qa-log.md` is ever replaced (`QA_LOGS_REPLACE=qa-log.md`). Two saves 
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
 
+## Scratch folders and throwaway clones
+
+Agents share this host and its `/tmp`, so a review, a build's clean verification, a fix round's
+re-run and a live scenario make their folders and clones only with `scripts/qa/scratch.sh`, and
+remove them only with it. `scratch.sh new <ref>` makes a folder with `mktemp -d`, marks it as its
+own, clones the repository at `<ref>` and merges `origin/main` into the clone, so the checks run on
+what would land and `npm run dev:env` and `npm run db:destroy` exist even on a head older than #24.
+A head that does not merge cleanly is left to its author: the script removes what it made and says
+so. `--no-merge` keeps the bare head for a check about the head alone; `new` without a ref makes an
+empty folder (a live scenario's log). It prints the folder and clone paths for later commands.
+`scratch.sh clean <folder>` runs `npm run db:destroy` in each clone in the folder that has that
+script (only that clone's container and volume; a clone without it started no database of its own
+and is named as such), then removes that one folder. It refuses a relative path, a pattern and any
+folder without its marker, and keeps the folder when `db:destroy` fails. Self-test:
+`scripts/qa/scratch.test.sh`, run by `qa.test.sh`.
+
 ## What is kept, and for how long
 
 ### Only text is kept forever
