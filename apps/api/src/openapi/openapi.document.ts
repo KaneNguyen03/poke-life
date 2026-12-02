@@ -31,6 +31,7 @@ const SLOT_HEADER_ROUTES = new Set([
   'AuthController.refresh',
   'AuthController.logout',
 ]);
+const IDEMPOTENCY_KEY_ROUTES = new Set(['OrdersController.place']);
 
 function jsonSchema(schema: z.ZodType): JsonSchema {
   const json: JsonSchema = z.toJSONSchema(schema, { io: 'input' });
@@ -97,6 +98,16 @@ function operation(route: RouteInfo) {
               in: 'header',
               required: true,
               schema: { type: 'string', enum: ['customer', 'admin'] },
+            },
+          ]
+        : []),
+      ...(IDEMPOTENCY_KEY_ROUTES.has(route.handler)
+        ? [
+            {
+              name: 'Idempotency-Key',
+              in: 'header',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
             },
           ]
         : []),

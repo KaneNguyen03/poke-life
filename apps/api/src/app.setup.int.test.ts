@@ -10,7 +10,8 @@ import { PrismaService } from './modules/prisma/prisma.service.js';
 const PASSWORD = 'fake-password-123';
 const WEB_ORIGIN = 'https://poke.example.test';
 const OTHER_WEB_ORIGIN = 'http://localhost:5173';
-const REQUESTED_HEADERS = 'authorization, content-type, x-poke-slot, x-requested-with';
+const REQUESTED_HEADERS =
+  'authorization, content-type, x-poke-slot, x-requested-with, idempotency-key';
 
 describe('CORS', () => {
   const schema = useTestSchema();

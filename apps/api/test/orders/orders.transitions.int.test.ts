@@ -1,0 +1,176 @@
+import type { OrderStatus } from '@prisma/client';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Actor } from '../../src/common/actor.js';
+import { useTestSchema } from '../setup/test-schema.js';
+import {
+  cashOrder,
+  expectProblem,
+  insertOrder,
+  orderOf,
+  problemOf,
+  startOrdersApp,
+  type OrdersClient,
+} from './orders-client.js';
+
+const TARGETS = [
+  'AWAITING_PAYMENT',
+  'PLACED',
+  'PREPARING',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'CANCELLED',
+] as const;
+
+const ADMIN_ROUTE_TABLE: Record<OrderStatus, readonly (200 | 409)[]> = {
+  AWAITING_PAYMENT: [409, 409, 409, 409, 409, 409],
+  PLACED: [409, 409, 200, 409, 409, 200],
+  PREPARING: [409, 409, 409, 200, 409, 200],
+  OUT_FOR_DELIVERY: [409, 409, 409, 409, 200, 200],
+  DELIVERED: [409, 409, 409, 409, 409, 409],
+  CANCELLED: [409, 409, 409, 409, 409, 409],
+};
+
+async function until(check: () => Promise<boolean>): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (!(await check())) {
+    if (Date.now() > deadline) throw new Error('Timed out waiting for the condition');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+describe('order transitions', () => {
+  const schema = useTestSchema();
+  let client: OrdersClient;
+  let productId: string;
+  let customer: Actor;
+  const orderIn = (status: OrderStatus, owner: Actor = customer) =>
+    insertOrder(schema.prisma, { userId: owner.userId, sandboxId: null, status, productId });
+
+  beforeAll(async () => {
+    client = await startOrdersApp(schema.prisma);
+    productId = (await client.productIds())['miso-soup'] ?? '';
+    customer = await client.user();
+  });
+
+  afterAll(async () => {
+    await client.app.close();
+  });
+
+  it('lets the admin route make exactly the admin transitions of design §5.4, from every status', async () => {
+    const admin = await client.user('ADMIN');
+    const results: Record<string, number[]> = {};
+    for (const from of Object.keys(ADMIN_ROUTE_TABLE) as OrderStatus[]) {
+      const row: number[] = [];
+      results[from] = row;
+      for (const to of TARGETS) {
+        const id = await orderIn(from);
+        const reply = await client.transition(admin, id, { to, reason: 'Delivery failed' });
+        row.push(reply.status);
+        const stored = await schema.prisma.order.findUniqueOrThrow({ where: { id } });
+        if (reply.status === 200) {
+          expect(orderOf(reply).events.at(-1)).toMatchObject({ from, to, by: 'admin' });
+          expect(stored).toMatchObject({ status: to, version: 1 });
+        } else {
+          expect(problemOf(reply).code).toBe('ORDER_INVALID_TRANSITION');
+          expect(stored).toMatchObject({ status: from, version: 0 });
+        }
+      }
+    }
+    expect(results).toEqual(ADMIN_ROUTE_TABLE);
+  });
+
+  it('cancels a PLACED order for its owner: 200, an event by the owner, and nothing deleted [v1:D4]', async () => {
+    const product = await client.productIds();
+    const soup = { kind: 'PRODUCT' as const, productId: product['miso-soup'] ?? '', quantity: 1 };
+    const owner = await client.user();
+    const placed = orderOf(await client.place(owner, cashOrder([soup], 40_000)));
+
+    const cancelled = await client.cancel(owner, placed.id);
+    expect(cancelled.status).toBe(200);
+    expect(orderOf(cancelled).status).toBe('CANCELLED');
+    expect(orderOf(cancelled).events).toMatchObject([
+      { from: null, to: 'PLACED', by: 'system', reason: null },
+      { from: 'PLACED', to: 'CANCELLED', by: 'owner', reason: null },
+    ]);
+    expect(await client.rowCounts({ userId: owner.userId })).toEqual({
+      orders: 1,
+      lines: 1,
+      ingredients: 0,
+      events: 2,
+      payments: 1,
+    });
+  });
+
+  it('refuses an owner cancel once the kitchen is PREPARING with 409', async () => {
+    const reply = await client.cancel(customer, await orderIn('PREPARING'));
+    expectProblem(reply, 409, 'ORDER_INVALID_TRANSITION');
+  });
+
+  it('needs a reason to cancel OUT_FOR_DELIVERY, and stores it', async () => {
+    const admin = await client.user('ADMIN');
+    const id = await orderIn('OUT_FOR_DELIVERY');
+    for (const body of [{ to: 'CANCELLED' }, { to: 'CANCELLED', reason: '   ' }]) {
+      const reply = await client.transition(admin, id, body);
+      expect(expectProblem(reply, 400, 'VALIDATION_FAILED').errors).toEqual([
+        { path: 'reason', code: 'required' },
+      ]);
+    }
+    const reply = await client.transition(admin, id, {
+      to: 'CANCELLED',
+      reason: 'Nobody at the address',
+    });
+    expect(reply.status).toBe(200);
+    expect(orderOf(reply).events.at(-1)).toMatchObject({
+      from: 'OUT_FOR_DELIVERY',
+      to: 'CANCELLED',
+      by: 'admin',
+      reason: 'Nobody at the address',
+    });
+  });
+
+  it('refuses DELIVERED → CANCELLED with 409, not 400, when no reason is given', async () => {
+    const admin = await client.user('ADMIN');
+    const reply = await client.transition(admin, await orderIn('DELIVERED'), { to: 'CANCELLED' });
+    expectProblem(reply, 409, 'ORDER_INVALID_TRANSITION');
+  });
+
+  it('lets one of five concurrent PLACED → PREPARING win: one 200, four 409, one event, version + 1', async () => {
+    const admin = await client.user('ADMIN');
+    const id = await orderIn('PLACED');
+    const locker = new pg.Client({
+      connectionString: process.env.DATABASE_URL,
+      options: `-c search_path="${schema.name}"`,
+    });
+    await locker.connect();
+    try {
+      await locker.query('BEGIN');
+      await locker.query('SELECT id FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const racing = Promise.all(
+        Array.from({ length: 5 }, () => client.transition(admin, id, { to: 'PREPARING' })),
+      );
+      const updating = `UPDATE "${schema.name}"."orders"%`;
+      await until(async () => {
+        const [row] = await schema.prisma.$queryRaw<{ waiting: number }[]>`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND query LIKE ${updating}`;
+        return row?.waiting === 5;
+      });
+      await locker.query('COMMIT');
+      const replies = await racing;
+
+      expect(replies.map((reply) => reply.status).sort()).toEqual([200, 409, 409, 409, 409]);
+      for (const reply of replies.filter((r) => r.status === 409))
+        expect(['ORDER_CONFLICT', 'ORDER_INVALID_TRANSITION']).toContain(problemOf(reply).code);
+      expect(await schema.prisma.order.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        status: 'PREPARING',
+        version: 1,
+      });
+      expect(await schema.prisma.orderEvent.count({ where: { orderId: id, from: 'PLACED' } })).toBe(
+        1,
+      );
+    } finally {
+      await locker.end();
+    }
+  });
+});
