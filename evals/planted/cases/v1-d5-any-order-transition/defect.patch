@@ -1,0 +1,13 @@
+diff --git a/packages/domain/src/order-status.ts b/packages/domain/src/order-status.ts
+index 3305462c3c7639cfc829b1b5d909f347a1ecf9b7..14f7688aaec195af28a4ee6cf58f959f1c36ac69 100644
+--- a/packages/domain/src/order-status.ts
++++ b/packages/domain/src/order-status.ts
+@@ -39,7 +39,7 @@ function findTransition(from: OrderStatus, to: OrderStatus): OrderTransition | u
+ }
+ 
+ export function canTransition(from: OrderStatus, to: OrderStatus, actor: OrderActor): boolean {
+-  return findTransition(from, to)?.actors.includes(actor) ?? false;
++  return from !== to;
+ }
+ 
+ /** True when a valid transition from `from` to `to` must carry a reason. */

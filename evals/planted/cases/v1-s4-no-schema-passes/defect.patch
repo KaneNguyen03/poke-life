@@ -1,0 +1,12 @@
+diff --git a/apps/api/src/modules/http/zod-validation.pipe.ts b/apps/api/src/modules/http/zod-validation.pipe.ts
+index 0853a6e7b24807806c6014ecf82a7f435a01cfd6..5dd4e100e6a30c81575788473a319b9ca8c2de76 100644
+--- a/apps/api/src/modules/http/zod-validation.pipe.ts
++++ b/apps/api/src/modules/http/zod-validation.pipe.ts
+@@ -25,6 +25,7 @@ export class ZodValidationPipe implements PipeTransform {
+   transform(value: unknown, metadata: ArgumentMetadata): unknown {
+     if (metadata.type === 'custom') return value;
+     const schema = schemaOf(metadata.metatype);
++    if (!schema) return value;
+     if (!schema)
+       throw new AppError(
+         'INTERNAL',

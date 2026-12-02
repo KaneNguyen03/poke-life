@@ -247,6 +247,46 @@ test('deps route: Renovate updates of workspace package.json files pass; anythin
     ['apps/api/src/main.ts'],
   );
 });
+test('#21: a plan PR closing a v1 defect adds its case and the register with no ## Scope line', () => {
+  const files = [
+    'apps/api/src/modules/catalog/catalog.service.ts',
+    'apps/api/src/modules/catalog/catalog.service.test.ts',
+    'evals/planted/cases/v1-c9-archived-listed/case.json',
+    'evals/planted/cases/v1-c9-archived-listed/defect.patch',
+    'docs/quality/v1-defects.md',
+  ];
+  const r = checkScope({ title: S('6'), body: '', files });
+  assert.ok(r.ok, r.lines.join('\n'));
+  assert.match(
+    r.lines.join('\n'),
+    /closes a v1 defect \(allowed on every plan PR\): docs\/quality\/v1-defects\.md/,
+  );
+  for (const extra of [
+    'docs/quality/v1-defects.json',
+    'evals/planted/cases/p13-fee-25000/case.json',
+    'evals/planted/run.mjs',
+  ])
+    assert.deepEqual(
+      checkScope({ title: S('6'), body: '', files: [...files, extra] }).unexplained,
+      [extra],
+    );
+  assert.ok(
+    !checkScope({
+      title: 'fix(api): x',
+      body: `## Scope\n${files.map((f) => `\`${f}\``).join(' ')}\n`,
+      files,
+    }).ok,
+  );
+});
+test('#21 B3: a fix PR that renames a tagged test touches only that test file', () => {
+  const files = ['apps/api/src/modules/config/config.test.ts'];
+  const r = checkScope({
+    title: 'fix(api): clearer boot error test name',
+    body: '## Scope\n`apps/api/src/modules/config/config.test.ts`: the test keeps its [v1:S5] tag.\n',
+    files,
+  });
+  assert.ok(r.ok, r.lines.join('\n'));
+});
 test('fix route: every file named exactly passes; an unnamed file, a harness file or 11 files fail', () => {
   const body =
     '## Scope\n`apps/api/src/main.ts` binds to 127.0.0.1, `apps/api/src/main.test.ts` proves it.\n';
