@@ -2,10 +2,36 @@ import { strict as assert } from 'node:assert';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { check, defaultRoot, load, MD, render, run, statusOf } from './defect-register.mjs';
+import {
+  check,
+  defaultRoot,
+  load,
+  MD,
+  render,
+  run,
+  runsTests,
+  statusOf,
+} from './defect-register.mjs';
 import { runChecks } from './v1-checks.mjs';
 
 const real = load();
+const tagRule = (cases, tags) =>
+  cases.flatMap((k) => {
+    const files = tags.get(k.v1) ?? [];
+    if (!files.length) return [`${k.id}: no test tagged [v1:${k.v1}]`];
+    const re = new RegExp(k.check.catches, 'im');
+    const renamed = files.flatMap((f) => {
+      const rel = f.replace(/^(apps|packages)\/[^/]+\//, '');
+      return [
+        ` FAIL  ${rel} > other words [v1:${k.v1}] > other words again`,
+        ` FAIL  |unit| ${rel} > other block > other words [v1:${k.v1}]`,
+        ` FAIL  ${rel.replace(/[^/]+$/, 'moved.test.ts')} > other words [v1:${k.v1}]`,
+      ];
+    });
+    return renamed.some((line) => re.test(line))
+      ? []
+      : [`${k.id}: catches ${k.check.catches} matches no renamed title of ${files.join(', ')}`];
+  });
 const ctxWith = (change) => {
   const ctx = {
     ...real,
@@ -139,25 +165,40 @@ const tests = [
   [
     '#21 SF1: a test-based v1 case matches its tagged test by the tag, whatever the rest of the title says',
     () => {
-      const testBased = real.cases.filter((k) => k.check.job !== 'defect-register');
+      const testBased = real.cases.filter((k) => runsTests(k.check));
       assert.ok(testBased.length >= 9, `${testBased.length} test-based v1 cases`);
-      for (const k of testBased) {
-        const files = real.tags.get(k.v1) ?? [];
-        assert.ok(files.length, `${k.id}: no test tagged [v1:${k.v1}]`);
-        const re = new RegExp(k.check.catches, 'im');
-        const renamed = files.flatMap((f) => {
-          const rel = f.replace(/^(apps|packages)\/[^/]+\//, '');
-          return [
-            ` FAIL  ${rel} > other words [v1:${k.v1}] > other words again`,
-            ` FAIL  |unit| ${rel} > other block > other words [v1:${k.v1}]`,
-            ` FAIL  ${rel.replace(/[^/]+$/, 'moved.test.ts')} > other words [v1:${k.v1}]`,
-          ];
-        });
-        assert.ok(
-          renamed.some((line) => re.test(line)),
-          `${k.id}: catches ${k.check.catches} matches no renamed title of ${files.join(', ')}`,
-        );
-      }
+      assert.deepEqual(tagRule(testBased, real.tags), []);
+    },
+  ],
+  [
+    'a case is test-based by the command it runs: a test runner, not a guard script',
+    () => {
+      const byId = (id) => real.cases.find((k) => k.id === id);
+      assert.ok(runsTests(byId('v1-c1-kcal-ignores-portions').check), 'C1 runs vitest');
+      assert.ok(runsTests(byId('v1-s2-logout-revokes-everyone').check), 'S2 runs npm run test:int');
+      assert.ok(runsTests(byId('v1-s5-jwt-secret-fallback').check), 'S5 runs npm test');
+      assert.ok(
+        !runsTests(byId('v1-m1-should-be-defined-test').check),
+        'M1 runs the exists-only guard',
+      );
+      assert.ok(!runsTests(byId('v1-m1-ci-step-removed').check), 'M1 runs v1-checks');
+      assert.ok(!runsTests(byId('v1-s8-audit-or-true').check), 'S8 runs v1-checks');
+      assert.ok(
+        !runsTests({ command: 'node scripts/guards/no-exists-only-tests.mjs', job: 'unit' }),
+        'the job name does not decide',
+      );
+      assert.ok(
+        runsTests({ command: 'npx vitest run -t x', job: 'guards-selftest' }),
+        'nor for a test runner',
+      );
+    },
+  ],
+  [
+    '#35 rule kept: a test-based case whose tag no test carries fails the tag rule',
+    () => {
+      const c1 = real.cases.filter((k) => k.v1 === 'C1');
+      const tags = new Map([...real.tags].filter(([id]) => id !== 'C1'));
+      assert.deepEqual(tagRule(c1, tags), [`${c1[0].id}: no test tagged [v1:C1]`]);
     },
   ],
   [
