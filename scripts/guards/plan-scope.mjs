@@ -240,15 +240,22 @@ export function checkScope({
   if (id) {
     const globs = expand(scope.sections[id].paths, scope.aliases);
     const changesPackage = files.some((f) => /(^|\/)package\.json$/.test(f) && inSection(f, globs));
+    const always = (f) => matchesAny(f, scope.always ?? []);
     const outside = files.filter(
       (f) =>
-        !inSection(f, globs) && !(f === 'package-lock.json' && changesPackage) && !reanchored(f),
+        !inSection(f, globs) &&
+        !(f === 'package-lock.json' && changesPackage) &&
+        !reanchored(f) &&
+        !always(f),
     );
     const unexplained = outside.filter((f) => !explainedByPlan(f, names));
     const lines = [
       `Route: plan PR ${id} (${scope.sections[id].title})`,
       `${files.length} changed, ${outside.length} outside the section.`,
       ...files.filter(reanchored).map((f) => `  re-anchored planted case (allowed): ${f}`),
+      ...files
+        .filter((f) => always(f) && !reanchored(f) && !inSection(f, globs))
+        .map((f) => `  closes a v1 defect (allowed on every plan PR): ${f}`),
       ...outside.map((f) =>
         unexplained.includes(f)
           ? `  NOT EXPLAINED: ${f}${basenameHint(f, names)}`

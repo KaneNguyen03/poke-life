@@ -32,11 +32,11 @@ A PR that changes none of them (documents, the harness) needs no route. Every ot
 exactly one route, and `plan-scope` prints which one at the top of its log (`Route: ...`), so the
 reviewer sees at a glance how the PR was judged.
 
-| Route    | The PR declares                                                                                                                             | It may touch                                                                                                                                                                                                                                                                                            | Example                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **plan** | A title that is exactly the title of a plan PR in `docs/v2-plan.md` that has not merged yet (looked up in the merged PRs of the repository) | Its section's "May touch" paths; a test file beside a listed file (`x.test.ts`, `x.int.test.ts` next to `x.ts`); `package-lock.json` when a listed `package.json` changes. Anything else only when the body's `## Scope` names it, or a directory of at least two levels that contains it, in backticks | `feat(api): catalog`                           |
-| **deps** | A title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...` (Renovate's titles)                                                      | Only `package.json`, `apps/*/package.json`, `packages/*/package.json` and `package-lock.json`                                                                                                                                                                                                           | `chore(deps): update minor and patch updates`  |
-| **fix**  | A title `fix(<scope>): ...` that is not a plan title, and a `## Scope` that names every changed file exactly, in backticks                  | At most 10 files (the lockfile not counted), none of them a harness file                                                                                                                                                                                                                                | `fix(api): listen on 127.0.0.1 in development` |
+| Route    | The PR declares                                                                                                                             | It may touch                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Example                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **plan** | A title that is exactly the title of a plan PR in `docs/v2-plan.md` that has not merged yet (looked up in the merged PRs of the repository) | Its section's "May touch" paths; a test file beside a listed file (`x.test.ts`, `x.int.test.ts` next to `x.ts`); `package-lock.json` when a listed `package.json` changes; the `always` paths of `plan-scope.json` (a new planted case `evals/planted/cases/v1-*` that closes a v1 defect, and the regenerated `docs/quality/v1-defects.md`). Anything else only when the body's `## Scope` names it, or a directory of at least two levels that contains it, in backticks | `feat(api): catalog`                           |
+| **deps** | A title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...` (Renovate's titles)                                                      | Only `package.json`, `apps/*/package.json`, `packages/*/package.json` and `package-lock.json`                                                                                                                                                                                                                                                                                                                                                                              | `chore(deps): update minor and patch updates`  |
+| **fix**  | A title `fix(<scope>): ...` that is not a plan title, and a `## Scope` that names every changed file exactly, in backticks                  | At most 10 files (the lockfile not counted), none of them a harness file                                                                                                                                                                                                                                                                                                                                                                                                   | `fix(api): listen on 127.0.0.1 in development` |
 
 On the **deps** route a `package.json` may change only in `dependencies`, `devDependencies`,
 `peerDependencies`, `optionalDependencies`, `overrides`, `engines` and `packageManager`; a change to
@@ -107,6 +107,36 @@ gitleaks git . -c .gitleaks.toml --log-opts="origin/main..HEAD"
 `*.int.test.ts`, `apps/api/test/`, a top-level `e2e/` and `.env.example`, where fixture values live
 by design (#14's `config.test.ts` holds a fake `JWT_SECRET`). A provider token there still fails. A
 line can be marked `gitleaks:allow` after review; the reviewer looks for that marker in the diff.
+
+## The v1 defect register
+
+`docs/quality/v1-defects.json` lists every defect of `docs/v1-inventory.md` §5;
+`node scripts/guards/defect-register.mjs` derives each one's status and renders
+`docs/quality/v1-defects.md` (workflow `defect-register`). A defect is **done** only when a planted
+case with `"v1": "<id>"` puts it back in v2 and its check fails; the `planted-defects` job replays
+those cases (tier `v1`, job `planted-defects-v1`) on every PR. Each case names its test by the tag `[v1:<id>]`, which the test
+title carries (or `scripts/guards/v1-checks.mjs` prints). The status is never written in the JSON:
+
+- **done**: a planted case with `"v1": "<id>"` puts the defect back and its check fails.
+- **gone-by-design**: the design removed what the defect lived in (`design` quotes
+  `docs/v2-design.md`), and a planted case proves it stays gone.
+- **cut**: `decision` names a decision in `docs/decisions.md`.
+- **needs-decision**: `needsDecision` asks Kane.
+- **pending**: none of these yet. `plan` is the plan section that does the work, and either
+  `verification` quotes that section's verification bullet (checked against `docs/v2-plan.md`) or
+  `mustAdd` says what test that PR has to add.
+
+`node scripts/guards/v1-checks.mjs` holds the static checks no unit test can make (the CI audit
+step, one Prisma client, `lint` without `--fix`, one data store, no custom-bowl product, no
+Customers table); a path it reads that does not exist fails. So:
+
+- **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes.
+- **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
+  (`case.json` with `"v1"` and `"tier": "v1"`, and `defect.patch`; see `evals/planted/README.md`),
+  then `node scripts/guards/defect-register.mjs --write`. The plan route allows those files without
+  a `## Scope` line; `harness-change` still labels the PR, since a case is a new check.
+- A skipped, `todo`, emptied or commented-out tagged test no longer fails with its defect back, so
+  its case comes out `SURVIVED` and the job fails.
 
 ## Documentation links and agent instructions (`doc-links`)
 
