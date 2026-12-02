@@ -16,23 +16,29 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 
 | Folder | What | Written by |
 | --- | --- | --- |
-| `ci/<YYYY-MM-DD>/<workflow>-<run-id>-<attempt>-<sha7>/` | One attempt of one run of a workflow that runs tests (`CI`, `docs`, `agent-guard`, `pr-guards`, `planted-defects`, `defect-register`, `qa-scripts`): `meta.json` (commit, event, PRs, job conclusions), the reports its jobs uploaded (JUnit XML, `coverage-summary.json`, planted-defect `results.*`), `summary.md`, `failed-jobs.log` when a job failed, and `dropped.txt` listing any uploaded file not kept. A re-run is a new attempt and gets its own folder | `.github/workflows/test-logs.yml` after every run of those workflows, through `scripts/qa/archive-ci-run.sh <run-id> <attempt>` |
+| `ci/<YYYY-MM-DD>/<workflow>-<run-id>-<attempt>-<sha7>/` | One attempt of one run of a workflow that runs tests (`CI`, `docs`, `agent-guard`, `pr-guards`, `planted-defects`, `defect-register`, `qa-scripts`): `meta.json` (commit, event, PRs, job conclusions), the reports its jobs uploaded (JUnit XML, `coverage-summary.json`, planted-defect `results.*`), `summary.md`, `failed-jobs.log` when a job failed, and `dropped.txt` recording each uploaded file not kept (name, size, sha256, link to its artifact). A re-run is a new attempt and gets its own folder | `.github/workflows/test-logs.yml` after every run of those workflows, through `scripts/qa/archive-ci-run.sh <run-id> <attempt>` |
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
 | `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md`, the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
 | `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
 | `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check | the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
 
-`scripts/qa/save-log.sh <dir> <path>` is the only writer. It refuses a path outside this layout
-(exit 2), a folder that already exists, and **any save when gitleaks is not installed**: no scan,
-no push (exit 1). It refuses with exit 3 a folder that may not be kept: one in which gitleaks finds
-a secret, inside zip archives (Playwright traces) and in the text strings inside images too; a
-`*.png`, `*.jpg` or `*.zip` whose content is not what its name says; or one that holds the value of
-a token from the environment. Only `qa-log.md` is ever replaced (`QA_LOGS_REPLACE=qa-log.md`).
-Two saves at once both land (it retries on the new tip); any other push error stops it and is
-shown. The pixels of a screenshot cannot be scanned: test pages show only test data.
-Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`), with a stub `gh` for the scripts
-that read GitHub.
+`scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
+and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
+name, size and sha256 (below). Its exit codes:
+
+| Exit | Meaning | What `archive-pr.sh` does with a review |
+| --- | --- | --- |
+| 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
+| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, a file holds the value of a token from the environment, or a single-file source is not text | `withheld.txt`, for good |
+
+A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
+Gitleaks prints its findings with `--redact`, so a refused secret never reaches a public Actions
+log. Only `qa-log.md` is ever replaced (`QA_LOGS_REPLACE=qa-log.md`). Two saves at once both land
+(it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
+with a stub `gh` for the scripts that read GitHub.
 
 ## Scratch folders and throwaway clones
 
@@ -52,22 +58,43 @@ folder without its marker, and keeps the folder when `db:destroy` fails. Self-te
 
 ## What is kept, and for how long
 
+### Only text is kept forever
+
+`qa-logs` is never rewritten, so a secret committed there stays public for good. Only a file the
+scan reads end to end is committed. `scripts/qa/is-text.sh` decides from the content of the
+**whole file**, never from its name or a MIME type: a regular file (not a symlink) with no NUL
+byte that is valid UTF-8 from its first byte to its last. A MIME list over-refuses honest text
+(`file` 5.45 calls Markdown that quotes `import { x } from "y"` `application/javascript`) and
+reads only the first MiB; the whole-file check refuses every binary form tried (PNG, JPEG, zip at
+any depth, a zip appended to a PNG, a compressed PNG text chunk, a compressed token after the
+first MiB, UTF-16, Latin-1).
+
+Every kept file, the list of file names and `not-kept.txt` are scanned by gitleaks, each file
+under a neutral name, because gitleaks skips paths it takes for binaries (`*.png`, `*.gif`,
+`*.svg`, `package-lock.json`, `node_modules/` and more, in any case): text named `notes.gif` is
+scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<id>.log`,
+`failed-jobs.log`) keeps its name for the one relaxation in `scripts/qa/gitleaks-logs.toml`.
+The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
+through a character, or a test that printed a binary byte, does not cost the log.
+
 | Record | Kept |
 | --- | --- |
-| Job conclusions, failed-job logs and uploaded reports of every attempt of every test workflow | Forever, in `qa-logs` |
-| Reviews (with the full logs of the runs on the reviewed commit), live-scenario runs, evaluation runs | Forever, in `qa-logs` |
+| Test results and logs: JUnit XML, coverage summaries (`coverage-summary.json`), planted-defect `results.json` / `results.md`, `meta.json`, `summary.md`, failed-job logs, run logs | Forever, in `qa-logs` |
+| Reviews (with the full logs of the runs on the reviewed commit), the text of live-scenario and evaluation runs | Forever, in `qa-logs` |
 | The QA log | Forever, in `qa-logs` (each regeneration is a commit) |
-| Full HTML coverage, logs of passing jobs, traces of passing end-to-end tests | 90 days, as CI artifacts and GitHub's run logs |
+| Screenshots, browser traces, videos, any binary | 90 days, as CI artifacts. Their record (name, size, sha256, link to the artifact) is kept forever in the run's `dropped.txt`. A binary in a hand-saved folder is not kept anywhere by these scripts; its record (name, size, sha256) is kept forever in that folder's `not-kept.txt` |
+| Full HTML coverage, logs of passing jobs | 90 days, as CI artifacts and GitHub's run logs |
 
 **What an uploaded artifact may put in `qa-logs`.** A pull request controls what its CI run
-uploads, and `qa-logs` never shrinks, so `scripts/qa/keep-reports.sh` keeps only `*.xml` (JUnit),
-`coverage-summary.json`, `results.json`, `results.md` and `*.png`, each at most 2 MB, and
-`trace*.zip` (Playwright) at most 10 MB, 25 MB in all per attempt of each run (a PR can upload that
-on every push: bounded per run, not overall). A `*.png` or `trace*.zip` whose content is not a PNG
-or a zip is dropped. Every other file, and every file over
-a limit, is named with the reason in that run's `dropped.txt`. Plan PR 11 keeps its end-to-end
-results by uploading its JUnit report and the traces and screenshots of failed tests in an
-artifact; no special name is needed.
+uploads, and `qa-logs` never shrinks, so `scripts/qa/keep-reports.sh` copies only text files (by
+content) named `*.xml` (JUnit), `coverage-summary.json`, `results.json` or `results.md`, each at
+most 2 MB, 25 MB in all per attempt of each run (a PR can upload that on every push: bounded per
+run, not overall). Every other file (not text, another name, over a limit) is not copied: it is one
+line in that run's `dropped.txt` with the reason, its path, size, sha256 and a link to its artifact
+(`https://github.com/<repo>/actions/runs/<run>/artifacts/<id>`, or the run's page when the artifact
+is not named). Plan PR 11 uploads its JUnit report and the traces and screenshots of failed tests
+in an artifact: the report is kept forever, the traces and screenshots for 90 days, and the
+checksum proves later that a copy someone kept is the file the run made.
 
 GitHub deletes runs, their logs and artifacts after 90 days in a public repository (see the
 [agent pipeline](../process/agent-pipeline.md#what-is-kept-and-for-how-long)).

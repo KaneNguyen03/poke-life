@@ -34,7 +34,7 @@ gh api --paginate "repos/$repo/issues/$pr/comments" \
 for run in $(gh run list --repo "$repo" --commit "$sha" --json databaseId --jq '.[].databaseId'); do
   gh run view "$run" --repo "$repo" --json databaseId,name,conclusion,url,jobs \
     --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' >> "$out/ci-runs.txt"
-  gh run view "$run" --repo "$repo" --log > "$out/run-$run.log" 2>/dev/null || echo "log expired" > "$out/run-$run.log"
+  { gh run view "$run" --repo "$repo" --log 2>/dev/null || echo "log expired"; } | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } > "$out/run-$run.log"
 done
 stamp="$(date -u -d "$at" +%Y%m%dT%H%M%SZ)"
 "$here/save-log.sh" "$out" "pr/$pr/${sha:0:7}/review-$stamp" "qa-logs: review $id on #$pr at ${sha:0:7}"
