@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decide, workspaceDirs } from './db-scope.mjs';
+import { decide } from './db-scope.mjs';
 import { readCases } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
@@ -624,9 +624,10 @@ function dbScopeToy() {
   writeFileSync(join(dir, 'apps/web/src/app.ts'), 'app\n');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'toy');
-  const baseCases = join(dir, 'base-cases');
+  const baseCases = mkdtempSync(join(scratch, 'dbscope-cases-'));
   writeCase(baseCases, 'v1-s2-toy', {
-    check: `npm run test:int -w @poke-life/api -- src/modules/auth/auth.int.test.ts -t '\\[v1:S2\\]'`,
+    check:
+      'npm run test:int -w @poke-life/api -- src/modules/auth/auth.int.test.ts --passWithNoTests',
     catches: 'FAIL .*\\[v1:S2\\]',
     patch: patchFor(dir, `${auth}/auth.service.ts`, 'revoke(family)', 'revoke(all)'),
     tier: 'db',
@@ -652,57 +653,60 @@ function dbScopeToy() {
   return { dir, auth, baseCases, base, scope };
 }
 
-test('#21 SF2: a PR that only skips the S2 test runs the db tier; one that touches nothing cited does not', () => {
+test('#35 S1: the db tier runs on every PR but one that changes only documentation and evals/planted/', () => {
   const t = dbScopeToy();
   const empty = join(t.dir, 'no-cases');
-  writeFileSync(join(t.dir, 'apps/web/src/app.ts'), 'app 2\n');
-  git(t.dir, 'commit', '-qam', 'web only');
-  let r = t.scope('pull_request', join(t.dir, 'evals/planted/cases'), t.baseCases);
-  assert.equal(r.status, 0, r.err);
-  assert.equal(r.out, 'run=0\n', r.err);
-  writeFileSync(join(t.dir, t.auth, 'auth.int.test.ts'), "it.skip('logout [v1:S2]', () => {});\n");
-  git(t.dir, 'commit', '-qam', 'skip S2');
-  r = t.scope('pull_request', join(t.dir, 'evals/planted/cases'), t.baseCases);
-  assert.equal(r.out, 'run=1\n', r.err);
-  assert.match(r.err, /auth\.int\.test\.ts is cited by db case v1-s2-toy/);
-  r = t.scope('pull_request', empty);
-  assert.equal(r.out, 'run=0\n', 'without a db case nothing is cited');
-  r = t.scope('pull_request', empty, t.baseCases);
-  assert.equal(r.out, 'run=1\n', 'a db case from any --cases dir counts');
+  const step = (label, change, want, ...cases) => {
+    change();
+    git(t.dir, 'add', '-A');
+    git(t.dir, 'commit', '-qm', label);
+    const r = t.scope('pull_request', ...(cases.length ? cases : [empty]));
+    assert.equal(r.status, 0, r.err);
+    assert.equal(r.out, `run=${want}\n`, `${label}: ${r.err}`);
+    git(t.dir, 'reset', '-q', '--hard', t.base);
+    return r;
+  };
+  const write = (path, text) => () => {
+    mkdirSync(join(t.dir, dirname(path)), { recursive: true });
+    writeFileSync(join(t.dir, path), text);
+  };
+  step(
+    'docs only',
+    () => {
+      write('docs/notes.md', 'x\n')();
+      write('README.md', 'x\n')();
+      write('docs/process/scope.json', '{}\n')();
+    },
+    0,
+  );
+  step(
+    'evals/planted/ outside the db cases',
+    () => {
+      write('evals/planted/README.md', 'x\n')();
+      write('evals/planted/cases/p1-pr/case.json', '{}\n')();
+    },
+    0,
+    t.baseCases,
+  );
+  for (const path of [
+    'apps/api/vitest.config.ts',
+    'apps/api/package.json',
+    'scripts/dev-env.mjs',
+    'apps/web/src/app.ts',
+    'evals/other/x.txt',
+    '.github/workflows/ci.yml',
+  ])
+    step(path, write(path, 'changed\n'), 1);
+  const r = step(
+    'a db case',
+    write('evals/planted/cases/v1-s2-toy/case.json', '{}\n'),
+    1,
+    empty,
+    t.baseCases,
+  );
+  assert.match(r.err, /part of a db-tier case/);
   for (const event of ['schedule', 'workflow_dispatch'])
     assert.equal(t.scope(event, empty).out, 'run=1\n', event);
-});
-
-test('#21 SF2: the db tier also runs on the defect file a db case patches, the dataset and the migrations', () => {
-  const ws = workspaceDirs(repoRoot);
-  const cases = [...readCases(join(repoRoot, 'evals/planted/cases')).values()];
-  const pr = (...changed) => decide({ event: 'pull_request', changed, cases, workspaces: ws }).run;
-  assert.equal(pr('apps/api/src/modules/auth/auth.int.test.ts'), true);
-  assert.equal(pr('apps/api/src/modules/auth/auth.service.ts'), true);
-  assert.equal(pr('apps/api/prisma/seed/seed.ts'), true);
-  assert.equal(pr('apps/api/src/modules/prisma/schema-checks.int.test.ts'), true);
-  assert.equal(pr('evals/planted/README.md'), true);
-  assert.equal(pr('apps/web/src/app/App.tsx', 'docs/v2-plan.md'), false);
-  assert.equal(pr('packages/domain/src/bowl.test.ts'), false);
-  const s2 = cases.find((c) => c.id === 'v1-s2-logout-revokes-everyone');
-  assert.equal(
-    decide({
-      event: 'pull_request',
-      changed: ['apps/api/src/modules/auth/auth.int.test.ts'],
-      cases: [],
-      workspaces: ws,
-    }).run,
-    false,
-  );
-  assert.equal(
-    decide({
-      event: 'pull_request',
-      changed: ['apps/api/src/modules/auth/auth.int.test.ts'],
-      cases: [s2],
-      workspaces: ws,
-    }).run,
-    true,
-  );
 });
 
 test('an interrupt mid-check leaves the checkout clean and removes the worktree and its directory', async () => {
