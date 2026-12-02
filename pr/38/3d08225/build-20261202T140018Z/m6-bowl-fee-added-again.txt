@@ -1,0 +1,131 @@
+$ (cd apps/api && npx vitest run --project unit --project int test/orders/orders.totals.int.test.ts src/modules/orders/order-pricing.test.ts)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..a856c98 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -98,7 +98,7 @@ function priceBowl(input: BowlLineInput, path: string, catalog: IngredientView[]
+     kind: 'CUSTOM_BOWL',
+     productId: null,
+     ...CUSTOM_BOWL_NAMES,
+-    unitPriceVnd: quote.priceVnd,
++    unitPriceVnd: quote.priceVnd + 30_000,
+     unitKcal: quote.kcal,
+     quantity: input.quantity,
+   };
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.totals.int.test.ts (2 tests | 2 failed) 1810ms
+   ❯ orders.totals (2)
+     × prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6] 171ms
+     × multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6] 62ms
+ ❯ |unit| src/modules/orders/order-pricing.test.ts (5 tests | 2 failed) 28ms
+   ❯ priceOrder (5)
+     × prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee 18ms
+     × multiplies each line by its quantity 4ms
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 3 passed (7)
+   Start at  13:47:58
+   Duration  3.35s (tests 61%, import 33%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee
+AssertionError: expected [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ] to deeply equal [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ]
+
+- Expected
++ Received
+
+@@ -4,11 +4,11 @@
+      "nameEn": "Custom bowl",
+      "nameVi": "Bát tự chọn",
+      "productId": null,
+      "quantity": 1,
+      "unitKcal": 705,
+-     "unitPriceVnd": 145000,
++     "unitPriceVnd": 175000,
+    },
+    {
+      "kind": "PRODUCT",
+      "nameEn": "Miso soup",
+      "nameVi": "Súp miso",
+
+ ❯ src/modules/orders/order-pricing.test.ts:91:48
+     89|   it('prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee…
+     90|     const { lines, totals } = priceOrder([PLAN_BOWL, product(MISO)], C…
+     91|     expect(lines.map((line) => line.snapshot)).toEqual([
+       |                                                ^
+     92|       {
+     93|         kind: 'CUSTOM_BOWL',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > multiplies each line by its quantity
+AssertionError: expected { subtotalVnd: 425000, …(3) } to deeply equal { subtotalVnd: 365000, …(3) }
+
+- Expected
++ Received
+
+  {
+    "deliveryFeeVnd": 15000,
+-   "subtotalVnd": 365000,
++   "subtotalVnd": 425000,
+    "totalKcal": 1530,
+-   "totalVnd": 380000,
++   "totalVnd": 440000,
+  }
+
+ ❯ src/modules/orders/order-pricing.test.ts:122:79
+    120|   it('multiplies each line by its quantity', () => {
+    121|     const doubled = { ...PLAN_BOWL, quantity: 2 };
+    122|     expect(priceOrder([doubled, product(MISO, 3)], CATALOG, PRODUCTS).…
+       |                                                                               ^
+    123|       subtotalVnd: 365_000,
+    124|       deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6]
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.totals.int.test.ts:41:27
+     39|     const customer = await client.user();
+     40|     const placed = await client.place(customer, cashOrder([planBowl(1)…
+     41|     expect(placed.status).toBe(201);
+       |                           ^
+     42|     const order = orderOf(placed);
+     43|     expect(order.lines.map((l) => [l.nameEn, l.unitPriceVnd, l.unitKca…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6]
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.totals.int.test.ts:97:27
+     95|       cashOrder([planBowl(2), misoSoup], 330_000),
+     96|     );
+     97|     expect(placed.status).toBe(201);
+       |                           ^
+     98|     const order = orderOf(placed);
+     99|     expect(order.lines.map((l) => [l.unitPriceVnd, l.unitKcal, l.quant…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+exit=1 seconds=4

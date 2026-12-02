@@ -1,0 +1,20 @@
+Mutations on 3d08225: each changes the code once, runs the named tests, and must fail. Each file holds the diff, the command and its output.
+
+| Mutation | Tests | Exit | Failure |
+|---|---|---|---|
+| m1-idempotency-lookup-by-key-alone | test/authz/authz-matrix.int.test.ts) | exit=1 | AssertionError: expected [ …(6) ] to deeply equal [] |
+| m2-unconditional-update | test/orders/orders.transitions.int.test.ts -t five concurrent) | exit=1 | AssertionError: expected [ 200, 200, 200, 200, 200 ] to deeply equal [ 200, 409, 409, 409, 409 ] |
+| m3-place-without-transaction | test/orders/orders.atomic.int.test.ts) | exit=1 | AssertionError: expected { orders: 1, lines: 2, …(3) } to deeply equal { orders: +0, lines: +0, …(3) } |
+| m4a-transition-on-read-scope | test/authz/authz-matrix.int.test.ts test/orders/sandbox.scope.int.test.ts) | exit=1 | AssertionError: expected [ …(4) ] to deeply equal [] |
+| m4b-scope-check-after-can-transition | test/authz/authz-matrix.int.test.ts) | exit=1 | AssertionError: expected [ …(10) ] to deeply equal [] |
+| m5-cart-stale-before-replay | test/orders/orders.idempotency.int.test.ts -t after a price change) | exit=1 | AssertionError: expected 409 to be 200 // Object.is equality |
+| m6-bowl-fee-added-again | test/orders/orders.totals.int.test.ts src/modules/orders/order-pricing.test.ts) | exit=1 | AssertionError: expected [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ] to deeply equal [ { kind: 'CUSTOM_BOWL',  |
+| m7-matrix-row-removed | test/authz/authz-matrix.int.test.ts) | exit=1 | AssertionError: expected [ Array(1) ] to deeply equal [] |
+| x1-unique-violation-not-caught | test/orders/orders.idempotency.int.test.ts -t concurrent) | exit=1 | AssertionError: expected [ 201, 500 ] to deeply equal [ 200, 201 ] |
+| x2-sandbox-id-not-from-user-row | test/orders/sandbox.scope.int.test.ts) | exit=1 | AssertionError: expected null to be 'aa387aa4-5615-41b2-a589-a308cb92c9a2' // Object.is equality |
+| x3-reason-not-required | test/orders/orders.transitions.int.test.ts -t needs a reason) | exit=1 | ZodError: the cancel without a reason answered 200, not a 400 problem |
+| y1-lost-race-not-order-conflict | test/orders/orders.transitions.int.test.ts -t five concurrent) | exit=1 | AssertionError: expected { status: 409, …(1) } to deeply equal { status: 409, code: 'ORDER_CONFLICT' } |
+| y2-nul-accepted | test/orders/orders.idempotency.int.test.ts -t NUL) | exit=1 | AssertionError: expected { status: 500, code: 'INTERNAL' } to deeply equal { status: 400, …(1) } |
+| y3-idempotency-key-not-lowercased | test/orders/orders.custom-bowl.int.test.ts -t uppercase) | exit=1 | AssertionError: expected 201 to be 200 // Object.is equality |
+
+clean-clone/: npm ci, lint, typecheck, test, build, lint, db:reset, test:int on a fresh clone of this head (scripts/qa/scratch.sh).

@@ -1,0 +1,145 @@
+$ (cd apps/api && npx vitest run --project int test/orders/orders.transitions.int.test.ts -t needs a reason)
+mutation:
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..cda0f2b 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -107,7 +107,7 @@ export class OrdersService {
+         `An order cannot move from ${order.status} to ${event.to} this way.`,
+       );
+     const reason = event.reason?.trim() ?? '';
+-    if (reason === '' && transitionRequiresReason(order.status, event.to))
++    if (reason === 'never' && transitionRequiresReason(order.status, event.to))
+       throw new AppError('VALIDATION_FAILED', 'This transition needs a reason.', {
+         errors: [{ path: 'reason', code: 'required' }],
+       });
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 1 failed | 5 skipped) 1560ms
+   ❯ order transitions (6)
+     × needs a reason to cancel OUT_FOR_DELIVERY, and stores it 174ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  13:49:20
+   Duration  3.01s (tests 57%, import 35%, transform 7%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > needs a reason to cancel OUT_FOR_DELIVERY, and stores it
+ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "type"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "title"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "status"
+    ],
+    "message": "Invalid input: expected number, received string"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "BAD_REQUEST",
+      "VALIDATION_FAILED",
+      "UNAUTHENTICATED",
+      "INVALID_CREDENTIALS",
+      "REFRESH_REUSED",
+      "SANDBOX_EXPIRED",
+      "FORBIDDEN",
+      "SLOT_ROLE_MISMATCH",
+      "REGISTRATION_DISABLED",
+      "DEMO_READ_ONLY",
+      "NOT_FOUND",
+      "EMAIL_TAKEN",
+      "SLUG_TAKEN",
+      "REFRESH_RACE",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CONFLICT",
+      "CART_STALE",
+      "INGREDIENT_UNAVAILABLE",
+      "PRODUCT_UNAVAILABLE",
+      "IDEMPOTENCY_KEY_REUSED",
+      "PAYLOAD_TOO_LARGE",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "DEMO_FULL"
+    ],
+    "path": [
+      "code"
+    ],
+    "message": "Invalid option: expected one of \"BAD_REQUEST\"|\"VALIDATION_FAILED\"|\"UNAUTHENTICATED\"|\"INVALID_CREDENTIALS\"|\"REFRESH_REUSED\"|\"SANDBOX_EXPIRED\"|\"FORBIDDEN\"|\"SLOT_ROLE_MISMATCH\"|\"REGISTRATION_DISABLED\"|\"DEMO_READ_ONLY\"|\"NOT_FOUND\"|\"EMAIL_TAKEN\"|\"SLUG_TAKEN\"|\"REFRESH_RACE\"|\"ORDER_INVALID_TRANSITION\"|\"ORDER_CONFLICT\"|\"CART_STALE\"|\"INGREDIENT_UNAVAILABLE\"|\"PRODUCT_UNAVAILABLE\"|\"IDEMPOTENCY_KEY_REUSED\"|\"PAYLOAD_TOO_LARGE\"|\"RATE_LIMITED\"|\"INTERNAL\"|\"UNAVAILABLE\"|\"DEMO_FULL\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "detail"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "traceId"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "id",
+      "number",
+      "paymentMethod",
+      "paymentStatus",
+      "subtotalVnd",
+      "deliveryFeeVnd",
+      "totalVnd",
+      "totalKcal",
+      "contactName",
+      "phone",
+      "address",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "lines",
+      "events"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"id\", \"number\", \"paymentMethod\", \"paymentStatus\", \"subtotalVnd\", \"deliveryFeeVnd\", \"totalVnd\", \"totalKcal\", \"contactName\", \"phone\", \"address\", \"note\", \"createdAt\", \"updatedAt\", \"lines\", \"events\""
+  }
+]
+ ❯ problemOf test/orders/orders-client.ts:41:24
+     39|
+     40| export function problemOf(reply: Reply): Problem {
+     41|   return problemSchema.parse(reply.body);
+       |                        ^
+     42| }
+     43|
+ ❯ expectProblem test/orders/orders-client.ts:45:40
+ ❯ test/orders/orders.transitions.int.test.ts:122:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=4

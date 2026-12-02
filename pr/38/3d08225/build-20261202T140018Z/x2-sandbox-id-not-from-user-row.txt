@@ -1,0 +1,72 @@
+$ (cd apps/api && npx vitest run --project int test/orders/sandbox.scope.int.test.ts)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..48c548d 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -127,7 +127,7 @@ export class OrderPlacement {
+       data: {
+         id: orderId,
+         userId: draft.userId,
+-        sandboxId: user.sandboxId,
++        sandboxId: null,
+         status,
+         ...totals,
+         contactName: body.contactName,
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 2 failed) 4144ms
+   ❯ sandbox.scope and order ownership (6)
+     × files an order under the user row’s sandbox even when the token names none 51ms
+     × keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all 227ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  13:48:14
+   Duration  5.39s (tests 80%, import 17%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > files an order under the user row’s sandbox even when the token names none
+AssertionError: expected null to be 'aa387aa4-5615-41b2-a589-a308cb92c9a2' // Object.is equality
+
+- Expected:
+"aa387aa4-5615-41b2-a589-a308cb92c9a2"
+
++ Received:
+null
+
+ ❯ test/orders/sandbox.scope.int.test.ts:124:30
+    122|       where: { id: orderOf(reply).id },
+    123|     });
+    124|     expect(stored.sandboxId).toBe(sandbox1);
+       |                              ^
+    125|   });
+    126|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ test/orders/sandbox.scope.int.test.ts:151:26
+    149|       body: { to: 'PREPARING' },
+    150|     });
+    151|     expect(moved.status).toBe(200);
+       |                          ^
+    152|     const cancelled = orderOf(await place());
+    153|     expect((await client.call('POST', `/orders/${cancelled.id}/cancel`…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1 seconds=6

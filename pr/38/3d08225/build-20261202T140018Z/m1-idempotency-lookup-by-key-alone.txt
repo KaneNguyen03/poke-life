@@ -1,0 +1,61 @@
+$ (cd apps/api && npx vitest run --project int test/authz/authz-matrix.int.test.ts)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..cfffecd 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -88,8 +88,8 @@ export class OrderPlacement {
+     idempotencyKey: string,
+     hash: string,
+   ): Promise<PlacedOrder | null> {
+-    const row = await this.prisma.order.findUnique({
+-      where: { userId_idempotencyKey: { userId, idempotencyKey } },
++    const row = await this.prisma.order.findFirst({
++      where: { idempotencyKey },
+       include: orderInclude,
+     });
+     if (!row) return null;
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (1 test | 1 failed) 6992ms
+   ❯ authorization matrix (1)
+     × every route answers every caller as its policy says 5737ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  13:45:51
+   Duration  8.74s (tests 83%, import 13%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > every route answers every caller as its policy says
+AssertionError: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "POST /orders as customerB: expected 201, got 200",
++   "POST /orders as realAdmin: expected 201, got 200",
++   "POST /orders as sandbox1Admin: expected 201, got 200",
++   "POST /orders as sandbox2Admin: expected 201, got 200",
++   "POST /orders as sandbox1Customer: expected 201, got 200",
++   "POST /orders as sandbox2Customer: expected 201, got 200",
++ ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:188:56
+    186|
+    187|   it('every route answers every caller as its policy says', async () =…
+    188|     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+       |                                                        ^
+    189|   });
+    190| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=11

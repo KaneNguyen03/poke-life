@@ -1,0 +1,52 @@
+$ (cd apps/api && npx vitest run --project int test/orders/orders.custom-bowl.int.test.ts -t uppercase)
+mutation:
+diff --git a/packages/contracts/src/orders.ts b/packages/contracts/src/orders.ts
+index 4887bff..0b19b84 100644
+--- a/packages/contracts/src/orders.ts
++++ b/packages/contracts/src/orders.ts
+@@ -31,7 +31,7 @@ export const paymentStatusSchema = z.enum(['PENDING', 'SUCCEEDED', 'FAILED', 'RE
+ 
+ const normalizedId = z.uuid().transform((id) => id.toLowerCase());
+ 
+-export const idempotencyKeySchema = normalizedId;
++export const idempotencyKeySchema = z.uuid();
+ 
+ const quantity = z.int().min(1).max(MAX_LINE_QUANTITY);
+ const money = z.int().min(0).max(INT4_MAX);
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.custom-bowl.int.test.ts (12 tests | 1 failed | 11 skipped) 1534ms
+   ❯ orders.custom-bowl (12)
+     × snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys 267ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 skipped (12)
+   Start at  13:49:33
+   Duration  2.53s (tests 65%, import 27%, transform 8%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys
+AssertionError: expected 201 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 201
+
+ ❯ test/orders/orders.custom-bowl.int.test.ts:143:27
+    141|     expect(reply.status).toBe(201);
+    142|     const replay = await client.place(customer, body, key.toLowerCase(…
+    143|     expect(replay.status).toBe(200);
+       |                           ^
+    144|     expect(orderOf(replay).id).toBe(orderOf(reply).id);
+    145|     const [bowlLine, sideLine] = orderOf(reply).lines;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=3

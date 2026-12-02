@@ -1,0 +1,56 @@
+$ (cd apps/api && npx vitest run --project int test/orders/orders.transitions.int.test.ts -t five concurrent)
+mutation:
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..92bfac1 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -118,7 +118,7 @@ export class OrdersService {
+         data: { status: event.to, version: { increment: 1 } },
+       });
+       if (count === 0)
+-        throw new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
++        throw new AppError('ORDER_INVALID_TRANSITION', 'The order changed meanwhile; reload it.');
+       await tx.orderEvent.create({
+         data: {
+           id: randomUUIDv7(),
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 1 failed | 5 skipped) 1679ms
+   ❯ order transitions (6)
+     × lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1 352ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  13:49:25
+   Duration  2.98s (tests 61%, import 30%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1
+AssertionError: expected { status: 409, …(1) } to deeply equal { status: 409, code: 'ORDER_CONFLICT' }
+
+- Expected
++ Received
+
+  {
+-   "code": "ORDER_CONFLICT",
++   "code": "ORDER_INVALID_TRANSITION",
+    "status": 409,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:45:65
+     43|
+     44| export function expectProblem(reply: Reply, status: number, code: stri…
+     45|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     46|   return problemOf(reply);
+     47| }
+ ❯ test/orders/orders.transitions.int.test.ts:175:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=4

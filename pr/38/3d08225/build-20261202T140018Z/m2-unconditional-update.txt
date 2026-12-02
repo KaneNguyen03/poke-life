@@ -1,0 +1,61 @@
+$ (cd apps/api && npx vitest run --project int test/orders/orders.transitions.int.test.ts -t five concurrent)
+mutation:
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..a03b734 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -114,7 +114,7 @@ export class OrdersService {
+ 
+     await this.prisma.$transaction(async (tx) => {
+       const { count } = await tx.order.updateMany({
+-        where: { id: event.orderId, status: order.status, version: order.version },
++        where: { id: event.orderId },
+         data: { status: event.to, version: { increment: 1 } },
+       });
+       if (count === 0)
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 1 failed | 5 skipped) 2332ms
+   ❯ order transitions (6)
+     × lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1 443ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  13:46:02
+   Duration  4.41s (tests 57%, import 34%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1
+AssertionError: expected [ 200, 200, 200, 200, 200 ] to deeply equal [ 200, 409, 409, 409, 409 ]
+
+- Expected
++ Received
+
+  [
+    200,
+-   409,
+-   409,
+-   409,
+-   409,
++   200,
++   200,
++   200,
++   200,
+  ]
+
+ ❯ test/orders/orders.transitions.int.test.ts:173:59
+    171|       const replies = await racing;
+    172|
+    173|       expect(replies.map((reply) => reply.status).sort()).toEqual([200…
+       |                                                           ^
+    174|       for (const reply of replies.filter((r) => r.status === 409))
+    175|         expectProblem(reply, 409, 'ORDER_CONFLICT');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=6

@@ -1,0 +1,66 @@
+$ (cd apps/api && npx vitest run --project int test/orders/orders.idempotency.int.test.ts -t after a price change)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..d2be17c 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -54,11 +54,6 @@ export class OrderPlacement {
+ 
+   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
+     const hash = requestHash(body);
+-    const earlier = await this.replay(actor.userId, idempotencyKey, hash);
+-    if (earlier) return earlier;
+-    if (body.paymentMethod !== 'CASH_ON_DELIVERY')
+-      throw new AppError('BAD_REQUEST', 'Only cash on delivery is accepted for now.');
+-
+     const { lines, totals } = priceOrder(
+       body.lines,
+       await this.ingredientsFor(body),
+@@ -66,6 +61,10 @@ export class OrderPlacement {
+     );
+     if (totals.totalVnd !== body.expectedTotalVnd)
+       throw new AppError('CART_STALE', 'Prices changed since the cart was filled.', { totals });
++    const earlier = await this.replay(actor.userId, idempotencyKey, hash);
++    if (earlier) return earlier;
++    if (body.paymentMethod !== 'CASH_ON_DELIVERY')
++      throw new AppError('BAD_REQUEST', 'Only cash on delivery is accepted for now.');
+ 
+     const draft = { userId: actor.userId, idempotencyKey, hash, body, lines, totals };
+     try {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (20 tests | 1 failed | 19 skipped) 1747ms
+   ❯ placing an order: idempotency, stale carts and bad input (20)
+     × replays an order after a price change, while a new key gets 409 CART_STALE with the new totals 271ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 skipped (20)
+   Start at  13:47:54
+   Duration  2.84s (tests 65%, import 29%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > replays an order after a price change, while a new key gets 409 CART_STALE with the new totals
+AssertionError: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ test/orders/orders.idempotency.int.test.ts:79:29
+     77|     try {
+     78|       const replay = await client.place(customer, cashOrder([soup()], …
+     79|       expect(replay.status).toBe(200);
+       |                             ^
+     80|       expect(orderOf(replay).totalVnd).toBe(40_000);
+     81|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=4

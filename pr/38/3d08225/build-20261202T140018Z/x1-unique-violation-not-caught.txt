@@ -1,0 +1,61 @@
+$ (cd apps/api && npx vitest run --project int test/orders/orders.idempotency.int.test.ts -t concurrent)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..d8f3f4a 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -76,7 +76,7 @@ export class OrderPlacement {
+       });
+       return { order: toOrderView(row), created: true };
+     } catch (error) {
+-      if (!isUniqueViolation(error)) throw error;
++      if (isUniqueViolation(error) || !isUniqueViolation(error)) throw error;
+       const twin = await this.replay(actor.userId, idempotencyKey, hash);
+       if (!twin) throw error;
+       return twin;
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (20 tests | 1 failed | 19 skipped) 1570ms
+   ❯ placing an order: idempotency, stale carts and bad input (20)
+     × answers two concurrent requests with one key with one 201 and one 200, and one order 411ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 skipped (20)
+   Start at  13:48:10
+   Duration  2.60s (tests 64%, import 30%, transform 6%)
+
+[31m[Nest] 686194  - [39m12/02/2026, 1:48:12 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=fb332fd9-5885-46d8-aa70-61d34e9715cd[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.order.create()` invocation:
+
+
+Unique constraint failed on the constraint: `orders_user_id_idempotency_key_key`
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers two concurrent requests with one key with one 201 and one 200, and one order
+AssertionError: expected [ 201, 500 ] to deeply equal [ 200, 201 ]
+
+- Expected
++ Received
+
+  [
+-   200,
+    201,
++   500,
+  ]
+
+ ❯ test/orders/orders.idempotency.int.test.ts:63:52
+     61|         client.place(customer, cashOrder([soup()], SOUP_TOTAL), key),
+     62|       ]);
+     63|       expect([first.status, second.status].sort()).toEqual([200, 201]);
+       |                                                    ^
+     64|       expect(orderOf(first).id).toBe(orderOf(second).id);
+     65|       expect((await client.rowCounts({ userId: customer.userId })).ord…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=4
