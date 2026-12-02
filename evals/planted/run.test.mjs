@@ -709,6 +709,16 @@ test('#35 S1: the db tier runs on every PR but one that changes only documentati
     assert.equal(t.scope(event, empty).out, 'run=1\n', event);
 });
 
+test('#35 S2: no v1 case narrows its tests with -t, so a test the config skips is not run by the case alone', () => {
+  const cases = [...readCases(join(repoRoot, 'evals/planted/cases')).values()].filter((c) => c.v1);
+  const vitest = cases.filter((c) => /vitest|npm (run )?test/.test(c.check.command));
+  assert.ok(vitest.length >= 9, `${vitest.length} v1 cases run Vitest`);
+  for (const c of vitest) {
+    assert.doesNotMatch(c.check.command, /(^|\s)(-t|--testNamePattern)(\s|=|$)/, c.id);
+    assert.match(c.check.command, /--passWithNoTests/, c.id);
+  }
+});
+
 test('an interrupt mid-check leaves the checkout clean and removes the worktree and its directory', async () => {
   const toy = toyRepo();
   const slow = await startSlow(toy);

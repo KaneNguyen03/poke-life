@@ -73,6 +73,10 @@ so a test renamed or moved with its tag kept is still `CAUGHT`. Where one tag co
 must not count, the case adds the test file and excludes those titles: the D5 cases name
 `order-status.test.ts` or `payment-status.test.ts` and exclude the fixture count and the terminal
 statuses test. `node scripts/guards/defect-register.test.mjs` checks each case against renamed titles.
+A v1 case's command runs its tests as CI does, without `-t`, because a `-t` on the command line
+overrides the config's `testNamePattern` and would run a test CI skips. It passes
+`--passWithNoTests`, so a tagged test that the config skips or excludes prints no `FAIL` line and
+the case comes out `SURVIVED`.
 
 `defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
 lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
