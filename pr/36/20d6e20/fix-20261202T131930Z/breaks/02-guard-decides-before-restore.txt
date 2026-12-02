@@ -1,0 +1,57 @@
+$ (cd apps/web && npx vitest run src/app/routes.test.tsx)  # with this break applied
+
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index c211998..66e7cd6 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -16,7 +16,7 @@ function isAdmin(session: SessionState): session is SignedIn {
+ 
+ export async function adminGuard(): Promise<Response | null> {
+   const admin = clientFor('admin');
+-  await admin.restore();
++  void admin.restore();
+   return isAdmin(admin.getState()) ? null : replace(ADMIN_SIGN_IN);
+ }
+ 
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/app/routes.test.tsx (4 tests | 1 failed) 204ms
+   ❯ the admin route guard (4)
+     × keeps an admin-slot ADMIN on /admin while the customer slot is signed out 51ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  13:16:55
+   Duration  1.02s (import 48%, tests 28%, transform 23%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > keeps an admin-slot ADMIN on /admin while the customer slot is signed out
+AssertionError: expected [ '/admin/login', 'REPLACE', null ] to deeply equal [ '/admin', 'POP', null ]
+
+- Expected
++ Received
+
+  [
+-   "/admin",
+-   "POP",
++   "/admin/login",
++   "REPLACE",
+    null,
+  ]
+
+ ❯ src/app/routes.test.tsx:81:19
+     79|   it('keeps an admin-slot ADMIN on /admin while the customer slot is s…
+     80|     const ended = await visit('/admin', { customer: SIGNED_OUT, admin:…
+     81|     expect(ended).toEqual(['/admin', 'POP', null]);
+       |                   ^
+     82|   });
+     83|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

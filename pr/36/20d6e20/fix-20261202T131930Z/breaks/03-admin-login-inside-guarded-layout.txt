@@ -1,0 +1,113 @@
+$ (cd apps/web && npx vitest run src/app/routes.test.tsx)  # with this break applied
+
+diff --git a/apps/web/src/app/routes.tsx b/apps/web/src/app/routes.tsx
+index 9b21430..018c1d7 100644
+--- a/apps/web/src/app/routes.tsx
++++ b/apps/web/src/app/routes.tsx
+@@ -22,7 +22,6 @@ export const routes: RouteObject[] = [
+       { index: true, element: <MenuPage /> },
+       { path: 'login', element: <SignInPage /> },
+       { path: 'register', element: <RegisterPage /> },
+-      { path: 'admin/login', element: <SignInPage /> },
+       {
+         path: 'admin',
+         HydrateFallback: SessionLoading,
+@@ -31,6 +30,7 @@ export const routes: RouteObject[] = [
+           return { loader: adminGuard, Component: AdminLayout };
+         },
+         children: [
++          { path: 'login', element: <SignInPage /> },
+           { index: true, lazy: async () => ({ Component: (await adminLayout()).AdminHomePage }) },
+         ],
+       },
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/app/routes.test.tsx (4 tests | 3 failed) 6136ms
+   ❯ the admin route guard (4)
+     × sends a customer visiting /admin without an admin-slot session to /admin/login 2093ms
+     × sends an admin-slot user whose role is not ADMIN to /admin/login 2012ms
+     × loads /admin/login while both slots are signed out, without a redirect loop 2006ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+   Start at  13:16:58
+   Duration  7.03s (tests 91%, import 6%, transform 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > sends a customer visiting /admin without an admin-slot session to /admin/login
+AssertionError: expected [ 'unsettled', '/admin' ] to deeply equal [ '/admin/login', 'REPLACE', null ]
+
+- Expected
++ Received
+
+  [
+-   "/admin/login",
+-   "REPLACE",
+-   null,
++   "unsettled",
++   "/admin",
+  ]
+
+ ❯ src/app/routes.test.tsx:76:19
+     74|   it('sends a customer visiting /admin without an admin-slot session t…
+     75|     const ended = await visit('/admin', { customer: signedIn(GUEST), a…
+     76|     expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
+       |                   ^
+     77|   });
+     78|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > sends an admin-slot user whose role is not ADMIN to /admin/login
+AssertionError: expected [ 'unsettled', '/admin' ] to deeply equal [ '/admin/login', 'REPLACE', null ]
+
+- Expected
++ Received
+
+  [
+-   "/admin/login",
+-   "REPLACE",
+-   null,
++   "unsettled",
++   "/admin",
+  ]
+
+ ❯ src/app/routes.test.tsx:86:19
+     84|   it('sends an admin-slot user whose role is not ADMIN to /admin/login…
+     85|     const ended = await visit('/admin', { customer: SIGNED_OUT, admin:…
+     86|     expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
+       |                   ^
+     87|   });
+     88|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > loads /admin/login while both slots are signed out, without a redirect loop
+AssertionError: expected [ 'unsettled', '/admin/login' ] to deeply equal [ '/admin/login', 'POP', null ]
+
+- Expected
++ Received
+
+  [
++   "unsettled",
+    "/admin/login",
+-   "POP",
+-   null,
+  ]
+
+ ❯ src/app/routes.test.tsx:91:19
+     89|   it('loads /admin/login while both slots are signed out, without a re…
+     90|     const ended = await visit('/admin/login', { customer: SIGNED_OUT, …
+     91|     expect(ended).toEqual(['/admin/login', 'POP', null]);
+       |                   ^
+     92|   });
+     93| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+exit=1

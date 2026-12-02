@@ -1,0 +1,74 @@
+$ (cd apps/web && npx vitest run src/app/routes.test.tsx)  # same loader break, test with the fix
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/app/routes.test.tsx (4 tests | 2 failed) 80ms
+   ❯ the admin route guard (4)
+     × keeps an admin-slot ADMIN on /admin while the customer slot is signed out 18ms
+     × sends an admin-slot user whose role is not ADMIN to /admin/login 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > keeps an admin-slot ADMIN on /admin while the customer slot is signed out
+AssertionError: expected [ '/admin', 'POP', { …(1) } ] to deeply equal [ '/admin', 'POP', null ]
+
+- Expected
++ Received
+
+  [
+    "/admin",
+    "POP",
+-   null,
++   {
++     "0": Error {
++       "message": "loader failed",
++     },
++   },
+  ]
+
+ ❯ src/app/routes.test.tsx:81:19
+     79|   it('keeps an admin-slot ADMIN on /admin while the customer slot is s…
+     80|     const ended = await visit('/admin', { customer: SIGNED_OUT, admin:…
+     81|     expect(ended).toEqual(['/admin', 'POP', null]);
+       |                   ^
+     82|   });
+     83|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > sends an admin-slot user whose role is not ADMIN to /admin/login
+AssertionError: expected [ '/admin', 'POP', { …(1) } ] to deeply equal [ '/admin/login', 'REPLACE', null ]
+
+- Expected
++ Received
+
+  [
+-   "/admin/login",
+-   "REPLACE",
+-   null,
++   "/admin",
++   "POP",
++   {
++     "0": Error {
++       "message": "loader failed",
++     },
++   },
+  ]
+
+ ❯ src/app/routes.test.tsx:86:19
+     84|   it('sends an admin-slot user whose role is not ADMIN to /admin/login…
+     85|     const ended = await visit('/admin', { customer: SIGNED_OUT, admin:…
+     86|     expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
+       |                   ^
+     87|   });
+     88|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  13:15:36
+   Duration  926ms (import 55%, transform 32%, tests 12%, worker 1%)
+
+exit=1

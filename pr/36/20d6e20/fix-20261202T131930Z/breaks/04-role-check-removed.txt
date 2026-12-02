@@ -1,0 +1,57 @@
+$ (cd apps/web && npx vitest run src/app/routes.test.tsx)  # with this break applied
+
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index c211998..f8d5e2c 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -11,7 +11,7 @@ type SignedIn = Extract<SessionState, { status: 'signed-in' }>;
+ const ADMIN_SIGN_IN = signInPathFor('admin');
+ 
+ function isAdmin(session: SessionState): session is SignedIn {
+-  return session.status === 'signed-in' && session.user.role === 'ADMIN';
++  return session.status === 'signed-in';
+ }
+ 
+ export async function adminGuard(): Promise<Response | null> {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/app/routes.test.tsx (4 tests | 1 failed) 156ms
+   ❯ the admin route guard (4)
+     × sends an admin-slot user whose role is not ADMIN to /admin/login 26ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  13:17:07
+   Duration  1.13s (import 60%, transform 19%, tests 19%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > sends an admin-slot user whose role is not ADMIN to /admin/login
+AssertionError: expected [ '/admin', 'POP', null ] to deeply equal [ '/admin/login', 'REPLACE', null ]
+
+- Expected
++ Received
+
+  [
+-   "/admin/login",
+-   "REPLACE",
++   "/admin",
++   "POP",
+    null,
+  ]
+
+ ❯ src/app/routes.test.tsx:86:19
+     84|   it('sends an admin-slot user whose role is not ADMIN to /admin/login…
+     85|     const ended = await visit('/admin', { customer: SIGNED_OUT, admin:…
+     86|     expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
+       |                   ^
+     87|   });
+     88|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

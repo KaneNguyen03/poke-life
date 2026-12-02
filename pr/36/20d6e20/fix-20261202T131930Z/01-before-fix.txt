@@ -1,0 +1,40 @@
+$ (cd apps/web && npx vitest run src/app/routes.test.tsx)  # loader throws for a signed-in admin, test as on 495ca92
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/app/routes.test.tsx (4 tests | 1 failed) 102ms
+   ❯ the admin route guard (4)
+     × sends an admin-slot user whose role is not ADMIN to /admin/login 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > sends an admin-slot user whose role is not ADMIN to /admin/login
+AssertionError: expected [ '/admin', 'POP' ] to deeply equal [ '/admin/login', 'REPLACE' ]
+
+- Expected
++ Received
+
+  [
+-   "/admin/login",
+-   "REPLACE",
++   "/admin",
++   "POP",
+  ]
+
+ ❯ src/app/routes.test.tsx:85:19
+     83|   it('sends an admin-slot user whose role is not ADMIN to /admin/login…
+     84|     const ended = await visit('/admin', { customer: SIGNED_OUT, admin:…
+     85|     expect(ended).toEqual(['/admin/login', 'REPLACE']);
+       |                   ^
+     86|   });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  13:14:50
+   Duration  642ms (import 59%, tests 22%, transform 18%, worker 1%)
+
+exit=1
