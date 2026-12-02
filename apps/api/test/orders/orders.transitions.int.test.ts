@@ -75,12 +75,15 @@ describe('order transitions', () => {
           expect(problemOf(reply).code).toBe('ORDER_INVALID_TRANSITION');
           expect(stored).toMatchObject({ status: from, version: 0 });
         }
+        expect(
+          await schema.prisma.payment.findUniqueOrThrow({ where: { orderId: id } }),
+        ).toMatchObject({ status: 'PENDING', amountVnd: 115_000 });
       }
     }
     expect(results).toEqual(ADMIN_ROUTE_TABLE);
   });
 
-  it('cancels a PLACED order for its owner: 200, an event by the owner, and nothing deleted [v1:D4]', async () => {
+  it('cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4]', async () => {
     const product = await client.productIds();
     const soup = { kind: 'PRODUCT' as const, productId: product['miso-soup'] ?? '', quantity: 1 };
     const owner = await client.user();
@@ -93,6 +96,10 @@ describe('order transitions', () => {
       { from: null, to: 'PLACED', by: 'system', reason: null },
       { from: 'PLACED', to: 'CANCELLED', by: 'owner', reason: null },
     ]);
+    expect(orderOf(cancelled).paymentStatus).toBe('PENDING');
+    expect(
+      await schema.prisma.payment.findUniqueOrThrow({ where: { orderId: placed.id } }),
+    ).toMatchObject({ status: 'PENDING', amountVnd: 40_000 });
     expect(await client.rowCounts({ userId: owner.userId })).toEqual({
       orders: 1,
       lines: 1,
@@ -116,6 +123,10 @@ describe('order transitions', () => {
         { path: 'reason', code: 'required' },
       ]);
     }
+    const nul = await client.transition(admin, id, { to: 'CANCELLED', reason: 'Gone\u0000' });
+    expect(expectProblem(nul, 400, 'VALIDATION_FAILED').errors).toEqual([
+      { path: 'reason', code: 'custom' },
+    ]);
     const reply = await client.transition(admin, id, {
       to: 'CANCELLED',
       reason: 'Nobody at the address',
@@ -135,7 +146,7 @@ describe('order transitions', () => {
     expectProblem(reply, 409, 'ORDER_INVALID_TRANSITION');
   });
 
-  it('lets one of five concurrent PLACED → PREPARING win: one 200, four 409, one event, version + 1', async () => {
+  it('lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1', async () => {
     const admin = await client.user('ADMIN');
     const id = await orderIn('PLACED');
     const locker = new pg.Client({
@@ -161,7 +172,7 @@ describe('order transitions', () => {
 
       expect(replies.map((reply) => reply.status).sort()).toEqual([200, 409, 409, 409, 409]);
       for (const reply of replies.filter((r) => r.status === 409))
-        expect(['ORDER_CONFLICT', 'ORDER_INVALID_TRANSITION']).toContain(problemOf(reply).code);
+        expectProblem(reply, 409, 'ORDER_CONFLICT');
       expect(await schema.prisma.order.findUniqueOrThrow({ where: { id } })).toMatchObject({
         status: 'PREPARING',
         version: 1,

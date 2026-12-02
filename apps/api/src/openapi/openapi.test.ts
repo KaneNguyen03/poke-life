@@ -87,13 +87,18 @@ describe('OpenAPI JSON through a public controller', () => {
     },
   );
 
-  it('documents the required Idempotency-Key header for POST /orders, and no other route', () => {
+  it('documents the required Idempotency-Key header and the 200 replay for POST /orders only', () => {
     const withKey = Object.entries(document.paths).flatMap(([path, operations]) =>
       Object.entries(operations)
         .filter(([, operation]) => operation.parameters.some((p) => p.name === 'Idempotency-Key'))
         .map(([method]) => `${method} ${path}`),
     );
     expect(withKey).toEqual(['post /api/v1/orders']);
+    expect(Object.keys(document.paths['/api/v1/orders']?.post?.responses ?? {})).toEqual([
+      '200',
+      '201',
+      'default',
+    ]);
     expect(document.paths['/api/v1/orders']?.post?.parameters).toContainEqual({
       name: 'Idempotency-Key',
       in: 'header',

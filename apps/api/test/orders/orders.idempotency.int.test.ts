@@ -127,6 +127,17 @@ describe('placing an order: idempotency, stale carts and bad input', () => {
       'contactName',
     ],
     ['a bad phone', () => ({ ...cashOrder([soup()], SOUP_TOTAL), phone: 'call me' }), 'phone'],
+    [
+      'a NUL in the name',
+      () => ({ ...cashOrder([soup()], SOUP_TOTAL), contactName: 'Lan\u0000' }),
+      'contactName',
+    ],
+    [
+      'a NUL in the address',
+      () => ({ ...cashOrder([soup()], SOUP_TOTAL), address: '1 Street\u0000' }),
+      'address',
+    ],
+    ['a NUL in the note', () => ({ ...cashOrder([soup()], SOUP_TOTAL), note: '\u0000' }), 'note'],
     ['a total above int4', () => cashOrder([soup()], 2_147_483_648), 'expectedTotalVnd'],
   ])('refuses %s with 400 VALIDATION_FAILED and writes nothing', async (_name, body, path) => {
     const customer = await client.user();

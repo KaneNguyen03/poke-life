@@ -35,6 +35,13 @@ export const idempotencyKeySchema = normalizedId;
 
 const quantity = z.int().min(1).max(MAX_LINE_QUANTITY);
 const money = z.int().min(0).max(INT4_MAX);
+const text = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min)
+    .max(max)
+    .refine((value) => !value.includes('\u0000'), 'Text cannot contain a NUL character.');
 
 export const orderLineInputSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('PRODUCT'), productId: normalizedId, quantity }),
@@ -51,13 +58,13 @@ export type OrderLineInput = z.infer<typeof orderLineInputSchema>;
 /** `POST /orders`. The API recomputes every price; `expectedTotalVnd` is the total the client showed. */
 export const placeOrderBodySchema = z.strictObject({
   paymentMethod: paymentMethodSchema,
-  contactName: z.string().trim().min(1).max(100),
+  contactName: text(1, 100),
   phone: z
     .string()
     .trim()
     .regex(/^\+?[0-9 ]{8,20}$/),
-  address: z.string().trim().min(1).max(300),
-  note: z.string().trim().max(500).optional(),
+  address: text(1, 300),
+  note: text(0, 500).optional(),
   lines: z.array(orderLineInputSchema).min(1).max(MAX_ORDER_LINES),
   expectedTotalVnd: money,
 });
@@ -78,7 +85,7 @@ export type AdminOrderPageQuery = z.infer<typeof adminOrderPageQuerySchema>;
 /** `POST /admin/orders/:id/transition`. A cancel from OUT_FOR_DELIVERY needs a `reason`. */
 export const transitionBodySchema = z.strictObject({
   to: orderStatusSchema,
-  reason: z.string().trim().max(500).optional(),
+  reason: text(0, 500).optional(),
 });
 export type TransitionBody = z.infer<typeof transitionBodySchema>;
 

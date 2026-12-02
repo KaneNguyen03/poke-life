@@ -63,27 +63,30 @@ describe('orders.totals', () => {
 
     await schema.prisma.ingredient.update({
       where: { slug: 'salmon' },
-      data: { priceVnd: 99_000, kcalPerPortion: 999 },
+      data: { priceVnd: 99_000, kcalPerPortion: 999, nameEn: 'Renamed salmon' },
     });
     await schema.prisma.product.update({
       where: { slug: 'miso-soup' },
-      data: { priceVnd: 1, kcal: 1 },
+      data: { priceVnd: 1, kcal: 1, nameEn: 'Renamed soup', nameVi: 'Súp đổi tên' },
     });
-    const reread = orderOf(await client.order(customer, order.id));
-    expect(reread.lines).toEqual(order.lines);
-    expect(reread.lines[0]?.ingredients).toContainEqual(
-      expect.objectContaining({ portions: 2, kcalPerPortion: 180, priceVnd: 45_000 }),
-    );
-    expect(reread).toMatchObject({ subtotalVnd: 170_000, totalVnd: 185_000, totalKcal: 745 });
-
-    await schema.prisma.ingredient.update({
-      where: { slug: 'salmon' },
-      data: { priceVnd: 45_000, kcalPerPortion: 180 },
-    });
-    await schema.prisma.product.update({
-      where: { slug: 'miso-soup' },
-      data: { priceVnd: 25_000, kcal: 40 },
-    });
+    try {
+      const reread = orderOf(await client.order(customer, order.id));
+      expect(reread.lines).toEqual(order.lines);
+      expect(reread.lines[1]).toMatchObject({ nameEn: 'Miso soup', nameVi: 'Súp miso' });
+      expect(reread.lines[0]?.ingredients).toContainEqual(
+        expect.objectContaining({ portions: 2, kcalPerPortion: 180, priceVnd: 45_000 }),
+      );
+      expect(reread).toMatchObject({ subtotalVnd: 170_000, totalVnd: 185_000, totalKcal: 745 });
+    } finally {
+      await schema.prisma.ingredient.update({
+        where: { slug: 'salmon' },
+        data: { priceVnd: 45_000, kcalPerPortion: 180, nameEn: 'Salmon' },
+      });
+      await schema.prisma.product.update({
+        where: { slug: 'miso-soup' },
+        data: { priceVnd: 25_000, kcal: 40, nameEn: 'Miso soup', nameVi: 'Súp miso' },
+      });
+    }
   });
 
   it('multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6]', async () => {

@@ -123,7 +123,7 @@ describe('orders.custom-bowl', () => {
     ]);
   });
 
-  it('snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids', async () => {
+  it('snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys', async () => {
     const upper = (line: LineInput): LineInput =>
       line.kind === 'PRODUCT'
         ? { ...line, productId: line.productId.toUpperCase() }
@@ -134,12 +134,14 @@ describe('orders.custom-bowl', () => {
               ingredientId: item.ingredientId.toUpperCase(),
             })),
           };
-    const reply = await client.place(
-      await client.user(),
-      cashOrder([upper(bowl(...PLAN_BOWL)), upper(side('miso-soup'))], 185_000),
-      randomUUID().toUpperCase(),
-    );
+    const customer = await client.user();
+    const key = randomUUID().toUpperCase();
+    const body = cashOrder([upper(bowl(...PLAN_BOWL)), upper(side('miso-soup'))], 185_000);
+    const reply = await client.place(customer, body, key);
     expect(reply.status).toBe(201);
+    const replay = await client.place(customer, body, key.toLowerCase());
+    expect(replay.status).toBe(200);
+    expect(orderOf(replay).id).toBe(orderOf(reply).id);
     const [bowlLine, sideLine] = orderOf(reply).lines;
     const byId = (slug: string) => ingredient[slug] ?? '';
     expect(bowlLine?.ingredients).toEqual(

@@ -119,6 +119,9 @@ function operation(route: RouteInfo) {
       : {}),
     responses: {
       [successStatus(route)]: { description: 'Success' },
+      ...(IDEMPOTENCY_KEY_ROUTES.has(route.handler)
+        ? { 200: { description: 'Replay: the order first placed with this key and body' } }
+        : {}),
       default: {
         description: 'Problem details (RFC 9457)',
         content: { [PROBLEM_CONTENT_TYPE]: { schema: { $ref: '#/components/schemas/Problem' } } },
