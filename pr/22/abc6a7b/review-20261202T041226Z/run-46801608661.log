@@ -1,0 +1,1087 @@
+planted-defects-db	Set up job	﻿2026-12-02T03:18:39.7132718Z Current runner version: '2.338.2'
+planted-defects-db	Set up job	2026-12-02T03:18:39.7151558Z ##[group]Runner Image Provisioner
+planted-defects-db	Set up job	2026-12-02T03:18:39.7152228Z Hosted Compute Agent
+planted-defects-db	Set up job	2026-12-02T03:18:39.7152701Z Version: 20261111.635
+planted-defects-db	Set up job	2026-12-02T03:18:39.7153144Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+planted-defects-db	Set up job	2026-12-02T03:18:39.7154082Z Build Date: 2026-11-11T01:49:01Z
+planted-defects-db	Set up job	2026-12-02T03:18:39.7154573Z Worker ID: {f557d56b-2623-46e6-921e-08f7432c20bd}
+planted-defects-db	Set up job	2026-12-02T03:18:39.7155130Z Region: centralus
+planted-defects-db	Set up job	2026-12-02T03:18:39.7155568Z Cloud: Azure
+planted-defects-db	Set up job	2026-12-02T03:18:39.7155940Z ##[endgroup]
+planted-defects-db	Set up job	2026-12-02T03:18:39.7156965Z ##[group]Operating System
+planted-defects-db	Set up job	2026-12-02T03:18:39.7157463Z Ubuntu
+planted-defects-db	Set up job	2026-12-02T03:18:39.7157828Z 26.04.1
+planted-defects-db	Set up job	2026-12-02T03:18:39.7158204Z LTS
+planted-defects-db	Set up job	2026-12-02T03:18:39.7158563Z ##[endgroup]
+planted-defects-db	Set up job	2026-12-02T03:18:39.7158931Z ##[group]Runner Image
+planted-defects-db	Set up job	2026-12-02T03:18:39.7159374Z Image: ubuntu-26.04
+planted-defects-db	Set up job	2026-12-02T03:18:39.7159758Z Version: 20261122.9.1
+planted-defects-db	Set up job	2026-12-02T03:18:39.7160468Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+planted-defects-db	Set up job	2026-12-02T03:18:39.7161694Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+planted-defects-db	Set up job	2026-12-02T03:18:39.7162363Z ##[endgroup]
+planted-defects-db	Set up job	2026-12-02T03:18:39.7163122Z ##[group]GITHUB_TOKEN Permissions
+planted-defects-db	Set up job	2026-12-02T03:18:39.7165249Z Contents: read
+planted-defects-db	Set up job	2026-12-02T03:18:39.7165703Z Metadata: read
+planted-defects-db	Set up job	2026-12-02T03:18:39.7166145Z ##[endgroup]
+planted-defects-db	Set up job	2026-12-02T03:18:39.7167643Z Secret source: Actions
+planted-defects-db	Set up job	2026-12-02T03:18:39.7168300Z Cache mode: write
+planted-defects-db	Set up job	2026-12-02T03:18:39.7168776Z Prepare workflow directory
+planted-defects-db	Set up job	2026-12-02T03:18:39.7566999Z Prepare all required actions
+planted-defects-db	Set up job	2026-12-02T03:18:39.7620371Z Getting action download info
+planted-defects-db	Set up job	2026-12-02T03:18:40.0843267Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+planted-defects-db	Set up job	2026-12-02T03:18:40.1590635Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+planted-defects-db	Set up job	2026-12-02T03:18:40.2551734Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+planted-defects-db	Set up job	2026-12-02T03:18:40.4459076Z Complete job name: planted-defects-db
+planted-defects-db	Initialize containers	﻿2026-12-02T03:18:40.4853016Z ##[group]Checking docker version
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.4862992Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5787145Z '1.54'
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5800427Z Docker daemon API version: '1.54'
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5801159Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5946234Z '1.54'
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5957015Z Docker client API version: '1.54'
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5960929Z ##[endgroup]
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5962605Z ##[group]Clean up resources from previous jobs
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.5967219Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=7b6dc7"
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6085503Z ##[command]/usr/bin/docker network prune --force --filter "label=7b6dc7"
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6221807Z ##[endgroup]
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6222311Z ##[group]Create local container network
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6229770Z ##[command]/usr/bin/docker network create --label 7b6dc7 github_network_4cba3501135744e388bc1ea2666b235b
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6655868Z 3a00961b135305b7ae71cd7dd9cc1bdeb92059b92853e036ae3649ba87a04be9
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6668153Z ##[endgroup]
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6689662Z ##[group]Starting postgres service container
+planted-defects-db	Initialize containers	2026-12-02T03:18:40.6707460Z ##[command]/usr/bin/docker pull postgres:17
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.2030949Z 17: Pulling from library/postgres
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4187397Z a7589d02dec6: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4189410Z 09a41098055b: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4190436Z 7bc04a78df3b: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4191451Z 40748add9f4f: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4192826Z 2149995cda83: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4194159Z 5560a5ec5caf: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4195178Z 9c65968cf2ec: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4196436Z 6c01c7b031f6: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4197477Z cab0e189e71d: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4198627Z bc01b986a545: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4200069Z 56af9fffdfa1: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4201202Z c5d30bae042e: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4202391Z 41741ad8f18b: Pulling fs layer
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.4852076Z 41741ad8f18b: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.5848214Z 7bc04a78df3b: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.5851532Z 9c65968cf2ec: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.5853600Z 6c01c7b031f6: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.5854831Z 56af9fffdfa1: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.5856316Z a7589d02dec6: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.6871362Z 66b88252486e: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.6884943Z cab0e189e71d: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.6893637Z 2149995cda83: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.6915082Z c5d30bae042e: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.8846930Z 817f3e423ed6: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.8850391Z 09a41098055b: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.8863094Z 5560a5ec5caf: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:41.9842105Z 40748add9f4f: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:42.7848580Z bc01b986a545: Download complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:42.7949110Z c5d30bae042e: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:42.7985988Z 40748add9f4f: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:42.8919888Z cab0e189e71d: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:42.8948097Z 09a41098055b: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:42.9916385Z 5560a5ec5caf: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:43.0860183Z 7bc04a78df3b: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:43.0885644Z 9c65968cf2ec: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:43.0919824Z 2149995cda83: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4791524Z 41741ad8f18b: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4807227Z 6c01c7b031f6: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4829470Z 56af9fffdfa1: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4832501Z a7589d02dec6: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4876140Z bc01b986a545: Pull complete
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4881124Z Digest: sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4881985Z Status: Downloaded newer image for postgres:17
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.4915895Z docker.io/library/postgres:17
+planted-defects-db	Initialize containers	2026-12-02T03:18:44.5017343Z ##[command]/usr/bin/docker create --name fd81ea9d6f8b4464a4ff5aee30f181af_postgres17_31622b --label 7b6dc7 --network github_network_4cba3501135744e388bc1ea2666b235b --network-alias postgres -p 5432:5432 --health-cmd "pg_isready -U poke -d poke" --health-interval 2s --health-timeout 3s --health-retries 30 -e "POSTGRES_USER=poke" -e "POSTGRES_PASSWORD=poke" -e "POSTGRES_DB=poke" -e GITHUB_ACTIONS=true -e CI=true postgres:17
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.5480288Z 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.5500154Z ##[command]/usr/bin/docker start 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.7667561Z 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.7692944Z ##[command]/usr/bin/docker ps --all --filter id=0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.7959798Z 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565 Up Less than a second (health: starting)
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.7978617Z ##[command]/usr/bin/docker port 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8113628Z 5432/tcp -> 0.0.0.0:5432
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8114320Z 5432/tcp -> [::]:5432
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8150870Z ##[endgroup]
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8159083Z ##[group]Waiting for all services to be ready
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8170930Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8308965Z starting
+planted-defects-db	Initialize containers	2026-12-02T03:18:48.8326528Z postgres service is starting, waiting 2 seconds before checking again.
+planted-defects-db	Initialize containers	2026-12-02T03:18:50.8334171Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Initialize containers	2026-12-02T03:18:50.8468182Z healthy
+planted-defects-db	Initialize containers	2026-12-02T03:18:50.8483150Z postgres service is healthy.
+planted-defects-db	Initialize containers	2026-12-02T03:18:50.8484060Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	﻿2026-12-02T03:18:50.8733986Z ##[group]Run actions/checkout@v5
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8734586Z with:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8734837Z   fetch-depth: 0
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8735153Z   repository: KaneNguyen03/poke-life
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8737141Z   token: ***
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8737394Z   ssh-strict: true
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8737683Z   ssh-user: git
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8737940Z   persist-credentials: true
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8738230Z   clean: true
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8738486Z   sparse-checkout-cone-mode: true
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8738753Z   fetch-tags: false
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8739085Z   show-progress: true
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8739332Z   lfs: false
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8739581Z   submodules: false
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8739828Z   set-safe-directory: true
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8740096Z   allow-unsafe-pr-checkout: false
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8740534Z env:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8742696Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects-db	Run actions/checkout@v5	from=""
+planted-defects-db	Run actions/checkout@v5	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects-db	Run actions/checkout@v5	  from="$base"
+planted-defects-db	Run actions/checkout@v5	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects-db	Run actions/checkout@v5	  from="origin/$BASE_REF"
+planted-defects-db	Run actions/checkout@v5	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects-db	Run actions/checkout@v5	fi
+planted-defects-db	Run actions/checkout@v5	if [ -n "$from" ]; then
+planted-defects-db	Run actions/checkout@v5	  mkdir -p /tmp/planted-base
+planted-defects-db	Run actions/checkout@v5	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects-db	Run actions/checkout@v5	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects-db	Run actions/checkout@v5	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects-db	Run actions/checkout@v5	else
+planted-defects-db	Run actions/checkout@v5	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects-db	Run actions/checkout@v5	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects-db	Run actions/checkout@v5	fi
+planted-defects-db	Run actions/checkout@v5	
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8745683Z   DATABASE_URL: ***localhost:5432/poke
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8746042Z   JWT_SECRET: ci-only-jwt-secret-for-the-api-job
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8746463Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8746795Z   BASE_REF: main
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:50.8747056Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1240676Z Syncing repository: KaneNguyen03/poke-life
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1242599Z ##[group]Getting Git version info
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1243271Z Working directory is '/home/runner/work/poke-life/poke-life'
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1244389Z [command]/usr/bin/git version
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1244863Z git version 2.56.1
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1252984Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1258449Z Temporarily overriding HOME='/home/runner/work/_temp/17ed841c-c8be-4b9c-8e6d-cb4248f0203c' before making global git config changes
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1259503Z Adding repository directory to the temporary git global config as a safe directory
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1264097Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1332465Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1339481Z ##[group]Initializing the repository
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1340678Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1423203Z hint: Using 'master' as the name for the initial branch. This default branch name
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1424371Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1424952Z hint: to use in all of your new repositories, which will suppress this warning,
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1425428Z hint: call:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1425736Z hint:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1426151Z hint: 	git config --global init.defaultBranch <name>
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1426651Z hint:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1427166Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1427739Z hint: 'development'. The just-created branch can be renamed via this command:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1428218Z hint:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1428547Z hint: 	git branch -m <name>
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1429129Z hint:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1429573Z hint: Disable this message with "git config set advice.defaultBranchName false"
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1434622Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1443868Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1489693Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1490598Z ##[group]Disabling automatic garbage collection
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1492604Z [command]/usr/bin/git config --local gc.auto 0
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1543174Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1544016Z ##[group]Setting up auth
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1544468Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1576855Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.1991026Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2019489Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2212132Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2235623Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2407526Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2437494Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2438005Z ##[group]Fetching the repository
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:51.2445451Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +ed1d88ef8e442f5164c7f2f61f62d30bae57332f:refs/remotes/pull/22/merge
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0751036Z From https://github.com/KaneNguyen03/poke-life
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0751778Z  * [new branch]      KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0752349Z  * [new branch]      KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0753154Z  * [new branch]      KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0753949Z  * [new branch]      KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0754637Z  * [new branch]      KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0755199Z  * [new branch]      KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0755667Z  * [new branch]      KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0756164Z  * [new branch]      KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0756872Z  * [new branch]      KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0757503Z  * [new branch]      KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0758128Z  * [new branch]      KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0758769Z  * [new branch]      KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0759431Z  * [new branch]      KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0760027Z  * [new branch]      KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0760575Z  * [new branch]      KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0761344Z  * [new branch]      KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0761995Z  * [new branch]      KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0762584Z  * [new branch]      KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0763157Z  * [new branch]      KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0763780Z  * [new branch]      KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0764279Z  * [new branch]      KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0764888Z  * [new branch]      KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0765596Z  * [new branch]      KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0766407Z  * [new branch]      KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0767161Z  * [new branch]      KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0767948Z  * [new branch]      KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0768531Z  * [new branch]      main                                     -> origin/main
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0769002Z  * [new branch]      qa-logs                                  -> origin/qa-logs
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0769677Z  * [new branch]      quan                                     -> origin/quan
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0770169Z  * [new tag]         v1-2024                                  -> v1-2024
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0770612Z  * [new ref]         ed1d88ef8e442f5164c7f2f61f62d30bae57332f -> pull/22/merge
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0771991Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0772866Z ##[group]Determining the checkout info
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0773340Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0773841Z [command]/usr/bin/git sparse-checkout disable
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0822972Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0848375Z ##[group]Checking out the ref
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.0851861Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/22/merge
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1024647Z Note: switching to 'refs/remotes/pull/22/merge'.
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1025158Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1025475Z You are in 'detached HEAD' state. You can look around, make experimental
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1026107Z changes and commit them, and you can discard any commits you make in this
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1026791Z state without impacting any branches by switching back to a branch.
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1027142Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1027447Z If you want to create a new branch to retain commits you create, you may
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1028020Z do so (now or later) by using -c with the switch command. Example:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1028381Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1028543Z   git switch -c <new-branch-name>
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1028793Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1028935Z Or undo this operation with:
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1029163Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1029300Z   git switch -
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1029434Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1029910Z Turn off this advice by setting config variable advice.detachedHead to false
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1030172Z 
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1030489Z HEAD is now at ed1d88e Merge abc6a7b14ec653f4209059db40cfa7ce673a0f1f into f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1032580Z ##[endgroup]
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1071648Z [command]/usr/bin/git log -1 --format=%H
+planted-defects-db	Run actions/checkout@v5	2026-12-02T03:18:52.1092646Z ed1d88ef8e442f5164c7f2f61f62d30bae57332f
+planted-defects-db	Only on a PR that changes the dataset or the migrations	﻿2026-12-02T03:18:52.1300387Z ##[group]Run if [ "pull_request" != pull_request ] ||
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1300935Z ^[[36;1mif [ "pull_request" != pull_request ] ||^[[0m
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1301695Z ^[[36;1m   git diff --name-only "f4c49a695caef4519c5f264e6162ceab62bc9670...HEAD" | grep -qE '^(evals/planted/|apps/api/prisma/|apps/api/test/|apps/api/src/modules/prisma/)'; then^[[0m
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1302550Z ^[[36;1m  echo run=1 >> "$GITHUB_OUTPUT"^[[0m
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1302851Z ^[[36;1mfi^[[0m
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1329196Z shell: /usr/bin/bash -e {0}
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1329520Z env:
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1331736Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	from=""
+planted-defects-db	Only on a PR that changes the dataset or the migrations	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  from="$base"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  from="origin/$BASE_REF"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	fi
+planted-defects-db	Only on a PR that changes the dataset or the migrations	if [ -n "$from" ]; then
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  mkdir -p /tmp/planted-base
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	else
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects-db	Only on a PR that changes the dataset or the migrations	fi
+planted-defects-db	Only on a PR that changes the dataset or the migrations	
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1334724Z   DATABASE_URL: ***localhost:5432/poke
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1335125Z   JWT_SECRET: ci-only-jwt-secret-for-the-api-job
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1335507Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1335830Z   BASE_REF: main
+planted-defects-db	Only on a PR that changes the dataset or the migrations	2026-12-02T03:18:52.1336132Z ##[endgroup]
+planted-defects-db	Post Run actions/checkout@v5	﻿2026-12-02T03:18:52.1621904Z Post job cleanup.
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2366632Z [command]/usr/bin/git version
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2407041Z git version 2.56.1
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2443346Z Temporarily overriding HOME='/home/runner/work/_temp/1c0828c6-8405-40a6-b7ef-b525166fb19f' before making global git config changes
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2445181Z Adding repository directory to the temporary git global config as a safe directory
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2447455Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2482307Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2511860Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2759056Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2782990Z http.https://github.com/.extraheader
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2786872Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.2836337Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.3069703Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+planted-defects-db	Post Run actions/checkout@v5	2026-12-02T03:18:52.3107462Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+planted-defects-db	Stop containers	﻿2026-12-02T03:18:52.3413363Z Print service container logs: fd81ea9d6f8b4464a4ff5aee30f181af_postgres17_31622b
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3417692Z ##[command]/usr/bin/docker logs --details 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3548483Z  The files belonging to this database system will be owned by user "postgres".
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3550716Z  initdb: warning: enabling "trust" authentication for local connections
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3551237Z  This user must also own the server process.
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3551924Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3552706Z  2026-12-02 03:18:49.808 UTC [1] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3553746Z  2026-12-02 03:18:49.808 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3554395Z  2026-12-02 03:18:49.808 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3555021Z  2026-12-02 03:18:49.809 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3555521Z  2026-12-02 03:18:49.812 UTC [65] LOG:  database system was shut down at 2026-12-02 03:18:49 UTC
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3555982Z  2026-12-02 03:18:49.816 UTC [1] LOG:  database system is ready to accept connections
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3556365Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3556682Z  The database cluster will be initialized with locale "en_US.utf8".
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3557132Z  The default database encoding has accordingly been set to "UTF8".
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3557532Z  The default text search configuration will be set to "english".
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3557862Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3558107Z  Data page checksums are disabled.
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3558381Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3558750Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3559120Z  creating subdirectories ... ok
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3559454Z  selecting dynamic shared memory implementation ... posix
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3559808Z  selecting default "max_connections" ... 100
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3560123Z  selecting default "shared_buffers" ... 128MB
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3560474Z  selecting default time zone ... Etc/UTC
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3560804Z  creating configuration files ... ok
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3561155Z  running bootstrap script ... ok
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3561492Z  performing post-bootstrap initialization ... ok
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3561806Z  syncing data to disk ... ok
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3562123Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3562344Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3562668Z  Success. You can now start the database server using:
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3563021Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3563290Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3563911Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3564735Z  waiting for server to start....2026-12-02 03:18:49.500 UTC [49] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3565878Z  2026-12-02 03:18:49.501 UTC [49] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3566662Z  2026-12-02 03:18:49.503 UTC [52] LOG:  database system was shut down at 2026-12-02 03:18:49 UTC
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3567324Z  2026-12-02 03:18:49.507 UTC [49] LOG:  database system is ready to accept connections
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3567909Z   done
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3568229Z  server started
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3568575Z  CREATE DATABASE
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3568882Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3569213Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3569763Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3570334Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3570772Z  waiting for server to shut down....2026-12-02 03:18:49.673 UTC [49] LOG:  received fast shutdown request
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3571507Z  2026-12-02 03:18:49.674 UTC [49] LOG:  aborting any active transactions
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3572528Z  2026-12-02 03:18:49.675 UTC [49] LOG:  background worker "logical replication launcher" (PID 55) exited with exit code 1
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3573272Z  2026-12-02 03:18:49.675 UTC [50] LOG:  shutting down
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3574002Z  2026-12-02 03:18:49.676 UTC [50] LOG:  checkpoint starting: shutdown immediate
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3575230Z  2026-12-02 03:18:49.753 UTC [50] LOG:  checkpoint complete: wrote 934 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.067 s, sync=0.009 s, total=0.078 s; sync files=301, longest=0.007 s, average=0.001 s; distance=4329 kB, estimate=4329 kB; lsn=0/193BDE0, redo lsn=0/193BDE0
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3576152Z  2026-12-02 03:18:49.757 UTC [49] LOG:  database system is shut down
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3576625Z   done
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3576854Z  server stopped
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3577074Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3577368Z  PostgreSQL init process complete; ready for start up.
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3577728Z  
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3582577Z Stop and remove container: fd81ea9d6f8b4464a4ff5aee30f181af_postgres17_31622b
+planted-defects-db	Stop containers	2026-12-02T03:18:52.3587057Z ##[command]/usr/bin/docker rm --force 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Stop containers	2026-12-02T03:18:52.4948163Z 0df05ed2512a2db957ccf47a02e7fd6af9617a5c03c45f49fb00b8831f78e565
+planted-defects-db	Stop containers	2026-12-02T03:18:52.4972825Z Remove container network: github_network_4cba3501135744e388bc1ea2666b235b
+planted-defects-db	Stop containers	2026-12-02T03:18:52.4977663Z ##[command]/usr/bin/docker network rm github_network_4cba3501135744e388bc1ea2666b235b
+planted-defects-db	Stop containers	2026-12-02T03:18:52.5538457Z github_network_4cba3501135744e388bc1ea2666b235b
+planted-defects-db	Complete job	﻿2026-12-02T03:18:52.5615486Z Cleaning up orphan processes
+planted-defects	Set up job	﻿2026-12-02T03:18:40.0247895Z Current runner version: '2.338.2'
+planted-defects	Set up job	2026-12-02T03:18:40.0273008Z ##[group]Runner Image Provisioner
+planted-defects	Set up job	2026-12-02T03:18:40.0273976Z Hosted Compute Agent
+planted-defects	Set up job	2026-12-02T03:18:40.0274656Z Version: 20261111.635
+planted-defects	Set up job	2026-12-02T03:18:40.0275296Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+planted-defects	Set up job	2026-12-02T03:18:40.0276068Z Build Date: 2026-11-11T01:49:01Z
+planted-defects	Set up job	2026-12-02T03:18:40.0276815Z Worker ID: {13840a6d-26f4-4809-b8f9-df1fc18617a6}
+planted-defects	Set up job	2026-12-02T03:18:40.0277527Z Region: westus3
+planted-defects	Set up job	2026-12-02T03:18:40.0278111Z Cloud: Azure
+planted-defects	Set up job	2026-12-02T03:18:40.0278661Z ##[endgroup]
+planted-defects	Set up job	2026-12-02T03:18:40.0280190Z ##[group]Operating System
+planted-defects	Set up job	2026-12-02T03:18:40.0280933Z Ubuntu
+planted-defects	Set up job	2026-12-02T03:18:40.0281456Z 26.04.1
+planted-defects	Set up job	2026-12-02T03:18:40.0282003Z LTS
+planted-defects	Set up job	2026-12-02T03:18:40.0282725Z ##[endgroup]
+planted-defects	Set up job	2026-12-02T03:18:40.0283328Z ##[group]Runner Image
+planted-defects	Set up job	2026-12-02T03:18:40.0283993Z Image: ubuntu-26.04
+planted-defects	Set up job	2026-12-02T03:18:40.0284562Z Version: 20261122.9.1
+planted-defects	Set up job	2026-12-02T03:18:40.0285580Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+planted-defects	Set up job	2026-12-02T03:18:40.0287407Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+planted-defects	Set up job	2026-12-02T03:18:40.0288428Z ##[endgroup]
+planted-defects	Set up job	2026-12-02T03:18:40.0289554Z ##[group]GITHUB_TOKEN Permissions
+planted-defects	Set up job	2026-12-02T03:18:40.0291698Z Contents: read
+planted-defects	Set up job	2026-12-02T03:18:40.0292533Z Metadata: read
+planted-defects	Set up job	2026-12-02T03:18:40.0293217Z ##[endgroup]
+planted-defects	Set up job	2026-12-02T03:18:40.0295282Z Secret source: Actions
+planted-defects	Set up job	2026-12-02T03:18:40.0296204Z Cache mode: write
+planted-defects	Set up job	2026-12-02T03:18:40.0297335Z Prepare workflow directory
+planted-defects	Set up job	2026-12-02T03:18:40.0872444Z Prepare all required actions
+planted-defects	Set up job	2026-12-02T03:18:40.0944017Z Getting action download info
+planted-defects	Set up job	2026-12-02T03:18:40.5160669Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+planted-defects	Set up job	2026-12-02T03:18:40.6559833Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+planted-defects	Set up job	2026-12-02T03:18:40.7731591Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+planted-defects	Set up job	2026-12-02T03:18:40.9420997Z Complete job name: planted-defects
+planted-defects	Run actions/checkout@v5	﻿2026-12-02T03:18:41.0305142Z ##[group]Run actions/checkout@v5
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0306139Z with:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0306615Z   fetch-depth: 0
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0307129Z   repository: KaneNguyen03/poke-life
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0311393Z   token: ***
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0311874Z   ssh-strict: true
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0312512Z   ssh-user: git
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0313002Z   persist-credentials: true
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0313533Z   clean: true
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0314024Z   sparse-checkout-cone-mode: true
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0314608Z   fetch-tags: false
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0315127Z   show-progress: true
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0315617Z   lfs: false
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0316078Z   submodules: false
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0316783Z   set-safe-directory: true
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0317333Z   allow-unsafe-pr-checkout: false
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0318158Z env:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0323318Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run actions/checkout@v5	from=""
+planted-defects	Run actions/checkout@v5	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run actions/checkout@v5	  from="$base"
+planted-defects	Run actions/checkout@v5	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run actions/checkout@v5	  from="origin/$BASE_REF"
+planted-defects	Run actions/checkout@v5	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run actions/checkout@v5	fi
+planted-defects	Run actions/checkout@v5	if [ -n "$from" ]; then
+planted-defects	Run actions/checkout@v5	  mkdir -p /tmp/planted-base
+planted-defects	Run actions/checkout@v5	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run actions/checkout@v5	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run actions/checkout@v5	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run actions/checkout@v5	else
+planted-defects	Run actions/checkout@v5	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run actions/checkout@v5	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run actions/checkout@v5	fi
+planted-defects	Run actions/checkout@v5	
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0328682Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0329334Z   BASE_REF: main
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.0329797Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3077604Z Syncing repository: KaneNguyen03/poke-life
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3081259Z ##[group]Getting Git version info
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3083046Z Working directory is '/home/runner/work/poke-life/poke-life'
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3085267Z [command]/usr/bin/git version
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3086569Z git version 2.56.1
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3110783Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3128976Z Temporarily overriding HOME='/home/runner/work/_temp/8a1e2538-8144-4f47-892f-9b80f2a1c4b2' before making global git config changes
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3131634Z Adding repository directory to the temporary git global config as a safe directory
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3136374Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3204745Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3209202Z ##[group]Initializing the repository
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3214930Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3347578Z hint: Using 'master' as the name for the initial branch. This default branch name
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3349013Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3350421Z hint: to use in all of your new repositories, which will suppress this warning,
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3351396Z hint: call:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3352012Z hint:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3353150Z hint: 	git config --global init.defaultBranch <name>
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3353929Z hint:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3355044Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3356900Z hint: 'development'. The just-created branch can be renamed via this command:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3358417Z hint:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3359281Z hint: 	git branch -m <name>
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3360352Z hint:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3361763Z hint: Disable this message with "git config set advice.defaultBranchName false"
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3364487Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3375479Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3440447Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3442473Z ##[group]Disabling automatic garbage collection
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3450101Z [command]/usr/bin/git config --local gc.auto 0
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3529844Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3532161Z ##[group]Setting up auth
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3540932Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.3582965Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4108202Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4147546Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4427609Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4465246Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4741216Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4783538Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4785343Z ##[group]Fetching the repository
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:41.4796592Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +ed1d88ef8e442f5164c7f2f61f62d30bae57332f:refs/remotes/pull/22/merge
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5969095Z From https://github.com/KaneNguyen03/poke-life
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5973598Z  * [new branch]      KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5976128Z  * [new branch]      KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5978475Z  * [new branch]      KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5981182Z  * [new branch]      KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5984430Z  * [new branch]      KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5987654Z  * [new branch]      KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5991661Z  * [new branch]      KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5995160Z  * [new branch]      KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.5998118Z  * [new branch]      KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6001664Z  * [new branch]      KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6005789Z  * [new branch]      KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6009275Z  * [new branch]      KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6013856Z  * [new branch]      KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6018106Z  * [new branch]      KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6022738Z  * [new branch]      KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6027018Z  * [new branch]      KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6031115Z  * [new branch]      KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6035801Z  * [new branch]      KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6040331Z  * [new branch]      KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6045038Z  * [new branch]      KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6049196Z  * [new branch]      KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6055255Z  * [new branch]      KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6060628Z  * [new branch]      KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6065603Z  * [new branch]      KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6153729Z  * [new branch]      KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6159276Z  * [new branch]      KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6163035Z  * [new branch]      main                                     -> origin/main
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6166161Z  * [new branch]      qa-logs                                  -> origin/qa-logs
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6169380Z  * [new branch]      quan                                     -> origin/quan
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6172717Z  * [new tag]         v1-2024                                  -> v1-2024
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6175900Z  * [new ref]         ed1d88ef8e442f5164c7f2f61f62d30bae57332f -> pull/22/merge
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6182103Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6185250Z ##[group]Determining the checkout info
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6188249Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6190204Z [command]/usr/bin/git sparse-checkout disable
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6195600Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6201739Z ##[group]Checking out the ref
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6204687Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/22/merge
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6388405Z Note: switching to 'refs/remotes/pull/22/merge'.
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6390407Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6392468Z You are in 'detached HEAD' state. You can look around, make experimental
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6396517Z changes and commit them, and you can discard any commits you make in this
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6400862Z state without impacting any branches by switching back to a branch.
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6403687Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6405631Z If you want to create a new branch to retain commits you create, you may
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6409662Z do so (now or later) by using -c with the switch command. Example:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6411875Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6413140Z   git switch -c <new-branch-name>
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6414693Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6416028Z Or undo this operation with:
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6417102Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6418008Z   git switch -
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6418813Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6420403Z Turn off this advice by setting config variable advice.detachedHead to false
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6422658Z 
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6425850Z HEAD is now at ed1d88e Merge abc6a7b14ec653f4209059db40cfa7ce673a0f1f into f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6432523Z ##[endgroup]
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6455595Z [command]/usr/bin/git log -1 --format=%H
+planted-defects	Run actions/checkout@v5	2026-12-02T03:18:42.6481296Z ed1d88ef8e442f5164c7f2f61f62d30bae57332f
+planted-defects	Run actions/setup-node@v5	﻿2026-12-02T03:18:42.6888230Z ##[group]Run actions/setup-node@v5
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6889457Z with:
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6890353Z   node-version-file: .nvmrc
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6891424Z   cache: npm
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6892462Z   always-auth: false
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6893459Z   check-latest: false
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6903631Z   token: ***
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6904613Z   package-manager-cache: true
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6905729Z env:
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6917907Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run actions/setup-node@v5	from=""
+planted-defects	Run actions/setup-node@v5	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run actions/setup-node@v5	  from="$base"
+planted-defects	Run actions/setup-node@v5	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run actions/setup-node@v5	  from="origin/$BASE_REF"
+planted-defects	Run actions/setup-node@v5	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run actions/setup-node@v5	fi
+planted-defects	Run actions/setup-node@v5	if [ -n "$from" ]; then
+planted-defects	Run actions/setup-node@v5	  mkdir -p /tmp/planted-base
+planted-defects	Run actions/setup-node@v5	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run actions/setup-node@v5	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run actions/setup-node@v5	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run actions/setup-node@v5	else
+planted-defects	Run actions/setup-node@v5	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run actions/setup-node@v5	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run actions/setup-node@v5	fi
+planted-defects	Run actions/setup-node@v5	
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6930606Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6931962Z   BASE_REF: main
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.6933002Z ##[endgroup]
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.8412609Z Resolved .nvmrc as 26
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.8474334Z Found in cache @ /opt/hostedtoolcache/node/26.13.1/x64
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.8477477Z (node:2421) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.8480776Z (Use `node --trace-deprecation ...` to show where the warning was created)
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:42.8484311Z ##[group]Environment details
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.2857115Z node: v26.13.1
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.2858497Z npm: 11.20.0
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.2859339Z yarn: 1.22.22
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.2860484Z ##[endgroup]
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.2886198Z [command]/opt/hostedtoolcache/node/26.13.1/x64/bin/npm config get cache
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.4022044Z /home/runner/.npm
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.6389314Z Cache hit for: node-cache-Linux-x64-npm-91b9971bf97c5784f501765311dd94a7848cf7fac3929a26bf1919fc3668167c
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.6510354Z (node:2421) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.9038677Z Received 690 of 690 (100.0%), 0.0 MBs/sec
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.9039516Z Cache Size: ~0 MB (690 B)
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.9067209Z [command]/usr/bin/tar -xf /home/runner/work/_temp/ff9b410e-54f6-411e-8820-1763db796a7c/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.9117558Z Cache restored successfully
+planted-defects	Run actions/setup-node@v5	2026-12-02T03:18:43.9122605Z Cache restored from key: node-cache-Linux-x64-npm-91b9971bf97c5784f501765311dd94a7848cf7fac3929a26bf1919fc3668167c
+planted-defects	Run npm ci	﻿2026-12-02T03:18:43.9281008Z ##[group]Run npm ci
+planted-defects	Run npm ci	2026-12-02T03:18:43.9281311Z ^[[36;1mnpm ci^[[0m
+planted-defects	Run npm ci	2026-12-02T03:18:43.9320766Z shell: /usr/bin/bash -e {0}
+planted-defects	Run npm ci	2026-12-02T03:18:43.9321046Z env:
+planted-defects	Run npm ci	2026-12-02T03:18:43.9324286Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run npm ci	from=""
+planted-defects	Run npm ci	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run npm ci	  from="$base"
+planted-defects	Run npm ci	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run npm ci	  from="origin/$BASE_REF"
+planted-defects	Run npm ci	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run npm ci	fi
+planted-defects	Run npm ci	if [ -n "$from" ]; then
+planted-defects	Run npm ci	  mkdir -p /tmp/planted-base
+planted-defects	Run npm ci	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run npm ci	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run npm ci	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run npm ci	else
+planted-defects	Run npm ci	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run npm ci	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run npm ci	fi
+planted-defects	Run npm ci	
+planted-defects	Run npm ci	2026-12-02T03:18:43.9327423Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run npm ci	2026-12-02T03:18:43.9327740Z   BASE_REF: main
+planted-defects	Run npm ci	2026-12-02T03:18:43.9327958Z ##[endgroup]
+planted-defects	Run npm ci	2026-12-02T03:18:54.8073785Z 
+planted-defects	Run npm ci	2026-12-02T03:18:54.8080870Z > poke-life@2.0.0 postinstall
+planted-defects	Run npm ci	2026-12-02T03:18:54.8081675Z > node scripts/dev-env.mjs --sync
+planted-defects	Run npm ci	2026-12-02T03:18:54.8082170Z 
+planted-defects	Run npm ci	2026-12-02T03:18:54.9049206Z 
+planted-defects	Run npm ci	2026-12-02T03:18:54.9050104Z added 482 packages, and audited 494 packages in 11s
+planted-defects	Run npm ci	2026-12-02T03:18:54.9050444Z 
+planted-defects	Run npm ci	2026-12-02T03:18:54.9051011Z 129 packages are looking for funding
+planted-defects	Run npm ci	2026-12-02T03:18:54.9052011Z   run `npm fund` for details
+planted-defects	Run npm ci	2026-12-02T03:18:54.9064491Z 
+planted-defects	Run npm ci	2026-12-02T03:18:54.9064896Z found 0 vulnerabilities
+planted-defects	Run npm ci	2026-12-02T03:18:54.9077104Z npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+planted-defects	Run npm ci	2026-12-02T03:18:54.9078831Z npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+planted-defects	Run npm ci	2026-12-02T03:18:54.9080459Z npm warn install-scripts   @swc/core@1.16.22 (postinstall: node postinstall.js)
+planted-defects	Run npm ci	2026-12-02T03:18:54.9081982Z npm warn install-scripts   argon2@0.45.2 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+planted-defects	Run npm ci	2026-12-02T03:18:54.9083884Z npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+planted-defects	Run npm ci	2026-12-02T03:18:54.9085020Z npm warn install-scripts
+planted-defects	Run npm ci	2026-12-02T03:18:54.9086895Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+planted-defects	Run eval "$EXTRACT_PLANTED"	﻿2026-12-02T03:18:54.9818918Z ##[group]Run eval "$EXTRACT_PLANTED"
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9819290Z ^[[36;1meval "$EXTRACT_PLANTED"^[[0m
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9852954Z shell: /usr/bin/bash -e {0}
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9853238Z env:
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9856163Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run eval "$EXTRACT_PLANTED"	from=""
+planted-defects	Run eval "$EXTRACT_PLANTED"	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run eval "$EXTRACT_PLANTED"	  from="$base"
+planted-defects	Run eval "$EXTRACT_PLANTED"	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run eval "$EXTRACT_PLANTED"	  from="origin/$BASE_REF"
+planted-defects	Run eval "$EXTRACT_PLANTED"	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run eval "$EXTRACT_PLANTED"	fi
+planted-defects	Run eval "$EXTRACT_PLANTED"	if [ -n "$from" ]; then
+planted-defects	Run eval "$EXTRACT_PLANTED"	  mkdir -p /tmp/planted-base
+planted-defects	Run eval "$EXTRACT_PLANTED"	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run eval "$EXTRACT_PLANTED"	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run eval "$EXTRACT_PLANTED"	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run eval "$EXTRACT_PLANTED"	else
+planted-defects	Run eval "$EXTRACT_PLANTED"	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run eval "$EXTRACT_PLANTED"	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run eval "$EXTRACT_PLANTED"	fi
+planted-defects	Run eval "$EXTRACT_PLANTED"	
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9859447Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9859769Z   BASE_REF: main
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:54.9859982Z ##[endgroup]
+planted-defects	Run eval "$EXTRACT_PLANTED"	2026-12-02T03:18:55.0076305Z planted: runner and case definitions from f4c49a695caef4519c5f264e6162ceab62bc9670, product paths from f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	﻿2026-12-02T03:18:55.0112991Z ##[group]Run node $RUNNER --tier pr --out reports/planted
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0113508Z ^[[36;1mnode $RUNNER --tier pr --out reports/planted^[[0m
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0145388Z shell: /usr/bin/bash -e {0}
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0145653Z env:
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0148573Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	from=""
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  from="$base"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  from="origin/$BASE_REF"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	fi
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	if [ -n "$from" ]; then
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  mkdir -p /tmp/planted-base
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	else
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	fi
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0151641Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0151961Z   BASE_REF: main
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0152806Z   RUNNER: /tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:18:55.0153418Z ##[endgroup]
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:03.4672679Z baseline pass (8.3 s): npm test -w @poke-life/api
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:05.1217260Z baseline pass (1.6 s): npm run build -w @poke-life/domain && npx prettier --check packages/domain
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:08.8849497Z baseline pass (3.8 s): npm run typecheck -w @poke-life/api
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:09.5284202Z baseline pass (0.6 s): npm run build -w @poke-life/web
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:13.6817182Z baseline pass (4.1 s): npm run build -w @poke-life/contracts -w @poke-life/domain && npm run build -w @poke-life/api
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:14.7183149Z baseline pass (1.0 s): npm test -w @poke-life/domain
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:19.6731615Z baseline pass (4.9 s): npm run lint -w @poke-life/web
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:22.1735824Z baseline pass (2.5 s): npm run lint -w @poke-life/domain
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:22.5814271Z baseline pass (0.4 s): npx prettier --check .github/workflows/ci.yml
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:23.2054747Z baseline pass (0.6 s): npx prettier --check packages/domain/src
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:24.3859689Z baseline pass (1.2 s): npm test -w @poke-life/web
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:26.4947939Z baseline pass (2.1 s): npm run typecheck -w @poke-life/web
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:31.9683710Z baseline pass (5.5 s): npm test -w @poke-life/api -- src/modules/config -t parseEnv
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:40.1409627Z CAUGHT   p12-api-test-assertion-fails (unit, exit 1, 8.2 s) FAIL  |unit| src/health/health.controller.test.ts > health without a database > GET /healthz returns 200 with status ok
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:41.6913135Z CAUGHT   p12-b1-prettier-checks-dist (lint, exit 1, 1.5 s) [warn] packages/domain/dist/assert-never.js
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:45.1582784Z ##[error]CAUGHT   p12-b2-packages-resolve-dist-only (typecheck, exit 2, 3.4 s) src/app.setup.int.test.ts(3,39): error TS2307: Cannot find module '@poke-life/contracts' or its corresponding type declarations.
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:45.5761102Z CAUGHT   p12-build-missing-css (build, exit 1, 0.4 s) (applied by its lines, 3 context lines; node evals/planted/run.mjs --regenerate p12-build-missing-css refreshes it) [UNRESOLVED_IMPORT] Could not resolve './missing.css' in src/main.tsx
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:49.7616102Z ##[error]CAUGHT   p12-build-type-error-api-main (build, exit 2, 4.2 s) src/main.ts(8,9): error TS2322: Type 'string' is not assignable to type 'number'.
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:50.7753496Z CAUGHT   p12-domain-test-assertion-fails (unit, exit 1, 1.0 s) FAIL  src/assert-never.test.ts > assertNever > throws with the unexpected value in the message
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:55.1448041Z CAUGHT   p12-lint-any-web (lint, exit 1, 4.4 s) 7:18  error  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:57.6836742Z CAUGHT   p12-lint-unused-var (lint, exit 1, 2.5 s) 5:7  error  'unusedPlanted' is assigned a value but never used  @typescript-eslint/no-unused-vars
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:58.1031082Z CAUGHT   p12-prettier-ci-workflow (lint, exit 1, 0.4 s) [warn] .github/workflows/ci.yml
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:58.7096596Z CAUGHT   p12-prettier-format (lint, exit 1, 0.6 s) [warn] packages/domain/src/index.ts
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:19:59.6640481Z CAUGHT   p12-sf1-web-tests-resolve-dist (unit, exit 1, 0.9 s) Error: Failed to resolve entry for package "@poke-life/contracts". The package may have incorrect main/module/exports specified in its package.json.
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:03.3061911Z ##[error]CAUGHT   p12-type-error-api (typecheck, exit 2, 3.6 s) src/app.setup.ts(6,7): error TS2322: Type 'string' is not assignable to type 'number'.
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:05.3750606Z ##[error]CAUGHT   p12-type-error-web (typecheck, exit 2, 2.1 s) src/main.tsx(5,7): error TS2322: Type 'string' is not assignable to type 'number'.
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:06.4077841Z CAUGHT   p13-base-max-2 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 + 1 is TOO_MANY
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:07.4255393Z CAUGHT   p13-cash-collected-dropped (unit, exit 1, 1.0 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CASH_COLLECTED → SUCCEEDED
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:08.4913335Z CAUGHT   p13-coverage-gate (unit, exit 1, 1.0 s) ERROR: Coverage for lines (87.03%) does not meet global threshold (95%)
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:09.5378761Z CAUGHT   p13-crunch-max-1 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 is allowed
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:10.5638953Z CAUGHT   p13-crunch-max-3 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 + 1 is TOO_MANY
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:11.6062957Z CAUGHT   p13-crunch-min-1 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 0 is allowed
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:12.6487230Z CAUGHT   p13-decline-becomes-void (unit, exit 1, 1.0 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:13.6828327Z CAUGHT   p13-duplicate-counted-twice (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:14.7202678Z CAUGHT   p13-fee-25000 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:15.7537203Z CAUGHT   p13-fee-ignores-rules (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > uses the rules passed in
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:16.8014511Z CAUGHT   p13-initial-status-swapped (unit, exit 1, 1.0 s) FAIL  src/order-status.test.ts > initialOrderStatus > starts a card order awaiting payment and a cash order placed
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:17.8380387Z CAUGHT   p13-kcal-caps-portions-at-3 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:18.8550465Z CAUGHT   p13-kcal-ignores-portions (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:19.8727622Z CAUGHT   p13-kcal-off-by-one (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:20.8932915Z CAUGHT   p13-kcal-skips-unknown-id (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:21.9173374Z CAUGHT   p13-kcal-sum-starts-at-1 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:22.9241837Z CAUGHT   p13-kcal-unknown-id-is-zero (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:23.9298789Z CAUGHT   p13-owner-cancels-preparing (unit, exit 1, 1.0 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by owner: allowed=false
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:24.9561547Z CAUGHT   p13-portion-integer-check-removed (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 1.5 portions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:25.9735763Z CAUGHT   p13-portion-max-plus-one (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 4 portions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:27.0031046Z CAUGHT   p13-portion-min-0 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 0 portions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:28.0321446Z CAUGHT   p13-price-ignores-portions (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:29.0796169Z CAUGHT   p13-protein-max-3 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 + 1 is TOO_MANY
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:30.1373570Z CAUGHT   p13-protein-min-0 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 - 1 is TOO_FEW
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:31.2732628Z CAUGHT   p13-quote-kcal-first-item-only (unit, exit 1, 1.1 s) FAIL  src/bowl.test.ts > quoteBowl properties > does not depend on the order of the selection
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:32.2980744Z CAUGHT   p13-quote-kcal-zero (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:33.3026653Z CAUGHT   p13-reason-flag-dropped (unit, exit 1, 1.0 s) FAIL  src/order-status.test.ts > transitionRequiresReason > requires a reason only for the failed-delivery cancel
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:34.3234309Z CAUGHT   p13-refund-becomes-void (unit, exit 1, 1.0 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on ORDER_CANCELLED → REFUNDED
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:35.3413677Z CAUGHT   p13-sauce-max-3 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 + 1 is TOO_MANY
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:36.3715318Z CAUGHT   p13-sauce-min-0 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 - 1 is TOO_FEW
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:37.3897812Z CAUGHT   p13-system-placing-given-to-admin (unit, exit 1, 1.0 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by admin: allowed=false
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:38.4001966Z CAUGHT   p13-topping-max-4 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 is allowed
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:39.4410632Z CAUGHT   p13-topping-max-6 (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 + 1 is TOO_MANY
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:40.4707644Z CAUGHT   p13-transition-flipped (unit, exit 1, 1.0 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by admin: allowed=true
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:41.4916536Z CAUGHT   p13-unavailable-allowed (unit, exit 1, 1.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:46.8835753Z CAUGHT   p14-database-url-default (unit, exit 1, 5.4 s) FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:52.3191318Z CAUGHT   p14-jwt-secret-default (unit, exit 1, 5.4 s) FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:20:57.7109020Z CAUGHT   p14-jwt-secret-optional (unit, exit 1, 5.4 s) FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:21:05.8006702Z CAUGHT   p14-readyz-always-ok (unit, exit 1, 8.1 s) FAIL  |unit| src/health/health.controller.test.ts > health without a database > GET /readyz returns 503 when the database does not answer
+planted-defects	Run node $RUNNER --tier pr --out reports/planted	2026-12-02T03:21:05.8590461Z planted defects (pr): 52/52 caught, 0 problems, 131 s
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	﻿2026-12-02T03:21:05.8751720Z ##[group]Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8752504Z ^[[36;1mcat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"^[[0m
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8784185Z shell: /usr/bin/bash -e {0}
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8784464Z env:
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8787451Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	from=""
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  from="$base"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  from="origin/$BASE_REF"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	fi
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	if [ -n "$from" ]; then
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  mkdir -p /tmp/planted-base
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	else
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	fi
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8790586Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8790907Z   BASE_REF: main
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8791462Z   RUNNER: /tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"	2026-12-02T03:21:05.8792070Z ##[endgroup]
+planted-defects	Run actions/upload-artifact@v4	﻿2026-12-02T03:21:05.8969145Z ##[group]Run actions/upload-artifact@v4
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8969482Z with:
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8969696Z   name: planted-defects
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8969952Z   path: reports/planted/
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8970208Z   retention-days: 90
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8970441Z   if-no-files-found: warn
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8970683Z   compression-level: 6
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8970908Z   overwrite: false
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8971135Z   include-hidden-files: false
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8971382Z env:
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8974630Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-defects	Run actions/upload-artifact@v4	from=""
+planted-defects	Run actions/upload-artifact@v4	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run actions/upload-artifact@v4	  from="$base"
+planted-defects	Run actions/upload-artifact@v4	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-defects	Run actions/upload-artifact@v4	  from="origin/$BASE_REF"
+planted-defects	Run actions/upload-artifact@v4	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-defects	Run actions/upload-artifact@v4	fi
+planted-defects	Run actions/upload-artifact@v4	if [ -n "$from" ]; then
+planted-defects	Run actions/upload-artifact@v4	  mkdir -p /tmp/planted-base
+planted-defects	Run actions/upload-artifact@v4	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-defects	Run actions/upload-artifact@v4	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-defects	Run actions/upload-artifact@v4	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-defects	Run actions/upload-artifact@v4	else
+planted-defects	Run actions/upload-artifact@v4	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-defects	Run actions/upload-artifact@v4	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-defects	Run actions/upload-artifact@v4	fi
+planted-defects	Run actions/upload-artifact@v4	
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8977767Z   BASE_SHA: f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8978092Z   BASE_REF: main
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8978645Z   RUNNER: /tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:05.8979456Z ##[endgroup]
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.0684551Z (node:13654) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.0685443Z (Use `node --trace-deprecation ...` to show where the warning was created)
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.0860379Z With the provided path, there will be 54 files uploaded
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.0868602Z Artifact name is valid!
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.0869285Z Root directory input is valid!
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.4614958Z Beginning upload of artifact content to blob storage
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.5527916Z (node:13654) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.8853023Z Uploaded bytes 121006
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.9419488Z Finished uploading artifact content to blob storage!
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.9421115Z SHA256 digest of uploaded artifact zip is 004f9e13a5eefaef46c57c48ae57c4f510ec85cb98500a14e03d56e8e06d33de
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:06.9426472Z Finalizing artifact upload
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:07.3359346Z Artifact planted-defects.zip successfully finalized. Artifact ID 15566074182
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:07.3360901Z Artifact planted-defects has been successfully uploaded! Final size is 121006 bytes. Artifact ID is 15566074182
+planted-defects	Run actions/upload-artifact@v4	2026-12-02T03:21:07.3368463Z Artifact download URL: https://github.com/KaneNguyen03/poke-life/actions/runs/46801608661/artifacts/15566074182
+planted-defects	Post Run actions/setup-node@v5	﻿2026-12-02T03:21:07.3580785Z Post job cleanup.
+planted-defects	Post Run actions/setup-node@v5	2026-12-02T03:21:07.4834056Z (node:13667) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+planted-defects	Post Run actions/setup-node@v5	2026-12-02T03:21:07.4835126Z (Use `node --trace-deprecation ...` to show where the warning was created)
+planted-defects	Post Run actions/setup-node@v5	2026-12-02T03:21:07.4838109Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-91b9971bf97c5784f501765311dd94a7848cf7fac3929a26bf1919fc3668167c, not saving cache.
+planted-defects	Post Run actions/checkout@v5	﻿2026-12-02T03:21:07.4989645Z Post job cleanup.
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.5866443Z [command]/usr/bin/git version
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.5914628Z git version 2.56.1
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.5960176Z Temporarily overriding HOME='/home/runner/work/_temp/770a3c89-9718-4a00-911a-5703a6497026' before making global git config changes
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.5961307Z Adding repository directory to the temporary git global config as a safe directory
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.5967420Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6014314Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6056494Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6434886Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6476452Z http.https://github.com/.extraheader
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6491826Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6548253Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.6991138Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+planted-defects	Post Run actions/checkout@v5	2026-12-02T03:21:07.7032541Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+planted-defects	Complete job	﻿2026-12-02T03:21:07.7514202Z Cleaning up orphan processes
+planted-defects	Complete job	2026-12-02T03:21:07.7900431Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+planted-runner-selftest	Set up job	﻿2026-12-02T03:18:39.6417623Z Current runner version: '2.338.2'
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6433813Z ##[group]Runner Image Provisioner
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6434452Z Hosted Compute Agent
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6434936Z Version: 20261111.635
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6435572Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6436078Z Build Date: 2026-11-11T01:49:01Z
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6436681Z Worker ID: {a43ddf91-4f66-40de-9e8c-30696036a6f5}
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6437166Z Region: centralus
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6437541Z Cloud: Azure
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6437916Z ##[endgroup]
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6438885Z ##[group]Operating System
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6439351Z Ubuntu
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6439700Z 26.04.1
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6440041Z LTS
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6440395Z ##[endgroup]
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6440775Z ##[group]Runner Image
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6441185Z Image: ubuntu-26.04
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6441557Z Version: 20261122.9.1
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6442230Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6443467Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6444143Z ##[endgroup]
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6444889Z ##[group]GITHUB_TOKEN Permissions
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6446508Z Contents: read
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6446923Z Metadata: read
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6447281Z ##[endgroup]
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6448677Z Secret source: Actions
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6449267Z Cache mode: write
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6449750Z Prepare workflow directory
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6713947Z Prepare all required actions
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.6761801Z Getting action download info
+planted-runner-selftest	Set up job	2026-12-02T03:18:39.9412222Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+planted-runner-selftest	Set up job	2026-12-02T03:18:40.0793835Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+planted-runner-selftest	Set up job	2026-12-02T03:18:40.4083845Z Complete job name: planted-runner-selftest
+planted-runner-selftest	Run actions/checkout@v5	﻿2026-12-02T03:18:40.4614882Z ##[group]Run actions/checkout@v5
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4615746Z with:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4616201Z   repository: KaneNguyen03/poke-life
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4618760Z   token: ***
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4619147Z   ssh-strict: true
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4619557Z   ssh-user: git
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4619909Z   persist-credentials: true
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4620327Z   clean: true
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4620694Z   sparse-checkout-cone-mode: true
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4621125Z   fetch-depth: 1
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4621488Z   fetch-tags: false
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4621844Z   show-progress: true
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4622242Z   lfs: false
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4622577Z   submodules: false
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4622949Z   set-safe-directory: true
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4623358Z   allow-unsafe-pr-checkout: false
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4623854Z env:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4627302Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-runner-selftest	Run actions/checkout@v5	from=""
+planted-runner-selftest	Run actions/checkout@v5	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-runner-selftest	Run actions/checkout@v5	  from="$base"
+planted-runner-selftest	Run actions/checkout@v5	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-runner-selftest	Run actions/checkout@v5	  from="origin/$BASE_REF"
+planted-runner-selftest	Run actions/checkout@v5	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-runner-selftest	Run actions/checkout@v5	fi
+planted-runner-selftest	Run actions/checkout@v5	if [ -n "$from" ]; then
+planted-runner-selftest	Run actions/checkout@v5	  mkdir -p /tmp/planted-base
+planted-runner-selftest	Run actions/checkout@v5	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-runner-selftest	Run actions/checkout@v5	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-runner-selftest	Run actions/checkout@v5	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-runner-selftest	Run actions/checkout@v5	else
+planted-runner-selftest	Run actions/checkout@v5	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-runner-selftest	Run actions/checkout@v5	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-runner-selftest	Run actions/checkout@v5	fi
+planted-runner-selftest	Run actions/checkout@v5	
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.4630953Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7028756Z Syncing repository: KaneNguyen03/poke-life
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7030483Z ##[group]Getting Git version info
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7031228Z Working directory is '/home/runner/work/poke-life/poke-life'
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7032574Z [command]/usr/bin/git version
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7054014Z git version 2.56.1
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7075813Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7084081Z Temporarily overriding HOME='/home/runner/work/_temp/302c808f-db83-47fa-b058-3bc68fd7e82b' before making global git config changes
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7086047Z Adding repository directory to the temporary git global config as a safe directory
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7089620Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7140910Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7143846Z ##[group]Initializing the repository
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7156032Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7237069Z hint: Using 'master' as the name for the initial branch. This default branch name
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7237946Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7238789Z hint: to use in all of your new repositories, which will suppress this warning,
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7239434Z hint: call:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7239802Z hint:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7240230Z hint: 	git config --global init.defaultBranch <name>
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7240689Z hint:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7241141Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7241923Z hint: 'development'. The just-created branch can be renamed via this command:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7242502Z hint:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7242853Z hint: 	git branch -m <name>
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7243278Z hint:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7243759Z hint: Disable this message with "git config set advice.defaultBranchName false"
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7252915Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7263724Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7307688Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7309163Z ##[group]Disabling automatic garbage collection
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7310131Z [command]/usr/bin/git config --local gc.auto 0
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7344747Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7345675Z ##[group]Setting up auth
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7349354Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7372903Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7717600Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7749081Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7956143Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.7977362Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.8139556Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.8175323Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.8176434Z ##[group]Fetching the repository
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:40.8181798Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ed1d88ef8e442f5164c7f2f61f62d30bae57332f:refs/remotes/pull/22/merge
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2201083Z From https://github.com/KaneNguyen03/poke-life
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2202781Z  * [new ref]         ed1d88ef8e442f5164c7f2f61f62d30bae57332f -> pull/22/merge
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2205661Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2206883Z ##[group]Determining the checkout info
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2208185Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2218661Z [command]/usr/bin/git sparse-checkout disable
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2269163Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2290594Z ##[group]Checking out the ref
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2292459Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/22/merge
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2430936Z Note: switching to 'refs/remotes/pull/22/merge'.
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2431926Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2432774Z You are in 'detached HEAD' state. You can look around, make experimental
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2434601Z changes and commit them, and you can discard any commits you make in this
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2436211Z state without impacting any branches by switching back to a branch.
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2437216Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2437986Z If you want to create a new branch to retain commits you create, you may
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2439233Z do so (now or later) by using -c with the switch command. Example:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2440062Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2440397Z   git switch -c <new-branch-name>
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2440957Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2441302Z Or undo this operation with:
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2441744Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2442032Z   git switch -
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2442401Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2443046Z Turn off this advice by setting config variable advice.detachedHead to false
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2444226Z 
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2445402Z HEAD is now at ed1d88e Merge abc6a7b14ec653f4209059db40cfa7ce673a0f1f into f4c49a695caef4519c5f264e6162ceab62bc9670
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2448496Z ##[endgroup]
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2468027Z [command]/usr/bin/git log -1 --format=%H
+planted-runner-selftest	Run actions/checkout@v5	2026-12-02T03:18:41.2484487Z ed1d88ef8e442f5164c7f2f61f62d30bae57332f
+planted-runner-selftest	Run actions/setup-node@v5	﻿2026-12-02T03:18:41.2779996Z ##[group]Run actions/setup-node@v5
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2780949Z with:
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2781702Z   node-version-file: .nvmrc
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2782554Z   always-auth: false
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2783329Z   check-latest: false
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2789705Z   token: ***
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2790516Z   package-manager-cache: true
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2791392Z env:
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2799810Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-runner-selftest	Run actions/setup-node@v5	from=""
+planted-runner-selftest	Run actions/setup-node@v5	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-runner-selftest	Run actions/setup-node@v5	  from="$base"
+planted-runner-selftest	Run actions/setup-node@v5	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-runner-selftest	Run actions/setup-node@v5	  from="origin/$BASE_REF"
+planted-runner-selftest	Run actions/setup-node@v5	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-runner-selftest	Run actions/setup-node@v5	fi
+planted-runner-selftest	Run actions/setup-node@v5	if [ -n "$from" ]; then
+planted-runner-selftest	Run actions/setup-node@v5	  mkdir -p /tmp/planted-base
+planted-runner-selftest	Run actions/setup-node@v5	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-runner-selftest	Run actions/setup-node@v5	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-runner-selftest	Run actions/setup-node@v5	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-runner-selftest	Run actions/setup-node@v5	else
+planted-runner-selftest	Run actions/setup-node@v5	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-runner-selftest	Run actions/setup-node@v5	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-runner-selftest	Run actions/setup-node@v5	fi
+planted-runner-selftest	Run actions/setup-node@v5	
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.2808595Z ##[endgroup]
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.3836422Z Resolved .nvmrc as 26
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.4288668Z Found in cache @ /opt/hostedtoolcache/node/26.13.1/x64
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.4291099Z (node:2207) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.4293363Z (Use `node --trace-deprecation ...` to show where the warning was created)
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.4295440Z ##[group]Environment details
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.7544849Z node: v26.13.1
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.7545548Z npm: 11.20.0
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.7546045Z yarn: 1.22.22
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.7547122Z ##[endgroup]
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.7562655Z [command]/opt/hostedtoolcache/node/26.13.1/x64/bin/npm config get cache
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.8359559Z /home/runner/.npm
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.9849040Z Cache hit for: node-cache-Linux-x64-npm-91b9971bf97c5784f501765311dd94a7848cf7fac3929a26bf1919fc3668167c
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:41.9923990Z (node:2207) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:42.1735690Z Received 690 of 690 (100.0%), 0.0 MBs/sec
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:42.1736231Z Cache Size: ~0 MB (690 B)
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:42.1756260Z [command]/usr/bin/tar -xf /home/runner/work/_temp/3fb66e31-6368-45b5-976a-31abf55e22c2/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:42.1791195Z Cache restored successfully
+planted-runner-selftest	Run actions/setup-node@v5	2026-12-02T03:18:42.1794319Z Cache restored from key: node-cache-Linux-x64-npm-91b9971bf97c5784f501765311dd94a7848cf7fac3929a26bf1919fc3668167c
+planted-runner-selftest	Run node evals/planted/run.test.mjs	﻿2026-12-02T03:18:42.1912415Z ##[group]Run node evals/planted/run.test.mjs
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:42.1912884Z ^[[36;1mnode evals/planted/run.test.mjs^[[0m
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:42.1937702Z shell: /usr/bin/bash -e {0}
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:42.1938083Z env:
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:42.1940036Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	from=""
+planted-runner-selftest	Run node evals/planted/run.test.mjs	if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  from="$base"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  from="origin/$BASE_REF"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	fi
+planted-runner-selftest	Run node evals/planted/run.test.mjs	if [ -n "$from" ]; then
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  mkdir -p /tmp/planted-base
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  echo "planted: runner and case definitions from $from, product paths from $base"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	else
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+planted-runner-selftest	Run node evals/planted/run.test.mjs	fi
+planted-runner-selftest	Run node evals/planted/run.test.mjs	
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:42.1942183Z ##[endgroup]
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:42.8857363Z ok   each outcome gets its label and exit code, the tree is untouched, nothing is left in TMPDIR
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:43.0380670Z ok   uncommitted work is what the cases run against, and it is neither touched nor reported
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:43.2290996Z ok   db-tier checks get the checkout’s own database, not one derived from the worktree path; others get none
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:43.4395799Z ok   a moved defect applies 3-way, then by its lines with the most context that is unique
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:43.6547807Z ok   by its lines, a defect line that is no longer unique is STALE, never planted on a lookalike
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:43.7908060Z ok   by its lines, indentation is ignored and the file’s own indentation is kept
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:44.0993915Z ok   --regenerate rewrites only defect.patch, which then applies as is; a STALE case is left alone
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:44.4062667Z ok   --from-worktree takes a hand-made defect only when it is CAUGHT and has the case’s lines
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:44.6290795Z ok   when the defect’s file was moved, --from-worktree takes the same lines at the new path
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:44.7549421Z ok   a PR that changes product code cannot change a case: the base definition and patch run
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:45.1577614Z ok   a PR that changes product code cannot plant another defect through defect.patch
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:45.4071989Z ok   a PR that changes no product path may redefine a case; it runs and is listed
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:45.5360089Z ok   a case new in the PR runs with its own definition
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:46.6886232Z ok   an interrupt mid-check leaves the checkout clean and removes the worktree and its directory
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:47.9151866Z ok   a run killed with SIGKILL leaves a worktree that the next run removes
+planted-runner-selftest	Run node evals/planted/run.test.mjs	2026-12-02T03:18:47.9778384Z 15/15 passed, scratch removed
+planted-runner-selftest	Post Run actions/setup-node@v5	﻿2026-12-02T03:18:47.9892380Z Post job cleanup.
+planted-runner-selftest	Post Run actions/setup-node@v5	2026-12-02T03:18:48.0756005Z (node:3717) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+planted-runner-selftest	Post Run actions/setup-node@v5	2026-12-02T03:18:48.0756631Z (Use `node --trace-deprecation ...` to show where the warning was created)
+planted-runner-selftest	Post Run actions/setup-node@v5	2026-12-02T03:18:48.0759416Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-91b9971bf97c5784f501765311dd94a7848cf7fac3929a26bf1919fc3668167c, not saving cache.
+planted-runner-selftest	Post Run actions/checkout@v5	﻿2026-12-02T03:18:48.0869639Z Post job cleanup.
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1526379Z [command]/usr/bin/git version
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1553440Z git version 2.56.1
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1580244Z Temporarily overriding HOME='/home/runner/work/_temp/a32d8a2e-90bb-4c67-85e3-e7f565b19743' before making global git config changes
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1581284Z Adding repository directory to the temporary git global config as a safe directory
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1584026Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1611565Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1634678Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1850215Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1878558Z http.https://github.com/.extraheader
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1888904Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.1930717Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.2236344Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+planted-runner-selftest	Post Run actions/checkout@v5	2026-12-02T03:18:48.2259776Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+planted-runner-selftest	Complete job	﻿2026-12-02T03:18:48.2590952Z Cleaning up orphan processes
+planted-runner-selftest	Complete job	2026-12-02T03:18:48.2814706Z Terminate orphan process: pid (3679) (bash)
+planted-runner-selftest	Complete job	2026-12-02T03:18:48.2835608Z Terminate orphan process: pid (3681) (sleep)
