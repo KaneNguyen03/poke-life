@@ -10,6 +10,8 @@ export interface RouteInfo {
   path: string;
   /** `Controller.handler`, to name the route in errors. */
   handler: string;
+  controller: Type;
+  methodName: string;
   /** Policies declared on the handler and on its controller; exactly one must be set. */
   declared: RoutePolicy[];
 }
@@ -47,6 +49,8 @@ export function routesOf(controllers: Type[], scanner: MetadataScanner): RouteIn
             method: RequestMethod[method],
             path: join(base, sub),
             handler: `${controller.name}.${name}`,
+            controller,
+            methodName: name,
             declared,
           });
         }

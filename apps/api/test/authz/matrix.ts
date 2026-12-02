@@ -12,6 +12,8 @@ export interface MatrixRow {
   /** Extra request headers, for example `X-Poke-Slot`. */
   headers?: Record<string, string>;
   expect: Record<ActorName, number>;
+  codes?: Partial<Record<ActorName, string>>;
+  unprefixed?: boolean;
 }
 
 /**
@@ -43,7 +45,8 @@ export async function checkAuthzMatrix(
   for (const row of rows) {
     const [method = 'GET', routePath = '/'] = row.route.split(' ');
     for (const [index, actor] of ACTOR_NAMES.entries()) {
-      const response = await fetch(`${baseUrl}${row.path ?? routePath}`, {
+      const base = row.unprefixed ? new URL(baseUrl).origin : baseUrl;
+      const response = await fetch(`${base}${row.path ?? routePath}`, {
         method,
         headers: {
           'cf-connecting-ip': `198.51.100.${index + 10}`,
@@ -53,7 +56,16 @@ export async function checkAuthzMatrix(
         },
         ...(row.body === undefined ? {} : { body: JSON.stringify(row.body) }),
       });
-      await response.arrayBuffer();
+      const text = await response.text();
+      const expectedCode = row.codes?.[actor];
+      if (expectedCode !== undefined) {
+        const body: unknown = text ? JSON.parse(text) : null;
+        const code = body && typeof body === 'object' && 'code' in body ? body.code : undefined;
+        if (code !== expectedCode)
+          failures.push(
+            `${row.route} as ${actor}: expected code ${expectedCode}, got ${String(code)}`,
+          );
+      }
       if (response.status !== row.expect[actor])
         failures.push(
           `${row.route} as ${actor}: expected ${row.expect[actor]}, got ${response.status}`,

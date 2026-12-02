@@ -4,13 +4,17 @@ One section per pull request, in landing order. Each PR does one change, fits in
 
 **Rules for every PR**
 
-- Title: `type(scope): subject`. Merge needs a green CI and an independent QA pass.
-- A PR touches only the paths listed in its section. A test file beside a listed file (`x.test.ts` or `x.int.test.ts` next to `x.ts`) counts as listed, and so does `package-lock.json` when a listed `package.json` changes. Anything else is named in backticks under the PR body's `## Scope` with its reason. CI checks this (`plan-scope`, `docs/process/plan-scope.json`). A change outside the plan is a dependency update or a small fix, with the rules in `scripts/guards/README.md`.
-- **Verification** has two parts, and both must pass: the automated checks, and a live scenario. The author runs the scenario, QA repeats it, and the PR body records the result.
-- **Every live scenario starts with `npm run db:reset`** (drop, migrate, seed).
+The procedures live in skills that every agent session loads, and the checks run in CI; this list
+says what they enforce and where. Do not repeat their steps in a brief.
+
+- **Build** with the skill `build-plan-pr`, **review** with `review-pr`, **answer a review** with `fix-review-findings`, **run the live scenario** with `run-live-scenario` (all in `.claude/skills/`).
+- Title: `type(scope): subject`, and a plan PR's title is exactly its title below (CI: `pr-title`). Merge needs a green CI and an independent QA pass, and only the coordinator merges.
+- A PR touches only the paths listed in its section. A test file beside a listed file (`x.test.ts` or `x.int.test.ts` next to `x.ts`) counts as listed, and so does `package-lock.json` when a listed `package.json` changes. Anything else is named in backticks under the PR body's `## Scope` with its reason (CI: `plan-scope`, `docs/process/plan-scope.json`). A change outside the plan is a dependency update or a small fix, with the rules in `scripts/guards/README.md`.
+- **Verification** has two parts, and both must pass: the automated checks, and a live scenario. The author runs the scenario, QA repeats it, and the PR body records the result. **Every live scenario starts with `npm run db:reset`** (drop, migrate, seed).
+- **Every test run leaves a log that is kept**: CI copies its reports to the `qa-logs` branch, and builders and reviewers save their live-scenario and review logs there with `scripts/qa/save-log.sh` (`docs/quality/README.md`). The QA log is generated from GitHub on every merge; no PR writes a row in it.
 - From PR 5 on, "the demo customer" is the customer of a fresh sandbox created through "Try the demo". "The demo admin" is that sandbox's admin, opened with **"Open admin view"**, which opens a new tab in the same browser (§6.2 session slots, §6.5). Before PR 5, scenarios use the development-seed accounts `customer@dev.poke` and `admin@dev.poke` (password in `.env.example`).
 - Seed figures used in the scenarios: rice 240 kcal per portion, salmon 180, edamame 60, shoyu 45, and a bowl fee of 30,000 ₫.
-- Agents never deploy. PRs 21a and 21b prepare the deploy, and Kane runs it.
+- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy, and Kane runs it.
 
 **Prerequisite of PR 3 and every PR after it: Docker on this host. It is met (design §11.1).**
 
