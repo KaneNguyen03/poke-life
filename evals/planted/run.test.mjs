@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './db-scope.mjs';
-import { readCases } from './lib.mjs';
+import { readCases, REDEFINABLE } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
 const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
@@ -707,6 +707,70 @@ test('#35 S1: the db tier runs on every PR but one that changes only documentati
   assert.match(r.err, /part of a db-tier case/);
   for (const event of ['schedule', 'workflow_dispatch'])
     assert.equal(t.scope(event, empty).out, 'run=1\n', event);
+});
+
+test('#35 D8, D10: a product file moved into evals/planted/, renamed to .md or deleted counts at its old path', () => {
+  const t = dbScopeToy();
+  const service = `${t.auth}/auth.service.ts`;
+  writeFileSync(
+    join(t.dir, service),
+    `${'export const revoke = (family) => family;\n'.repeat(20)}`,
+  );
+  git(t.dir, 'commit', '-qam', 'longer service');
+  const base = git(t.dir, 'rev-parse', 'HEAD').trim();
+  const empty = join(t.dir, 'no-cases');
+  for (const [label, change] of [
+    ['moved into evals/planted/', () => git(t.dir, 'mv', service, 'evals/planted/auth.service.ts')],
+    ['renamed to .md', () => git(t.dir, 'mv', service, `${t.auth}/auth.service.md`)],
+    ['deleted', () => git(t.dir, 'rm', '-q', service)],
+  ]) {
+    git(t.dir, 'reset', '-q', '--hard', base);
+    mkdirSync(join(t.dir, 'evals/planted'), { recursive: true });
+    change();
+    git(t.dir, 'commit', '-qm', label);
+    const r = spawnSync(
+      process.execPath,
+      [dbScope, '--root', t.dir, '--event', 'pull_request', '--base', base, '--cases', empty],
+      { cwd: t.dir, encoding: 'utf8' },
+    );
+    assert.equal(r.stdout, 'run=1\n', `${label}: ${r.stderr}`);
+    assert.match(r.stderr, /auth\.service\.ts is outside/, label);
+  }
+});
+
+test('#35 G2-G4: only evals/planted/ itself and a path ending in .md are redefinable', () => {
+  for (const path of [
+    'evals/planted/x.txt',
+    'evals/planted/cases/a/case.json',
+    'x.md',
+    'docs/a/b.md',
+  ])
+    assert.equal(REDEFINABLE(path), true, path);
+  for (const path of [
+    'evals/other/x.txt',
+    'evals/plantedX/x.txt',
+    'evals/planted',
+    'README.md/x.ts',
+    'src/x.md.ts',
+    'docs/process/plan-scope.json',
+  ])
+    assert.equal(REDEFINABLE(path), false, path);
+  for (const path of [
+    'evals/other/x.txt',
+    'evals/plantedX/x.txt',
+    'README.md/x.ts',
+    'src/x.md.ts',
+  ]) {
+    const toy = toyRepo();
+    const pr = prOnBase(toy);
+    mkdirSync(join(toy.dir, dirname(path)), { recursive: true });
+    writeFileSync(join(toy.dir, path), 'x\n');
+    pr.editCase('p1-caught', (c) => (c.check.command = 'true'));
+    pr.commit();
+    const r = pr.judge('--only', 'p1-caught');
+    assert.equal(r.status, 1, `${path}: ${r.out}`);
+    assert.match(r.out, /p1-caught CHANGED check changed/, path);
+  }
 });
 
 test('#35 S2: no v1 case narrows its tests with -t, so a test the config skips is not run by the case alone', () => {

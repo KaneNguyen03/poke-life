@@ -12,6 +12,7 @@ import {
   git,
   killGroup,
   makeRun,
+  REDEFINABLE,
   readCases,
   sameDefect,
   removeRun,
@@ -67,8 +68,6 @@ const only = regenerate ?? flag('only')?.split(',');
 const out = flag('out');
 const TIMEOUT = Number(flag('timeout') ?? 240) * 1000;
 const self = 'node evals/planted/run.mjs';
-
-export const REDEFINABLE = (path) => path.startsWith('evals/planted/') || path.endsWith('.md');
 
 function otherChanges() {
   if (!baseRev) return null;
