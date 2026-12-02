@@ -15,8 +15,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { decide, workspaceDirs } from './db-scope.mjs';
+import { readCases } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
+const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scratch = mkdtempSync(join(tmpdir(), 'planted-selftest-'));
 const cleanup = () => rmSync(scratch, { recursive: true, force: true });
 for (const [sig, code] of [
@@ -605,6 +609,101 @@ async function startSlow(toy) {
   const code = new Promise((r) => child.on('close', (c, s) => r(c ?? s)));
   return { child, code, out: () => out };
 }
+
+function dbScopeToy() {
+  const dir = realpathSync(mkdtempSync(join(scratch, 'dbscope-')));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 'toy@example.invalid');
+  git(dir, 'config', 'user.name', 'toy');
+  const auth = 'apps/api/src/modules/auth';
+  mkdirSync(join(dir, auth), { recursive: true });
+  mkdirSync(join(dir, 'apps/web/src'), { recursive: true });
+  writeFileSync(join(dir, 'apps/api/package.json'), '{ "name": "@poke-life/api" }\n');
+  writeFileSync(join(dir, auth, 'auth.service.ts'), 'revoke(family)\n');
+  writeFileSync(join(dir, auth, 'auth.int.test.ts'), "it('logout [v1:S2]', () => {});\n");
+  writeFileSync(join(dir, 'apps/web/src/app.ts'), 'app\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'toy');
+  const baseCases = join(dir, 'base-cases');
+  writeCase(baseCases, 'v1-s2-toy', {
+    check: `npm run test:int -w @poke-life/api -- src/modules/auth/auth.int.test.ts -t '\\[v1:S2\\]'`,
+    catches: 'FAIL .*\\[v1:S2\\]',
+    patch: patchFor(dir, `${auth}/auth.service.ts`, 'revoke(family)', 'revoke(all)'),
+    tier: 'db',
+  });
+  const base = git(dir, 'rev-parse', 'HEAD').trim();
+  const scope = (event, ...cases) => {
+    const r = spawnSync(
+      process.execPath,
+      [
+        dbScope,
+        '--root',
+        dir,
+        '--event',
+        event,
+        '--base',
+        base,
+        ...cases.flatMap((c) => ['--cases', c]),
+      ],
+      { cwd: dir, encoding: 'utf8' },
+    );
+    return { status: r.status, out: r.stdout, err: r.stderr };
+  };
+  return { dir, auth, baseCases, base, scope };
+}
+
+test('#21 SF2: a PR that only skips the S2 test runs the db tier; one that touches nothing cited does not', () => {
+  const t = dbScopeToy();
+  const empty = join(t.dir, 'no-cases');
+  writeFileSync(join(t.dir, 'apps/web/src/app.ts'), 'app 2\n');
+  git(t.dir, 'commit', '-qam', 'web only');
+  let r = t.scope('pull_request', join(t.dir, 'evals/planted/cases'), t.baseCases);
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.out, 'run=0\n', r.err);
+  writeFileSync(join(t.dir, t.auth, 'auth.int.test.ts'), "it.skip('logout [v1:S2]', () => {});\n");
+  git(t.dir, 'commit', '-qam', 'skip S2');
+  r = t.scope('pull_request', join(t.dir, 'evals/planted/cases'), t.baseCases);
+  assert.equal(r.out, 'run=1\n', r.err);
+  assert.match(r.err, /auth\.int\.test\.ts is cited by db case v1-s2-toy/);
+  r = t.scope('pull_request', empty);
+  assert.equal(r.out, 'run=0\n', 'without a db case nothing is cited');
+  r = t.scope('pull_request', empty, t.baseCases);
+  assert.equal(r.out, 'run=1\n', 'a db case from any --cases dir counts');
+  for (const event of ['schedule', 'workflow_dispatch'])
+    assert.equal(t.scope(event, empty).out, 'run=1\n', event);
+});
+
+test('#21 SF2: the db tier also runs on the defect file a db case patches, the dataset and the migrations', () => {
+  const ws = workspaceDirs(repoRoot);
+  const cases = [...readCases(join(repoRoot, 'evals/planted/cases')).values()];
+  const pr = (...changed) => decide({ event: 'pull_request', changed, cases, workspaces: ws }).run;
+  assert.equal(pr('apps/api/src/modules/auth/auth.int.test.ts'), true);
+  assert.equal(pr('apps/api/src/modules/auth/auth.service.ts'), true);
+  assert.equal(pr('apps/api/prisma/seed/seed.ts'), true);
+  assert.equal(pr('apps/api/src/modules/prisma/schema-checks.int.test.ts'), true);
+  assert.equal(pr('evals/planted/README.md'), true);
+  assert.equal(pr('apps/web/src/app/App.tsx', 'docs/v2-plan.md'), false);
+  assert.equal(pr('packages/domain/src/bowl.test.ts'), false);
+  const s2 = cases.find((c) => c.id === 'v1-s2-logout-revokes-everyone');
+  assert.equal(
+    decide({
+      event: 'pull_request',
+      changed: ['apps/api/src/modules/auth/auth.int.test.ts'],
+      cases: [],
+      workspaces: ws,
+    }).run,
+    false,
+  );
+  assert.equal(
+    decide({
+      event: 'pull_request',
+      changed: ['apps/api/src/modules/auth/auth.int.test.ts'],
+      cases: [s2],
+      workspaces: ws,
+    }).run,
+    true,
+  );
+});
 
 test('an interrupt mid-check leaves the checkout clean and removes the worktree and its directory', async () => {
   const toy = toyRepo();
