@@ -15,7 +15,7 @@ unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
 pass=0; fail=0
 ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
 save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
-fake_token() { printf 'ghp_%s' "$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; }
+fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
 mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
 
 # M1: a path outside the layout is refused.
@@ -32,8 +32,11 @@ ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000001Z")" 0 "a review folder
 git -C "$t/remote.git" merge-base --is-ancestor "$first" qa-logs; ok $? 0 "M4 history only grows (first commit is an ancestor of the tip)"
 ok "$(git -C "$t/remote.git" rev-list --count qa-logs)" 3 "M4 three saves, three commits"
 # M3, S1: secrets are refused, and nothing is saved without gitleaks.
-mkdir -p "$t/secret" && echo "token=$(fake_token)" > "$t/secret/out.txt"
+mkdir -p "$t/secret"; tok="$(fake_token)"; echo "token=$tok" > "$t/secret/out.txt"
 ok "$(save "$t/secret" "pr/1/abcdef0/review-20261129T000002Z")" 3 "M3 a folder holding a GitHub token exits 3 (may not be kept)"
+grep -q 'REDACTED' "$t/out"; ok $? 0 "P4 gitleaks' findings, printed in public Actions logs, say REDACTED"
+grep -qF -- "${tok:4}" "$t/out"; ok $? 1 "P4 and never hold the token"
+grep -qE '^File: +out.txt$' "$t/out"; ok $? 0 "the finding names the file as it is in the folder, not the scan copy"
 mkdir -p "$t/envtok"; tok="$(fake_token)"; echo "x $tok" > "$t/envtok/env.txt"
 ok "$(GH_TOKEN="$tok" save "$t/envtok" "pr/1/abcdef0/review-20261129T000003Z")" 3 "a folder holding the value of \$GH_TOKEN exits 3"
 ok "$(cd "$repo" && PATH=/usr/bin:/bin "$here/save-log.sh" "$t/logs" "pr/1/abcdef0/review-20261129T000004Z" >"$t/nogl" 2>&1; echo $?)" 1 "S1 without gitleaks nothing is saved (exit 1)"
@@ -55,7 +58,7 @@ mkdir -p "$t/dl/test-reports/apps/api/reports" "$t/dl/test-reports-api" "$t/dl/e
 echo '<testsuites tests="1" failures="1"/>' > "$t/dl/test-reports/apps/api/reports/junit.xml"
 echo '<testsuites tests="36" failures="0"/>' > "$t/dl/test-reports-api/junit-int.xml"
 echo 'alert(1)' > "$t/dl/evil/payload.js"
-head -c 3000000 /dev/zero > "$t/dl/evil/huge.xml"
+head -c 3000000 /dev/zero | tr '\0' x > "$t/dl/evil/huge.xml"
 "$here/keep-reports.sh" "$t/dl" "$t/arch"
 ok "$(find "$t/arch/reports" -type f | wc -l | tr -d ' ')" 2 "M5 S4 both JUnit reports kept, from test-reports and test-reports-api"
 ok "$(grep -c '' "$t/arch/dropped.txt")" 2 "S4 a .js file and a 3 MB file are dropped and recorded"
@@ -71,18 +74,81 @@ grep -q 'archive-ci-run.sh "$RUN_ID" "$RUN_ATTEMPT"' "$repo/.github/workflows/te
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
-# SF1: images and zips are scanned for what they really are.
-mkdir -p "$t/sf1a" && echo "token $(fake_token)" > "$t/sf1a/shot.png"
-ok "$(save "$t/sf1a" "pr/1/abcdef0/live-20261129T000010Z")" 3 "SF1 a shot.png that is really text (holding a token) is refused"
-mkdir -p "$t/sf1e" && echo "harmless text" > "$t/sf1e/notes.zip"
-ok "$(save "$t/sf1e" "pr/1/abcdef0/live-20261129T000014Z")" 3 "SF1 a .zip that is not a zip is refused, even with nothing secret in it"
-grep -q 'notes.zip is text/plain, not application/zip' "$t/out"; ok $? 0 "SF1 and the message says what it really is"
-mkdir -p "$t/sf1b" && { png1x1; printf 'tEXtComment\0token %s' "$(fake_token)"; } > "$t/sf1b/shot.png"
-ok "$(save "$t/sf1b" "pr/1/abcdef0/live-20261129T000011Z")" 3 "SF1 a real PNG carrying a token in its text is refused"
-echo "{\"headers\":{\"authorization\":\"token $(fake_token)\"}}" > "$t/har" && mkdir -p "$t/sf1c" && mkzip "$t/sf1c/trace.zip" network.har "$t/har"
-ok "$(save "$t/sf1c" "pr/1/abcdef0/live-20261129T000012Z")" 3 "SF1 a trace.zip whose network.har holds a token is refused"
-echo '{"ok":true}' > "$t/har2" && mkdir -p "$t/sf1d" && png1x1 > "$t/sf1d/shot.png" && mkzip "$t/sf1d/trace.zip" network.har "$t/har2"
-ok "$(save "$t/sf1d" "pr/1/abcdef0/live-20261129T000013Z")" 0 "SF1 a clean PNG and a clean trace.zip are saved"
+fx() {
+  python3 -c '
+import io, os, struct, sys, zipfile, zlib
+out, kind = sys.argv[1], sys.argv[2]
+tok = sys.argv[3].encode() if len(sys.argv) > 3 else b""
+png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63646060f85f0f0002870180eb47ba920000000049454e44ae426082")
+def zipped(name, data):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z: z.writestr(name, data)
+    return b.getvalue()
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+def nul_free_deflate(d):
+    while True:
+        blob = zlib.compress(d + b" " + os.urandom(8).hex().encode())
+        if b"\0" not in blob: return blob
+if kind == "png": data = png
+elif kind == "png+zip": data = png + zipped("network.har", b"{\"authorization\":\"token " + tok + b"\"}")
+elif kind == "ztxt": data = png[:-12] + chunk(b"zTXt", b"Comment\0\0" + zlib.compress(b"token " + tok)) + png[-12:]
+elif kind == "jpg": data = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00token " + tok + b"\xff\xd9"
+elif kind.startswith("zip"):
+    data = b"token " + tok
+    for i in range(int(kind[3:])): data = zipped("network.har" if i == 0 else "inner.zip", data)
+elif kind == "tail": data = b"x" * 1100000 + b"\n\0\0" + zlib.compress(b"token " + tok)
+elif kind == "zlibtail": data = b"x" * 1100000 + b"\n" + nul_free_deflate(b"authorization: token " + tok)
+elif kind == "latin1": data = ("café token " + tok.decode() + "\n").encode("latin-1")
+elif kind == "utf16": data = ("token " + tok.decode() + "\n").encode("utf-16")
+open(out, "wb").write(data)
+' "$@"
+}
+n=0
+refused() {
+  local d="$t/a/$n-$1"; mkdir -p "$d"
+  echo "token $(fake_token)" > "$d/$1"
+  save "$d" "pr/2/abcdef0/live-20261129T0001$(printf %02d "$n")Z"
+}
+n=1; ok "$(refused shot.png)" 3 "SF1 a shot.png that is really text (holding a token) is scanned and refused"
+n=2; ok "$(refused notes.gif)" 3 "SF-A plain text named notes.gif holding a token is scanned and refused"
+grep -qE '^File: +notes.gif$' "$t/out"; ok $? 0 "SF-A and the finding names notes.gif"
+n=3; ok "$(refused diagram.svg)" 3 "SF-A plain text named diagram.svg holding a token is scanned and refused"
+n=4; ok "$(refused shot.PNG)" 3 "SF-A plain text named shot.PNG holding a token is scanned and refused"
+mkdir -p "$t/a/nm/node_modules/x" && echo "token $(fake_token)" > "$t/a/nm/node_modules/x/package-lock.json"
+ok "$(save "$t/a/nm" "pr/2/abcdef0/live-20261129T000200Z")" 3 "SF-A text in node_modules/ named package-lock.json is scanned and refused"
+mkdir -p "$t/a/allow" && echo "token $(fake_token) # gitleaks:allow" > "$t/a/allow/a.txt"
+ok "$(save "$t/a/allow" "pr/2/abcdef0/live-20261129T000201Z")" 3 "a gitleaks:allow comment in the folder does not hide a token"
+mkdir -p "$t/a/bin" "$t/a/outside"
+for k in png png+zip ztxt jpg zip1 zip4 zip5 tail zlibtail latin1 utf16; do fx "$t/a/bin/$k.bin" "$k" "$(fake_token)"; done
+mv "$t/a/bin/png.bin" "$t/a/bin/shot.png"; mv "$t/a/bin/zip5.bin" "$t/a/bin/trace.zip"
+echo "harmless" > "$t/a/outside/target.txt" && ln -s "$t/a/outside/target.txt" "$t/a/bin/link.txt"
+printf '# Review\n\nimport { x } from "y";\n' > "$t/a/bin/review.md"
+echo "harmless text" > "$t/a/bin/notes.zip"
+ok "$(save "$t/a/bin" "pr/2/abcdef0/live-20261129T000203Z")" 0 "SF2 a folder with binaries saves its text and exits 0"
+grep -q '^not kept: 12 (see pr/2/abcdef0/live-20261129T000203Z/not-kept.txt)$' "$t/out"; ok $? 0 "SF2 and says how many files were left out"
+B=qa-logs:pr/2/abcdef0/live-20261129T000203Z
+ok "$(git -C "$t/remote.git" ls-tree --name-only "$B" | tr '\n' ' ')" "not-kept.txt notes.zip review.md " "SF-A B1 only text is committed: Markdown that file calls application/javascript, text named .zip, and the record"
+git -C "$t/remote.git" show "$B/not-kept.txt" > "$t/nk"
+ok "$(grep -c '' "$t/nk")" 12 "SF2 each of the 12 files left out is recorded"
+sum="$(sha256sum < "$t/a/bin/shot.png" | cut -d' ' -f1)"
+grep -qxF "not text (NUL bytes): shot.png ($(stat -c %s "$t/a/bin/shot.png") bytes, sha256 $sum)" "$t/nk"; ok $? 0 "SF2 a PNG is recorded with its reason, size and sha256"
+for k in png+zip ztxt jpg zip1 zip4 tail utf16; do grep -qE "^not text \((NUL bytes|not valid UTF-8)\): ${k//+/\\+}.bin \([0-9]+ bytes, sha256 [0-9a-f]{64}\)$" "$t/nk" || echo "$k"; done > "$t/missing"
+ok "$(tr '\n' ' ' < "$t/missing")" "" "SF-A a PNG with a zip appended, a zTXt PNG, a JPEG, zips 1, 4 and 5 deep, a NUL tail, UTF-16: recorded, not kept"
+grep -qE '^not text \(NUL bytes\): trace.zip ' "$t/nk"; ok $? 0 "SF-A the 5-deep trace.zip is recorded, not kept"
+grep -qE '^not text \(not valid UTF-8\): zlibtail.bin ' "$t/nk"; ok $? 0 "Q3 a NUL-free compressed token after the first MiB is not valid UTF-8, so not kept"
+grep -qE '^not text \(not valid UTF-8\): latin1.bin ' "$t/nk"; ok $? 0 "Latin-1 text is not valid UTF-8, so not kept"
+grep -qxE 'not text \(not a regular file\): link.txt \([0-9]+ bytes, sha256 \(not a regular file\)\)' "$t/nk"; ok $? 0 "Q4 Q11 a symlink is recorded, not followed"
+ok "$(save "$t/a/bin/shot.png" qa-log.md)" 3 "SF2 a single-file source that is not text is refused"
+mkdir -p "$t/a/bname" && echo ok > "$t/a/bname/a.txt" && fx "$t/a/bname/$(fake_token).png" png
+ok "$(save "$t/a/bname" "pr/2/abcdef0/live-20261129T000205Z")" 3 "SF2 a binary named with a token is refused: its record is scanned"
+mkdir -p "$t/a/tname" && echo ok > "$t/a/tname/$(fake_token).txt"
+ok "$(save "$t/a/tname" "pr/2/abcdef0/live-20261129T000206Z")" 3 "a text file named with a token is refused: file names are scanned"
+mkdir -p "$t/a/env" && echo "ok" > "$t/a/env/a.txt"
+envtok="$(head -c 30 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 24)"; printf 'x%sx' "$envtok" | gzip -1 > "$t/a/env/env.gz"; printf '%s' "$envtok" >> "$t/a/env/env.gz"
+ok "$(GH_TOKEN="$envtok" save "$t/a/env" "pr/2/abcdef0/live-20261129T000204Z")" 3 "the value of \$GH_TOKEN is refused even inside a binary that would not be kept"
+mkdir -p "$t/a/clean" && for f in diagram.svg shot.PNG; do echo "harmless text" > "$t/a/clean/$f"; done
+ok "$(save "$t/a/clean" "pr/2/abcdef0/live-20261129T000202Z")" 0 "SF-A harmless text is saved whatever its name (.svg, .PNG)"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/2/abcdef0/live-20261129T000202Z/not-kept.txt" 2>/dev/null; ok $? 128 "SF2 a folder of text only gets no not-kept.txt"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into the folder"
@@ -97,21 +163,32 @@ grep -q 'not a race' "$t/out"; ok $? 0 "N4 and says it was not a race"
 
 # keep-reports.sh caps and types (N1-N3, SF1).
 mkdir -p "$t/k/in/big" "$t/k/out"
-for i in $(seq -w 1 13); do head -c 2097152 /dev/zero > "$t/k/in/big/r$i.xml"; done
+for i in $(seq -w 1 13); do head -c 2097152 /dev/zero | tr '\0' x > "$t/k/in/big/r$i.xml"; done
 "$here/keep-reports.sh" "$t/k/in" "$t/k/out"
 ok "$(find "$t/k/out/reports" -name '*.xml' | wc -l | tr -d ' ')" 12 "N1 twelve 2 MB reports fit in 25 MB, the thirteenth does not"
 grep -q 'over the 25 MB total: big/r13.xml' "$t/k/out/dropped.txt"; ok $? 0 "N1 and the thirteenth is recorded as over the total"
-mkdir -p "$t/k2/in" "$t/k2/out"
-head -c 11000000 /dev/urandom > "$t/k2/blob" && mkzip "$t/k2/in/trace-big.zip" b "$t/k2/blob"
-head -c 9000000 /dev/urandom > "$t/k2/blob" && mkzip "$t/k2/in/trace-ok.zip" b "$t/k2/blob"
-mkzip "$t/k2/in/other.zip" b "$t/har2"
-echo "not an image" > "$t/k2/in/fake.png"; png1x1 > "$t/k2/in/real.png"; echo "not a zip" > "$t/k2/in/trace-fake.zip"
-"$here/keep-reports.sh" "$t/k2/in" "$t/k2/out"
-ok "$(cd "$t/k2/out/reports" && ls | tr '\n' ' ')" "real.png trace-ok.zip " "N2 N3 SF1 kept: a real PNG and a 9 MB trace zip, nothing else"
-grep -q 'over 10485760 bytes: trace-big.zip' "$t/k2/out/dropped.txt"; ok $? 0 "N2 an 11 MB trace zip is dropped as over 10 MB"
-grep -q 'type not kept: other.zip' "$t/k2/out/dropped.txt"; ok $? 0 "N3 a zip not named trace*.zip is dropped"
-grep -q 'content is text/plain, not image/png: fake.png' "$t/k2/out/dropped.txt"; ok $? 0 "SF1 a .png that is text is dropped, with the reason"
-grep -q 'content is text/plain, not application/zip: trace-fake.zip' "$t/k2/out/dropped.txt"; ok $? 0 "SF1 a trace .zip that is not a zip is dropped"
+mkdir -p "$t/k2/in/shots" "$t/k2/in/traces" "$t/k2/in/rep" "$t/k2/out"
+fx "$t/k2/in/shots/real.png" png; fx "$t/k2/in/shots/zip.png" png+zip "$(fake_token)"; fx "$t/k2/in/shots/ztxt.png" ztxt "$(fake_token)"
+fx "$t/k2/in/traces/trace.zip" zip5 "$(fake_token)"; fx "$t/k2/in/rep/results.json" tail "$(fake_token)"
+for f in notes.gif diagram.svg shot.PNG; do echo "token $(fake_token)" > "$t/k2/in/shots/$f"; done
+echo '<testsuites tests="2" failures="0"/>' > "$t/k2/in/rep/junit.xml"; echo "not an image" > "$t/k2/in/fake.png"
+echo '{"artifacts":[{"id":90,"name":"shots"},{"id":91,"name":"traces"}]}' > "$t/k2/artifacts.json"
+"$here/keep-reports.sh" "$t/k2/in" "$t/k2/out" https://github.com/o/r/actions/runs/500 "$t/k2/artifacts.json"
+ok "$(cd "$t/k2/out/reports" && find . -type f | sort | tr '\n' ' ')" "./rep/junit.xml " "SF-A only the text JUnit report is kept; images, traces and other names are not"
+ok "$(grep -c '' "$t/k2/out/dropped.txt")" 9 "SF-A each of the 9 other files is recorded"
+sum="$(sha256sum < "$t/k2/in/shots/zip.png" | cut -d' ' -f1)"
+grep -qxF "not text (NUL bytes), kept as a CI artifact only: shots/zip.png ($(stat -c %s "$t/k2/in/shots/zip.png") bytes, sha256 $sum) https://github.com/o/r/actions/runs/500/artifacts/90" "$t/k2/out/dropped.txt"
+ok $? 0 "SF-A the PNG with a zip appended is recorded with its size, sha256 and its artifact's link"
+grep -qE '^not text \(NUL bytes\), kept as a CI artifact only: traces/trace.zip \([0-9]+ bytes, sha256 [0-9a-f]{64}\) https://github.com/o/r/actions/runs/500/artifacts/91$' "$t/k2/out/dropped.txt"
+ok $? 0 "SF-A the 5-deep trace zip is recorded, not kept"
+grep -qE '^not text \(NUL bytes\), .*: rep/results.json .* https://github.com/o/r/actions/runs/500$' "$t/k2/out/dropped.txt"
+ok $? 0 "SF-A results.json with a binary tail is recorded; with no artifact of that name, the link is the run"
+grep -q '^type not kept: shots/notes.gif ' "$t/k2/out/dropped.txt"; ok $? 0 "SF-A text named .gif is not a report name: recorded, not kept"
+grep -q '^type not kept: fake.png ' "$t/k2/out/dropped.txt"; ok $? 0 "SF1 a .png that is text is recorded, not kept"
+ok "$(save "$t/k2/out" "ci/2026-11-29/ci-130-1-abcdef0")" 0 "SF-A the archive folder saves: it holds only text, and no token"
+mkdir -p "$t/k3/in" "$t/k3/out" && head -c 2097153 /dev/zero | tr '\0' x > "$t/k3/in/big.xml"
+"$here/keep-reports.sh" "$t/k3/in" "$t/k3/out"
+grep -q '^over 2097152 bytes: big.xml (2097153 bytes, sha256 [0-9a-f]*) (no link' "$t/k3/out/dropped.txt"; ok $? 0 "N2 a report over 2 MB is recorded as over the limit"
 
 # A stub gh: `gh api <path>` serves $STUB/api/<path with / as _, query dropped> (through --jq when
 # given); `gh <cmd> <sub> ...` runs $STUB/<cmd>-<sub>. Every call is logged in $STUB/calls.
@@ -138,13 +215,14 @@ A="$t/stub/api/repos_o_r"
 echo '{"id":500,"run_attempt":2,"name":"CI","event":"pull_request","conclusion":"failure","head_branch":"b","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T01:00:00Z","html_url":"https://x/500"}' > "${A}_actions_runs_500_attempts_2"
 echo '{"jobs":[{"id":71,"name":"unit","conclusion":"failure","started_at":"a","completed_at":"b"},{"id":72,"name":"lint","conclusion":"success","started_at":"a","completed_at":"b"}]}' > "${A}_actions_runs_500_attempts_2_jobs"
 echo '[{"number":7}]' > "${A}_commits_abcdef0123456789abcdef0123456789abcdef01_pulls"
-head -c 6000000 /dev/zero | tr '\0' 'x' > "${A}_actions_jobs_71_logs"
+{ printf 'a\0b'; head -c 5242865 /dev/zero | tr '\0' 'x'; printf '\303\251'; head -c 700000 /dev/zero | tr '\0' 'x'; } > "${A}_actions_jobs_71_logs"
 printf '#!/bin/sh\necho "no valid artifacts found to download" >&2; exit 1\n' > "$t/stub/run-download"; chmod +x "$t/stub/run-download"
 ok "$(stub "$here/archive-ci-run.sh" 500 2)" 0 "archive-ci-run.sh archives a run through the stub"
 d="qa-logs:ci/2026-11-29/ci-500-2-abcdef0"
 git -C "$t/remote.git" cat-file -e "$d/meta.json" 2>/dev/null; ok $? 0 "N11 the folder is the attempt asked for (ci-500-2-abcdef0)"
 ok "$(git -C "$t/remote.git" show "$d/meta.json" | jq -c '[.attempt, .pull_requests, [.jobs[].conclusion]]')" '[2,[7],["failure","success"]]' "meta.json holds the attempt, the PR and the job conclusions"
-ok "$(git -C "$t/remote.git" cat-file -s "$d/failed-jobs.log")" 5242880 "N7 failed-jobs.log is cut at 5 MB"
+ok "$(git -C "$t/remote.git" cat-file -s "$d/failed-jobs.log")" 5242878 "N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)"
+git -C "$t/remote.git" cat-file -e "$d/not-kept.txt" 2>/dev/null; ok $? 128 "Q9 a job log with a NUL byte is kept as text, not left out"
 git -C "$t/remote.git" cat-file -e "$d/artifacts-none.txt" 2>/dev/null; ok $? 0 "a run with no artifacts says so"
 printf '#!/bin/sh\necho "HTTP 502: Bad Gateway" >&2; exit 1\n' > "$t/stub/run-download"
 echo '{"id":501,"run_attempt":1,"name":"CI","event":"push","conclusion":"success","head_branch":"main","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T02:00:00Z","html_url":"https://x/501"}' > "${A}_actions_runs_501_attempts_1"
@@ -181,6 +259,10 @@ grep -q 'archive-pr: 1 saved, 1 kept already, 1 withheld, 1 skipped' "$t/out"; o
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/7/1234567/review-20261129T020000Z/review.md" 2>/dev/null; ok $? 0 "N9 the new review is archived"
 git -C "$t/remote.git" show "qa-logs:pr/7/1234567/review-20261129T050000Z/withheld.txt" 2>/dev/null | grep -qE '^RuleID: +github-pat$'; ok $? 0 "SF2 the refused review is recorded as withheld, naming the rule"
 git -C "$t/remote.git" show "qa-logs:pr/7/1234567/review-20261129T050000Z/withheld.txt" | grep -q 'ghp_'; ok $? 1 "SF2 and the record holds no token"
+w="$(git -C "$t/remote.git" show "qa-logs:pr/7/1234567/review-20261129T050000Z/withheld.txt" | sed '1,/^What was refused/d')"
+ok "$(grep -cvE '^(RuleID|File|Line|Fingerprint|save-log):' <<<"$w")" 0 "P9 below its header the record holds only RuleID, File, Line, Fingerprint and save-log lines"
+ok "$(grep -oE '^(RuleID|File|Line|Fingerprint):' <<<"$w" | LC_ALL=C sort -u | tr '\n' ' ')" "File: Fingerprint: Line: RuleID: " "P9 and all four fields"
+grep -qE '^File: +review.md$' <<<"$w"; ok $? 0 "the record names review.md, not the scan copy"
 ok "$(git -C "$t/remote.git" ls-tree --name-only qa-logs:pr/7/1234567 | tr '\n' ' ')" "review-20261129T020000Z review-20261129T050000Z " "SF3 the stranger's review and the one without the QA line are not archived"
 grep -q 'review 6 on #7 skipped' "$t/out"; ok $? 0 "SF2 the review that failed to fetch is reported as skipped"
 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
@@ -205,6 +287,104 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+valid_case() {
+  name="$1"; hex="$2"; expected="$3"; file="$t/utf8-$name"
+  printf '%s' "$hex" | xxd -r -p > "$file"
+  "$here/is-text.sh" "$file" >/dev/null 2>&1; rc=$?
+  ok "$rc" "$expected" "UTF-8 $name"
+}
+valid_case f4-out-of-range f4908080 10
+valid_case f5-lead f5808080 10
+valid_case overlong c080 10
+valid_case three-byte-overlong e08080 10
+valid_case lone-surrogate eda080 10
+valid_case cesu8-pair eda0bdedb880 10
+valid_case truncated e282 10
+valid_case stray-continuation 80 10
+valid_case empty '' 0
+valid_case bom-only efbbbf 0
+valid_case v10-f0-overlong f08fbfbf 10
+valid_case v11-fourth-byte f09f9840 10
+utf8_mutant() {
+  name="$1"; old="$2"; new="$3"; fixture="$4"; expected="$5"
+  mkdir -p "$t/mut-$name" && cp "$here/not-text-exit" "$t/mut-$name/"
+  mutant="$t/mut-$name/valid-utf8.mjs"
+  python3 - "$here/valid-utf8.mjs" "$mutant" "$old" "$new" <<'PY'
+import sys
+src, dst, old, new = sys.argv[1:]
+s = open(src).read()
+if s.count(old) != 1:
+    raise SystemExit(2)
+open(dst, 'w').write(s.replace(old, new))
+PY
+  [ -f "$mutant" ] || { ok missing present "UTF-8 mutant $name applies to valid-utf8.mjs"; return; }
+  node "$mutant" "$fixture" >/dev/null 2>&1; rc=$?
+  ok "$rc" "$expected" "UTF-8 mutant $name is caught by its fixture"
+}
+utf8_mutant not-fatal "fatal: true" "fatal: false" "$t/utf8-f4-out-of-range" 0
+utf8_mutant no-final-flush "  decoder.decode();" "" "$t/utf8-truncated" 0
+cp /dev/null "$t/utf8-unreadable" && chmod 000 "$t/utf8-unreadable"
+node "$here/valid-utf8.mjs" "$t/utf8-unreadable" >/dev/null 2>&1; ok $? 2 "an unreadable file cannot be checked (exit 2), not 'not text'"
+utf8_mutant open-error-as-not-text "} catch {
+  process.exit(2);
+}" "} catch {
+  process.exit(NOT_TEXT);
+}" "$t/utf8-unreadable" 10
+mkdir -p "$t/nonode"
+for f in /usr/bin/*; do [ "$(basename "$f")" = node ] || ln -s "$f" "$t/nonode/$(basename "$f")"; done
+ln -sf "$(command -v gitleaks)" "$t/nonode/gitleaks"
+NONODE="$t/nonode"
+PATH="$NONODE" "$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; ok $? 2 "SF-1 without node, is-text.sh cannot check (exit 2), never 'not text'"
+mkdir -p "$t/nn" && echo "hello" > "$t/nn/a.txt"
+ok "$(cd "$repo" && PATH="$NONODE" "$here/save-log.sh" "$t/nn" "pr/1/abcdef0/review-20261129T000020Z" >"$t/nonode.out" 2>&1; echo $?)" 1 "SF-1 without node, save-log.sh exits 1"
+grep -q 'node is not installed' "$t/nonode.out"; ok $? 0 "SF-1 and says node is not installed"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000020Z" 2>/dev/null; ok $? 128 "SF-1 and nothing is saved"
+mkdir -p "$t/kn/in" "$t/kn/out" && echo '<testsuites/>' > "$t/kn/in/junit.xml"
+PATH="$NONODE" "$here/keep-reports.sh" "$t/kn/in" "$t/kn/out" >"$t/kn.out" 2>&1; ok $? 1 "SF-1 without node, keep-reports.sh exits 1"
+grep -q 'node is not installed' "$t/kn.out"; ok $? 0 "SF-1 and says node is not installed"
+ok "$(find "$t/kn/out" -type f -newer "$t/kn/in/junit.xml" ! -name dropped.txt | wc -l | tr -d ' ')" 0 "SF-1 and keeps nothing"
+mkdir -p "$t/badnode" && printf '#!/bin/sh\nexit 3\n' > "$t/badnode/node" && chmod +x "$t/badnode/node"
+"$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; ok $? 0 "with a working node, BOM-only text is text"
+PATH="$t/badnode:$PATH" "$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; ok $? 2 "SF-1 a failing validator is 'cannot check' (exit 2)"
+ok "$(cd "$repo" && PATH="$t/badnode:$PATH" "$here/save-log.sh" "$t/nn" "pr/1/abcdef0/review-20261129T000021Z" >"$t/badnode.out" 2>&1; echo $?)" 1 "SF-1 a failing validator stops save-log.sh (exit 1)"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000021Z" 2>/dev/null; ok $? 128 "SF-1 and nothing is saved"
+PATH="$t/badnode:$PATH" "$here/keep-reports.sh" "$t/kn/in" "$t/kn/out" >/dev/null 2>&1; ok $? 1 "SF-1 a failing validator stops keep-reports.sh (exit 1)"
+broken_qa() {
+  rm -rf "$t/qa-$1" && cp -R "$here" "$t/qa-$1"
+  case "$1" in
+    nomodule) rm -f "$t/qa-$1/valid-utf8.mjs" ;;
+    exit1) printf 'process.exit(1);\n' > "$t/qa-$1/valid-utf8.mjs" ;;
+  esac
+  echo "$t/qa-$1"
+}
+mkdir -p "$t/inv" && echo "a text file" > "$t/inv/ok.txt" && printf 'caf\351\n' > "$t/inv/latin1.txt"
+mkdir -p "$t/kv/in" && echo '<testsuites/>' > "$t/kv/in/junit.xml" && printf 'caf\351\n' > "$t/kv/in/bad.xml"
+n=30
+for mode in nomodule exit1; do
+  q="$(broken_qa "$mode")"
+  "$q/is-text.sh" "$t/inv/ok.txt" >/dev/null 2>&1; ok $? 2 "SF $mode: is-text.sh cannot check (exit 2), never 'not text'"
+  n=$((n + 1)); d="pr/1/abcdef0/review-20261202T0000${n}Z"
+  ok "$(cd "$repo" && "$q/save-log.sh" "$t/inv" "$d" >"$t/$mode.out" 2>&1; echo $?)" 1 "SF $mode: save-log.sh stops (exit 1)"
+  git -C "$t/remote.git" cat-file -e "qa-logs:$d" 2>/dev/null; ok $? 128 "SF $mode: and saves nothing, not even not-kept.txt"
+  rm -rf "$t/kv/out" && mkdir -p "$t/kv/out"
+  "$q/keep-reports.sh" "$t/kv/in" "$t/kv/out" >/dev/null 2>&1; ok $? 1 "SF $mode: keep-reports.sh stops (exit 1)"
+  ok "$(find "$t/kv/out/reports" -type f 2>/dev/null | wc -l | tr -d ' ')" 0 "SF $mode: and keeps no report"
+done
+d="pr/1/abcdef0/review-20261202T000040Z"
+ok "$(save "$t/inv" "$d")" 0 "SF a real invalid file is left out and the run exits 0"
+ok "$(git -C "$t/remote.git" show "qa-logs:$d/not-kept.txt" | grep -c 'not text (not valid UTF-8): latin1.txt')" 1 "SF and it is recorded in not-kept.txt"
+ok "$(git -C "$t/remote.git" show "qa-logs:$d/ok.txt")" "a text file" "SF and the text beside it is kept"
+rm -rf "$t/kv/out" && mkdir -p "$t/kv/out" && "$here/keep-reports.sh" "$t/kv/in" "$t/kv/out" >/dev/null 2>&1; ok $? 0 "SF keep-reports.sh with a real invalid report exits 0"
+grep -q '^not text (not valid UTF-8), kept as a CI artifact only: bad.xml ' "$t/kv/out/dropped.txt"; ok $? 0 "SF and records it in dropped.txt"
+bad=0; found=0
+while read -r obj; do
+  git -C "$t/remote.git" cat-file blob "$obj" > "$t/blob"
+  "$here/is-text.sh" "$t/blob" > /dev/null || bad=$((bad + 1))
+  if grep -qF -f "$t/tokens" "$t/blob"; then found=$((found + 1)); fi
+done < <(git -C "$t/remote.git" rev-list --objects --all | cut -d' ' -f1 |
+  git -C "$t/remote.git" cat-file --batch-check='%(objecttype) %(objectname)' | sed -n 's/^blob //p')
+ok "$bad" 0 "SF-A every file ever pushed to the remote is text"
+ok "$found" 0 "SF-A no fake token made by this test is in any of them"
 bash "$here/scratch.test.sh" > "$t/scratch" 2>&1; ok $? 0 "scratch.sh self-test ($(tail -1 "$t/scratch"))"
 grep '^FAIL' "$t/scratch"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
