@@ -86,6 +86,21 @@ describe('the admin route guard', () => {
     expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
   });
 
+  it('guards an unknown /admin path too', async () => {
+    const signedOut = await visit('/admin/no-such-page', {
+      customer: SIGNED_OUT,
+      admin: SIGNED_OUT,
+    });
+    const admin = await visit('/admin/no-such-page', {
+      customer: SIGNED_OUT,
+      admin: signedIn(ADMIN),
+    });
+    expect([signedOut, admin]).toEqual([
+      ['/admin/login', 'REPLACE', null],
+      ['/admin/no-such-page', 'POP', null],
+    ]);
+  });
+
   it('loads /admin/login while both slots are signed out, without a redirect loop', async () => {
     const ended = await visit('/admin/login', { customer: SIGNED_OUT, admin: SIGNED_OUT });
     expect(ended).toEqual(['/admin/login', 'POP', null]);

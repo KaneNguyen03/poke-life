@@ -32,6 +32,7 @@ export const routes: RouteObject[] = [
         },
         children: [
           { index: true, lazy: async () => ({ Component: (await adminLayout()).AdminHomePage }) },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
