@@ -303,6 +303,8 @@ valid_case truncated e282 1
 valid_case stray-continuation 80 1
 valid_case empty '' 0
 valid_case bom-only efbbbf 0
+valid_case v10-f0-overlong f08fbfbf 1
+valid_case v11-fourth-byte f09f9840 1
 utf8_mutant() {
   name="$1"; old="$2"; new="$3"; fixture="$4"; expected="$5"
   mutant="$t/valid-utf8-$name.mjs"
@@ -314,16 +316,38 @@ if s.count(old) != 1:
     raise SystemExit(2)
 open(dst, 'w').write(s.replace(old, new))
 PY
+  [ -f "$mutant" ] || { ok missing present "UTF-8 mutant $name applies to valid-utf8.mjs"; return; }
   node "$mutant" "$fixture" >/dev/null 2>&1; rc=$?
   ok "$rc" "$expected" "UTF-8 mutant $name is caught by its fixture"
 }
-utf8_mutant empty-rejected "if (ok && eof && carry.length === 0)" "if (ok && eof && carry.length === 0 && pos > 0)" "$t/utf8-empty" 1
-utf8_mutant surrogate-pair "if (a === 0xed && chunk[i + 1] > 0x9f)" "if (false && a === 0xed && chunk[i + 1] > 0x9f)" "$t/utf8-lone-surrogate" 0
-utf8_mutant cesu8-surrogate "if (a === 0xed && chunk[i + 1] > 0x9f)" "if (false && a === 0xed && chunk[i + 1] > 0x9f)" "$t/utf8-cesu8-pair" 0
-utf8_mutant perl-surrogate-decoder "if (a === 0xed && chunk[i + 1] > 0x9f)" "if (false && a === 0xed && chunk[i + 1] > 0x9f)" "$t/utf8-lone-surrogate" 0
-utf8_mutant bom-rejected "if (!file) process.exit(2);" "if (!file) process.exit(2);\nif (require('fs').readFileSync(file).subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))) process.exit(1);" "$t/utf8-bom-only" 1
-utf8_mutant out-of-range "if (a === 0xf4 && chunk[i + 1] > 0x8f)" "if (false && a === 0xf4 && chunk[i + 1] > 0x8f)" "$t/utf8-f4-out-of-range" 0
-utf8_mutant structural-overlong "if (a === 0xe0 && chunk[i + 1] < 0xa0)" "if (false && a === 0xe0 && chunk[i + 1] < 0xa0)" "$t/utf8-three-byte-overlong" 0
+utf8_mutant not-fatal "fatal: true" "fatal: false" "$t/utf8-f4-out-of-range" 0
+utf8_mutant no-final-flush "  decoder.decode();" "" "$t/utf8-truncated" 0
+cp /dev/null "$t/utf8-unreadable" && chmod 000 "$t/utf8-unreadable"
+node "$here/valid-utf8.mjs" "$t/utf8-unreadable" >/dev/null 2>&1; ok $? 2 "an unreadable file cannot be checked (exit 2), not 'not text'"
+utf8_mutant open-error-as-not-text "} catch {
+  process.exit(2);
+}" "} catch {
+  process.exit(1);
+}" "$t/utf8-unreadable" 1
+mkdir -p "$t/nonode"
+for f in /usr/bin/*; do [ "$(basename "$f")" = node ] || ln -s "$f" "$t/nonode/$(basename "$f")"; done
+ln -sf "$(command -v gitleaks)" "$t/nonode/gitleaks"
+NONODE="$t/nonode"
+PATH="$NONODE" "$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; ok $? 2 "SF-1 without node, is-text.sh cannot check (exit 2), never 'not text'"
+mkdir -p "$t/nn" && echo "hello" > "$t/nn/a.txt"
+ok "$(cd "$repo" && PATH="$NONODE" "$here/save-log.sh" "$t/nn" "pr/1/abcdef0/review-20261129T000020Z" >"$t/nonode.out" 2>&1; echo $?)" 1 "SF-1 without node, save-log.sh exits 1"
+grep -q 'node is not installed' "$t/nonode.out"; ok $? 0 "SF-1 and says node is not installed"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000020Z" 2>/dev/null; ok $? 128 "SF-1 and nothing is saved"
+mkdir -p "$t/kn/in" "$t/kn/out" && echo '<testsuites/>' > "$t/kn/in/junit.xml"
+PATH="$NONODE" "$here/keep-reports.sh" "$t/kn/in" "$t/kn/out" >"$t/kn.out" 2>&1; ok $? 1 "SF-1 without node, keep-reports.sh exits 1"
+grep -q 'node is not installed' "$t/kn.out"; ok $? 0 "SF-1 and says node is not installed"
+ok "$(find "$t/kn/out" -type f -newer "$t/kn/in/junit.xml" ! -name dropped.txt | wc -l | tr -d ' ')" 0 "SF-1 and keeps nothing"
+mkdir -p "$t/badnode" && printf '#!/bin/sh\nexit 3\n' > "$t/badnode/node" && chmod +x "$t/badnode/node"
+"$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; ok $? 0 "with a working node, BOM-only text is text"
+PATH="$t/badnode:$PATH" "$here/is-text.sh" "$t/utf8-bom-only" >/dev/null 2>&1; ok $? 2 "SF-1 a failing validator is 'cannot check' (exit 2)"
+ok "$(cd "$repo" && PATH="$t/badnode:$PATH" "$here/save-log.sh" "$t/nn" "pr/1/abcdef0/review-20261129T000021Z" >"$t/badnode.out" 2>&1; echo $?)" 1 "SF-1 a failing validator stops save-log.sh (exit 1)"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000021Z" 2>/dev/null; ok $? 128 "SF-1 and nothing is saved"
+PATH="$t/badnode:$PATH" "$here/keep-reports.sh" "$t/kn/in" "$t/kn/out" >/dev/null 2>&1; ok $? 1 "SF-1 a failing validator stops keep-reports.sh (exit 1)"
 bad=0; found=0
 while read -r obj; do
   git -C "$t/remote.git" cat-file blob "$obj" > "$t/blob"

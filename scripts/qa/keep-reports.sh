@@ -8,6 +8,7 @@
 set -euo pipefail
 in="${1:?artifacts dir}"; out="${2:?archive dir}"; run_url="${3:-}"; artifacts="${4:-}"
 here="$(cd "$(dirname "$0")" && pwd)"
+command -v node >/dev/null || { echo "keep-reports: node is not installed, so no file can be checked as text; nothing was kept" >&2; exit 1; }
 total=0
 : > "$out/dropped.txt"
 link() {
@@ -25,7 +26,9 @@ drop() {
 while IFS= read -r -d '' f; do
   rel="${f#"$in"/}"
   size=$(stat -c %s "$f")
-  if ! why="$("$here/is-text.sh" "$f")"; then drop "not text ($why), kept as a CI artifact only" "$f" "$rel" "$size"; continue; fi
+  rc=0; why="$("$here/is-text.sh" "$f")" || rc=$?
+  if [ "$rc" = 1 ]; then drop "not text ($why), kept as a CI artifact only" "$f" "$rel" "$size"; continue; fi
+  if [ "$rc" != 0 ]; then echo "keep-reports: $rel: $why" >&2; exit 1; fi
   case "$(basename "$f")" in
     *.xml | coverage-summary.json | results.json | results.md) ;;
     *) drop "type not kept" "$f" "$rel" "$size"; continue ;;

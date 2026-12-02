@@ -48,10 +48,10 @@ for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
     exit 3
   fi
 done
-for tool in gitleaks iconv; do
+for tool in gitleaks iconv node; do
   if ! command -v "$tool" >/dev/null; then
     echo "save-log: $tool is not installed, so nothing can be checked and scanned for secrets; nothing was saved." >&2
-    echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases) and iconv, and run again." >&2
+    echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv and node, and run again." >&2
     exit 1
   fi
 done
@@ -62,7 +62,9 @@ if [ -d "$src" ]; then cp -R "$src/." "$stage/"; else cp "$src" "$stage/"; fi
 : > "$tmp/not-kept"
 while IFS= read -r -d '' f; do
   rel="${f#"$stage"/}"
-  why="$("$here/is-text.sh" "$f")" && continue
+  rc=0; why="$("$here/is-text.sh" "$f")" || rc=$?
+  [ "$rc" = 0 ] && continue
+  if [ "$rc" != 1 ]; then echo "save-log: $rel: $why; nothing was saved" >&2; exit 1; fi
   if [ ! -d "$src" ]; then echo "save-log: $rel is not text ($why); nothing was saved" >&2; exit 3; fi
   sum="(not a regular file)"
   if [ -f "$f" ] && [ ! -L "$f" ]; then sum="$(sha256sum < "$f" | cut -d' ' -f1)"; fi
