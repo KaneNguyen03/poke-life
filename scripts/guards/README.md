@@ -22,7 +22,7 @@ review on `.github/**`, a repository setting that is Kane's call.
 | `plan-scope`      | A PR that changes product paths takes none of the routes below, or leaves its route                                                                                                                                                                                                                                                    | An out-of-plan or out-of-section change with no stated reason. #14 changed `apps/api/tsconfig.json` and `apps/api/vitest.config.ts`, outside plan PR 3's list, and explained both; this makes that explanation mandatory |
 | `secret-scan`     | gitleaks finds a secret in a commit the PR adds, or a `.env` file is tracked                                                                                                                                                                                                                                                           | What v1's frontend did: a tracked `.env`, changed in 10 commits (inventory §6). GitHub push protection is on but covers provider token formats only                                                                      |
 | `harness-change`  | Never fails on its own. Labels the PR `harness` and lists the files in the job summary when it changes `.claude/`, `.github/`, `scripts/guards/`, `scripts/qa/`, `evals/`, `.gitleaks.toml`, `renovate.json`, `docs/process/plan-scope.json`, `docs/process/guardrails.md`, `docs/quality/v1-defects.json`, `AGENTS.md` or `CLAUDE.md` | A weakened check passing review unnoticed. #13's first head had tests that read their limits from the code under test; a reviewer found it only by mutating the code                                                     |
-| `guards-selftest` | The guard scripts' own tests fail, or `docs/process/plan-scope.json` disagrees with the plan's PR table; then, with the base's copy, `no-exists-only-tests.mjs` finds a test file under `apps/` or `packages/` whose only checks are "exists"                                                                                          | A guard edit that passes everything, and a map that drifts from the plan; v1's 21 spec files that asserted only `should be defined` (M1)                                                                                 |
+| `guards-selftest` | The guard scripts' own tests fail, or `docs/process/plan-scope.json` disagrees with the plan's PR table; then, with the base's copy, `no-exists-only-tests.mjs` finds a test file under `apps/`, `packages/` or `e2e/` whose every `expect` is an "exists" check                                                                       | A guard edit that passes everything, and a map that drifts from the plan; v1's 21 spec files that asserted only `should be defined` (M1)                                                                                 |
 
 ## Routes for a product change
 
@@ -128,21 +128,27 @@ title carries (or `scripts/guards/v1-checks.mjs` prints). The status is never wr
 
 **M1 (no "exists"-only test files).** Kane decided (decision 13) that M1 is proven gone by a guard
 in CI, not by the unit job plus the coverage gate. `node scripts/guards/no-exists-only-tests.mjs`
-reads every `*.test.*` and `*.spec.*` file under `apps/` and `packages/` (every Vitest project's
-`include`, and the `node:test` files of `packages/config`) and refuses a file with no assertion
-stronger than "exists". It finds each `expect(...)`, `expect.soft(...)` or `expectTypeOf(...)` call
-and the matcher after it (through `.not`, `.resolves`, `.rejects`). Weak: `toBeDefined()`,
-`not.toBeUndefined()`, `not.toBeNull()`, `toBeTruthy()` or `not.toBeFalsy()` on a bare name or
-property path, `assert(x)` or `assert.ok(x)` on one, and an `expect(...)` with no matcher. Any other
-matcher, any other `assert` call, a supertest `.expect(...)` and a `RuleTester` run count. A file
-with no strong assertion fails, and the log prints `[v1:M1] FAIL <file>: <reason>`. It is text
-matching, not a parser: an assertion inside a string or a trailing comment counts. It runs in
-`guards-selftest`, from the base's copy (the PR's own copy when the base has none), and the planted
-case `v1-m1-should-be-defined-test` puts a v1-style spec back.
+reads every `*.test.*` and `*.spec.*` file under `apps/`, `packages/` and `e2e/` (every Vitest
+project's `include`, the `node:test` files of `packages/config`, and the Playwright specs). It
+refuses a file only when the file calls `expect(...)` (or `expect.soft`, `expect.poll`) at least
+once and every such call ends in an "exists" check: `toBeDefined()`, `not.toBeUndefined()`,
+`not.toBeNull()`, `toBeTruthy()` or `not.toBeFalsy()` on a bare name or property path, chai's
+`to.exist` or `to.be.ok` on one, or no matcher at all. The matcher is found through `.not`,
+`.resolves`, `.rejects` and chai's `to`, `be` and similar words. A file with no `expect(` is not
+this guard's business (Testing Library queries, an assertion helper from another file,
+`expectTypeOf`, `assertType`, `RuleTester`). Beside "exists"-only expects, a `node:assert` method
+other than `ok`, a supertest `.expect(<status or header>)`, a Testing Library `getBy*`/`findBy*`
+query, `expectTypeOf` or `assertType` counts as a real assertion. A refused file prints
+`[v1:M1] FAIL <file>: <reason>`; finding no test file at all also fails (so a step without
+`GUARDS_REPO` cannot pass on the extracted copy). It is text matching per file, not a parser: an
+assertion inside a string or a trailing comment counts, one real test lets the file through, and
+skipped tests are not read. It runs in `guards-selftest`, from the base's copy (the PR's own copy
+when the base has none). Two planted cases prove it: `v1-m1-should-be-defined-test` puts a
+v1-style spec back, and `v1-m1-ci-step-removed` deletes the step, which `v1-checks.mjs` refuses.
 
 `node scripts/guards/v1-checks.mjs` holds the static checks no unit test can make (the CI audit
-step, one Prisma client, `lint` without `--fix`, one data store, no custom-bowl product, no
-Customers table); a path it reads that does not exist fails. So:
+step, the M1 guard step in `guards-selftest`, one Prisma client, `lint` without `--fix`, one data
+store, no custom-bowl product, no Customers table); a path it reads that does not exist fails. So:
 
 - **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes.
 - **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
