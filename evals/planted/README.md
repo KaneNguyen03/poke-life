@@ -14,7 +14,7 @@ that read their limits from the code under test, so five limit mutations passed 
 reviewer tried them. This dataset keeps those breaks and replays them on every PR: a later PR that
 weakens a test so that one of them slips through goes red.
 
-**Every case comes from a real review.** There is no synthetic case. The review skill adds the
+**Every case comes from a real review or a decision of Kane's.** There is no synthetic case. The review skill adds the
 breaks each review makes (`add-case.mjs`), so the set grows from real findings, not guesses.
 
 ## Run
@@ -24,7 +24,7 @@ npm ci
 node evals/planted/run.mjs                      # tier pr, as CI runs it (52 cases)
 node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
 npm run db:migrate && node evals/planted/run.mjs --tier db   # this checkout's own database
-node evals/planted/run.mjs --tier v1            # the v1 defects the register calls done (16 cases)
+node evals/planted/run.mjs --tier v1            # the v1 defects the register calls done (18 cases)
 node evals/planted/run.test.mjs                 # the runner's own test (under a minute)
 node evals/planted/run.mjs --help
 ```
@@ -140,7 +140,7 @@ from the tip of the base branch) and runs that runner against the PR's tree:
 As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is
 labelled `harness`.
 
-## Cases (2026-11-30): 52 in `pr`, 20 in `db`, 16 in `v1`
+## Cases (2026-12-02): 52 in `pr`, 20 in `db`, 18 in `v1`
 
 | Source                                      | Cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Check                                        |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -154,6 +154,8 @@ labelled `harness`.
 | #14, first review, mutation run and SF1     | the total CHECK dropped; recipe→ingredient Restrict→Cascade; `users_email_lowercase`, `products_kcal_only_for_sides`, `product_ingredients_portions_range`, `orders_subtotal_vnd_nonneg` dropped; `order_lines_quantity_range` widened; seed: salmon 181, an ingredient removed, re-hash on re-run, `create` instead of upsert, random ids, prod creates the dev accounts, plaintext prod admin, admin email not lower-cased                                                                    | `api` (tier `db`)                            |
 | #14, second review                          | quantity up to 200, `max_portions` from 0, email CHECK `OR LIKE '%.poke'`, total CHECK `>= subtotal`                                                                                                                                                                                                                                                                                                                                                                                            | `api` (tier `db`)                            |
 | #21, first review, B1-B3, S2, S4, S6        | v1 defects put back in v2: any order transition, payments back to PENDING, kcal ignores portions, a `JWT_SECRET` fallback, an unvalidated body, no schema passes, a no-op boot check and guard, the audit step made to pass always or commented out, a second Prisma client, `lint` reaching `--fix`, a second data store, a custom-bowl product kind or flag, a Customers table; logout revoking everyone (`db`)                                                                               | `unit`, `api`, `defect-register` (tier `v1`) |
+| Decision 13 (2026-12-02), v1 M1             | a v1-style spec whose only check is `expect(controller).toBeDefined()`                                                                                                                                                                                                                                                                                                                                                                                                                          | `guards-selftest` (tier `v1`)                |
+| #37, first review, SF2                      | the `guards-selftest` step that runs the M1 guard deleted                                                                                                                                                                                                                                                                                                                                                                                                                                       | `defect-register` (tier `v1`)                |
 
 ## Breaks that are not cases, and why
 
