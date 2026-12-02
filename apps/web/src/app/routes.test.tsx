@@ -58,8 +58,9 @@ async function visit(path: string, sessions: Record<Slot, SessionState>) {
   opened.push(router);
   const deadline = Date.now() + SETTLE_LIMIT_MS;
   while (Date.now() < deadline) {
-    const { initialized, navigation, location, historyAction } = router.state;
-    if (initialized && navigation.state === 'idle') return [location.pathname, historyAction];
+    const { initialized, navigation, location, historyAction, errors } = router.state;
+    if (initialized && navigation.state === 'idle')
+      return [location.pathname, historyAction, errors];
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   return ['unsettled', router.state.location.pathname];
@@ -72,21 +73,21 @@ describe('the admin route guard', () => {
 
   it('sends a customer visiting /admin without an admin-slot session to /admin/login', async () => {
     const ended = await visit('/admin', { customer: signedIn(GUEST), admin: SIGNED_OUT });
-    expect(ended).toEqual(['/admin/login', 'REPLACE']);
+    expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
   });
 
   it('keeps an admin-slot ADMIN on /admin while the customer slot is signed out', async () => {
     const ended = await visit('/admin', { customer: SIGNED_OUT, admin: signedIn(ADMIN) });
-    expect(ended).toEqual(['/admin', 'POP']);
+    expect(ended).toEqual(['/admin', 'POP', null]);
   });
 
   it('sends an admin-slot user whose role is not ADMIN to /admin/login', async () => {
     const ended = await visit('/admin', { customer: SIGNED_OUT, admin: signedIn(GUEST) });
-    expect(ended).toEqual(['/admin/login', 'REPLACE']);
+    expect(ended).toEqual(['/admin/login', 'REPLACE', null]);
   });
 
   it('loads /admin/login while both slots are signed out, without a redirect loop', async () => {
     const ended = await visit('/admin/login', { customer: SIGNED_OUT, admin: SIGNED_OUT });
-    expect(ended).toEqual(['/admin/login', 'POP']);
+    expect(ended).toEqual(['/admin/login', 'POP', null]);
   });
 });
