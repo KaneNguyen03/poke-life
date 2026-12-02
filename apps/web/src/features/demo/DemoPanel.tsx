@@ -16,60 +16,86 @@ const DEMO_ERRORS: Partial<Record<ErrorCode, MessageKey>> = {
 
 const ADMIN_PATH = homePathFor('admin');
 
-type Offer = 'try-demo' | 'open-admin' | null;
+type Offer = 'try-demo' | 'open-admin';
 
-function demoOffer(session: SessionState): Offer {
+interface DemoOutcome {
+  error: MessageKey | null;
+  popupBlocked: boolean;
+}
+
+const NO_OUTCOME: DemoOutcome = { error: null, popupBlocked: false };
+
+function demoOffer(session: SessionState): Offer | null {
   if (session.status === 'signed-out') return 'try-demo';
   if (session.status === 'signed-in' && session.user.sandboxId !== null) return 'open-admin';
   return null;
 }
 
+export function demoErrorKey(failure: unknown): MessageKey {
+  const code = failure instanceof ApiError ? failure.code : 'INTERNAL';
+  return DEMO_ERRORS[code] ?? 'errors.generic';
+}
+
+async function startDemo(): Promise<DemoOutcome> {
+  await clientFor('customer').startDemo();
+  return NO_OUTCOME;
+}
+
+export async function openAdminView(): Promise<DemoOutcome> {
+  await clientFor('customer').openDemoAdminSession();
+  return { error: null, popupBlocked: window.open(ADMIN_PATH, '_blank') === null };
+}
+
 export function DemoPanel({ session }: { session: SessionState }) {
-  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<MessageKey | null>(null);
-  const [popupBlocked, setPopupBlocked] = useState(false);
+  const [outcome, setOutcome] = useState(NO_OUTCOME);
   const offer = demoOffer(session);
   if (offer === null) return null;
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<DemoOutcome>) => {
     setBusy(true);
-    setError(null);
-    setPopupBlocked(false);
+    setOutcome(NO_OUTCOME);
     try {
-      await action();
+      setOutcome(await action());
     } catch (failure) {
-      const code = failure instanceof ApiError ? failure.code : 'INTERNAL';
-      setError(DEMO_ERRORS[code] ?? 'errors.generic');
+      setOutcome({ error: demoErrorKey(failure), popupBlocked: false });
     } finally {
       setBusy(false);
     }
   };
 
-  const startDemo = async () => {
-    await clientFor('customer').startDemo();
-  };
+  return (
+    <DemoActions
+      offer={offer}
+      busy={busy}
+      outcome={outcome}
+      onAct={() => {
+        void run(offer === 'try-demo' ? startDemo : openAdminView);
+      }}
+    />
+  );
+}
 
-  const openAdminView = async () => {
-    await clientFor('customer').openDemoAdminSession();
-    setPopupBlocked(window.open(ADMIN_PATH, '_blank') === null);
-  };
-
+export function DemoActions({
+  offer,
+  busy,
+  outcome,
+  onAct,
+}: {
+  offer: Offer;
+  busy: boolean;
+  outcome: DemoOutcome;
+  onAct: () => void;
+}) {
+  const { t } = useI18n();
   const tryDemo = offer === 'try-demo';
   return (
     <div data-testid="demo-panel" className="flex flex-col items-start gap-2">
       <p className="text-sm text-muted">{t(tryDemo ? 'demo.intro' : 'demo.guestIntro')}</p>
-      <button
-        type="button"
-        className={buttonClass()}
-        disabled={busy}
-        onClick={() => {
-          void run(tryDemo ? startDemo : openAdminView);
-        }}
-      >
+      <button type="button" className={buttonClass()} disabled={busy} onClick={onAct}>
         {t(tryDemo ? 'demo.try' : 'demo.openAdmin')}
       </button>
-      {popupBlocked && !tryDemo ? (
+      {outcome.popupBlocked && !tryDemo ? (
         <p role="status" className="text-sm">
           {t('demo.popupBlocked')}{' '}
           <a
@@ -81,9 +107,9 @@ export function DemoPanel({ session }: { session: SessionState }) {
           </a>
         </p>
       ) : null}
-      {error ? (
+      {outcome.error ? (
         <p role="alert" className="text-sm text-muted">
-          {t(error)}
+          {t(outcome.error)}
         </p>
       ) : null}
     </div>
