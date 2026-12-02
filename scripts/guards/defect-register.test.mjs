@@ -136,6 +136,30 @@ const tests = [
     },
   ],
   [
+    '#21 SF1: a test-based v1 case matches its tagged test by the tag, whatever the rest of the title says',
+    () => {
+      const testBased = real.cases.filter((k) => k.check.job !== 'defect-register');
+      assert.ok(testBased.length >= 9, `${testBased.length} test-based v1 cases`);
+      for (const k of testBased) {
+        const files = real.tags.get(k.v1) ?? [];
+        assert.ok(files.length, `${k.id}: no test tagged [v1:${k.v1}]`);
+        const re = new RegExp(k.check.catches, 'im');
+        const renamed = files.flatMap((f) => {
+          const rel = f.replace(/^(apps|packages)\/[^/]+\//, '');
+          return [
+            ` FAIL  ${rel} > other words [v1:${k.v1}] > other words again`,
+            ` FAIL  |unit| ${rel} > other block > other words [v1:${k.v1}]`,
+            ` FAIL  ${rel.replace(/[^/]+$/, 'moved.test.ts')} > other words [v1:${k.v1}]`,
+          ];
+        });
+        assert.ok(
+          renamed.some((line) => re.test(line)),
+          `${k.id}: catches ${k.check.catches} matches no renamed title of ${files.join(', ')}`,
+        );
+      }
+    },
+  ],
+  [
     'a v1 case must name its tag, sit in tier v1 or db, carry a patch and a v1- id',
     () => {
       const first = (c) => c.cases.find((k) => k.v1 === 'C1');

@@ -18,12 +18,10 @@ NPM
 chmod +x "$t/bin/npm"
 cat > "$t/bin/docker" <<'DOCKER'
 #!/usr/bin/env bash
-if [ -f "${DOCKER_STATE:-}" ]; then
-  case "$*" in
-    *"ps -a"*) echo "test-db" ;;
-    *"volume ls"*) echo "test-volume" ;;
-  esac
-fi
+[ -z "${DOCKER_FAIL:-}" ] || { echo "docker: cannot connect" >&2; exit 1; }
+project=""; for a in "$@"; do case "$a" in label=com.docker.compose.project=*) project="${a#label=com.docker.compose.project=}" ;; esac; done
+kind=""; case "$*" in *"ps -a"*) kind=container ;; *"volume ls"*) kind=volume ;; esac
+[ -f "${DOCKER_STATE:-}" ] && [ -n "$project" ] && [ -n "$kind" ] && awk -v k="$kind" -v p="$project" '$1 == k && $2 == p { print $3 }' "$DOCKER_STATE"
 exit 0
 DOCKER
 chmod +x "$t/bin/docker"
@@ -32,15 +30,13 @@ git clone -q "$t/remote.git" "$t/work" 2>/dev/null
 w() { git -C "$t/work" "$@"; }
 mkdir -p "$t/work/scripts"
 printf '{"scripts": {"db:destroy": "x"},\n"line": "one"}\n' > "$t/work/package.json"
-printf 'if (process.argv[2] === "--get") console.log("test-project")\n' > "$t/work/scripts/dev-env.mjs"
+printf 'if (process.env.DEVENV_FAIL) process.exit(1)\nif (process.argv[2] === "--get") console.log("test-project")\n' > "$t/work/scripts/dev-env.mjs"
 cat > "$t/work/scripts/docker.sh" <<'DOCKERWRAP'
 #!/usr/bin/env bash
-if [ -f "${DOCKER_STATE:-}" ]; then
-  case "$*" in
-    *"ps -a"*) echo test-db ;;
-    *"volume ls"*) echo test-volume ;;
-  esac
-fi
+[ -z "${DOCKER_FAIL:-}" ] || { echo "docker: cannot connect" >&2; exit 1; }
+project=""; for a in "$@"; do case "$a" in label=com.docker.compose.project=*) project="${a#label=com.docker.compose.project=}" ;; esac; done
+kind=""; case "$*" in *"ps -a"*) kind=container ;; *"volume ls"*) kind=volume ;; esac
+[ -f "${DOCKER_STATE:-}" ] && [ -n "$project" ] && [ -n "$kind" ] && awk -v k="$kind" -v p="$project" '$1 == k && $2 == p { print $3 }' "$DOCKER_STATE"
 exit 0
 DOCKERWRAP
 chmod +x "$t/work/scripts/docker.sh"
@@ -127,7 +123,7 @@ w add package.json && w commit -qm add-db-destroy && w push -q origin feature
 run new feature --no-merge; ok "$?" 0 "new another clone for the lingering-resource check"
 s7="$(field folder)"
 : > "$NPM_LOG"
-echo state > "$t/docker-state"
+printf 'container test-project test-db\nvolume test-project test-volume\n' > "$t/docker-state"
 export DOCKER_STATE="$t/docker-state"
 export NPM_LEAVE_STATE=1
 set +e
@@ -148,5 +144,41 @@ before="$(listing)"
 ok "$(run_status new no-such-ref)" 1 "an unknown ref stops"
 ok "$(listing)" "$before" "and leaves nothing behind"
 
+fresh() { run new feature --no-merge >/dev/null; field folder; }
+s8="$(fresh)"; printf 'volume test-project test-volume\n' > "$t/state8"
+DOCKER_STATE="$t/state8" run clean "$s8"; ok "$?" 1 "N5 a volume left without a container keeps the folder"
+grep -q 'database resources remain for test-project: test-volume' "$t/out"; ok $? 0 "N5 and names the volume"
+ok "$([ -d "$s8" ] && echo kept)" kept "N5 the folder is kept"
+run clean "$s8"; ok "$?" 0 "N5 once the volume is gone, clean removes it"
+s9="$(fresh)"; printf 'container other-project x\nvolume other-project y\n' > "$t/state9"
+DOCKER_STATE="$t/state9" run clean "$s9"; ok "$?" 0 "N6 another project's resources are not this clone's"
+ok "$([ -e "$s9" ] && echo there || echo gone)" gone "N6 and the folder is removed"
+s10="$(fresh)"
+DOCKER_FAIL=1 run clean "$s10"; ok "$?" 1 "N4 a Docker error while checking keeps the folder"
+grep -q 'cannot verify database resources for test-project' "$t/out"; ok $? 0 "N4 and says it could not verify"
+run clean "$s10"; ok "$?" 0 "N4 the next clean removes it"
+s11="$(fresh)"; : > "$NPM_LOG"
+DEVENV_FAIL=1 run clean "$s11"; ok "$?" 1 "N10 a failing dev-env.mjs --get keeps the folder"
+grep -q 'cannot get database project' "$t/out"; ok $? 0 "N10 and says so"
+ok "$(grep -c 'db:destroy' "$NPM_LOG")" 0 "N10 and db:destroy is not run without its project"
+run clean "$s11"; ok "$?" 0 "N10 the next clean removes it"
+w checkout -q main && w checkout -qb n9 && echo n9 > "$t/work/n9" && w add n9 && w commit -qm n9
+git clone -q "$t/remote.git" "$t/other" 2>/dev/null && echo newer > "$t/other/newer" && git -C "$t/other" add newer && git -C "$t/other" commit -qm "remote main moves on" && git -C "$t/other" push -q origin main
+n9sha="$(w rev-parse n9)"
+run new "$n9sha"; ok "$?" 0 "N9 new from a local ref while the caller's main is behind the remote's"
+s12="$(field folder)"
+ok "$(git -C "$s12/clone" remote get-url origin)" "$t/remote.git" "N9 the clone's origin is the real remote, not the caller repository"
+ok "$(git -C "$s12/clone" rev-parse HEAD^2)" "$(git -C "$t/remote.git" rev-parse main)" "N9 it merges the remote's main, not the caller's stale local main"
+ok "$(git -C "$s12/clone" show HEAD:newer 2>/dev/null)" newer "N9 so the remote's newer commit is in the tested tree"
+run clean "$s12"
+s13="$(fresh)"; ln -s "$s13" "$t/slink"
+ok "$(run_status clean "$t/slink")" 2 "M1 a symlink to a scratch folder is refused"
+ok "$(run_status clean "$s13/.")" 2 "M3 a path that is not the one new printed ($s13/.) is refused"
+ok "$(run_status clean /)" 2 "M9 / is refused"
+ok "$([ -d "$s13" ] && echo kept)" kept "M1 M3 and the folder is still there"
+run clean "$s13"
+s14="$(fresh)"; cp "$s14/.poke-scratch" "$t/marker14" && rm "$s14/.poke-scratch" && ln -s "$t/marker14" "$s14/.poke-scratch"
+ok "$(run_status clean "$s14")" 2 "M11 a marker that is a symlink is refused"
+ok "$([ -d "$s14" ] && echo kept)" kept "M11 and the folder is kept"
 echo "scratch.sh self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]

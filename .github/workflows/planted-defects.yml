@@ -121,22 +121,22 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Only on a PR that changes the dataset or the migrations
-        id: scope
-        run: |
-          if [ "${{ github.event_name }}" != pull_request ] ||
-             git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" | grep -qE '^(evals/planted/|apps/api/prisma/|apps/api/test/|apps/api/src/modules/prisma/)'; then
-            echo run=1 >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.scope.outputs.run == '1'
-        uses: actions/setup-node@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: eval "$EXTRACT_PLANTED"
+      - name: Only on a PR that changes the dataset, the migrations or a file a db case cites
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          scope=evals/planted/db-scope.mjs
+          [ -f /tmp/planted-base/evals/planted/db-scope.mjs ] && scope=/tmp/planted-base/evals/planted/db-scope.mjs
+          node "$scope" --root . --event "$EVENT" --base "$BASE_SHA" \
+            --cases evals/planted/cases --cases /tmp/planted-base/evals/planted/cases >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == '1'
         run: npm ci && npm run db:migrate -w @poke-life/api
-      - if: steps.scope.outputs.run == '1'
-        run: eval "$EXTRACT_PLANTED"
       - if: steps.scope.outputs.run == '1'
         run: node $RUNNER --tier db --out reports/planted-db
       - if: ${{ !cancelled() && steps.scope.outputs.run == '1' }}
