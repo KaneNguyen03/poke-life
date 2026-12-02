@@ -247,7 +247,7 @@ describe('API client', () => {
   const signIn = (client: ApiClient) =>
     settle(client.login({ email: USERS[client.slot].email, password: 'fake-password-1' }));
 
-  it('keeps every access token out of localStorage, sessionStorage and document.cookie', async () => {
+  const recordBrowserStorage = () => {
     const local = new RecordingStorage();
     const session = new RecordingStorage();
     const cookieWrites: string[] = [];
@@ -261,6 +261,11 @@ describe('API client', () => {
         cookieWrites.push(value);
       },
     });
+    return () => [...local.values(), ...session.values(), ...cookieWrites];
+  };
+
+  it('keeps every access token out of localStorage, sessionStorage and document.cookie', async () => {
+    const stored = recordBrowserStorage();
     const customer = openTab('customer');
     const admin = openTab('admin');
     await signIn(customer);
@@ -270,9 +275,21 @@ describe('API client', () => {
     const reloaded = openTab('admin');
     await settle(reloaded.restore());
 
-    const stored = [...local.values(), ...session.values(), ...cookieWrites];
     expect(reloaded.getState()).toEqual({ status: 'signed-in', user: USERS.admin });
-    expect(stored.filter((value) => value.includes('access-'))).toEqual([]);
+    expect(stored().filter((value) => value.includes('access-'))).toEqual([]);
+  });
+
+  it('keeps the demo access tokens out of localStorage, sessionStorage and document.cookie', async () => {
+    const stored = recordBrowserStorage();
+    const customer = openTab('customer');
+    const otherTab = openTab('customer');
+    await settle(customer.startDemo());
+    await settle(customer.openDemoAdminSession());
+    api.expire('access-customer-1');
+    await settle(otherTab.openDemoAdminSession());
+
+    expect(api.refreshes('customer')).toBe(1);
+    expect(stored()).toEqual([]);
   });
 
   it('names the refresh lock after the slot, so the two slots never wait on each other', async () => {
