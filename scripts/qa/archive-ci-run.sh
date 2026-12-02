@@ -9,9 +9,10 @@
 # backfill. A re-run is a new attempt and gets its own folder.
 #
 # Artifact files are content a pull request controls, committed to a branch that never shrinks,
-# so only these are kept, each at most 2 MB (a Playwright trace zip 10 MB), 25 MB in all:
-#   *.xml (JUnit), coverage-summary.json, results.json, results.md, trace*.zip, *.png
-# Everything else, and anything over a limit, is listed in dropped.txt instead.
+# so only text reports are kept (keep-reports.sh), each at most 2 MB, 25 MB in all:
+#   *.xml (JUnit), coverage-summary.json, results.json, results.md
+# Everything else (screenshots, traces, any binary) stays a CI artifact for 90 days and is
+# recorded in dropped.txt with its size, sha256 and a link to the artifact.
 # Prevents: the evidence behind a verdict disappearing with GitHub's 90-day retention.
 set -euo pipefail
 run="${1:?run id}"
@@ -47,13 +48,15 @@ if ! err="$(gh run download "$run" --repo "$repo" --dir "$dl" 2>&1)"; then
     exit 1
   fi
 fi
-"$here/keep-reports.sh" "$dl" "$out"
+gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > "$out/.artifacts.json" 2>/dev/null || echo '{}' > "$out/.artifacts.json"
+"$here/keep-reports.sh" "$dl" "$out" "https://github.com/$repo/actions/runs/$run" "$out/.artifacts.json"
+rm -f "$out/.artifacts.json"
 
 for job in $(jq -r '.[] | select(.conclusion == "failure") | .id' "$out/.jobs.json"); do
   { echo "=== job $job"; gh api "repos/$repo/actions/jobs/$job/logs" 2>/dev/null || echo "(log not available)"; } >> "$out/failed-jobs.log"
 done
 rm -f "$out/.jobs.json"
-[ ! -f "$out/failed-jobs.log" ] || { head -c 5242880 "$out/failed-jobs.log" > "$out/f" && mv "$out/f" "$out/failed-jobs.log"; }
+[ ! -f "$out/failed-jobs.log" ] || { head -c 5242880 "$out/failed-jobs.log" | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } > "$out/f" && mv "$out/f" "$out/failed-jobs.log"; }
 node "$here/junit-summary.mjs" "$out" > "$out/summary.md" || echo "summary.md could not be built; the raw files are kept" > "$out/summary.md"
 cat "$out/summary.md"
 "$here/save-log.sh" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "qa-logs: $workflow run $run attempt $attempt on ${sha:0:7}"
