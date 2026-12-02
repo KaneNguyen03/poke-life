@@ -287,24 +287,26 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+NT="$(cat "$here/not-text-exit")"
+ok "$NT" 65 "the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits"
 valid_case() {
   name="$1"; hex="$2"; expected="$3"; file="$t/utf8-$name"
   printf '%s' "$hex" | xxd -r -p > "$file"
   "$here/is-text.sh" "$file" >/dev/null 2>&1; rc=$?
   ok "$rc" "$expected" "UTF-8 $name"
 }
-valid_case f4-out-of-range f4908080 10
-valid_case f5-lead f5808080 10
-valid_case overlong c080 10
-valid_case three-byte-overlong e08080 10
-valid_case lone-surrogate eda080 10
-valid_case cesu8-pair eda0bdedb880 10
-valid_case truncated e282 10
-valid_case stray-continuation 80 10
+valid_case f4-out-of-range f4908080 "$NT"
+valid_case f5-lead f5808080 "$NT"
+valid_case overlong c080 "$NT"
+valid_case three-byte-overlong e08080 "$NT"
+valid_case lone-surrogate eda080 "$NT"
+valid_case cesu8-pair eda0bdedb880 "$NT"
+valid_case truncated e282 "$NT"
+valid_case stray-continuation 80 "$NT"
 valid_case empty '' 0
 valid_case bom-only efbbbf 0
-valid_case v10-f0-overlong f08fbfbf 10
-valid_case v11-fourth-byte f09f9840 10
+valid_case v10-f0-overlong f08fbfbf "$NT"
+valid_case v11-fourth-byte f09f9840 "$NT"
 utf8_mutant() {
   name="$1"; old="$2"; new="$3"; fixture="$4"; expected="$5"
   mkdir -p "$t/mut-$name" && cp "$here/not-text-exit" "$t/mut-$name/"
@@ -329,7 +331,7 @@ utf8_mutant open-error-as-not-text "} catch {
   process.exit(2);
 }" "} catch {
   process.exit(NOT_TEXT);
-}" "$t/utf8-unreadable" 10
+}" "$t/utf8-unreadable" "$NT"
 mkdir -p "$t/nonode"
 for f in /usr/bin/*; do [ "$(basename "$f")" = node ] || ln -s "$f" "$t/nonode/$(basename "$f")"; done
 ln -sf "$(command -v gitleaks)" "$t/nonode/gitleaks"
@@ -354,13 +356,15 @@ broken_qa() {
   case "$1" in
     nomodule) rm -f "$t/qa-$1/valid-utf8.mjs" ;;
     exit1) printf 'process.exit(1);\n' > "$t/qa-$1/valid-utf8.mjs" ;;
+    exit2) printf 'process.exit(2);\n' > "$t/qa-$1/valid-utf8.mjs" ;;
+    exit10) printf 'process.exit(10);\n' > "$t/qa-$1/valid-utf8.mjs" ;;
   esac
   echo "$t/qa-$1"
 }
 mkdir -p "$t/inv" && echo "a text file" > "$t/inv/ok.txt" && printf 'caf\351\n' > "$t/inv/latin1.txt"
 mkdir -p "$t/kv/in" && echo '<testsuites/>' > "$t/kv/in/junit.xml" && printf 'caf\351\n' > "$t/kv/in/bad.xml"
 n=30
-for mode in nomodule exit1; do
+for mode in nomodule exit1 exit2 exit10; do
   q="$(broken_qa "$mode")"
   "$q/is-text.sh" "$t/inv/ok.txt" >/dev/null 2>&1; ok $? 2 "SF $mode: is-text.sh cannot check (exit 2), never 'not text'"
   n=$((n + 1)); d="pr/1/abcdef0/review-20261202T0000${n}Z"
