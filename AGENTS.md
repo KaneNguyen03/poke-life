@@ -57,6 +57,18 @@ the API and tests at the same time.
   `dist/`. The root `npm run build` builds `packages/*` before `apps/*`.
 - The API runs in dev under `@swc-node/register`, which compiles decorator metadata for Nest.
 
+## Procedures and checks
+
+| Task                                                    | Follow                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------- |
+| Build one plan PR                                       | skill `build-plan-pr` (`.claude/skills/build-plan-pr/SKILL.md`) |
+| Review or QA a PR                                       | skill `review-pr`                                               |
+| Answer a review on your PR                              | skill `fix-review-findings`                                     |
+| Run a plan PR's live scenario                           | skill `run-live-scenario`                                       |
+| What CI checks, and the routes for PRs outside the plan | `scripts/guards/README.md`                                      |
+| Where test, review and live logs are kept               | `docs/quality/README.md` (the `qa-logs` branch)                 |
+| Every document                                          | `docs/README.md`                                                |
+
 ## Rules
 
 - Do one plan PR at a time and touch only the paths its section lists. Explain anything else in the PR body.
@@ -65,4 +77,8 @@ the API and tests at the same time.
 - TypeScript is strict with `noUncheckedIndexedAccess`. Do not disable lint rules to get green; fix the code.
 - Tests use Vitest. The API's Vitest config compiles decorators with SWC.
 - Never commit secrets. Configuration comes from the environment and is validated at boot.
-- Agents never deploy.
+- Agents never deploy, merge, approve or request changes, set a commit status, force-push, change
+  repository settings, or read secrets. GitHub's branch protection on `main` (green CI and the
+  `qa-review` status, enforced for admins) is the boundary.
+- No code comments, except: a licence header; a dependency, platform, vendor or protocol rule with
+  its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link.
