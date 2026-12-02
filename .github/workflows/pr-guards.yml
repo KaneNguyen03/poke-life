@@ -44,16 +44,16 @@ jobs:
           node-version-file: .nvmrc
       - run: node scripts/guards/guards.test.mjs
       - run: eval "$EXTRACT_GUARDS"
+      - name: Use this PR's copy of the M1 guard when the base has none
+        run: |
+          if [ ! -f /tmp/guards/scripts/guards/no-exists-only-tests.mjs ]; then
+            echo "::warning::the base commit has no no-exists-only-tests.mjs; this PR's own copy runs"
+            cp scripts/guards/no-exists-only-tests.mjs /tmp/guards/scripts/guards/
+          fi
       - name: No test file whose only check is "exists" (v1 M1)
         env:
           GUARDS_REPO: ${{ github.workspace }}
-        run: |
-          guard=/tmp/guards/scripts/guards/no-exists-only-tests.mjs
-          if [ ! -f "$guard" ]; then
-            echo "::warning::the base commit has no no-exists-only-tests.mjs; this PR's own copy runs"
-            guard=scripts/guards/no-exists-only-tests.mjs
-          fi
-          node "$guard"
+        run: node /tmp/guards/scripts/guards/no-exists-only-tests.mjs
 
   # `type(scope): subject`. Prevents v1-style titles ("Quan merge main", #2-#10).
   pr-title:

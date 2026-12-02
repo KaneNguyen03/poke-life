@@ -27,6 +27,7 @@ const SCRATCH_FILES = [
   'docs/decisions.md',
   'evals/planted/cases',
   '.github/workflows/ci.yml',
+  '.github/workflows/pr-guards.yml',
   'package.json',
   'apps/api/package.json',
   'apps/web/package.json',
@@ -293,6 +294,13 @@ const tests = [
         );
         bad('.github/workflows/ci.yml', audit, `      - continue-on-error: true\n${audit}`, 'S8');
         bad('.github/workflows/ci.yml', audit, `        if: false\n${audit}`, 'S8');
+        const m1 = '        run: node /tmp/guards/scripts/guards/no-exists-only-tests.mjs\n';
+        const pg = '.github/workflows/pr-guards.yml';
+        bad(pg, m1, '        run: "true"\n', 'M1');
+        bad(pg, m1, m1.replace('\n', ' || true\n'), 'M1');
+        bad(pg, m1, `${m1}        continue-on-error: true\n`, 'M1');
+        bad(pg, m1, `${m1}        if: false\n`, 'M1');
+        bad(pg, '          GUARDS_REPO: ${{ github.workspace }}\n', '', 'M1');
         bad(
           'apps/api/prisma/schema.prisma',
           'model User {',
