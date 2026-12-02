@@ -3,7 +3,9 @@
 Known-bad changes, each with the check that must catch it. CI applies each one, runs its check,
 and passes only when every one is caught (`.github/workflows/planted-defects.yml`: job
 `planted-defects` on every PR, `planted-defects-v1` beside it for the v1 defects of the register,
-`planted-defects-db` for the cases that need Postgres, nightly and on a PR that changes this dataset, the migrations or the seed; `planted-runner-selftest` tests the
+`planted-defects-db` for the cases that need Postgres, nightly and on a PR that changes this dataset,
+the migrations, the seed, or a file a `db` case cites, a file its `defect.patch` changes or a path its
+check command names (`node evals/planted/db-scope.mjs`, the base commit's copy when it has one); `planted-runner-selftest` tests the
 runner itself).
 
 **Why.** The checks that found real defects in #12, #13 and #14 were reviewers breaking the code on
@@ -66,7 +68,11 @@ the ESLint rule and message, the TypeScript error at the planted file, or the ex
 never "some test failed"; optional `tier` (`db`, `v1`; absent means `pr`); optional `v1`, the id of
 the v1 defect (`docs/v1-inventory.md` §5) the case proves gone, which makes that defect done in the
 v1 defect register (`scripts/guards/README.md`). A v1 case's id starts with `v1-<id>-`, it runs in
-tier `v1` (or `db`), and its `catches` names the tag `\[v1:<id>\]`.
+tier `v1` (or `db`), and its `catches` names the tag `\[v1:<id>\]` and none of the title's words,
+so a test renamed or moved with its tag kept is still `CAUGHT`. Where one tag covers tests a case
+must not count, the case adds the test file and excludes those titles: the D5 cases name
+`order-status.test.ts` or `payment-status.test.ts` and exclude the fixture count and the terminal
+statuses test. `node scripts/guards/defect-register.test.mjs` checks each case against renamed titles.
 
 `defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
 lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
@@ -102,8 +108,8 @@ the defect but never change it. `harness-change` lists it for the reviewer.
   in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
   patch only when the case is `CAUGHT` and your change has the case's defect lines.
 - **What the case is must change** (the guarding test was renamed, so `catches` changes; or your
-  change rewrites a defect line itself, so the defect lines change): first land a PR that changes no
-  product path and redefines the case (below), then your product PR.
+  change rewrites a defect line itself, so the defect lines change): first land a PR that changes
+  nothing but `evals/planted/` and Markdown and redefines the case (below), then your product PR.
 
 ## Who judges a PR
 
@@ -112,16 +118,19 @@ from the tip of the base branch) and runs that runner against the PR's tree:
 `node <base>/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base <base sha>`, as
 `scripts/guards/extract-base.sh` does for the guards.
 
-- **A PR that changes product code** (any path in `productPaths` of the base's
-  `docs/process/plan-scope.json`) is judged by the base's definition of every case. A deleted case is
+- **A PR that changes anything outside `evals/planted/` and Markdown files** is judged by the
+  base's definition of every case. This covers product code and every file a check reads or runs:
+  `.prettierignore`, `.gitignore`, `scripts/dev-env.mjs`, the workflows, `plan-scope.json`. A
+  product file moved into `evals/planted/` still counts at its old path. A deleted case is
   `MISSING`. A changed `case.json`, or a `defect.patch` with other defect lines (an empty one
   included), is `CHANGED`, and the base's case and patch run instead. A re-anchored patch (same
   defect lines) is used and listed as `re-anchored`.
-- **A PR that changes no product path** may redefine cases: change `case.json` and `defect.patch`.
+- **A PR that changes nothing but `evals/planted/` and Markdown** may redefine cases: change
+  `case.json` and `defect.patch`.
   Each changed case runs with the PR's own definition, must still be `CAUGHT`, and is listed as
   `REDEFINED` in the log and under "Cases this change redefines" in the job summary; the `harness`
-  label shows the PR to the reviewer. Such a PR cannot weaken a test at the same time, since tests
-  are product paths. A deleted case is still `MISSING`.
+  label shows the PR to the reviewer. Such a PR cannot weaken a test, or anything a check reads, at
+  the same time. Without `--base` nothing may be redefined. A deleted case is still `MISSING`.
 - A case new in the PR runs with its own definition.
 
 As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is

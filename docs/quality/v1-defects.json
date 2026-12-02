@@ -30,12 +30,12 @@
       "id": "S6",
       "plan": "9a",
       "verification": "DevTools must show no token in `localStorage`, and two cookies, `poke_rt_customer` and `poke_rt_admin`.",
-      "mustAdd": "That bullet is the live scenario. PR 9a adds a unit test that the API client keeps the access token in memory and writes no token to localStorage. Google sign-in, the source of the URL tokens, is cut (decision 4)."
+      "mustAdd": "That bullet is the live scenario. The unit test exists since PR 9a (#32), untagged: apps/web/src/shared/api/client.test.ts \"keeps every access token out of localStorage, sessionStorage and document.cookie\". A fix(web) PR tags it [v1:S6]; a harness PR then adds the planted case. Google sign-in, the source of the URL tokens, is cut (decision 4)."
     },
     {
       "id": "S7",
       "plan": "4b",
-      "mustAdd": "PR 4b has merged without a test that register rejects a malformed email; its password-length and 401 tests exist. A fix(api) PR adds the email test, tagged [v1:S7], and the planted case. Review ratings are cut (decision 4)."
+      "mustAdd": "PR 4b has merged without a test that register rejects a malformed email; its password-length and 401 tests exist. A fix(api) PR adds the email test, tagged [v1:S7]; a harness PR then adds the planted case (the fix route refuses harness files). Review ratings are cut (decision 4)."
     },
     {
       "id": "S8",
@@ -143,7 +143,7 @@
     {
       "id": "M4",
       "plan": "9a",
-      "mustAdd": "Two parts, each with a [v1:M4] test and a planted case. CORS: PR 9a (#32) added the tagged test (apps/api/src/app.setup.int.test.ts, the allowlist comes from WEB_ORIGINS); it still needs its db-tier case. Signing: PR 4b signs with the JWT_SECRET the config validates and has no unused guard, proven by access-tokens.test.ts \"rejects another secret, a changed payload, alg none and garbage\", which a fix(test) PR must tag [v1:M4] before its case can name it. M4 is done when both cases land."
+      "mustAdd": "Two parts, each with a [v1:M4] test and a planted case. CORS: PR 9a (#32) added the tagged test (apps/api/src/app.setup.int.test.ts, the allowlist comes from WEB_ORIGINS); it still needs its db-tier case. Signing: PR 4b signs with the JWT_SECRET the config validates and has no unused guard, proven by access-tokens.test.ts \"rejects another secret, a changed payload, alg none and garbage\", which a fix(test) PR must tag [v1:M4]; a harness PR then adds its case. M4 is done when both cases land."
     },
     {
       "id": "M5",
