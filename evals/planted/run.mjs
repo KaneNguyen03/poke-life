@@ -225,7 +225,9 @@ try {
     logs.set(c.id, r.output);
     const re = new RegExp(c.check.catches, 'im');
     const matched = re.test(r.output);
-    const result = r.status === 0 ? 'SURVIVED' : matched ? 'CAUGHT' : 'FAILED_OTHERWISE';
+    const untagged = !matched && c.v1 !== undefined;
+    const result =
+      r.status === 0 || untagged ? 'SURVIVED' : matched ? 'CAUGHT' : 'FAILED_OTHERWISE';
     const evidence =
       r.output
         .split('\n')
@@ -247,6 +249,10 @@ try {
     console.log(
       `${result.padEnd(8)} ${c.id} (${c.check.job}, exit ${r.status}, ${r.seconds.toFixed(1)} s)${moved} ${evidence}`,
     );
+    if (untagged && r.status !== 0)
+      console.log(
+        `         no failing test tagged [v1:${c.v1}]: it was skipped, excluded or passed, and the check failed for another reason\n${r.output.slice(-1500)}`,
+      );
     if (result === 'FAILED_OTHERWISE') console.log(r.output.slice(-1500));
     if (!regenerate) continue;
     const stored = c.stored ?? c.patch;

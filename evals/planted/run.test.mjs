@@ -783,6 +783,39 @@ test('#35 S2: no v1 case narrows its tests with -t, so a test the config skips i
   }
 });
 
+test('#35 S2: a v1 case whose tagged test did not fail is SURVIVED, even when another test fails', () => {
+  const toy = toyRepo();
+  const edit = (id, fn) => {
+    const file = join(toy.cases, id, 'case.json');
+    const c = JSON.parse(readFileSync(file, 'utf8'));
+    fn(c);
+    writeFileSync(file, JSON.stringify(c));
+  };
+  const other = `grep -qx 'topping=5' src/limits.txt || { echo 'FAIL limits > another test'; exit 1; }`;
+  edit('p1-caught', (c) => {
+    c.v1 = 'C1';
+    c.check.command = other;
+    c.check.catches = 'FAIL .*\\[v1:C1\\]';
+  });
+  git(toy.dir, 'commit', '-qam', 'v1 case');
+  let r = run(toy, '--only', 'p1-caught');
+  assert.equal(r.status, 1, r.out);
+  assert.equal(label(r.out, 'p1-caught'), 'SURVIVED', r.out);
+  assert.match(r.out, /no failing test tagged \[v1:C1\]/);
+  edit('p1-caught', (c) => delete c.v1);
+  git(toy.dir, 'commit', '-qam', 'not a v1 case');
+  r = run(toy, '--only', 'p1-caught');
+  assert.equal(label(r.out, 'p1-caught'), 'FAILED_OTHERWISE', r.out);
+  edit('p1-caught', (c) => {
+    c.v1 = 'C1';
+    c.check.command = `grep -qx 'topping=5' src/limits.txt || { echo 'FAIL limits > kcal [v1:C1]'; exit 1; }`;
+  });
+  git(toy.dir, 'commit', '-qam', 'tagged test fails');
+  r = run(toy, '--only', 'p1-caught');
+  assert.equal(r.status, 0, r.out);
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
+});
+
 test('an interrupt mid-check leaves the checkout clean and removes the worktree and its directory', async () => {
   const toy = toyRepo();
   const slow = await startSlow(toy);
