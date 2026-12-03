@@ -1,4 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { RATE_LIMIT_METADATA } from '../../src/modules/http/rate-limit.decorator.js';
+import { RouteRegistry } from '../../src/modules/http/routes.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { NOTE_ID } from '../fixtures/fixture.controller.js';
@@ -14,6 +17,7 @@ import { ACTORS, SANDBOX_1, SANDBOX_2 } from './actors.js';
 import { checkAuthzMatrix, type MatrixRow } from './matrix.js';
 import { CATALOG_ROWS, seedMatrixCatalog } from '../catalog/matrix-rows.js';
 import { ORDER_ROWS, seedMatrixOrders } from '../orders/matrix-rows.js';
+import { PAYMENT_ROWS, seedMatrixPayments } from '../payments/matrix-rows.js';
 
 const all = (status: number) => ({
   anon: status,
@@ -55,6 +59,7 @@ const COOKIE_ROUTE = { 'x-poke-slot': 'customer', 'x-requested-with': 'poke-web'
 const ROWS: MatrixRow[] = [
   ...CATALOG_ROWS,
   ...ORDER_ROWS,
+  ...PAYMENT_ROWS,
   // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
   {
     route: 'POST /auth/register',
@@ -166,6 +171,7 @@ describe('authorization matrix', () => {
       },
     });
     await seedMatrixOrders(schema.prisma, SEED_GUEST_ID);
+    await seedMatrixPayments(schema.prisma);
     ({ app, baseUrl } = await startApp({
       imports: [AppModule, FixtureModule],
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },
@@ -186,5 +192,32 @@ describe('authorization matrix', () => {
 
   it('every route answers every caller as its policy says', async () => {
     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+  });
+
+  it('keeps the writes limit on simulate, orders and catalog mutations', () => {
+    const reflector = app.get(Reflector);
+    const limited = app
+      .get(RouteRegistry)
+      .routes()
+      .filter((route) => {
+        const handler = (route.controller.prototype as Record<string, unknown>)[route.methodName];
+        return (
+          typeof handler === 'function' &&
+          reflector.getAllAndOverride(RATE_LIMIT_METADATA, [handler, route.controller]) === 'writes'
+        );
+      });
+    expect(limited.map((route) => `${route.method} ${route.path}`).sort()).toEqual([
+      'PATCH /admin/ingredients/:id',
+      'PATCH /admin/products/:id',
+      'PATCH /admin/products/:id/recipe',
+      'POST /admin/ingredients',
+      'POST /admin/ingredients/:id/archive',
+      'POST /admin/orders/:id/transition',
+      'POST /admin/products',
+      'POST /admin/products/:id/archive',
+      'POST /orders',
+      'POST /orders/:id/cancel',
+      'POST /payments/:orderId/simulate',
+    ]);
   });
 });

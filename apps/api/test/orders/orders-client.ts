@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { orderSchema, problemSchema, type OrderView, type Problem } from '@poke-life/contracts';
-import type { OrderStatus, Prisma, PrismaClient } from '@prisma/client';
+import type {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  PrismaClient,
+} from '@prisma/client';
 import { expect } from 'vitest';
 import { seed } from '../../prisma/seed/seed.js';
 import type { Actor } from '../../src/common/actor.js';
@@ -31,6 +37,10 @@ export type LineInput =
 
 export function cashOrder(lines: LineInput[], expectedTotalVnd: number) {
   return { paymentMethod: 'CASH_ON_DELIVERY', ...CONTACT, lines, expectedTotalVnd };
+}
+
+export function cardOrder(lines: LineInput[], expectedTotalVnd: number) {
+  return { ...cashOrder(lines, expectedTotalVnd), paymentMethod: 'SIMULATED_CARD' };
 }
 
 export function orderOf(reply: Reply): OrderView {
@@ -107,6 +117,10 @@ export class OrdersClient {
     return this.call('POST', `/admin/orders/${id}/transition`, { actor, body });
   }
 
+  simulate(actor: Actor, id: string, outcome: string): Promise<Reply> {
+    return this.call('POST', `/payments/${id}/simulate`, { actor, body: { outcome } });
+  }
+
   adminOrders(actor: Actor, search = ''): Promise<Reply> {
     return this.call('GET', `/admin/orders${search}`, { actor });
   }
@@ -156,6 +170,8 @@ export async function insertOrder(
     sandboxId: string | null;
     status: OrderStatus;
     productId: string;
+    payment?: { method: PaymentMethod; status: PaymentStatus };
+    createdAt?: Date;
   },
 ): Promise<string> {
   const id = order.id ?? randomUUID();
@@ -172,6 +188,7 @@ export async function insertOrder(
       ...CONTACT,
       idempotencyKey: randomUUID(),
       requestHash: 'fixture',
+      ...(order.createdAt ? { createdAt: order.createdAt } : {}),
       lines: {
         create: {
           id: randomUUID(),
@@ -188,8 +205,7 @@ export async function insertOrder(
       payment: {
         create: {
           id: randomUUID(),
-          method: 'CASH_ON_DELIVERY',
-          status: 'PENDING',
+          ...(order.payment ?? { method: 'CASH_ON_DELIVERY', status: 'PENDING' }),
           amountVnd: 115_000,
         },
       },

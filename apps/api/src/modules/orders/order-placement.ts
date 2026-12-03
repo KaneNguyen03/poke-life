@@ -56,8 +56,6 @@ export class OrderPlacement {
     const hash = requestHash(body);
     const earlier = await this.replay(actor.userId, idempotencyKey, hash);
     if (earlier) return earlier;
-    if (body.paymentMethod !== 'CASH_ON_DELIVERY')
-      throw new AppError('BAD_REQUEST', 'Only cash on delivery is accepted for now.');
 
     const { lines, totals } = priceOrder(
       body.lines,

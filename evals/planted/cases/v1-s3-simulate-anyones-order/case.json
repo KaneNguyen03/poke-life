@@ -1,0 +1,16 @@
+{
+  "id": "v1-s3-simulate-anyones-order",
+  "v1": "S3",
+  "source": {
+    "pr": 44,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/44",
+    "finding": "S3: plan PR 8 closes S3"
+  },
+  "defect": "the simulated card payment route finds and moves an order without scoping it to the caller, so any signed-in user can pay or decline anyone's order (v1 S3: no ownership check on order and payment writes)",
+  "check": {
+    "job": "api",
+    "command": "npm run test:int -w @poke-life/api -- test/payments/payments.simulate.int.test.ts --passWithNoTests",
+    "catches": "FAIL .*\\[v1:S3\\]"
+  },
+  "tier": "db"
+}
