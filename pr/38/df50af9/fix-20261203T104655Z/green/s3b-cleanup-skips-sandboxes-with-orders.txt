@@ -1,0 +1,150 @@
+head 2baa5fa
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/demo/sandbox-cleanup.ts b/apps/api/src/modules/demo/sandbox-cleanup.ts
+index 14d4ac5..37b8c14 100644
+--- a/apps/api/src/modules/demo/sandbox-cleanup.ts
++++ b/apps/api/src/modules/demo/sandbox-cleanup.ts
+@@ -23,7 +23,7 @@ export class SandboxCleanup {
+       async (tx) => {
+         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SANDBOX_CLEANUP_ADVISORY_LOCK}::bigint)`;
+         const result = await tx.sandbox.deleteMany({
+-          where: { expiresAt: { lt: cutoff }, id: { not: SEED_SANDBOX_ID } },
++          where: { expiresAt: { lt: cutoff }, id: { not: SEED_SANDBOX_ID }, orders: { none: {} } },
+         });
+         return result.count;
+       },
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/demo/sandbox-cleanup.int.test.ts (4 tests | 4 failed) 4676ms
+   ❯ sandbox cleanup (4)
+     × removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago 1008ms
+     × leaves the seed sandbox, real users, their orders and the catalog alone, even when the seed sandbox looks expired 171ms
+     × two overlapping runs both succeed and delete each sandbox once 767ms
+     × waits while another run holds the cleanup lock, then deletes 1692ms
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 1 failed) 3159ms
+   ❯ sandbox.scope and order ownership (6)
+     × removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone 636ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  5 failed | 128 passed (133)
+   Start at  09:54:46
+   Duration  55.55s (tests 79%, import 20%, transform 1%)
+
+[31m[Nest] 2283945  - [39m12/03/2026, 9:55:09 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=395bc627-25cd-4810-953e-91d9652e8b52[39m
+DriverAdapterError: injected failure at commit
+[31m[Nest] 2285739  - [39m12/03/2026, 9:55:32 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=f358e230-23c5-454e-816f-458fa108efbd[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2286335  - [39m12/03/2026, 9:55:38 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=85af8266-f1ca-4fa2-a8f6-29bd9c8f2ecc[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2286335  - [39m12/03/2026, 9:55:38 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=bb63b2a9-c427-4786-96f5-9ad66bf9de5d[39m
+Error: password=[redacted] host=db.internal
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/demo/sandbox-cleanup.int.test.ts > sandbox cleanup > removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/demo/sandbox-cleanup.int.test.ts:234:28
+    232|
+    233|     const result = await cleanup.run();
+    234|     expect(result.deleted).toBe(1);
+       |                            ^
+    235|     expect(result.cutoff.getTime()).toBe(clock.ms - 15 * MINUTE);
+    236|     expect(await rowsOf(old)).toEqual(GONE);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |int| test/demo/sandbox-cleanup.int.test.ts > sandbox cleanup > leaves the seed sandbox, real users, their orders and the catalog alone, even when the seed sandbox looks expired
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/demo/sandbox-cleanup.int.test.ts:276:43
+    274|     const catalogBefore = await catalog();
+    275|
+    276|     expect((await cleanup.run()).deleted).toBe(1);
+       |                                           ^
+    277|     expect(await rowsOf(doomed)).toEqual(GONE);
+    278|     expect(await rowsOf(SEED_SANDBOX_ID)).toMatchObject({ sandbox: 1, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |int| test/demo/sandbox-cleanup.int.test.ts > sandbox cleanup > two overlapping runs both succeed and delete each sandbox once
+AssertionError: expected [ +0, +0 ] to deeply equal [ +0, 3 ]
+
+- Expected
++ Received
+
+  [
+    0,
+-   3,
++   0,
+  ]
+
+ ❯ test/demo/sandbox-cleanup.int.test.ts:297:50
+    295|     for (const id of ids) await expireAt(id, 20 * MINUTE);
+    296|     const results = await Promise.all([cleanup.run(), cleanup.run()]);
+    297|     expect(results.map((r) => r.deleted).sort()).toEqual([0, 3]);
+       |                                                  ^
+    298|     for (const id of ids) expect(await rowsOf(id)).toEqual(GONE);
+    299|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |int| test/demo/sandbox-cleanup.int.test.ts > sandbox cleanup > waits while another run holds the cleanup lock, then deletes
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/demo/sandbox-cleanup.int.test.ts:319:39
+    317|
+    318|       await otherRun.query('SELECT pg_advisory_unlock($1::bigint)', [l…
+    319|       expect((await waiting).deleted).toBe(1);
+       |                                       ^
+    320|       expect(await rowsOf(id)).toEqual(GONE);
+    321|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/orders/sandbox.scope.int.test.ts:245:66
+    243|       data: { expiresAt: new Date(Date.now() - 20 * MINUTE) },
+    244|     });
+    245|     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(…
+       |                                                                  ^
+    246|
+    247|     expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqua…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+exit=1 seconds=57

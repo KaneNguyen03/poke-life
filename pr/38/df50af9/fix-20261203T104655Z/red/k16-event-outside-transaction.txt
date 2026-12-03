@@ -1,0 +1,38 @@
+head d7fdf7c
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..3e2daba 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -119,7 +119,7 @@ export class OrdersService {
+       });
+       if (count === 0)
+         throw new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
+-      await tx.orderEvent.create({
++      await this.prisma.orderEvent.create({
+         data: {
+           id: randomUUIDv7(),
+           orderId: event.orderId,
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+
+ Test Files  19 passed (19)
+      Tests  124 passed (124)
+   Start at  09:20:07
+   Duration  56.11s (tests 76%, import 22%, transform 2%)
+
+[31m[Nest] 2183306  - [39m12/03/2026, 9:20:56 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=9d5c5c0c-6464-4bc6-835f-482c57afb6f4[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2183562  - [39m12/03/2026, 9:20:58 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=4af32966-d6b4-4472-8325-58b8ca40ddc1[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2183562  - [39m12/03/2026, 9:20:58 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=23c3ec12-8ed4-4c38-9986-fd841f84ea53[39m
+Error: password=[redacted] host=db.internal
+
+exit=0 seconds=58

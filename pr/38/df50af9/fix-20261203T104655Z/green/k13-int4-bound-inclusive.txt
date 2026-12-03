@@ -1,0 +1,59 @@
+head 2baa5fa
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..1221b36 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -131,7 +131,7 @@ export function priceOrder(
+     totalVnd: subtotalVnd + DELIVERY_FEE_VND,
+     totalKcal: sumOf(lines, (line) => line.unitKcal),
+   };
+-  if (totals.totalVnd > INT4_MAX || totals.totalKcal > INT4_MAX)
++  if (totals.totalVnd >= INT4_MAX || totals.totalKcal >= INT4_MAX)
+     throw new AppError('VALIDATION_FAILED', 'The order is too large.', {
+       errors: [{ path: 'lines', code: 'too_big' }],
+     });
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |unit| src/modules/orders/order-pricing.test.ts (6 tests | 1 failed) 22ms
+   ❯ priceOrder (6)
+     × accepts a total of exactly 2,147,483,647 VND and refuses 1 VND more 7ms
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  1 failed | 132 passed (133)
+   Start at  09:49:33
+   Duration  64.94s (tests 76%, import 23%, transform 1%)
+
+[31m[Nest] 2267952  - [39m12/03/2026, 9:49:41 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=c286f3bd-be2e-4d4c-8e5c-4cffa498ce13[39m
+DriverAdapterError: injected failure at commit
+[31m[Nest] 2271696  - [39m12/03/2026, 9:50:32 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=ccd3f395-2330-4214-871f-2315f75fa41d[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2271949  - [39m12/03/2026, 9:50:34 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=facf1de7-870b-48dc-9978-3ec8b7065880[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2271949  - [39m12/03/2026, 9:50:34 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=d3cbdcf3-fe31-46ff-83e7-ae0670fc86ea[39m
+Error: password=[redacted] host=db.internal
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > accepts a total of exactly 2,147,483,647 VND and refuses 1 VND more
+AppError: VALIDATION_FAILED: The order is too large.
+ ❯ priceOrder src/modules/orders/order-pricing.ts:135:11
+    133|   };
+    134|   if (totals.totalVnd >= INT4_MAX || totals.totalKcal >= INT4_MAX)
+    135|     throw new AppError('VALIDATION_FAILED', 'The order is too large.',…
+       |           ^
+    136|       errors: [{ path: 'lines', code: 'too_big' }],
+    137|     });
+ ❯ src/modules/orders/order-pricing.test.ts:160:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=66

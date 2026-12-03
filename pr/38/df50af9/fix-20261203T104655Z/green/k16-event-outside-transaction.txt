@@ -1,0 +1,73 @@
+head 2baa5fa
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..3e2daba 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -119,7 +119,7 @@ export class OrdersService {
+       });
+       if (count === 0)
+         throw new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
+-      await tx.orderEvent.create({
++      await this.prisma.orderEvent.create({
+         data: {
+           id: randomUUIDv7(),
+           orderId: event.orderId,
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (7 tests | 1 failed) 3818ms
+   ❯ order transitions (7)
+     × keeps neither the status change nor its event when the transition fails at COMMIT 117ms
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  1 failed | 132 passed (133)
+   Start at  09:47:33
+   Duration  58.44s (tests 78%, import 21%, transform 1%)
+
+[31m[Nest] 2263594  - [39m12/03/2026, 9:48:03 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=75a6864e-c177-40f4-bcae-383e4b9d050a[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2264494  - [39m12/03/2026, 9:48:16 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=80f98e0a-3265-4dd3-8f15-2da096c78dfd[39m
+DriverAdapterError: injected failure at commit
+[31m[Nest] 2265630  - [39m12/03/2026, 9:48:27 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=5cbbf360-d65f-45a3-82ae-6c9f0203898c[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2265630  - [39m12/03/2026, 9:48:27 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=9fef5b4a-5bfa-4ba8-820d-70f6a7ac6e20[39m
+Error: password=[redacted] host=db.internal
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > keeps neither the status change nor its event when the transition fails at COMMIT
+AssertionError: expected [ { from: null, to: 'PLACED' }, …(1) ] to deeply equal [ { from: null, to: 'PLACED' } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "from": null,
+      "to": "PLACED",
+    },
++   {
++     "from": "PLACED",
++     "to": "PREPARING",
++   },
+  ]
+
+ ❯ test/orders/orders.transitions.int.test.ts:164:9
+    162|           select: { from: true, to: true },
+    163|         }),
+    164|       ).toEqual([{ from: null, to: 'PLACED' }]);
+       |         ^
+    165|     } finally {
+    166|       await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_at_co…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=60

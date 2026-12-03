@@ -1,0 +1,158 @@
+head 2baa5fa
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..9e3b841 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -53,7 +53,7 @@ export class OrderPlacement {
+   ) {}
+ 
+   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
+-    const hash = requestHash(body);
++    const hash = requestHash({ ...body, paymentMethod: undefined });
+     const earlier = await this.replay(actor.userId, idempotencyKey, hash);
+     if (earlier) return earlier;
+     if (body.paymentMethod !== 'CASH_ON_DELIVERY')
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (27 tests | 1 failed) 4347ms
+   ❯ placing an order: idempotency, stale carts and bad input (27)
+     × answers the same key with only paymentMethod changed with 422, and the unchanged body with 200 68ms
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  1 failed | 132 passed (133)
+   Start at  09:42:34
+   Duration  76.79s (tests 73%, import 26%, transform 1%)
+
+[31m[Nest] 2253579  - [39m12/03/2026, 9:43:16 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=18c1fea1-b5b7-4ff7-86c5-e2f45b107bd2[39m
+DriverAdapterError: injected failure at commit
+[31m[Nest] 2254711  - [39m12/03/2026, 9:43:37 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=c88b5e94-3039-4733-b1f4-f89366c756cb[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2255081  - [39m12/03/2026, 9:43:42 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=5b256e71-1c63-4ca1-9d19-2ab29a7c3e72[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2255081  - [39m12/03/2026, 9:43:42 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=37c8495d-3703-4171-bf2a-f41b50a2af69[39m
+Error: password=[redacted] host=db.internal
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only paymentMethod changed with 422, and the unchanged body with 200
+ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "type"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "title"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "status"
+    ],
+    "message": "Invalid input: expected number, received string"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "BAD_REQUEST",
+      "VALIDATION_FAILED",
+      "UNAUTHENTICATED",
+      "INVALID_CREDENTIALS",
+      "REFRESH_REUSED",
+      "SANDBOX_EXPIRED",
+      "FORBIDDEN",
+      "SLOT_ROLE_MISMATCH",
+      "REGISTRATION_DISABLED",
+      "DEMO_READ_ONLY",
+      "NOT_FOUND",
+      "EMAIL_TAKEN",
+      "SLUG_TAKEN",
+      "REFRESH_RACE",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CONFLICT",
+      "CART_STALE",
+      "INGREDIENT_UNAVAILABLE",
+      "PRODUCT_UNAVAILABLE",
+      "IDEMPOTENCY_KEY_REUSED",
+      "PAYLOAD_TOO_LARGE",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "DEMO_FULL"
+    ],
+    "path": [
+      "code"
+    ],
+    "message": "Invalid option: expected one of \"BAD_REQUEST\"|\"VALIDATION_FAILED\"|\"UNAUTHENTICATED\"|\"INVALID_CREDENTIALS\"|\"REFRESH_REUSED\"|\"SANDBOX_EXPIRED\"|\"FORBIDDEN\"|\"SLOT_ROLE_MISMATCH\"|\"REGISTRATION_DISABLED\"|\"DEMO_READ_ONLY\"|\"NOT_FOUND\"|\"EMAIL_TAKEN\"|\"SLUG_TAKEN\"|\"REFRESH_RACE\"|\"ORDER_INVALID_TRANSITION\"|\"ORDER_CONFLICT\"|\"CART_STALE\"|\"INGREDIENT_UNAVAILABLE\"|\"PRODUCT_UNAVAILABLE\"|\"IDEMPOTENCY_KEY_REUSED\"|\"PAYLOAD_TOO_LARGE\"|\"RATE_LIMITED\"|\"INTERNAL\"|\"UNAVAILABLE\"|\"DEMO_FULL\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "detail"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "traceId"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "id",
+      "number",
+      "paymentMethod",
+      "paymentStatus",
+      "subtotalVnd",
+      "deliveryFeeVnd",
+      "totalVnd",
+      "totalKcal",
+      "contactName",
+      "phone",
+      "address",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "lines",
+      "events"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"id\", \"number\", \"paymentMethod\", \"paymentStatus\", \"subtotalVnd\", \"deliveryFeeVnd\", \"totalVnd\", \"totalKcal\", \"contactName\", \"phone\", \"address\", \"note\", \"createdAt\", \"updatedAt\", \"lines\", \"events\""
+  }
+]
+ ❯ problemOf test/orders/orders-client.ts:41:24
+     39|
+     40| export function problemOf(reply: Reply): Problem {
+     41|   return problemSchema.parse(reply.body);
+       |                        ^
+     42| }
+     43|
+ ❯ expectProblem test/orders/orders-client.ts:45:40
+ ❯ test/orders/orders.idempotency.int.test.ts:72:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1 seconds=78

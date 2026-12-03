@@ -1,0 +1,38 @@
+head d7fdf7c
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..bd059da 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -53,7 +53,7 @@ export class OrderPlacement {
+   ) {}
+ 
+   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
+-    const hash = requestHash(body);
++    const hash = requestHash({ ...body, expectedTotalVnd: undefined });
+     const earlier = await this.replay(actor.userId, idempotencyKey, hash);
+     if (earlier) return earlier;
+     if (body.paymentMethod !== 'CASH_ON_DELIVERY')
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+
+ Test Files  19 passed (19)
+      Tests  124 passed (124)
+   Start at  09:07:11
+   Duration  100.51s (tests 72%, import 27%, transform 1%)
+
+[31m[Nest] 2146424  - [39m12/03/2026, 9:08:27 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=0bbf98d5-e369-453d-b383-1a58c2b30797[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2148276  - [39m12/03/2026, 9:08:41 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=33f00be2-0677-48dc-9c99-b0da367a280c[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2148276  - [39m12/03/2026, 9:08:41 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=de95b2fb-6504-495f-ba9c-1b8080eb6ec1[39m
+Error: password=[redacted] host=db.internal
+
+exit=0 seconds=102

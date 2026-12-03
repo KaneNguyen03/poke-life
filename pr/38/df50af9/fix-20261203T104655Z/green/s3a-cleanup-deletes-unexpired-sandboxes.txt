@@ -1,0 +1,87 @@
+head 2baa5fa
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+mutation:
+diff --git a/apps/api/src/modules/demo/sandbox-cleanup.ts b/apps/api/src/modules/demo/sandbox-cleanup.ts
+index 14d4ac5..c3b55f8 100644
+--- a/apps/api/src/modules/demo/sandbox-cleanup.ts
++++ b/apps/api/src/modules/demo/sandbox-cleanup.ts
+@@ -23,7 +23,7 @@ export class SandboxCleanup {
+       async (tx) => {
+         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SANDBOX_CLEANUP_ADVISORY_LOCK}::bigint)`;
+         const result = await tx.sandbox.deleteMany({
+-          where: { expiresAt: { lt: cutoff }, id: { not: SEED_SANDBOX_ID } },
++          where: { id: { not: SEED_SANDBOX_ID } },
+         });
+         return result.count;
+       },
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr7-orders/apps/api
+
+ ❯ |int| test/demo/sandbox-cleanup.int.test.ts (4 tests | 1 failed) 4891ms
+   ❯ sandbox cleanup (4)
+     × removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago 965ms
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 1 failed) 3194ms
+   ❯ sandbox.scope and order ownership (6)
+     × removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone 744ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  2 failed | 131 passed (133)
+   Start at  09:51:59
+   Duration  65.74s (tests 79%, import 20%, transform 1%)
+
+[31m[Nest] 2275888  - [39m12/03/2026, 9:52:20 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=69e36357-96f7-46a0-958b-bb18a37bd01c[39m
+DriverAdapterError: injected failure at commit
+[31m[Nest] 2278451  - [39m12/03/2026, 9:52:55 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=28f9a0ce-2dab-49f3-925d-993c78c9b1ea[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+[31m[Nest] 2279057  - [39m12/03/2026, 9:53:01 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=fab92db1-c5d5-467e-8303-b86f51ac93cd[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+[31m[Nest] 2279057  - [39m12/03/2026, 9:53:01 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=b580012c-252c-49c0-a73b-b56ad5c9814d[39m
+Error: password=[redacted] host=db.internal
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/demo/sandbox-cleanup.int.test.ts > sandbox cleanup > removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago
+AssertionError: expected 3 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 3
+
+ ❯ test/demo/sandbox-cleanup.int.test.ts:234:28
+    232|
+    233|     const result = await cleanup.run();
+    234|     expect(result.deleted).toBe(1);
+       |                            ^
+    235|     expect(result.cutoff.getTime()).toBe(clock.ms - 15 * MINUTE);
+    236|     expect(await rowsOf(old)).toEqual(GONE);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone
+AssertionError: expected 4 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 4
+
+ ❯ test/orders/sandbox.scope.int.test.ts:245:66
+    243|       data: { expiresAt: new Date(Date.now() - 20 * MINUTE) },
+    244|     });
+    245|     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(…
+       |                                                                  ^
+    246|
+    247|     expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqua…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1 seconds=67

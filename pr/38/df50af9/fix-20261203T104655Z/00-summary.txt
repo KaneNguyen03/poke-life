@@ -1,0 +1,20 @@
+QA fix round for review 6166329770 on PR 38, head df50af9
+
+red/   mutants on d7fdf7c (reviewed 3d08225 + harness-only main; apps/ and packages/ identical): each passes the reviewer's 19 files / 124 tests
+  k03a-hash-without-address: Tests  124 passed (124) exit=0
+  k03b-hash-without-expected-total: Tests  124 passed (124) exit=0
+  k03c-hash-without-note: Tests  124 passed (124) exit=0
+  k03d-hash-without-payment-method: Tests  124 passed (124) exit=0
+  k16-event-outside-transaction: Tests  124 passed (124) exit=0
+
+green/ the same mutants on 2baa5fa (the fix commits): each fails a test
+  k03a-hash-without-address: Tests  1 failed exit=1 :: answers the same key with only address changed with 422, and the unchanged body with 200 135ms
+  k03b-hash-without-expected-total: Tests  1 failed exit=1 :: answers the same key with only expectedTotalVnd changed with 422, and the unchanged body with 200 36ms
+  k03c-hash-without-note: Tests  2 failed exit=1 :: answers the same key with only note changed with 422, and the unchanged body with 200 180ms
+  k03d-hash-without-payment-method: Tests  1 failed exit=1 :: answers the same key with only paymentMethod changed with 422, and the unchanged body with 200 68ms
+  k13-int4-bound-inclusive: Tests  1 failed exit=1 :: accepts a total of exactly 2,147,483,647 VND and refuses 1 VND more 7ms
+  k16-event-outside-transaction: Tests  1 failed exit=1 :: keeps neither the status change nor its event when the transition fails at COMMIT 117ms
+  s3a-cleanup-deletes-unexpired-sandboxes: Tests  2 failed exit=1 :: removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ag
+  s3b-cleanup-skips-sandboxes-with-orders: Tests  5 failed exit=1 :: removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ag
+
+clean-clone/ npm ci, lint, typecheck, test, build, lint, db:reset, test:int on a fresh clone of df50af9: all exit 0; int 22 files, 206 tests
