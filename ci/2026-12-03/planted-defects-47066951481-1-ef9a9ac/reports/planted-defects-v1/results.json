@@ -1,0 +1,206 @@
+{
+  "tier": "v1",
+  "commit": "54d594a7bde10879e9b3d229291aef60a4f0e226",
+  "total": 46.869,
+  "notes": [],
+  "redefined": [],
+  "results": [
+    {
+      "id": "v1-c1-kcal-ignores-portions",
+      "pr": 21,
+      "job": "unit",
+      "command": "cd packages/domain && npx vitest run -t '\\[v1:C1\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.733,
+      "method": "3-way",
+      "evidence": "FAIL  src/bowl.test.ts > quoteBowl properties > a valid selection has no violations, and kcal = Σ kcalPerPortion × portions [v1:C1]"
+    },
+    {
+      "id": "v1-c5-custom-bowl-product",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.035,
+      "method": "3-way",
+      "evidence": "[v1:C5] FAIL: ProductKind is SIGNATURE_BOWL, SIDE, CUSTOM_BOWL, not SIGNATURE_BOWL, SIDE: a custom bowl would be a menu row"
+    },
+    {
+      "id": "v1-c6-custom-flag-on-product",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.034,
+      "method": "3-way",
+      "evidence": "[v1:C6] FAIL: Product has a custom-bowl field: isCustom    Boolean     @default(false)"
+    },
+    {
+      "id": "v1-d3-customer-table",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.034,
+      "method": "3-way",
+      "evidence": "[v1:D3] FAIL: a second account table beside User: Customer"
+    },
+    {
+      "id": "v1-d5-any-order-transition",
+      "pr": 21,
+      "job": "unit",
+      "command": "cd packages/domain && npx vitest run -t '\\[v1:D5\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.747,
+      "method": "3-way",
+      "evidence": "FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by owner: allowed=false"
+    },
+    {
+      "id": "v1-d5-payment-back-to-pending",
+      "pr": 21,
+      "job": "unit",
+      "command": "cd packages/domain && npx vitest run -t '\\[v1:D5\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.761,
+      "method": "3-way",
+      "evidence": "FAIL  src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → PENDING: allowed=true"
+    },
+    {
+      "id": "v1-d7-second-prisma-client",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.034,
+      "method": "3-way",
+      "evidence": "[v1:D7] FAIL: a Prisma client or pool outside apps/api/src/modules/prisma/prisma.service.ts: apps/api/src/database/database.service.ts"
+    },
+    {
+      "id": "v1-m1-ci-step-removed",
+      "pr": 37,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.034,
+      "method": "3-way",
+      "evidence": "[v1:M1] FAIL: no step in `guards-selftest` runs exactly `node /tmp/guards/scripts/guards/no-exists-only-tests.mjs`"
+    },
+    {
+      "id": "v1-m1-should-be-defined-test",
+      "job": "guards-selftest",
+      "command": "node scripts/guards/no-exists-only-tests.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.04,
+      "method": "3-way",
+      "evidence": "[v1:M1] FAIL apps/api/src/health/health.module.test.ts: only \"exists\" checks: 1x expect(...).toBeDefined()"
+    },
+    {
+      "id": "v1-m3-boot-check-noop",
+      "pr": 21,
+      "job": "unit",
+      "command": "npm test -w @poke-life/api -- src/modules/http -t '\\[v1:M3\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 4.93,
+      "method": "3-way",
+      "evidence": "FAIL  |unit| src/modules/http/http-foundation.test.ts > policy boot check > fails the boot on a route without a policy, and names it [v1:M3]"
+    },
+    {
+      "id": "v1-m3-guard-allows-all",
+      "pr": 21,
+      "job": "unit",
+      "command": "npm test -w @poke-life/api -- src/modules/http -t '\\[v1:M3\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 4.827,
+      "method": "3-way",
+      "evidence": "FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > answers unknown routes and policy failures with problem+json [v1:M3]"
+    },
+    {
+      "id": "v1-m5-lint-fix-chain",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.038,
+      "method": "by its lines, 1 context line",
+      "evidence": "[v1:M5] FAIL: `npm run lint` rewrites files: apps/api/package.json \"lint:fix\": eslint . --fix"
+    },
+    {
+      "id": "v1-m6-second-datastore",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.035,
+      "method": "3-way",
+      "evidence": "[v1:M6] FAIL: a second data store: apps/api/package.json dependencies.mongoose"
+    },
+    {
+      "id": "v1-s4-body-not-validated",
+      "pr": 21,
+      "job": "unit",
+      "command": "npm test -w @poke-life/api -- src/modules/http -t '\\[v1:S4\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 5.391,
+      "method": "3-way",
+      "evidence": "FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > rejects an unknown body key with 400 VALIDATION_FAILED at its path [v1:S4]"
+    },
+    {
+      "id": "v1-s4-no-schema-passes",
+      "pr": 21,
+      "job": "unit",
+      "command": "npm test -w @poke-life/api -- src/modules/http -t '\\[v1:S4\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 4.92,
+      "method": "3-way",
+      "evidence": "FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > fails closed with 500 on a parameter that has no schema [v1:S4]"
+    },
+    {
+      "id": "v1-s5-jwt-secret-fallback",
+      "pr": 21,
+      "job": "unit",
+      "command": "npm test -w @poke-life/api -- src/modules/config -t '\\[v1:S5\\]'",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 5.38,
+      "method": "3-way",
+      "evidence": "FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]"
+    },
+    {
+      "id": "v1-s8-audit-commented-out",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.036,
+      "method": "3-way",
+      "evidence": "[v1:S8] FAIL: no step in `audit` runs exactly `npm audit --omit=dev --audit-level=high`"
+    },
+    {
+      "id": "v1-s8-audit-or-true",
+      "pr": 21,
+      "job": "defect-register",
+      "command": "node scripts/guards/v1-checks.mjs",
+      "result": "CAUGHT",
+      "exit": 1,
+      "seconds": 0.038,
+      "method": "3-way",
+      "evidence": "[v1:S8] FAIL: no step in `audit` runs exactly `npm audit --omit=dev --audit-level=high`"
+    }
+  ]
+}
