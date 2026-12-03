@@ -1,0 +1,73 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.75
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..dc2b70d 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -106,7 +106,7 @@ export class OrdersService {
+         'ORDER_INVALID_TRANSITION',
+         `An order cannot move from ${order.status} to ${event.to} this way.`,
+       );
+-    const reason = event.reason?.trim() ?? '';
++    const reason = event.reason ?? '';
+     if (reason === '' && transitionRequiresReason(order.status, event.to))
+       throw new AppError('VALIDATION_FAILED', 'This transition needs a reason.', {
+         errors: [{ path: 'reason', code: 'required' }],
+
+exit=0
+
+ RUN  v5.1.2 /tmp/tmp.NA5Cp9J0oJ/clone/apps/api
+
+
+ Test Files  19 passed (19)
+      Tests  133 passed (133)
+   Start at  12:31:31
+   Duration  40.80s (tests 75%, import 24%, transform 1%)
+
+[Nest] 2692407  - 12/03/2026, 12:31:53 PM   ERROR [ProblemFilter] traceId=43528e6f-a337-407d-a2c5-2e8d241c0afd
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 2693351  - 12/03/2026, 12:32:01 PM   ERROR [ProblemFilter] traceId=1fa74fef-6b27-49a6-9465-dfad32b02633
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 2694271  - 12/03/2026, 12:32:08 PM   ERROR [ProblemFilter] traceId=f91bec29-145c-49c4-a4fc-2a9e99e553aa
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 2694271  - 12/03/2026, 12:32:08 PM   ERROR [ProblemFilter] traceId=36a6fa7f-19d6-4dc7-8f84-567e7184f243
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)

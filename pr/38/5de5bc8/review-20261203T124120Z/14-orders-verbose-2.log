@@ -1,0 +1,94 @@
+run 2 start load 2.20
+
+ RUN  v5.1.2 /tmp/tmp.NA5Cp9J0oJ/clone/apps/api
+
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > lets the admin route make exactly the admin transitions of design §5.4, from every status 824ms
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4] 80ms
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > refuses an owner cancel once the kitchen is PREPARING with 409 15ms
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > needs a reason to cancel OUT_FOR_DELIVERY, and stores it 78ms
+[Nest] 2548208  - 12/03/2026, 11:48:36 AM   ERROR [ProblemFilter] traceId=c8f7df0c-7eef-4914-b883-158b5392f6cb
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > keeps neither the status change nor its event when the transition fails at COMMIT 107ms
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > refuses DELIVERED → CANCELLED with 409, not 400, when no reason is given 33ms
+ ✓ |int| test/orders/orders.transitions.int.test.ts > order transitions > lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1 144ms
+ ✓ |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > gives customer B 404 reading or cancelling customer A’s order, and leaves it out of B’s list 311ms
+ ✓ |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > shows a sandbox admin its own and the seed sandbox’s orders, never another sandbox’s; the real admin sees all 106ms
+ ✓ |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > refuses a sandbox admin a seed sandbox order with 403 DEMO_READ_ONLY and leaves it as it was 50ms
+ ✓ |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > files an order under the user row’s sandbox even when the token names none 33ms
+ ✓ |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone 576ms
+ ✓ |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > lists newest first, pages by number and filters the admin list by status 79ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key and body with 201, then 200 and the same order, and writes one 206ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with another body with 422 IDEMPOTENCY_KEY_REUSED 63ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only contactName changed with 422, and the unchanged body with 200 60ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only phone changed with 422, and the unchanged body with 200 126ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only address changed with 422, and the unchanged body with 200 84ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only note changed with 422, and the unchanged body with 200 79ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only note, removed changed with 422, and the unchanged body with 200 83ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only expectedTotalVnd changed with 422, and the unchanged body with 200 162ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only paymentMethod changed with 422, and the unchanged body with 200 71ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers two concurrent requests with one key with one 201 and one 200, and one order 208ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > replays an order after a price change, while a new key gets 409 CART_STALE with the new totals 91ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers a wrong expected total with 409 CART_STALE and its totals, writes nothing, then takes the right one 92ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses quantity 0 with 400 VALIDATION_FAILED and writes nothing 34ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses quantity 21 with 400 VALIDATION_FAILED and writes nothing 27ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses 21 lines with 400 VALIDATION_FAILED and writes nothing 26ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses no lines with 400 VALIDATION_FAILED and writes nothing 23ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses an unknown key with 400 VALIDATION_FAILED and writes nothing 21ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a blank name with 400 VALIDATION_FAILED and writes nothing 27ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a bad phone with 400 VALIDATION_FAILED and writes nothing 21ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a NUL in the name with 400 VALIDATION_FAILED and writes nothing 22ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a NUL in the address with 400 VALIDATION_FAILED and writes nothing 24ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a NUL in the note with 400 VALIDATION_FAILED and writes nothing 18ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a total above int4 with 400 VALIDATION_FAILED and writes nothing 14ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a missing Idempotency-Key with 400 at headers.idempotency-key 15ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a malformed Idempotency-Key with 400 at headers.idempotency-key 14ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > refuses a simulated card with 400 BAD_REQUEST until card payments exist 15ms
+ ✓ |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > stores the trimmed contact details and the note 32ms
+ ✓ |int| test/orders/orders.totals.int.test.ts > orders.totals > prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6] 190ms
+ ✓ |int| test/orders/orders.totals.int.test.ts > orders.totals > multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6] 42ms
+[Nest] 2549845  - 12/03/2026, 11:48:49 AM   ERROR [ProblemFilter] traceId=8d1d362d-9b8f-4fbd-a7b3-664da1cf0cbe
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+ ✓ |int| test/orders/orders.atomic.int.test.ts > placing an order is one transaction > leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1] 271ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with UNKNOWN_INGREDIENT: 400 with that code at its line, and writes nothing 124ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with UNKNOWN_INGREDIENT: 400 with that code at its line, and writes nothing 25ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with DUPLICATE_INGREDIENT: 400 with that code at its line, and writes nothing 80ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with INVALID_PORTIONS: 400 with that code at its line, and writes nothing 38ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with INVALID_PORTIONS: 400 with that code at its line, and writes nothing 26ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with TOO_FEW: 400 with that code at its line, and writes nothing 15ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses a bowl with TOO_MANY: 400 with that code at its line, and writes nothing 22ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses an unavailable ingredient with 409 INGREDIENT_UNAVAILABLE 11ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses an unavailable side with 409 PRODUCT_UNAVAILABLE 19ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses an unknown product with 400 UNKNOWN_PRODUCT at its line 14ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses an archived product with 400 UNKNOWN_PRODUCT at its line 13ms
+ ✓ |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys 77ms
+
+ Test Files  6 passed (6)
+      Tests  55 passed (55)
+   Start at  11:48:32
+   Duration  19.66s (tests 75%, import 23%, transform 2%)
+
+exit=0

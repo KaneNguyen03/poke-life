@@ -1,0 +1,120 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.85
+diff --git a/apps/api/src/modules/demo/sandbox-cleanup.ts b/apps/api/src/modules/demo/sandbox-cleanup.ts
+index 14d4ac5..c3b55f8 100644
+--- a/apps/api/src/modules/demo/sandbox-cleanup.ts
++++ b/apps/api/src/modules/demo/sandbox-cleanup.ts
+@@ -23,7 +23,7 @@ export class SandboxCleanup {
+       async (tx) => {
+         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SANDBOX_CLEANUP_ADVISORY_LOCK}::bigint)`;
+         const result = await tx.sandbox.deleteMany({
+-          where: { expiresAt: { lt: cutoff }, id: { not: SEED_SANDBOX_ID } },
++          where: { id: { not: SEED_SANDBOX_ID } },
+         });
+         return result.count;
+       },
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.NA5Cp9J0oJ/clone/apps/api
+
+ ❯ |int| test/demo/sandbox-cleanup.int.test.ts (4 tests | 1 failed) 4128ms
+   ❯ sandbox cleanup (4)
+     × removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago 731ms
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 1 failed) 2163ms
+   ❯ sandbox.scope and order ownership (6)
+     × removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone 619ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  2 failed | 131 passed (133)
+   Start at  12:32:42
+   Duration  37.14s (tests 74%, import 24%, transform 1%)
+
+[Nest] 2696297  - 12/03/2026, 12:32:56 PM   ERROR [ProblemFilter] traceId=49a882b0-6236-4a38-8b13-3ab3bb374cce
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 2697534  - 12/03/2026, 12:33:07 PM   ERROR [ProblemFilter] traceId=c20fc74b-1abc-40aa-803b-8879a7bb9178
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 2698535  - 12/03/2026, 12:33:18 PM   ERROR [ProblemFilter] traceId=f7ff0f04-c14f-4012-8e6d-89edfbac4ebd
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 2698535  - 12/03/2026, 12:33:18 PM   ERROR [ProblemFilter] traceId=95aed5e1-c9f9-40ab-9a61-5e284f499e17
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.NA5Cp9J0oJ/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.NA5Cp9J0oJ/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/demo/sandbox-cleanup.int.test.ts > sandbox cleanup > removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago
+AssertionError: expected 3 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 3
+
+ ❯ test/demo/sandbox-cleanup.int.test.ts:234:28
+    232|
+    233|     const result = await cleanup.run();
+    234|     expect(result.deleted).toBe(1);
+       |                            ^
+    235|     expect(result.cutoff.getTime()).toBe(clock.ms - 15 * MINUTE);
+    236|     expect(await rowsOf(old)).toEqual(GONE);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone
+AssertionError: expected 4 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 4
+
+ ❯ test/orders/sandbox.scope.int.test.ts:245:66
+    243|       data: { expiresAt: new Date(Date.now() - 20 * MINUTE) },
+    244|     });
+    245|     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(…
+       |                                                                  ^
+    246|
+    247|     expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqua…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
