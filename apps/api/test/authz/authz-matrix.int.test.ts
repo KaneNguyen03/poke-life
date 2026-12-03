@@ -13,6 +13,7 @@ import {
 import { ACTORS, SANDBOX_1, SANDBOX_2 } from './actors.js';
 import { checkAuthzMatrix, type MatrixRow } from './matrix.js';
 import { CATALOG_ROWS, seedMatrixCatalog } from '../catalog/matrix-rows.js';
+import { ORDER_ROWS, seedMatrixOrders } from '../orders/matrix-rows.js';
 
 const all = (status: number) => ({
   anon: status,
@@ -53,6 +54,7 @@ const COOKIE_ROUTE = { 'x-poke-slot': 'customer', 'x-requested-with': 'poke-web'
 
 const ROWS: MatrixRow[] = [
   ...CATALOG_ROWS,
+  ...ORDER_ROWS,
   // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
   {
     route: 'POST /auth/register',
@@ -163,6 +165,7 @@ describe('authorization matrix', () => {
         passwordHash: 'not-a-real-hash',
       },
     });
+    await seedMatrixOrders(schema.prisma, SEED_GUEST_ID);
     ({ app, baseUrl } = await startApp({
       imports: [AppModule, FixtureModule],
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },
