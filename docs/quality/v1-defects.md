@@ -5,7 +5,7 @@ Every defect in [v1 inventory §5](../v1-inventory.md#5-defects), where it stand
 
 A defect is **done** only when a planted case puts it back in v2 and its check fails: CI (`planted-defects`) replays every case on every PR, so a test that is skipped, emptied or deleted makes the case survive and the job fail. **gone-by-design**: the design removed what the defect lived in, and a planted case proves it stays gone. **cut**: Kane removed the feature ([decisions](../decisions.md)). "Plan section" is a section of the [build plan](../v2-plan.md), not a GitHub PR number.
 
-31 defects: 10 done, 3 gone-by-design, 1 cut, 1 needs-decision, 16 pending.
+31 defects: 11 done, 3 gone-by-design, 1 cut, 0 needs-decision, 16 pending.
 
 | Defect | Status | Plan section | Proof |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ A defect is **done** only when a planted case puts it back in v2 and its check f
 | **C7** Route shadowing | pending | 6 | Plan: "Matrix rows for every catalog route, including sandbox admin → 403 `DEMO_READ_ONLY` on each write." The PR must add: The plan does not ask that each route resolves to its own handler. PR 6 adds a test that GET /ingredients/:id and every other catalog route with a parameter reach their own handler. |
 | **C8** Statistics mix years and group by timestamp | pending | 16 | Plan: "An order at 23:30 UTC falls on the next local day." |
 | **C9** Deleted rows leak | pending | 6 | Plan: "Archived items are hidden from public lists." |
-| **M1** 21 spec files only assert `should be defined`, and 20 of them cannot load | needs-decision | 1 | Needs Kane: M1 is a property of the whole test suite, which one test cannot prove. Is its proof the unit job (a file that cannot load fails it) plus the domain coverage gate, or does it need a guard against test files whose only assertion is toBeDefined? Until Kane decides, M1 is not done. |
+| **M1** 21 spec files only assert `should be defined`, and 20 of them cannot load | done | 1 | Planted: [v1-m1-ci-step-removed](../../evals/planted/cases/v1-m1-ci-step-removed/case.json) (defect-register), [v1-m1-should-be-defined-test](../../evals/planted/cases/v1-m1-should-be-defined-test/case.json) (guards-selftest) |
 | **M2** `src/order/order.service.ts` is 538 lines | pending | 7 | The PR must add: Not a test in the plan ("reviewed for size" is a review step). PR 7 adds a size check, for example ESLint max-lines on apps/api/src, and its planted case. |
 | **M3** No-op guards | done | 4a | Planted: [v1-m3-boot-check-noop](../../evals/planted/cases/v1-m3-boot-check-noop/case.json) (unit), [v1-m3-guard-allows-all](../../evals/planted/cases/v1-m3-guard-allows-all/case.json) (unit) |
 | **M4** Dead and contradictory configuration | pending | 9a | The PR must add: Two parts, each with a [v1:M4] test and a planted case. CORS: PR 9a (#32) added the tagged test (apps/api/src/app.setup.int.test.ts, the allowlist comes from WEB_ORIGINS); it still needs its db-tier case. Signing: PR 4b signs with the JWT_SECRET the config validates and has no unused guard, proven by access-tokens.test.ts "rejects another secret, a changed payload, alg none and garbage", which a fix(test) PR must tag [v1:M4]; a harness PR then adds its case. M4 is done when both cases land. |
