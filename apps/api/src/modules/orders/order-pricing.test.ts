@@ -155,6 +155,13 @@ describe('priceOrder', () => {
     expect(refusal([bowl([[TUNA, 1]])]).code).toBe('VALIDATION_FAILED');
   });
 
+  it('accepts a total of exactly 2,147,483,647 VND and refuses 1 VND more', () => {
+    const sideAt = (priceVnd: number) => new Map([[MISO, side(MISO, priceVnd, 40)]]);
+    const atLimit = priceOrder([product(MISO)], [], sideAt(2_147_483_647 - 15_000));
+    expect(atLimit.totals.totalVnd).toBe(2_147_483_647);
+    expect(() => priceOrder([product(MISO)], [], sideAt(2_147_483_647 - 14_999))).toThrow(AppError);
+  });
+
   it('refuses a total that does not fit a Postgres integer with 400, not a database error', () => {
     const pricey = CATALOG.map((item) =>
       item.id === SALMON ? { ...item, priceVnd: 2_147_483_647 } : item,
