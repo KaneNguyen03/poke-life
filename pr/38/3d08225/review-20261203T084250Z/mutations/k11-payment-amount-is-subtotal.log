@@ -1,0 +1,137 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.82
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..6a353aa 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -156,7 +156,7 @@ export class OrderPlacement {
+         orderId,
+         method: body.paymentMethod,
+         status: 'PENDING',
+-        amountVnd: totals.totalVnd,
++        amountVnd: totals.subtotalVnd,
+       },
+     });
+     return orderId;
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 1 failed) 2137ms
+   ❯ order transitions (6)
+     × cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4] 96ms
+ ❯ |int| test/orders/orders.totals.int.test.ts (2 tests | 2 failed) 1355ms
+   ❯ orders.totals (2)
+     × prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6] 164ms
+     × multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6] 41ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  3 failed | 121 passed (124)
+   Start at  14:59:54
+   Duration  32.32s (tests 73%, import 26%, transform 1%)
+
+[Nest] 1104208  - 12/02/2026, 3:00:22 PM   ERROR [ProblemFilter] traceId=bf0f4130-f4d4-48cf-8ff9-53b96f8a71c4
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1104408  - 12/02/2026, 3:00:23 PM   ERROR [ProblemFilter] traceId=9267b126-c210-43fe-85a8-81298d76a88c
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1104408  - 12/02/2026, 3:00:23 PM   ERROR [ProblemFilter] traceId=61b8d970-71f6-42ea-97b0-2728a6a36d7a
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6]
+AssertionError: expected { …(9) } to match object { method: 'CASH_ON_DELIVERY', …(2) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "amountVnd": 185000,
++   "amountVnd": 170000,
+    "method": "CASH_ON_DELIVERY",
+    "status": "PENDING",
+  }
+
+ ❯ test/orders/orders.totals.int.test.ts:58:21
+     56|     expect(order.events).toMatchObject([{ from: null, to: 'PLACED', by…
+     57|     const payment = await schema.prisma.payment.findUniqueOrThrow({ wh…
+     58|     expect(payment).toMatchObject({
+       |                     ^
+     59|       method: 'CASH_ON_DELIVERY',
+     60|       status: 'PENDING',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6]
+AssertionError: expected 315000 to be 330000 // Object.is equality
+
+- Expected
++ Received
+
+- 330000
++ 315000
+
+ ❯ test/orders/orders.totals.int.test.ts:110:31
+    108|     });
+    109|     const payment = await schema.prisma.payment.findUniqueOrThrow({ wh…
+    110|     expect(payment.amountVnd).toBe(330_000);
+       |                               ^
+    111|   });
+    112| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4]
+AssertionError: expected { …(9) } to match object { status: 'PENDING', amountVnd: 40000 }
+(7 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "amountVnd": 40000,
++   "amountVnd": 25000,
+    "status": "PENDING",
+  }
+
+ ❯ test/orders/orders.transitions.int.test.ts:102:7
+    100|     expect(
+    101|       await schema.prisma.payment.findUniqueOrThrow({ where: { orderId…
+    102|     ).toMatchObject({ status: 'PENDING', amountVnd: 40_000 });
+       |       ^
+    103|     expect(await client.rowCounts({ userId: owner.userId })).toEqual({
+    104|       orders: 1,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

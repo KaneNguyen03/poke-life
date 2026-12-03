@@ -1,0 +1,110 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.77
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..f177643 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -48,7 +48,7 @@ export class OrdersService {
+   }
+ 
+   ownerOrders(actor: Actor, page: OrderPageQuery): Promise<OrderView[]> {
+-    return this.page({ userId: actor.userId }, page);
++    return this.page({}, page);
+   }
+ 
+   ownerOrder(actor: Actor, orderId: string): Promise<OrderView> {
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 2 failed) 1694ms
+   ❯ sandbox.scope and order ownership (6)
+     × gives customer B 404 reading or cancelling customer A’s order, and leaves it out of B’s list 190ms
+     × lists newest first, pages by number and filters the admin list by status 39ms
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  2 failed | 122 passed (124)
+   Start at  14:48:19
+   Duration  38.72s (tests 74%, import 25%, transform 1%)
+
+[Nest] 1009031  - 12/02/2026, 2:48:47 PM   ERROR [ProblemFilter] traceId=a3caf774-998c-4f9b-b706-896fcb0ec776
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1010528  - 12/02/2026, 2:48:54 PM   ERROR [ProblemFilter] traceId=e1670e3c-e1c4-47d8-a42c-6dba423d2fdb
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1010528  - 12/02/2026, 2:48:54 PM   ERROR [ProblemFilter] traceId=8bf06a38-9780-4f3d-906c-c96ea64720de
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > gives customer B 404 reading or cancelling customer A’s order, and leaves it out of B’s list
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "01a2373a-6d24-7be0-9cd7-61ade28b7721",
++ ]
+
+ ❯ test/orders/sandbox.scope.int.test.ts:73:70
+     71|     expectProblem(await client.order(b, placed.id), 404, 'NOT_FOUND');
+     72|     expectProblem(await client.cancel(b, placed.id), 404, 'NOT_FOUND');
+     73|     expect(idsOf(await client.call('GET', '/orders', { actor: b }))).t…
+       |                                                                      ^
+     74|     expect(idsOf(await client.call('GET', '/orders', { actor: a }))).t…
+     75|     expect(orderOf(await client.order(a, placed.id)).status).toBe('PLA…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > lists newest first, pages by number and filters the admin list by status
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "b56ad658-a50d-427f-b8ef-4fa0f9ef6f05",
++   "01a2373a-6e20-7c0f-83d3-5338e5ef0c44",
+  ]
+
+ ❯ test/orders/sandbox.scope.int.test.ts:205:31
+    203|     const last = orderSchema.array().parse(firstPage.body).at(-1)?.num…
+    204|     const secondPage = await client.call('GET', `/orders?limit=2&curso…
+    205|     expect(idsOf(secondPage)).toEqual([ids[0]]);
+       |                               ^
+    206|
+    207|     await client.cancel(owner, ids[0] ?? '');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

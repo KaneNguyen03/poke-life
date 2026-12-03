@@ -1,0 +1,28 @@
+# typecheck-type-error
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..a318b5c 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -10,6 +10,8 @@ import {
+ import { quoteBowl } from '@poke-life/domain';
+ import { AppError, type FieldError } from '../../common/app-error.js';
+ 
++const qaWrong: number = "x";
++export { qaWrong };
+ export const CUSTOM_BOWL_NAMES = { nameEn: 'Custom bowl', nameVi: 'Bát tự chọn' } as const;
+ 
+ export interface LineSnapshot {
+$ npm run typecheck -w @poke-life/api
+
+> @poke-life/api@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+src/modules/orders/order-pricing.ts(13,7): error TS2322: Type 'string' is not assignable to type 'number'.
+npm error Lifecycle script `typecheck` failed with error:
+npm error code 2
+npm error path /tmp/tmp.3lPTC7n9tG/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location /tmp/tmp.3lPTC7n9tG/clone/apps/api
+npm error command failed
+npm error command sh -c tsc -p tsconfig.json
+exit=2

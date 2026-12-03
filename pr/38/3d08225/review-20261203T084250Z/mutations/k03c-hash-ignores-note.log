@@ -1,0 +1,61 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.98
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..b4855d3 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -53,7 +53,7 @@ export class OrderPlacement {
+   ) {}
+ 
+   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
+-    const hash = requestHash(body);
++    const hash = requestHash({ ...body, note: undefined });
+     const earlier = await this.replay(actor.userId, idempotencyKey, hash);
+     if (earlier) return earlier;
+     if (body.paymentMethod !== 'CASH_ON_DELIVERY')
+
+exit=0
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+
+ Test Files  19 passed (19)
+      Tests  124 passed (124)
+   Start at  14:45:39
+   Duration  32.52s (tests 72%, import 26%, transform 1%)
+
+[Nest] 991149  - 12/02/2026, 2:46:02 PM   ERROR [ProblemFilter] traceId=4ac67ae7-9dd7-47d9-9949-defcca6f3bf2
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 991820  - 12/02/2026, 2:46:08 PM   ERROR [ProblemFilter] traceId=31cb7b61-f84d-49d6-8baa-83cf07496a7d
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 991820  - 12/02/2026, 2:46:09 PM   ERROR [ProblemFilter] traceId=76400e35-6c32-4572-826e-ea709ba92166
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)

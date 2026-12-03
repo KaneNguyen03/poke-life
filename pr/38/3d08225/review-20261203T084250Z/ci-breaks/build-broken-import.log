@@ -1,0 +1,28 @@
+# build-broken-import
+diff --git a/apps/api/src/modules/orders/orders.module.ts b/apps/api/src/modules/orders/orders.module.ts
+index 01785bc..df1d874 100644
+--- a/apps/api/src/modules/orders/orders.module.ts
++++ b/apps/api/src/modules/orders/orders.module.ts
+@@ -4,7 +4,7 @@ import { PrismaModule } from '../prisma/prisma.module.js';
+ import { AdminOrdersController } from './admin-orders.controller.js';
+ import { OrderPlacement } from './order-placement.js';
+ import { OrdersController } from './orders.controller.js';
+-import { OrdersService } from './orders.service.js';
++import { OrdersService } from './orders.service.missing.js';
+ 
+ @Module({
+   imports: [PrismaModule, CatalogModule],
+$ npm run build -w @poke-life/api
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+src/modules/orders/orders.module.ts(7,31): error TS2307: Cannot find module './orders.service.missing.js' or its corresponding type declarations.
+npm error Lifecycle script `build` failed with error:
+npm error code 2
+npm error path /tmp/tmp.3lPTC7n9tG/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location /tmp/tmp.3lPTC7n9tG/clone/apps/api
+npm error command failed
+npm error command sh -c tsc -p tsconfig.build.json
+exit=2

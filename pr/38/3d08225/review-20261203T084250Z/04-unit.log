@@ -1,0 +1,343 @@
+
+> poke-life@2.0.0 test
+> npm run test --workspaces --if-present
+
+
+> @poke-life/config@0.0.0 test
+> node --test eslint/*.test.js
+
+▶ module-boundaries
+  ▶ valid
+    ✔ an allowed edge: orders may call catalog (101.858982ms)
+    ✔ any product module may use an infrastructure module (4.616236ms)
+    ✔ a file may import its own module (3.646076ms)
+    ✔ catalog may import @poke-life/domain (3.523037ms)
+    ✔ files outside src/modules and src/common are not checked (4.956955ms)
+  ✔ valid (120.033165ms)
+  ▶ invalid
+    ✔ a forbidden edge through a relative path: catalog may not call orders (5.020035ms)
+    ✔ a forbidden edge through a deep path (2.788317ms)
+    ✔ a type-only import counts (3.138797ms)
+    ✔ a dynamic import counts (6.591713ms)
+    ✔ a re-export counts (9.492791ms)
+    ✔ an infrastructure module may use only config (2.233518ms)
+    ✔ a module with no row fails (3.209397ms)
+    ✔ src/common may import no module (2.032558ms)
+    ✔ a module that may not use @poke-life/domain (1.916318ms)
+  ✔ invalid (37.338764ms)
+✔ module-boundaries (158.144968ms)
+ℹ tests 14
+ℹ suites 3
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 769.85802
+
+> @poke-life/contracts@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/packages/contracts
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  14:23:22
+   Duration  391ms (import 48%, transform 47%, tests 3%, worker 2%)
+
+
+> @poke-life/domain@0.0.0 test
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/packages/domain
+      Coverage enabled with v8
+
+ ✓ src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions 5ms
+ ✓ src/bowl.test.ts > quoteBowl > uses the rules passed in 2ms
+ ✓ src/bowl.test.ts > quoteBowl > reports every missing required category for an empty bowl 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects three proteins 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects 0 portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects -1 portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects 4 portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects 1.5 portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects NaN portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 is allowed 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 0 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 0 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 - 1 is TOO_FEW 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 - 1 is TOO_FEW 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 - 1 is TOO_FEW 0ms
+ ✓ src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions 0ms
+ ✓ src/bowl.test.ts > bowlKcal > is 0 for no items 0ms
+ ✓ src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog 1ms
+ ✓ src/bowl.test.ts > quoteBowl properties > a valid selection has no violations, and kcal = Σ kcalPerPortion × portions [v1:C1] 141ms
+ ✓ src/bowl.test.ts > quoteBowl properties > does not depend on the order of the selection 28ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > covers 108 cases, 10 of them allowed 5ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → AWAITING_PAYMENT by owner: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by system: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → CANCELLED by owner: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → CANCELLED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → CANCELLED by system: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → CANCELLED by owner: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → CANCELLED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → OUT_FOR_DELIVERY by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PLACED by system: allowed=false 3ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → DELIVERED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → CANCELLED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → CANCELLED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → CANCELLED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > transitionRequiresReason > requires a reason only for the failed-delivery cancel 1ms
+ ✓ src/order-status.test.ts > initialOrderStatus > starts a card order awaiting payment and a cash order placed 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_PAID → SUCCEEDED 3ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CASH_COLLECTED → SUCCEEDED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on ORDER_CANCELLED → VOIDED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on ORDER_CANCELLED → REFUNDED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → SUCCEEDED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → FAILED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → VOIDED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → REFUNDED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > leaves FAILED, VOIDED and REFUNDED terminal 0ms
+ ✓ src/assert-never.test.ts > assertNever > throws with the unexpected value in the message 4ms
+
+ Test Files  4 passed (4)
+      Tests  191 passed (191)
+   Start at  14:23:23
+   Duration  1.21s (tests 44%, import 22%, transform 18%, worker 16%)
+
+    Isolate  4 workers spawned · ~127ms startup each (spawn + environment, per file)
+             at least ~381ms faster with isolate: false — reuses workers across files instead of one per file
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+No files with missing coverage.
+4 files fully covered.
+1 empty file skipped.
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 54/54 )
+Branches     : 100% ( 31/31 )
+Functions    : 100% ( 12/12 )
+Lines        : 100% ( 47/47 )
+================================================================================
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+
+✔ values are stable for one checkout and differ between checkouts (163.419283ms)
+✔ the project name is a valid compose name for any directory name (200.631687ms)
+✔ DATABASE_URL follows the database port and name (101.828582ms)
+✔ WEB_ORIGINS follows the web port (105.159419ms)
+✔ an exported variable wins over each derived value (53.833029ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (144.617581ms)
+✔ a port in use stops the command and names the variable (101.335423ms)
+✔ a database port held by another checkout stops every command, not only db:up (178.459708ms)
+✔ this checkout's own database on the port is not a conflict (174.100713ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (699.171608ms)
+✔ scripts/docker.sh gets values for the development compose file only (156.02721ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (252.174278ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (176.67923ms)
+✔ the database port counts as own only with both this project and this checkout (310.497541ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (2183.327781ms)
+✔ the wrapper forwards SIGTERM to its command (113.759171ms)
+✔ a port held on IPv6 loopback only is still in use (59.850422ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (499.61504ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5768.578734
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+[31m[Nest] 917168  - [39m12/02/2026, 2:23:32 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=1736c374-1c57-456c-b7fc-b338c83eeb9f[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 917168  - [39m12/02/2026, 2:23:32 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=5bc8e289-45af-41e3-a4b1-17bd90012d87[39m
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+ Test Files  14 passed (14)
+      Tests  79 passed (79)
+   Start at  14:23:30
+   Duration  9.30s (tests 45%, import 43%, transform 10%, worker 1%)
+
+
+> @poke-life/web@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  25 passed (25)
+   Start at  14:23:40
+   Duration  1.59s (import 61%, transform 22%, tests 13%, worker 3%)
+
+    Isolate  5 workers spawned · ~124ms startup each (spawn + environment, per file)
+             at least ~498ms faster with isolate: false — reuses workers across files instead of one per file
+
+unit exit=0

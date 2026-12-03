@@ -1,0 +1,150 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.11
+diff --git a/apps/api/src/modules/http/problem.filter.ts b/apps/api/src/modules/http/problem.filter.ts
+index 6614571..a4eb273 100644
+--- a/apps/api/src/modules/http/problem.filter.ts
++++ b/apps/api/src/modules/http/problem.filter.ts
+@@ -90,7 +90,7 @@ export function toProblem(
+     code,
+     detail,
+     ...(errors ? { errors } : {}),
+-    ...(totals ? { totals } : {}),
++    
+     traceId,
+   };
+   return { problem, headers };
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (20 tests | 2 failed) 1642ms
+   ❯ placing an order: idempotency, stale carts and bad input (20)
+     × replays an order after a price change, while a new key gets 409 CART_STALE with the new totals 50ms
+     × answers a wrong expected total with 409 CART_STALE and its totals, writes nothing, then takes the right one 10ms
+ ❯ |unit| src/modules/http/problem.filter.test.ts (3 tests | 1 failed) 40ms
+   ❯ toProblem (3)
+     × copies the totals of a CART_STALE error into a problem the contract accepts 32ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  3 failed | 121 passed (124)
+   Start at  15:10:33
+   Duration  31.84s (tests 73%, import 25%, transform 1%)
+
+[Nest] 1154249  - 12/02/2026, 3:11:01 PM   ERROR [ProblemFilter] traceId=a9654cc0-c849-44fd-baa6-974a500c12da
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1154451  - 12/02/2026, 3:11:03 PM   ERROR [ProblemFilter] traceId=16ceea5f-4d34-4fcd-b49d-88ba207f8496
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1154451  - 12/02/2026, 3:11:03 PM   ERROR [ProblemFilter] traceId=56fdfa08-6c30-479f-a94b-b7f04dbe5ee3
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/http/problem.filter.test.ts > toProblem > copies the totals of a CART_STALE error into a problem the contract accepts
+AssertionError: expected { …(6) } to deeply equal { …(7) }
+
+- Expected
++ Received
+
+  {
+    "code": "CART_STALE",
+    "detail": "Prices changed.",
+    "status": 409,
+    "title": "Prices changed",
+-   "totals": {
+-     "deliveryFeeVnd": 15000,
+-     "subtotalVnd": 170000,
+-     "totalKcal": 745,
+-     "totalVnd": 185000,
+-   },
+    "traceId": "t-1",
+    "type": "urn:poke-life:problem:cart-stale",
+  }
+
+ ❯ src/modules/http/problem.filter.test.ts:16:42
+     14|     const { problem } = toProblem(new AppError('CART_STALE', 'Prices c…
+     15|
+     16|     expect(problemSchema.parse(problem)).toEqual({
+       |                                          ^
+     17|       type: 'urn:poke-life:problem:cart-stale',
+     18|       title: 'Prices changed',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > replays an order after a price change, while a new key gets 409 CART_STALE with the new totals
+AssertionError: expected undefined to deeply equal { subtotalVnd: 27000, …(3) }
+
+- Expected:
+{
+  "deliveryFeeVnd": 15000,
+  "subtotalVnd": 27000,
+  "totalKcal": 40,
+  "totalVnd": 42000,
+}
+
++ Received:
+undefined
+
+ ❯ test/orders/orders.idempotency.int.test.ts:83:62
+     81|
+     82|       const stale = await client.place(customer, cashOrder([soup()], S…
+     83|       expect(expectProblem(stale, 409, 'CART_STALE').totals).toEqual({
+       |                                                              ^
+     84|         subtotalVnd: 27_000,
+     85|         deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers a wrong expected total with 409 CART_STALE and its totals, writes nothing, then takes the right one
+AssertionError: expected undefined to deeply equal { subtotalVnd: 50000, …(3) }
+
+- Expected:
+{
+  "deliveryFeeVnd": 15000,
+  "subtotalVnd": 50000,
+  "totalKcal": 80,
+  "totalVnd": 65000,
+}
+
++ Received:
+undefined
+
+ ❯ test/orders/orders.idempotency.int.test.ts:100:60
+     98|     const customer = await client.user();
+     99|     const stale = await client.place(customer, cashOrder([soup(2)], 64…
+    100|     expect(expectProblem(stale, 409, 'CART_STALE').totals).toEqual({
+       |                                                            ^
+    101|       subtotalVnd: 50_000,
+    102|       deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

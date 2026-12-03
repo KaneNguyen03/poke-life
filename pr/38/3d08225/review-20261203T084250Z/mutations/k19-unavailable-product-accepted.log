@@ -1,0 +1,106 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.19
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..4d0fc79 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -62,7 +62,7 @@ function priceProduct(
+ ): LineResult {
+   if (!product)
+     return { ok: false, refusal: 'invalid', errors: [{ path, code: 'UNKNOWN_PRODUCT' }] };
+-  if (!product.isAvailable)
++  if (!product.isAvailable && false)
+     return {
+       ok: false,
+       refusal: 'productUnavailable',
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.custom-bowl.int.test.ts (12 tests | 1 failed) 1377ms
+   ❯ orders.custom-bowl (12)
+     × refuses an unavailable side with 409 PRODUCT_UNAVAILABLE 19ms
+ ❯ |unit| src/modules/orders/order-pricing.test.ts (5 tests | 1 failed) 14ms
+   ❯ priceOrder (5)
+     × refuses invalid lines before unavailable ones, and an unavailable ingredient before a product 5ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  2 failed | 122 passed (124)
+   Start at  15:10:01
+   Duration  31.51s (tests 73%, import 26%, transform 1%)
+
+[Nest] 1151597  - 12/02/2026, 3:10:28 PM   ERROR [ProblemFilter] traceId=a7f188da-ebb3-40c4-82d5-eddd0cbbe719
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1151875  - 12/02/2026, 3:10:31 PM   ERROR [ProblemFilter] traceId=1a3e87fb-ed1a-4c38-8212-70a2fe0ac9cd
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1151875  - 12/02/2026, 3:10:31 PM   ERROR [ProblemFilter] traceId=783e6f1f-79a2-42b8-8a84-1bb0ce32ee4a
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > refuses invalid lines before unavailable ones, and an unavailable ingredient before a product
+Error: priceOrder accepted the lines
+ ❯ refusal src/modules/orders/order-pricing.test.ts:85:9
+     83|     throw error;
+     84|   }
+     85|   throw new Error('priceOrder accepted the lines');
+       |         ^
+     86| }
+     87|
+ ❯ src/modules/orders/order-pricing.test.ts:148:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > refuses an unavailable side with 409 PRODUCT_UNAVAILABLE
+AssertionError: expected { status: 409, code: 'CART_STALE' } to deeply equal { status: 409, …(1) }
+
+- Expected
++ Received
+
+  {
+-   "code": "PRODUCT_UNAVAILABLE",
++   "code": "CART_STALE",
+    "status": 409,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:45:65
+     43|
+     44| export function expectProblem(reply: Reply, status: number, code: stri…
+     45|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     46|   return problemOf(reply);
+     47| }
+ ❯ test/orders/orders.custom-bowl.int.test.ts:113:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

@@ -1,0 +1,117 @@
+# unit-failing-assertion
+diff --git a/apps/api/src/modules/orders/order-pricing.test.ts b/apps/api/src/modules/orders/order-pricing.test.ts
+index 3542830..3e37875 100644
+--- a/apps/api/src/modules/orders/order-pricing.test.ts
++++ b/apps/api/src/modules/orders/order-pricing.test.ts
+@@ -94,7 +94,7 @@ describe('priceOrder', () => {
+         productId: null,
+         nameEn: 'Custom bowl',
+         nameVi: 'Bát tự chọn',
+-        unitPriceVnd: 145_000,
++        unitPriceVnd: 145_001,
+         unitKcal: 705,
+         quantity: 1,
+       },
+$ npm test -w @poke-life/api
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+
+✔ values are stable for one checkout and differ between checkouts (189.888262ms)
+✔ the project name is a valid compose name for any directory name (268.551828ms)
+✔ DATABASE_URL follows the database port and name (147.755301ms)
+✔ WEB_ORIGINS follows the web port (188.054184ms)
+✔ an exported variable wins over each derived value (65.451258ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (198.722414ms)
+✔ a port in use stops the command and names the variable (183.361908ms)
+✔ a database port held by another checkout stops every command, not only db:up (258.131518ms)
+✔ this checkout's own database on the port is not a conflict (291.560927ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (855.518639ms)
+✔ scripts/docker.sh gets values for the development compose file only (185.001107ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (368.877335ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (210.092604ms)
+✔ the database port counts as own only with both this project and this checkout (353.128149ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (2885.306978ms)
+✔ the wrapper forwards SIGTERM to its command (122.390326ms)
+✔ a port held on IPv6 loopback only is still in use (120.443248ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (764.170204ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7808.452128
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+[31m[Nest] 1994526  - [39m12/03/2026, 8:30:34 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=5b95327a-5c52-4e3d-95d2-56befa2aca1f[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 1994526  - [39m12/03/2026, 8:30:34 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=2cf0e05d-7a9d-4b65-9715-68bc44525053[39m
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |unit| src/modules/orders/order-pricing.test.ts (5 tests | 1 failed) 20ms
+   ❯ priceOrder (5)
+     × prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee
+AssertionError: expected [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ] to deeply equal [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ]
+
+- Expected
++ Received
+
+@@ -4,11 +4,11 @@
+      "nameEn": "Custom bowl",
+      "nameVi": "Bát tự chọn",
+      "productId": null,
+      "quantity": 1,
+      "unitKcal": 705,
+-     "unitPriceVnd": 145001,
++     "unitPriceVnd": 145000,
+    },
+    {
+      "kind": "PRODUCT",
+      "nameEn": "Miso soup",
+      "nameVi": "Súp miso",
+
+ ❯ src/modules/orders/order-pricing.test.ts:91:48
+     89|   it('prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee…
+     90|     const { lines, totals } = priceOrder([PLAN_BOWL, product(MISO)], C…
+     91|     expect(lines.map((line) => line.snapshot)).toEqual([
+       |                                                ^
+     92|       {
+     93|         kind: 'CUSTOM_BOWL',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 13 passed (14)
+      Tests  1 failed | 78 passed (79)
+   Start at  08:30:29
+   Duration  15.10s (tests 50%, import 44%, transform 4%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /tmp/tmp.3lPTC7n9tG/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location /tmp/tmp.3lPTC7n9tG/clone/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+exit=1

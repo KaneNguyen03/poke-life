@@ -1,0 +1,1080 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.68
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..836406f 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -128,7 +128,7 @@ export function priceOrder(
+   const totals: OrderTotals = {
+     subtotalVnd,
+     deliveryFeeVnd: DELIVERY_FEE_VND,
+-    totalVnd: subtotalVnd + DELIVERY_FEE_VND,
++    totalVnd: subtotalVnd + 2 * DELIVERY_FEE_VND,
+     totalKcal: sumOf(lines, (line) => line.unitKcal),
+   };
+   if (totals.totalVnd > INT4_MAX || totals.totalKcal > INT4_MAX)
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 3 failed) 1950ms
+   ❯ sandbox.scope and order ownership (6)
+     × gives customer B 404 reading or cancelling customer A’s order, and leaves it out of B’s list 124ms
+     × files an order under the user row’s sandbox even when the token names none 39ms
+     × keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all 156ms
+ ❯ |int| test/authz/authz-matrix.int.test.ts (1 test | 1 failed) 5180ms
+   ❯ authorization matrix (1)
+     × every route answers every caller as its policy says 4036ms
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 1 failed) 3116ms
+   ❯ order transitions (6)
+     × cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4] 31ms
+ ❯ |int| test/orders/orders.totals.int.test.ts (2 tests | 2 failed) 1782ms
+   ❯ orders.totals (2)
+     × prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6] 152ms
+     × multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6] 42ms
+ ❯ |int| test/orders/orders.custom-bowl.int.test.ts (12 tests | 1 failed) 2100ms
+   ❯ orders.custom-bowl (12)
+     × snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys 37ms
+ ❯ |int| test/orders/orders.atomic.int.test.ts (1 test | 1 failed) 2052ms
+   ❯ placing an order is one transaction (1)
+     × leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1] 176ms
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (20 tests | 6 failed) 2124ms
+   ❯ placing an order: idempotency, stale carts and bad input (20)
+     × answers the same key and body with 201, then 200 and the same order, and writes one 168ms
+     × answers the same key with another body with 422 IDEMPOTENCY_KEY_REUSED 35ms
+     × answers two concurrent requests with one key with one 201 and one 200, and one order 46ms
+     × replays an order after a price change, while a new key gets 409 CART_STALE with the new totals 22ms
+     × answers a wrong expected total with 409 CART_STALE and its totals, writes nothing, then takes the right one 17ms
+     × stores the trimmed contact details and the note 14ms
+ ❯ |unit| src/modules/orders/order-pricing.test.ts (5 tests | 2 failed) 23ms
+   ❯ priceOrder (5)
+     × prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee 15ms
+     × multiplies each line by its quantity 3ms
+
+ Test Files  8 failed | 11 passed (19)
+      Tests  17 failed | 107 passed (124)
+   Start at  14:50:14
+   Duration  42.92s (tests 74%, import 25%, transform 1%)
+
+[Nest] 1035354  - 12/02/2026, 2:50:54 PM   ERROR [ProblemFilter] traceId=a058b5ed-5f11-4108-b35c-f7d88975ec75
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1035354  - 12/02/2026, 2:50:54 PM   ERROR [ProblemFilter] traceId=c9dd4a57-85a4-42c0-b6ca-341df0161a44
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee
+AssertionError: expected { subtotalVnd: 170000, …(3) } to deeply equal { subtotalVnd: 170000, …(3) }
+
+- Expected
++ Received
+
+  {
+    "deliveryFeeVnd": 15000,
+    "subtotalVnd": 170000,
+    "totalKcal": 745,
+-   "totalVnd": 185000,
++   "totalVnd": 200000,
+  }
+
+ ❯ src/modules/orders/order-pricing.test.ts:112:20
+    110|     ]);
+    111|     expect(lines[1]?.ingredients).toEqual([]);
+    112|     expect(totals).toEqual({
+       |                    ^
+    113|       subtotalVnd: 170_000,
+    114|       deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > multiplies each line by its quantity
+AssertionError: expected { subtotalVnd: 365000, …(3) } to deeply equal { subtotalVnd: 365000, …(3) }
+
+- Expected
++ Received
+
+  {
+    "deliveryFeeVnd": 15000,
+    "subtotalVnd": 365000,
+    "totalKcal": 1530,
+-   "totalVnd": 380000,
++   "totalVnd": 395000,
+  }
+
+ ❯ src/modules/orders/order-pricing.test.ts:122:79
+    120|   it('multiplies each line by its quantity', () => {
+    121|     const doubled = { ...PLAN_BOWL, quantity: 2 };
+    122|     expect(priceOrder([doubled, product(MISO, 3)], CATALOG, PRODUCTS).…
+       |                                                                               ^
+    123|       subtotalVnd: 365_000,
+    124|       deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > every route answers every caller as its policy says
+AssertionError: expected [ …(7) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "POST /orders as customerA: expected 201, got 409",
++   "POST /orders as customerB: expected 201, got 409",
++   "POST /orders as realAdmin: expected 201, got 409",
++   "POST /orders as sandbox1Admin: expected 201, got 409",
++   "POST /orders as sandbox2Admin: expected 201, got 409",
++   "POST /orders as sandbox1Customer: expected 201, got 409",
++   "POST /orders as sandbox2Customer: expected 201, got 409",
++ ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:188:56
+    186|
+    187|   it('every route answers every caller as its policy says', async () =…
+    188|     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+       |                                                        ^
+    189|   });
+    190| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  |int| test/orders/orders.atomic.int.test.ts > placing an order is one transaction > leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1]
+AssertionError: expected { status: 409, code: 'CART_STALE' } to deeply equal { status: 500, code: 'INTERNAL' }
+
+- Expected
++ Received
+
+  {
+-   "code": "INTERNAL",
+-   "status": 500,
++   "code": "CART_STALE",
++   "status": 409,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:45:65
+     43|
+     44| export function expectProblem(reply: Reply, status: number, code: stri…
+     45|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     46|   return problemOf(reply);
+     47| }
+ ❯ test/orders/orders.atomic.int.test.ts:49:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.custom-bowl.int.test.ts:141:26
+    139|     const body = cashOrder([upper(bowl(...PLAN_BOWL)), upper(side('mis…
+    140|     const reply = await client.place(customer, body, key);
+    141|     expect(reply.status).toBe(201);
+       |                          ^
+    142|     const replay = await client.place(customer, body, key.toLowerCase(…
+    143|     expect(replay.status).toBe(200);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key and body with 201, then 200 and the same order, and writes one
+AssertionError: expected [ 409, 409 ] to deeply equal [ 201, 200 ]
+
+- Expected
++ Received
+
+  [
+-   201,
+-   200,
++   409,
++   409,
+  ]
+
+ ❯ test/orders/orders.idempotency.int.test.ts:35:42
+     33|     const first = await client.place(customer, cashOrder([soup()], SOU…
+     34|     const again = await client.place(customer, cashOrder([soup()], SOU…
+     35|     expect([first.status, again.status]).toEqual([201, 200]);
+       |                                          ^
+     36|     expect(orderOf(again)).toEqual(orderOf(first));
+     37|     expect(await client.rowCounts({ userId: customer.userId })).toEqua…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with another body with 422 IDEMPOTENCY_KEY_REUSED
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.idempotency.int.test.ts:49:89
+     47|     const customer = await client.user();
+     48|     const key = randomUUID();
+     49|     expect((await client.place(customer, cashOrder([soup()], SOUP_TOTA…
+       |                                                                                         ^
+     50|     const other = await client.place(customer, cashOrder([soup(2)], 65…
+     51|     expectProblem(other, 422, 'IDEMPOTENCY_KEY_REUSED');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers two concurrent requests with one key with one 201 and one 200, and one order
+AssertionError: expected [ 409, 409 ] to deeply equal [ 200, 201 ]
+
+- Expected
++ Received
+
+  [
+-   200,
+-   201,
++   409,
++   409,
+  ]
+
+ ❯ test/orders/orders.idempotency.int.test.ts:63:52
+     61|         client.place(customer, cashOrder([soup()], SOUP_TOTAL), key),
+     62|       ]);
+     63|       expect([first.status, second.status].sort()).toEqual([200, 201]);
+       |                                                    ^
+     64|       expect(orderOf(first).id).toBe(orderOf(second).id);
+     65|       expect((await client.rowCounts({ userId: customer.userId })).ord…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > replays an order after a price change, while a new key gets 409 CART_STALE with the new totals
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.idempotency.int.test.ts:72:89
+     70|     const customer = await client.user();
+     71|     const key = randomUUID();
+     72|     expect((await client.place(customer, cashOrder([soup()], SOUP_TOTA…
+       |                                                                                         ^
+     73|     await schema.prisma.product.update({
+     74|       where: { slug: 'miso-soup' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers a wrong expected total with 409 CART_STALE and its totals, writes nothing, then takes the right one
+AssertionError: expected { subtotalVnd: 50000, …(3) } to deeply equal { subtotalVnd: 50000, …(3) }
+
+- Expected
++ Received
+
+  {
+    "deliveryFeeVnd": 15000,
+    "subtotalVnd": 50000,
+    "totalKcal": 80,
+-   "totalVnd": 65000,
++   "totalVnd": 80000,
+  }
+
+ ❯ test/orders/orders.idempotency.int.test.ts:100:60
+     98|     const customer = await client.user();
+     99|     const stale = await client.place(customer, cashOrder([soup(2)], 64…
+    100|     expect(expectProblem(stale, 409, 'CART_STALE').totals).toEqual({
+       |                                                            ^
+    101|       subtotalVnd: 50_000,
+    102|       deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > stores the trimmed contact details and the note
+ZodError: [
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "subtotalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "deliveryFeeVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalKcal"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "id"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "number"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "AWAITING_PAYMENT",
+      "PLACED",
+      "PREPARING",
+      "OUT_FOR_DELIVERY",
+      "DELIVERED",
+      "CANCELLED"
+    ],
+    "path": [
+      "status"
+    ],
+    "message": "Invalid option: expected one of \"AWAITING_PAYMENT\"|\"PLACED\"|\"PREPARING\"|\"OUT_FOR_DELIVERY\"|\"DELIVERED\"|\"CANCELLED\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "CASH_ON_DELIVERY",
+      "SIMULATED_CARD"
+    ],
+    "path": [
+      "paymentMethod"
+    ],
+    "message": "Invalid option: expected one of \"CASH_ON_DELIVERY\"|\"SIMULATED_CARD\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "PENDING",
+      "SUCCEEDED",
+      "FAILED",
+      "REFUNDED",
+      "VOIDED"
+    ],
+    "path": [
+      "paymentStatus"
+    ],
+    "message": "Invalid option: expected one of \"PENDING\"|\"SUCCEEDED\"|\"FAILED\"|\"REFUNDED\"|\"VOIDED\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "contactName"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "phone"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "address"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "note"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "createdAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "updatedAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "lines"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "events"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "type",
+      "title",
+      "code",
+      "detail",
+      "totals",
+      "traceId"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"type\", \"title\", \"code\", \"detail\", \"totals\", \"traceId\""
+  }
+]
+ ❯ orderOf test/orders/orders-client.ts:37:22
+     35|
+     36| export function orderOf(reply: Reply): OrderView {
+     37|   return orderSchema.parse(reply.body);
+       |                      ^
+     38| }
+     39|
+ ❯ test/orders/orders.idempotency.int.test.ts:180:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6]
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.totals.int.test.ts:41:27
+     39|     const customer = await client.user();
+     40|     const placed = await client.place(customer, cashOrder([planBowl(1)…
+     41|     expect(placed.status).toBe(201);
+       |                           ^
+     42|     const order = orderOf(placed);
+     43|     expect(order.lines.map((l) => [l.nameEn, l.unitPriceVnd, l.unitKca…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6]
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.totals.int.test.ts:97:27
+     95|       cashOrder([planBowl(2), misoSoup], 330_000),
+     96|     );
+     97|     expect(placed.status).toBe(201);
+       |                           ^
+     98|     const order = orderOf(placed);
+     99|     expect(order.lines.map((l) => [l.unitPriceVnd, l.unitKcal, l.quant…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/17]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4]
+ZodError: [
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "subtotalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "deliveryFeeVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalKcal"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "id"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "number"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "AWAITING_PAYMENT",
+      "PLACED",
+      "PREPARING",
+      "OUT_FOR_DELIVERY",
+      "DELIVERED",
+      "CANCELLED"
+    ],
+    "path": [
+      "status"
+    ],
+    "message": "Invalid option: expected one of \"AWAITING_PAYMENT\"|\"PLACED\"|\"PREPARING\"|\"OUT_FOR_DELIVERY\"|\"DELIVERED\"|\"CANCELLED\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "CASH_ON_DELIVERY",
+      "SIMULATED_CARD"
+    ],
+    "path": [
+      "paymentMethod"
+    ],
+    "message": "Invalid option: expected one of \"CASH_ON_DELIVERY\"|\"SIMULATED_CARD\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "PENDING",
+      "SUCCEEDED",
+      "FAILED",
+      "REFUNDED",
+      "VOIDED"
+    ],
+    "path": [
+      "paymentStatus"
+    ],
+    "message": "Invalid option: expected one of \"PENDING\"|\"SUCCEEDED\"|\"FAILED\"|\"REFUNDED\"|\"VOIDED\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "contactName"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "phone"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "address"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "note"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "createdAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "updatedAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "lines"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "events"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "type",
+      "title",
+      "code",
+      "detail",
+      "totals",
+      "traceId"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"type\", \"title\", \"code\", \"detail\", \"totals\", \"traceId\""
+  }
+]
+ ❯ orderOf test/orders/orders-client.ts:37:22
+     35|
+     36| export function orderOf(reply: Reply): OrderView {
+     37|   return orderSchema.parse(reply.body);
+       |                      ^
+     38| }
+     39|
+ ❯ test/orders/orders.transitions.int.test.ts:90:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/17]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > gives customer B 404 reading or cancelling customer A’s order, and leaves it out of B’s list
+ZodError: [
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "subtotalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "deliveryFeeVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalKcal"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "id"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "number"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "AWAITING_PAYMENT",
+      "PLACED",
+      "PREPARING",
+      "OUT_FOR_DELIVERY",
+      "DELIVERED",
+      "CANCELLED"
+    ],
+    "path": [
+      "status"
+    ],
+    "message": "Invalid option: expected one of \"AWAITING_PAYMENT\"|\"PLACED\"|\"PREPARING\"|\"OUT_FOR_DELIVERY\"|\"DELIVERED\"|\"CANCELLED\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "CASH_ON_DELIVERY",
+      "SIMULATED_CARD"
+    ],
+    "path": [
+      "paymentMethod"
+    ],
+    "message": "Invalid option: expected one of \"CASH_ON_DELIVERY\"|\"SIMULATED_CARD\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "PENDING",
+      "SUCCEEDED",
+      "FAILED",
+      "REFUNDED",
+      "VOIDED"
+    ],
+    "path": [
+      "paymentStatus"
+    ],
+    "message": "Invalid option: expected one of \"PENDING\"|\"SUCCEEDED\"|\"FAILED\"|\"REFUNDED\"|\"VOIDED\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "contactName"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "phone"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "address"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "note"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "createdAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "updatedAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "lines"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "events"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "type",
+      "title",
+      "code",
+      "detail",
+      "totals",
+      "traceId"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"type\", \"title\", \"code\", \"detail\", \"totals\", \"traceId\""
+  }
+]
+ ❯ orderOf test/orders/orders-client.ts:37:22
+     35|
+     36| export function orderOf(reply: Reply): OrderView {
+     37|   return orderSchema.parse(reply.body);
+       |                      ^
+     38| }
+     39|
+ ❯ test/orders/sandbox.scope.int.test.ts:69:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/17]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > files an order under the user row’s sandbox even when the token names none
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/sandbox.scope.int.test.ts:120:26
+    118|       headers: { 'idempotency-key': randomUUID() },
+    119|     });
+    120|     expect(reply.status).toBe(201);
+       |                          ^
+    121|     const stored = await schema.prisma.order.findUniqueOrThrow({
+    122|       where: { id: orderOf(reply).id },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/17]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all
+ZodError: [
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "subtotalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "deliveryFeeVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalKcal"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "id"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "number"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "AWAITING_PAYMENT",
+      "PLACED",
+      "PREPARING",
+      "OUT_FOR_DELIVERY",
+      "DELIVERED",
+      "CANCELLED"
+    ],
+    "path": [
+      "status"
+    ],
+    "message": "Invalid option: expected one of \"AWAITING_PAYMENT\"|\"PLACED\"|\"PREPARING\"|\"OUT_FOR_DELIVERY\"|\"DELIVERED\"|\"CANCELLED\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "CASH_ON_DELIVERY",
+      "SIMULATED_CARD"
+    ],
+    "path": [
+      "paymentMethod"
+    ],
+    "message": "Invalid option: expected one of \"CASH_ON_DELIVERY\"|\"SIMULATED_CARD\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "PENDING",
+      "SUCCEEDED",
+      "FAILED",
+      "REFUNDED",
+      "VOIDED"
+    ],
+    "path": [
+      "paymentStatus"
+    ],
+    "message": "Invalid option: expected one of \"PENDING\"|\"SUCCEEDED\"|\"FAILED\"|\"REFUNDED\"|\"VOIDED\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "contactName"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "phone"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "address"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "note"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "createdAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "updatedAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "lines"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "events"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "type",
+      "title",
+      "code",
+      "detail",
+      "totals",
+      "traceId"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"type\", \"title\", \"code\", \"detail\", \"totals\", \"traceId\""
+  }
+]
+ ❯ orderOf test/orders/orders-client.ts:37:22
+     35|
+     36| export function orderOf(reply: Reply): OrderView {
+     37|   return orderSchema.parse(reply.body);
+       |                      ^
+     38| }
+     39|
+ ❯ test/orders/sandbox.scope.int.test.ts:146:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/17]⎯
+

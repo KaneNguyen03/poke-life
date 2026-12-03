@@ -1,0 +1,129 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 1.83
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..7ca12cd 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -69,7 +69,7 @@ export class OrderPlacement {
+ 
+     const draft = { userId: actor.userId, idempotencyKey, hash, body, lines, totals };
+     try {
+-      const orderId = await this.prisma.$transaction((tx) => this.write(tx, draft));
++      const orderId = await this.write(this.prisma as unknown as Prisma.TransactionClient, draft);
+       const row = await this.prisma.order.findUniqueOrThrow({
+         where: { id: orderId },
+         include: orderInclude,
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (20 tests | 1 failed) 1625ms
+   ❯ placing an order: idempotency, stale carts and bad input (20)
+     × answers two concurrent requests with one key with one 201 and one 200, and one order 46ms
+ ❯ |int| test/orders/orders.atomic.int.test.ts (1 test | 1 failed) 1236ms
+   ❯ placing an order is one transaction (1)
+     × leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1] 164ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  2 failed | 122 passed (124)
+   Start at  14:41:10
+   Duration  32.27s (tests 73%, import 26%, transform 1%)
+
+[Nest] 958792  - 12/02/2026, 2:41:32 PM   ERROR [ProblemFilter] traceId=633d5d5a-da39-4113-acef-df589eaf757c
+Error: Order 01a23734-1dda-7787-9301-0464ab7beb61 has no payment
+    at toOrderView (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order.views.ts:18:27)
+    at OrderPlacement.replay (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:101:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:80:20)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.place (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 959426  - 12/02/2026, 2:41:38 PM   ERROR [ProblemFilter] traceId=ea626e03-f187-4694-aa82-4c3721de3102
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.place (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 959640  - 12/02/2026, 2:41:40 PM   ERROR [ProblemFilter] traceId=d040d03b-3aaf-466d-9ed8-7540c782c168
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 959640  - 12/02/2026, 2:41:40 PM   ERROR [ProblemFilter] traceId=ad755de1-b4cf-4022-a0e3-c883e53ca7d3
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.atomic.int.test.ts > placing an order is one transaction > leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1]
+AssertionError: expected { orders: 1, lines: 2, …(3) } to deeply equal { orders: +0, lines: +0, …(3) }
+
+- Expected
++ Received
+
+  {
+-   "events": 0,
+-   "ingredients": 0,
+-   "lines": 0,
+-   "orders": 0,
++   "events": 1,
++   "ingredients": 3,
++   "lines": 2,
++   "orders": 1,
+    "payments": 0,
+  }
+
+ ❯ test/orders/orders.atomic.int.test.ts:50:38
+     48|
+     49|     expectProblem(await client.place(customer, body, key), 500, 'INTER…
+     50|     expect(await client.rowCounts()).toEqual({
+       |                                      ^
+     51|       orders: 0,
+     52|       lines: 0,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers two concurrent requests with one key with one 201 and one 200, and one order
+AssertionError: expected [ 201, 500 ] to deeply equal [ 200, 201 ]
+
+- Expected
++ Received
+
+  [
+-   200,
+    201,
++   500,
+  ]
+
+ ❯ test/orders/orders.idempotency.int.test.ts:63:52
+     61|         client.place(customer, cashOrder([soup()], SOUP_TOTAL), key),
+     62|       ]);
+     63|       expect([first.status, second.status].sort()).toEqual([200, 201]);
+       |                                                    ^
+     64|       expect(orderOf(first).id).toBe(orderOf(second).id);
+     65|       expect((await client.rowCounts({ userId: customer.userId })).ord…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

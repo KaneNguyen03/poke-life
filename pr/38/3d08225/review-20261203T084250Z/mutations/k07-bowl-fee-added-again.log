@@ -1,0 +1,198 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.84
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..a856c98 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -98,7 +98,7 @@ function priceBowl(input: BowlLineInput, path: string, catalog: IngredientView[]
+     kind: 'CUSTOM_BOWL',
+     productId: null,
+     ...CUSTOM_BOWL_NAMES,
+-    unitPriceVnd: quote.priceVnd,
++    unitPriceVnd: quote.priceVnd + 30_000,
+     unitKcal: quote.kcal,
+     quantity: input.quantity,
+   };
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.custom-bowl.int.test.ts (12 tests | 1 failed) 1884ms
+   ❯ orders.custom-bowl (12)
+     × snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys 19ms
+ ❯ |int| test/orders/orders.atomic.int.test.ts (1 test | 1 failed) 2455ms
+   ❯ placing an order is one transaction (1)
+     × leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1] 279ms
+ ❯ |int| test/orders/orders.totals.int.test.ts (2 tests | 2 failed) 1367ms
+   ❯ orders.totals (2)
+     × prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6] 118ms
+     × multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6] 34ms
+ ❯ |unit| src/modules/orders/order-pricing.test.ts (5 tests | 2 failed) 28ms
+   ❯ priceOrder (5)
+     × prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee 21ms
+     × multiplies each line by its quantity 2ms
+
+ Test Files  4 failed | 15 passed (19)
+      Tests  6 failed | 118 passed (124)
+   Start at  14:52:33
+   Duration  40.73s (tests 74%, import 24%, transform 1%)
+
+[Nest] 1055652  - 12/02/2026, 2:53:11 PM   ERROR [ProblemFilter] traceId=6f39b89d-9ff9-4e41-8dcc-450e43df0846
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1055652  - 12/02/2026, 2:53:11 PM   ERROR [ProblemFilter] traceId=9632e054-5f82-4256-b3bc-11e44cc1e595
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee
+AssertionError: expected [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ] to deeply equal [ { kind: 'CUSTOM_BOWL', …(6) }, …(1) ]
+
+- Expected
++ Received
+
+@@ -4,11 +4,11 @@
+      "nameEn": "Custom bowl",
+      "nameVi": "Bát tự chọn",
+      "productId": null,
+      "quantity": 1,
+      "unitKcal": 705,
+-     "unitPriceVnd": 145000,
++     "unitPriceVnd": 175000,
+    },
+    {
+      "kind": "PRODUCT",
+      "nameEn": "Miso soup",
+      "nameVi": "Súp miso",
+
+ ❯ src/modules/orders/order-pricing.test.ts:91:48
+     89|   it('prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee…
+     90|     const { lines, totals } = priceOrder([PLAN_BOWL, product(MISO)], C…
+     91|     expect(lines.map((line) => line.snapshot)).toEqual([
+       |                                                ^
+     92|       {
+     93|         kind: 'CUSTOM_BOWL',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |unit| src/modules/orders/order-pricing.test.ts > priceOrder > multiplies each line by its quantity
+AssertionError: expected { subtotalVnd: 425000, …(3) } to deeply equal { subtotalVnd: 365000, …(3) }
+
+- Expected
++ Received
+
+  {
+    "deliveryFeeVnd": 15000,
+-   "subtotalVnd": 365000,
++   "subtotalVnd": 425000,
+    "totalKcal": 1530,
+-   "totalVnd": 380000,
++   "totalVnd": 440000,
+  }
+
+ ❯ src/modules/orders/order-pricing.test.ts:122:79
+    120|   it('multiplies each line by its quantity', () => {
+    121|     const doubled = { ...PLAN_BOWL, quantity: 2 };
+    122|     expect(priceOrder([doubled, product(MISO, 3)], CATALOG, PRODUCTS).…
+       |                                                                               ^
+    123|       subtotalVnd: 365_000,
+    124|       deliveryFeeVnd: 15_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |int| test/orders/orders.atomic.int.test.ts > placing an order is one transaction > leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1]
+AssertionError: expected { status: 409, code: 'CART_STALE' } to deeply equal { status: 500, code: 'INTERNAL' }
+
+- Expected
++ Received
+
+  {
+-   "code": "INTERNAL",
+-   "status": 500,
++   "code": "CART_STALE",
++   "status": 409,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:45:65
+     43|
+     44| export function expectProblem(reply: Reply, status: number, code: stri…
+     45|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     46|   return problemOf(reply);
+     47| }
+ ❯ test/orders/orders.atomic.int.test.ts:49:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.custom-bowl.int.test.ts:141:26
+    139|     const body = cashOrder([upper(bowl(...PLAN_BOWL)), upper(side('mis…
+    140|     const reply = await client.place(customer, body, key);
+    141|     expect(reply.status).toBe(201);
+       |                          ^
+    142|     const replay = await client.place(customer, body, key.toLowerCase(…
+    143|     expect(replay.status).toBe(200);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6]
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.totals.int.test.ts:41:27
+     39|     const customer = await client.user();
+     40|     const placed = await client.place(customer, cashOrder([planBowl(1)…
+     41|     expect(placed.status).toBe(201);
+       |                           ^
+     42|     const order = orderOf(placed);
+     43|     expect(order.lines.map((l) => [l.nameEn, l.unitPriceVnd, l.unitKca…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6]
+AssertionError: expected 409 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 409
+
+ ❯ test/orders/orders.totals.int.test.ts:97:27
+     95|       cashOrder([planBowl(2), misoSoup], 330_000),
+     96|     );
+     97|     expect(placed.status).toBe(201);
+       |                           ^
+     98|     const order = orderOf(placed);
+     99|     expect(order.lines.map((l) => [l.unitPriceVnd, l.unitKcal, l.quant…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+

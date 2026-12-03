@@ -1,0 +1,107 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 2.86
+diff --git a/packages/contracts/src/orders.ts b/packages/contracts/src/orders.ts
+index 4887bff..e1ba4d4 100644
+--- a/packages/contracts/src/orders.ts
++++ b/packages/contracts/src/orders.ts
+@@ -85,7 +85,7 @@ export type AdminOrderPageQuery = z.infer<typeof adminOrderPageQuerySchema>;
+ /** `POST /admin/orders/:id/transition`. A cancel from OUT_FOR_DELIVERY needs a `reason`. */
+ export const transitionBodySchema = z.strictObject({
+   to: orderStatusSchema,
+-  reason: text(0, 500).optional(),
++  reason: z.string().max(500).optional(),
+ });
+ export type TransitionBody = z.infer<typeof transitionBodySchema>;
+ 
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 1 failed) 2087ms
+   ❯ order transitions (6)
+     × needs a reason to cancel OUT_FOR_DELIVERY, and stores it 47ms
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  1 failed | 123 passed (124)
+   Start at  15:12:12
+   Duration  32.04s (tests 72%, import 27%, transform 1%)
+
+[Nest] 1160989  - 12/02/2026, 3:12:26 PM   ERROR [ProblemFilter] traceId=e1385c5f-e84a-42e5-9ef0-95bc3a0eb9b9
+PrismaClientKnownRequestError: 
+Invalid `prisma.orderEvent.create()` invocation:
+
+
+Database error. Code: `22021`. Message: `invalid byte sequence for encoding "UTF8": 0x00`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.service.ts:122:7
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.service.ts:115:5)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1162293  - 12/02/2026, 3:12:40 PM   ERROR [ProblemFilter] traceId=a0f7226d-3d98-4de0-a23f-918817e216eb
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1162490  - 12/02/2026, 3:12:42 PM   ERROR [ProblemFilter] traceId=5e4d6a27-c353-4672-8b99-81b4550d9abc
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1162490  - 12/02/2026, 3:12:42 PM   ERROR [ProblemFilter] traceId=1138bcc6-f4f6-4d3c-b645-1ca5cd82bff8
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > needs a reason to cancel OUT_FOR_DELIVERY, and stores it
+AssertionError: expected { status: 500, code: 'INTERNAL' } to deeply equal { status: 400, …(1) }
+
+- Expected
++ Received
+
+  {
+-   "code": "VALIDATION_FAILED",
+-   "status": 400,
++   "code": "INTERNAL",
++   "status": 500,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:45:65
+     43|
+     44| export function expectProblem(reply: Reply, status: number, code: stri…
+     45|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     46|   return problemOf(reply);
+     47| }
+ ❯ test/orders/orders.transitions.int.test.ts:127:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

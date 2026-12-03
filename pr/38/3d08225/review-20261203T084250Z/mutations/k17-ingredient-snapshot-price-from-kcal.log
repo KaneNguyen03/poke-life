@@ -1,0 +1,170 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.3
+diff --git a/apps/api/src/modules/orders/order-pricing.ts b/apps/api/src/modules/orders/order-pricing.ts
+index eeb06dc..0381fd8 100644
+--- a/apps/api/src/modules/orders/order-pricing.ts
++++ b/apps/api/src/modules/orders/order-pricing.ts
+@@ -92,7 +92,7 @@ function priceBowl(input: BowlLineInput, path: string, catalog: IngredientView[]
+     const portions = portionsById.get(ingredient.id);
+     if (portions === undefined) return [];
+     const { kcalPerPortion, priceVnd } = ingredient;
+-    return [{ ingredientId: ingredient.id, portions, kcalPerPortion, priceVnd }];
++    return [{ ingredientId: ingredient.id, portions, kcalPerPortion, priceVnd: kcalPerPortion }];
+   });
+   const snapshot: LineSnapshot = {
+     kind: 'CUSTOM_BOWL',
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.custom-bowl.int.test.ts (12 tests | 1 failed) 2246ms
+   ❯ orders.custom-bowl (12)
+     × snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys 229ms
+ ❯ |int| test/orders/orders.totals.int.test.ts (2 tests | 1 failed) 2212ms
+   ❯ orders.totals (2)
+     × prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6] 352ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  2 failed | 122 passed (124)
+   Start at  15:07:32
+   Duration  52.27s (tests 74%, import 25%, transform 1%)
+
+[Nest] 1140878  - 12/02/2026, 3:07:59 PM   ERROR [ProblemFilter] traceId=1438ff5e-de26-4e1c-90f1-142c742aa2f9
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1143784  - 12/02/2026, 3:08:21 PM   ERROR [ProblemFilter] traceId=fce407a4-d6fb-4f03-b2fa-020ffae97e92
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1143784  - 12/02/2026, 3:08:21 PM   ERROR [ProblemFilter] traceId=3752d7d0-ae67-4f9e-bde4-aac55b683021
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.custom-bowl.int.test.ts > orders.custom-bowl > snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys
+AssertionError: expected [ { …(4) }, { …(4) }, { …(4) }, …(1) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+  [
+    {
+      "ingredientId": "2675e701-156f-8a7e-8b30-7c07fe199900",
+      "kcalPerPortion": 240,
+      "portions": 1,
+-     "priceVnd": 10000,
+-   },
+-   {
+-     "ingredientId": "819587ec-36e1-839a-92d8-55bd46cc020f",
+-     "kcalPerPortion": 180,
+-     "portions": 2,
+-     "priceVnd": 45000,
++     "priceVnd": 240,
+    },
+    {
+      "ingredientId": "448ca21d-ab6d-8d0e-9c0c-11cfe269562e",
+      "kcalPerPortion": 60,
+      "portions": 1,
+-     "priceVnd": 10000,
++     "priceVnd": 60,
+    },
+    {
++     "ingredientId": "819587ec-36e1-839a-92d8-55bd46cc020f",
++     "kcalPerPortion": 180,
++     "portions": 2,
++     "priceVnd": 180,
++   },
++   {
+      "ingredientId": "ab54f79f-f04b-8429-96f6-c3a4503fd932",
+      "kcalPerPortion": 45,
+      "portions": 1,
+-     "priceVnd": 5000,
++     "priceVnd": 45,
+    },
+  ]
+
+ ❯ test/orders/orders.custom-bowl.int.test.ts:147:35
+    145|     const [bowlLine, sideLine] = orderOf(reply).lines;
+    146|     const byId = (slug: string) => ingredient[slug] ?? '';
+    147|     expect(bowlLine?.ingredients).toEqual(
+       |                                   ^
+    148|       expect.arrayContaining([
+    149|         { ingredientId: byId('rice'), portions: 1, kcalPerPortion: 240…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/orders.totals.int.test.ts > orders.totals > prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6]
+AssertionError: expected [ { …(4) }, { …(4) }, { …(4) }, …(1) ] to deep equally contain ObjectContaining{…}
+
+- Expected:
+ObjectContaining {
+  "kcalPerPortion": 180,
+  "portions": 2,
+  "priceVnd": 45000,
+}
+
++ Received:
+[
+  {
+    "ingredientId": "2675e701-156f-8a7e-8b30-7c07fe199900",
+    "kcalPerPortion": 240,
+    "portions": 1,
+    "priceVnd": 240,
+  },
+  {
+    "ingredientId": "448ca21d-ab6d-8d0e-9c0c-11cfe269562e",
+    "kcalPerPortion": 60,
+    "portions": 1,
+    "priceVnd": 60,
+  },
+  {
+    "ingredientId": "819587ec-36e1-839a-92d8-55bd46cc020f",
+    "kcalPerPortion": 180,
+    "portions": 2,
+    "priceVnd": 180,
+  },
+  {
+    "ingredientId": "ab54f79f-f04b-8429-96f6-c3a4503fd932",
+    "kcalPerPortion": 45,
+    "portions": 1,
+    "priceVnd": 45,
+  },
+]
+
+ ❯ test/orders/orders.totals.int.test.ts:76:44
+     74|       expect(reread.lines).toEqual(order.lines);
+     75|       expect(reread.lines[1]).toMatchObject({ nameEn: 'Miso soup', nam…
+     76|       expect(reread.lines[0]?.ingredients).toContainEqual(
+       |                                            ^
+     77|         expect.objectContaining({ portions: 2, kcalPerPortion: 180, pr…
+     78|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

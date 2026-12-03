@@ -1,0 +1,205 @@
+$ (cd apps/api && npx vitest run src/modules/orders src/modules/http src/openapi test/orders test/authz test/demo)
+# load at start 3.59
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 3f6ec0d..c19c8b7 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -119,7 +119,7 @@ export class OrdersService {
+       });
+       if (count === 0)
+         throw new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
+-      await tx.orderEvent.create({
++      if (false) await tx.orderEvent.create({
+         data: {
+           id: randomUUIDv7(),
+           orderId: event.orderId,
+
+exit=1
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (6 tests | 4 failed) 1513ms
+   ❯ order transitions (6)
+     × lets the admin route make exactly the admin transitions of design §5.4, from every status 307ms
+     × cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4] 71ms
+     × needs a reason to cancel OUT_FOR_DELIVERY, and stores it 44ms
+     × lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1 120ms
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (6 tests | 1 failed) 1710ms
+   ❯ sandbox.scope and order ownership (6)
+     × keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all 240ms
+
+ Test Files  2 failed | 17 passed (19)
+      Tests  5 failed | 119 passed (124)
+   Start at  15:06:15
+   Duration  31.83s (tests 71%, import 27%, transform 1%)
+
+[Nest] 1132385  - 12/02/2026, 3:06:43 PM   ERROR [ProblemFilter] traceId=adf71166-4943-4dc4-9586-f7ba317556c5
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:153:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3lPTC7n9tG/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/order-placement.ts:72:23)
+    at async OrdersController.place (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+[Nest] 1132578  - 12/02/2026, 3:06:44 PM   ERROR [ProblemFilter] traceId=f8725647-f321-4073-8c76-66bd5271ac2e
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1132578  - 12/02/2026, 3:06:44 PM   ERROR [ProblemFilter] traceId=8b6cabf2-82df-480b-93f8-7bae571d3aa7
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3lPTC7n9tG/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3lPTC7n9tG/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > lets the admin route make exactly the admin transitions of design §5.4, from every status
+AssertionError: expected { from: null, to: 'PLACED', …(3) } to match object { from: 'PLACED', …(2) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "by": "admin",
+-   "from": "PLACED",
+-   "to": "PREPARING",
++   "by": "system",
++   "from": null,
++   "to": "PLACED",
+  }
+
+ ❯ test/orders/orders.transitions.int.test.ts:72:48
+     70|         const stored = await schema.prisma.order.findUniqueOrThrow({ w…
+     71|         if (reply.status === 200) {
+     72|           expect(orderOf(reply).events.at(-1)).toMatchObject({ from, t…
+       |                                                ^
+     73|           expect(stored).toMatchObject({ status: to, version: 1 });
+     74|         } else {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4]
+AssertionError: expected [ { from: null, to: 'PLACED', …(3) } ] to match object [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    {
++     "at": "2026-12-02T15:06:18.087Z",
+      "by": "system",
+      "from": null,
+      "reason": null,
+      "to": "PLACED",
+-   },
+-   {
+-     "by": "owner",
+-     "from": "PLACED",
+-     "reason": null,
+-     "to": "CANCELLED",
+    },
+  ]
+
+ ❯ test/orders/orders.transitions.int.test.ts:95:39
+     93|     expect(cancelled.status).toBe(200);
+     94|     expect(orderOf(cancelled).status).toBe('CANCELLED');
+     95|     expect(orderOf(cancelled).events).toMatchObject([
+       |                                       ^
+     96|       { from: null, to: 'PLACED', by: 'system', reason: null },
+     97|       { from: 'PLACED', to: 'CANCELLED', by: 'owner', reason: null },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > needs a reason to cancel OUT_FOR_DELIVERY, and stores it
+AssertionError: expected { from: null, …(4) } to match object { from: 'OUT_FOR_DELIVERY', …(3) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "by": "admin",
+-   "from": "OUT_FOR_DELIVERY",
+-   "reason": "Nobody at the address",
+-   "to": "CANCELLED",
++   "by": "system",
++   "from": null,
++   "reason": null,
++   "to": "OUT_FOR_DELIVERY",
+  }
+
+ ❯ test/orders/orders.transitions.int.test.ts:135:42
+    133|     });
+    134|     expect(reply.status).toBe(200);
+    135|     expect(orderOf(reply).events.at(-1)).toMatchObject({
+       |                                          ^
+    136|       from: 'OUT_FOR_DELIVERY',
+    137|       to: 'CANCELLED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/orders/orders.transitions.int.test.ts:180:96
+    178|         version: 1,
+    179|       });
+    180|       expect(await schema.prisma.orderEvent.count({ where: { orderId: …
+       |                                                                                                ^
+    181|         1,
+    182|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all
+AssertionError: expected { users: 2, orders: 2, lines: 2, …(4) } to deeply equal { users: 2, orders: 2, lines: 2, …(4) }
+
+- Expected
++ Received
+
+@@ -1,8 +1,8 @@
+  {
+    "byId": 2,
+-   "events": 4,
++   "events": 2,
+    "ingredients": 0,
+    "lines": 2,
+    "orders": 2,
+    "payments": 2,
+    "users": 2,
+
+ ❯ test/orders/sandbox.scope.int.test.ts:169:31
+    167|       byId: await schema.prisma.order.count({ where: { id: { in: order…
+    168|     });
+    169|     expect(await remaining()).toEqual({
+       |                               ^
+    170|       users: 2,
+    171|       orders: 2,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+

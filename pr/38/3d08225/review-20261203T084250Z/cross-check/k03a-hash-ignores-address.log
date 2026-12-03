@@ -1,0 +1,57 @@
+# k03a-hash-ignores-address: PR's own suite was green with this change (mutation run); now my probe:
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index 7ab8d78..d9d9a38 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -53,7 +53,7 @@ export class OrderPlacement {
+   ) {}
+ 
+   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
+-    const hash = requestHash(body);
++    const hash = requestHash({ ...body, address: undefined });
+     const earlier = await this.replay(actor.userId, idempotencyKey, hash);
+     if (earlier) return earlier;
+     if (body.paymentMethod !== 'CASH_ON_DELIVERY')
+$ (cd apps/api && npx vitest run --project int test/qa/qa-probe.int.test.ts -t 'one top-level field changed')
+
+ RUN  v5.1.2 /tmp/tmp.3lPTC7n9tG/clone/apps/api
+
+ ❯ |int| test/qa/qa-probe.int.test.ts (11 tests | 1 failed | 10 skipped) 1316ms
+   ❯ QA probes on PR 38 (11)
+     × same key, one top-level field changed: 422 for each field 202ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/qa/qa-probe.int.test.ts > QA probes on PR 38 > same key, one top-level field changed: 422 for each field
+AssertionError: expected { address: '200', …(5) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "address": "422 IDEMPOTENCY_KEY_REUSED",
++   "address": "200",
+    "contactName": "422 IDEMPOTENCY_KEY_REUSED",
+    "expectedTotalVnd": "422 IDEMPOTENCY_KEY_REUSED",
+    "note": "422 IDEMPOTENCY_KEY_REUSED",
+    "paymentMethod": "422 IDEMPOTENCY_KEY_REUSED",
+    "phone": "422 IDEMPOTENCY_KEY_REUSED",
+
+ ❯ test/qa/qa-probe.int.test.ts:236:17
+    234|     ] as const)
+    235|       got[field] = full(await client.place(customer, { ...base, [field…
+    236|     expect(got).toEqual({
+       |                 ^
+    237|       address: '422 IDEMPOTENCY_KEY_REUSED',
+    238|       contactName: '422 IDEMPOTENCY_KEY_REUSED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+   Start at  08:35:15
+   Duration  2.31s (tests 61%, import 30%, transform 8%)
+
+exit=1
