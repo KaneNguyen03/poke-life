@@ -3,9 +3,9 @@
 Known-bad changes, each with the check that must catch it. CI applies each one, runs its check,
 and passes only when every one is caught (`.github/workflows/planted-defects.yml`: job
 `planted-defects` on every PR, `planted-defects-v1` beside it for the v1 defects of the register,
-`planted-defects-db` for the cases that need Postgres, nightly and on a PR that changes this dataset,
-the migrations, the seed, or a file a `db` case cites, a file its `defect.patch` changes or a path its
-check command names (`node evals/planted/db-scope.mjs`, the base commit's copy when it has one); `planted-runner-selftest` tests the
+`planted-defects-db` for the cases that need Postgres, nightly and on every PR that changes a path
+outside the documentation (Markdown and `docs/`) and this dataset, or a `db` case
+(`node evals/planted/db-scope.mjs`, the base commit's copy when it has one); `planted-runner-selftest` tests the
 runner itself).
 
 **Why.** The checks that found real defects in #12, #13 and #14 were reviewers breaking the code on
@@ -40,16 +40,16 @@ none, so tests that derive their own values (`scripts/dev-env.test.mjs`) see a c
 First every check runs once on the clean tree and must pass. Then for each case: apply the defect,
 run `check.command`, reset. Results:
 
-| Result             | Meaning                                                                                         |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                               |
-| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed                     |
-| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                           |
-| `STALE`            | The defect's own lines are gone or no longer unique                                             |
-| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing                                 |
-| `MISSING`          | A case of the base commit is gone (CI)                                                          |
-| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)        |
-| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written |
+| Result             | Meaning                                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                                                            |
+| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed; for a v1 case, also no `FAIL` line with its tag |
+| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                                                        |
+| `STALE`            | The defect's own lines are gone or no longer unique                                                                          |
+| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing                                                              |
+| `MISSING`          | A case of the base commit is gone (CI)                                                                                       |
+| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)                                     |
+| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written                              |
 
 Exit 0 only when every case is `CAUGHT` and there is no other problem.
 
@@ -73,6 +73,10 @@ so a test renamed or moved with its tag kept is still `CAUGHT`. Where one tag co
 must not count, the case adds the test file and excludes those titles: the D5 cases name
 `order-status.test.ts` or `payment-status.test.ts` and exclude the fixture count and the terminal
 statuses test. `node scripts/guards/defect-register.test.mjs` checks each case against renamed titles.
+A v1 case's command runs its tests as CI does, without `-t`, because a `-t` on the command line
+overrides the config's `testNamePattern` and would run a test CI skips. It passes
+`--passWithNoTests`. A v1 case whose output has no `FAIL` line with its tag is `SURVIVED`, also when
+another test failed: its tagged test was skipped, excluded or passed.
 
 `defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
 lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
