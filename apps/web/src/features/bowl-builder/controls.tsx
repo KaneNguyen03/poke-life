@@ -47,11 +47,20 @@ export function Stepper({
   );
 }
 
-export function RemoveButton({ label, onRemove }: { label: string; onRemove: () => void }) {
+export function RemoveButton({
+  label,
+  accessibleName,
+  onRemove,
+}: {
+  label: string;
+  accessibleName: string;
+  onRemove: () => void;
+}) {
   return (
     <button
       type="button"
       data-action="remove"
+      aria-label={accessibleName}
       className="text-sm font-semibold text-muted underline"
       onClick={onRemove}
     >

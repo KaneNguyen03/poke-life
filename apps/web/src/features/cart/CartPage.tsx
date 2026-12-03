@@ -91,8 +91,8 @@ function CartLineItem({
         <ul data-field="ingredients" className="text-sm text-muted">
           {line.selection
             .toSorted((a, b) => rank(a.ingredientId) - rank(b.ingredientId))
-            .map((item) => (
-              <li key={item.ingredientId}>
+            .map((item, index) => (
+              <li key={`${item.ingredientId}*${index}`}>
                 {nameOf(item.ingredientId)} × {item.portions}
               </li>
             ))}
@@ -108,8 +108,8 @@ function CartLineItem({
           count={line.quantity}
           max={MAX_LINE_QUANTITY}
           field="quantity"
-          lessLabel={t('cart.less')}
-          moreLabel={t('cart.more')}
+          lessLabel={t('cart.less', { name: title })}
+          moreLabel={t('cart.more', { name: title })}
           onLess={() => {
             onQuantity(key, line.quantity - 1);
           }}
@@ -119,6 +119,7 @@ function CartLineItem({
         />
         <RemoveButton
           label={t('cart.remove')}
+          accessibleName={t('cart.removeNamed', { name: title })}
           onRemove={() => {
             onRemove(key);
           }}
@@ -154,7 +155,10 @@ export function CartView({
           />
         ))}
       </ul>
-      <p className="flex items-baseline justify-between gap-3 text-lg font-semibold">
+      <p
+        aria-live="polite"
+        className="flex items-baseline justify-between gap-3 text-lg font-semibold"
+      >
         <span>{t('cart.subtotal')}</span>
         <span data-testid="cart-subtotal">{formatVnd(subtotal, locale)}</span>
       </p>
@@ -162,15 +166,14 @@ export function CartView({
   );
 }
 
-export function CartPage() {
+export function CartContents({ lines }: { lines: readonly CartLine[] }) {
   const { t } = useI18n();
   const customer = clientFor('customer');
   const ingredients = useQuery(ingredientsQuery(customer));
   const products = useQuery(menuQuery(customer));
-  const lines = useCart((state) => state.lines);
   const setQuantity = useCart((state) => state.setQuantity);
   const removeLine = useCart((state) => state.removeLine);
-  const failed = ingredients.isError || products.isError;
+  const failed = (ingredients.isError && !ingredients.data) || (products.isError && !products.data);
 
   return (
     <section className="flex flex-col gap-4">
@@ -196,4 +199,8 @@ export function CartPage() {
       )}
     </section>
   );
+}
+
+export function CartPage() {
+  return <CartContents lines={useCart((state) => state.lines)} />;
 }

@@ -1,6 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../shared/api/api-error.js';
+import { clientFor } from '../../shared/api/browser.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
+import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
 import {
   INGREDIENTS,
   MATCHA_MOCHI,
@@ -8,8 +13,21 @@ import {
   PLAN_BOWL,
   SHOYU,
 } from '../bowl-builder/test-catalog.js';
-import { CartView, type Catalog } from './CartPage.js';
-import { useCart } from './cart-store.js';
+import { menuQuery } from '../menu/MenuPage.js';
+import { CartContents, CartView, type Catalog } from './CartPage.js';
+import { useCart, type CartLine } from './cart-store.js';
+
+const api = vi.hoisted(() => ({ answers: new Map<string, (() => Promise<unknown>)[]>() }));
+
+vi.mock('../../shared/api/browser.js', () => ({
+  clientFor: () => ({
+    publicGet: async (path: string, parser: { parse(value: unknown): unknown }) => {
+      const answer = api.answers.get(path)?.shift();
+      if (!answer) throw new Error(`no answer queued for ${path}`);
+      return parser.parse(await answer());
+    },
+  }),
+}));
 
 const CATALOG: Catalog = { ingredients: INGREDIENTS, products: [MISO_SOUP, MATCHA_MOCHI] };
 const ARCHIVED_ID = '00000000-0000-4000-8000-000000000099';
@@ -130,5 +148,64 @@ describe('the cart page', () => {
       ['Miso soup', '25,000 ₫', []],
     ]);
     expect(cart.subtotal).toBe('25,000 ₫');
+  });
+});
+
+describe('the cart page queries', () => {
+  let queryClient: QueryClient;
+  const answer = (path: string, ...answers: (() => Promise<unknown>)[]) => {
+    api.answers.set(path, answers);
+  };
+  const loads = (body: unknown) => () => Promise.resolve(body);
+  const fails = () => Promise.reject(new ApiError(503, 'UNAVAILABLE'));
+  const fetchTwice = async (fetch: () => Promise<unknown>) => {
+    await fetch().catch(() => undefined);
+    await fetch().catch(() => undefined);
+  };
+  const LINES: CartLine[] = [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 }];
+  const renderContents = () =>
+    renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <CartContents lines={LINES} />
+          </QueryClientProvider>
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+
+  beforeEach(() => {
+    api.answers.clear();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, retryOnMount: false, refetchOnMount: false } },
+    });
+  });
+
+  it('keeps the cart lines when a background refetch fails', async () => {
+    answer('/ingredients', loads(INGREDIENTS), fails);
+    answer('/products', loads([MISO_SOUP]), fails);
+    await fetchTwice(() => queryClient.query(ingredientsQuery(clientFor('customer'))));
+    await fetchTwice(() => queryClient.query(menuQuery(clientFor('customer'))));
+
+    const html = renderContents();
+
+    expect(html).toContain('data-testid="cart-line"');
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it('waits for the other query while a failed one still has its data', async () => {
+    answer('/products', loads([MISO_SOUP]), fails);
+    await fetchTwice(() => queryClient.query(menuQuery(clientFor('customer'))));
+
+    expect(renderContents()).toContain('role="status" class="text-muted">Loading prices…<');
+  });
+
+  it('shows the error when a query failed with no data', async () => {
+    answer('/products', fails);
+    await queryClient.query(menuQuery(clientFor('customer'))).catch(() => undefined);
+
+    expect(renderContents()).toContain(
+      'role="alert" class="text-muted">Something went wrong. Try again.<',
+    );
   });
 });

@@ -85,6 +85,7 @@ function IngredientRow({
           <button
             type="button"
             data-action="add"
+            aria-label={t('bowl.addNamed', { name })}
             disabled={!ingredient.isAvailable}
             className={buttonClass('quiet')}
             onClick={() => {
@@ -110,6 +111,7 @@ function IngredientRow({
             />
             <RemoveButton
               label={t('bowl.remove')}
+              accessibleName={t('bowl.removeNamed', { name })}
               onRemove={() => {
                 dispatch({ type: 'remove', ingredientId: ingredient.id });
               }}
@@ -201,6 +203,7 @@ export function BowlBuilder({
                 {t('bowl.violation.UNKNOWN_INGREDIENT')}
                 <RemoveButton
                   label={t('bowl.remove')}
+                  accessibleName={t('bowl.removeNamed', { name: t('bowl.unknownIngredient') })}
                   onRemove={() => {
                     dispatch({ type: 'remove', ingredientId });
                   }}

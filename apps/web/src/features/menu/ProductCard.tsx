@@ -31,6 +31,7 @@ export function ProductCard({ product }: { product: ProductView }) {
         <button
           type="button"
           data-action="add-to-cart"
+          aria-label={t('cart.addNamed', { name: inVietnamese ? product.nameVi : product.nameEn })}
           className={buttonClass('quiet')}
           onClick={() => {
             addProduct(product.id);
