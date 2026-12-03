@@ -127,8 +127,8 @@ folders on `qa-logs`.
 
 `scripts/qa/allure-run.sh --name "<run name>" [--video /absolute/tab.webm]...` runs the Vitest
 suites on codebox and uploads their results, with optional browser videos, to the private Allure
-server (UI <http://100.113.99.112:5252/allure-docker-service-ui/>, project `poke-life`, tailnet
-only). Nothing runs in GitHub Actions; the script refuses to.
+server (project `poke-life`), which is reachable only over the tailnet; the owner has its address.
+Nothing runs in GitHub Actions; the script refuses to.
 
 **What is uploaded.** One result per Vitest case of the API unit and integration, web, domain and
 contracts suites: name, status, duration, error and stack trace when one fails, and labels. Each
@@ -156,8 +156,9 @@ uploaded as failures and the script then exits 1. The API unit suite runs as
 `vitest run --project unit`: the `dev-env.test.mjs` step of its `npm test` is not Vitest and fails
 while this checkout's database holds its port.
 
-**Reading the report.** The script prints the report URL on its tunnel's local port; the same path
-is on the API at `http://100.113.99.112:5050`. Sign in to the UI, open `poke-life`, then the run.
+**Reading the report.** The script prints the report URL, as `send-results.sh` gives it. The
+sign-in page is on the Allure server over the tailnet; the owner has the address. Sign in, open
+`poke-life`, then the run.
 **Behaviors** groups cases by feature, then story; open a case for its result and error. In the
 live-scenario result, expand each video under **Test body** and press play. The server keeps the
 latest 20 reports.
