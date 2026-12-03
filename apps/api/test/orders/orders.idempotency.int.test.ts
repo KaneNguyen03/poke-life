@@ -52,6 +52,36 @@ describe('placing an order: idempotency, stale carts and bad input', () => {
     expect((await client.rowCounts({ userId: customer.userId })).orders).toBe(1);
   });
 
+  it.each([
+    ['contactName', { contactName: 'Another Customer' }],
+    ['phone', { phone: '0911 111 111' }],
+    ['address', { address: '2 Corrected Street, District 3' }],
+    ['note', { note: 'Leave it at the door' }],
+    ['note, removed', { note: undefined }],
+    ['expectedTotalVnd', { expectedTotalVnd: 40_001 }],
+    ['paymentMethod', { paymentMethod: 'SIMULATED_CARD' }],
+  ])(
+    'answers the same key with only %s changed with 422, and the unchanged body with 200',
+    async (_field, change) => {
+      const customer = await client.user();
+      const key = randomUUID();
+      const first = { ...cashOrder([soup()], SOUP_TOTAL), note: 'Ring twice' };
+      const placed = await client.place(customer, first, key);
+      expect(placed.status).toBe(201);
+
+      expectProblem(
+        await client.place(customer, { ...first, ...change }, key),
+        422,
+        'IDEMPOTENCY_KEY_REUSED',
+      );
+      const reordered = Object.fromEntries(Object.entries(first).reverse());
+      const replay = await client.place(customer, reordered, key);
+      expect(replay.status).toBe(200);
+      expect(orderOf(replay).id).toBe(orderOf(placed).id);
+      expect((await client.rowCounts({ userId: customer.userId })).orders).toBe(1);
+    },
+  );
+
   it('answers two concurrent requests with one key with one 201 and one 200, and one order', async () => {
     for (let round = 0; round < 3; round++) {
       const customer = await client.user();
