@@ -142,9 +142,14 @@ An upload over 150 MiB, or one with no case or a case without both labels, is re
 **How it runs.** `npm ci` first. The script stops (exit 1) before anything runs when
 `~/.config/allure/poke-life.env` or the executable `~/.config/allure/send-results.sh` is missing.
 It waits while the 1-minute load is above 4, runs `npm run db:reset` on this checkout's own
-database (ports from `npm run dev:env`), runs each suite with `ALLURE_RESULTS_DIR` set (the
-configs add the reporter only then, so `npm test` and CI are unchanged), merges the results into
-`allure-results/run.*/merged` (ignored by git), and sends them with
+database (ports from `npm run dev:env`), and makes its results folder with `mktemp -d` outside
+the checkout: under `ALLURE_RUN_PARENT` when given, else `TMPDIR` (or `/tmp` when unset). A parent inside the checkout,
+through a symlink included, is refused before anything runs; the script prints the folder, which
+you remove by that exact path. Each suite runs with `ALLURE_RESULTS_DIR` set to its own absolute
+subfolder (the configs add the reporter only then, so `npm test` and CI are unchanged; a relative
+or empty value is refused when the Vitest config loads). A suite that writes no results (a
+`--reporter` on the command line replaces the configs' reporters) stops the run before upload.
+The results are merged and sent with
 `(set -a; . ~/.config/allure/poke-life.env; set +a; ~/.config/allure/send-results.sh poke-life <dir> "<name>")`.
 The credentials exist only in that subshell. A trap runs `npm run db:destroy`. Failed cases are
 uploaded as failures and the script then exits 1. The API unit suite runs as

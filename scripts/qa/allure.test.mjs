@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -107,4 +116,66 @@ test('a suite that wrote no results stops the run before the merge', () => {
   } finally {
     rmSync(run, { recursive: true, force: true });
   }
+});
+
+test('the results folder is always outside the checkout, and an absolute one', () => {
+  const home = mkdtempSync(join(tmpdir(), 'allure-home-'));
+  const repo = resolve(import.meta.dirname, '../..');
+  const inside = mkdtempSync(join(repo, 'allure-inside-'));
+  try {
+    mkdirSync(join(home, '.config/allure'), { recursive: true });
+    writeFileSync(join(home, '.config/allure/poke-life.env'), 'exit 99\n');
+    writeFileSync(join(home, '.config/allure/send-results.sh'), 'exit 98\n');
+    chmodSync(join(home, '.config/allure/send-results.sh'), 0o700);
+    symlinkSync(inside, join(home, 'link'));
+    mkdirSync(join(home, 'bin'));
+    for (const tool of ['npm', 'awk']) {
+      writeFileSync(join(home, 'bin', tool), '#!/bin/sh\nexit ' + (tool === 'npm' ? 97 : 0) + '\n');
+      chmodSync(join(home, 'bin', tool), 0o700);
+    }
+    const run = (env) =>
+      spawnSync('bash', [script], {
+        env: {
+          ...process.env,
+          HOME: home,
+          PATH: `${join(home, 'bin')}:${process.env.PATH}`,
+          GITHUB_ACTIONS: '',
+          ALLURE_RUN_PARENT: '',
+          ...env,
+        },
+        encoding: 'utf8',
+      });
+    for (const env of [
+      { ALLURE_RUN_PARENT: inside },
+      { ALLURE_RUN_PARENT: repo },
+      { ALLURE_RUN_PARENT: join(home, 'link') },
+      { TMPDIR: inside },
+    ]) {
+      const result = run(env);
+      assert.equal(result.status, 1, JSON.stringify(env));
+      assert.match(result.stderr, /is inside the checkout; choose one outside it/);
+      assert.equal(result.stdout, '');
+    }
+    let result = run({ ALLURE_RUN_PARENT: 'relative/dir' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ALLURE_RUN_PARENT must be an absolute folder/);
+    result = run({ ALLURE_RUN_PARENT: join(home, 'missing') });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /no folder .*missing for the results/);
+    assert.deepEqual(readdirSync(inside), []);
+  } finally {
+    rmSync(inside, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('every suite gets a non-empty absolute ALLURE_RESULTS_DIR under the run folder', () => {
+  const text = readFileSync(script, 'utf8');
+  const sets = [...text.matchAll(/ALLURE_RESULTS_DIR=(\S+)/g)].map((m) => m[1]);
+  assert.deepEqual(sets, ['"$run/api"', '"$run/$workspace"', '"$run/integration"']);
+  assert.match(
+    text,
+    /run="\$\(mktemp -d "\$real\/poke-allure\.XXXXXX"\)"\ncase "\$run" in \/\?\*\) ;;/,
+  );
+  assert.doesNotMatch(text, /\$root\/allure-results/);
 });

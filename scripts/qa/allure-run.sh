@@ -28,11 +28,16 @@ wait_for_host() {
     sleep 20
   done
 }
-mkdir -p "$root/allure-results"
-run="$(mktemp -d "$root/allure-results/run.XXXXXX")"
+parent="${ALLURE_RUN_PARENT:-${TMPDIR:-/tmp}}"
+case "$parent" in /?*) ;; *) fail "ALLURE_RUN_PARENT must be an absolute folder; nothing ran or uploaded" ;; esac
+[ -d "$parent" ] || fail "no folder $parent for the results; nothing ran or uploaded"
+real="$(cd -P "$parent" && pwd -P)"
+case "$real/" in "$(cd -P "$root" && pwd -P)/"*) fail "results folder $real is inside the checkout; choose one outside it (ALLURE_RUN_PARENT); nothing ran or uploaded" ;; esac
+run="$(mktemp -d "$real/poke-allure.XXXXXX")"
+case "$run" in /?*) ;; *) fail "no absolute results folder; nothing ran or uploaded" ;; esac
 merged="$run/merged"
 mkdir "$merged"
-echo "allure-run: results $run"
+echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
 trap 'npm run db:destroy' EXIT
 wait_for_host
 npm run db:reset
