@@ -1,0 +1,42 @@
+$ npx vitest run --project unit src/modules/payments/payment-expiry.scheduler.test.ts -t "in AppModule"
+diff --git a/apps/api/src/modules/payments/payment-expiry.scheduler.ts b/apps/api/src/modules/payments/payment-expiry.scheduler.ts
+index 0e81560..48f830e 100644
+--- a/apps/api/src/modules/payments/payment-expiry.scheduler.ts
++++ b/apps/api/src/modules/payments/payment-expiry.scheduler.ts
+@@ -21,7 +21,7 @@ export class PaymentExpiryScheduler implements OnApplicationBootstrap, OnModuleD
+ 
+   constructor(@Inject(PaymentExpiry) private readonly expiry: Pick<PaymentExpiry, 'run'>) {}
+ 
+-  onApplicationBootstrap(): void {
++  start(): void {
+     this.timer = setInterval(() => {
+       this.tick();
+     }, PAYMENT_EXPIRY_INTERVAL_MS);
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/payments/payment-expiry.scheduler.test.ts (6 tests | 1 failed | 5 skipped) 281ms
+   ❯ PaymentExpiryScheduler in the app (1)
+     × is registered in AppModule and runs PaymentExpiry a minute after boot, not before 279ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler in the app > is registered in AppModule and runs PaymentExpiry a minute after boot, not before
+AssertionError: expected "run" to be called 1 times, but got 0 times
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:109:19
+    107|       expect(run).not.toHaveBeenCalled();
+    108|       await vi.advanceTimersByTimeAsync(1);
+    109|       expect(run).toHaveBeenCalledTimes(1);
+       |                   ^
+    110|     } finally {
+    111|       await app.close();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  15:53:45
+   Duration  1.63s (import 57%, transform 22%, tests 20%, worker 1%)
+
+exit=1

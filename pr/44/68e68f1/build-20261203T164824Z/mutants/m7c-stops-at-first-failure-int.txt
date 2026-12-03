@@ -1,0 +1,57 @@
+ 16:46:45 up 7 days,  7:07,  1 user,  load average: 3.46, 4.53, 4.64
+$ npx vitest run --project int test/payments/payments.expiry.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/payments/payments.expiry.int.test.ts (4 tests | 2 failed) 1548ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (4)
+     × goes on past a candidate whose update fails, and logs its order id 42ms
+     × cancels each order once when two runs overlap, and their counts add up 89ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > goes on past a candidate whose update fails, and logs its order id
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/payments/payments.expiry.int.test.ts:131:44
+    129|       WHEN (OLD.id = '${refused}'::uuid) EXECUTE FUNCTION refuse_expir…
+    130|     try {
+    131|       expect((await expiry.run()).expired).toBe(1);
+       |                                            ^
+    132|       expect(await stateOf(refused)).toMatchObject({
+    133|         status: 'AWAITING_PAYMENT',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > cancels each order once when two runs overlap, and their counts add up
+AssertionError: expected 5 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 5
+
+ ❯ test/payments/payments.expiry.int.test.ts:150:53
+    148|     const ids = [await orderAged(22), await orderAged(21), await order…
+    149|     const results = await Promise.all([expiry.run(), expiry.run()]);
+    150|     expect(results[0].expired + results[1].expired).toBe(3);
+       |                                                     ^
+    151|     for (const id of ids)
+    152|       expect(await stateOf(id)).toMatchObject({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  16:46:46
+   Duration  2.56s (tests 65%, import 25%, transform 9%)
+
+exit=1

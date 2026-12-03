@@ -1,0 +1,70 @@
+ 15:47:28 up 7 days,  6:07,  1 user,  load average: 4.49, 4.37, 4.59
+ 15:47:58 up 7 days,  6:08,  1 user,  load average: 5.11, 4.53, 4.63
+ 15:48:28 up 7 days,  6:08,  1 user,  load average: 6.54, 4.93, 4.76
+ 15:48:58 up 7 days,  6:09,  1 user,  load average: 5.78, 4.91, 4.76
+ 15:49:28 up 7 days,  6:09,  1 user,  load average: 4.45, 4.66, 4.69
+ 15:49:58 up 7 days,  6:10,  1 user,  load average: 3.98, 4.54, 4.64
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts -t between\ reading\|payment\ write\ fails
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+[31m[Nest] 3227836  - [39m12/03/2026, 3:50:02 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=4eb70305-0ea1-46dc-b3bb-e53bf1c29b1b[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:150:20
+    at async Proxy._transactionWithCallback (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:134:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3227836  - [39m12/03/2026, 3:50:03 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=a1e81689-5981-49c3-976d-2cc348299424[39m
+Error: Order 363b5e25-d90d-4688-a7e6-807b4dbbba2c: a SIMULATED_CARD payment in REFUNDED cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:125:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (9 tests | 1 failed | 7 skipped) 1851ms
+   ❯ order transitions (9)
+     × answers 409 ORDER_CONFLICT, not 500, when another transition commits between reading the order and its payment 158ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > answers 409 ORDER_CONFLICT, not 500, when another transition commits between reading the order and its payment
+AssertionError: expected { status: 500, code: 'INTERNAL' } to deeply equal { status: 409, code: 'ORDER_CONFLICT' }
+
+- Expected
++ Received
+
+  {
+-   "code": "ORDER_CONFLICT",
+-   "status": 409,
++   "code": "INTERNAL",
++   "status": 500,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:55:65
+     53|
+     54| export function expectProblem(reply: Reply, status: number, code: stri…
+     55|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     56|   return problemOf(reply);
+     57| }
+ ❯ test/orders/orders.transitions.int.test.ts:264:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed | 7 skipped (9)
+   Start at  15:49:59
+   Duration  3.25s (tests 61%, import 27%, transform 12%)
+
+exit=1

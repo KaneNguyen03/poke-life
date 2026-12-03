@@ -1,0 +1,37 @@
+ 16:46:38 up 7 days,  7:07,  1 user,  load average: 3.67, 4.59, 4.66
+$ npx vitest run --project int test/payments/payments.expiry.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/payments/payments.expiry.int.test.ts (4 tests | 1 failed) 1474ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (4)
+     × expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone 137ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ test/payments/payments.expiry.int.test.ts:106:42
+    104|     const before = await Promise.all([at15, at14, ...untouched].map(st…
+    105|
+    106|     expect((await expiry.run()).expired).toBe(1);
+       |                                          ^
+    107|     expect(await stateOf(at16)).toMatchObject({
+    108|       status: 'CANCELLED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  16:46:39
+   Duration  2.49s (tests 63%, import 26%, transform 10%)
+
+exit=1

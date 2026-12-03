@@ -1,0 +1,38 @@
+ 16:32:41 up 7 days,  6:53,  1 user,  load average: 4.04, 4.71, 4.80
+ 16:33:11 up 7 days,  6:53,  1 user,  load average: 4.81, 4.83, 4.84
+ 16:33:41 up 7 days,  6:54,  1 user,  load average: 4.91, 4.84, 4.84
+ 16:34:11 up 7 days,  6:54,  1 user,  load average: 4.39, 4.74, 4.80
+ 16:34:41 up 7 days,  6:55,  1 user,  load average: 3.57, 4.50, 4.72
+$ npx vitest run --project unit src/modules/orders/payment-step.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (24 tests | 1 failed) 24ms
+   ❯ paymentStatusAfter (design §5.5) (24)
+     × system declines: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED) leaves FAILED 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > system declines: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED) leaves FAILED
+AssertionError: expected 'VOIDED' to be 'FAILED' // Object.is equality
+
+Expected: "FAILED"
+Received: "VOIDED"
+
+ ❯ src/modules/orders/payment-step.test.ts:55:45
+     53|     (who, from, to, method, status, cardOutcome, expected) => {
+     54|       const row: Row = [who, from, to, method, status, cardOutcome];
+     55|       expect(paymentStatusAfter(step(row))).toBe(expected);
+       |                                             ^
+     56|     },
+     57|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)
+   Start at  16:34:43
+   Duration  376ms (import 36%, tests 32%, transform 23%, worker 8%)
+
+exit=1

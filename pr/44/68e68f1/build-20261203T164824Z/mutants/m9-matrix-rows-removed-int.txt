@@ -1,0 +1,39 @@
+ 16:47:21 up 7 days,  7:07,  1 user,  load average: 2.62, 4.24, 4.54
+$ npx vitest run --project int test/authz/authz-matrix.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (1 test | 1 failed) 3436ms
+   ❯ authorization matrix (1)
+     × every route answers every caller as its policy says 2703ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > every route answers every caller as its policy says
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "POST /payments/:orderId/simulate: no row in the matrix",
++ ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:190:56
+    188|
+    189|   it('every route answers every caller as its policy says', async () =…
+    190|     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+       |                                                        ^
+    191|   });
+    192| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:47:22
+   Duration  4.39s (tests 81%, import 15%, transform 3%)
+
+exit=1

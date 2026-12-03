@@ -1,0 +1,26 @@
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index f809878..f2cd74f 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -31,10 +31,9 @@ function paymentEventOf({ to, method, cardOutcome }: PaymentStep): PaymentEvent
+   return null;
+ }
+ 
+-function keepsCardRule({ method, from, to }: PaymentStep, next: PaymentStatus): boolean {
++function keepsCardRule({ method, to }: PaymentStep, next: PaymentStatus): boolean {
+   if (method !== 'SIMULATED_CARD') return true;
+   if (PAID_STAGES.includes(to)) return next === 'SUCCEEDED';
+-  if (to === 'CANCELLED' && PAID_STAGES.includes(from)) return next === 'REFUNDED';
+   return true;
+ }
+ 
+@@ -45,7 +44,8 @@ function keepsCardRule({ method, from, to }: PaymentStep, next: PaymentStatus):
+  */
+ export function paymentStatusAfter(step: PaymentStep): PaymentStatus {
+   const event = paymentEventOf(step);
+-  const next = event === null ? step.status : nextPaymentStatus(step.status, event);
++  const skip = event === 'ORDER_CANCELLED' && step.status === 'SUCCEEDED';
++  const next = event === null || skip ? step.status : nextPaymentStatus(step.status, event);
+   if (next === null || !keepsCardRule(step, next))
+     throw new Error(
+       `Order ${step.orderId}: a ${step.method} payment in ${step.status} cannot follow ` +

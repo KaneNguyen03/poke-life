@@ -1,0 +1,43 @@
+ 16:42:17 up 7 days,  7:02,  1 user,  load average: 4.21, 4.43, 4.61
+ 16:42:47 up 7 days,  7:03,  1 user,  load average: 4.04, 4.38, 4.60
+ 16:43:17 up 7 days,  7:03,  1 user,  load average: 3.88, 4.30, 4.56
+$ npx vitest run --project unit src/modules/orders/payment-step.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (24 tests | 3 failed) 27ms
+   ❯ paymentStatusAfter (design §5.5) (24)
+     × refuses an unpaid card order prepared: PLACED → PREPARING, SIMULATED_CARD PENDING, naming the order 11ms
+     × refuses an unpaid card order delivered: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING, naming the order 1ms
+     × refuses an unpaid card order cancelled late: PREPARING → CANCELLED, SIMULATED_CARD PENDING, naming the order 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses an unpaid card order prepared: PLACED → PREPARING, SIMULATED_CARD PENDING, naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses an unpaid card order delivered: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING, naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses an unpaid card order cancelled late: PREPARING → CANCELLED, SIMULATED_CARD PENDING, naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:61:49
+     59|   it.each(REFUSED)('refuses %s: %s → %s, %s %s, naming the order', (..…
+     60|     const [, from, to, method, status] = row;
+     61|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     62|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     63|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 21 passed (24)
+   Start at  16:43:18
+   Duration  425ms (import 37%, tests 34%, transform 21%, worker 7%)
+
+exit=1

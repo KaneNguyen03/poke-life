@@ -1,0 +1,36 @@
+ 16:35:25 up 7 days,  6:55,  1 user,  load average: 4.32, 4.56, 4.73
+ 16:35:55 up 7 days,  6:56,  1 user,  load average: 4.63, 4.60, 4.74
+ 16:36:25 up 7 days,  6:56,  1 user,  load average: 3.91, 4.43, 4.68
+$ npx vitest run --project unit src/modules/orders/payment-step.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (24 tests | 1 failed) 23ms
+   ❯ paymentStatusAfter (design §5.5) (24)
+     × admin delivers: OUT_FOR_DELIVERY → DELIVERED, CASH_ON_DELIVERY PENDING (null) leaves SUCCEEDED 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > admin delivers: OUT_FOR_DELIVERY → DELIVERED, CASH_ON_DELIVERY PENDING (null) leaves SUCCEEDED
+AssertionError: expected 'PENDING' to be 'SUCCEEDED' // Object.is equality
+
+Expected: "SUCCEEDED"
+Received: "PENDING"
+
+ ❯ src/modules/orders/payment-step.test.ts:55:45
+     53|     (who, from, to, method, status, cardOutcome, expected) => {
+     54|       const row: Row = [who, from, to, method, status, cardOutcome];
+     55|       expect(paymentStatusAfter(step(row))).toBe(expected);
+       |                                             ^
+     56|     },
+     57|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)
+   Start at  16:36:27
+   Duration  344ms (import 42%, tests 31%, transform 19%, worker 8%)
+
+exit=1

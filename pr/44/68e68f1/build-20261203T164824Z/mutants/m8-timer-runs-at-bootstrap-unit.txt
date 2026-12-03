@@ -1,0 +1,68 @@
+ 16:46:49 up 7 days,  7:07,  1 user,  load average: 4.06, 4.64, 4.67
+ 16:47:19 up 7 days,  7:07,  1 user,  load average: 2.62, 4.24, 4.54
+$ npx vitest run --project unit src/modules/payments/payment-expiry.scheduler.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/payments/payment-expiry.scheduler.test.ts (6 tests | 3 failed) 212ms
+   ❯ PaymentExpiryScheduler (5)
+     × does not run at bootstrap, then runs once a minute 12ms
+     × logs a failed run and runs again at the next tick 5ms
+   ❯ PaymentExpiryScheduler in the app (1)
+     × is registered in AppModule and runs PaymentExpiry a minute after boot, not before 185ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler > does not run at bootstrap, then runs once a minute
+AssertionError: expected "vi.fn()" to be called +0 times, but got 1 times
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:34:21
+     32|     const { job, scheduler } = started(() => Promise.resolve(DONE));
+     33|     await vi.advanceTimersByTimeAsync(0);
+     34|     expect(job.run).toHaveBeenCalledTimes(0);
+       |                     ^
+     35|     await vi.advanceTimersByTimeAsync(MINUTE - 1);
+     36|     expect(job.run).toHaveBeenCalledTimes(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler > logs a failed run and runs again at the next tick
+AssertionError: expected "vi.fn()" to be called 2 times, but got 3 times
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:72:21
+     70|     );
+     71|     await vi.advanceTimersByTimeAsync(MINUTE);
+     72|     expect(job.run).toHaveBeenCalledTimes(2);
+       |                     ^
+     73|     await scheduler.onModuleDestroy();
+     74|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler in the app > is registered in AppModule and runs PaymentExpiry a minute after boot, not before
+AssertionError: expected "run" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st run call:
+
+    Array []
+
+
+Number of calls: 1
+
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:107:23
+    105|       expect(app.get(PaymentExpiryScheduler)).toBeInstanceOf(PaymentEx…
+    106|       await vi.advanceTimersByTimeAsync(MINUTE - 1);
+    107|       expect(run).not.toHaveBeenCalled();
+       |                       ^
+    108|       await vi.advanceTimersByTimeAsync(1);
+    109|       expect(run).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 3 passed (6)
+   Start at  16:47:20
+   Duration  1.11s (import 63%, tests 22%, transform 14%, worker 1%)
+
+exit=1

@@ -1,0 +1,66 @@
+ 16:39:09 up 7 days,  6:59,  1 user,  load average: 4.38, 4.49, 4.67
+ 16:39:39 up 7 days,  7:00,  1 user,  load average: 4.20, 4.44, 4.65
+ 16:40:09 up 7 days,  7:00,  1 user,  load average: 4.34, 4.45, 4.64
+ 16:40:39 up 7 days,  7:01,  1 user,  load average: 4.74, 4.57, 4.68
+ 16:41:09 up 7 days,  7:01,  1 user,  load average: 4.71, 4.57, 4.67
+ 16:41:39 up 7 days,  7:02,  1 user,  load average: 4.15, 4.45, 4.63
+ 16:42:09 up 7 days,  7:02,  1 user,  load average: 3.97, 4.38, 4.60
+$ npx vitest run --project unit src/modules/orders/payment-step.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (24 tests | 5 failed) 31ms
+   ❯ paymentStatusAfter (design §5.5) (24)
+     × owner cancels: PLACED → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED 10ms
+     × admin cancels: PLACED → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED 3ms
+     × admin cancels: PREPARING → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED 1ms
+     × admin cancels: OUT_FOR_DELIVERY → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED 1ms
+     × refuses an unpaid card order cancelled late: PREPARING → CANCELLED, SIMULATED_CARD PENDING, naming the order 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > owner cancels: PLACED → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > admin cancels: PLACED → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > admin cancels: PREPARING → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > admin cancels: OUT_FOR_DELIVERY → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED
+AssertionError: expected 'SUCCEEDED' to be 'REFUNDED' // Object.is equality
+
+Expected: "REFUNDED"
+Received: "SUCCEEDED"
+
+ ❯ src/modules/orders/payment-step.test.ts:55:45
+     53|     (who, from, to, method, status, cardOutcome, expected) => {
+     54|       const row: Row = [who, from, to, method, status, cardOutcome];
+     55|       expect(paymentStatusAfter(step(row))).toBe(expected);
+       |                                             ^
+     56|     },
+     57|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses an unpaid card order cancelled late: PREPARING → CANCELLED, SIMULATED_CARD PENDING, naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:61:49
+     59|   it.each(REFUSED)('refuses %s: %s → %s, %s %s, naming the order', (..…
+     60|     const [, from, to, method, status] = row;
+     61|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     62|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     63|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 19 passed (24)
+   Start at  16:42:11
+   Duration  314ms (import 39%, tests 37%, transform 14%, worker 10%)
+
+exit=1

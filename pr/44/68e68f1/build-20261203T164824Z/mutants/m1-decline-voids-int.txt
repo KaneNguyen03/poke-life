@@ -1,0 +1,42 @@
+ 16:34:43 up 7 days,  6:55,  1 user,  load average: 4.16, 4.61, 4.76
+ 16:35:13 up 7 days,  6:55,  1 user,  load average: 3.47, 4.41, 4.68
+$ npx vitest run --project int test/payments/payments.simulate.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/payments/payments.simulate.int.test.ts (16 tests | 1 failed) 2989ms
+   ❯ POST /payments/:orderId/simulate (16)
+     × gives CANCELLED and FAILED on a decline, with the event by system 113ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > gives CANCELLED and FAILED on a decline, with the event by system
+AssertionError: expected { subtotalVnd: 25000, …(16) } to match object { status: 'CANCELLED', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "FAILED",
++   "paymentStatus": "VOIDED",
+    "status": "CANCELLED",
+  }
+
+ ❯ test/payments/payments.simulate.int.test.ts:79:28
+     77|     const reply = await client.simulate(owner, (await placed(owner)).i…
+     78|     expect(reply.status).toBe(200);
+     79|     expect(orderOf(reply)).toMatchObject({ status: 'CANCELLED', paymen…
+       |                            ^
+     80|     expect(orderOf(reply).events.at(-1)).toMatchObject({
+     81|       from: 'AWAITING_PAYMENT',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  16:35:14
+   Duration  4.45s (tests 70%, import 18%, transform 11%)
+
+exit=1

@@ -1,0 +1,145 @@
+ 16:43:19 up 7 days,  7:03,  1 user,  load average: 4.13, 4.34, 4.57
+ 16:43:49 up 7 days,  7:04,  1 user,  load average: 4.51, 4.45, 4.60
+ 16:44:19 up 7 days,  7:04,  1 user,  load average: 3.82, 4.29, 4.54
+$ npx vitest run --project int test/payments/payments.consistency.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+[31m[Nest] 3334549  - [39m12/03/2026, 4:44:24 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=a5ee2dbe-f485-4f53-8e2f-05ccee2f4efe[39m
+Error: Order 97c0416b-118a-4c94-a402-2ad2f55e9c1c has no payment.
+    at OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:128:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3334549  - [39m12/03/2026, 4:44:24 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=a18bcded-6898-48a8-a32b-4d7bf5e3da52[39m
+Error: Order de511426-991a-4e35-98c5-9c40b0e2734b: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED).
+    at paymentStatusAfter (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/payments/payments.consistency.int.test.ts (8 tests | 1 failed) 3141ms
+   ❯ payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel (8)
+     × refuses to move a card order in PLACED whose payment is PENDING with 500 INTERNAL and writes nothing 115ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refuses to move a card order in PLACED whose payment is PENDING with 500 INTERNAL and writes nothing
+ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "type"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "title"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "status"
+    ],
+    "message": "Invalid input: expected number, received string"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "BAD_REQUEST",
+      "VALIDATION_FAILED",
+      "UNAUTHENTICATED",
+      "INVALID_CREDENTIALS",
+      "REFRESH_REUSED",
+      "SANDBOX_EXPIRED",
+      "FORBIDDEN",
+      "SLOT_ROLE_MISMATCH",
+      "REGISTRATION_DISABLED",
+      "DEMO_READ_ONLY",
+      "NOT_FOUND",
+      "EMAIL_TAKEN",
+      "SLUG_TAKEN",
+      "REFRESH_RACE",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CONFLICT",
+      "CART_STALE",
+      "INGREDIENT_UNAVAILABLE",
+      "PRODUCT_UNAVAILABLE",
+      "IDEMPOTENCY_KEY_REUSED",
+      "PAYLOAD_TOO_LARGE",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "DEMO_FULL"
+    ],
+    "path": [
+      "code"
+    ],
+    "message": "Invalid option: expected one of \"BAD_REQUEST\"|\"VALIDATION_FAILED\"|\"UNAUTHENTICATED\"|\"INVALID_CREDENTIALS\"|\"REFRESH_REUSED\"|\"SANDBOX_EXPIRED\"|\"FORBIDDEN\"|\"SLOT_ROLE_MISMATCH\"|\"REGISTRATION_DISABLED\"|\"DEMO_READ_ONLY\"|\"NOT_FOUND\"|\"EMAIL_TAKEN\"|\"SLUG_TAKEN\"|\"REFRESH_RACE\"|\"ORDER_INVALID_TRANSITION\"|\"ORDER_CONFLICT\"|\"CART_STALE\"|\"INGREDIENT_UNAVAILABLE\"|\"PRODUCT_UNAVAILABLE\"|\"IDEMPOTENCY_KEY_REUSED\"|\"PAYLOAD_TOO_LARGE\"|\"RATE_LIMITED\"|\"INTERNAL\"|\"UNAVAILABLE\"|\"DEMO_FULL\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "detail"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "traceId"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "id",
+      "number",
+      "paymentMethod",
+      "paymentStatus",
+      "subtotalVnd",
+      "deliveryFeeVnd",
+      "totalVnd",
+      "totalKcal",
+      "contactName",
+      "phone",
+      "address",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "lines",
+      "events"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"id\", \"number\", \"paymentMethod\", \"paymentStatus\", \"subtotalVnd\", \"deliveryFeeVnd\", \"totalVnd\", \"totalKcal\", \"contactName\", \"phone\", \"address\", \"note\", \"createdAt\", \"updatedAt\", \"lines\", \"events\""
+  }
+]
+ ❯ problemOf test/orders/orders-client.ts:51:24
+     49|
+     50| export function problemOf(reply: Reply): Problem {
+     51|   return problemSchema.parse(reply.body);
+       |                        ^
+     52| }
+     53|
+ ❯ expectProblem test/orders/orders-client.ts:55:40
+ ❯ test/payments/payments.consistency.int.test.ts:123:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  16:44:20
+   Duration  4.34s (tests 76%, import 19%, transform 5%)
+
+exit=1

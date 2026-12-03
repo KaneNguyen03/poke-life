@@ -1,0 +1,12 @@
+diff --git a/apps/api/src/modules/payments/payment-expiry.scheduler.ts b/apps/api/src/modules/payments/payment-expiry.scheduler.ts
+index 0e81560..813c504 100644
+--- a/apps/api/src/modules/payments/payment-expiry.scheduler.ts
++++ b/apps/api/src/modules/payments/payment-expiry.scheduler.ts
+@@ -22,6 +22,7 @@ export class PaymentExpiryScheduler implements OnApplicationBootstrap, OnModuleD
+   constructor(@Inject(PaymentExpiry) private readonly expiry: Pick<PaymentExpiry, 'run'>) {}
+ 
+   onApplicationBootstrap(): void {
++    this.tick();
+     this.timer = setInterval(() => {
+       this.tick();
+     }, PAYMENT_EXPIRY_INTERVAL_MS);

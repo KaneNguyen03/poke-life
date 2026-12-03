@@ -1,0 +1,88 @@
+ 16:35:19 up 7 days,  6:55,  1 user,  load average: 3.83, 4.47, 4.70
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+[31m[Nest] 3320250  - [39m12/03/2026, 4:35:25 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=50dabef7-af38-4383-b644-e7f432c17a70[39m
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95854)
+[31m[Nest] 3320250  - [39m12/03/2026, 4:35:25 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=a9f6f631-e9c1-4b48-8aed-4a7de34d6fbd[39m
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95854)
+[31m[Nest] 3320250  - [39m12/03/2026, 4:35:25 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=3960c5c7-3dcc-46d2-972e-1e62273ddd33[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:154:20
+    at async Proxy._transactionWithCallback (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:138:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (9 tests | 1 failed) 3396ms
+   ❯ order transitions (9)
+     × keeps neither the status change, its event nor the payment change when the transition fails at COMMIT 87ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > keeps neither the status change, its event nor the payment change when the transition fails at COMMIT
+AssertionError: expected { …(20) } to match object { status: 'OUT_FOR_DELIVERY', …(3) }
+(24 matching properties omitted from actual)
+
+- Expected
++ Received
+
+@@ -4,10 +4,10 @@
+        "from": null,
+        "to": "OUT_FOR_DELIVERY",
+      },
+    ],
+    "payment": {
+-     "status": "PENDING",
++     "status": "SUCCEEDED",
+    },
+    "status": "OUT_FOR_DELIVERY",
+    "version": 0,
+  }
+
+ ❯ test/orders/orders.transitions.int.test.ts:188:9
+    186|           include: { payment: true, events: true },
+    187|         }),
+    188|       ).toMatchObject({
+       |         ^
+    189|         status: 'OUT_FOR_DELIVERY',
+    190|         version: 0,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  16:35:21
+   Duration  4.67s (tests 76%, import 17%, transform 7%)
+
+exit=1

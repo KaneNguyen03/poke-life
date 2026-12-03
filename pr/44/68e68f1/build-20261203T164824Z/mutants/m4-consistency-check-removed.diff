@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index f809878..1e20665 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -46,7 +46,7 @@ function keepsCardRule({ method, from, to }: PaymentStep, next: PaymentStatus):
+ export function paymentStatusAfter(step: PaymentStep): PaymentStatus {
+   const event = paymentEventOf(step);
+   const next = event === null ? step.status : nextPaymentStatus(step.status, event);
+-  if (next === null || !keepsCardRule(step, next))
++  if (next === null)
+     throw new Error(
+       `Order ${step.orderId}: a ${step.method} payment in ${step.status} cannot follow ` +
+         `${step.from} → ${step.to} (${event ?? 'no payment event'}).`,

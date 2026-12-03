@@ -1,0 +1,86 @@
+ 16:44:34 up 7 days,  7:05,  1 user,  load average: 4.40, 4.39, 4.57
+ 16:45:04 up 7 days,  7:05,  1 user,  load average: 6.67, 4.92, 4.74
+ 16:45:34 up 7 days,  7:06,  1 user,  load average: 7.10, 5.26, 4.87
+ 16:46:04 up 7 days,  7:06,  1 user,  load average: 5.22, 4.97, 4.78
+ 16:46:34 up 7 days,  7:07,  1 user,  load average: 3.56, 4.59, 4.66
+$ npx vitest run --project int test/payments/payments.simulate.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/payments/payments.simulate.int.test.ts (16 tests | 4 failed) 1835ms
+   ❯ POST /payments/:orderId/simulate (16)
+     × pays on succeed: 200, PLACED, SUCCEEDED, and the event AWAITING_PAYMENT → PLACED by system 58ms
+     × refuses a second succeed with 409 ORDER_INVALID_TRANSITION 30ms
+     × refuses a decline after a succeed with 409 ORDER_INVALID_TRANSITION 25ms
+     × lets one of two concurrent succeeds win: one 200, one 409, one PLACED event 80ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > pays on succeed: 200, PLACED, SUCCEEDED, and the event AWAITING_PAYMENT → PLACED by system
+AssertionError: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ test/payments/payments.simulate.int.test.ts:63:26
+     61|     const owner = await client.user();
+     62|     const reply = await client.simulate(owner, (await placed(owner)).i…
+     63|     expect(reply.status).toBe(200);
+       |                          ^
+     64|     const order = orderOf(reply);
+     65|     expect(order).toMatchObject({ status: 'PLACED', paymentStatus: 'SU…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a second succeed with 409 ORDER_INVALID_TRANSITION
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a decline after a succeed with 409 ORDER_INVALID_TRANSITION
+AssertionError: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ test/payments/payments.simulate.int.test.ts:105:91
+    103|     const owner = await client.user();
+    104|     const { id } = await placed(owner);
+    105|     for (const first of earlier) expect((await client.simulate(owner, …
+       |                                                                                           ^
+    106|     const before = await stored(id);
+    107|     expectProblem(await client.simulate(owner, id, outcome), 409, 'ORD…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > lets one of two concurrent succeeds win: one 200, one 409, one PLACED event
+AssertionError: expected [ 409, 409 ] to deeply equal [ 200, 409 ]
+
+- Expected
++ Received
+
+  [
+-   200,
++   409,
+    409,
+  ]
+
+ ❯ test/payments/payments.simulate.int.test.ts:136:57
+    134|       client.simulate(owner, id, 'succeed'),
+    135|     ]);
+    136|     expect(replies.map((reply) => reply.status).sort()).toEqual([200, …
+       |                                                         ^
+    137|     const lost = replies.find((reply) => reply.status === 409);
+    138|     expect(['ORDER_CONFLICT', 'ORDER_INVALID_TRANSITION']).toContain(l…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 12 passed (16)
+   Start at  16:46:35
+   Duration  2.84s (tests 68%, import 24%, transform 7%)
+
+exit=1

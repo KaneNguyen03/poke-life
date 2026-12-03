@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 91e2549..a38a63f 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -151,7 +151,7 @@ export class OrdersService {
+           reason: reason === '' ? null : reason,
+         },
+       });
+-      const paid = await tx.payment.updateMany({
++      const paid = await this.prisma.payment.updateMany({
+         where: { orderId: event.orderId, status: payment.status },
+         data: { status: paymentStatus },
+       });

@@ -1,0 +1,14 @@
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index 8e46160..d17138f 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -26,6 +26,9 @@ export class PaymentsService {
+     orderId: string,
+     outcome: SimulatePaymentBody['outcome'],
+   ): Promise<OrderView> {
++    const any = await this.prisma.payment.findFirst({ where: { orderId } });
++    if (any && (any.method !== 'SIMULATED_CARD' || any.status !== 'PENDING'))
++      throw new AppError('ORDER_INVALID_TRANSITION', 'Not pending.');
+     const payment = await this.prisma.payment.findFirst({
+       where: { orderId, order: { userId: actor.userId } },
+       select: { method: true, status: true },

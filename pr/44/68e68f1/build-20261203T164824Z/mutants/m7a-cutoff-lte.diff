@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/payments/payment-expiry.ts b/apps/api/src/modules/payments/payment-expiry.ts
+index 5445147..01e1fd5 100644
+--- a/apps/api/src/modules/payments/payment-expiry.ts
++++ b/apps/api/src/modules/payments/payment-expiry.ts
+@@ -35,7 +35,7 @@ export class PaymentExpiry {
+       where: {
+         method: 'SIMULATED_CARD',
+         status: 'PENDING',
+-        order: { status: 'AWAITING_PAYMENT', createdAt: { lt: cutoff } },
++        order: { status: 'AWAITING_PAYMENT', createdAt: { lte: cutoff } },
+       },
+       orderBy: [{ order: { createdAt: 'asc' } }, { orderId: 'asc' }],
+       select: { orderId: true },

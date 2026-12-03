@@ -1,0 +1,65 @@
+ 16:42:11 up 7 days,  7:02,  1 user,  load average: 3.97, 4.38, 4.60
+$ npx vitest run --project int test/payments/payments.consistency.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+[31m[Nest] 3331330  - [39m12/03/2026, 4:42:17 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=3c276721-ef4e-48ac-b513-8f801589d71a[39m
+Error: Order 1f8fcb66-6b0c-4998-8ee5-006501ce5ef8: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3331330  - [39m12/03/2026, 4:42:17 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=bcbcc51b-653b-4831-8989-f63a759bb155[39m
+Error: Order e4d8bfbf-8ab5-47ae-9b9a-dbdfdab6aec2 has no payment.
+    at OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:128:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3331330  - [39m12/03/2026, 4:42:17 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=a53e7b7d-122e-4437-b469-62ecd5a59464[39m
+Error: Order 34abd16c-c7c6-44e4-a864-b80687f27f32: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED).
+    at paymentStatusAfter (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/payments/payments.consistency.int.test.ts (8 tests | 3 failed) 3318ms
+   ❯ payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel (8)
+     × refunds a paid card order cancelled from PLACED, by its owner 89ms
+     × refunds a paid card order cancelled from PREPARING, by the admin 105ms
+     × refunds a paid card order cancelled from OUT_FOR_DELIVERY, by the admin with a reason 103ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from PLACED, by its owner
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from PREPARING, by the admin
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from OUT_FOR_DELIVERY, by the admin with a reason
+AssertionError: expected { subtotalVnd: 25000, …(16) } to match object { status: 'CANCELLED', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "REFUNDED",
++   "paymentStatus": "SUCCEEDED",
+    "status": "CANCELLED",
+  }
+
+ ❯ test/payments/payments.consistency.int.test.ts:72:23
+     70|         ? orderOf(await client.cancel(owner, id))
+     71|         : await adminMoves(id, 'CANCELLED', 'Delivery failed');
+     72|     expect(cancelled).toMatchObject({ status: 'CANCELLED', paymentStat…
+       |                       ^
+     73|     expect(cancelled.events.at(-1)).toMatchObject({ to: 'CANCELLED', b…
+     74|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 5 passed (8)
+   Start at  16:42:12
+   Duration  4.57s (tests 79%, import 18%, transform 3%)
+
+exit=1

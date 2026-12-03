@@ -1,0 +1,44 @@
+$ npx vitest run --project unit src/modules/payments/payment-expiry.scheduler.test.ts -t "in AppModule"
+diff --git a/apps/api/src/modules/payments/payments.module.ts b/apps/api/src/modules/payments/payments.module.ts
+index e923e46..bc7b6de 100644
+--- a/apps/api/src/modules/payments/payments.module.ts
++++ b/apps/api/src/modules/payments/payments.module.ts
+@@ -9,6 +9,6 @@ import { PaymentsService } from './payments.service.js';
+ @Module({
+   imports: [PrismaModule, OrdersModule],
+   controllers: [PaymentsController],
+-  providers: [PaymentsService, PaymentExpiry, PaymentExpiryScheduler],
++  providers: [PaymentsService, PaymentExpiry],
+ })
+ export class PaymentsModule {}
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/payments/payment-expiry.scheduler.test.ts (6 tests | 1 failed | 5 skipped) 269ms
+   ❯ PaymentExpiryScheduler in the app (1)
+     × is registered in AppModule and runs PaymentExpiry a minute after boot, not before 258ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler in the app > is registered in AppModule and runs PaymentExpiry a minute after boot, not before
+Error: Nest could not find PaymentExpiryScheduler element (this provider does not exist in the current context)
+ ❯ InstanceLinksHost.get ../../node_modules/@nestjs/core/injector/instance-links-host.js:13:19
+ ❯ Proxy.find ../../node_modules/@nestjs/core/injector/abstract-instance-resolver.js:5:60
+ ❯ Proxy.get ../../node_modules/@nestjs/core/nest-application-context.js:89:20
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:105:18
+    103|     const { app } = await startApp();
+    104|     try {
+    105|       expect(app.get(PaymentExpiryScheduler)).toBeInstanceOf(PaymentEx…
+       |                  ^
+    106|       await vi.advanceTimersByTimeAsync(MINUTE - 1);
+    107|       expect(run).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  15:53:42
+   Duration  1.87s (import 61%, transform 22%, tests 16%)
+
+exit=1

@@ -1,0 +1,52 @@
+ 16:44:25 up 7 days,  7:04,  1 user,  load average: 3.92, 4.30, 4.55
+$ npx vitest run --project int test/authz/authz-matrix.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (1 test | 1 failed) 6701ms
+   ❯ authorization matrix (1)
+     × every route answers every caller as its policy says 5195ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > every route answers every caller as its policy says
+AssertionError: expected [ …(14) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "POST /payments/:orderId/simulate as customerB: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as customerB: expected 404, got 409",
++   "POST /payments/:orderId/simulate as realAdmin: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as realAdmin: expected 404, got 409",
++   "POST /payments/:orderId/simulate as sandbox1Admin: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as sandbox1Admin: expected 404, got 409",
++   "POST /payments/:orderId/simulate as sandbox2Admin: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as sandbox2Admin: expected 404, got 409",
++   "POST /payments/:orderId/simulate as sandbox1Customer: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as sandbox1Customer: expected 404, got 409",
++   "POST /payments/:orderId/simulate as sandbox2Customer: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as sandbox2Customer: expected 404, got 409",
++   "POST /payments/:orderId/simulate as sandbox2Customer: expected code NOT_FOUND, got ORDER_INVALID_TRANSITION",
++   "POST /payments/:orderId/simulate as sandbox2Customer: expected 404, got 409",
++ ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:191:56
+    189|
+    190|   it('every route answers every caller as its policy says', async () =…
+    191|     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+       |                                                        ^
+    192|   });
+    193| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:44:26
+   Duration  8.22s (tests 84%, import 12%, transform 3%)
+
+exit=1

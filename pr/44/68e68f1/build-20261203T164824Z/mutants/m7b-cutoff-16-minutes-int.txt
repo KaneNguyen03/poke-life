@@ -1,0 +1,61 @@
+ 16:46:42 up 7 days,  7:07,  1 user,  load average: 3.67, 4.59, 4.66
+$ npx vitest run --project int test/payments/payments.expiry.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/payments/payments.expiry.int.test.ts (4 tests | 2 failed) 1586ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (4)
+     × expires an order placed 16 minutes before the fake clock: CANCELLED, VOIDED, by system 179ms
+     × expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone 112ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires an order placed 16 minutes before the fake clock: CANCELLED, VOIDED, by system
+AssertionError: expected { …(2) } to deeply equal { …(2) }
+
+- Expected
++ Received
+
+  {
+-   "cutoff": 2026-12-03T16:47:45.062Z,
+-   "expired": 1,
++   "cutoff": 2026-12-03T16:46:45.062Z,
++   "expired": 0,
+  }
+
+ ❯ test/payments/payments.expiry.int.test.ts:83:20
+     81|
+     82|     const result = await expiry.run();
+     83|     expect(result).toEqual({ cutoff: new Date(clock.ms - 15 * MINUTE),…
+       |                    ^
+     84|     const order = orderOf(await client.order(owner, placed.id));
+     85|     expect(order).toMatchObject({ status: 'CANCELLED', paymentStatus: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/payments/payments.expiry.int.test.ts:106:42
+    104|     const before = await Promise.all([at15, at14, ...untouched].map(st…
+    105|
+    106|     expect((await expiry.run()).expired).toBe(1);
+       |                                          ^
+    107|     expect(await stateOf(at16)).toMatchObject({
+    108|       status: 'CANCELLED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  16:46:43
+   Duration  2.51s (tests 67%, import 25%, transform 7%)
+
+exit=1

@@ -1,0 +1,152 @@
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 5376cdc..2ddea2d 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -101,14 +101,18 @@ export class OrdersService {
+    * missing, 409 `ORDER_CONFLICT` on a lost race, 500 when the payment would break design §5.3.
+    */
+   async applyEvent(event: OrderEventInput): Promise<OrderView> {
+-    const order = await this.prisma.order.findFirst({
+-      where: { ...event.where, id: event.orderId },
+-      select: {
+-        status: true,
+-        version: true,
+-        payment: { select: { method: true, status: true } },
+-      },
+-    });
++    const order = await this.prisma.$transaction(
++      (tx) =>
++        tx.order.findFirst({
++          where: { ...event.where, id: event.orderId },
++          select: {
++            status: true,
++            version: true,
++            payment: { select: { method: true, status: true } },
++          },
++        }),
++      { isolationLevel: 'RepeatableRead' },
++    );
+     if (!order) throw notFound();
+     if (!canTransition(order.status, event.to, event.actor))
+       throw new AppError(
+@@ -147,12 +151,12 @@ export class OrdersService {
+           reason: reason === '' ? null : reason,
+         },
+       });
+-      const paid = await tx.payment.updateMany({
+-        where: { orderId: event.orderId, status: payment.status },
+-        data: { status: paymentStatus },
+-      });
+-      if (paid.count === 0) throw conflict();
+     });
++    const paid = await this.prisma.payment.updateMany({
++      where: { orderId: event.orderId, status: payment.status },
++      data: { status: paymentStatus },
++    });
++    if (paid.count === 0) throw conflict();
+     return this.find({ id: event.orderId });
+   }
+ 
+ 15:54:44 up 7 days,  6:15,  1 user,  load average: 3.67, 4.24, 4.49
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+[31m[Nest] 3236584  - [39m12/03/2026, 3:54:51 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=fc62176b-fe05-4966-b85b-3214b8952ef8[39m
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95854)
+[31m[Nest] 3236584  - [39m12/03/2026, 3:54:51 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=a7117830-09f2-4232-8750-ff1cbc2214b8[39m
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:11:95854)
+[31m[Nest] 3236584  - [39m12/03/2026, 3:54:51 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=409c54e6-815f-436a-850d-fc49b6b7e416[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrdersService.applyEvent (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:155:18)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (9 tests | 1 failed) 4971ms
+   ❯ order transitions (9)
+     × keeps neither the status change nor its event when the payment write fails 93ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > keeps neither the status change nor its event when the payment write fails
+AssertionError: expected { …(20) } to match object { status: 'OUT_FOR_DELIVERY', …(3) }
+(16 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "events": [
+      {
++       "actorId": null,
++       "createdAt": 2026-12-03T15:54:51.732Z,
+        "from": null,
++       "id": "a4e29471-b833-49c7-aa79-ea0fd0cd419c",
++       "orderId": "a4bf1b9a-947f-4fb0-9565-875918ed65a1",
++       "reason": null,
+        "to": "OUT_FOR_DELIVERY",
++     },
++     {
++       "actorId": "e1ff52be-3c43-47d5-890a-9034fcbfa853",
++       "createdAt": 2026-12-03T15:54:51.755Z,
++       "from": "OUT_FOR_DELIVERY",
++       "id": "01a23c9d-9beb-799b-9c33-4446b7399e37",
++       "orderId": "a4bf1b9a-947f-4fb0-9565-875918ed65a1",
++       "reason": null,
++       "to": "DELIVERED",
+      },
+    ],
+    "payment": {
+      "status": "PENDING",
+    },
+-   "status": "OUT_FOR_DELIVERY",
+-   "version": 0,
++   "status": "DELIVERED",
++   "version": 1,
+  }
+
+ ❯ test/orders/orders.transitions.int.test.ts:220:9
+    218|           include: { payment: true, events: true },
+    219|         }),
+    220|       ).toMatchObject({
+       |         ^
+    221|         status: 'OUT_FOR_DELIVERY',
+    222|         version: 0,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  15:54:45
+   Duration  6.41s (tests 80%, import 13%, transform 7%)
+
+exit=1

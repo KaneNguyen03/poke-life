@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index f809878..09a5d8b 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -25,7 +25,7 @@ const PAID_STAGES: readonly OrderStatus[] = [
+ ];
+ 
+ function paymentEventOf({ to, method, cardOutcome }: PaymentStep): PaymentEvent | null {
+-  if (cardOutcome) return cardOutcome;
++  if (cardOutcome === 'CARD_PAID') return cardOutcome;
+   if (to === 'CANCELLED') return 'ORDER_CANCELLED';
+   if (to === 'DELIVERED' && method === 'CASH_ON_DELIVERY') return 'CASH_COLLECTED';
+   return null;
