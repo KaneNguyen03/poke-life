@@ -177,6 +177,9 @@ const tests = [
       assert.ok(runsTests(byId('v1-c1-kcal-ignores-portions').check), 'C1 runs vitest');
       assert.ok(runsTests(byId('v1-s2-logout-revokes-everyone').check), 'S2 runs npm run test:int');
       assert.ok(runsTests(byId('v1-s5-jwt-secret-fallback').check), 'S5 runs npm test');
+      assert.ok(runsTests({ command: 'npx playwright test e2e/auth.spec.ts' }));
+      assert.ok(runsTests({ command: 'npm run test:e2e -- e2e/auth.spec.ts' }));
+      assert.ok(!runsTests({ command: 'npx playwright install chromium' }));
       assert.ok(
         !runsTests(byId('v1-m1-should-be-defined-test').check),
         'M1 runs the exists-only guard',
