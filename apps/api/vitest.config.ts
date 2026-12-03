@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import swc from 'unplugin-swc';
 import { defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { allureReporters } from '@poke-life/config/allure';
 
 // Database tests read DATABASE_URL from the root .env locally, which scripts/dev-env.mjs first
 // rewrites for this checkout (so a stale or copied .env cannot point `npx vitest` at another
@@ -23,6 +24,7 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   ssr: { resolve: { conditions: ['@poke-life/source', ...defaultServerConditions] } },
   test: {
+    ...allureReporters(),
     projects: [
       {
         extends: true,
