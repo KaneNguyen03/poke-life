@@ -1,0 +1,56 @@
+import { productSchema } from '@poke-life/contracts';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { I18nProvider } from '../../shared/i18n/i18n.js';
+import type { Locale } from '../../shared/i18n/messages.js';
+import { ProductCard } from './ProductCard.js';
+
+const CLASSIC_SALMON = productSchema.parse({
+  id: '00000000-0000-4000-8000-000000000101',
+  slug: 'classic-salmon',
+  kind: 'SIGNATURE_BOWL',
+  nameEn: 'Classic Salmon',
+  nameVi: 'Cá hồi truyền thống',
+  descEn: 'Salmon on sushi rice with edamame, cucumber, avocado and shoyu.',
+  descVi: 'Cá hồi trên cơm sushi với đậu nành Nhật, dưa leo, bơ và nước tương.',
+  priceVnd: 159000,
+  kcal: 843,
+  imageUrl: null,
+  isAvailable: true,
+  recipe: [],
+});
+
+function renderCard(locale: Locale, product = CLASSIC_SALMON) {
+  const html = renderToStaticMarkup(
+    <I18nProvider initialLocale={locale}>
+      <ProductCard product={product} />
+    </I18nProvider>,
+  );
+  const field = (name: string) => new RegExp(`data-field="${name}"[^>]*>([^<]*)<`).exec(html)?.[1];
+  return { name: field('name'), kcal: field('kcal'), price: field('price'), html };
+}
+
+describe('ProductCard', () => {
+  it('renders kcal and ₫ from the contract in English', () => {
+    expect(renderCard('en')).toMatchObject({
+      name: 'Classic Salmon',
+      kcal: '843 kcal',
+      price: '159,000 ₫',
+    });
+  });
+
+  it('renders nameVi and the Vietnamese price in Vietnamese', () => {
+    expect(renderCard('vi')).toMatchObject({
+      name: 'Cá hồi truyền thống',
+      kcal: '843 kcal',
+      price: '159.000 ₫',
+    });
+  });
+
+  it('shows an unavailable product as unavailable instead of hiding it', () => {
+    const { name, html } = renderCard('en', { ...CLASSIC_SALMON, isAvailable: false });
+    expect(name).toBe('Classic Salmon');
+    expect(html).toContain('data-available="false"');
+    expect(html).toContain('Unavailable');
+  });
+});

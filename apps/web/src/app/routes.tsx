@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { RouteObject } from 'react-router';
+import { RegisterPage } from '../features/auth/RegisterPage.js';
+import { SignInPage } from '../features/auth/SignInPage.js';
+import { MenuPage } from '../features/menu/MenuPage.js';
+import { NotFoundPage, RouteErrorPage, SessionLoading } from './pages.js';
+import { Shell } from './Shell.js';
+
+const queryClient = new QueryClient();
+
+const adminLayout = () => import('../features/admin/layout/AdminLayout.js');
+
+export const routes: RouteObject[] = [
+  {
+    element: (
+      <QueryClientProvider client={queryClient}>
+        <Shell />
+      </QueryClientProvider>
+    ),
+    errorElement: <RouteErrorPage />,
+    children: [
+      { index: true, element: <MenuPage /> },
+      { path: 'login', element: <SignInPage /> },
+      { path: 'register', element: <RegisterPage /> },
+      { path: 'admin/login', element: <SignInPage /> },
+      {
+        path: 'admin',
+        HydrateFallback: SessionLoading,
+        lazy: async () => {
+          const { adminGuard, AdminLayout } = await adminLayout();
+          return { loader: adminGuard, Component: AdminLayout };
+        },
+        children: [
+          { index: true, lazy: async () => ({ Component: (await adminLayout()).AdminHomePage }) },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+];
