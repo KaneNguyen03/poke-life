@@ -122,3 +122,43 @@ folders on `qa-logs`.
   the rule, values redacted, and the review stays on GitHub; one that fails for another reason is
   reported as skipped and tried again on the next merge. The reviews of every PR from #11 on are
   archived, open, closed or merged.
+
+## Private Allure reports from codebox
+
+`scripts/qa/allure-run.sh --name "<run name>" [--video /absolute/tab.webm]...` runs the Vitest
+suites on codebox and uploads their results, with optional browser videos, to the private Allure
+server (UI <http://100.113.99.112:5252/allure-docker-service-ui/>, project `poke-life`, tailnet
+only). Nothing runs in GitHub Actions; the script refuses to.
+
+**What is uploaded.** One result per Vitest case of the API unit and integration, web, domain and
+contracts suites: name, status, duration, error and stack trace when one fails, and labels. Each
+case has a `feature` (the longest matching path prefix in `packages/config/allure/index.js`, for
+example Catalog, Orders, Demo sandboxes) and a `story` (its first `describe`, else its file name),
+so no test carries Allure code. Each `--video` (`.webm` or `.mp4`, under 100 MiB) is attached to
+one extra result, feature **Menu and demo entry**, story **Live scenario**. That result passes
+when the files are attached; it does not judge the scenario, which the recording script checks.
+An upload over 150 MiB, or one with no case or a case without both labels, is refused.
+
+**How it runs.** `npm ci` first. The script stops (exit 1) before anything runs when
+`~/.config/allure/poke-life.env` or the executable `~/.config/allure/send-results.sh` is missing.
+It waits while the 1-minute load is above 4, runs `npm run db:reset` on this checkout's own
+database (ports from `npm run dev:env`), runs each suite with `ALLURE_RESULTS_DIR` set (the
+configs add the reporter only then, so `npm test` and CI are unchanged), merges the results into
+`allure-results/run.*/merged` (ignored by git), and sends them with
+`(set -a; . ~/.config/allure/poke-life.env; set +a; ~/.config/allure/send-results.sh poke-life <dir> "<name>")`.
+The credentials exist only in that subshell. A trap runs `npm run db:destroy`. Failed cases are
+uploaded as failures and the script then exits 1. The API unit suite runs as
+`vitest run --project unit`: the `dev-env.test.mjs` step of its `npm test` is not Vitest and fails
+while this checkout's database holds its port.
+
+**Reading the report.** The script prints the report URL on its tunnel's local port; the same path
+is on the API at `http://100.113.99.112:5050`. Sign in to the UI, open `poke-life`, then the run.
+**Behaviors** groups cases by feature, then story; open a case for its result and error. In the
+live-scenario result, expand each video under **Test body** and press play. The server keeps the
+latest 20 reports.
+
+**Nothing from it is posted publicly.** Videos and failures can show account data (sandbox names
+and emails). Keep videos and screenshots outside the repository, and never put report content in
+a GitHub comment, a CI artifact or `qa-logs` (public). The script's guard is tested without the
+server by `scripts/qa/allure.test.mjs` (in `qa.test.sh`, job `qa-scripts`); the label map by
+`packages/config/allure/index.test.js` (`npm test`).

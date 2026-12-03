@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$root"
+fail() { echo "allure-run: $*" >&2; exit 1; }
+[ -z "${GITHUB_ACTIONS:-}" ] || fail "run on codebox, never in GitHub Actions"
+[ -r ~/.config/allure/poke-life.env ] || fail "missing readable ~/.config/allure/poke-life.env; nothing ran or uploaded"
+[ -x ~/.config/allure/send-results.sh ] || fail "missing executable ~/.config/allure/send-results.sh; nothing ran or uploaded"
+name="manual $(date -u +%FT%TZ)"
+videos=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --name) [ "$#" -ge 2 ] || fail "--name needs a value"; name="$2"; shift 2 ;;
+    --video) [ "$#" -ge 2 ] || fail "--video needs an absolute .webm or .mp4 path"; videos+=("$2"); shift 2 ;;
+    *) fail "usage: scripts/qa/allure-run.sh [--name name] [--video /absolute/video.webm]..." ;;
+  esac
+done
+for video in "${videos[@]}"; do
+  case "$video" in /*.webm|/*.mp4) ;; *) fail "--video needs an absolute .webm or .mp4 path" ;; esac
+  [ -f "$video" ] || fail "video is not a regular file: $video"
+  [ "$(stat -c %s "$video")" -lt 104857600 ] || fail "video must be under 100 MiB: $video"
+done
+wait_for_host() {
+  while :; do
+    uptime
+    awk '{exit !($1 <= 4)}' /proc/loadavg && return
+    echo "allure-run: host busy; waiting for 1-minute load <= 4"
+    sleep 20
+  done
+}
+mkdir -p "$root/allure-results"
+run="$(mktemp -d "$root/allure-results/run.XXXXXX")"
+merged="$run/merged"
+mkdir "$merged"
+echo "allure-run: results $run"
+trap 'npm run db:destroy' EXIT
+wait_for_host
+npm run db:reset
+status=0
+mkdir "$run/api"
+wait_for_host
+ALLURE_RESULTS_DIR="$run/api" npm exec -w @poke-life/api -- vitest run --project unit || status=1
+for workspace in web domain contracts; do
+  mkdir "$run/$workspace"
+  wait_for_host
+  ALLURE_RESULTS_DIR="$run/$workspace" npm test -w "@poke-life/$workspace" || status=1
+done
+mkdir "$run/integration"
+wait_for_host
+ALLURE_RESULTS_DIR="$run/integration" npm run test:int || status=1
+for suite in api web domain contracts integration; do
+  find "$run/$suite" -maxdepth 1 -type f -exec cp -t "$merged" -- {} +
+done
+[ "${#videos[@]}" -eq 0 ] || node scripts/qa/allure/video.mjs "$merged" "${videos[@]}"
+node scripts/qa/allure/check-results.mjs "$merged"
+(set -a; . ~/.config/allure/poke-life.env; set +a; ~/.config/allure/send-results.sh poke-life "$merged" "$name")
+[ "$status" -eq 0 ] || fail "test failure; report uploaded with the real failures"
