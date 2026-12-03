@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { orderSchema, problemSchema, type OrderView, type Problem } from '@poke-life/contracts';
-import type { OrderStatus, PrismaClient } from '@prisma/client';
+import type { OrderStatus, Prisma, PrismaClient } from '@prisma/client';
 import { expect } from 'vitest';
 import { seed } from '../../prisma/seed/seed.js';
 import type { Actor } from '../../src/common/actor.js';
@@ -121,7 +121,7 @@ export class OrdersClient {
     return Object.fromEntries(rows.map((row) => [row.slug, row.id]));
   }
 
-  async rowCounts(where: { userId: string } | Record<string, never> = {}) {
+  async rowCounts(where: Prisma.OrderWhereInput = {}) {
     const orders = await this.prisma.order.findMany({ where, select: { id: true } });
     const orderId = { in: orders.map((order) => order.id) };
     return {

@@ -32,6 +32,7 @@ describe('sandbox.scope and order ownership', () => {
   const schema = useTestSchema();
   let client: OrdersClient;
   let soup: LineInput;
+  let planBowl: LineInput;
   let productId: string;
   const sandbox1 = randomUUID();
   const sandbox2 = randomUUID();
@@ -42,6 +43,17 @@ describe('sandbox.scope and order ownership', () => {
     });
     productId = (await client.productIds())['miso-soup'] ?? '';
     soup = { kind: 'PRODUCT', productId, quantity: 1 };
+    const ingredient = await client.ingredientIds();
+    planBowl = {
+      kind: 'CUSTOM_BOWL',
+      selection: [
+        { ingredientId: ingredient.rice ?? '', portions: 1 },
+        { ingredientId: ingredient.salmon ?? '', portions: 2 },
+        { ingredientId: ingredient.edamame ?? '', portions: 1 },
+        { ingredientId: ingredient.shoyu ?? '', portions: 1 },
+      ],
+      quantity: 1,
+    };
     const tomorrow = new Date(Date.now() + 24 * 60 * MINUTE);
     await schema.prisma.sandbox.createMany({
       data: [
@@ -124,75 +136,135 @@ describe('sandbox.scope and order ownership', () => {
     expect(stored.sandboxId).toBe(sandbox1);
   });
 
-  it('keeps every row a demo visitor writes through the order routes in their sandbox, and cleanup removes them all', async () => {
+  async function demoVisitor(ip: string) {
     const demo = new DemoClient(client.baseUrl);
-    const created = await demo.createSandbox('203.0.113.7');
+    const created = await demo.createSandbox(ip);
     const session = sandboxSessionResponseSchema.parse(created.body);
-    expect((await demo.adminSession('203.0.113.7', session.accessToken, created.jar)).status).toBe(
-      204,
-    );
+    expect((await demo.adminSession(ip, session.accessToken, created.jar)).status).toBe(204);
     const adminSession = sessionResponseSchema.parse(
-      await (await demo.refresh('203.0.113.7', 'admin', created.jar)).json(),
+      await (await demo.refresh(ip, 'admin', created.jar)).json(),
     );
-    const customer = { token: session.accessToken };
-    const admin = { token: adminSession.accessToken };
-    const place = () =>
-      client.call('POST', '/orders', {
-        ...customer,
-        body: cashOrder([soup], 40_000),
-        headers: { 'idempotency-key': randomUUID() },
-      });
+    return {
+      sandboxId: session.sandbox.id,
+      userIds: [session.user.id, adminSession.user.id],
+      customer: { token: session.accessToken },
+      admin: { token: adminSession.accessToken },
+    };
+  }
 
-    const cooked = orderOf(await place());
-    const moved = await client.call('POST', `/admin/orders/${cooked.id}/transition`, {
+  async function placeAs(caller: { token: string }, lines: LineInput[], total: number) {
+    const reply = await client.call('POST', '/orders', {
+      ...caller,
+      body: cashOrder(lines, total),
+      headers: { 'idempotency-key': randomUUID() },
+    });
+    expect(reply.status).toBe(201);
+    return orderOf(reply);
+  }
+
+  async function moveToPreparing(admin: { token: string }, orderId: string) {
+    const reply = await client.call('POST', `/admin/orders/${orderId}/transition`, {
       ...admin,
       body: { to: 'PREPARING' },
     });
-    expect(moved.status).toBe(200);
-    const cancelled = orderOf(await place());
-    expect((await client.call('POST', `/orders/${cancelled.id}/cancel`, customer)).status).toBe(
-      200,
-    );
+    expect(reply.status).toBe(200);
+  }
 
-    const orderIds = [cooked.id, cancelled.id];
-    const stored = await schema.prisma.order.findMany({ where: { id: { in: orderIds } } });
-    expect(stored.map((order) => order.sandboxId)).toEqual([
-      session.sandbox.id,
-      session.sandbox.id,
-    ]);
-    const userIds = [session.user.id, adminSession.user.id];
-    const remaining = async () => ({
-      users: await schema.prisma.user.count({ where: { id: { in: userIds } } }),
-      ...(await client.rowCounts({ userId: session.user.id })),
-      byId: await schema.prisma.order.count({ where: { id: { in: orderIds } } }),
+  const footprint = async (sandboxId: string, userIds: string[]) => ({
+    sandbox: await schema.prisma.sandbox.count({ where: { id: sandboxId } }),
+    users: await schema.prisma.user.count({ where: { id: { in: userIds } } }),
+    ...(await client.rowCounts({ userId: { in: userIds } })),
+  });
+
+  it('removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone', async () => {
+    const visitor = await demoVisitor('203.0.113.7');
+    const cooked = await placeAs(visitor.customer, [planBowl, soup], 185_000);
+    await moveToPreparing(visitor.admin, cooked.id);
+    const cancelled = await placeAs(visitor.customer, [soup], 40_000);
+    const cancel = await client.call('POST', `/orders/${cancelled.id}/cancel`, visitor.customer);
+    expect(cancel.status).toBe(200);
+
+    const neighbour = await demoVisitor('203.0.113.8');
+    const kept = await placeAs(neighbour.customer, [planBowl, soup], 185_000);
+    await moveToPreparing(neighbour.admin, kept.id);
+    const seedGuest = await client.user('CUSTOMER', SEED_SANDBOX_ID);
+    await placeAs({ token: client.token(seedGuest) }, [planBowl, soup], 185_000);
+
+    const visitorOrderIds = [cooked.id, cancelled.id];
+    const stored = await schema.prisma.order.findMany({
+      where: { id: { in: [...visitorOrderIds, kept.id] } },
+      select: { id: true, sandboxId: true },
     });
-    expect(await remaining()).toEqual({
+    expect(new Map(stored.map((order) => [order.id, order.sandboxId]))).toEqual(
+      new Map([
+        [cooked.id, visitor.sandboxId],
+        [cancelled.id, visitor.sandboxId],
+        [kept.id, neighbour.sandboxId],
+      ]),
+    );
+    const visitorLineIds = (
+      await schema.prisma.orderLine.findMany({
+        where: { orderId: { in: visitorOrderIds } },
+        select: { id: true },
+      })
+    ).map((line) => line.id);
+    expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqual({
+      sandbox: 1,
       users: 2,
       orders: 2,
-      lines: 2,
-      ingredients: 0,
+      lines: 3,
+      ingredients: 4,
       events: 4,
       payments: 2,
-      byId: 2,
+    });
+    const neighbourBefore = await footprint(neighbour.sandboxId, neighbour.userIds);
+    expect(neighbourBefore).toEqual({
+      sandbox: 1,
+      users: 2,
+      orders: 1,
+      lines: 2,
+      ingredients: 4,
+      events: 2,
+      payments: 1,
+    });
+    const seedBefore = await footprint(SEED_SANDBOX_ID, [seedGuest.userId]);
+    expect(seedBefore).toEqual({
+      sandbox: 1,
+      users: 1,
+      orders: 1,
+      lines: 2,
+      ingredients: 4,
+      events: 1,
+      payments: 1,
     });
 
     await schema.prisma.sandbox.update({
-      where: { id: session.sandbox.id },
+      where: { id: visitor.sandboxId },
       data: { expiresAt: new Date(Date.now() - 20 * MINUTE) },
     });
     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(1);
-    expect(await remaining()).toEqual({
+
+    expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqual({
+      sandbox: 0,
       users: 0,
       orders: 0,
       lines: 0,
       ingredients: 0,
       events: 0,
       payments: 0,
-      byId: 0,
     });
-    expect(await schema.prisma.orderLine.count({ where: { orderId: { in: orderIds } } })).toBe(0);
-    expect(await schema.prisma.orderEvent.count({ where: { orderId: { in: orderIds } } })).toBe(0);
-    expect(await schema.prisma.payment.count({ where: { orderId: { in: orderIds } } })).toBe(0);
+    const byVisitorOrder = { orderId: { in: visitorOrderIds } };
+    expect({
+      orders: await schema.prisma.order.count({ where: { id: { in: visitorOrderIds } } }),
+      lines: await schema.prisma.orderLine.count({ where: byVisitorOrder }),
+      ingredients: await schema.prisma.orderLineIngredient.count({
+        where: { orderLineId: { in: visitorLineIds } },
+      }),
+      events: await schema.prisma.orderEvent.count({ where: byVisitorOrder }),
+      payments: await schema.prisma.payment.count({ where: byVisitorOrder }),
+    }).toEqual({ orders: 0, lines: 0, ingredients: 0, events: 0, payments: 0 });
+    expect(await footprint(neighbour.sandboxId, neighbour.userIds)).toEqual(neighbourBefore);
+    expect(await footprint(SEED_SANDBOX_ID, [seedGuest.userId])).toEqual(seedBefore);
   });
 
   it('lists newest first, pages by number and filters the admin list by status', async () => {
