@@ -29,6 +29,8 @@ const tryGit = (cwd, ...args) => {
   }
 };
 
+export const REDEFINABLE = (path) => path.startsWith('evals/planted/') || path.endsWith('.md');
+
 export const DEFINITION = ['source', 'defect', 'check', 'tier', 'v1'];
 export const definitionOf = (c) =>
   JSON.stringify(Object.fromEntries(DEFINITION.map((k) => [k, c[k] ?? null])));
