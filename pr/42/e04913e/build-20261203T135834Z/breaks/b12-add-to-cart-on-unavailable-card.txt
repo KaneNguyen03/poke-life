@@ -1,0 +1,61 @@
+$ cd apps/web && npx vitest run src/features/menu/ProductCard.test.tsx -t "unavailable"
+# with this change to src/features/menu/ProductCard.tsx:
+diff --git a/apps/web/src/features/menu/ProductCard.tsx b/apps/web/src/features/menu/ProductCard.tsx
+index 475ac9f..aeb8dd7 100644
+--- a/apps/web/src/features/menu/ProductCard.tsx
++++ b/apps/web/src/features/menu/ProductCard.tsx
+@@ -27,7 +27,7 @@ export function ProductCard({ product }: { product: ProductView }) {
+           {formatVnd(product.priceVnd, locale)}
+         </span>
+       </p>
+-      {product.isAvailable ? (
++      {true ? (
+         <button
+           type="button"
+           data-action="add-to-cart"
+@@ -39,7 +39,8 @@ export function ProductCard({ product }: { product: ProductView }) {
+         >
+           {t('cart.add')}
+         </button>
+-      ) : (
++      ) : null}
++      {product.isAvailable ? null : (
+         <p data-field="unavailable" className="text-sm font-semibold text-muted">
+           {t('menu.unavailable')}
+         </p>
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/menu/ProductCard.test.tsx (4 tests | 1 failed | 3 skipped) 56ms
+   ❯ ProductCard (4)
+     × shows an unavailable product as unavailable instead of hiding it, with no Add to cart 53ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  13:26:44
+   Duration  645ms (import 49%, transform 28%, tests 15%, worker 8%)
+
+(node:2841422) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/ProductCard.test.tsx > ProductCard > shows an unavailable product as unavailable instead of hiding it, with no Add to cart
+AssertionError: expected '<article data-testid="product-card" d…' not to contain 'add-to-cart'
+
+Expected: "add-to-cart"
+Received: "<article data-testid="product-card" data-slug="classic-salmon" data-available="false" class="flex h-full flex-col gap-2 rounded-xl border border-line bg-surface p-4 data-[available=false]:opacity-60"><h3 data-field="name" class="text-lg font-semibold">Classic Salmon</h3><p class="flex-1 text-sm text-muted">Salmon on sushi rice with edamame, cucumber, avocado and shoyu.</p><p class="flex items-baseline justify-between gap-3 text-sm"><span data-field="kcal" class="text-muted">843 kcal</span><span data-field="price" class="font-semibold">159,000 ₫</span></p><button type="button" data-action="add-to-cart" aria-label="Add to cart: Classic Salmon" class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 border border-line text-ink hover:bg-surface-muted">Add to cart</button><p data-field="unavailable" class="text-sm font-semibold text-muted">Unavailable</p></article>"
+
+ ❯ src/features/menu/ProductCard.test.tsx:63:22
+     61|     expect(html).toContain('data-available="false"');
+     62|     expect(html).toContain('Unavailable');
+     63|     expect(html).not.toContain('add-to-cart');
+       |                      ^
+     64|   });
+     65| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

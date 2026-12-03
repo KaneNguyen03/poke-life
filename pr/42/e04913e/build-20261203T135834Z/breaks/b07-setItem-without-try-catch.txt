@@ -1,0 +1,54 @@
+$ cd apps/web && npx vitest run src/features/cart/cart-store.test.ts -t "every storage call throws"
+# with this change to src/features/cart/cart-store.ts:
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 1383066..e00713a 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -103,11 +103,7 @@ const cartStorage: PersistStorage<StoredCart> = {
+     }
+   },
+   setItem: (name, value) => {
+-    try {
+-      globalThis.localStorage.setItem(name, JSON.stringify(value));
+-    } catch {
+-      return;
+-    }
++    globalThis.localStorage.setItem(name, JSON.stringify(value));
+   },
+   removeItem: (name) => {
+     try {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/cart-store.test.ts (7 tests | 1 failed | 6 skipped) 24ms
+   ❯ the cart store (7)
+     × loads and adds a line when every storage call throws 21ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  13:26:35
+   Duration  413ms (import 75%, tests 12%, transform 10%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/cart-store.test.ts > the cart store > loads and adds a line when every storage call throws
+Error: storage denied
+ ❯ Object.denied src/features/cart/cart-store.test.ts:27:9
+     25|
+     26| const denied = () => {
+     27|   throw new Error('storage denied');
+       |         ^
+     28| };
+     29| const THROWING_STORAGE = { getItem: denied, setItem: denied, removeIte…
+ ❯ Object.setItem src/features/cart/cart-store.ts:106:29
+ ❯ setItem ../../node_modules/zustand/esm/middleware.mjs:528:20
+ ❯ ../../node_modules/zustand/esm/middleware.mjs:541:14
+ ❯ Object.addBowl src/features/cart/cart-store.ts:122:9
+ ❯ src/features/cart/cart-store.test.ts:134:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

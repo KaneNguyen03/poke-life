@@ -1,0 +1,65 @@
+$ cd apps/web && npx vitest run src/features/bowl-builder/BowlBuilderPage.test.tsx -t "removing the base"
+# with this change to src/features/bowl-builder/BowlBuilderPage.tsx:
+diff --git a/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx b/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
+index 9e06954..984c5e5 100644
+--- a/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
++++ b/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
+@@ -238,7 +238,7 @@ export function BowlBuilder({
+           </section>
+         ))}
+       </div>
+-      <BowlSummary quote={quote} say={say} onAddToCart={onAddToCart} />
++      <BowlSummary quote={quote.ok ? quote : { ok: true, kcal: selection.reduce((sum, item) => sum + (ingredients.find((each) => each.id === item.ingredientId)?.kcalPerPortion ?? 0) * item.portions, 0), priceVnd: 0 }} say={say} onAddToCart={onAddToCart} />
+     </div>
+   );
+ }
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx (10 tests | 1 failed | 9 skipped) 60ms
+   ❯ the bowl builder (7)
+     × removing the base shows "Pick 1 base", disables Add to cart and shows no kcal or price 56ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+   Start at  13:26:25
+   Duration  931ms (import 50%, transform 39%, tests 10%, worker 1%)
+
+(node:2840643) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > removing the base shows "Pick 1 base", disables Add to cart and shows no kcal or price
+AssertionError: expected { …(7) } to match object { kcal: null, price: null, …(2) }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "addToCart": "disabled",
+-   "kcal": null,
+-   "price": null,
+-   "violations": [
+-     "Pick 1 base",
+-   ],
++   "addToCart": "enabled",
++   "kcal": "225 kcal",
++   "price": "0 ₫",
++   "violations": [],
+  }
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx:90:18
+     88|     const view = renderBuilder(bowl);
+     89|
+     90|     expect(view).toMatchObject({
+       |                  ^
+     91|       kcal: null,
+     92|       price: null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

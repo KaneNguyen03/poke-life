@@ -1,0 +1,56 @@
+$ cd apps/web && npx vitest run src/features/cart/cart-store.test.ts -t "holds no prices"
+# with this change to src/features/cart/cart-store.ts:
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 1383066..eed54c2 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -128,6 +128,7 @@ export const useCart = create<CartState>()(
+             kind: 'CUSTOM_BOWL',
+             selection: sortedSelection(selection),
+             quantity: 1,
++            priceVnd: 145_000,
+           }),
+         }));
+       },
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/cart-store.test.ts (7 tests | 1 failed | 6 skipped) 32ms
+   ❯ the cart store (7)
+     × holds no prices: the plan bowl added twice is one line of quantity 2, ids and portions only 29ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  13:26:27
+   Duration  456ms (import 71%, tests 16%, transform 10%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/cart-store.test.ts > the cart store > holds no prices: the plan bowl added twice is one line of quantity 2, ids and portions only
+AssertionError: expected [ [ 'poke-cart', …(1) ] ] to deeply equal [ [ 'poke-cart', …(1) ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "poke-cart",
+-     "{\"state\":{\"lines\":[{\"kind\":\"CUSTOM_BOWL\",\"selection\":[{\"ingredientId\":\"00000000-0000-4000-8000-000000000001\",\"portions\":1},{\"ingredientId\":\"00000000-0000-4000-8000-000000000002\",\"portions\":2},{\"ingredientId\":\"00000000-0000-4000-8000-000000000003\",\"portions\":1},{\"ingredientId\":\"00000000-0000-4000-8000-000000000004\",\"portions\":1}],\"quantity\":2}]},\"version\":1}",
++     "{\"state\":{\"lines\":[{\"kind\":\"CUSTOM_BOWL\",\"selection\":[{\"ingredientId\":\"00000000-0000-4000-8000-000000000001\",\"portions\":1},{\"ingredientId\":\"00000000-0000-4000-8000-000000000002\",\"portions\":2},{\"ingredientId\":\"00000000-0000-4000-8000-000000000003\",\"portions\":1},{\"ingredientId\":\"00000000-0000-4000-8000-000000000004\",\"portions\":1}],\"quantity\":2,\"priceVnd\":145000}]},\"version\":1}",
+    ],
+  ]
+
+ ❯ src/features/cart/cart-store.test.ts:56:32
+     54|     cart.getState().addBowl(PLAN_BOWL.toReversed());
+     55|
+     56|     expect([...storage.items]).toEqual([
+       |                                ^
+     57|       [
+     58|         'poke-cart',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

@@ -1,0 +1,62 @@
+$ cd apps/web && npx vitest run src/features/bowl-builder/BowlBuilderPage.test.tsx -t "nameVi in vi"
+# with this change to src/features/bowl-builder/violations.ts:
+diff --git a/apps/web/src/features/bowl-builder/violations.ts b/apps/web/src/features/bowl-builder/violations.ts
+index 3317d3a..497fc25 100644
+--- a/apps/web/src/features/bowl-builder/violations.ts
++++ b/apps/web/src/features/bowl-builder/violations.ts
+@@ -9,7 +9,7 @@ interface Message {
+ }
+ 
+ export function localName(item: { nameEn: string; nameVi: string }, locale: Locale): string {
+-  return locale === 'vi' ? item.nameVi : item.nameEn;
++  return item.nameEn;
+ }
+ 
+ export function violationMessage(
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx (10 tests | 1 failed | 9 skipped) 56ms
+   ❯ the bowl builder (7)
+     × shows the Vietnamese price and each nameVi in vi 53ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+   Start at  13:26:41
+   Duration  720ms (import 69%, transform 18%, tests 11%, worker 1%)
+
+(node:2841280) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > shows the Vietnamese price and each nameVi in vi
+AssertionError: expected [ 'Sushi rice', 'Salmon', …(2) ] to deeply equal [ 'Cơm sushi', 'Cá hồi', …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "Cơm sushi",
+-   "Cá hồi",
+-   "Đậu nành Nhật",
+-   "Nước tương shoyu",
++   "Sushi rice",
++   "Salmon",
++   "Edamame",
++   "Shoyu",
+  ]
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx:80:24
+     78|
+     79|     expect([view.kcal, view.price]).toEqual(['465 kcal', '90.000 ₫']);
+     80|     expect(view.names).toEqual(['Cơm sushi', 'Cá hồi', 'Đậu nành Nhật'…
+       |                        ^
+     81|   });
+     82|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

@@ -1,0 +1,62 @@
+$ cd apps/web && npx vitest run src/features/cart/cart-store.test.ts -t "every storage call throws"
+# with this change to src/features/cart/cart-store.ts:
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 1383066..88a48fa 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -93,14 +93,10 @@ export function storedLines(value: unknown): CartLine[] {
+ 
+ const cartStorage: PersistStorage<StoredCart> = {
+   getItem: (name) => {
+-    try {
+-      const raw = globalThis.localStorage.getItem(name);
+-      const stored: unknown = raw === null ? null : JSON.parse(raw);
+-      if (!isRecord(stored) || stored.version !== CART_VERSION) return null;
+-      return { state: { lines: storedLines(stored.state) }, version: CART_VERSION };
+-    } catch {
+-      return null;
+-    }
++    const raw = globalThis.localStorage.getItem(name);
++    const stored: unknown = raw === null ? null : JSON.parse(raw);
++    if (!isRecord(stored) || stored.version !== CART_VERSION) return null;
++    return { state: { lines: storedLines(stored.state) }, version: CART_VERSION };
+   },
+   setItem: (name, value) => {
+     try {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/cart-store.test.ts (7 tests | 1 failed | 6 skipped) 30ms
+   ❯ the cart store (7)
+     × loads and adds a line when every storage call throws 24ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  13:26:37
+   Duration  403ms (import 69%, tests 15%, transform 12%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/cart-store.test.ts > the cart store > loads and adds a line when every storage call throws
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/features/cart/cart-store.test.ts:136:40
+    134|     cart.getState().addBowl(PLAN_BOWL);
+    135|
+    136|     expect(cart.persist.hasHydrated()).toBe(true);
+       |                                        ^
+    137|     expect(cart.getState().lines).toHaveLength(1);
+    138|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

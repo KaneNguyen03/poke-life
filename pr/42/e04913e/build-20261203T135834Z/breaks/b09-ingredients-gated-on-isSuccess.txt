@@ -1,0 +1,59 @@
+$ cd apps/web && npx vitest run src/features/bowl-builder/BowlBuilderPage.test.tsx -t "background refetch fails"
+# with this change to src/features/bowl-builder/BowlBuilderPage.tsx:
+diff --git a/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx b/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
+index 9e06954..82254ec 100644
+--- a/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
++++ b/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
+@@ -298,7 +298,7 @@ export function BowlBuilderPage() {
+           {t('errors.generic')}
+         </p>
+       ) : null}
+-      {ingredients.data ? (
++      {ingredients.isSuccess ? (
+         <BowlBuilder
+           ingredients={ingredients.data}
+           selection={selection}
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx (10 tests | 1 failed | 9 skipped) 34ms
+   ❯ BowlBuilderPage (3)
+     × keeps the loaded ingredients when a background refetch fails 29ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+   Start at  13:26:39
+   Duration  758ms (import 60%, transform 33%, tests 6%, worker 1%)
+
+(node:2841208) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/BowlBuilderPage.test.tsx > BowlBuilderPage > keeps the loaded ingredients when a background refetch fails
+AssertionError: expected [] to deeply equal [ Array(4) ]
+
+- Expected
++ Received
+
+- [
+-   "rice",
+-   "salmon",
+-   "edamame",
+-   "shoyu",
+- ]
++ []
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx:176:25
+    174|     const html = renderPage();
+    175|
+    176|     expect(slugs(html)).toEqual(['rice', 'salmon', 'edamame', 'shoyu']…
+       |                         ^
+    177|     expect(html).not.toContain('role="alert"');
+    178|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

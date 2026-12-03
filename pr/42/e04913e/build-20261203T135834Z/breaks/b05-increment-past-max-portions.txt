@@ -1,0 +1,57 @@
+$ cd apps/web && npx vitest run src/features/bowl-builder/draft.test.ts -t "stops at 2"
+# with this change to src/features/bowl-builder/draft.ts:
+diff --git a/apps/web/src/features/bowl-builder/draft.ts b/apps/web/src/features/bowl-builder/draft.ts
+index 784c4bd..ff30e23 100644
+--- a/apps/web/src/features/bowl-builder/draft.ts
++++ b/apps/web/src/features/bowl-builder/draft.ts
+@@ -24,7 +24,7 @@ export function draftReducer(draft: Draft, action: DraftAction): Draft {
+       const { id, maxPortions } = action.ingredient;
+       const current = draft.find((item) => item.ingredientId === id);
+       if (!current) return [...draft, { ingredientId: id, portions: 1 }];
+-      return current.portions < maxPortions ? setPortions(draft, id, current.portions + 1) : draft;
++      return current.portions < maxPortions + 1 ? setPortions(draft, id, current.portions + 1) : draft;
+     }
+     case 'decrement': {
+       const current = draft.find((item) => item.ingredientId === action.ingredientId);
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/bowl-builder/draft.test.ts (4 tests | 1 failed | 3 skipped) 48ms
+   ❯ the draft bowl reducer (4)
+     × + on rice stops at 2 and − brings it back to 1 42ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  13:26:31
+   Duration  601ms (import 65%, tests 18%, transform 14%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/draft.test.ts > the draft bowl reducer > + on rice stops at 2 and − brings it back to 1
+AssertionError: expected [ { …(2) } ] to deeply equal [ { …(2) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "ingredientId": "00000000-0000-4000-8000-000000000001",
+-     "portions": 2,
++     "portions": 3,
+    },
+  ]
+
+ ❯ src/features/bowl-builder/draft.test.ts:24:20
+     22|     const back = draftReducer(atMost, less(RICE));
+     23|
+     24|     expect(atMost).toEqual([{ ingredientId: RICE.id, portions: 2 }]);
+       |                    ^
+     25|     expect(back).toEqual([{ ingredientId: RICE.id, portions: 1 }]);
+     26|     expect(draftReducer(back, less(RICE))).toEqual([{ ingredientId: RI…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

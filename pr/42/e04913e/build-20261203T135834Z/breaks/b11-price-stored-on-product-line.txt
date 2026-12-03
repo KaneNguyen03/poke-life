@@ -1,0 +1,49 @@
+$ cd apps/web && npx vitest run src/features/cart/cart-store.test.ts -t "adds a side as a product line"
+# with this change to src/features/cart/cart-store.ts:
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 1383066..838654d 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -133,7 +133,7 @@ export const useCart = create<CartState>()(
+       },
+       addProduct: (productId) => {
+         set(({ lines }) => ({
+-          lines: withLine(lines, { kind: 'PRODUCT', productId, quantity: 1 }),
++          lines: withLine(lines, { kind: 'PRODUCT', productId, quantity: 1, priceVnd: 25_000 }),
+         }));
+       },
+       setQuantity: (key, quantity) => {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/cart-store.test.ts (7 tests | 1 failed | 6 skipped) 28ms
+   ❯ the cart store (7)
+     × adds a side as a product line, and adding it again raises its quantity 25ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  13:26:42
+   Duration  441ms (import 71%, tests 14%, transform 12%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/cart-store.test.ts > the cart store > adds a side as a product line, and adding it again raises its quantity
+AssertionError: expected '{"state":{"lines":[{"kind":"PRODUCT",…' to be '{"state":{"lines":[{"kind":"PRODUCT",…' // Object.is equality
+
+Expected: "{"state":{"lines":[{"kind":"PRODUCT","productId":"00000000-0000-4000-8000-000000000101","quantity":2}]},"version":1}"
+Received: "{"state":{"lines":[{"kind":"PRODUCT","productId":"00000000-0000-4000-8000-000000000101","quantity":2,"priceVnd":25000}]},"version":1}"
+
+ ❯ src/features/cart/cart-store.test.ts:76:42
+     74|     cart.getState().addProduct(MISO_SOUP.id);
+     75|
+     76|     expect(storage.getItem('poke-cart')).toBe(
+       |                                          ^
+     77|       '{"state":{"lines":[{"kind":"PRODUCT","productId":"00000000-0000…
+     78|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

@@ -1,0 +1,61 @@
+$ cd apps/web && npx vitest run src/features/bowl-builder/draft.test.ts -t "adding salmon twice"
+# with this change to src/features/bowl-builder/draft.ts:
+diff --git a/apps/web/src/features/bowl-builder/draft.ts b/apps/web/src/features/bowl-builder/draft.ts
+index 784c4bd..384d7e4 100644
+--- a/apps/web/src/features/bowl-builder/draft.ts
++++ b/apps/web/src/features/bowl-builder/draft.ts
+@@ -23,7 +23,7 @@ export function draftReducer(draft: Draft, action: DraftAction): Draft {
+     case 'increment': {
+       const { id, maxPortions } = action.ingredient;
+       const current = draft.find((item) => item.ingredientId === id);
+-      if (!current) return [...draft, { ingredientId: id, portions: 1 }];
++      if (!current || action.type === 'add') return [...draft, { ingredientId: id, portions: 1 }];
+       return current.portions < maxPortions ? setPortions(draft, id, current.portions + 1) : draft;
+     }
+     case 'decrement': {
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/bowl-builder/draft.test.ts (4 tests | 1 failed | 3 skipped) 14ms
+   ❯ the draft bowl reducer (4)
+     × adding salmon twice gives one entry with 2 portions 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  13:26:29
+   Duration  505ms (import 81%, transform 10%, tests 6%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/draft.test.ts > the draft bowl reducer > adding salmon twice gives one entry with 2 portions
+AssertionError: expected [ { …(2) }, { …(2) } ] to deeply equal [ { …(2) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "ingredientId": "00000000-0000-4000-8000-000000000002",
+-     "portions": 2,
++     "portions": 1,
++   },
++   {
++     "ingredientId": "00000000-0000-4000-8000-000000000002",
++     "portions": 1,
+    },
+  ]
+
+ ❯ src/features/bowl-builder/draft.test.ts:17:45
+     15| describe('the draft bowl reducer', () => {
+     16|   it('adding salmon twice gives one entry with 2 portions', () => {
+     17|     expect(build(add(SALMON), add(SALMON))).toEqual([{ ingredientId: S…
+       |                                             ^
+     18|   });
+     19|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

@@ -1,0 +1,62 @@
+$ cd apps/web && npx vitest run src/features/cart/CartPage.test.tsx -t "missing from the catalog"
+# with this change to src/features/cart/CartPage.tsx:
+diff --git a/apps/web/src/features/cart/CartPage.tsx b/apps/web/src/features/cart/CartPage.tsx
+index 6cef530..6552f37 100644
+--- a/apps/web/src/features/cart/CartPage.tsx
++++ b/apps/web/src/features/cart/CartPage.tsx
+@@ -1,5 +1,5 @@
+ import type { IngredientView, ProductView } from '@poke-life/contracts';
+-import { INGREDIENT_CATEGORIES, quoteBowl, type BowlQuote } from '@poke-life/domain';
++import { bowlKcal, INGREDIENT_CATEGORIES, quoteBowl, type BowlQuote } from '@poke-life/domain';
+ import { useQuery } from '@tanstack/react-query';
+ import { Link } from 'react-router';
+ import { clientFor } from '../../shared/api/browser.js';
+@@ -21,7 +21,7 @@ type LineQuote =
+   BowlQuote | { ok: false; problem: 'cart.productMissing' | 'cart.productUnavailable' };
+ 
+ export function quoteLine(line: CartLine, { ingredients, products }: Catalog): LineQuote {
+-  if (line.kind === 'CUSTOM_BOWL') return quoteBowl(ingredients, line.selection);
++  if (line.kind === 'CUSTOM_BOWL') return { ok: true, kcal: bowlKcal(ingredients, line.selection), priceVnd: quoteBowl(ingredients, line.selection).priceVnd ?? 0 };
+   const product = products.find((each) => each.id === line.productId);
+   if (!product) return { ok: false, problem: 'cart.productMissing' };
+   if (!product.isAvailable) return { ok: false, problem: 'cart.productUnavailable' };
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/CartPage.test.tsx (7 tests | 1 failed | 6 skipped) 19ms
+   ❯ the cart page (4)
+     × shows a stored line whose ingredient is missing from the catalog as a line to remove, out of the subtotal 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  13:26:33
+   Duration  1.07s (import 51%, transform 44%, tests 3%, worker 1%)
+
+(node:2840965) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/CartPage.test.tsx > the cart page > shows a stored line whose ingredient is missing from the catalog as a line to remove, out of the subtotal
+Error: Unknown ingredient: 00000000-0000-4000-8000-000000000099
+ ❯ bowlKcal ../../packages/domain/src/bowl.ts:73:45
+     71|   for (const { ingredientId, portions } of items) {
+     72|     const kcalPerPortion = kcalById.get(ingredientId);
+     73|     if (kcalPerPortion === undefined) throw new Error(`Unknown ingredi…
+       |                                             ^
+     74|     kcal += kcalPerPortion * portions;
+     75|   }
+ ❯ quoteLine src/features/cart/CartPage.tsx:24:61
+ ❯ src/features/cart/CartPage.tsx:139:54
+ ❯ CartView src/features/cart/CartPage.tsx:139:24
+ ❯ Object.react_stack_bottom_frame ../../node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:10371:18
+ ❯ renderWithHooks ../../node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5361:19
+ ❯ renderElement ../../node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5796:23
+ ❯ retryNode ../../node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6783:21
+ ❯ renderNodeDestructive ../../node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6717:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1
