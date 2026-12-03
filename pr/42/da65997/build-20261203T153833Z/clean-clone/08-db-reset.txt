@@ -1,0 +1,65 @@
+$ npm run db:reset
+# load: 3.71 4.70 5.04 4/552 3109461
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Network poke-life-clone-6ee609_default Creating 
+ Volume poke-life-clone-6ee609_pgdata Creating 
+ Volume poke-life-clone-6ee609_pgdata Created 
+ Network poke-life-clone-6ee609_default Created 
+ Container poke-life-clone-6ee609-db-1 Creating 
+ Container poke-life-clone-6ee609-db-1 Created 
+ Container poke-life-clone-6ee609-db-1 Starting 
+ Container poke-life-clone-6ee609-db-1 Started 
+ Container poke-life-clone-6ee609-db-1 Waiting 
+ Container poke-life-clone-6ee609-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_6ee609", schema "public" at "127.0.0.1:20580"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.0-rc.39                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+exit=0
