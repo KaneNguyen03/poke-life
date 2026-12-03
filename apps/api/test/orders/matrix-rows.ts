@@ -4,7 +4,7 @@ import { ACTORS, SANDBOX_1 } from '../authz/actors.js';
 import type { MatrixRow } from '../authz/matrix.js';
 import { CONTACT, insertOrder } from './orders-client.js';
 
-const MATRIX_PRODUCT_ID = '00000000-0000-4000-8000-000000000701';
+export const MATRIX_PRODUCT_ID = '00000000-0000-4000-8000-000000000701';
 const order = (suffix: string) => `00000000-0000-4000-8000-0000000007${suffix}`;
 const A_READ_ORDER = order('a1');
 const A_CANCEL_ORDER = order('a2');

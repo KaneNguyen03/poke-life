@@ -5,6 +5,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DemoModule } from './modules/demo/demo.module.js';
 import { HttpModule } from './modules/http/http.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { OpenApiModule } from './openapi/openapi.module.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { OpenApiModule } from './openapi/openapi.module.js';
     DemoModule,
     CatalogModule,
     OrdersModule,
+    PaymentsModule,
     HealthModule,
     OpenApiModule,
   ],

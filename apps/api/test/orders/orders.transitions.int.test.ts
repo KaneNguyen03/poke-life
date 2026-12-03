@@ -22,6 +22,15 @@ const TARGETS = [
   'CANCELLED',
 ] as const;
 
+const PAYMENT_ROUTE_TABLE: Record<OrderStatus, readonly string[]> = {
+  AWAITING_PAYMENT: ['PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING'],
+  PLACED: ['PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING', 'VOIDED'],
+  PREPARING: ['PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING', 'VOIDED'],
+  OUT_FOR_DELIVERY: ['PENDING', 'PENDING', 'PENDING', 'PENDING', 'SUCCEEDED', 'VOIDED'],
+  DELIVERED: ['PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING'],
+  CANCELLED: ['PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING', 'PENDING'],
+};
+
 const ADMIN_ROUTE_TABLE: Record<OrderStatus, readonly (200 | 409)[]> = {
   AWAITING_PAYMENT: [409, 409, 409, 409, 409, 409],
   PLACED: [409, 409, 200, 409, 409, 200],
@@ -77,13 +86,16 @@ describe('order transitions', () => {
         }
         expect(
           await schema.prisma.payment.findUniqueOrThrow({ where: { orderId: id } }),
-        ).toMatchObject({ status: 'PENDING', amountVnd: 115_000 });
+        ).toMatchObject({
+          status: PAYMENT_ROUTE_TABLE[from][TARGETS.indexOf(to)],
+          amountVnd: 115_000,
+        });
       }
     }
     expect(results).toEqual(ADMIN_ROUTE_TABLE);
   });
 
-  it('cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment untouched [v1:D4]', async () => {
+  it('cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment VOIDED [v1:D4]', async () => {
     const product = await client.productIds();
     const soup = { kind: 'PRODUCT' as const, productId: product['miso-soup'] ?? '', quantity: 1 };
     const owner = await client.user();
@@ -96,10 +108,10 @@ describe('order transitions', () => {
       { from: null, to: 'PLACED', by: 'system', reason: null },
       { from: 'PLACED', to: 'CANCELLED', by: 'owner', reason: null },
     ]);
-    expect(orderOf(cancelled).paymentStatus).toBe('PENDING');
+    expect(orderOf(cancelled).paymentStatus).toBe('VOIDED');
     expect(
       await schema.prisma.payment.findUniqueOrThrow({ where: { orderId: placed.id } }),
-    ).toMatchObject({ status: 'PENDING', amountVnd: 40_000 });
+    ).toMatchObject({ status: 'VOIDED', amountVnd: 40_000 });
     expect(await client.rowCounts({ userId: owner.userId })).toEqual({
       orders: 1,
       lines: 1,
@@ -140,16 +152,17 @@ describe('order transitions', () => {
     });
   });
 
-  it('keeps neither the status change nor its event when the transition fails at COMMIT', async () => {
+  it('keeps neither the status change, its event nor the payment change when the transition fails at COMMIT', async () => {
     const admin = await client.user('ADMIN');
     const id = await orderIn('PLACED');
+    const deliveryId = await orderIn('OUT_FOR_DELIVERY');
     await schema.prisma.$executeRawUnsafe(`
       CREATE FUNCTION refuse_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN RAISE EXCEPTION 'injected failure at commit'; END $$`);
     await schema.prisma.$executeRawUnsafe(`
       CREATE CONSTRAINT TRIGGER refuse_at_commit AFTER UPDATE ON orders
       DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-      WHEN (NEW.id = '${id}'::uuid) EXECUTE FUNCTION refuse_at_commit()`);
+      WHEN (NEW.id IN ('${id}'::uuid, '${deliveryId}'::uuid)) EXECUTE FUNCTION refuse_at_commit()`);
     try {
       expectProblem(await client.transition(admin, id, { to: 'PREPARING' }), 500, 'INTERNAL');
       expect(await schema.prisma.order.findUniqueOrThrow({ where: { id } })).toMatchObject({
@@ -162,11 +175,99 @@ describe('order transitions', () => {
           select: { from: true, to: true },
         }),
       ).toEqual([{ from: null, to: 'PLACED' }]);
+      expectProblem(
+        await client.transition(admin, deliveryId, { to: 'DELIVERED' }),
+        500,
+        'INTERNAL',
+      );
+      expect(
+        await schema.prisma.order.findUniqueOrThrow({
+          where: { id: deliveryId },
+          include: { payment: true, events: true },
+        }),
+      ).toMatchObject({
+        status: 'OUT_FOR_DELIVERY',
+        version: 0,
+        payment: { status: 'PENDING' },
+        events: [{ from: null, to: 'OUT_FOR_DELIVERY' }],
+      });
     } finally {
       await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_at_commit ON orders');
       await schema.prisma.$executeRawUnsafe('DROP FUNCTION refuse_at_commit()');
     }
     expect((await client.transition(admin, id, { to: 'PREPARING' })).status).toBe(200);
+    const delivered = await client.transition(admin, deliveryId, { to: 'DELIVERED' });
+    expect(delivered.status).toBe(200);
+    expect(orderOf(delivered).paymentStatus).toBe('SUCCEEDED');
+  });
+
+  it('keeps neither the status change nor its event when the payment write fails', async () => {
+    const admin = await client.user('ADMIN');
+    const id = await orderIn('OUT_FOR_DELIVERY');
+    await schema.prisma.$executeRawUnsafe(`
+      CREATE FUNCTION refuse_payment() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'injected payment failure'; END $$`);
+    await schema.prisma.$executeRawUnsafe(`
+      CREATE TRIGGER refuse_payment BEFORE UPDATE ON payments FOR EACH ROW
+      WHEN (OLD.order_id = '${id}'::uuid) EXECUTE FUNCTION refuse_payment()`);
+    try {
+      expectProblem(await client.transition(admin, id, { to: 'DELIVERED' }), 500, 'INTERNAL');
+      expect(
+        await schema.prisma.order.findUniqueOrThrow({
+          where: { id },
+          include: { payment: true, events: true },
+        }),
+      ).toMatchObject({
+        status: 'OUT_FOR_DELIVERY',
+        version: 0,
+        payment: { status: 'PENDING' },
+        events: [{ from: null, to: 'OUT_FOR_DELIVERY' }],
+      });
+    } finally {
+      await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_payment ON payments');
+      await schema.prisma.$executeRawUnsafe('DROP FUNCTION refuse_payment()');
+    }
+  });
+
+  it('answers 409 ORDER_CONFLICT, not 500, when another transition commits between reading the order and its payment', async () => {
+    const admin = await client.user('ADMIN');
+    const id = await insertOrder(schema.prisma, {
+      userId: customer.userId,
+      sandboxId: null,
+      status: 'PLACED',
+      productId,
+      payment: { method: 'SIMULATED_CARD', status: 'SUCCEEDED' },
+    });
+    const other = new pg.Client({
+      connectionString: process.env.DATABASE_URL,
+      options: `-c search_path="${schema.name}"`,
+    });
+    await other.connect();
+    try {
+      await other.query('BEGIN');
+      await other.query('LOCK TABLE payments IN ACCESS EXCLUSIVE MODE');
+      const racing = client.transition(admin, id, { to: 'PREPARING' });
+      const readingPayment = `SELECT %"${schema.name}"."payments"%`;
+      await until(async () => {
+        const [row] = await schema.prisma.$queryRaw<{ waiting: number }[]>`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND query LIKE ${readingPayment}`;
+        return row?.waiting === 1;
+      });
+      await other.query(
+        `UPDATE orders SET status = 'CANCELLED', version = version + 1 WHERE id = $1`,
+        [id],
+      );
+      await other.query(`UPDATE payments SET status = 'REFUNDED' WHERE order_id = $1`, [id]);
+      await other.query('COMMIT');
+
+      expectProblem(await racing, 409, 'ORDER_CONFLICT');
+      expect(
+        await schema.prisma.order.findUniqueOrThrow({ where: { id }, include: { payment: true } }),
+      ).toMatchObject({ status: 'CANCELLED', version: 1, payment: { status: 'REFUNDED' } });
+    } finally {
+      await other.end();
+    }
   });
 
   it('refuses DELIVERED → CANCELLED with 409, not 400, when no reason is given', async () => {

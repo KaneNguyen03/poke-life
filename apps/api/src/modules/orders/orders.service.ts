@@ -20,6 +20,7 @@ import { scopeFor } from '../demo/scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderPlacement, type PlacedOrder } from './order-placement.js';
 import { orderInclude, toOrderView } from './order.views.js';
+import { paymentStatusAfter, type CardOutcome } from './payment-step.js';
 
 /** A status change asked of `OrdersService.applyEvent`. */
 export interface OrderEventInput {
@@ -31,9 +32,12 @@ export interface OrderEventInput {
   reason?: string | undefined;
   /** Narrows which orders this caller may move, for example `{ userId }` for an owner. */
   where: Prisma.OrderWhereInput;
+  /** The simulated card's answer. Decline and expiry are the same order transition, so it says which. */
+  cardOutcome?: CardOutcome | undefined;
 }
 
 const notFound = () => new AppError('NOT_FOUND', 'No such order.');
+const conflict = () => new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
 
 /** Owns `Order` and its children (design §6.6): placing, reading and moving orders. */
 @Injectable()
@@ -91,15 +95,24 @@ export class OrdersService {
 
   /**
    * The one place an order's status changes after it is placed (design §5.4): checks the
-   * transition, then updates the order only if nobody moved it meanwhile and records the event,
-   * in one transaction. 404 outside `where`, 409 `ORDER_INVALID_TRANSITION` for a pair the actor
-   * may not make, 400 when a required reason is missing, 409 `ORDER_CONFLICT` on a lost race.
+   * transition, then updates the order only if nobody moved it meanwhile, records the event and
+   * moves the payment (design §5.5), in one transaction. 404 outside `where`, 409
+   * `ORDER_INVALID_TRANSITION` for a pair the actor may not make, 400 when a required reason is
+   * missing, 409 `ORDER_CONFLICT` on a lost race, 500 when the payment would break design §5.3.
    */
   async applyEvent(event: OrderEventInput): Promise<OrderView> {
-    const order = await this.prisma.order.findFirst({
-      where: { ...event.where, id: event.orderId },
-      select: { status: true, version: true },
-    });
+    const order = await this.prisma.$transaction(
+      (tx) =>
+        tx.order.findFirst({
+          where: { ...event.where, id: event.orderId },
+          select: {
+            status: true,
+            version: true,
+            payment: { select: { method: true, status: true } },
+          },
+        }),
+      { isolationLevel: 'RepeatableRead' },
+    );
     if (!order) throw notFound();
     if (!canTransition(order.status, event.to, event.actor))
       throw new AppError(
@@ -111,14 +124,23 @@ export class OrdersService {
       throw new AppError('VALIDATION_FAILED', 'This transition needs a reason.', {
         errors: [{ path: 'reason', code: 'required' }],
       });
+    const { payment } = order;
+    if (!payment) throw new Error(`Order ${event.orderId} has no payment.`);
+    const paymentStatus = paymentStatusAfter({
+      orderId: event.orderId,
+      from: order.status,
+      to: event.to,
+      method: payment.method,
+      status: payment.status,
+      cardOutcome: event.cardOutcome,
+    });
 
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.order.updateMany({
         where: { id: event.orderId, status: order.status, version: order.version },
         data: { status: event.to, version: { increment: 1 } },
       });
-      if (count === 0)
-        throw new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
+      if (count === 0) throw conflict();
       await tx.orderEvent.create({
         data: {
           id: randomUUIDv7(),
@@ -129,6 +151,11 @@ export class OrdersService {
           reason: reason === '' ? null : reason,
         },
       });
+      const paid = await tx.payment.updateMany({
+        where: { orderId: event.orderId, status: payment.status },
+        data: { status: paymentStatus },
+      });
+      if (paid.count === 0) throw conflict();
     });
     return this.find({ id: event.orderId });
   }
