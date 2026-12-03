@@ -1,0 +1,19 @@
+50:+  /** The simulated card's answer. Decline and expiry are the same order transition, so it says which. */
+66:+   * transition, then updates the order only if nobody moved it meanwhile, records the event and
+67:+   * moves the payment (design §5.5), in one transaction. 404 outside `where`, 409
+68:+   * `ORDER_INVALID_TRANSITION` for a pair the actor may not make, 400 when a required reason is
+69:+   * missing, 409 `ORDER_CONFLICT` on a lost race, 500 when the payment would break design §5.3.
+300:+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+315:+    await vi.advanceTimersByTimeAsync(3 * MINUTE);
+350:+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+374:+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+450:+export const PAYMENT_EXPIRY_MS = 15 * 60_000;
+1011:+    const tomorrow = new Date(clock.ms + 24 * 60 * MINUTE);
+1038:+      data: { expiresAt: new Date(clock.ms - 20 * MINUTE) },
+1073:+      data: { createdAt: new Date(clock.ms - 16 * MINUTE) },
+1111:+      data: { expiresAt: new Date(clock.ms - 20 * MINUTE) },
+1391:+      createdAt: new Date(clock.ms - minutes * MINUTE),
+1415:+    clock.ms += 16 * MINUTE;
+1418:+    expect(result).toEqual({ cutoff: new Date(clock.ms - 15 * MINUTE), expired: 1 });
+1696:+/** Route params of `POST /payments/:orderId/simulate`. */
+1700:+/** What the simulated card provider answers (design §5.5): `succeed` pays, `decline` refuses. */

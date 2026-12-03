@@ -1,0 +1,43 @@
+ 20:10:41 up 7 days, 10:31,  2 users,  load average: 3.87, 4.60, 4.46
+$ npx vitest run --project int test/authz/authz-matrix.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 6686ms
+   ❯ authorization matrix (2)
+     × keeps the writes limit on simulate, orders and catalog mutations 22ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > keeps the writes limit on simulate, orders and catalog mutations
+AssertionError: expected [ …(10) ] to deeply equal [ …(11) ]
+
+- Expected
++ Received
+
+@@ -7,7 +7,6 @@
+    "POST /admin/orders/:id/transition",
+    "POST /admin/products",
+    "POST /admin/products/:id/archive",
+    "POST /orders",
+    "POST /orders/:id/cancel",
+-   "POST /payments/:orderId/simulate",
+  ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:209:76
+    207|         );
+    208|       });
+    209|     expect(limited.map((route) => `${route.method} ${route.path}`).sor…
+       |                                                                            ^
+    210|       'PATCH /admin/ingredients/:id',
+    211|       'PATCH /admin/products/:id',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  20:10:42
+   Duration  8.24s (tests 84%, import 12%, transform 4%)
+
+exit=1

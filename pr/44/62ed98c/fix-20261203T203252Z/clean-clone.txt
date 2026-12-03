@@ -1,0 +1,657 @@
+head 62ed98c4050e5f03acc54bfc2a87ba32d7dfe9fa
+node v26.13.1
+npm 11.20.0
+ 20:18:11 up 7 days, 10:38,  2 users,  load average: 1.53, 2.66, 3.68
+$ bash -c npm\ ci
+
+> poke-life@2.0.0 postinstall
+> node scripts/dev-env.mjs --sync
+
+
+added 490 packages, and audited 502 packages in 16s
+
+131 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+npm warn install-scripts   @swc/core@1.16.22 (postinstall: node postinstall.js)
+npm warn install-scripts   argon2@0.45.2 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+exit=0
+ 20:18:27 up 7 days, 10:38,  2 users,  load average: 1.76, 2.66, 3.66
+$ bash -c npm\ run\ lint
+
+> poke-life@2.0.0 lint
+> npm run lint --workspaces && prettier --check .
+
+
+> @poke-life/config@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/contracts@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/domain@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/api@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+Checking formatting...
+All matched files use Prettier code style!
+exit=0
+ 20:19:48 up 7 days, 10:40,  2 users,  load average: 3.44, 3.09, 3.74
+$ bash -c npm\ run\ typecheck
+
+> poke-life@2.0.0 typecheck
+> npm run typecheck --workspaces
+
+
+> @poke-life/config@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/contracts@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/domain@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/api@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/web@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+exit=0
+ 20:20:41 up 7 days, 10:41,  2 users,  load average: 3.77, 3.27, 3.76
+$ bash -c npm\ test
+
+> poke-life@2.0.0 test
+> npm run test --workspaces --if-present
+
+
+> @poke-life/config@0.0.0 test
+> node --test eslint/*.test.js allure/*.test.js
+
+✔ every row of the map, through a real test path (1.924118ms)
+✔ the longest prefix wins whatever the order of the keys (0.27564ms)
+✔ the story is the first describe, else the file name (0.36052ms)
+✔ labels come from the spec path and suite, once, and never replace given ones (1.854278ms)
+✔ the base is the nearest folder with a package.json, as Allure computes it (0.354919ms)
+✔ no reporter option unless ALLURE_RESULTS_DIR is set, and only an absolute one (0.701319ms)
+✔ the reporter refuses to start without an absolute ALLURE_RESULTS_DIR (0.635479ms)
+✔ a real run writes into the given folder with the same labels from any working directory (3406.644428ms)
+▶ module-boundaries
+  ▶ valid
+    ✔ an allowed edge: orders may call catalog (328.143677ms)
+    ✔ any product module may use an infrastructure module (16.842021ms)
+    ✔ a file may import its own module (9.866029ms)
+    ✔ catalog may import @poke-life/domain (7.783752ms)
+    ✔ files outside src/modules and src/common are not checked (6.472032ms)
+  ✔ valid (371.752869ms)
+  ▶ invalid
+    ✔ a forbidden edge through a relative path: catalog may not call orders (10.472708ms)
+    ✔ a forbidden edge through a deep path (6.515912ms)
+    ✔ a type-only import counts (9.67423ms)
+    ✔ a dynamic import counts (35.83684ms)
+    ✔ a re-export counts (32.698004ms)
+    ✔ an infrastructure module may use only config (9.70899ms)
+    ✔ a module with no row fails (12.873105ms)
+    ✔ src/common may import no module (10.989988ms)
+    ✔ a module that may not use @poke-life/domain (5.569594ms)
+  ✔ invalid (138.394167ms)
+✔ module-boundaries (510.834155ms)
+ℹ tests 22
+ℹ suites 3
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5272.620843
+
+> @poke-life/contracts@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /tmp/tmp.3NOOMkX7ND/clone/packages/contracts
+
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  20:20:48
+   Duration  1.74s (import 62%, transform 29%, tests 7%, worker 2%)
+
+    Isolate  2 workers spawned · ~326ms startup each (spawn + environment, per file)
+             at least ~326ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+> @poke-life/domain@0.0.0 test
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /tmp/tmp.3NOOMkX7ND/clone/packages/domain
+      Coverage enabled with v8
+
+ ✓ src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions 11ms
+ ✓ src/bowl.test.ts > quoteBowl > uses the rules passed in 4ms
+ ✓ src/bowl.test.ts > quoteBowl > reports every missing required category for an empty bowl 2ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects three proteins 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects 0 portions 1ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects -1 portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects 4 portions 2ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects 1.5 portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl > rejects NaN portions 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 is allowed 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 is allowed 3ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 + 1 is TOO_MANY 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 + 1 is TOO_MANY 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 + 1 is TOO_MANY 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 + 1 is TOO_MANY 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 is allowed 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 0 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 is allowed 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 0 is allowed 1ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 - 1 is TOO_FEW 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 - 1 is TOO_FEW 0ms
+ ✓ src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 - 1 is TOO_FEW 0ms
+ ✓ src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions 0ms
+ ✓ src/bowl.test.ts > bowlKcal > is 0 for no items 0ms
+ ✓ src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog 4ms
+ ✓ src/bowl.test.ts > quoteBowl properties > a valid selection has no violations, and kcal = Σ kcalPerPortion × portions [v1:C1] 625ms
+ ✓ src/bowl.test.ts > quoteBowl properties > does not depend on the order of the selection 33ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > covers 108 cases, 10 of them allowed 6ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → AWAITING_PAYMENT by owner: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → AWAITING_PAYMENT by admin: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → AWAITING_PAYMENT by system: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by system: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PREPARING by owner: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → OUT_FOR_DELIVERY by admin: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → CANCELLED by owner: allowed=true 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → CANCELLED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → CANCELLED by system: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PLACED by admin: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by system: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → CANCELLED by owner: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → CANCELLED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → OUT_FOR_DELIVERY by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → AWAITING_PAYMENT by system: allowed=false 2ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → PREPARING by system: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → OUT_FOR_DELIVERY by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → DELIVERED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → CANCELLED by admin: allowed=true 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > OUT_FOR_DELIVERY → CANCELLED by system: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → AWAITING_PAYMENT by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → OUT_FOR_DELIVERY by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → OUT_FOR_DELIVERY by admin: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → DELIVERED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → CANCELLED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > DELIVERED → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → AWAITING_PAYMENT by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → AWAITING_PAYMENT by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → AWAITING_PAYMENT by system: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PLACED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PLACED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PLACED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PREPARING by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PREPARING by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → PREPARING by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → OUT_FOR_DELIVERY by owner: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → OUT_FOR_DELIVERY by admin: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → OUT_FOR_DELIVERY by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → DELIVERED by owner: allowed=false 1ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → DELIVERED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → DELIVERED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → CANCELLED by owner: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → CANCELLED by admin: allowed=false 0ms
+ ✓ src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > CANCELLED → CANCELLED by system: allowed=false 0ms
+ ✓ src/order-status.test.ts > transitionRequiresReason > requires a reason only for the failed-delivery cancel 1ms
+ ✓ src/order-status.test.ts > initialOrderStatus > starts a card order awaiting payment and a cash order placed 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_PAID → SUCCEEDED 8ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 1ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CASH_COLLECTED → SUCCEEDED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on ORDER_CANCELLED → VOIDED 1ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on ORDER_CANCELLED → REFUNDED 3ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > REFUNDED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on CARD_PAID → null 2ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > VOIDED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → SUCCEEDED: allowed=true 3ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → FAILED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > PENDING → VOIDED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → FAILED: allowed=false 2ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → REFUNDED: allowed=true 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > FAILED → VOIDED: allowed=false 1ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → PENDING: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → SUCCEEDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → FAILED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → REFUNDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → VOIDED: allowed=false 0ms
+ ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > leaves FAILED, VOIDED and REFUNDED terminal 0ms
+ ✓ src/assert-never.test.ts > assertNever > throws with the unexpected value in the message 8ms
+
+ Test Files  4 passed (4)
+      Tests  191 passed (191)
+   Start at  20:20:51
+   Duration  4.32s (tests 40%, transform 24%, import 20%, worker 16%)
+
+    Isolate  4 workers spawned · ~465ms startup each (spawn + environment, per file)
+             at least ~1.40s faster with isolate: false — reuses workers across files instead of one per file
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+No files with missing coverage.
+4 files fully covered.
+1 empty file skipped.
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 54/54 )
+Branches     : 100% ( 31/31 )
+Functions    : 100% ( 12/12 )
+Lines        : 100% ( 47/47 )
+================================================================================
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+
+✔ values are stable for one checkout and differ between checkouts (455.886817ms)
+✔ the project name is a valid compose name for any directory name (699.245829ms)
+✔ DATABASE_URL follows the database port and name (352.924691ms)
+✔ WEB_ORIGINS follows the web port (189.96763ms)
+✔ an exported variable wins over each derived value (221.324275ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (665.473466ms)
+✔ a port in use stops the command and names the variable (463.071529ms)
+✔ a database port held by another checkout stops every command, not only db:up (567.498494ms)
+✔ this checkout's own database on the port is not a conflict (237.501898ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (1334.06289ms)
+✔ scripts/docker.sh gets values for the development compose file only (566.464496ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (853.13178ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (601.773857ms)
+✔ the database port counts as own only with both this project and this checkout (964.557298ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (6808.78287ms)
+✔ the wrapper forwards SIGTERM to its command (428.699689ms)
+✔ a port held on IPv6 loopback only is still in use (401.612038ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (2187.106918ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18324.083948
+
+ RUN  v5.1.2 /tmp/tmp.3NOOMkX7ND/clone/apps/api
+
+[31m[Nest] 3876058  - [39m12/03/2026, 8:21:21 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=bc43a189-d703-4e13-bd8d-245834025755[39m
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3876058  - [39m12/03/2026, 8:21:21 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=9fa9d72b-16df-4119-869d-307bd6d800fd[39m
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+ Test Files  16 passed (16)
+      Tests  110 passed (110)
+   Start at  20:21:16
+   Duration  24.11s (tests 48%, import 39%, transform 12%, worker 1%)
+
+
+> @poke-life/web@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /tmp/tmp.3NOOMkX7ND/clone/apps/web
+
+
+ Test Files  11 passed (11)
+      Tests  60 passed (60)
+   Start at  20:21:41
+   Duration  7.67s (import 61%, transform 21%, tests 15%, worker 2%)
+
+     Import  50 modules were evaluated 84 times · 2.81s total, 61% of tracked time
+             ~1.14s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+exit=0
+ 20:23:18 up 7 days, 10:43,  2 users,  load average: 3.95, 4.01, 4.00
+$ bash -c npm\ run\ build
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 273 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.39 kB │ gzip:   0.26 kB
+dist/assets/index-Cez2URwD.css        13.58 kB │ gzip:   3.70 kB
+dist/assets/AdminLayout-C_9ZFHbX.js    1.10 kB │ gzip:   0.55 kB
+dist/assets/index-Buk6xleg.js        465.34 kB │ gzip: 143.59 kB
+
+✓ built in 696ms
+exit=0
+ 20:24:31 up 7 days, 10:45,  2 users,  load average: 3.79, 3.99, 4.00
+$ bash -c npm\ run\ lint
+
+> poke-life@2.0.0 lint
+> npm run lint --workspaces && prettier --check .
+
+
+> @poke-life/config@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/contracts@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/domain@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/api@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+Checking formatting...
+All matched files use Prettier code style!
+exit=0
+ 20:26:35 up 7 days, 10:47,  2 users,  load average: 3.85, 4.10, 4.04
+$ bash -c npm\ run\ db:reset
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Network poke-life-clone-83b915_default Creating 
+ Volume poke-life-clone-83b915_pgdata Creating 
+ Volume poke-life-clone-83b915_pgdata Created 
+ Network poke-life-clone-83b915_default Created 
+ Container poke-life-clone-83b915-db-1 Creating 
+ Container poke-life-clone-83b915-db-1 Created 
+ Container poke-life-clone-83b915-db-1 Starting 
+ Container poke-life-clone-83b915-db-1 Started 
+ Container poke-life-clone-83b915-db-1 Waiting 
+ Container poke-life-clone-83b915-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_83b915", schema "public" at "127.0.0.1:20036"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.0-rc.39                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+exit=0
+ 20:27:15 up 7 days, 10:47,  2 users,  load average: 3.94, 4.11, 4.05
+$ bash -c npm\ run\ test:int\ -w\ @poke-life/api
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int
+
+
+ RUN  v5.1.2 /tmp/tmp.3NOOMkX7ND/clone/apps/api
+
+[31m[Nest] 3891161  - [39m12/03/2026, 8:27:50 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=c1241595-a1d0-40cb-bc22-181923818bef[39m
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[31m[Nest] 3891161  - [39m12/03/2026, 8:27:50 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=76561afd-4ba5-4252-81a5-6c97c1a86b03[39m
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[31m[Nest] 3891161  - [39m12/03/2026, 8:27:50 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=d82bfb01-b75b-4c04-955e-200e160a614c[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/orders.service.ts:154:20
+    at async Proxy._transactionWithCallback (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/orders.service.ts:138:5)
+    at async file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3893990  - [39m12/03/2026, 8:28:37 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=556227a3-e63a-4e08-89c3-4f25ccdf4cf9[39m
+Error: Order 05c2ec76-9ff8-4a82-8a81-3745fbdf79e0: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/payment-step.ts:45:11)
+    at OrdersService.applyEvent (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3893990  - [39m12/03/2026, 8:28:37 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=aa63c8c9-c90b-48f6-b444-9e96809ea735[39m
+Error: Order 67684c11-57eb-408c-b835-d7f840484d51 has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/orders.service.ts:128:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3893990  - [39m12/03/2026, 8:28:37 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=1c5fdddb-b873-4f57-8821-b273013b62ec[39m
+Error: Order ebcd25ae-4f0b-4123-b63a-e615fd8a74ad: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED).
+    at paymentStatusAfter (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/payment-step.ts:45:11)
+    at OrdersService.applyEvent (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3896213  - [39m12/03/2026, 8:29:08 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=16a0e833-6fa4-4828-934e-2a48f5d7e3f4[39m
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.3NOOMkX7ND/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.3NOOMkX7ND/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.3NOOMkX7ND/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+
+ Test Files  25 passed (25)
+      Tests  238 passed (238)
+   Start at  20:27:17
+   Duration  118.16s (tests 78%, import 20%, transform 2%)
+
+exit=0
