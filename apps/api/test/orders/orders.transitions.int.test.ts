@@ -140,6 +140,35 @@ describe('order transitions', () => {
     });
   });
 
+  it('keeps neither the status change nor its event when the transition fails at COMMIT', async () => {
+    const admin = await client.user('ADMIN');
+    const id = await orderIn('PLACED');
+    await schema.prisma.$executeRawUnsafe(`
+      CREATE FUNCTION refuse_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'injected failure at commit'; END $$`);
+    await schema.prisma.$executeRawUnsafe(`
+      CREATE CONSTRAINT TRIGGER refuse_at_commit AFTER UPDATE ON orders
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+      WHEN (NEW.id = '${id}'::uuid) EXECUTE FUNCTION refuse_at_commit()`);
+    try {
+      expectProblem(await client.transition(admin, id, { to: 'PREPARING' }), 500, 'INTERNAL');
+      expect(await schema.prisma.order.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        status: 'PLACED',
+        version: 0,
+      });
+      expect(
+        await schema.prisma.orderEvent.findMany({
+          where: { orderId: id },
+          select: { from: true, to: true },
+        }),
+      ).toEqual([{ from: null, to: 'PLACED' }]);
+    } finally {
+      await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_at_commit ON orders');
+      await schema.prisma.$executeRawUnsafe('DROP FUNCTION refuse_at_commit()');
+    }
+    expect((await client.transition(admin, id, { to: 'PREPARING' })).status).toBe(200);
+  });
+
   it('refuses DELIVERED → CANCELLED with 409, not 400, when no reason is given', async () => {
     const admin = await client.user('ADMIN');
     const reply = await client.transition(admin, await orderIn('DELIVERED'), { to: 'CANCELLED' });
