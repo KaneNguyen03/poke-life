@@ -38,11 +38,6 @@ function keepsCardRule({ method, from, to }: PaymentStep, next: PaymentStatus): 
   return true;
 }
 
-/**
- * The payment status after an order transition (design §5.5). Throws when the payment cannot take
- * the transition's event, or when the result breaks the rule "card order in PLACED or later ⇒
- * payment SUCCEEDED, or REFUNDED after a cancel" (design §5.3).
- */
 export function paymentStatusAfter(step: PaymentStep): PaymentStatus {
   const event = paymentEventOf(step);
   const next = event === null ? step.status : nextPaymentStatus(step.status, event);

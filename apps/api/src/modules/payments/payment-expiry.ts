@@ -18,7 +18,6 @@ function codeOf(error: unknown): string {
   return error instanceof Error ? error.name : 'unknown';
 }
 
-/** Cancels, one at a time, unpaid card orders placed more than 15 minutes ago (design §5.5). */
 @Injectable()
 export class PaymentExpiry {
   private readonly logger = new Logger(PaymentExpiry.name);

@@ -13,7 +13,6 @@ const OUTCOMES = {
   Required<Pick<OrderEventInput, 'to' | 'cardOutcome'>>
 >;
 
-/** The simulated card provider (design §5.5). It reads `Payment`; `OrdersService` writes it. */
 @Injectable()
 export class PaymentsService {
   constructor(

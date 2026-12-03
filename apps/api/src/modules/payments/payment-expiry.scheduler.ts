@@ -9,10 +9,6 @@ import { PaymentExpiry } from './payment-expiry.js';
 
 export const PAYMENT_EXPIRY_INTERVAL_MS = 60_000;
 
-/**
- * Runs `PaymentExpiry` every minute inside the API process, never at boot and never twice at once.
- * `onModuleDestroy` runs before Prisma disconnects, so it waits for the run in flight there.
- */
 @Injectable()
 export class PaymentExpiryScheduler implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(PaymentExpiryScheduler.name);
