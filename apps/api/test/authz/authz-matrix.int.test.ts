@@ -1,4 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { RATE_LIMIT_METADATA } from '../../src/modules/http/rate-limit.decorator.js';
+import { RouteRegistry } from '../../src/modules/http/routes.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { NOTE_ID } from '../fixtures/fixture.controller.js';
@@ -189,5 +192,32 @@ describe('authorization matrix', () => {
 
   it('every route answers every caller as its policy says', async () => {
     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+  });
+
+  it('keeps the writes limit on simulate, orders and catalog mutations', () => {
+    const reflector = app.get(Reflector);
+    const limited = app
+      .get(RouteRegistry)
+      .routes()
+      .filter((route) => {
+        const handler = (route.controller.prototype as Record<string, unknown>)[route.methodName];
+        return (
+          typeof handler === 'function' &&
+          reflector.getAllAndOverride(RATE_LIMIT_METADATA, [handler, route.controller]) === 'writes'
+        );
+      });
+    expect(limited.map((route) => `${route.method} ${route.path}`).sort()).toEqual([
+      'PATCH /admin/ingredients/:id',
+      'PATCH /admin/products/:id',
+      'PATCH /admin/products/:id/recipe',
+      'POST /admin/ingredients',
+      'POST /admin/ingredients/:id/archive',
+      'POST /admin/orders/:id/transition',
+      'POST /admin/products',
+      'POST /admin/products/:id/archive',
+      'POST /orders',
+      'POST /orders/:id/cancel',
+      'POST /payments/:orderId/simulate',
+    ]);
   });
 });
