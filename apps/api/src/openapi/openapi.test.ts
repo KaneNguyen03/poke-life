@@ -65,6 +65,8 @@ describe('OpenAPI JSON through a public controller', () => {
     ['patch', '/api/v1/admin/products/{id}/recipe', 'recipe'],
     ['post', '/api/v1/auth/login', 'email'],
     ['post', '/api/v1/auth/register', 'email'],
+    ['post', '/api/v1/orders', 'expectedTotalVnd'],
+    ['post', '/api/v1/admin/orders/{id}/transition', 'reason'],
   ])('documents %s %s body field %s from its contract', (method, path, field) => {
     const operation = document.paths[path]?.[method];
     const schema = operation?.requestBody?.content['application/json'].schema;
@@ -84,6 +86,37 @@ describe('OpenAPI JSON through a public controller', () => {
       );
     },
   );
+
+  it('documents the required Idempotency-Key header and the 200 replay for POST /orders only', () => {
+    const withKey = Object.entries(document.paths).flatMap(([path, operations]) =>
+      Object.entries(operations)
+        .filter(([, operation]) => operation.parameters.some((p) => p.name === 'Idempotency-Key'))
+        .map(([method]) => `${method} ${path}`),
+    );
+    expect(withKey).toEqual(['post /api/v1/orders']);
+    expect(Object.keys(document.paths['/api/v1/orders']?.post?.responses ?? {})).toEqual([
+      '200',
+      '201',
+      'default',
+    ]);
+    expect(document.paths['/api/v1/orders']?.post?.parameters).toContainEqual({
+      name: 'Idempotency-Key',
+      in: 'header',
+      required: true,
+      schema: { type: 'string', format: 'uuid' },
+    });
+  });
+
+  it.each([
+    ['post', '/api/v1/orders', 'authenticated'],
+    ['get', '/api/v1/orders', 'owner(order)'],
+    ['get', '/api/v1/orders/{id}', 'owner(order)'],
+    ['post', '/api/v1/orders/{id}/cancel', 'owner(order)'],
+    ['get', '/api/v1/admin/orders', 'admin'],
+    ['post', '/api/v1/admin/orders/{id}/transition', 'admin'],
+  ])('documents the order route %s %s with the policy %s', (method, path, policy) => {
+    expect(document.paths[path]?.[method]?.['x-policy']).toBe(policy);
+  });
 
   it('documents path and query schemas', () => {
     expect(document.paths['/api/v1/products/{slug}']?.get?.parameters).toEqual([

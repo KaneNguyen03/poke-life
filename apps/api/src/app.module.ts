@@ -4,9 +4,18 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DemoModule } from './modules/demo/demo.module.js';
 import { HttpModule } from './modules/http/http.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { OpenApiModule } from './openapi/openapi.module.js';
 
 @Module({
-  imports: [HttpModule, AuthModule, DemoModule, CatalogModule, HealthModule, OpenApiModule],
+  imports: [
+    HttpModule,
+    AuthModule,
+    DemoModule,
+    CatalogModule,
+    OrdersModule,
+    HealthModule,
+    OpenApiModule,
+  ],
 })
 export class AppModule {}

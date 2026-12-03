@@ -1,4 +1,4 @@
-import { ERRORS, type ErrorCode } from '@poke-life/contracts';
+import { ERRORS, type ErrorCode, type OrderTotals } from '@poke-life/contracts';
 
 export interface FieldError {
   path: string;
@@ -15,7 +15,11 @@ export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly detail: string,
-    readonly options: { errors?: FieldError[]; headers?: Record<string, string> } = {},
+    readonly options: {
+      errors?: FieldError[];
+      headers?: Record<string, string>;
+      totals?: OrderTotals;
+    } = {},
   ) {
     super(`${code}: ${detail}`);
     this.name = 'AppError';
