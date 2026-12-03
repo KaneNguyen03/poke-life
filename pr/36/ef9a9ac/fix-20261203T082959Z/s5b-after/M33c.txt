@@ -1,0 +1,37 @@
+M33c: a nested file imports ../../admin/layout/AdminLayout.js statically
+
+diff --git a/apps/web/src/features/demo/DemoPanel.tsx b/apps/web/src/features/demo/DemoPanel.tsx
+index 4af016c..a96759a 100644
+--- a/apps/web/src/features/demo/DemoPanel.tsx
++++ b/apps/web/src/features/demo/DemoPanel.tsx
+@@ -7,6 +7,8 @@ import { homePathFor } from '../../shared/api/slot.js';
+ import { useI18n } from '../../shared/i18n/i18n.js';
+ import type { MessageKey } from '../../shared/i18n/messages.js';
+ import { buttonClass } from '../../shared/ui/Field.js';
++import { AdminLayout } from '../../features/admin/layout/AdminLayout.js';
++export const adminLayoutInMainBundle = AdminLayout;
+ 
+ const DEMO_ERRORS: Partial<Record<ErrorCode, MessageKey>> = {
+   DEMO_FULL: 'demo.error.DEMO_FULL',
+
+$ npm run lint -w @poke-life/web
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+/home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web/src/features/demo/DemoPanel.tsx
+  10:1  error  '../../features/admin/layout/AdminLayout.js' import is restricted from being used by a pattern. Admin routes are lazy chunks (design §7.1): load features/admin only through import() in the route table  @typescript-eslint/no-restricted-imports
+
+✖ 1 problem (1 error, 0 warnings)
+
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+npm error command failed
+npm error command sh -c eslint . --max-warnings 0
+exit=1
+
+result: killed (exit=1)

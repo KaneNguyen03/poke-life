@@ -1,0 +1,37 @@
+M33b: a sibling feature imports ../admin/layout/AdminLayout.js statically
+
+diff --git a/apps/web/src/features/menu/MenuPage.tsx b/apps/web/src/features/menu/MenuPage.tsx
+index e7fbd0e..c3b3ade 100644
+--- a/apps/web/src/features/menu/MenuPage.tsx
++++ b/apps/web/src/features/menu/MenuPage.tsx
+@@ -8,6 +8,8 @@ import { SessionCheck } from '../auth/SessionCheck.js';
+ import { useSession } from '../auth/session.js';
+ import { DemoPanel } from '../demo/DemoPanel.js';
+ import { ProductCard } from './ProductCard.js';
++import { AdminLayout } from '../admin/layout/AdminLayout.js';
++export const adminLayoutInMainBundle = AdminLayout;
+ 
+ const SECTIONS: readonly { kind: ProductView['kind']; title: MessageKey }[] = [
+   { kind: 'SIGNATURE_BOWL', title: 'menu.bowls' },
+
+$ npm run lint -w @poke-life/web
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+/home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web/src/features/menu/MenuPage.tsx
+  11:1  error  '../admin/layout/AdminLayout.js' import is restricted from being used by a pattern. Admin routes are lazy chunks (design §7.1): load features/admin only through import() in the route table  @typescript-eslint/no-restricted-imports
+
+✖ 1 problem (1 error, 0 warnings)
+
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+npm error command failed
+npm error command sh -c eslint . --max-warnings 0
+exit=1
+
+result: killed (exit=1)
