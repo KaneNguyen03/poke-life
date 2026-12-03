@@ -1,0 +1,32 @@
+$ node live.cjs http://localhost:22205 http://localhost:21205 /tmp/tmp.YO4qWh8c5q
+PASS 03 signed out: the header offers Sign in: expected 1 actual 1
+PASS 03 rice 1 + salmon 1 + edamame 1: violations (departure from the plan's 480 kcal step): expected ["Pick 1 sauce"] actual ["Pick 1 sauce"]
+PASS 03 no kcal and no price shown: expected [null,null] actual [null,null]
+PASS 03 Add to cart: expected "disabled" actual "disabled"
+PASS 04 salmon portions after + (the plan's "add salmon again"): expected "2" actual "2"
+PASS 04 violations (departure from the plan's 660 kcal step): expected ["Pick 1 sauce"] actual ["Pick 1 sauce"]
+PASS 04 no kcal and no price shown: expected [null,null] actual [null,null]
+PASS 04 Add to cart: expected "disabled" actual "disabled"
+PASS 04 salmon portions after −: expected "1" actual "1"
+PASS 05 rice 1 + salmon 1 + edamame 1 + shoyu 1: expected ["525 kcal","100,000 ₫","enabled"] actual ["525 kcal","100,000 ₫","enabled"]
+PASS 06 rice 1 + salmon 2 + edamame 1 + shoyu 1: expected ["705 kcal","145,000 ₫","enabled"] actual ["705 kcal","145,000 ₫","enabled"]
+PASS 06 POST /bowls/quote, shoyu bowl: expected {"status":200,"body":"{\"ok\":true,\"kcal\":525,\"priceVnd\":100000}"} actual {"status":200,"body":"{\"ok\":true,\"kcal\":525,\"priceVnd\":100000}"}
+PASS 06 POST /bowls/quote, plan bowl: expected {"status":200,"body":"{\"ok\":true,\"kcal\":705,\"priceVnd\":145000}"} actual {"status":200,"body":"{\"ok\":true,\"kcal\":705,\"priceVnd\":145000}"}
+PASS 06 POST /bowls/quote, no sauce (the plan's 480 kcal bowl): expected {"status":200,"body":"{\"ok\":false,\"violations\":[{\"code\":\"TOO_FEW\",\"category\":\"SAUCE\",\"count\":0,\"min\":1}]}"} actual {"status":200,"body":"{\"ok\":false,\"violations\":[{\"code\":\"TOO_FEW\",\"category\":\"SAUCE\",\"count\":0,\"min\":1}]}"}
+PASS 06 POST /bowls/quote, no sauce, salmon 2 (the plan's 660 kcal bowl): expected {"status":200,"body":"{\"ok\":false,\"violations\":[{\"code\":\"TOO_FEW\",\"category\":\"SAUCE\",\"count\":0,\"min\":1}]}"} actual {"status":200,"body":"{\"ok\":false,\"violations\":[{\"code\":\"TOO_FEW\",\"category\":\"SAUCE\",\"count\":0,\"min\":1}]}"}
+PASS 07 URL after Add to cart: expected "http://localhost:22205/cart" actual "http://localhost:22205/cart"
+PASS 07 one line with 705 kcal and 145,000 ₫: expected [{"kcal":"705 kcal","price":"145,000 ₫"}] actual [{"kcal":"705 kcal","price":"145,000 ₫"}]
+PASS 07 cart-count: expected "1" actual "1"
+PASS 08 after reload: the same line and figures: expected [{"name":"Custom bowl","kcal":"705 kcal","price":"145,000 ₫","quantity":"1","ingredients":["Sushi rice × 1","Salmon × 2","Edamame × 1","Shoyu × 1"]}] actual [{"name":"Custom bowl","kcal":"705 kcal","price":"145,000 ₫","quantity":"1","ingredients":["Sushi rice × 1","Salmon × 2","Edamame × 1","Shoyu × 1"]}]
+PASS 08 after reload: cart-count: expected "1" actual "1"
+PASS 08 stored cart: ids, portions and quantity only: expected "{\"state\":{\"lines\":[{\"kind\":\"CUSTOM_BOWL\",\"selection\":[{\"ingredientId\":\"2675e701-156f-8a7e-8b30-7c07fe199900\",\"portions\":1},{\"ingredientId\":\"448ca21d-ab6d-8d0e-9c0c-11cfe269562e\",\"portions\":1},{\"ingredientId\":\"819587ec-36e1-839a-92d8-55bd46cc020f\",\"portions\":2},{\"ingredientId\":\"ab54f79f-f04b-8429-96f6-c3a4503fd932\",\"portions\":1}],\"quantity\":1}]},\"version\":1}" actual "{\"state\":{\"lines\":[{\"kind\":\"CUSTOM_BOWL\",\"selection\":[{\"ingredientId\":\"2675e701-156f-8a7e-8b30-7c07fe199900\",\"portions\":1},{\"ingredientId\":\"448ca21d-ab6d-8d0e-9c0c-11cfe269562e\",\"portions\":1},{\"ingredientId\":\"819587ec-36e1-839a-92d8-55bd46cc020f\",\"portions\":2},{\"ingredientId\":\"ab54f79f-f04b-8429-96f6-c3a4503fd932\",\"portions\":1}],\"quantity\":1}]},\"version\":1}"
+PASS 08 no figure in the stored cart: expected [] actual []
+PASS 09 cart-count after adding miso-soup on /: expected "2" actual "2"
+PASS 09 two lines: the bowl, then the side with its figures from GET /products: expected [{"name":"Custom bowl","kcal":"705 kcal","price":"145,000 ₫"},{"name":"Miso soup","kcal":"40 kcal","price":"25,000 ₫"}] actual [{"name":"Custom bowl","kcal":"705 kcal","price":"145,000 ₫"},{"name":"Miso soup","kcal":"40 kcal","price":"25,000 ₫"}]
+PASS 09 subtotal = 145,000 + the side price from GET /products: expected "170,000 ₫" actual "170,000 ₫"
+PASS 09 after reload: both lines and the subtotal: expected [[{"name":"Custom bowl","kcal":"705 kcal","price":"145,000 ₫","quantity":"1","ingredients":["Sushi rice × 1","Salmon × 2","Edamame × 1","Shoyu × 1"]},{"name":"Miso soup","kcal":"40 kcal","price":"25,000 ₫","quantity":"1","ingredients":[]}],"170,000 ₫"] actual [[{"name":"Custom bowl","kcal":"705 kcal","price":"145,000 ₫","quantity":"1","ingredients":["Sushi rice × 1","Salmon × 2","Edamame × 1","Shoyu × 1"]},{"name":"Miso soup","kcal":"40 kcal","price":"25,000 ₫","quantity":"1","ingredients":[]}],"170,000 ₫"]
+PASS 10 Classic Salmon as a custom bowl: expected ["843 kcal","169,000 ₫"] actual ["843 kcal","169,000 ₫"]
+PASS 10 menu card of Classic Salmon (recorded next to the builder): expected ["843 kcal","159,000 ₫"] actual ["843 kcal","159,000 ₫"]
+PASS all no uncaught page error: expected [] actual []
+29 of 29 conditions pass
+exit=0
