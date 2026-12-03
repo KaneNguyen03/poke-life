@@ -1,9 +1,12 @@
 import type { ProductView } from '@poke-life/contracts';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
+import { buttonClass } from '../../shared/ui/Field.js';
+import { useCart } from '../cart/cart-store.js';
 
 export function ProductCard({ product }: { product: ProductView }) {
   const { t, locale } = useI18n();
+  const addProduct = useCart((state) => state.addProduct);
   const inVietnamese = locale === 'vi';
   return (
     <article
@@ -24,7 +27,18 @@ export function ProductCard({ product }: { product: ProductView }) {
           {formatVnd(product.priceVnd, locale)}
         </span>
       </p>
-      {product.isAvailable ? null : (
+      {product.isAvailable ? (
+        <button
+          type="button"
+          data-action="add-to-cart"
+          className={buttonClass('quiet')}
+          onClick={() => {
+            addProduct(product.id);
+          }}
+        >
+          {t('cart.add')}
+        </button>
+      ) : (
         <p data-field="unavailable" className="text-sm font-semibold text-muted">
           {t('menu.unavailable')}
         </p>

@@ -47,10 +47,19 @@ describe('ProductCard', () => {
     });
   });
 
-  it('shows an unavailable product as unavailable instead of hiding it', () => {
+  it('offers an enabled Add to cart on an available product', () => {
+    const button = /<button[^>]*data-action="add-to-cart"[^>]*>([^<]*)</.exec(
+      renderCard('en').html,
+    );
+    expect(button?.[1]).toBe('Add to cart');
+    expect(button?.[0]).not.toContain('disabled=""');
+  });
+
+  it('shows an unavailable product as unavailable instead of hiding it, with no Add to cart', () => {
     const { name, html } = renderCard('en', { ...CLASSIC_SALMON, isAvailable: false });
     expect(name).toBe('Classic Salmon');
     expect(html).toContain('data-available="false"');
     expect(html).toContain('Unavailable');
+    expect(html).not.toContain('add-to-cart');
   });
 });

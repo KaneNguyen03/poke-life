@@ -1,6 +1,7 @@
 import { LOCALES } from '@poke-life/contracts';
 import { Link } from 'react-router';
 import { useSession, useSlotClient } from '../features/auth/session.js';
+import { cartCount, useCart } from '../features/cart/cart-store.js';
 import { homePathFor, signInPathFor } from '../shared/api/slot.js';
 import { useI18n } from '../shared/i18n/i18n.js';
 import { buttonClass } from '../shared/ui/Field.js';
@@ -61,6 +62,21 @@ function SessionBadge() {
   );
 }
 
+function CustomerLinks() {
+  const { t } = useI18n();
+  const count = useCart((state) => cartCount(state.lines));
+  return (
+    <nav className="flex items-center gap-3 text-sm font-semibold whitespace-nowrap">
+      <Link to="/build" className="hover:text-brand-strong">
+        {t('nav.build')}
+      </Link>
+      <Link to="/cart" className="hover:text-brand-strong">
+        {t('nav.cart')} (<span data-testid="cart-count">{count}</span>)
+      </Link>
+    </nav>
+  );
+}
+
 export function Header() {
   const { t } = useI18n();
   const client = useSlotClient();
@@ -78,7 +94,8 @@ export function Header() {
             {t(client.slot === 'admin' ? 'slot.admin' : 'slot.customer')}
           </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {client.slot === 'customer' ? <CustomerLinks /> : null}
           <LanguageSwitch />
           <SessionBadge />
         </div>
