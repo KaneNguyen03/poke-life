@@ -113,3 +113,9 @@ export {
   type PlaceOrderBody,
   type TransitionBody,
 } from './orders.js';
+export {
+  simulatePaymentBodySchema,
+  simulatePaymentParamsSchema,
+  type SimulatePaymentBody,
+  type SimulatePaymentParams,
+} from './payments.js';

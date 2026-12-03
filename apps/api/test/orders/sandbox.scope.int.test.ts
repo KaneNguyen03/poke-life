@@ -6,11 +6,15 @@ import {
 } from '@poke-life/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '../../src/common/actor.js';
+import { Clock } from '../../src/modules/auth/clock.js';
 import { SandboxCleanup } from '../../src/modules/demo/sandbox-cleanup.js';
 import { SEED_SANDBOX_ID } from '../../src/modules/demo/sandbox.constants.js';
-import { DemoClient, ORIGIN } from '../setup/demo-client.js';
+import { PaymentExpiry } from '../../src/modules/payments/payment-expiry.js';
+import { PaymentExpiryScheduler } from '../../src/modules/payments/payment-expiry.scheduler.js';
+import { DemoClient, ManualClock, ORIGIN } from '../setup/demo-client.js';
 import { useTestSchema } from '../setup/test-schema.js';
 import {
+  cardOrder,
   cashOrder,
   expectProblem,
   insertOrder,
@@ -36,10 +40,15 @@ describe('sandbox.scope and order ownership', () => {
   let productId: string;
   const sandbox1 = randomUUID();
   const sandbox2 = randomUUID();
+  const clock = new ManualClock();
 
   beforeAll(async () => {
     client = await startOrdersApp(schema.prisma, {
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },
+      overrides: [
+        { provide: Clock, useValue: clock },
+        { provide: PaymentExpiryScheduler, useValue: {} },
+      ],
     });
     productId = (await client.productIds())['miso-soup'] ?? '';
     soup = { kind: 'PRODUCT', productId, quantity: 1 };
@@ -54,7 +63,7 @@ describe('sandbox.scope and order ownership', () => {
       ],
       quantity: 1,
     };
-    const tomorrow = new Date(Date.now() + 24 * 60 * MINUTE);
+    const tomorrow = new Date(clock.ms + 24 * 60 * MINUTE);
     await schema.prisma.sandbox.createMany({
       data: [
         { id: sandbox1, ipHash: 'test', expiresAt: tomorrow },
@@ -152,10 +161,15 @@ describe('sandbox.scope and order ownership', () => {
     };
   }
 
-  async function placeAs(caller: { token: string }, lines: LineInput[], total: number) {
+  async function placeAs(
+    caller: { token: string },
+    lines: LineInput[],
+    total: number,
+    order = cashOrder,
+  ) {
     const reply = await client.call('POST', '/orders', {
       ...caller,
-      body: cashOrder(lines, total),
+      body: order(lines, total),
       headers: { 'idempotency-key': randomUUID() },
     });
     expect(reply.status).toBe(201);
@@ -240,7 +254,7 @@ describe('sandbox.scope and order ownership', () => {
 
     await schema.prisma.sandbox.update({
       where: { id: visitor.sandboxId },
-      data: { expiresAt: new Date(Date.now() - 20 * MINUTE) },
+      data: { expiresAt: new Date(clock.ms - 20 * MINUTE) },
     });
     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(1);
 
@@ -265,6 +279,92 @@ describe('sandbox.scope and order ownership', () => {
     }).toEqual({ orders: 0, lines: 0, ingredients: 0, events: 0, payments: 0 });
     expect(await footprint(neighbour.sandboxId, neighbour.userIds)).toEqual(neighbourBefore);
     expect(await footprint(SEED_SANDBOX_ID, [seedGuest.userId])).toEqual(seedBefore);
+  });
+
+  it('removes every row of a demo visitor’s card orders, paid and refunded, declined, cancelled and expired, and leaves a neighbour’s', async () => {
+    const visitor = await demoVisitor('203.0.113.9');
+    const pay = async (id: string, outcome: string) =>
+      orderOf(
+        await client.call('POST', `/payments/${id}/simulate`, {
+          ...visitor.customer,
+          body: { outcome },
+        }),
+      );
+    const card = () => placeAs(visitor.customer, [soup], 40_000, cardOrder);
+
+    const refunded = await card();
+    expect((await pay(refunded.id, 'succeed')).paymentStatus).toBe('SUCCEEDED');
+    await moveToPreparing(visitor.admin, refunded.id);
+    const refund = await client.call('POST', `/admin/orders/${refunded.id}/transition`, {
+      ...visitor.admin,
+      body: { to: 'CANCELLED' },
+    });
+    expect(orderOf(refund).paymentStatus).toBe('REFUNDED');
+    const declined = await card();
+    expect((await pay(declined.id, 'decline')).paymentStatus).toBe('FAILED');
+    const cancelled = await card();
+    const cancel = await client.call('POST', `/orders/${cancelled.id}/cancel`, visitor.customer);
+    expect(orderOf(cancel).paymentStatus).toBe('VOIDED');
+    const expired = await card();
+    await schema.prisma.order.update({
+      where: { id: expired.id },
+      data: { createdAt: new Date(clock.ms - 16 * MINUTE) },
+    });
+    expect((await client.app.get(PaymentExpiry).run()).expired).toBe(1);
+    const stored = await schema.prisma.payment.findUniqueOrThrow({
+      where: { orderId: expired.id },
+    });
+    expect(stored.status).toBe('VOIDED');
+
+    const neighbour = await demoVisitor('203.0.113.10');
+    const kept = await placeAs(neighbour.customer, [soup], 40_000, cardOrder);
+    const paid = await client.call('POST', `/payments/${kept.id}/simulate`, {
+      ...neighbour.customer,
+      body: { outcome: 'succeed' },
+    });
+    expect(orderOf(paid).paymentStatus).toBe('SUCCEEDED');
+
+    expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqual({
+      sandbox: 1,
+      users: 2,
+      orders: 4,
+      lines: 4,
+      ingredients: 0,
+      events: 10,
+      payments: 4,
+    });
+    const neighbourBefore = await footprint(neighbour.sandboxId, neighbour.userIds);
+    expect(neighbourBefore).toEqual({
+      sandbox: 1,
+      users: 2,
+      orders: 1,
+      lines: 1,
+      ingredients: 0,
+      events: 2,
+      payments: 1,
+    });
+
+    await schema.prisma.sandbox.update({
+      where: { id: visitor.sandboxId },
+      data: { expiresAt: new Date(clock.ms - 20 * MINUTE) },
+    });
+    expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(1);
+    expect(await footprint(visitor.sandboxId, visitor.userIds)).toEqual({
+      sandbox: 0,
+      users: 0,
+      orders: 0,
+      lines: 0,
+      ingredients: 0,
+      events: 0,
+      payments: 0,
+    });
+    const byOrder = { orderId: { in: [refunded.id, declined.id, cancelled.id, expired.id] } };
+    expect({
+      orders: await schema.prisma.order.count({ where: { id: byOrder.orderId } }),
+      events: await schema.prisma.orderEvent.count({ where: byOrder }),
+      payments: await schema.prisma.payment.count({ where: byOrder }),
+    }).toEqual({ orders: 0, events: 0, payments: 0 });
+    expect(await footprint(neighbour.sandboxId, neighbour.userIds)).toEqual(neighbourBefore);
   });
 
   it('lists newest first, pages by number and filters the admin list by status', async () => {

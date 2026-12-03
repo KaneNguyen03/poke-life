@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { useTestSchema } from '../setup/test-schema.js';
 import {
+  cardOrder,
   cashOrder,
   CONTACT,
   expectProblem,
@@ -194,11 +195,19 @@ describe('placing an order: idempotency, stale carts and bad input', () => {
     expect((await client.rowCounts({ userId: customer.userId })).orders).toBe(0);
   });
 
-  it('refuses a simulated card with 400 BAD_REQUEST until card payments exist', async () => {
+  it('places a simulated card as AWAITING_PAYMENT and replays its declined key as CANCELLED', async () => {
     const customer = await client.user();
-    const card = { ...cashOrder([soup()], SOUP_TOTAL), paymentMethod: 'SIMULATED_CARD' };
-    expectProblem(await client.place(customer, card), 400, 'BAD_REQUEST');
-    expect((await client.rowCounts({ userId: customer.userId })).orders).toBe(0);
+    const card = cardOrder([soup()], SOUP_TOTAL);
+    const key = randomUUID();
+    const placed = await client.place(customer, card, key);
+    expect(placed.status).toBe(201);
+    expect(orderOf(placed).status).toBe('AWAITING_PAYMENT');
+    const declined = orderOf(await client.simulate(customer, orderOf(placed).id, 'decline'));
+    expect(declined).toMatchObject({ status: 'CANCELLED', paymentStatus: 'FAILED' });
+    const replay = await client.place(customer, card, key);
+    expect(replay.status).toBe(200);
+    expect(orderOf(replay)).toEqual(declined);
+    expect((await client.rowCounts({ userId: customer.userId })).orders).toBe(1);
   });
 
   it('stores the trimmed contact details and the note', async () => {
