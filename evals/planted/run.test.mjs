@@ -653,6 +653,25 @@ function dbScopeToy() {
   return { dir, auth, baseCases, base, scope };
 }
 
+test('#39 the documentation boundary: Markdown files anywhere and docs/ at the root, nothing wider or narrower', () => {
+  const runs = (path) => decide({ event: 'pull_request', changed: [path], cases: [] }).run;
+  for (const path of [
+    'README.md',
+    'apps/web/README.md',
+    'docs/v2-plan.md',
+    'docs/process/plan-scope.json',
+  ])
+    assert.equal(runs(path), false, `${path} is documentation`);
+  for (const path of [
+    'apps/api/docs/x.ts',
+    'packages/domain/src/docs/index.ts',
+    'apps/web/x.md.bak',
+    'apps/web/notes.mdx',
+    'scripts/docs-check.mjs',
+  ])
+    assert.equal(runs(path), true, `${path} is not documentation`);
+});
+
 test('#35 S1: the db tier runs on every PR but one that changes only documentation and evals/planted/', () => {
   const t = dbScopeToy();
   const empty = join(t.dir, 'no-cases');
