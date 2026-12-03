@@ -1,0 +1,91 @@
+M08: window.open before the 204
+
+diff --git a/apps/web/src/features/demo/DemoPanel.tsx b/apps/web/src/features/demo/DemoPanel.tsx
+index 4af016c..2d26c11 100644
+--- a/apps/web/src/features/demo/DemoPanel.tsx
++++ b/apps/web/src/features/demo/DemoPanel.tsx
+@@ -42,8 +42,9 @@ async function startDemo(): Promise<DemoOutcome> {
+ }
+ 
+ export async function openAdminView(): Promise<DemoOutcome> {
++  const tab = window.open(ADMIN_PATH, '_blank');
+   await clientFor('customer').openDemoAdminSession();
+-  return { error: null, popupBlocked: window.open(ADMIN_PATH, '_blank') === null };
++  return { error: null, popupBlocked: tab === null };
+ }
+ 
+ export function DemoPanel({ session }: { session: SessionState }) {
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/demo/DemoPanel.test.tsx (12 tests | 2 failed) 44ms
+   ❯ openAdminView (3)
+     × asks the customer slot for admin-session, then opens /admin in a new tab once it answers 14ms
+     × opens no tab when admin-session fails 4ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  2 failed | 58 passed (60)
+   Start at  14:58:30
+   Duration  4.84s (import 70%, tests 22%, transform 6%, worker 2%)
+
+    Isolate  11 workers spawned · ~167ms startup each (spawn + environment, per file)
+             at least ~1.67s faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/demo/DemoPanel.test.tsx > openAdminView > asks the customer slot for admin-session, then opens /admin in a new tab once it answers
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "/admin",
+      "_blank",
+    ]
+
+
+Number of calls: 1
+
+ ❯ src/features/demo/DemoPanel.test.tsx:73:22
+     71|     const outcome = openAdminView();
+     72|     await Promise.resolve();
+     73|     expect(open).not.toHaveBeenCalled();
+       |                      ^
+     74|     adminSession.resolve(undefined);
+     75|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/demo/DemoPanel.test.tsx > openAdminView > opens no tab when admin-session fails
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      "/admin",
+      "_blank",
+    ]
+
+
+Number of calls: 1
+
+ ❯ src/features/demo/DemoPanel.test.tsx:88:22
+     86|
+     87|     await expect(openAdminView()).rejects.toMatchObject({ code: 'UNAUT…
+     88|     expect(open).not.toHaveBeenCalled();
+       |                      ^
+     89|   });
+     90|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+exit=1
+
+result: killed (exit=1)

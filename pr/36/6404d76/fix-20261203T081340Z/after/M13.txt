@@ -1,0 +1,133 @@
+M13: startDemo writes the access token to localStorage
+
+diff --git a/apps/web/src/shared/api/client.ts b/apps/web/src/shared/api/client.ts
+index 50b95bd..9758725 100644
+--- a/apps/web/src/shared/api/client.ts
++++ b/apps/web/src/shared/api/client.ts
+@@ -245,6 +245,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
+       const { accessToken, expiresIn, user } = sandboxSessionResponseSchema.parse(
+         await response.json(),
+       );
++      localStorage.setItem('poke-at', accessToken);
+       return begin({ accessToken, expiresIn, user });
+     },
+     async openDemoAdminSession() {
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/shared/api/client.test.ts (13 tests | 4 failed) 156ms
+   ❯ API client (13)
+     × keeps the demo access tokens out of localStorage, sessionStorage and document.cookie 31ms
+     × starts a demo with credentials: include, then asks for the admin-slot cookie with credentials: include and resolves its 204 5ms
+     × signs the customer out when admin-session answers 401 SANDBOX_EXPIRED and the refresh is refused 1ms
+     × hands the demo session to a second customer tab and never to an admin tab 2ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  4 failed | 56 passed (60)
+     Errors  3 errors
+   Start at  14:59:13
+   Duration  4.90s (import 72%, tests 19%, transform 7%, worker 3%)
+
+     Import  48 modules were evaluated 65 times · 2.11s total, 72% of tracked time
+             ~553ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:1098184) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1098184) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 2)
+(node:1098184) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 4)
+(node:1098184) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 6)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/api/client.test.ts > API client > keeps the demo access tokens out of localStorage, sessionStorage and document.cookie
+AssertionError: expected [ 'poke-at=access-customer-1' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "poke-at=access-customer-1",
++ ]
+
+ ❯ src/shared/api/client.test.ts:292:22
+    290|
+    291|     expect(api.refreshes('customer')).toBe(1);
+    292|     expect(stored()).toEqual([]);
+       |                      ^
+    293|   });
+    294|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/api/client.test.ts > API client > starts a demo with credentials: include, then asks for the admin-slot cookie with credentials: include and resolves its 204
+ FAIL  src/shared/api/client.test.ts > API client > signs the customer out when admin-session answers 401 SANDBOX_EXPIRED and the refresh is refused
+ FAIL  src/shared/api/client.test.ts > API client > hands the demo session to a second customer tab and never to an admin tab
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ Object.startDemo src/shared/api/client.ts:248:20
+    246|         await response.json(),
+    247|       );
+    248|       localStorage.setItem('poke-at', accessToken);
+       |                    ^
+    249|       return begin({ accessToken, expiresIn, user });
+    250|     },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 3 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ Object.startDemo src/shared/api/client.ts:248:20
+    246|         await response.json(),
+    247|       );
+    248|       localStorage.setItem('poke-at', accessToken);
+       |                    ^
+    249|       return begin({ accessToken, expiresIn, user });
+    250|     },
+
+This error originated in "src/shared/api/client.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "starts a demo with credentials: include, then asks for the admin-slot cookie with credentials: include and resolves its 204". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ Object.startDemo src/shared/api/client.ts:248:20
+    246|         await response.json(),
+    247|       );
+    248|       localStorage.setItem('poke-at', accessToken);
+       |                    ^
+    249|       return begin({ accessToken, expiresIn, user });
+    250|     },
+
+This error originated in "src/shared/api/client.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "signs the customer out when admin-session answers 401 SANDBOX_EXPIRED and the refresh is refused". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ Object.startDemo src/shared/api/client.ts:248:20
+    246|         await response.json(),
+    247|       );
+    248|       localStorage.setItem('poke-at', accessToken);
+       |                    ^
+    249|       return begin({ accessToken, expiresIn, user });
+    250|     },
+
+This error originated in "src/shared/api/client.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "hands the demo session to a second customer tab and never to an admin tab". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+exit=1
+
+result: killed (exit=1)

@@ -1,0 +1,54 @@
+M09: popup fallback never shown (the link is never rendered)
+
+diff --git a/apps/web/src/features/demo/DemoPanel.tsx b/apps/web/src/features/demo/DemoPanel.tsx
+index 4af016c..ef0edc5 100644
+--- a/apps/web/src/features/demo/DemoPanel.tsx
++++ b/apps/web/src/features/demo/DemoPanel.tsx
+@@ -95,7 +95,7 @@ export function DemoActions({
+       <button type="button" className={buttonClass()} disabled={busy} onClick={onAct}>
+         {t(tryDemo ? 'demo.try' : 'demo.openAdmin')}
+       </button>
+-      {outcome.popupBlocked && !tryDemo ? (
++      {false ? (
+         <p role="status" className="text-sm">
+           {t('demo.popupBlocked')}{' '}
+           <a
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/demo/DemoPanel.test.tsx (12 tests | 1 failed) 47ms
+   ❯ DemoActions (6)
+     × links to /admin in a new tab when the popup was blocked 15ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 59 passed (60)
+   Start at  14:58:36
+   Duration  4.61s (import 69%, tests 20%, transform 8%, worker 3%)
+
+    Isolate  11 workers spawned · ~157ms startup each (spawn + environment, per file)
+             at least ~1.57s faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/demo/DemoPanel.test.tsx > DemoActions > links to /admin in a new tab when the popup was blocked
+AssertionError: expected '<div data-testid="demo-panel" class="…' to contain 'Your browser blocked the new tab.'
+
+Expected: "Your browser blocked the new tab."
+Received: "<div data-testid="demo-panel" class="flex flex-col items-start gap-2"><p class="text-sm text-muted">See this demo from the restaurant side in a second tab.</p><button type="button" class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 bg-brand text-on-brand hover:bg-brand-strong">Open admin view</button></div>"
+
+ ❯ src/features/demo/DemoPanel.test.tsx:112:18
+    110|   it('links to /admin in a new tab when the popup was blocked', () => {
+    111|     const html = renderActions({ error: null, popupBlocked: true });
+    112|     expect(html).toContain('Your browser blocked the new tab.');
+       |                  ^
+    113|     expect(/<a [^>]*href="\/admin" target="_blank">Open the admin view…
+    114|       true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+exit=1
+
+result: killed (exit=1)

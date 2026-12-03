@@ -1,0 +1,59 @@
+M12: startDemo writes the access token to sessionStorage
+
+diff --git a/apps/web/src/shared/api/client.ts b/apps/web/src/shared/api/client.ts
+index 50b95bd..5f3a7e1 100644
+--- a/apps/web/src/shared/api/client.ts
++++ b/apps/web/src/shared/api/client.ts
+@@ -245,6 +245,7 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
+       const { accessToken, expiresIn, user } = sandboxSessionResponseSchema.parse(
+         await response.json(),
+       );
++      sessionStorage.setItem('poke-at', accessToken);
+       return begin({ accessToken, expiresIn, user });
+     },
+     async openDemoAdminSession() {
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/shared/api/client.test.ts (13 tests | 1 failed) 161ms
+   ❯ API client (13)
+     × keeps the demo access tokens out of localStorage, sessionStorage and document.cookie 30ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 59 passed (60)
+   Start at  14:59:07
+   Duration  5.23s (import 73%, tests 20%, transform 5%, worker 3%)
+
+     Import  48 modules were evaluated 73 times · 2.18s total, 73% of tracked time
+             ~747ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/api/client.test.ts > API client > keeps the demo access tokens out of localStorage, sessionStorage and document.cookie
+AssertionError: expected [ 'poke-at=access-customer-1' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "poke-at=access-customer-1",
++ ]
+
+ ❯ src/shared/api/client.test.ts:292:22
+    290|
+    291|     expect(api.refreshes('customer')).toBe(1);
+    292|     expect(stored()).toEqual([]);
+       |                      ^
+    293|   });
+    294|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+exit=1
+
+result: killed (exit=1)

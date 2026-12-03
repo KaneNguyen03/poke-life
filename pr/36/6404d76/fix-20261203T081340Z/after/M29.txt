@@ -1,0 +1,97 @@
+M29: the menu is fetched through the signed-in request path
+
+diff --git a/apps/web/src/features/menu/MenuPage.tsx b/apps/web/src/features/menu/MenuPage.tsx
+index e7fbd0e..d3059a2 100644
+--- a/apps/web/src/features/menu/MenuPage.tsx
++++ b/apps/web/src/features/menu/MenuPage.tsx
+@@ -17,7 +17,7 @@ const SECTIONS: readonly { kind: ProductView['kind']; title: MessageKey }[] = [
+ export const menuQuery = (client: Pick<ApiClient, 'publicGet'>) =>
+   queryOptions({
+     queryKey: ['products'],
+-    queryFn: () => client.publicGet('/products', productSchema.array()),
++    queryFn: () => (client as unknown as { request: ApiClient['request'] }).request('/products', productSchema.array()),
+   });
+ 
+ function Menu({ products }: { products: readonly ProductView[] }) {
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/menu/MenuPage.test.tsx (5 tests | 3 failed) 40ms
+   ❯ MenuPage (5)
+     × fetches the menu with the public GET, which needs no session 11ms
+     × lists signature bowls, then sides, and keeps an unavailable side on the menu 1ms
+     × keeps the loaded menu when a background refetch fails 1ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  3 failed | 57 passed (60)
+   Start at  14:59:31
+   Duration  4.65s (import 73%, tests 17%, transform 7%, worker 3%)
+
+    Isolate  11 workers spawned · ~156ms startup each (spawn + environment, per file)
+             at least ~1.56s faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > fetches the menu with the public GET, which needs no session
+Error: signed out
+ ❯ Object.request src/features/menu/MenuPage.test.tsx:28:29
+     26|     request: (path: string) => {
+     27|       api.calls.push(['request', path]);
+     28|       return Promise.reject(new Error('signed out'));
+       |                             ^
+     29|     },
+     30|   }),
+ ❯ queryFn src/features/menu/MenuPage.tsx:20:77
+ ❯ Object.fetchFn [as fn] ../../node_modules/@tanstack/query-core/src/query.ts:800:14
+ ❯ run ../../node_modules/@tanstack/query-core/src/retryer.ts:237:49
+ ❯ Object.start ../../node_modules/@tanstack/query-core/src/retryer.ts:305:9
+ ❯ Query.fetch ../../node_modules/@tanstack/query-core/src/query.ts:947:13
+ ❯ QueryClient.query ../../node_modules/@tanstack/query-core/src/queryClient.ts:630:21
+ ❯ src/features/menu/MenuPage.test.tsx:104:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > lists signature bowls, then sides, and keeps an unavailable side on the menu
+Error: signed out
+ ❯ Object.request src/features/menu/MenuPage.test.tsx:28:29
+     26|     request: (path: string) => {
+     27|       api.calls.push(['request', path]);
+     28|       return Promise.reject(new Error('signed out'));
+       |                             ^
+     29|     },
+     30|   }),
+ ❯ queryFn src/features/menu/MenuPage.tsx:20:77
+ ❯ Object.fetchFn [as fn] ../../node_modules/@tanstack/query-core/src/query.ts:800:14
+ ❯ run ../../node_modules/@tanstack/query-core/src/retryer.ts:237:49
+ ❯ Object.start ../../node_modules/@tanstack/query-core/src/retryer.ts:305:9
+ ❯ Query.fetch ../../node_modules/@tanstack/query-core/src/query.ts:947:13
+ ❯ QueryClient.query ../../node_modules/@tanstack/query-core/src/queryClient.ts:630:21
+ ❯ src/features/menu/MenuPage.test.tsx:110:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > keeps the loaded menu when a background refetch fails
+Error: signed out
+ ❯ Object.request src/features/menu/MenuPage.test.tsx:28:29
+     26|     request: (path: string) => {
+     27|       api.calls.push(['request', path]);
+     28|       return Promise.reject(new Error('signed out'));
+       |                             ^
+     29|     },
+     30|   }),
+ ❯ queryFn src/features/menu/MenuPage.tsx:20:77
+ ❯ Object.fetchFn [as fn] ../../node_modules/@tanstack/query-core/src/query.ts:800:14
+ ❯ run ../../node_modules/@tanstack/query-core/src/retryer.ts:237:49
+ ❯ Object.start ../../node_modules/@tanstack/query-core/src/retryer.ts:305:9
+ ❯ Query.fetch ../../node_modules/@tanstack/query-core/src/query.ts:947:13
+ ❯ QueryClient.query ../../node_modules/@tanstack/query-core/src/queryClient.ts:630:21
+ ❯ src/features/menu/MenuPage.test.tsx:123:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+exit=1
+
+result: killed (exit=1)

@@ -1,0 +1,59 @@
+M33: AdminLayout imported statically in routes.tsx
+
+diff --git a/apps/web/src/app/routes.tsx b/apps/web/src/app/routes.tsx
+index 9b21430..7217f22 100644
+--- a/apps/web/src/app/routes.tsx
++++ b/apps/web/src/app/routes.tsx
+@@ -5,10 +5,11 @@ import { SignInPage } from '../features/auth/SignInPage.js';
+ import { MenuPage } from '../features/menu/MenuPage.js';
+ import { NotFoundPage, RouteErrorPage, SessionLoading } from './pages.js';
+ import { Shell } from './Shell.js';
++import * as adminModule from '../features/admin/layout/AdminLayout.js';
+ 
+ const queryClient = new QueryClient();
+ 
+-const adminLayout = () => import('../features/admin/layout/AdminLayout.js');
++const adminLayout = () => Promise.resolve(adminModule);
+ 
+ export const routes: RouteObject[] = [
+   {
+
+$ npm run lint -w @poke-life/web
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+exit=0
+
+$ npm run typecheck -w @poke-life/web
+
+> @poke-life/web@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+exit=0
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+
+ Test Files  9 passed (9)
+      Tests  41 passed (41)
+   Start at  14:37:22
+   Duration  5.50s (import 74%, tests 17%, transform 6%, worker 3%)
+
+     Import  46 modules were evaluated 63 times · 2.41s total, 74% of tracked time
+             ~650ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+exit=0
+
+$ npm run build -w @poke-life/web 2>&1 | grep -E "dist/|built"; if ls apps/web/dist/assets | grep -q AdminLayout; then echo "AdminLayout chunk present"; else echo "no AdminLayout chunk"; fi
+dist/index.html                   0.39 kB │ gzip:   0.27 kB
+dist/assets/index-Cez2URwD.css   13.58 kB │ gzip:   3.70 kB
+dist/assets/index-DL-g0j0I.js   462.72 kB │ gzip: 142.33 kB
+✓ built in 969ms
+no AdminLayout chunk
+exit=0
+
+result: survived (exit=0)

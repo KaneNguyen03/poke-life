@@ -1,0 +1,71 @@
+M34: AdminLayout reads the customer slot
+
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index c211998..862fc7b 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -22,7 +22,7 @@ export async function adminGuard(): Promise<Response | null> {
+ 
+ export function AdminLayout() {
+   const { t } = useI18n();
+-  const session = useSession(clientFor('admin'));
++  const session = useSession(clientFor('customer'));
+   if (!isAdmin(session)) return <Navigate to={ADMIN_SIGN_IN} replace />;
+   return (
+     <div data-testid="admin-layout" className="flex flex-col gap-6">
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx (3 tests | 2 failed) 26ms
+   ❯ AdminLayout (3)
+     × shows the admin-slot ADMIN's name and email around the admin page, whoever the customer slot holds 19ms
+     × replaces the page with /admin/login once the admin slot signs out 3ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  2 failed | 58 passed (60)
+   Start at  14:59:47
+   Duration  3.61s (import 73%, tests 18%, transform 6%, worker 3%)
+
+    Isolate  11 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~1.26s faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > shows the admin-slot ADMIN's name and email around the admin page, whoever the customer slot holds
+AssertionError: expected 'navigate:/admin/login:replace' to contain 'Demo admin'
+
+Expected: "Demo admin"
+Received: "navigate:/admin/login:replace"
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:68:18
+     66|   it("shows the admin-slot ADMIN's name and email around the admin pag…
+     67|     const html = renderAdmin({ customer: signedIn(GUEST), admin: signe…
+     68|     expect(html).toContain('Demo admin');
+       |                  ^
+     69|     expect(html).toContain('admin-1@sandbox.invalid');
+     70|     expect(html).toContain('<p>admin page</p>');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > replaces the page with /admin/login once the admin slot signs out
+AssertionError: expected 'navigate:/admin/login:replace' to contain 'Demo admin'
+
+Expected: "Demo admin"
+Received: "navigate:/admin/login:replace"
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:75:80
+     73|
+     74|   it('replaces the page with /admin/login once the admin slot signs ou…
+     75|     expect(renderAdmin({ customer: signedIn(GUEST), admin: signedIn(AD…
+       |                                                                                ^
+     76|       'Demo admin',
+     77|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+exit=1
+
+result: killed (exit=1)

@@ -1,0 +1,46 @@
+$ (cd apps/web && npx vitest run src/app/routes.test.tsx)  # new case, admin route without the * child (as on 20d6e20)
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/app/routes.test.tsx (5 tests | 1 failed) 133ms
+   ❯ the admin route guard (5)
+     × guards an unknown /admin path too 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/routes.test.tsx > the admin route guard > guards an unknown /admin path too
+AssertionError: expected [ …(2) ] to deeply equal [ [ '/admin/login', …(2) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+    [
+-     "/admin/login",
+-     "REPLACE",
++     "/admin/no-such-page",
++     "POP",
+      null,
+    ],
+    [
+      "/admin/no-such-page",
+      "POP",
+
+ ❯ src/app/routes.test.tsx:98:32
+     96|       admin: signedIn(ADMIN),
+     97|     });
+     98|     expect([signedOut, admin]).toEqual([
+       |                                ^
+     99|       ['/admin/login', 'REPLACE', null],
+    100|       ['/admin/no-such-page', 'POP', null],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  14:56:15
+   Duration  1.40s (import 63%, transform 23%, tests 12%, worker 1%)
+
+exit=1

@@ -1,0 +1,69 @@
+M28: the sides section lists bowls
+
+diff --git a/apps/web/src/features/menu/MenuPage.tsx b/apps/web/src/features/menu/MenuPage.tsx
+index e7fbd0e..47f223b 100644
+--- a/apps/web/src/features/menu/MenuPage.tsx
++++ b/apps/web/src/features/menu/MenuPage.tsx
+@@ -11,7 +11,7 @@ import { ProductCard } from './ProductCard.js';
+ 
+ const SECTIONS: readonly { kind: ProductView['kind']; title: MessageKey }[] = [
+   { kind: 'SIGNATURE_BOWL', title: 'menu.bowls' },
+-  { kind: 'SIDE', title: 'menu.sides' },
++  { kind: 'SIGNATURE_BOWL', title: 'menu.sides' },
+ ];
+ 
+ export const menuQuery = (client: Pick<ApiClient, 'publicGet'>) =>
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/menu/MenuPage.test.tsx (5 tests | 1 failed) 101ms
+   ❯ MenuPage (5)
+     × lists signature bowls, then sides, and keeps an unavailable side on the menu 63ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 59 passed (60)
+   Start at  14:59:25
+   Duration  5.01s (import 72%, tests 19%, transform 6%, worker 2%)
+
+     Import  48 modules were evaluated 79 times · 2.13s total, 72% of tracked time
+             ~836ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > lists signature bowls, then sides, and keeps an unavailable side on the menu
+AssertionError: expected [ [ 'Signature bowls', …(1) ], …(1) ] to deeply equal [ [ 'Signature bowls', …(1) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -7,10 +7,10 @@
+      ],
+    ],
+    [
+      "Sides",
+      [
+-       "matcha-mochi",
+-       "miso-soup",
++       "classic-salmon",
++       "garden-tofu",
+      ],
+    ],
+  ]
+
+ ❯ src/features/menu/MenuPage.test.tsx:113:22
+    111|     const { sections, html, alert } = renderMenu(queryClient);
+    112|
+    113|     expect(sections).toEqual([
+       |                      ^
+    114|       ['Signature bowls', ['classic-salmon', 'garden-tofu']],
+    115|       ['Sides', ['matcha-mochi', 'miso-soup']],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+exit=1
+
+result: killed (exit=1)

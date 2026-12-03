@@ -1,0 +1,60 @@
+M09b: popup fallback never shown (a null window.open is not reported)
+
+diff --git a/apps/web/src/features/demo/DemoPanel.tsx b/apps/web/src/features/demo/DemoPanel.tsx
+index 4af016c..50a3c7a 100644
+--- a/apps/web/src/features/demo/DemoPanel.tsx
++++ b/apps/web/src/features/demo/DemoPanel.tsx
+@@ -43,7 +43,7 @@ async function startDemo(): Promise<DemoOutcome> {
+ 
+ export async function openAdminView(): Promise<DemoOutcome> {
+   await clientFor('customer').openDemoAdminSession();
+-  return { error: null, popupBlocked: window.open(ADMIN_PATH, '_blank') === null };
++  return { error: null, popupBlocked: window.open(ADMIN_PATH, '_blank') === undefined };
+ }
+ 
+ export function DemoPanel({ session }: { session: SessionState }) {
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/demo/DemoPanel.test.tsx (12 tests | 1 failed) 44ms
+   ❯ openAdminView (3)
+     × reports a blocked popup when window.open returns null 11ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 59 passed (60)
+   Start at  14:58:41
+   Duration  4.82s (import 71%, tests 19%, transform 7%, worker 3%)
+
+    Isolate  11 workers spawned · ~176ms startup each (spawn + environment, per file)
+             at least ~1.76s faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/demo/DemoPanel.test.tsx > openAdminView > reports a blocked popup when window.open returns null
+AssertionError: expected { error: null, popupBlocked: false } to deeply equal { error: null, popupBlocked: true }
+
+- Expected
++ Received
+
+  {
+    "error": null,
+-   "popupBlocked": true,
++   "popupBlocked": false,
+  }
+
+ ❯ src/features/demo/DemoPanel.test.tsx:95:34
+     93|     open.mockReturnValueOnce(null);
+     94|
+     95|     await expect(openAdminView()).resolves.toEqual({ error: null, popu…
+       |                                  ^
+     96|   });
+     97| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+exit=1
+
+result: killed (exit=1)

@@ -1,0 +1,58 @@
+S1: the menu renders only while the query isSuccess (as on 20d6e20)
+
+diff --git a/apps/web/src/features/menu/MenuPage.tsx b/apps/web/src/features/menu/MenuPage.tsx
+index e7fbd0e..3a10173 100644
+--- a/apps/web/src/features/menu/MenuPage.tsx
++++ b/apps/web/src/features/menu/MenuPage.tsx
+@@ -52,7 +52,7 @@ export function MenuPage() {
+         <DemoPanel session={session} />
+         <SessionCheck />
+       </section>
+-      {products.data ? (
++      {products.isSuccess ? (
+         <Menu products={products.data} />
+       ) : (
+         <p role={products.isError ? 'alert' : 'status'} className="text-muted">
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/menu/MenuPage.test.tsx (5 tests | 1 failed) 162ms
+   ❯ MenuPage (5)
+     × keeps the loaded menu when a background refetch fails 24ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 59 passed (60)
+   Start at  14:58:15
+   Duration  7.20s (import 72%, tests 20%, transform 5%, worker 3%)
+
+     Import  48 modules were evaluated 78 times · 2.97s total, 72% of tracked time
+             ~1.14s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > keeps the loaded menu when a background refetch fails
+AssertionError: expected [] to have a length of 4 but got +0
+
+- Expected
++ Received
+
+- 4
++ 0
+
+ ❯ src/features/menu/MenuPage.test.tsx:129:52
+    127|     const { sections, alert } = renderMenu(queryClient);
+    128|
+    129|     expect(sections.flatMap(([, slugs]) => slugs)).toHaveLength(4);
+       |                                                    ^
+    130|     expect(alert).toBeNull();
+    131|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+exit=1
+
+result: killed (exit=1)

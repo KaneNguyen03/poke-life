@@ -1,0 +1,54 @@
+M11: DEMO_FULL loses its own text
+
+diff --git a/apps/web/src/features/demo/DemoPanel.tsx b/apps/web/src/features/demo/DemoPanel.tsx
+index 4af016c..39153c3 100644
+--- a/apps/web/src/features/demo/DemoPanel.tsx
++++ b/apps/web/src/features/demo/DemoPanel.tsx
+@@ -9,7 +9,6 @@ import type { MessageKey } from '../../shared/i18n/messages.js';
+ import { buttonClass } from '../../shared/ui/Field.js';
+ 
+ const DEMO_ERRORS: Partial<Record<ErrorCode, MessageKey>> = {
+-  DEMO_FULL: 'demo.error.DEMO_FULL',
+   RATE_LIMITED: 'demo.error.RATE_LIMITED',
+   UNAUTHENTICATED: 'demo.error.UNAUTHENTICATED',
+ };
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/demo/DemoPanel.test.tsx (12 tests | 1 failed) 51ms
+   ❯ DemoActions (6)
+     × shows ApiError: 503 DEMO_FULL as its own text 13ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 59 passed (60)
+   Start at  14:58:56
+   Duration  8.81s (import 72%, tests 19%, transform 7%, worker 2%)
+
+     Import  48 modules were evaluated 82 times · 3.92s total, 72% of tracked time
+             ~1.62s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/demo/DemoPanel.test.tsx > DemoActions > shows ApiError: 503 DEMO_FULL as its own text
+AssertionError: expected 'Something went wrong. Try again.' to be 'The demo is full right now. Try again…' // Object.is equality
+
+Expected: "The demo is full right now. Try again later."
+Received: "Something went wrong. Try again."
+
+ ❯ src/features/demo/DemoPanel.test.tsx:129:58
+    127|   ])('shows %s as its own text', (failure, text) => {
+    128|     const html = renderActions({ error: demoErrorKey(failure), popupBl…
+    129|     expect(/role="alert"[^>]*>([^<]*)</.exec(html)?.[1]).toBe(text);
+       |                                                          ^
+    130|   });
+    131| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+exit=1
+
+result: killed (exit=1)

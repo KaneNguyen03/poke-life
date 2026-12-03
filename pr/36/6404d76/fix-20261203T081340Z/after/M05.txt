@@ -1,0 +1,76 @@
+M05: AdminLayout returns null instead of <Navigate>
+
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index c211998..3f402ce 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -23,7 +23,7 @@ export async function adminGuard(): Promise<Response | null> {
+ export function AdminLayout() {
+   const { t } = useI18n();
+   const session = useSession(clientFor('admin'));
+-  if (!isAdmin(session)) return <Navigate to={ADMIN_SIGN_IN} replace />;
++  if (!isAdmin(session)) return null;
+   return (
+     <div data-testid="admin-layout" className="flex flex-col gap-6">
+       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx (3 tests | 2 failed) 47ms
+   ❯ AdminLayout (3)
+     × replaces the page with /admin/login once the admin slot signs out 14ms
+     × replaces the page with /admin/login when the admin-slot user is not an ADMIN 2ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  2 failed | 58 passed (60)
+   Start at  14:58:24
+   Duration  4.70s (import 74%, tests 18%, transform 6%, worker 2%)
+
+     Import  48 modules were evaluated 79 times · 2.08s total, 74% of tracked time
+             ~814ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > replaces the page with /admin/login once the admin slot signs out
+AssertionError: expected '' to be 'navigate:/admin/login:replace' // Object.is equality
+
+- Expected
++ Received
+
+- navigate:/admin/login:replace
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:78:75
+     76|       'Demo admin',
+     77|     );
+     78|     expect(renderAdmin({ customer: signedIn(GUEST), admin: SIGNED_OUT …
+       |                                                                           ^
+     79|       'navigate:/admin/login:replace',
+     80|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > replaces the page with /admin/login when the admin-slot user is not an ADMIN
+AssertionError: expected '' to be 'navigate:/admin/login:replace' // Object.is equality
+
+- Expected
++ Received
+
+- navigate:/admin/login:replace
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:84:75
+     82|
+     83|   it('replaces the page with /admin/login when the admin-slot user is …
+     84|     expect(renderAdmin({ customer: SIGNED_OUT, admin: signedIn(GUEST) …
+       |                                                                           ^
+     85|       'navigate:/admin/login:replace',
+     86|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+exit=1
+
+result: killed (exit=1)

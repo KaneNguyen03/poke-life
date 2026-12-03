@@ -1,0 +1,86 @@
+M25: the menu hides unavailable products
+
+diff --git a/apps/web/src/features/menu/MenuPage.tsx b/apps/web/src/features/menu/MenuPage.tsx
+index e7fbd0e..43712b4 100644
+--- a/apps/web/src/features/menu/MenuPage.tsx
++++ b/apps/web/src/features/menu/MenuPage.tsx
+@@ -27,7 +27,7 @@ function Menu({ products }: { products: readonly ProductView[] }) {
+       <h2 className="text-2xl font-semibold tracking-tight">{t(title)}</h2>
+       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+         {products
+-          .filter((product) => product.kind === kind)
++          .filter((product) => product.kind === kind && product.isAvailable)
+           .map((product) => (
+             <li key={product.id}>
+               <ProductCard product={product} />
+
+$ cd apps/web && npx vitest run
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr9b-menu/apps/web
+
+ ❯ src/features/menu/MenuPage.test.tsx (5 tests | 2 failed) 109ms
+   ❯ MenuPage (5)
+     × lists signature bowls, then sides, and keeps an unavailable side on the menu 77ms
+     × keeps the loaded menu when a background refetch fails 8ms
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  2 failed | 58 passed (60)
+   Start at  14:59:19
+   Duration  4.74s (import 70%, tests 22%, transform 5%, worker 3%)
+
+    Isolate  11 workers spawned · ~177ms startup each (spawn + environment, per file)
+             at least ~1.77s faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > lists signature bowls, then sides, and keeps an unavailable side on the menu
+AssertionError: expected [ [ 'Signature bowls', …(1) ], …(1) ] to deeply equal [ [ 'Signature bowls', …(1) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -7,10 +7,9 @@
+      ],
+    ],
+    [
+      "Sides",
+      [
+-       "matcha-mochi",
+        "miso-soup",
+      ],
+    ],
+  ]
+
+ ❯ src/features/menu/MenuPage.test.tsx:113:22
+    111|     const { sections, html, alert } = renderMenu(queryClient);
+    112|
+    113|     expect(sections).toEqual([
+       |                      ^
+    114|       ['Signature bowls', ['classic-salmon', 'garden-tofu']],
+    115|       ['Sides', ['matcha-mochi', 'miso-soup']],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/menu/MenuPage.test.tsx > MenuPage > keeps the loaded menu when a background refetch fails
+AssertionError: expected [ 'classic-salmon', …(2) ] to have a length of 4 but got 3
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ src/features/menu/MenuPage.test.tsx:129:52
+    127|     const { sections, alert } = renderMenu(queryClient);
+    128|
+    129|     expect(sections.flatMap(([, slugs]) => slugs)).toHaveLength(4);
+       |                                                    ^
+    130|     expect(alert).toBeNull();
+    131|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+exit=1
+
+result: killed (exit=1)
