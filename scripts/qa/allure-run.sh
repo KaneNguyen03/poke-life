@@ -48,6 +48,7 @@ done
 mkdir "$run/integration"
 wait_for_host
 ALLURE_RESULTS_DIR="$run/integration" npm run test:int || status=1
+node scripts/qa/allure/check-results.mjs "$run" api web domain contracts integration
 for suite in api web domain contracts integration; do
   find "$run/$suite" -maxdepth 1 -type f -exec cp -t "$merged" -- {} +
 done

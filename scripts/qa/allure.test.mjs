@@ -85,3 +85,26 @@ test('external video is copied, labelled and sized; empty results cannot upload'
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a suite that wrote no results stops the run before the merge', () => {
+  const run = mkdtempSync(join(tmpdir(), 'allure-suites-'));
+  try {
+    const check = join(import.meta.dirname, 'allure/check-results.mjs');
+    for (const suite of ['api', 'domain']) mkdirSync(join(run, suite));
+    writeFileSync(join(run, 'api', 'a-result.json'), '{}');
+    writeFileSync(join(run, 'domain', 'environment.properties'), '');
+    let result = spawnSync(process.execPath, [check, run, 'api', 'domain'], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /No Allure results from domain: a --reporter on the command line/);
+    writeFileSync(join(run, 'domain', 'b-result.json'), '{}');
+    result = spawnSync(process.execPath, [check, run, 'api', 'domain'], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    const script = readFileSync(join(import.meta.dirname, 'allure-run.sh'), 'utf8');
+    assert.match(
+      script,
+      /check-results\.mjs "\$run" api web domain contracts integration\n(.*\n)*.*send-results\.sh/,
+    );
+  } finally {
+    rmSync(run, { recursive: true, force: true });
+  }
+});

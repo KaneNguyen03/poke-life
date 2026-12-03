@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dir = process.argv[2];
+const [dir, ...suites] = process.argv.slice(2);
+const empty = suites.filter(
+  (suite) => !readdirSync(join(dir, suite)).some((f) => f.endsWith('-result.json')),
+);
+if (empty.length)
+  throw new Error(
+    `No Allure results from ${empty.join(', ')}: a --reporter on the command line replaces the config's reporters; nothing uploaded`,
+  );
+if (suites.length) process.exit(0);
 const files = readdirSync(dir);
 let bytes = 0;
 let cases = 0;
