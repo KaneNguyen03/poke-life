@@ -14,7 +14,9 @@ export const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../
 export const MD = 'docs/quality/v1-defects.md';
 export const STATUSES = ['done', 'gone-by-design', 'cut', 'needs-decision', 'pending'];
 export const runsTests = (check) =>
-  /\bvitest\b|\bnpm (?:run )?test(?::\w+)?\b/.test(String(check?.command ?? ''));
+  /\bvitest\b|\bplaywright\s+test\b|\bnpm (?:run )?test(?::\w+)?\b/.test(
+    String(check?.command ?? ''),
+  );
 const FIELDS = ['id', 'plan', 'verification', 'mustAdd', 'decision', 'design', 'needsDecision'];
 const CASE_TIERS = ['v1', 'db'];
 const TAG = /\[v1:([SDCM]\d+)\]/g;
