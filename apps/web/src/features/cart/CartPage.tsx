@@ -1,4 +1,4 @@
-import type { IngredientView, ProductView } from '@poke-life/contracts';
+import { MAX_LINE_QUANTITY, type IngredientView, type ProductView } from '@poke-life/contracts';
 import { INGREDIENT_CATEGORIES, quoteBowl, type BowlQuote } from '@poke-life/domain';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -10,7 +10,7 @@ import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
 import { RemoveButton, Stepper } from '../bowl-builder/controls.js';
 import { localName, useViolationText } from '../bowl-builder/violations.js';
 import { menuQuery } from '../menu/MenuPage.js';
-import { lineKey, MAX_LINE_QUANTITY, useCart, type CartLine } from './cart-store.js';
+import { lineKey, useCart, type CartLine } from './cart-store.js';
 
 export interface Catalog {
   ingredients: readonly IngredientView[];

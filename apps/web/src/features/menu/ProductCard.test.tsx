@@ -55,6 +55,13 @@ describe('ProductCard', () => {
     expect(button?.[0]).not.toContain('disabled=""');
   });
 
+  it('names the product in the Add to cart label, in Vietnamese in vi', () => {
+    const label = /<button[^>]*data-action="add-to-cart"[^>]*aria-label="([^"]*)"/.exec(
+      renderCard('vi').html,
+    )?.[1];
+    expect(label).toBe('Thêm vào giỏ: Cá hồi truyền thống');
+  });
+
   it('shows an unavailable product as unavailable instead of hiding it, with no Add to cart', () => {
     const { name, html } = renderCard('en', { ...CLASSIC_SALMON, isAvailable: false });
     expect(name).toBe('Classic Salmon');

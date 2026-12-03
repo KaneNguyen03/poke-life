@@ -1,11 +1,10 @@
+import { MAX_BOWL_SELECTION, MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '@poke-life/contracts';
 import type { Selection } from '@poke-life/domain';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 
 export const CART_STORAGE_KEY = 'poke-cart';
 const CART_VERSION = 1;
-export const MAX_LINE_QUANTITY = 20;
-const MAX_BOWL_SELECTION = 20;
 
 export type CartLine =
   | { kind: 'CUSTOM_BOWL'; selection: Selection[]; quantity: number }
@@ -42,11 +41,29 @@ function sortedSelection(selection: readonly Selection[]): Selection[] {
     .sort(byIngredientId);
 }
 
+export const bowlLine = (selection: readonly Selection[]): CartLine => ({
+  kind: 'CUSTOM_BOWL',
+  selection: sortedSelection(selection),
+  quantity: 1,
+});
+
+export const productLine = (productId: string): CartLine => ({
+  kind: 'PRODUCT',
+  productId,
+  quantity: 1,
+});
+
+export function hasRoomFor(lines: readonly CartLine[], line: CartLine): boolean {
+  const key = lineKey(line);
+  return lines.length < MAX_ORDER_LINES || lines.some((each) => lineKey(each) === key);
+}
+
 function clampQuantity(quantity: number): number {
   return Math.min(Math.max(Math.trunc(quantity), 1), MAX_LINE_QUANTITY);
 }
 
-function withLine(lines: readonly CartLine[], line: CartLine): CartLine[] {
+function withLine(lines: CartLine[], line: CartLine): CartLine[] {
+  if (!hasRoomFor(lines, line)) return lines;
   const key = lineKey(line);
   const existing = lines.find((each) => lineKey(each) === key);
   if (!existing) return [...lines, line];
@@ -84,11 +101,17 @@ function storedLine(value: unknown): CartLine | null {
 }
 
 export function storedLines(value: unknown): CartLine[] {
-  const lines = isRecord(value) && isList(value.lines) ? value.lines : [];
-  return lines
-    .map(storedLine)
-    .filter((line) => line !== null)
-    .reduce<CartLine[]>(withLine, []);
+  const merged = new Map<string, CartLine>();
+  for (const raw of isRecord(value) && isList(value.lines) ? value.lines : []) {
+    const line = storedLine(raw);
+    if (!line) continue;
+    const key = lineKey(line);
+    const existing = merged.get(key);
+    if (existing)
+      merged.set(key, { ...existing, quantity: clampQuantity(existing.quantity + line.quantity) });
+    else if (merged.size < MAX_ORDER_LINES) merged.set(key, line);
+  }
+  return [...merged.values()];
 }
 
 const cartStorage: PersistStorage<StoredCart> = {
@@ -123,18 +146,10 @@ export const useCart = create<CartState>()(
     (set) => ({
       lines: [],
       addBowl: (selection) => {
-        set(({ lines }) => ({
-          lines: withLine(lines, {
-            kind: 'CUSTOM_BOWL',
-            selection: sortedSelection(selection),
-            quantity: 1,
-          }),
-        }));
+        set(({ lines }) => ({ lines: withLine(lines, bowlLine(selection)) }));
       },
       addProduct: (productId) => {
-        set(({ lines }) => ({
-          lines: withLine(lines, { kind: 'PRODUCT', productId, quantity: 1 }),
-        }));
+        set(({ lines }) => ({ lines: withLine(lines, productLine(productId)) }));
       },
       setQuantity: (key, quantity) => {
         set(({ lines }) => ({
@@ -155,3 +170,15 @@ export const useCart = create<CartState>()(
     },
   ),
 );
+
+function followOtherTabs(): void {
+  try {
+    window.addEventListener('storage', (event) => {
+      if (event.key === CART_STORAGE_KEY) void useCart.persist.rehydrate();
+    });
+  } catch {
+    return;
+  }
+}
+
+followOtherTabs();

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
+import type { Locale } from '../../shared/i18n/messages.js';
 import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
 import {
   INGREDIENTS,
@@ -43,9 +44,9 @@ async function storedCart(lines: unknown[]) {
   return useCart.getState().lines;
 }
 
-async function renderCart(lines: unknown[], catalog = CATALOG) {
+async function renderCart(lines: unknown[], catalog = CATALOG, locale: Locale = 'en') {
   const html = renderToStaticMarkup(
-    <I18nProvider initialLocale="en">
+    <I18nProvider initialLocale={locale}>
       <CartView
         lines={await storedCart(lines)}
         catalog={catalog}
@@ -67,7 +68,13 @@ async function renderCart(lines: unknown[], catalog = CATALOG) {
       problems: all(chunk, 'problem'),
       removable: chunk.includes('data-action="remove"'),
     }));
-  return { lines: shown, subtotal: /data-testid="cart-subtotal">([^<]*)</.exec(html)?.[1] };
+  return {
+    lines: shown,
+    subtotal: /data-testid="cart-subtotal">([^<]*)</.exec(html)?.[1],
+    more: [...html.matchAll(/<button[^>]*data-action="increment"[^>]*>/g)].map(([button]) =>
+      button.includes('disabled=""') ? 'disabled' : 'enabled',
+    ),
+  };
 }
 
 const bowlLine = (selection: unknown[], quantity = 1) => ({
@@ -85,7 +92,7 @@ describe('the cart page', () => {
   it('lists a bowl with its portions, kcal per bowl and subtotal, and a side from the products query', async () => {
     const cart = await renderCart([bowlLine(PLAN_BOWL), productLine(MISO_SOUP.id, 2)]);
 
-    expect(cart).toEqual({
+    expect(cart).toMatchObject({
       lines: [
         {
           name: 'Custom bowl',
@@ -148,6 +155,36 @@ describe('the cart page', () => {
       ['Miso soup', '25,000 ₫', []],
     ]);
     expect(cart.subtotal).toBe('25,000 ₫');
+  });
+
+  it('shows the product title, the ingredient list and the violation names in Vietnamese', async () => {
+    const catalog = {
+      ...CATALOG,
+      ingredients: INGREDIENTS.map((each) =>
+        each.id === SHOYU.id ? { ...each, isAvailable: false } : each,
+      ),
+    };
+    const cart = await renderCart([bowlLine(PLAN_BOWL), productLine(MISO_SOUP.id)], catalog, 'vi');
+
+    expect(
+      cart.lines.map(({ name, ingredients, problems }) => [name, ingredients, problems]),
+    ).toEqual([
+      [
+        'Bát tự chọn',
+        ['Cơm sushi × 1', 'Cá hồi × 2', 'Đậu nành Nhật × 1', 'Nước tương shoyu × 1'],
+        ['Nước tương shoyu đang tạm hết. Hãy bỏ ra.'],
+      ],
+      ['Súp miso', [], []],
+    ]);
+    expect(cart.subtotal).toBe('25.000 ₫');
+  });
+
+  it('disables + on a line at 20, and not at 19', async () => {
+    const cart = await renderCart([
+      productLine(MISO_SOUP.id, 20),
+      productLine(MATCHA_MOCHI.id, 19),
+    ]);
+    expect(cart.more).toEqual(['disabled', 'enabled']);
   });
 });
 

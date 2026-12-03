@@ -1,3 +1,4 @@
+import { placeOrderBodySchema } from '@poke-life/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MISO_SOUP, PLAN_BOWL, RICE, SALMON } from '../bowl-builder/test-catalog.js';
 
@@ -34,6 +35,16 @@ async function openCart(storage: unknown) {
   const { useCart } = await import('./cart-store.js');
   return useCart;
 }
+
+const storedLinesOf = (storage: RecordingStorage): unknown[] =>
+  (JSON.parse(storage.getItem('poke-cart') ?? '{}') as { state: { lines: unknown[] } }).state.lines;
+
+const riceBowl = (portions: number) => [{ ingredientId: RICE.id, portions }];
+const bowlLine = (portions: number) => ({
+  kind: 'CUSTOM_BOWL',
+  selection: riceBowl(portions),
+  quantity: 1,
+});
 
 const stored = (lines: unknown, version = 1) => {
   const storage = new RecordingStorage();
@@ -102,6 +113,22 @@ describe('the cart store', () => {
         { kind: 'PRODUCT', productId: '', quantity: 1 },
         { kind: 'CUSTOM_BOWL', selection: [], quantity: 1 },
         { kind: 'CUSTOM_BOWL', selection: [{ ingredientId: RICE.id, portions: 0 }], quantity: 1 },
+        {
+          kind: 'CUSTOM_BOWL',
+          selection: [
+            { ingredientId: SALMON.id, portions: 1 },
+            { ingredientId: RICE.id, portions: 0 },
+          ],
+          quantity: 1,
+        },
+        {
+          kind: 'CUSTOM_BOWL',
+          selection: Array.from({ length: 21 }, (_, i) => ({
+            ingredientId: `ingredient-${String(i)}`,
+            portions: 1,
+          })),
+          quantity: 1,
+        },
         { kind: 'SIDE', productId: MISO_SOUP.id, quantity: 1 },
         'a line',
         null,
@@ -146,5 +173,117 @@ describe('the cart store', () => {
     expect(cart.getState().lines).toEqual([
       { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 },
     ]);
+  });
+
+  it('keeps two bowls that differ only in portions as two lines', async () => {
+    const cart = await openCart(new RecordingStorage());
+    const lighter = PLAN_BOWL.map((item) =>
+      item.ingredientId === SALMON.id ? { ...item, portions: 1 } : item,
+    );
+
+    cart.getState().addBowl(PLAN_BOWL);
+    cart.getState().addBowl(lighter);
+
+    expect(cart.getState().lines).toEqual([
+      { kind: 'CUSTOM_BOWL', selection: PLAN_BOWL, quantity: 1 },
+      { kind: 'CUSTOM_BOWL', selection: lighter, quantity: 1 },
+    ]);
+  });
+
+  it('removes one line and keeps the others', async () => {
+    const cart = await openCart(new RecordingStorage());
+    cart.getState().addBowl(PLAN_BOWL);
+    cart.getState().addProduct(MISO_SOUP.id);
+
+    cart.getState().removeLine(`product:${MISO_SOUP.id}`);
+
+    expect(cart.getState().lines).toEqual([
+      { kind: 'CUSTOM_BOWL', selection: PLAN_BOWL, quantity: 1 },
+    ]);
+  });
+
+  it("takes another tab's write before this tab writes", async () => {
+    const listeners: ((event: { key: string | null }) => void)[] = [];
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, listener: (event: { key: string | null }) => void) => {
+        if (type === 'storage') listeners.push(listener);
+      },
+    });
+    const storage = new RecordingStorage();
+    const cart = await openCart(storage);
+    cart.getState().addProduct(MISO_SOUP.id);
+
+    storage.setItem('poke-cart', '{"state":{"lines":[]},"version":1}');
+    for (const listener of listeners) listener({ key: 'poke-cart' });
+    cart.getState().addBowl(PLAN_BOWL);
+
+    expect(storedLinesOf(storage)).toEqual([
+      { kind: 'CUSTOM_BOWL', selection: PLAN_BOWL, quantity: 1 },
+    ]);
+  });
+});
+
+describe('the cart line limit of an order (20 lines)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses a 21st distinct bowl and a 21st product, and still raises a line already in the cart', async () => {
+    const storage = new RecordingStorage();
+    const cart = await openCart(storage);
+    for (let portions = 1; portions <= 20; portions += 1)
+      cart.getState().addBowl(riceBowl(portions));
+
+    cart.getState().addBowl(riceBowl(21));
+    cart.getState().addProduct(MISO_SOUP.id);
+    cart.getState().addBowl(riceBowl(1));
+
+    const lines = storedLinesOf(storage);
+    expect(lines).toHaveLength(20);
+    expect(lines[0]).toEqual({ ...bowlLine(1), quantity: 2 });
+    expect(lines).not.toContainEqual(bowlLine(21));
+  });
+
+  it('loads a stored cart of 25 lines as its first 20', async () => {
+    const lines = Array.from({ length: 25 }, (_, i) => bowlLine(i + 1));
+    const cart = await openCart(stored(lines));
+    expect(cart.getState().lines).toEqual(lines.slice(0, 20));
+  });
+
+  it('loads a stored cart of 10,000 lines in under one second', async () => {
+    const lines = Array.from({ length: 10_000 }, (_, i) => ({
+      kind: 'CUSTOM_BOWL',
+      selection: [...PLAN_BOWL.slice(1), { ingredientId: RICE.id, portions: i + 1 }],
+      quantity: 1,
+    }));
+    const storage = stored(lines);
+
+    const started = performance.now();
+    const cart = await openCart(storage);
+    const elapsed = performance.now() - started;
+
+    expect(cart.getState().lines).toHaveLength(20);
+    expect(elapsed).toBeLessThan(1_000);
+  });
+
+  it('maps a full cart onto placeOrderBodySchema, which takes 20 lines and refuses 21', async () => {
+    const cart = await openCart(new RecordingStorage());
+    for (let portions = 1; portions <= 19; portions += 1)
+      cart.getState().addBowl(PLAN_BOWL.map((item) => ({ ...item, portions })));
+    cart.getState().addProduct(MISO_SOUP.id);
+    const body = {
+      paymentMethod: 'CASH_ON_DELIVERY',
+      contactName: 'Test customer',
+      phone: '0901 234 567',
+      address: '1 Test street',
+      lines: cart.getState().lines,
+      expectedTotalVnd: 0,
+    };
+
+    expect(body.lines).toHaveLength(20);
+    expect(placeOrderBodySchema.safeParse(body).success).toBe(true);
+    expect(
+      placeOrderBodySchema.safeParse({ ...body, lines: [...body.lines, bowlLine(1)] }).success,
+    ).toBe(false);
   });
 });

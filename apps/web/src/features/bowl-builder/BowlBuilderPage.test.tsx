@@ -36,7 +36,7 @@ function renderBuilder(selection: Draft, locale: Locale = 'en', ingredients = IN
         ingredients={ingredients}
         selection={selection}
         dispatch={() => undefined}
-        onAddToCart={() => undefined}
+        onAdded={() => undefined}
       />
     </I18nProvider>,
   );
@@ -105,6 +105,22 @@ describe('the bowl builder', () => {
 
     expect(view).toMatchObject({ kcal: null, addToCart: 'disabled' });
     expect(view.notes('BASE')).toEqual(['Pick at most 1 base: you have 2']);
+  });
+
+  it('disables + on an unavailable ingredient already in the bowl', () => {
+    const view = renderBuilder(
+      build({ type: 'load', selection: PLAN_BOWL }),
+      'en',
+      INGREDIENTS.map((each) => (each.id === SHOYU.id ? { ...each, isAvailable: false } : each)),
+    );
+    const more = (slug: string) =>
+      /<button[^>]*data-action="increment"[^>]*>/.exec(
+        new RegExp(`<li data-slug="${slug}".*?</li>`, 's').exec(view.html)?.[0] ?? '',
+      )?.[0] ?? '';
+
+    expect([more('shoyu').includes('disabled=""'), more('salmon').includes('disabled=""')]).toEqual(
+      [true, false],
+    );
   });
 
   it('keeps an unavailable ingredient listed and marked, and it cannot be added', () => {

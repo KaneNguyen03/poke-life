@@ -1,4 +1,9 @@
-import { ingredientSchema, type IngredientView, type ProductView } from '@poke-life/contracts';
+import {
+  ingredientSchema,
+  MAX_ORDER_LINES,
+  type IngredientView,
+  type ProductView,
+} from '@poke-life/contracts';
 import {
   INGREDIENT_CATEGORIES,
   quoteBowl,
@@ -14,7 +19,7 @@ import type { ApiClient } from '../../shared/api/client.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import { buttonClass } from '../../shared/ui/Field.js';
-import { useCart } from '../cart/cart-store.js';
+import { bowlLine, hasRoomFor, useCart } from '../cart/cart-store.js';
 import { menuQuery } from '../menu/MenuPage.js';
 import { RemoveButton, Stepper } from './controls.js';
 import { draftReducer, type Draft, type DraftAction } from './draft.js';
@@ -127,13 +132,17 @@ function IngredientRow({
 function BowlSummary({
   quote,
   say,
-  onAddToCart,
+  selection,
+  onAdded,
 }: {
   quote: BowlQuote;
   say: Say;
-  onAddToCart: () => void;
+  selection: Draft;
+  onAdded: () => void;
 }) {
   const { t, locale } = useI18n();
+  const room = useCart((state) => hasRoomFor(state.lines, bowlLine(selection)));
+  const addBowl = useCart((state) => state.addBowl);
   return (
     <aside
       data-testid="bowl-summary"
@@ -161,12 +170,20 @@ function BowlSummary({
       <button
         type="button"
         data-action="add-to-cart"
-        disabled={!quote.ok}
+        disabled={!quote.ok || !room}
         className={buttonClass()}
-        onClick={onAddToCart}
+        onClick={() => {
+          addBowl(selection);
+          onAdded();
+        }}
       >
         {t('cart.add')}
       </button>
+      {!room ? (
+        <p data-field="cart-full" className="text-sm text-muted">
+          {t('cart.full', { max: String(MAX_ORDER_LINES) })}
+        </p>
+      ) : null}
     </aside>
   );
 }
@@ -175,12 +192,12 @@ export function BowlBuilder({
   ingredients,
   selection,
   dispatch,
-  onAddToCart,
+  onAdded,
 }: {
   ingredients: readonly IngredientView[];
   selection: Draft;
   dispatch: Dispatch;
-  onAddToCart: () => void;
+  onAdded: () => void;
 }) {
   const { t } = useI18n();
   const { say } = useViolationText(ingredients);
@@ -238,7 +255,7 @@ export function BowlBuilder({
           </section>
         ))}
       </div>
-      <BowlSummary quote={quote} say={say} onAddToCart={onAddToCart} />
+      <BowlSummary quote={quote} say={say} selection={selection} onAdded={onAdded} />
     </div>
   );
 }
@@ -282,7 +299,6 @@ export function BowlBuilderPage() {
   const ingredients = useQuery(ingredientsQuery(customer));
   const products = useQuery(menuQuery(customer));
   const [selection, dispatch] = useReducer(draftReducer, []);
-  const addBowl = useCart((state) => state.addBowl);
   const navigate = useNavigate();
 
   return (
@@ -303,8 +319,7 @@ export function BowlBuilderPage() {
           ingredients={ingredients.data}
           selection={selection}
           dispatch={dispatch}
-          onAddToCart={() => {
-            addBowl(selection);
+          onAdded={() => {
             void navigate('/cart');
           }}
         />
