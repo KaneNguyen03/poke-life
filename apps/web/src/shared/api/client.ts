@@ -1,6 +1,7 @@
 import {
   CSRF_HEADER,
   CSRF_HEADER_VALUE,
+  sandboxSessionResponseSchema,
   sessionResponseSchema,
   SLOT_HEADER,
   type LoginBody,
@@ -53,6 +54,9 @@ export interface ApiClient {
   register(body: RegisterBody): Promise<MeResponse>;
   logout(): Promise<void>;
   request<T>(path: string, parser: Parser<T>, init?: RequestInit): Promise<T>;
+  publicGet<T>(path: string, parser: Parser<T>): Promise<T>;
+  startDemo(): Promise<MeResponse>;
+  openDemoAdminSession(): Promise<void>;
   close(): void;
 }
 
@@ -129,12 +133,15 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
-  const startSession = async (response: Response): Promise<MeResponse> => {
-    if (!response.ok) throw await ApiError.from(response);
-    const session = sessionResponseSchema.parse(await response.json());
+  const begin = (session: SessionResponse): MeResponse => {
     adopt(session);
     channel.post({ kind: 'session', session });
     return session.user;
+  };
+
+  const startSession = async (response: Response): Promise<MeResponse> => {
+    if (!response.ok) throw await ApiError.from(response);
+    return begin(sessionResponseSchema.parse(await response.json()));
   };
 
   const rotate = async (): Promise<HeldToken | null> => {
@@ -178,6 +185,19 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     return deps.fetch(`${baseUrl}${path}`, { ...init, headers });
   };
 
+  const authorized = async (path: string, init: RequestInit): Promise<Response> => {
+    let token = await currentToken();
+    let response = await withToken(path, token, init);
+    if (response.status === 401) {
+      const renewed = await refresh(token.accessToken);
+      if (!renewed) throw ApiError.unauthenticated();
+      token = renewed;
+      response = await withToken(path, token, init);
+    }
+    if (!response.ok) throw await ApiError.from(response);
+    return response;
+  };
+
   return {
     slot,
     getState: () => state,
@@ -208,16 +228,30 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
       if (!response.ok) throw await ApiError.from(response);
     },
     async request(path, parser, init = {}) {
-      let token = await currentToken();
-      let response = await withToken(path, token, init);
-      if (response.status === 401) {
-        const renewed = await refresh(token.accessToken);
-        if (!renewed) throw ApiError.unauthenticated();
-        token = renewed;
-        response = await withToken(path, token, init);
-      }
+      const response = await authorized(path, init);
+      return parser.parse(await response.json());
+    },
+    async publicGet(path, parser) {
+      const response = await deps.fetch(`${baseUrl}${path}`, { credentials: 'omit' });
       if (!response.ok) throw await ApiError.from(response);
       return parser.parse(await response.json());
+    },
+    async startDemo() {
+      const response = await deps.fetch(`${baseUrl}/demo/sandboxes`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) throw await ApiError.from(response);
+      const { accessToken, expiresIn, user } = sandboxSessionResponseSchema.parse(
+        await response.json(),
+      );
+      return begin({ accessToken, expiresIn, user });
+    },
+    async openDemoAdminSession() {
+      await authorized('/demo/sandboxes/current/admin-session', {
+        method: 'POST',
+        credentials: 'include',
+      });
     },
     close() {
       channel.close();
