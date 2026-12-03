@@ -31,6 +31,7 @@ const SLOT_HEADER_ROUTES = new Set([
   'AuthController.refresh',
   'AuthController.logout',
 ]);
+const IDEMPOTENCY_KEY_ROUTES = new Set(['OrdersController.place']);
 
 function jsonSchema(schema: z.ZodType): JsonSchema {
   const json: JsonSchema = z.toJSONSchema(schema, { io: 'input' });
@@ -100,6 +101,16 @@ function operation(route: RouteInfo) {
             },
           ]
         : []),
+      ...(IDEMPOTENCY_KEY_ROUTES.has(route.handler)
+        ? [
+            {
+              name: 'Idempotency-Key',
+              in: 'header',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ]
+        : []),
     ],
     ...(inputs.body
       ? {
@@ -108,6 +119,9 @@ function operation(route: RouteInfo) {
       : {}),
     responses: {
       [successStatus(route)]: { description: 'Success' },
+      ...(IDEMPOTENCY_KEY_ROUTES.has(route.handler)
+        ? { 200: { description: 'Replay: the order first placed with this key and body' } }
+        : {}),
       default: {
         description: 'Problem details (RFC 9457)',
         content: { [PROBLEM_CONTENT_TYPE]: { schema: { $ref: '#/components/schemas/Problem' } } },

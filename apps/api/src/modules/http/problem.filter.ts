@@ -65,10 +65,12 @@ export function toProblem(
   let status: number = ERRORS.INTERNAL.status;
   let headers: Record<string, string> = {};
   let errors: Problem['errors'];
+  let totals: Problem['totals'];
 
   if (error instanceof AppError) {
     ({ code, detail, status } = error);
     errors = error.options.errors;
+    totals = error.options.totals;
     headers = error.options.headers ?? {};
   } else if (error instanceof HttpException || isParserError(error)) {
     const httpStatus = error instanceof HttpException ? error.getStatus() : error.status;
@@ -88,6 +90,7 @@ export function toProblem(
     code,
     detail,
     ...(errors ? { errors } : {}),
+    ...(totals ? { totals } : {}),
     traceId,
   };
   return { problem, headers };
