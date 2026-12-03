@@ -1,0 +1,59 @@
+# r3-class: simulate's limit class changed from writes to signIn (10/min per IP)
+# load at start 3.82
+# cmd: npx vitest run --project int test/authz/authz-matrix.int.test.ts
+# exit 1
+diff --git a/apps/api/src/modules/payments/payments.controller.ts b/apps/api/src/modules/payments/payments.controller.ts
+index 2968dbc..bb1bacd 100644
+--- a/apps/api/src/modules/payments/payments.controller.ts
++++ b/apps/api/src/modules/payments/payments.controller.ts
+@@ -13,7 +13,7 @@ export class PaymentsController {
+   @Post(':orderId/simulate')
+   @HttpCode(200)
+   @Policy.owner('order')
+-  @RateLimit('writes')
++  @RateLimit('signIn')
+   simulate(
+     @CurrentActor() actor: Actor,
+     @Param() params: SimulatePaymentParams,
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 8365ms
+   ❯ authorization matrix (2)
+     × keeps the writes limit on simulate, orders and catalog mutations 30ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  21:32:46
+   Duration  10.05s (tests 85%, import 9%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > keeps the writes limit on simulate, orders and catalog mutations
+AssertionError: expected [ …(10) ] to deeply equal [ …(11) ]
+
+- Expected
++ Received
+
+@@ -7,7 +7,6 @@
+    "POST /admin/orders/:id/transition",
+    "POST /admin/products",
+    "POST /admin/products/:id/archive",
+    "POST /orders",
+    "POST /orders/:id/cancel",
+-   "POST /payments/:orderId/simulate",
+  ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:209:76
+    207|         );
+    208|       });
+    209|     expect(limited.map((route) => `${route.method} ${route.path}`).sor…
+       |                                                                            ^
+    210|       'PATCH /admin/ingredients/:id',
+    211|       'PATCH /admin/products/:id',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

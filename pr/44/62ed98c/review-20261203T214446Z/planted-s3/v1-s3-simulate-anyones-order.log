@@ -1,0 +1,138 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/payments/payments.simulate.int.test.ts --passWithNoTests
+
+
+ RUN  v5.1.2 /tmp/planted-run-z5dCWg/tree/apps/api
+
+ ❯ |int| test/payments/payments.simulate.int.test.ts (16 tests | 1 failed) 3151ms
+   ❯ POST /payments/:orderId/simulate (16)
+     × simulating someone else’s order returns 404 and leaves its order, events and payment as they were [v1:S3] 100ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > simulating someone else’s order returns 404 and leaves its order, events and payment as they were [v1:S3]
+ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "type"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "title"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "status"
+    ],
+    "message": "Invalid input: expected number, received string"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "BAD_REQUEST",
+      "VALIDATION_FAILED",
+      "UNAUTHENTICATED",
+      "INVALID_CREDENTIALS",
+      "REFRESH_REUSED",
+      "SANDBOX_EXPIRED",
+      "FORBIDDEN",
+      "SLOT_ROLE_MISMATCH",
+      "REGISTRATION_DISABLED",
+      "DEMO_READ_ONLY",
+      "NOT_FOUND",
+      "EMAIL_TAKEN",
+      "SLUG_TAKEN",
+      "REFRESH_RACE",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CONFLICT",
+      "CART_STALE",
+      "INGREDIENT_UNAVAILABLE",
+      "PRODUCT_UNAVAILABLE",
+      "IDEMPOTENCY_KEY_REUSED",
+      "PAYLOAD_TOO_LARGE",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "DEMO_FULL"
+    ],
+    "path": [
+      "code"
+    ],
+    "message": "Invalid option: expected one of \"BAD_REQUEST\"|\"VALIDATION_FAILED\"|\"UNAUTHENTICATED\"|\"INVALID_CREDENTIALS\"|\"REFRESH_REUSED\"|\"SANDBOX_EXPIRED\"|\"FORBIDDEN\"|\"SLOT_ROLE_MISMATCH\"|\"REGISTRATION_DISABLED\"|\"DEMO_READ_ONLY\"|\"NOT_FOUND\"|\"EMAIL_TAKEN\"|\"SLUG_TAKEN\"|\"REFRESH_RACE\"|\"ORDER_INVALID_TRANSITION\"|\"ORDER_CONFLICT\"|\"CART_STALE\"|\"INGREDIENT_UNAVAILABLE\"|\"PRODUCT_UNAVAILABLE\"|\"IDEMPOTENCY_KEY_REUSED\"|\"PAYLOAD_TOO_LARGE\"|\"RATE_LIMITED\"|\"INTERNAL\"|\"UNAVAILABLE\"|\"DEMO_FULL\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "detail"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "traceId"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "id",
+      "number",
+      "paymentMethod",
+      "paymentStatus",
+      "subtotalVnd",
+      "deliveryFeeVnd",
+      "totalVnd",
+      "totalKcal",
+      "contactName",
+      "phone",
+      "address",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "lines",
+      "events"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"id\", \"number\", \"paymentMethod\", \"paymentStatus\", \"subtotalVnd\", \"deliveryFeeVnd\", \"totalVnd\", \"totalKcal\", \"contactName\", \"phone\", \"address\", \"note\", \"createdAt\", \"updatedAt\", \"lines\", \"events\""
+  }
+]
+ ❯ problemOf test/orders/orders-client.ts:51:24
+     49|
+     50| export function problemOf(reply: Reply): Problem {
+     51|   return problemSchema.parse(reply.body);
+       |                        ^
+     52| }
+     53|
+ ❯ expectProblem test/orders/orders-client.ts:55:40
+ ❯ test/payments/payments.simulate.int.test.ts:93:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  21:41:37
+   Duration  4.69s (tests 71%, import 17%, transform 12%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path /tmp/planted-run-z5dCWg/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location /tmp/planted-run-z5dCWg/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/payments/payments.simulate.int.test.ts --passWithNoTests

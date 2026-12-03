@@ -1,0 +1,52 @@
+# r5b-new-route-with-row: a new write route with no limit, plus the matrix row the matrix demands
+# load at start 3.84
+# cmd: npx vitest run --project int test/authz/authz-matrix.int.test.ts
+# exit 0
+diff --git a/apps/api/src/modules/payments/payments.controller.ts b/apps/api/src/modules/payments/payments.controller.ts
+index 2968dbc..54ce1da 100644
+--- a/apps/api/src/modules/payments/payments.controller.ts
++++ b/apps/api/src/modules/payments/payments.controller.ts
+@@ -21,4 +21,15 @@ export class PaymentsController {
+   ): Promise<OrderView> {
+     return this.payments.simulate(actor, params.orderId, body.outcome);
+   }
++
++  @Post(':orderId/qa-unlimited')
++  @HttpCode(200)
++  @Policy.owner('order')
++  qaUnlimited(
++    @CurrentActor() actor: Actor,
++    @Param() params: SimulatePaymentParams,
++    @Body() body: SimulatePaymentBody,
++  ): Promise<OrderView> {
++    return this.payments.simulate(actor, params.orderId, body.outcome);
++  }
+ }
+diff --git a/apps/api/test/authz/authz-matrix.int.test.ts b/apps/api/test/authz/authz-matrix.int.test.ts
+index 2f9542b..84ffc7e 100644
+--- a/apps/api/test/authz/authz-matrix.int.test.ts
++++ b/apps/api/test/authz/authz-matrix.int.test.ts
+@@ -60,6 +60,12 @@ const ROWS: MatrixRow[] = [
+   ...CATALOG_ROWS,
+   ...ORDER_ROWS,
+   ...PAYMENT_ROWS,
++  {
++    route: 'POST /payments/:orderId/qa-unlimited',
++    path: '/payments/00000000-0000-4000-8000-0000000008ff/qa-unlimited',
++    body: { outcome: 'succeed' },
++    expect: { anon: 401, customerA: 404, customerB: 404, realAdmin: 404, sandbox1Admin: 404, sandbox2Admin: 404, sandbox1Customer: 404, sandbox2Customer: 404 },
++  },
+   // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
+   {
+     route: 'POST /auth/register',
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  21:36:43
+   Duration  8.15s (tests 85%, import 10%, transform 5%)
+

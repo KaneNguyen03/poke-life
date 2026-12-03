@@ -1,0 +1,6 @@
+r1-q10	KILLED (exit 1)	authorization matrix > keeps the writes limit on simulate, orders and catalog mutations	q10 again: @RateLimit('writes') removed from simulate
+r2-cancel	KILLED (exit 1)	authorization matrix > keeps the writes limit on simulate, orders and catalog mutations	@RateLimit('writes') removed from POST /orders/:id/cancel
+r3-class	KILLED (exit 1)	authorization matrix > keeps the writes limit on simulate, orders and catalog mutations	simulate's limit class changed from writes to signIn (10/min per IP)
+r4-raised	KILLED (exit 1)	RATE_LIMITS > matches design §6.1: sign-in 10/min, sandbox creation 5/h per IP, writes 60/min per user	writes limit raised from 60 to 600 per minute
+r5a-new-route	KILLED (exit 1)	authorization matrix > every route answers every caller as its policy says	a new write route with no limit, no matrix row
+r5b-new-route-with-row	SURVIVED		a new write route with no limit, plus the matrix row the matrix demands

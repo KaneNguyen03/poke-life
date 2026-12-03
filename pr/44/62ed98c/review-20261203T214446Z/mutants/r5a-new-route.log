@@ -1,0 +1,72 @@
+# r5a-new-route: a new write route with no limit, no matrix row
+# load at start 3.74
+# cmd: npx vitest run --project int test/authz/authz-matrix.int.test.ts; a=$?; npx vitest run --project int test/authz/authz-matrix.int.test.ts -t 'keeps the writes limit'; b=$?; echo "whole file exit $a, limits test alone exit $b"; exit $a
+# exit 1
+diff --git a/apps/api/src/modules/payments/payments.controller.ts b/apps/api/src/modules/payments/payments.controller.ts
+index 2968dbc..54ce1da 100644
+--- a/apps/api/src/modules/payments/payments.controller.ts
++++ b/apps/api/src/modules/payments/payments.controller.ts
+@@ -21,4 +21,15 @@ export class PaymentsController {
+   ): Promise<OrderView> {
+     return this.payments.simulate(actor, params.orderId, body.outcome);
+   }
++
++  @Post(':orderId/qa-unlimited')
++  @HttpCode(200)
++  @Policy.owner('order')
++  qaUnlimited(
++    @CurrentActor() actor: Actor,
++    @Param() params: SimulatePaymentParams,
++    @Body() body: SimulatePaymentBody,
++  ): Promise<OrderView> {
++    return this.payments.simulate(actor, params.orderId, body.outcome);
++  }
+ }
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 6165ms
+   ❯ authorization matrix (2)
+     × every route answers every caller as its policy says 4781ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  21:36:15
+   Duration  7.82s (tests 81%, import 12%, transform 7%)
+
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 1 skipped (2)
+   Start at  21:36:24
+   Duration  2.74s (tests 55%, import 33%, transform 12%)
+
+whole file exit 1, limits test alone exit 0
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > every route answers every caller as its policy says
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "POST /payments/:orderId/qa-unlimited: no row in the matrix",
++ ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:194:56
+    192|
+    193|   it('every route answers every caller as its policy says', async () =…
+    194|     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
+       |                                                        ^
+    195|   });
+    196|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

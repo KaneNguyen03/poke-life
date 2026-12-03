@@ -1,0 +1,59 @@
+# r2-cancel: @RateLimit('writes') removed from POST /orders/:id/cancel
+# load at start 3.89
+# cmd: npx vitest run --project int test/authz/authz-matrix.int.test.ts
+# exit 1
+diff --git a/apps/api/src/modules/orders/orders.controller.ts b/apps/api/src/modules/orders/orders.controller.ts
+index 3631150..8d2fb65 100644
+--- a/apps/api/src/modules/orders/orders.controller.ts
++++ b/apps/api/src/modules/orders/orders.controller.ts
+@@ -60,7 +60,6 @@ export class OrdersController {
+   @Post(':id/cancel')
+   @HttpCode(200)
+   @Policy.owner('order')
+-  @RateLimit('writes')
+   cancel(@CurrentActor() actor: Actor, @Param() params: OrderIdParams): Promise<OrderView> {
+     return this.orders.cancelAsOwner(actor, params.id);
+   }
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 7468ms
+   ❯ authorization matrix (2)
+     × keeps the writes limit on simulate, orders and catalog mutations 27ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  21:29:35
+   Duration  8.96s (tests 86%, import 9%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > keeps the writes limit on simulate, orders and catalog mutations
+AssertionError: expected [ …(10) ] to deeply equal [ …(11) ]
+
+- Expected
++ Received
+
+@@ -6,8 +6,7 @@
+    "POST /admin/ingredients/:id/archive",
+    "POST /admin/orders/:id/transition",
+    "POST /admin/products",
+    "POST /admin/products/:id/archive",
+    "POST /orders",
+-   "POST /orders/:id/cancel",
+    "POST /payments/:orderId/simulate",
+  ]
+
+ ❯ test/authz/authz-matrix.int.test.ts:209:76
+    207|         );
+    208|       });
+    209|     expect(limited.map((route) => `${route.method} ${route.path}`).sor…
+       |                                                                            ^
+    210|       'PATCH /admin/ingredients/:id',
+    211|       'PATCH /admin/products/:id',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

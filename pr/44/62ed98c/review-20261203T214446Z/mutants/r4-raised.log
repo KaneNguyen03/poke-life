@@ -1,0 +1,90 @@
+# r4-raised: writes limit raised from 60 to 600 per minute
+# load at start 3.96
+# cmd: npx vitest run --project unit src/modules/http; a=$?; npx vitest run --project int test/authz/authz-matrix.int.test.ts; b=$?; exit $((a|b))
+# exit 1
+diff --git a/apps/api/src/modules/http/rate-limiter.ts b/apps/api/src/modules/http/rate-limiter.ts
+index 9dfd9db..f3a4346 100644
+--- a/apps/api/src/modules/http/rate-limiter.ts
++++ b/apps/api/src/modules/http/rate-limiter.ts
+@@ -11,7 +11,7 @@ export interface RateLimitRule {
+ export const RATE_LIMITS = {
+   signIn: { limit: 10, windowMs: 60_000, by: 'ip' },
+   sandboxCreate: { limit: 5, windowMs: 3_600_000, by: 'ip' },
+-  writes: { limit: 60, windowMs: 60_000, by: 'user' },
++  writes: { limit: 600, windowMs: 60_000, by: 'user' },
+ } as const satisfies Record<string, RateLimitRule>;
+ 
+ export type RateLimitName = keyof typeof RATE_LIMITS;
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+ ❯ |unit| src/modules/http/rate-limiter.test.ts (6 tests | 1 failed) 179ms
+   ❯ RATE_LIMITS (1)
+     × matches design §6.1: sign-in 10/min, sandbox creation 5/h per IP, writes 60/min per user 23ms
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 28 passed (29)
+   Start at  21:34:13
+   Duration  4.29s (import 57%, tests 29%, transform 12%, worker 1%)
+
+
+ RUN  v5.1.2 /tmp/tmp.9aDz2G2xVL/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  21:34:19
+   Duration  9.97s (tests 82%, import 12%, transform 6%)
+
+[Nest] 4163852  - 12/03/2026, 9:34:15 PM   ERROR [ProblemFilter] traceId=98b8ff10-4b53-4669-803d-94b144a33bc3
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (/tmp/tmp.9aDz2G2xVL/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 4163852  - 12/03/2026, 9:34:15 PM   ERROR [ProblemFilter] traceId=496a067d-07b8-4e41-94f5-22d6b9d5f5d1
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (/tmp/tmp.9aDz2G2xVL/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file:///tmp/tmp.9aDz2G2xVL/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/http/rate-limiter.test.ts > RATE_LIMITS > matches design §6.1: sign-in 10/min, sandbox creation 5/h per IP, writes 60/min per user
+AssertionError: expected { signIn: { limit: 10, …(2) }, …(2) } to deeply equal { signIn: { limit: 10, …(2) }, …(2) }
+
+- Expected
++ Received
+
+@@ -9,9 +9,9 @@
+      "limit": 10,
+      "windowMs": 60000,
+    },
+    "writes": {
+      "by": "user",
+-     "limit": 60,
++     "limit": 600,
+      "windowMs": 60000,
+    },
+  }
+
+ ❯ src/modules/http/rate-limiter.test.ts:10:25
+      8|   it('matches design §6.1: sign-in 10/min, sandbox creation 5/h per IP…
+      9|     // Written from the design, not from the code, so a changed value …
+     10|     expect(RATE_LIMITS).toEqual({
+       |                         ^
+     11|       signIn: { limit: 10, windowMs: MINUTE, by: 'ip' },
+     12|       sandboxCreate: { limit: 5, windowMs: HOUR, by: 'ip' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
