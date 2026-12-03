@@ -122,3 +122,96 @@ folders on `qa-logs`.
   the rule, values redacted, and the review stays on GitHub; one that fails for another reason is
   reported as skipped and tried again on the next merge. The reviews of every PR from #11 on are
   archived, open, closed or merged.
+
+## Private Allure reports from codebox
+
+`scripts/qa/allure-run.sh [--selftest] [--pr <n>] [--name "<run name>"] [--feature "<feature>" --video /absolute/tab.webm...]...`
+runs the Vitest suites on codebox and uploads their results, with optional browser videos, to the
+private Allure server, which is reachable only over the tailnet; the owner has its address. Nothing
+runs in GitHub Actions; the script refuses to.
+
+- **Project.** Reports go to project `poke-life`. The first one anyone reads as real is the first
+  upload from `main` after a merge, so a branch does not upload there. `--selftest` sends to the
+  throwaway project `poke-life-selftest` instead: use it to try the script and for planted
+  failures, never for a report someone reads as real.
+- **Run name.** `poke-life @<short sha>`, or `poke-life#<n> @<short sha>` with `--pr <n>`; `--name`
+  overrides it, and may not hold a double quote or a backslash. The upload also carries an
+  `environment.properties` (`commit`, `branch`, `pull_request`, `dirty`: `yes` when the checkout has
+  uncommitted changes), and the sender gets `ALLURE_EXECUTION_FROM`, the public link of the pull
+  request (with `--pr`) or of the commit.
+
+**Run it in a scratch clone.** It resets this checkout's database and removes it at the end, so it
+refuses to start while this checkout has any database: an exported `DATABASE_URL`,
+`POKE_DB_PROJECT`, `POKE_DB_VOLUME` or `POKE_DB_NAME` (an exported `POKE_DB_PORT` is allowed), or a
+container in any state or a volume with this checkout's project label
+(`scripts/docker.sh ps -a` and `scripts/docker.sh volume ls`; a listing that fails is a refusal).
+It checks before and again after the load wait. Make a clone with
+`scripts/qa/scratch.sh new "$(git rev-parse HEAD)"`, run `npm ci` and the script there, and remove
+it with `scripts/qa/scratch.sh clean <folder>`. In this checkout instead, `npm run db:destroy`
+erases its database: stop `npm run dev` first, and do that only when you do not need the data.
+
+**What is uploaded.** One result per Vitest case of the API unit and integration, web, domain and
+contracts suites: name, status, duration, error and stack trace when one fails, and labels. Each
+case has a `feature` (the longest matching path prefix in `packages/config/allure/index.js`, for
+example Catalog, Orders, Demo sandboxes) and a `story` (its first `describe`, else its file name),
+so no test carries Allure code. A PR that adds a test folder for a new feature adds its row to that
+map and names `packages/config/allure/index.js` under `## Scope`.
+- **A suite whose test command exits non-zero** also gets one `broken` result of its own, feature
+  **Test run**, named "`<suite>`: the test command exited `<code>`", with the last lines of the
+  suite's output (Vitest's summary, the coverage or unhandled-error line) in its details. A failure
+  outside a case (a hook that throws, a file that fails to import, an unhandled rejection, a
+  coverage threshold) reaches the report as passed, skipped or missing cases otherwise, so the
+  report is never greener than the run. Only a suite that exits 0 with no results stops the run
+  before the upload (a `--reporter` on its command line replaced the configs' reporters).
+- **Recordings.** `--feature` names the feature the `--video` options after it belong to, so one
+  run can carry recordings of two features. It must be a value of `FEATURES` in that map, read
+  when the script runs; a missing or unknown one is refused before anything runs (a PR whose
+  scenario has no feature yet adds its row first). Each feature gets one result, story **Live
+  scenario recording**, named "Recording attached; the scenario is not judged here", with no status
+  (Allure shows it as Unknown), its own `historyId`, and its videos attached. Each `--video` is a
+  named `.webm` or `.mp4` under 100 MiB (measured through a symlink), all of them under 150 MiB
+  together; the script copies them into the run folder before any suite runs.
+- An upload over 150 MiB, one with no case or a case without both labels, or a merge that holds
+  fewer files than the suites wrote (a name in two suites) is refused. Results that share a
+  `historyId` with another (two tests with one title in one file) are uploaded, and one warning line
+  counts them and names their files: Allure shows them as retries of one case.
+
+**How it runs.** It stops (exit 1) before anything runs when `~/.config/allure/poke-life.env` or the
+executable `~/.config/allure/send-results.sh` is missing. It makes its results folder with
+`mktemp -d` outside the checkout: under `ALLURE_RUN_PARENT` when given, else `TMPDIR` (or `/tmp`
+when unset); a parent inside the checkout, through a symlink included, is refused. It waits while
+the 1-minute load from `uptime` is above 4, then runs `npm run db:reset` and each suite with
+`ALLURE_RESULTS_DIR` set to its own absolute subfolder (the configs add the reporter only then, so
+`npm test` and CI are unchanged). Each command runs in its own process group with its output in
+`<run>/<suite>.log`, also printed. The removal of the database is armed just before
+`npm run db:reset`: from then on, a failure, Ctrl-C, `TERM` or `HUP` (to the script alone or to its
+group) stops the running suite and then runs `npm run db:destroy`; an interrupt before that point
+leaves every container and volume as it was. The API unit suite runs as
+`vitest run --project unit`, the Vitest half of its `npm test`: the other half,
+`scripts/dev-env.test.mjs`, is a `node:test` suite the Allure reporter cannot label.
+Linux with GNU coreutils only (`stat -L -c`, `cp -t`, `setsid`, `tail --pid`).
+
+**The upload.** A subshell turns tracing off (`set +x`), loads the credentials file with its output
+discarded, checks that `ALLURE_USER`, `ALLURE_PASS` and every variable the sender script requires
+(`${NAME:?}` in it) are set (an error names only the variable), and runs the sender. The credentials are in that subshell's environment, and so in the sender's,
+never in the suites'. The sender's stdout and stderr, which hold the report link, go to
+`<run>/upload.txt` (mode 600). The script prints that file's path and, after an upload, one line
+`poke-life report <n>` (or `poke-life-selftest report <n>`) with the number read from the link.
+A report number alone is not internal: a PR, commit or log may cite it; the link, the address and
+the ports stay private. So **the script's own output is safe to save, and `upload.txt` is not**. When the sender fails, the script exits 1 and names the file.
+The last line says whether every suite passed, or names each suite whose command exited non-zero
+(exit 1).
+
+**Reading the report.** Open the link in `upload.txt`; the owner has the server's address. Sign
+in, open the project, then the report by its number. **Behaviors** groups cases by feature, then story; open a case
+for its result and error. In a recording result, expand each video under **Test body** and press
+play. The server keeps the latest 20 reports. Remove the run folder by the exact path it printed.
+
+**Nothing from it is posted publicly.** Videos and failures can show account data (sandbox names
+and emails). Keep videos, screenshots and `upload.txt` outside the repository, and never put report
+content, a report link or the server's address in a GitHub comment, a CI artifact or `qa-logs`
+(public). `.gitleaks.toml` (CI's `secret-scan`) and `scripts/qa/gitleaks-logs.toml` (`save-log.sh`)
+refuse a tailnet-range address, a link holding `/allure-docker-service` and a `.ts.net` host name.
+The script is tested without the server, with stub `npm`, `docker`, `uptime` and sender under a
+fake `HOME`, by `scripts/qa/allure.test.mjs`, and the gitleaks rules by `scripts/qa/qa.test.sh`
+(job `qa-scripts`); the label map by `packages/config/allure/index.test.js` (`npm test`).

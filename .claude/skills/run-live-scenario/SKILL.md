@@ -73,6 +73,10 @@ which runs `npm run db:destroy` in it first; it removes only that checkout's con
 
 ## 6. Keep the log
 
+To upload the recordings to the private Allure server, use `scripts/qa/allure-run.sh` in a scratch
+clone (`docs/quality/README.md`): its output is safe to save, and the `upload.txt` file it names is
+not; keep that file out of `<log>`.
+
 ```sh
 scripts/qa/save-log.sh <log> "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"
 ```

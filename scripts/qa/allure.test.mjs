@@ -1,0 +1,956 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { featureNames } from './allure/features.mjs';
+
+const script = resolve(import.meta.dirname, 'allure-run.sh');
+const repo = resolve(import.meta.dirname, '../..');
+const SUITES = ['api', 'web', 'domain', 'contracts', 'integration'];
+const realFeatures = [
+  ...featureNames(readFileSync(join(repo, 'packages/config/allure/index.js'), 'utf8')),
+];
+const tailnet = [100, 64 + 9, 3 * 7, 2 * 5].join('.');
+const linkFor = (project, number = 6 + 1) =>
+  [
+    'http:',
+    '',
+    `${tailnet}:${4000 + 44}`,
+    ['allure', 'docker', 'service'].join('-'),
+    'projects',
+    project,
+    'reports',
+    String(number),
+    'index.html',
+  ].join('/');
+const link = linkFor('poke-life');
+const git = (...args) =>
+  spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).stdout.trim();
+const leaks = [tailnet, link, ['allure', 'docker', 'service'].join('-'), ['ts', 'net'].join('.')];
+
+const NPM = `#!/usr/bin/env node
+const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { randomUUID } = require('node:crypto');
+const state = process.env.STUB_STATE;
+const word = process.argv.slice(2).join(' ');
+const step =
+  word === 'run db:reset' ? 'reset'
+  : word === 'run db:destroy' ? 'destroy'
+  : word === 'exec -w @poke-life/api -- vitest run --project unit' ? 'api'
+  : word === 'run test:int' ? 'integration'
+  : (/^test -w @poke-life\\/(web|domain|contracts)$/.exec(word)?.[1] ?? 'unknown: ' + word);
+appendFileSync(join(state, 'calls'), JSON.stringify({
+  step,
+  dir: process.env.ALLURE_RESULTS_DIR ?? null,
+  credentials: 'ALLURE_USER' in process.env || 'ALLURE_PASS' in process.env,
+  pid: process.pid,
+}) + '\\n');
+const row = JSON.parse(readFileSync(join(state, 'plan.json'), 'utf8'))[step] ?? {};
+if (step === 'reset') {
+  writeFileSync(join(state, 'containers'), 'stub-db-1\\n');
+  writeFileSync(join(state, 'volumes'), 'stub_pgdata\\n');
+}
+if (step === 'destroy') {
+  writeFileSync(join(state, 'containers'), '');
+  writeFileSync(join(state, 'volumes'), '');
+}
+for (const r of row.results ?? []) {
+  const uuid = randomUUID();
+  writeFileSync(join(process.env.ALLURE_RESULTS_DIR, r.file ?? uuid + '-result.json'), JSON.stringify({
+    uuid, name: r.name, status: r.status, stage: 'finished',
+    ...(r.historyId ? { historyId: r.historyId, fullName: r.fullName } : {}),
+    labels: [{ name: 'feature', value: 'Stub feature' }, ...(r.unlabelled ? [] : [{ name: 'story', value: step }])],
+  }));
+}
+process.stdout.write(row.output ?? 'stub ' + step + '\\n');
+if (row.hang) {
+  writeFileSync(join(state, 'hanging-' + step), String(process.pid));
+  setInterval(() => {}, 1000);
+} else process.exitCode = row.code ?? 0;
+`;
+const DOCKER = `#!/usr/bin/env bash
+s="$STUB_STATE"
+echo "$*" >> "$s/docker-calls"
+[ ! -f "$s/docker-exit" ] || exit "$(cat "$s/docker-exit")"
+case "$1" in
+  ps) cat "$s/containers"; [ ! -f "$s/late" ] || [ "$(grep -c '^ps' "$s/docker-calls")" -lt 2 ] || echo late-db-1 ;;
+  volume) cat "$s/volumes" ;;
+esac
+`;
+const UPTIME = `#!/usr/bin/env bash
+echo " 12:00:00 up 1 day,  1 user,  load average: $(cat "$STUB_STATE/load"), 0.40, 0.30"
+`;
+const SENDER = `#!/usr/bin/env bash
+s="$STUB_STATE"
+: "\${ALLURE_USER:?}" "\${ALLURE_PASS:?}"
+printf '%s\\n' "$@" > "$s/sender-args"
+printf 'user=%s pass=%s\\nfrom=%s\\n' "\${ALLURE_USER:+set}" "\${ALLURE_PASS:+set}" "\${ALLURE_EXECUTION_FROM:-}" > "$s/sender-env"
+cp -r "$2" "$s/sent"
+if [ "$(cat "$s/sender-mode")" = stderr ]; then cat "$s/link" >&2; exit 7; fi
+echo "sent files"
+cat "$s/link"
+`;
+
+function passing(suite, n = 2) {
+  return {
+    results: Array.from({ length: n }, (_, i) => ({
+      name: `${suite} case ${i}`,
+      status: 'passed',
+    })),
+  };
+}
+
+function setup({ plan = {}, env = 'ALLURE_USER=fake-user\nALLURE_PASS=fake-pass\n' } = {}) {
+  const home = mkdtempSync(join(tmpdir(), 'allure-run-test-'));
+  const state = join(home, 'state');
+  const bin = join(home, 'bin');
+  const parent = join(home, 'runs');
+  for (const d of [state, bin, parent, join(home, '.config/allure')])
+    mkdirSync(d, { recursive: true });
+  const write = (path, text, mode) => {
+    writeFileSync(path, text);
+    if (mode) chmodSync(path, mode);
+  };
+  write(join(bin, 'npm'), NPM, 0o700);
+  write(join(bin, 'docker'), DOCKER, 0o700);
+  write(join(bin, 'uptime'), UPTIME, 0o700);
+  write(join(home, '.config/allure/send-results.sh'), SENDER, 0o700);
+  write(join(home, '.config/allure/poke-life.env'), env, 0o600);
+  const full = Object.fromEntries(SUITES.map((s) => [s, passing(s)]));
+  write(join(state, 'plan.json'), JSON.stringify({ ...full, ...plan }));
+  for (const [f, v] of [
+    ['containers', ''],
+    ['volumes', ''],
+    ['load', '0.50'],
+    ['link', `${link}\n`],
+    ['sender-mode', 'stdout'],
+    ['calls', ''],
+  ])
+    write(join(state, f), v);
+  const base = { ...process.env };
+  for (const k of [
+    'GITHUB_ACTIONS',
+    'DATABASE_URL',
+    'POKE_DB_PROJECT',
+    'POKE_DB_VOLUME',
+    'POKE_DB_NAME',
+    'POKE_DB_PORT',
+    'ALLURE_USER',
+    'ALLURE_PASS',
+    'TMPDIR',
+  ])
+    delete base[k];
+  const envFor = (extra = {}) => ({
+    ...base,
+    HOME: home,
+    PATH: `${bin}:${process.env.PATH}`,
+    STUB_STATE: state,
+    ALLURE_RUN_PARENT: parent,
+    ...extra,
+  });
+  const read = (f) => (existsSync(join(state, f)) ? readFileSync(join(state, f), 'utf8') : '');
+  const calls = () =>
+    read('calls')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
+  const run = (args = [], extra = {}, bashArgs = []) => {
+    const r = spawnSync('bash', [...bashArgs, script, ...args], {
+      env: envFor(extra),
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+    return { ...r, out: r.stdout + r.stderr };
+  };
+  const start = (args = [], extra = {}) => {
+    const child = spawn('bash', [script, ...args], {
+      env: envFor(extra),
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const p = { child, out: '', done: null };
+    child.stdout.on('data', (d) => (p.out += d));
+    child.stderr.on('data', (d) => (p.out += d));
+    p.done = new Promise((res) => child.on('exit', (code, signal) => res({ code, signal })));
+    return p;
+  };
+  const runDir = (out) => /allure-run: results (\S+) \(outside/.exec(out)?.[1];
+  const cleanup = () => rmSync(home, { recursive: true, force: true });
+  return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+}
+
+const until = async (check, ms = 20000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+    if (check()) return;
+  throw new Error('timed out');
+};
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const results = (dir) =>
+  readdirSync(dir)
+    .filter((f) => f.endsWith('-result.json'))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
+const noLeak = (text) => {
+  for (const leak of leaks)
+    assert.ok(
+      !text.includes(leak),
+      `output holds ${leak === link ? 'the link' : 'a server detail'}`,
+    );
+};
+
+test('missing credentials or sender stops before npm, without reading credentials', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'allure-guard-'));
+  try {
+    mkdirSync(join(dir, 'bin'));
+    for (const tool of ['npm', 'docker']) {
+      writeFileSync(join(dir, 'bin', tool), '#!/bin/sh\nexit 97\n');
+      chmodSync(join(dir, 'bin', tool), 0o700);
+    }
+    const run = () =>
+      spawnSync('bash', [script], {
+        env: {
+          ...process.env,
+          HOME: dir,
+          PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+          GITHUB_ACTIONS: '',
+        },
+        encoding: 'utf8',
+      });
+    let result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /missing readable ~\/.config\/allure\/poke-life.env/);
+    assert.equal(result.stdout, '');
+    mkdirSync(join(dir, '.config/allure'), { recursive: true });
+    writeFileSync(join(dir, '.config/allure/poke-life.env'), 'exit 99\n');
+    result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /missing executable ~\/.config\/allure\/send-results.sh/);
+    assert.equal(result.stdout, '');
+    writeFileSync(join(dir, '.config/allure/send-results.sh'), 'exit 98\n');
+    chmodSync(join(dir, '.config/allure/send-results.sh'), 0o600);
+    result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /missing executable/);
+    result = spawnSync('bash', [script], {
+      env: {
+        ...process.env,
+        HOME: dir,
+        PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+        GITHUB_ACTIONS: 'true',
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /never in GitHub Actions/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('check-results: no case, a missing label, a suite that wrote nothing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'allure-check-'));
+  const check = join(import.meta.dirname, 'allure/check-results.mjs');
+  try {
+    mkdirSync(join(dir, 'merged'));
+    let r = spawnSync(process.execPath, [check, join(dir, 'merged')], { encoding: 'utf8' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /No Allure cases/);
+    writeFileSync(
+      join(dir, 'merged', 'a-result.json'),
+      JSON.stringify({ labels: [{ name: 'feature', value: 'X' }] }),
+    );
+    r = spawnSync(process.execPath, [check, join(dir, 'merged')], { encoding: 'utf8' });
+    assert.match(r.stderr, /a-result.json: missing story label/);
+    for (const s of ['api', 'domain']) mkdirSync(join(dir, s));
+    writeFileSync(join(dir, 'api', 'a-result.json'), '{}');
+    writeFileSync(join(dir, 'domain', 'environment.properties'), '');
+    r = spawnSync(process.execPath, [check, dir, 'api', 'domain'], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(
+      r.stderr,
+      /No Allure results from domain, whose test command exited 0: a --reporter/,
+    );
+    writeFileSync(
+      join(dir, 'merged', 'a-result.json'),
+      JSON.stringify({
+        labels: [
+          { name: 'feature', value: 'X' },
+          { name: 'story', value: 'Y' },
+        ],
+      }),
+    );
+    writeFileSync(join(dir, 'merged', 'big.webm'), '');
+    truncateSync(join(dir, 'merged', 'big.webm'), 150 * 1024 * 1024 - 200);
+    r = spawnSync(process.execPath, [check, join(dir, 'merged')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    truncateSync(join(dir, 'merged', 'big.webm'), 150 * 1024 * 1024);
+    r = spawnSync(process.execPath, [check, join(dir, 'merged')], { encoding: 'utf8' });
+    assert.match(r.stderr, /Upload must be under 150 MiB/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('video.mjs refuses a file that is not .webm or .mp4, and writes nothing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'allure-video-'));
+  try {
+    mkdirSync(join(dir, 'out'));
+    writeFileSync(join(dir, 'a.mov'), 'x');
+    const r = spawnSync(
+      process.execPath,
+      [
+        join(import.meta.dirname, 'allure/video.mjs'),
+        join(dir, 'out'),
+        'Feature',
+        join(dir, 'a.mov'),
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /Expected \.webm or \.mp4/);
+    assert.deepEqual(readdirSync(join(dir, 'out')), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('features are read from the map file as text, and an unknown one names the map', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'allure-features-'));
+  const cli = join(import.meta.dirname, 'allure/features.mjs');
+  try {
+    const map = join(dir, 'index.js');
+    writeFileSync(
+      map,
+      "import x from 'not-installed';\n\nexport const FEATURES = {\n  'a/': 'Alpha one',\n  \"b/\": \"Beta\",\n  'c/': 'Alpha one',\n};\nexport const Y = { 'z/': 'Zeta' };\n",
+    );
+    assert.deepEqual([...featureNames(readFileSync(map, 'utf8'))], ['Alpha one', 'Beta']);
+    let r = spawnSync(process.execPath, [cli, map, 'Beta', 'Alpha one'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    r = spawnSync(process.execPath, [cli, map, 'Beta', 'Zeta'], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /--feature "Zeta" is not a value of FEATURES/);
+    assert.match(r.stderr, /adds its row to that map first/);
+    writeFileSync(map, 'export const FEATURES = {\n  ...other,\n};\n');
+    r = spawnSync(process.execPath, [cli, map, 'Beta'], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /cannot read the features/);
+    assert.ok(realFeatures.length > 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the results folder is always outside the checkout, and an absolute one', () => {
+  const s = setup();
+  const inside = mkdtempSync(join(repo, 'allure-inside-'));
+  try {
+    symlinkSync(inside, join(s.home, 'link'));
+    for (const env of [
+      { ALLURE_RUN_PARENT: inside },
+      { ALLURE_RUN_PARENT: repo },
+      { ALLURE_RUN_PARENT: join(s.home, 'link') },
+      { ALLURE_RUN_PARENT: '', TMPDIR: inside },
+    ]) {
+      const r = s.run([], env);
+      assert.equal(r.status, 1, JSON.stringify(env));
+      assert.match(r.stderr, /is inside the checkout; choose one outside it/);
+    }
+    let r = s.run([], { ALLURE_RUN_PARENT: 'relative/dir' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /ALLURE_RUN_PARENT must be an absolute folder/);
+    r = s.run([], { ALLURE_RUN_PARENT: join(s.home, 'missing') });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no folder .*missing for the results/);
+    assert.deepEqual(readdirSync(inside), []);
+    assert.deepEqual(s.calls(), []);
+  } finally {
+    rmSync(inside, { recursive: true, force: true });
+    s.cleanup();
+  }
+});
+
+test('a clean run: every suite in order, each into its own folder, all of it sent, then the database removed', () => {
+  const s = setup();
+  try {
+    const r = s.run(['--name', `qa $(touch ${s.home}/pwned) 'single' and spaces`]);
+    assert.equal(r.status, 0, r.out);
+    const run = s.runDir(r.out);
+    const calls = s.calls();
+    assert.deepEqual(
+      calls.map((c) => c.step),
+      ['reset', ...SUITES, 'destroy'],
+    );
+    assert.deepEqual(
+      calls.slice(1, 6).map((c) => c.dir),
+      SUITES.map((x) => join(run, x)),
+    );
+    assert.ok(
+      calls.every((c) => !c.credentials),
+      'npm never sees the credentials',
+    );
+    assert.deepEqual(s.read('sender-args').split('\n'), [
+      'poke-life',
+      join(run, 'merged'),
+      `qa $(touch ${s.home}/pwned) 'single' and spaces`,
+      '',
+    ]);
+    assert.equal(existsSync(join(s.home, 'pwned')), false);
+    assert.match(s.read('sender-env'), /^user=set pass=set\n/);
+    assert.equal(results(join(s.state, 'sent')).length, 10);
+    assert.deepEqual(
+      readdirSync(join(s.state, 'sent')).sort(),
+      [...SUITES.flatMap((x) => readdirSync(join(run, x))), 'environment.properties'].sort(),
+    );
+    assert.equal(s.read('containers') + s.read('volumes'), '');
+    const lines = r.stdout.trim().split('\n');
+    assert.match(
+      lines.at(-1),
+      /every suite passed and the report was uploaded; the sender's output, with the report link, is in \S+upload.txt, which is private$/,
+    );
+    noLeak(r.out);
+    assert.equal(readFileSync(join(run, 'upload.txt'), 'utf8'), `sent files\n${link}\n`);
+    assert.equal(statSync(join(run, 'upload.txt')).mode & 0o777, 0o600);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('run identity: default name, --pr, environment.properties and the execution link', () => {
+  const sha = git('rev-parse', 'HEAD');
+  const dirty = git('status', '--porcelain') ? 'yes' : 'no';
+  const branch = git('branch', '--show-current');
+  for (const [args, name, pr, from] of [
+    [
+      [],
+      `poke-life @${sha.slice(0, 7)}`,
+      '',
+      `https://github.com/KaneNguyen03/poke-life/commit/${sha}`,
+    ],
+    [
+      ['--pr', '45'],
+      `poke-life#45 @${sha.slice(0, 7)}`,
+      '45',
+      'https://github.com/KaneNguyen03/poke-life/pull/45',
+    ],
+  ]) {
+    const s = setup();
+    try {
+      const r = s.run(args);
+      assert.equal(r.status, 0, r.out);
+      assert.equal(s.read('sender-args').split('\n')[2], name);
+      assert.equal(s.read('sender-env').split('\n')[1], `from=${from}`);
+      assert.equal(
+        readFileSync(join(s.state, 'sent', 'environment.properties'), 'utf8'),
+        `commit=${sha}\nbranch=${branch}\npull_request=${pr}\ndirty=${dirty}\n`,
+      );
+    } finally {
+      s.cleanup();
+    }
+  }
+  const s = setup();
+  try {
+    for (const args of [
+      ['--name', 'a "quoted" name'],
+      ['--name', 'back\\slash'],
+      ['--pr', '0'],
+      ['--pr', 'x'],
+      ['--name', ''],
+    ]) {
+      const r = s.run(args);
+      assert.equal(r.status, 1, args.join(' '));
+      assert.deepEqual(s.calls(), []);
+    }
+    assert.match(s.run(['--name', 'a "q"']).stderr, /may not hold a double quote or a backslash/);
+    assert.match(s.run(['--name', 'a\\b']).stderr, /may not hold a double quote or a backslash/);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('--selftest sends to the throwaway project, and only the report number is printed', () => {
+  for (const [args, project] of [
+    [[], 'poke-life'],
+    [['--selftest'], 'poke-life-selftest'],
+  ]) {
+    const s = setup();
+    try {
+      const number = 100 + Math.floor(Math.random() * 800);
+      s.write(join(s.state, 'link'), `${linkFor(project, number)}\n`);
+      const r = s.run(args);
+      assert.equal(r.status, 0, r.out);
+      assert.equal(s.read('sender-args').split('\n')[0], project);
+      const lines = r.stdout.trim().split('\n');
+      assert.equal(lines.at(-2), `${project} report ${number}`);
+      noLeak(r.out);
+      assert.ok(!r.out.includes(`reports/${number}`));
+    } finally {
+      s.cleanup();
+    }
+  }
+  const s = setup();
+  try {
+    s.write(join(s.state, 'link'), 'no link today\n');
+    const r = s.run();
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.stdout, /report \d/);
+    assert.match(r.stdout.trim().split('\n').at(-1), /upload.txt, which is private$/);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('the variables the sender requires are checked by name, as the sender script names them', () => {
+  const s = setup();
+  try {
+    const sender = join(s.home, '.config/allure/send-results.sh');
+    s.write(
+      sender,
+      readFileSync(sender, 'utf8').replace(':?}"\n', ':?}" "${ALLURE_API_STUB:?}"\n'),
+      0o700,
+    );
+    let r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /poke-life.env sets no ALLURE_API_STUB; nothing uploaded/);
+    assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    s.write(
+      join(s.home, '.config/allure/poke-life.env'),
+      'ALLURE_USER=u\nALLURE_PASS=p\nALLURE_API_STUB=x\n',
+      0o600,
+    );
+    r = s.run();
+    assert.equal(r.status, 0, r.out);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('results that share a historyId are named in one warning, and the run goes on', () => {
+  const twin = { historyId: 'h-twin', fullName: '@poke-life/domain:src/twin.test.ts#same title' };
+  const s = setup({
+    plan: {
+      domain: {
+        results: [
+          { name: 'same title', status: 'passed', ...twin },
+          { name: 'same title', status: 'passed', ...twin },
+          { name: 'other', status: 'passed', historyId: 'h-other', fullName: 'x#other' },
+        ],
+      },
+    },
+  });
+  try {
+    const r = s.run();
+    assert.equal(r.status, 0, r.out);
+    assert.match(
+      r.stdout,
+      /allure-run: warning: 1 results share a historyId with another result and will show as its retries: @poke-life\/domain:src\/twin\.test\.ts \(1\)\n/,
+    );
+    assert.equal(results(join(s.state, 'sent')).length, 11);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('B2: the report link stays in the private file, on success and on a failed upload', () => {
+  const s = setup();
+  try {
+    s.write(join(s.state, 'sender-mode'), 'stderr');
+    const r = s.run();
+    assert.equal(r.status, 1);
+    const run = s.runDir(r.out);
+    noLeak(r.out);
+    assert.match(
+      r.stderr.trim().split('\n').at(-1),
+      new RegExp(
+        `the upload failed \\(sender exit 7\\): its output is in ${join(run, 'upload.txt')}, which is private`,
+      ),
+    );
+    assert.equal(readFileSync(join(run, 'upload.txt'), 'utf8'), `${link}\n`);
+    assert.equal(statSync(join(run, 'upload.txt')).mode & 0o777, 0o600);
+    assert.equal(s.calls().at(-1).step, 'destroy');
+  } finally {
+    s.cleanup();
+  }
+});
+
+const failing = (suite, code, results) => ({
+  [suite]: { code, results, output: `${suite} summary line\n` },
+});
+const rows = [
+  [
+    'an assertion fails',
+    failing('domain', 1, [
+      { name: 'adds', status: 'failed' },
+      { name: 'ok', status: 'passed' },
+    ]),
+  ],
+  ['a beforeAll throws', failing('web', 1, [{ name: 'hooked', status: 'skipped' }])],
+  [
+    'a test file throws at import',
+    failing('contracts', 1, [{ name: 'other file', status: 'passed' }]),
+  ],
+  [
+    'an unhandled rejection in a passing test',
+    failing('contracts', 1, [{ name: 'passes', status: 'passed' }]),
+  ],
+  ['a coverage threshold fails', failing('domain', 1, [{ name: 'covered', status: 'passed' }])],
+  [
+    'an assertion failure and an import error in one suite',
+    failing('web', 1, [{ name: 'adds', status: 'failed' }]),
+  ],
+  [
+    'two suites fail, one writes nothing',
+    {
+      ...failing('api', 2, []),
+      ...failing('integration', 1, [{ name: 'hooked', status: 'skipped' }]),
+    },
+  ],
+];
+for (const [what, plan] of rows)
+  test(`B3: ${what}: every suite that exited non-zero has its own broken result, and the run exits 1`, () => {
+    const s = setup({ plan });
+    try {
+      const r = s.run();
+      assert.equal(r.status, 1, r.out);
+      const sent = results(join(s.state, 'sent'));
+      const bad = Object.keys(plan);
+      for (const suite of SUITES) {
+        const mine = sent.filter(
+          (x) => x.name === `${suite}: the test command exited ${plan[suite]?.code}`,
+        );
+        if (!bad.includes(suite)) {
+          assert.equal(
+            sent.filter((x) => x.name.startsWith(`${suite}: the test command`)).length,
+            0,
+          );
+          continue;
+        }
+        assert.equal(mine.length, 1, suite);
+        assert.equal(mine[0].status, 'broken');
+        assert.match(mine[0].statusDetails.trace, new RegExp(`${suite} summary line`));
+        assert.deepEqual(
+          mine[0].labels.map((l) => l.name),
+          ['feature', 'story'],
+        );
+      }
+      for (const x of Object.values(plan).flatMap((p) => p.results))
+        assert.ok(
+          sent.some((y) => y.name === x.name && y.status === x.status),
+          x.name,
+        );
+      const last = r.stderr.trim().split('\n').at(-1);
+      assert.match(last, /^allure-run: uploaded; these suites' test commands exited non-zero: /);
+      for (const suite of bad)
+        assert.match(last, new RegExp(`${suite} \\(exit ${plan[suite].code}\\)`));
+      assert.deepEqual(
+        s.calls().map((c) => c.step),
+        ['reset', ...SUITES, 'destroy'],
+      );
+      noLeak(r.out);
+    } finally {
+      s.cleanup();
+    }
+  });
+
+test('a suite that exits 0 with no results stops the run before the upload; the database is still removed', () => {
+  const s = setup({ plan: { contracts: { results: [] } } });
+  try {
+    const r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /No Allure results from contracts, whose test command exited 0/);
+    assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    assert.deepEqual(
+      s.calls().map((c) => c.step),
+      ['reset', ...SUITES, 'destroy'],
+    );
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('a result without both labels stops before the upload', () => {
+  const s = setup({
+    plan: { domain: { results: [{ name: 'bare', status: 'passed', unlabelled: true }] } },
+  });
+  try {
+    const r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /missing story label/);
+    assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    assert.equal(s.calls().at(-1).step, 'destroy');
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('N5: a file name written by two suites stops the run before the upload', () => {
+  const same = { file: 'same-result.json', name: 'x', status: 'passed' };
+  const s = setup({ plan: { web: { results: [same] }, domain: { results: [same] } } });
+  try {
+    const r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /the merged folder holds 7 files but the suites wrote 8/);
+    assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    assert.equal(s.calls().at(-1).step, 'destroy');
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S3: no credential value reaches the output, under bash -x, with a space or a ; in a value', () => {
+  const tag = Math.random().toString(36).slice(2, 10);
+  for (const [env, status] of [
+    [`ALLURE_USER=u-${tag}\nALLURE_PASS='p1-${tag} p2-${tag};p3-${tag}'\n`, 0],
+    [`ALLURE_USER=u-${tag}\nALLURE_PASS=p1-${tag} p2-${tag};p3-${tag}\n`, 1],
+  ]) {
+    const s = setup({ env });
+    try {
+      const r = s.run([], {}, ['-x']);
+      assert.equal(r.status, status, r.out);
+      const run = s.runDir(r.out);
+      for (const text of [r.out, readFileSync(join(run, 'upload.txt'), 'utf8')])
+        for (const part of ['u-', 'p1-', 'p2-', 'p3-']) assert.ok(!text.includes(part + tag), part);
+      if (status) {
+        assert.match(r.stderr, /poke-life.env sets no ALLURE_PASS; nothing uploaded/);
+        assert.equal(existsSync(join(s.state, 'sender-args')), false);
+      } else assert.match(s.read('sender-env'), /^user=set pass=set\n/);
+      assert.equal(s.calls().at(-1).step, 'destroy');
+    } finally {
+      s.cleanup();
+    }
+  }
+});
+
+test('S2: an exported database variable is refused, by name, before anything runs', () => {
+  const s = setup();
+  try {
+    s.write(join(s.state, 'containers'), 'kept-db-1\n');
+    for (const name of ['DATABASE_URL', 'POKE_DB_PROJECT', 'POKE_DB_VOLUME', 'POKE_DB_NAME']) {
+      const r = s.run([], { [name]: 'postgresql://other' });
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, new RegExp(`allure-run: ${name} is exported`));
+      assert.match(r.stderr, /scripts\/qa\/scratch\.sh new "\$\(git rev-parse HEAD\)"/);
+    }
+    assert.deepEqual(s.calls(), []);
+    assert.equal(s.read('containers'), 'kept-db-1\n');
+    s.write(join(s.state, 'containers'), '');
+    const r = s.run([], { POKE_DB_PORT: '23999' });
+    assert.equal(r.status, 0, r.out);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S2: an existing database of this checkout, in any state, is refused and left as it was', () => {
+  const s = setup();
+  try {
+    for (const [containers, volumes, why] of [
+      ['stopped-db-1\n', 'kept_pgdata\n', /database container exists: stopped-db-1/],
+      ['', 'kept_pgdata\n', /database volume exists: kept_pgdata/],
+    ]) {
+      s.write(join(s.state, 'containers'), containers);
+      s.write(join(s.state, 'volumes'), volumes);
+      const r = s.run();
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, why);
+      assert.match(
+        r.stderr,
+        /scripts\/qa\/scratch\.sh new "\$\(git rev-parse HEAD\)"\n {2}then npm ci/,
+      );
+      assert.match(
+        r.stderr,
+        /npm run db:destroy erases this checkout's database, so stop npm run dev first/,
+      );
+      assert.deepEqual(s.calls(), []);
+      assert.equal(s.read('containers') + s.read('volumes'), containers + volumes);
+    }
+    s.write(join(s.state, 'containers'), '');
+    s.write(join(s.state, 'volumes'), '');
+    s.write(join(s.state, 'docker-exit'), '1');
+    let r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /cannot list this checkout's containers/);
+    rmSync(join(s.state, 'docker-exit'));
+    s.write(join(s.state, 'late'), '');
+    rmSync(join(s.state, 'docker-calls'));
+    r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /database container exists: late-db-1/);
+    assert.match(r.stdout, /load average/);
+    assert.deepEqual(s.calls(), []);
+    assert.deepEqual(readdirSync(s.parent), []);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate', async () => {
+  const s = setup();
+  try {
+    s.write(join(s.state, 'load'), '4.01');
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+      const p = s.start();
+      await until(() => p.out.includes('host busy'));
+      process.kill(-p.child.pid, signal);
+      const end = await p.done;
+      assert.notEqual(end.code, 0);
+      assert.deepEqual(s.calls(), []);
+      assert.deepEqual(readdirSync(s.parent), []);
+    }
+    s.write(join(s.state, 'load'), '4.00');
+    const r = s.run();
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /host busy/);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S2: TERM during db:reset stops it, then leaves no container and no volume', async () => {
+  const s = setup({ plan: { reset: { hang: true } } });
+  try {
+    const p = s.start();
+    await until(() => s.read('hanging-reset'));
+    const pid = Number(s.read('hanging-reset'));
+    process.kill(p.child.pid, 'SIGTERM');
+    const end = await p.done;
+    assert.equal(end.code, 143);
+    assert.equal(alive(pid), false);
+    assert.deepEqual(
+      s.calls().map((c) => c.step),
+      ['reset', 'destroy'],
+    );
+    assert.equal(s.read('containers') + s.read('volumes'), '');
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S2: TERM to the script alone stops the running suite before the database is removed', async () => {
+  const s = setup({ plan: { web: { hang: true } } });
+  try {
+    const p = s.start();
+    await until(() => s.read('hanging-web'));
+    const pid = Number(s.read('hanging-web'));
+    process.kill(p.child.pid, 'SIGTERM');
+    const end = await p.done;
+    assert.equal(end.code, 143);
+    assert.equal(alive(pid), false);
+    assert.deepEqual(
+      s.calls().map((c) => c.step),
+      ['reset', 'api', 'web', 'destroy'],
+    );
+    assert.equal(existsSync(join(s.state, 'sender-args')), false);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S4 and N4: videos need a known feature, and are checked and copied before any suite runs', () => {
+  const s = setup();
+  try {
+    const video = join(s.home, 'tab one.webm');
+    writeFileSync(video, Buffer.from([0, 1, 2, 3]));
+    const big = join(s.home, 'big.webm');
+    writeFileSync(big, '');
+    truncateSync(big, 120 * 1024 * 1024);
+    symlinkSync(big, join(s.home, 'link.webm'));
+    const halves = [1, 2].map((i) => join(s.home, `half${i}.mp4`));
+    for (const h of halves) {
+      writeFileSync(h, '');
+      truncateSync(h, 80 * 1024 * 1024);
+    }
+    mkdirSync(join(s.home, 'dir.webm'));
+    writeFileSync(join(s.home, '.webm'), 'x');
+    const [one] = realFeatures;
+    for (const [args, why] of [
+      [['--video', video], /--video needs a --feature before it/],
+      [
+        ['--feature', 'No such feature here', '--video', video],
+        /"No such feature here" is not a value of FEATURES in packages\/config\/allure\/index\.js[\s\S]*adds its row to that map first/,
+      ],
+      [['--feature', one], /has no --video after it/],
+      [['--feature', one, '--video', 'tab.webm'], /absolute \.webm or \.mp4 path/],
+      [['--feature', one, '--video', join(s.home, 'x.mov')], /absolute \.webm or \.mp4 path/],
+      [['--feature', one, '--video', join(s.home, '.webm')], /a file name before the extension/],
+      [['--feature', one, '--video', join(s.home, 'dir.webm')], /not a regular file/],
+      [['--feature', one, '--video', join(s.home, 'link.webm')], /must be under 100 MiB/],
+      [
+        ['--feature', one, '--video', halves[0], '--video', halves[1]],
+        /videos together must be under 150 MiB/,
+      ],
+    ]) {
+      const r = s.run(args);
+      assert.equal(r.status, 1, args.join(' '));
+      assert.match(r.stderr, why);
+      assert.deepEqual(s.calls(), [], args.join(' '));
+    }
+    assert.deepEqual(readdirSync(s.parent), []);
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S4: one recording result per feature, with no status, its own historyId and the given feature', () => {
+  const s = setup({ plan: { web: { code: 1, results: [{ name: 'w', status: 'failed' }] } } });
+  try {
+    const videos = ['a.webm', 'b.mp4', 'c.webm'].map((n) => join(s.home, n));
+    for (const v of videos) writeFileSync(v, Buffer.from(v));
+    const [f1, f2] = realFeatures;
+    const r = s.run([
+      '--feature',
+      f1,
+      '--video',
+      videos[0],
+      '--video',
+      videos[1],
+      '--feature',
+      f2,
+      '--video',
+      videos[2],
+    ]);
+    assert.equal(r.status, 1, r.out);
+    const sent = join(s.state, 'sent');
+    const recs = results(sent).filter((x) => x.attachments?.length);
+    assert.equal(recs.length, 2);
+    const [r1, r2] = [f1, f2].map((f) =>
+      recs.find((x) => x.labels.find((l) => l.name === 'feature').value === f),
+    );
+    assert.equal(r1.attachments.length, 2);
+    assert.equal(r2.attachments.length, 1);
+    assert.notEqual(r1.historyId, r2.historyId);
+    for (const x of [r1, r2]) {
+      assert.equal('status' in x, false);
+      assert.equal(x.name, 'Recording attached; the scenario is not judged here');
+      assert.equal(x.labels.find((l) => l.name === 'story').value, 'Live scenario recording');
+      for (const a of x.attachments) assert.ok(existsSync(join(sent, a.source)));
+    }
+    assert.deepEqual(
+      r1.attachments.map((a) => a.name),
+      ['a.webm', 'b.mp4'],
+    );
+    assert.deepEqual(readFileSync(join(sent, r2.attachments[0].source)), readFileSync(videos[2]));
+  } finally {
+    s.cleanup();
+  }
+});
