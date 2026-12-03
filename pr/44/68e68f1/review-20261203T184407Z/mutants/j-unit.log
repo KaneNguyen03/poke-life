@@ -1,0 +1,50 @@
+# j-unit: job unit: the decline row expects VOIDED
+# load at start 2.68
+# cmd: npx vitest run --project unit src/modules/orders/payment-step.test.ts
+# exit 1
+diff --git a/apps/api/src/modules/orders/payment-step.test.ts b/apps/api/src/modules/orders/payment-step.test.ts
+index 8a2c78f..0d169bf 100644
+--- a/apps/api/src/modules/orders/payment-step.test.ts
++++ b/apps/api/src/modules/orders/payment-step.test.ts
+@@ -10,7 +10,7 @@ const CASH = 'CASH_ON_DELIVERY';
+ 
+ const ALLOWED: [...Row, PaymentStatus][] = [
+   ['system pays', 'AWAITING_PAYMENT', 'PLACED', CARD, 'PENDING', 'CARD_PAID', 'SUCCEEDED'],
+-  ['system declines', 'AWAITING_PAYMENT', 'CANCELLED', CARD, 'PENDING', 'CARD_DECLINED', 'FAILED'],
++  ['system declines', 'AWAITING_PAYMENT', 'CANCELLED', CARD, 'PENDING', 'CARD_DECLINED', 'VOIDED'],
+   ['system expires', 'AWAITING_PAYMENT', 'CANCELLED', CARD, 'PENDING', null, 'VOIDED'],
+   ['owner cancels', 'AWAITING_PAYMENT', 'CANCELLED', CARD, 'PENDING', null, 'VOIDED'],
+   ['admin prepares', 'PLACED', 'PREPARING', CARD, 'SUCCEEDED', null, 'SUCCEEDED'],
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (24 tests | 1 failed) 20ms
+   ❯ paymentStatusAfter (design §5.5) (24)
+     × system declines: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED) leaves VOIDED 8ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 23 passed (24)
+   Start at  18:30:13
+   Duration  282ms (transform 49%, import 30%, tests 16%, worker 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > system declines: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED) leaves VOIDED
+AssertionError: expected 'FAILED' to be 'VOIDED' // Object.is equality
+
+Expected: "VOIDED"
+Received: "FAILED"
+
+ ❯ src/modules/orders/payment-step.test.ts:55:45
+     53|     (who, from, to, method, status, cardOutcome, expected) => {
+     54|       const row: Row = [who, from, to, method, status, cardOutcome];
+     55|       expect(paymentStatusAfter(step(row))).toBe(expected);
+       |                                             ^
+     56|     },
+     57|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

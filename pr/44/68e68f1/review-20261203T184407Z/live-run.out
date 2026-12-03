@@ -1,0 +1,112 @@
+$ npm run db:reset
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container poke-life-clone-345d57-db-1 Running 
+ Container poke-life-clone-345d57-db-1 Waiting 
+ Container poke-life-clone-345d57-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_345d57", schema "public" at "127.0.0.1:20405"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+exit=0
+$ curl -s -w \nHTTP %{http_code}\n localhost:21405/api/v1/readyz
+{"status":"ok"}
+HTTP 200
+exit=0
+$ call POST /demo/sandboxes  
+HTTP 201
+{"accessToken":"<redacted-access-token>","expiresIn":900,"user":{"id":"70fa7ae9-c2ed-4a32-9d27-d118fd3c5fdb","email":"guest-828e3acbf04db2f9@sandbox.invalid","name":"Demo guest","phone":null,"role":"CUSTOMER","locale":"vi","sandboxId":"0d120e57-a7f5-43ca-8b14-791c421e0a07"},"sandbox":{"id":"0d120e57-a7f5-43ca-8b14-791c421e0a07","expiresAt":"2026-12-04T17:29:21.320Z"}}
+exit=0
+$ call GET /products/miso-soup 
+HTTP 200
+{"id":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","slug":"miso-soup","kind":"SIDE","nameEn":"Miso soup","nameVi":"Súp miso","descEn":"Miso broth with tofu and wakame.","descVi":"Súp miso với đậu hũ và rong wakame.","priceVnd":25000,"kcal":40,"imageUrl":null,"isAvailable":true,"recipe":[]}
+exit=0
+$ call POST /orders <redacted-access-token> {"paymentMethod":"SIMULATED_CARD","contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","lines":[{"kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","quantity":1}],"expectedTotalVnd":40000} idempotency-key: <random uuid>
+HTTP 201
+{"id":"01a23cf4-1fed-740c-bc82-d5e3c4b1a914","number":1,"status":"AWAITING_PAYMENT","paymentMethod":"SIMULATED_CARD","paymentStatus":"PENDING","subtotalVnd":25000,"deliveryFeeVnd":15000,"totalVnd":40000,"totalKcal":40,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-03T17:29:21.647Z","updatedAt":"2026-12-03T17:29:21.647Z","lines":[{"id":"01a23cf4-1ff1-7e06-8c15-0e45ed1eb7c6","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"AWAITING_PAYMENT","by":"system","reason":null,"at":"2026-12-03T17:29:21.656Z"}]}
+exit=0
+$ call POST /payments/01a23cf4-1fed-740c-bc82-d5e3c4b1a914/simulate <redacted-access-token> {"outcome":"succeed"}
+HTTP 200
+{"id":"01a23cf4-1fed-740c-bc82-d5e3c4b1a914","number":1,"status":"PLACED","paymentMethod":"SIMULATED_CARD","paymentStatus":"SUCCEEDED","subtotalVnd":25000,"deliveryFeeVnd":15000,"totalVnd":40000,"totalKcal":40,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-03T17:29:21.647Z","updatedAt":"2026-12-03T17:29:21.723Z","lines":[{"id":"01a23cf4-1ff1-7e06-8c15-0e45ed1eb7c6","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"AWAITING_PAYMENT","by":"system","reason":null,"at":"2026-12-03T17:29:21.656Z"},{"from":"AWAITING_PAYMENT","to":"PLACED","by":"system","reason":null,"at":"2026-12-03T17:29:21.728Z"}]}
+exit=0
+$ call POST /orders <redacted-access-token> {"paymentMethod":"SIMULATED_CARD","contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","lines":[{"kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","quantity":1}],"expectedTotalVnd":40000} idempotency-key: <random uuid>
+HTTP 201
+{"id":"01a23cf4-2070-79b0-b51d-d7f5eba7f485","number":2,"status":"AWAITING_PAYMENT","paymentMethod":"SIMULATED_CARD","paymentStatus":"PENDING","subtotalVnd":25000,"deliveryFeeVnd":15000,"totalVnd":40000,"totalKcal":40,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-03T17:29:21.776Z","updatedAt":"2026-12-03T17:29:21.776Z","lines":[{"id":"01a23cf4-2072-7020-84ab-39902621cf44","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"AWAITING_PAYMENT","by":"system","reason":null,"at":"2026-12-03T17:29:21.781Z"}]}
+exit=0
+$ call POST /payments/01a23cf4-2070-79b0-b51d-d7f5eba7f485/simulate <redacted-access-token> {"outcome":"decline"}
+HTTP 200
+{"id":"01a23cf4-2070-79b0-b51d-d7f5eba7f485","number":2,"status":"CANCELLED","paymentMethod":"SIMULATED_CARD","paymentStatus":"FAILED","subtotalVnd":25000,"deliveryFeeVnd":15000,"totalVnd":40000,"totalKcal":40,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-03T17:29:21.776Z","updatedAt":"2026-12-03T17:29:21.813Z","lines":[{"id":"01a23cf4-2072-7020-84ab-39902621cf44","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"AWAITING_PAYMENT","by":"system","reason":null,"at":"2026-12-03T17:29:21.781Z"},{"from":"AWAITING_PAYMENT","to":"CANCELLED","by":"system","reason":null,"at":"2026-12-03T17:29:21.816Z"}]}
+exit=0
+$ call POST /orders <redacted-access-token> {"paymentMethod":"SIMULATED_CARD","contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","lines":[{"kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","quantity":1}],"expectedTotalVnd":40000} idempotency-key: <random uuid>
+HTTP 201
+{"id":"01a23cf4-20ba-7f66-878a-c2a22b53ffff","number":3,"status":"AWAITING_PAYMENT","paymentMethod":"SIMULATED_CARD","paymentStatus":"PENDING","subtotalVnd":25000,"deliveryFeeVnd":15000,"totalVnd":40000,"totalKcal":40,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-03T17:29:21.851Z","updatedAt":"2026-12-03T17:29:21.851Z","lines":[{"id":"01a23cf4-20bd-726d-9401-48a60244e5cc","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"AWAITING_PAYMENT","by":"system","reason":null,"at":"2026-12-03T17:29:21.856Z"}]}
+exit=0
+$ psqlc -c UPDATE orders SET created_at = now() - interval '16 minutes' WHERE id = '01a23cf4-20ba-7f66-878a-c2a22b53ffff' RETURNING id, status, created_at, now() AS db_now
+                  id                  |      status      |      created_at       |            db_now             
+--------------------------------------+------------------+-----------------------+-------------------------------
+ 01a23cf4-20ba-7f66-878a-c2a22b53ffff | AWAITING_PAYMENT | 2026-12-03 17:13:22.1 | 2026-12-03 17:29:22.100325+00
+(1 row)
+
+UPDATE 1
+exit=0
+$ call GET /orders/01a23cf4-20ba-7f66-878a-c2a22b53ffff <redacted-access-token> 
+HTTP 200
+{"id":"01a23cf4-20ba-7f66-878a-c2a22b53ffff","number":3,"status":"CANCELLED","paymentMethod":"SIMULATED_CARD","paymentStatus":"VOIDED","subtotalVnd":25000,"deliveryFeeVnd":15000,"totalVnd":40000,"totalKcal":40,"contactName":"Fictional Customer","phone":"0900 000 000","address":"1 Fictional Street, District 1","note":null,"createdAt":"2026-12-03T17:13:22.100Z","updatedAt":"2026-12-03T17:30:20.768Z","lines":[{"id":"01a23cf4-20bd-726d-9401-48a60244e5cc","kind":"PRODUCT","productId":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","unitPriceVnd":25000,"unitKcal":40,"quantity":1,"ingredients":[]}],"events":[{"from":null,"to":"AWAITING_PAYMENT","by":"system","reason":null,"at":"2026-12-03T17:29:21.856Z"},{"from":"AWAITING_PAYMENT","to":"CANCELLED","by":"system","reason":null,"at":"2026-12-03T17:30:20.770Z"}]}
+exit=0
+$ psqlc -c SELECT o.id, o.status, o.version, p.method, p.status AS payment, p.amount_vnd FROM orders o JOIN payments p ON p.order_id = o.id ORDER BY o.number -c SELECT order_id, "from", "to", actor_id IS NULL AS by_system, reason FROM order_events ORDER BY created_at, id
+                  id                  |  status   | version |     method     |  payment  | amount_vnd 
+--------------------------------------+-----------+---------+----------------+-----------+------------
+ 01a23cf4-1fed-740c-bc82-d5e3c4b1a914 | PLACED    |       1 | SIMULATED_CARD | SUCCEEDED |      40000
+ 01a23cf4-2070-79b0-b51d-d7f5eba7f485 | CANCELLED |       1 | SIMULATED_CARD | FAILED    |      40000
+ 01a23cf4-20ba-7f66-878a-c2a22b53ffff | CANCELLED |       1 | SIMULATED_CARD | VOIDED    |      40000
+(3 rows)
+
+               order_id               |       from       |        to        | by_system | reason 
+--------------------------------------+------------------+------------------+-----------+--------
+ 01a23cf4-1fed-740c-bc82-d5e3c4b1a914 |                  | AWAITING_PAYMENT | t         | 
+ 01a23cf4-1fed-740c-bc82-d5e3c4b1a914 | AWAITING_PAYMENT | PLACED           | t         | 
+ 01a23cf4-2070-79b0-b51d-d7f5eba7f485 |                  | AWAITING_PAYMENT | t         | 
+ 01a23cf4-2070-79b0-b51d-d7f5eba7f485 | AWAITING_PAYMENT | CANCELLED        | t         | 
+ 01a23cf4-20ba-7f66-878a-c2a22b53ffff |                  | AWAITING_PAYMENT | t         | 
+ 01a23cf4-20ba-7f66-878a-c2a22b53ffff | AWAITING_PAYMENT | CANCELLED        | t         | 
+(6 rows)
+
+exit=0
+TOKEN_FILE
+O1=01a23cf4-1fed-740c-bc82-d5e3c4b1a914 O2=01a23cf4-2070-79b0-b51d-d7f5eba7f485 O3=01a23cf4-20ba-7f66-878a-c2a22b53ffff

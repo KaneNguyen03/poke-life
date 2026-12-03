@@ -1,0 +1,51 @@
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+[31m[Nest] 3416468  - [39m12/03/2026, 5:41:43 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=7d2b4bdb-5c29-4d68-a657-ef04ecec8895[39m
+Error: Order 01a23cff-7123-7304-bfec-8b9070f06bdc has no payment
+    at toOrderView (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order.views.ts:18:27)
+    at OrdersService.find (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:166:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async PaymentsController.simulate (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[31m[Nest] 3416468  - [39m12/03/2026, 5:41:44 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=05978a06-d908-496e-a3d7-0730eaf81447[39m
+Error: Order 01a23cff-73ba-7db0-809e-a7a85c98a9b8 has no payment
+    at toOrderView (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order.views.ts:18:27)
+    at OrdersService.find (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:166:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async PaymentsController.simulate (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/qa/races.int.test.ts (7 tests | 1 failed) 9418ms
+   ❯ QA races (not part of the PR) (7)
+     × left no anomaly 18ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/qa/races.int.test.ts > QA races (not part of the PR) > left no anomaly
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "simulate-cleanup 01a23cff-7123-7304-bfec-8b9070f06bdc: 500 INTERNAL {\"type\":\"urn:poke-life:problem:internal\",\"title\":\"Internal error\",\"status\":500,\"code\":\"INTERNAL\",\"detail\":\"An unexpected error occurred.\",\"traceId\":\"7d2b4bdb-5c29-4d68-a657-ef04ecec8895\"}",
++   "simulate-cleanup 01a23cff-73ba-7db0-809e-a7a85c98a9b8: 500 INTERNAL {\"type\":\"urn:poke-life:problem:internal\",\"title\":\"Internal error\",\"status\":500,\"code\":\"INTERNAL\",\"detail\":\"An unexpected error occurred.\",\"traceId\":\"05978a06-d908-496e-a3d7-0730eaf81447\"}",
++ ]
+
+ ❯ test/qa/races.int.test.ts:221:23
+    219|   it('left no anomaly', async () => {
+    220|     await audit('final', allIds);
+    221|     expect(anomalies).toEqual([]);
+       |                       ^
+    222|   });
+    223| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  17:41:34
+   Duration  11.51s (tests 83%, import 13%, transform 4%)
+

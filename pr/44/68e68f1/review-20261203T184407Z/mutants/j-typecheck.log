@@ -1,0 +1,24 @@
+# j-typecheck: job typecheck: OUTCOMES.succeed.to = 'PAID'
+# load at start 2.74
+# cmd: npx tsc -p tsconfig.json --noEmit
+# exit 2
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index 8e46160..167ce51 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -6,7 +6,7 @@ import { OrdersService, type OrderEventInput } from '../orders/orders.service.js
+ import { PrismaService } from '../prisma/prisma.service.js';
+ 
+ const OUTCOMES = {
+-  succeed: { to: 'PLACED', cardOutcome: 'CARD_PAID' },
++  succeed: { to: 'PAID', cardOutcome: 'CARD_PAID' },
+   decline: { to: 'CANCELLED', cardOutcome: 'CARD_DECLINED' },
+ } as const satisfies Record<
+   SimulatePaymentBody['outcome'],
+
+----- output -----
+src/modules/payments/payments.service.ts(9,14): error TS2322: Type '"PAID"' is not assignable to type '"AWAITING_PAYMENT" | "PLACED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED"'.
+src/modules/payments/payments.service.ts(36,35): error TS2345: Argument of type '{ actor: "system"; actorId: null; where: { userId: string; }; to: "PAID"; cardOutcome: "CARD_PAID"; orderId: string; } | { actor: "system"; actorId: null; where: { userId: string; }; to: "CANCELLED"; cardOutcome: "CARD_DECLINED"; orderId: string; }' is not assignable to parameter of type 'OrderEventInput'.
+  Type '{ actor: "system"; actorId: null; where: { userId: string; }; to: "PAID"; cardOutcome: "CARD_PAID"; orderId: string; }' is not assignable to type 'OrderEventInput'.
+    Types of property 'to' are incompatible.
+      Type '"PAID"' is not assignable to type '"AWAITING_PAYMENT" | "PLACED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED"'.

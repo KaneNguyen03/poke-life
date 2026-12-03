@@ -1,0 +1,51 @@
+{
+  "tally": {
+    "succeed-succeed": {
+      "200 | 409 ORDER_CONFLICT": 10,
+      "final PLACED/SUCCEEDED v1": 25,
+      "200 | 409 ORDER_INVALID_TRANSITION": 15
+    },
+    "succeed-decline": {
+      "succeed 409 ORDER_INVALID_TRANSITION / decline 200": 12,
+      "final CANCELLED/FAILED": 13,
+      "succeed 200 / decline 409 ORDER_CONFLICT": 4,
+      "final PLACED/SUCCEEDED": 12,
+      "succeed 200 / decline 409 ORDER_INVALID_TRANSITION": 8,
+      "succeed 409 ORDER_CONFLICT / decline 200": 1
+    },
+    "succeed-expiry": {
+      "succeed 409 ORDER_INVALID_TRANSITION / expired 1": 9,
+      "final CANCELLED/VOIDED": 12,
+      "succeed 200 / expired 0": 13,
+      "final PLACED/SUCCEEDED": 13,
+      "succeed 409 ORDER_CONFLICT / expired 1": 3
+    },
+    "simulate-cancel": {
+      "succeed 409 ORDER_CONFLICT / cancel 200": 3,
+      "final CANCELLED/VOIDED v1": 17,
+      "decline 409 ORDER_INVALID_TRANSITION / cancel 200": 3,
+      "succeed 200 / cancel 200": 6,
+      "final CANCELLED/REFUNDED v2": 6,
+      "succeed 409 ORDER_INVALID_TRANSITION / cancel 200": 8,
+      "decline 200 / cancel 409 ORDER_CONFLICT": 1,
+      "final CANCELLED/FAILED v1": 2,
+      "decline 409 ORDER_CONFLICT / cancel 200": 3,
+      "decline 200 / cancel 409 ORDER_INVALID_TRANSITION": 1
+    },
+    "simulate-cleanup": {
+      "simulate 404 NOT_FOUND / deleted 1": 13,
+      "simulate 200 / deleted 1": 8,
+      "simulate 409 ORDER_CONFLICT / deleted 1": 3,
+      "simulate 500 INTERNAL / deleted 1": 1
+    },
+    "admin-expiry": {
+      "admin on aged 409 ORDER_INVALID_TRANSITION / admin on paid 200 / expired 1": 25,
+      "final aged CANCELLED/VOIDED": 25,
+      "final paid CANCELLED/REFUNDED": 9,
+      "final paid PREPARING/SUCCEEDED": 16
+    }
+  },
+  "anomalies": [
+    "simulate-cleanup 01a23d00-8a4d-792e-8fa1-f088b88d94c4: 500 INTERNAL {\"type\":\"urn:poke-life:problem:internal\",\"title\":\"Internal error\",\"status\":500,\"code\":\"INTERNAL\",\"detail\":\"An unexpected error occurred.\",\"traceId\":\"acc7d627-d814-412b-b6bf-79f51490fe34\"}"
+  ]
+}

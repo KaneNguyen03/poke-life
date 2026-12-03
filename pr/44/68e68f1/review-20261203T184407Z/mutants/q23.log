@@ -1,0 +1,233 @@
+# q23: expiry run passes the expiry as CARD_DECLINED (FAILED, not VOIDED)
+# load at start 3.98
+# cmd: npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))
+# exit 1
+diff --git a/apps/api/src/modules/payments/payment-expiry.ts b/apps/api/src/modules/payments/payment-expiry.ts
+index 5445147..ae9a437 100644
+--- a/apps/api/src/modules/payments/payment-expiry.ts
++++ b/apps/api/src/modules/payments/payment-expiry.ts
+@@ -47,6 +47,7 @@ export class PaymentExpiry {
+           orderId,
+           to: 'CANCELLED',
+           actor: 'system',
++          cardOutcome: 'CARD_DECLINED',
+           actorId: null,
+           where: {},
+         });
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+
+ Test Files  5 passed (5)
+      Tests  40 passed (40)
+   Start at  18:28:50
+   Duration  2.10s (import 62%, transform 19%, tests 16%, worker 2%)
+
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (7 tests | 1 failed) 2621ms
+   ❯ sandbox.scope and order ownership (7)
+     × removes every row of a demo visitor’s card orders, paid and refunded, declined, cancelled and expired, and leaves a neighbour’s 245ms
+ ❯ |int| test/payments/payments.expiry.int.test.ts (4 tests | 4 failed) 1568ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (4)
+     × expires an order placed 16 minutes before the fake clock: CANCELLED, VOIDED, by system 198ms
+     × expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone 132ms
+     × goes on past a candidate whose update fails, and logs its order id 57ms
+     × cancels each order once when two runs overlap, and their counts add up 97ms
+
+ Test Files  2 failed | 8 passed (10)
+      Tests  5 failed | 82 passed (87)
+   Start at  18:28:53
+   Duration  27.41s (tests 77%, import 22%, transform 1%)
+
+[Nest] 3559189  - 12/03/2026, 6:29:00 PM   ERROR [ProblemFilter] traceId=312a41e5-76c4-46fc-80e9-5bf9e5a1adb5
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3559189  - 12/03/2026, 6:29:00 PM   ERROR [ProblemFilter] traceId=42ac2576-a9ae-423d-bd88-c3661d9e3587
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3559189  - 12/03/2026, 6:29:00 PM   ERROR [ProblemFilter] traceId=ed02f4bd-eda2-4d45-9303-cf77ffaa746b
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:154:20
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:138:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3560025  - 12/03/2026, 6:29:12 PM   ERROR [ProblemFilter] traceId=ec45bc0f-2adf-466d-9bc6-fe4826bae017
+Error: Order f0d5b4f9-91da-4bb3-af92-0e1b9bc21ae2: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3560025  - 12/03/2026, 6:29:12 PM   ERROR [ProblemFilter] traceId=940ce5b6-99d1-42c9-a3b5-e8bb4fc9457c
+Error: Order 6ed1a830-126b-4430-94b9-5f00911537e0 has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:128:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3560025  - 12/03/2026, 6:29:12 PM   ERROR [ProblemFilter] traceId=020148d6-ded3-4579-b032-9b9c6024db42
+Error: Order 480b0665-886d-46d9-b9b5-8cddec2e2915: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3560760  - 12/03/2026, 6:29:20 PM   ERROR [ProblemFilter] traceId=7bfc2e02-07b9-42d4-8b2b-1f5c19fe0e62
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > removes every row of a demo visitor’s card orders, paid and refunded, declined, cancelled and expired, and leaves a neighbour’s
+AssertionError: expected 'FAILED' to be 'VOIDED' // Object.is equality
+
+Expected: "VOIDED"
+Received: "FAILED"
+
+ ❯ test/orders/sandbox.scope.int.test.ts:317:27
+    315|       where: { orderId: expired.id },
+    316|     });
+    317|     expect(stored.status).toBe('VOIDED');
+       |                           ^
+    318|
+    319|     const neighbour = await demoVisitor('203.0.113.10');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires an order placed 16 minutes before the fake clock: CANCELLED, VOIDED, by system
+AssertionError: expected { subtotalVnd: 25000, …(16) } to match object { status: 'CANCELLED', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "VOIDED",
++   "paymentStatus": "FAILED",
+    "status": "CANCELLED",
+  }
+
+ ❯ test/payments/payments.expiry.int.test.ts:85:19
+     83|     expect(result).toEqual({ cutoff: new Date(clock.ms - 15 * MINUTE),…
+     84|     const order = orderOf(await client.order(owner, placed.id));
+     85|     expect(order).toMatchObject({ status: 'CANCELLED', paymentStatus: …
+       |                   ^
+     86|     expect(order.events.at(-1)).toMatchObject({
+     87|       from: 'AWAITING_PAYMENT',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone
+AssertionError: expected { status: 'CANCELLED', …(3) } to match object { status: 'CANCELLED', …(3) }
+
+- Expected
++ Received
+
+@@ -9,9 +9,9 @@
+        "AWAITING_PAYMENT",
+        "CANCELLED",
+        null,
+      ],
+    ],
+-   "payment": "VOIDED",
++   "payment": "FAILED",
+    "status": "CANCELLED",
+    "version": 1,
+  }
+
+ ❯ test/payments/payments.expiry.int.test.ts:107:33
+    105|
+    106|     expect((await expiry.run()).expired).toBe(1);
+    107|     expect(await stateOf(at16)).toMatchObject({
+       |                                 ^
+    108|       status: 'CANCELLED',
+    109|       version: 1,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > goes on past a candidate whose update fails, and logs its order id
+AssertionError: expected { status: 'CANCELLED', …(3) } to match object { status: 'CANCELLED', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "payment": "VOIDED",
++   "payment": "FAILED",
+    "status": "CANCELLED",
+  }
+
+ ❯ test/payments/payments.expiry.int.test.ts:136:36
+    134|         payment: 'PENDING',
+    135|       });
+    136|       expect(await stateOf(other)).toMatchObject({ status: 'CANCELLED'…
+       |                                    ^
+    137|       expect(warn).toHaveBeenCalledWith(expect.stringContaining(`order…
+    138|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > cancels each order once when two runs overlap, and their counts add up
+AssertionError: expected 4 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 4
+
+ ❯ test/payments/payments.expiry.int.test.ts:150:53
+    148|     const ids = [await orderAged(22), await orderAged(21), await order…
+    149|     const results = await Promise.all([expiry.run(), expiry.run()]);
+    150|     expect(results[0].expired + results[1].expired).toBe(3);
+       |                                                     ^
+    151|     for (const id of ids)
+    152|       expect(await stateOf(id)).toMatchObject({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+

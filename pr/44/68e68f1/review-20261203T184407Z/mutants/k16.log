@@ -1,0 +1,133 @@
+# k16: #38 k16: transition event written with this.prisma, not tx
+# load at start 2.65
+# cmd: npx vitest run --project int test/orders/orders.transitions.int.test.ts
+# exit 1
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 91e2549..20b5c32 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -141,7 +141,7 @@ export class OrdersService {
+         data: { status: event.to, version: { increment: 1 } },
+       });
+       if (count === 0) throw conflict();
+-      await tx.orderEvent.create({
++      await this.prisma.orderEvent.create({
+         data: {
+           id: randomUUIDv7(),
+           orderId: event.orderId,
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (9 tests | 2 failed) 2229ms
+   ❯ order transitions (9)
+     × keeps neither the status change, its event nor the payment change when the transition fails at COMMIT 57ms
+     × keeps neither the status change nor its event when the payment write fails 39ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 passed (9)
+   Start at  18:29:52
+   Duration  3.24s (tests 73%, import 19%, transform 8%)
+
+[Nest] 3562291  - 12/03/2026, 6:29:54 PM   ERROR [ProblemFilter] traceId=a3c8c71b-bb46-4fc7-b48d-2d68d66b3f74
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3562291  - 12/03/2026, 6:29:55 PM   ERROR [ProblemFilter] traceId=cf9e637a-7e3e-4240-916b-cf654f6a0618
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:154:20
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:138:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > keeps neither the status change, its event nor the payment change when the transition fails at COMMIT
+AssertionError: expected [ { from: null, to: 'PLACED' }, …(1) ] to deeply equal [ { from: null, to: 'PLACED' } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "from": null,
+      "to": "PLACED",
+    },
++   {
++     "from": "PLACED",
++     "to": "PREPARING",
++   },
+  ]
+
+ ❯ test/orders/orders.transitions.int.test.ts:177:9
+    175|           select: { from: true, to: true },
+    176|         }),
+    177|       ).toEqual([{ from: null, to: 'PLACED' }]);
+       |         ^
+    178|       expectProblem(
+    179|         await client.transition(admin, deliveryId, { to: 'DELIVERED' }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > keeps neither the status change nor its event when the payment write fails
+AssertionError: expected { …(20) } to match object { status: 'OUT_FOR_DELIVERY', …(3) }
+(16 matching properties omitted from actual)
+
+- Expected
++ Received
+
+@@ -1,10 +1,24 @@
+  {
+    "events": [
+      {
++       "actorId": null,
++       "createdAt": 2026-12-03T18:29:55.021Z,
+        "from": null,
++       "id": "c3560ccd-3135-4fb0-9545-a0b62be95488",
++       "orderId": "8c62f1d2-8074-4997-bc7c-679973cdf641",
++       "reason": null,
+        "to": "OUT_FOR_DELIVERY",
++     },
++     {
++       "actorId": "20696a1a-6a4b-4e0f-ae24-a568740f526d",
++       "createdAt": 2026-12-03T18:29:55.035Z,
++       "from": "OUT_FOR_DELIVERY",
++       "id": "01a23d2b-90da-7d0b-8102-a7a969d1a1d8",
++       "orderId": "8c62f1d2-8074-4997-bc7c-679973cdf641",
++       "reason": null,
++       "to": "DELIVERED",
+      },
+    ],
+    "payment": {
+      "status": "PENDING",
+    },
+
+ ❯ test/orders/orders.transitions.int.test.ts:220:9
+    218|           include: { payment: true, events: true },
+    219|         }),
+    220|       ).toMatchObject({
+       |         ^
+    221|         status: 'OUT_FOR_DELIVERY',
+    222|         version: 0,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

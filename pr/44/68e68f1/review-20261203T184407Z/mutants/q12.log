@@ -1,0 +1,138 @@
+# q12: onModuleDestroy does not await the run
+# load at start 3.31
+# cmd: npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))
+# exit 1
+diff --git a/apps/api/src/modules/payments/payment-expiry.scheduler.ts b/apps/api/src/modules/payments/payment-expiry.scheduler.ts
+index 0e81560..afe659a 100644
+--- a/apps/api/src/modules/payments/payment-expiry.scheduler.ts
++++ b/apps/api/src/modules/payments/payment-expiry.scheduler.ts
+@@ -31,7 +31,7 @@ export class PaymentExpiryScheduler implements OnApplicationBootstrap, OnModuleD
+   async onModuleDestroy(): Promise<void> {
+     clearInterval(this.timer);
+     this.timer = undefined;
+-    await this.running;
++    void this.running;
+   }
+ 
+   private tick(): void {
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |unit| src/modules/payments/payment-expiry.scheduler.test.ts (6 tests | 1 failed) 216ms
+   ❯ PaymentExpiryScheduler (5)
+     × waits in onModuleDestroy for the run in flight, and runs nothing after it 6ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 39 passed (40)
+   Start at  18:22:36
+   Duration  2.02s (import 63%, tests 18%, transform 17%, worker 2%)
+
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+
+ Test Files  10 passed (10)
+      Tests  87 passed (87)
+   Start at  18:22:39
+   Duration  26.86s (tests 77%, import 22%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler > waits in onModuleDestroy for the run in flight, and runs nothing after it
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:85:23
+     83|     });
+     84|     await vi.advanceTimersByTimeAsync(0);
+     85|     expect(destroyed).toBe(false);
+       |                       ^
+     86|     slow.finish(DONE);
+     87|     await destroying;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+[Nest] 3530926  - 12/03/2026, 6:22:46 PM   ERROR [ProblemFilter] traceId=7ca8814c-f990-4c7f-bb8d-a638d6c7b0b0
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3530926  - 12/03/2026, 6:22:46 PM   ERROR [ProblemFilter] traceId=4d7069a2-a641-41e7-8c62-07d280e4ad40
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3530926  - 12/03/2026, 6:22:46 PM   ERROR [ProblemFilter] traceId=c856b9c2-47db-443f-9c51-f36764479141
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:154:20
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:138:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3531711  - 12/03/2026, 6:22:57 PM   ERROR [ProblemFilter] traceId=142d581e-bbb0-4ccd-82ef-12d85a327b31
+Error: Order 89c6efe8-2430-4cea-8125-5297fb142fbe: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3531711  - 12/03/2026, 6:22:57 PM   ERROR [ProblemFilter] traceId=834996c0-c7fd-45e3-81d4-ec50738b7ff1
+Error: Order fe45348a-e28c-4757-8c56-3c11cfcd334f has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:128:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3531711  - 12/03/2026, 6:22:58 PM   ERROR [ProblemFilter] traceId=ec50889c-0e09-4eb3-97b9-a0fa03c0b167
+Error: Order 155ab8f3-82a4-4119-9b3d-b91300bfa6b3: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3532488  - 12/03/2026, 6:23:06 PM   ERROR [ProblemFilter] traceId=cd6dbedd-a22c-479d-8d29-2bc41c99bc99
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62

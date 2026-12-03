@@ -1,0 +1,24 @@
+# j-lint: job lint: an unused variable in payments.service.ts
+# load at start 2.72
+# cmd: npx eslint src/modules/payments --max-warnings 0
+# exit 1
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index 8e46160..0cabc48 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -5,6 +5,7 @@ import { AppError } from '../../common/app-error.js';
+ import { OrdersService, type OrderEventInput } from '../orders/orders.service.js';
+ import { PrismaService } from '../prisma/prisma.service.js';
+ 
++const unusedQa = 1;
+ const OUTCOMES = {
+   succeed: { to: 'PLACED', cardOutcome: 'CARD_PAID' },
+   decline: { to: 'CANCELLED', cardOutcome: 'CARD_DECLINED' },
+
+----- output -----
+
+/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/payments/payments.service.ts
+  8:7  error  'unusedQa' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (1 error, 0 warnings)
+

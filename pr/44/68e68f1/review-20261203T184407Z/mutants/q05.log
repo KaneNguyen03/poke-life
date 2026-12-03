@@ -1,0 +1,384 @@
+# q05: cardOutcome honoured for the owner actor (owner cancel sends CARD_DECLINED)
+# load at start 2.85
+# cmd: npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))
+# exit 1
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 91e2549..efaf5e6 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -69,6 +69,7 @@ export class OrdersService {
+       orderId,
+       to: 'CANCELLED',
+       actor: 'owner',
++      cardOutcome: 'CARD_DECLINED',
+       actorId: actor.userId,
+       where: { userId: actor.userId },
+     });
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+
+ Test Files  5 passed (5)
+      Tests  40 passed (40)
+   Start at  18:16:34
+   Duration  2.25s (import 60%, tests 19%, transform 19%, worker 2%)
+
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (9 tests | 1 failed) 2503ms
+   ❯ order transitions (9)
+     × cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment VOIDED [v1:D4] 69ms
+ ❯ |int| test/orders/sandbox.scope.int.test.ts (7 tests | 1 failed) 2382ms
+   ❯ sandbox.scope and order ownership (7)
+     × removes every row of a demo visitor’s card orders, paid and refunded, declined, cancelled and expired, and leaves a neighbour’s 224ms
+ ❯ |int| test/payments/payments.simulate.int.test.ts (16 tests | 1 failed) 2063ms
+   ❯ POST /payments/:orderId/simulate (16)
+     × refuses a card order its owner cancelled (CANCELLED, VOIDED) with 409 ORDER_INVALID_TRANSITION 59ms
+ ❯ |int| test/payments/payments.consistency.int.test.ts (8 tests | 2 failed) 1818ms
+   ❯ payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel (8)
+     × refunds a paid card order cancelled from PLACED, by its owner 56ms
+     × voids a cash order its owner cancels, and marks one the admin delivers SUCCEEDED 49ms
+
+ Test Files  4 failed | 6 passed (10)
+      Tests  5 failed | 82 passed (87)
+   Start at  18:16:38
+   Duration  29.08s (tests 77%, import 22%, transform 1%)
+
+[Nest] 3510855  - 12/03/2026, 6:16:45 PM   ERROR [ProblemFilter] traceId=de4f5860-0402-4b7b-9024-23c1a45183ff
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3510855  - 12/03/2026, 6:16:45 PM   ERROR [ProblemFilter] traceId=a9051c44-97ef-44fc-8aa0-23f3dd0e80bf
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3510855  - 12/03/2026, 6:16:46 PM   ERROR [ProblemFilter] traceId=cfcaf015-2e2c-406f-be00-2c365263c8f2
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:155:20
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:139:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3511671  - 12/03/2026, 6:16:57 PM   ERROR [ProblemFilter] traceId=03a2d849-b698-4db7-ad95-fef774d6295f
+Error: Order 01a23d1f-b34e-7d8a-b849-a199dc55aea5: a SIMULATED_CARD payment in SUCCEEDED cannot follow PLACED → CANCELLED (CARD_DECLINED).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3511671  - 12/03/2026, 6:16:57 PM   ERROR [ProblemFilter] traceId=81cc9299-e595-4b5f-a347-f5f04eea1f22
+Error: Order 72972088-d4e8-44a5-8700-fe07a69d208e: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3511671  - 12/03/2026, 6:16:57 PM   ERROR [ProblemFilter] traceId=613295c6-fc8a-4b30-a066-d55416383168
+Error: Order 014963cf-b1b3-4e3a-9c63-1305a58aaf17 has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3511671  - 12/03/2026, 6:16:57 PM   ERROR [ProblemFilter] traceId=d9d815d8-9949-4436-af84-0d3459588c6f
+Error: Order 74485b01-80e0-4b7b-a8ad-31bf7462144b: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (CARD_DECLINED).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3511863  - 12/03/2026, 6:17:00 PM   ERROR [ProblemFilter] traceId=9448cffc-0194-4bca-b50a-9002cb875d27
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment VOIDED [v1:D4]
+AssertionError: expected 'FAILED' to be 'VOIDED' // Object.is equality
+
+Expected: "VOIDED"
+Received: "FAILED"
+
+ ❯ test/orders/orders.transitions.int.test.ts:111:46
+    109|       { from: 'PLACED', to: 'CANCELLED', by: 'owner', reason: null },
+    110|     ]);
+    111|     expect(orderOf(cancelled).paymentStatus).toBe('VOIDED');
+       |                                              ^
+    112|     expect(
+    113|       await schema.prisma.payment.findUniqueOrThrow({ where: { orderId…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |int| test/orders/sandbox.scope.int.test.ts > sandbox.scope and order ownership > removes every row of a demo visitor’s card orders, paid and refunded, declined, cancelled and expired, and leaves a neighbour’s
+AssertionError: expected 'FAILED' to be 'VOIDED' // Object.is equality
+
+Expected: "VOIDED"
+Received: "FAILED"
+
+ ❯ test/orders/sandbox.scope.int.test.ts:307:43
+    305|     const cancelled = await card();
+    306|     const cancel = await client.call('POST', `/orders/${cancelled.id}/…
+    307|     expect(orderOf(cancel).paymentStatus).toBe('VOIDED');
+       |                                           ^
+    308|     const expired = await card();
+    309|     await schema.prisma.order.update({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from PLACED, by its owner
+ZodError: [
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "subtotalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "deliveryFeeVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalVnd"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "totalKcal"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "id"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "number"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "AWAITING_PAYMENT",
+      "PLACED",
+      "PREPARING",
+      "OUT_FOR_DELIVERY",
+      "DELIVERED",
+      "CANCELLED"
+    ],
+    "path": [
+      "status"
+    ],
+    "message": "Invalid option: expected one of \"AWAITING_PAYMENT\"|\"PLACED\"|\"PREPARING\"|\"OUT_FOR_DELIVERY\"|\"DELIVERED\"|\"CANCELLED\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "CASH_ON_DELIVERY",
+      "SIMULATED_CARD"
+    ],
+    "path": [
+      "paymentMethod"
+    ],
+    "message": "Invalid option: expected one of \"CASH_ON_DELIVERY\"|\"SIMULATED_CARD\""
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "PENDING",
+      "SUCCEEDED",
+      "FAILED",
+      "REFUNDED",
+      "VOIDED"
+    ],
+    "path": [
+      "paymentStatus"
+    ],
+    "message": "Invalid option: expected one of \"PENDING\"|\"SUCCEEDED\"|\"FAILED\"|\"REFUNDED\"|\"VOIDED\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "contactName"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "phone"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "address"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "note"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "createdAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "updatedAt"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "lines"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "expected": "array",
+    "code": "invalid_type",
+    "path": [
+      "events"
+    ],
+    "message": "Invalid input: expected array, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "type",
+      "title",
+      "code",
+      "detail",
+      "traceId"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"type\", \"title\", \"code\", \"detail\", \"traceId\""
+  }
+]
+ ❯ orderOf test/orders/orders-client.ts:47:22
+     45|
+     46| export function orderOf(reply: Reply): OrderView {
+     47|   return orderSchema.parse(reply.body);
+       |                      ^
+     48| }
+     49|
+ ❯ test/payments/payments.consistency.int.test.ts:70:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > voids a cash order its owner cancels, and marks one the admin delivers SUCCEEDED
+AssertionError: expected 'FAILED' to be 'VOIDED' // Object.is equality
+
+Expected: "VOIDED"
+Received: "FAILED"
+
+ ❯ test/payments/payments.consistency.int.test.ts:79:77
+     77|     const owner = await client.user();
+     78|     const cancelled = orderOf(await client.place(owner, cashOrder([sou…
+     79|     expect(orderOf(await client.cancel(owner, cancelled.id)).paymentSt…
+       |                                                                             ^
+     80|     const delivered = orderOf(await client.place(owner, cashOrder([sou…
+     81|     const seen = [];
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a card order its owner cancelled (CANCELLED, VOIDED) with 409 ORDER_INVALID_TRANSITION
+AssertionError: expected { subtotalVnd: 25000, …(16) } to match object { status: 'CANCELLED', …(1) }
+(15 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "paymentStatus": "VOIDED",
++   "paymentStatus": "FAILED",
+    "status": "CANCELLED",
+  }
+
+ ❯ test/payments/payments.simulate.int.test.ts:123:32
+    121|     const { id } = await placed(owner);
+    122|     const cancelled = await client.cancel(owner, id);
+    123|     expect(orderOf(cancelled)).toMatchObject({ status: 'CANCELLED', pa…
+       |                                ^
+    124|     expect(orderOf(cancelled).events.at(-1)).toMatchObject({ by: 'owne…
+    125|     expectProblem(await client.simulate(owner, id, 'succeed'), 409, 'O…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+

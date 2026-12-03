@@ -1,0 +1,266 @@
+[
+ {
+  "id": "q01",
+  "what": "payment updateMany not conditional on the status read",
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "from": "where: { orderId: event.orderId, status: payment.status },",
+  "to": "where: { orderId: event.orderId },",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q02",
+  "what": "pre-read REPEATABLE READ dropped (one READ COMMITTED transaction)",
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "from": "{ isolationLevel: 'RepeatableRead' }",
+  "to": "{}",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q03",
+  "what": "order and payment pre-read in two transactions",
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "from": "    const order = await this.prisma.$transaction(\n      (tx) =>\n        tx.order.findFirst({\n          where: { ...event.where, id: event.orderId },\n          select: {\n            status: true,\n            version: true,\n            payment: { select: { method: true, status: true } },\n          },\n        }),\n      { isolationLevel: 'RepeatableRead' },\n    );",
+  "to": "    const head = await this.prisma.$transaction((tx) =>\n      tx.order.findFirst({\n        where: { ...event.where, id: event.orderId },\n        select: { status: true, version: true },\n      }),\n    );\n    const order = head && {\n      ...head,\n      payment: await this.prisma.$transaction((tx) =>\n        tx.payment.findUnique({\n          where: { orderId: event.orderId },\n          select: { method: true, status: true },\n        }),\n      ),\n    };",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q04",
+  "what": "where: { userId } dropped from the simulate applyEvent call only (lookup kept)",
+  "file": "apps/api/src/modules/payments/payments.service.ts",
+  "from": "      where: { userId: actor.userId },\n    });",
+  "to": "      where: {},\n    });",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q05",
+  "what": "cardOutcome honoured for the owner actor (owner cancel sends CARD_DECLINED)",
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "from": "      actor: 'owner',\n      actorId: actor.userId,",
+  "to": "      actor: 'owner',\n      cardOutcome: 'CARD_DECLINED',\n      actorId: actor.userId,",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q06",
+  "what": "expiry selects cash orders too (method filter dropped)",
+  "file": "apps/api/src/modules/payments/payment-expiry.ts",
+  "from": "        method: 'SIMULATED_CARD',\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q07",
+  "what": "expiry selects orders not in AWAITING_PAYMENT (order status filter dropped)",
+  "file": "apps/api/src/modules/payments/payment-expiry.ts",
+  "from": "order: { status: 'AWAITING_PAYMENT', createdAt: { lt: cutoff } }",
+  "to": "order: { createdAt: { lt: cutoff } }",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q08",
+  "what": "expiry uses Date.now() in place of the Clock",
+  "file": "apps/api/src/modules/payments/payment-expiry.ts",
+  "from": "this.clock.now().getTime()",
+  "to": "Date.now()",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q09",
+  "what": "@HttpCode(200) removed from the route",
+  "file": "apps/api/src/modules/payments/payments.controller.ts",
+  "from": "  @HttpCode(200)\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q10",
+  "what": "@RateLimit('writes') removed from the route",
+  "file": "apps/api/src/modules/payments/payments.controller.ts",
+  "from": "  @RateLimit('writes')\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q11",
+  "what": "scheduler's in-flight guard removed",
+  "file": "apps/api/src/modules/payments/payment-expiry.scheduler.ts",
+  "from": "    if (this.running) return;\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q12",
+  "what": "onModuleDestroy does not await the run",
+  "file": "apps/api/src/modules/payments/payment-expiry.scheduler.ts",
+  "from": "    await this.running;",
+  "to": "    void this.running;",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q13",
+  "what": "simulate body schema made non-strict",
+  "file": "packages/contracts/src/payments.ts",
+  "from": "export const simulatePaymentBodySchema = z.strictObject({",
+  "to": "export const simulatePaymentBodySchema = z.object({",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q14",
+  "what": "ownership dropped from the simulate pre-check only (applyEvent keeps userId)",
+  "file": "apps/api/src/modules/payments/payments.service.ts",
+  "from": "      where: { orderId, order: { userId: actor.userId } },",
+  "to": "      where: { orderId },",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q15",
+  "what": "simulate pre-check without the PENDING test (method only)",
+  "file": "apps/api/src/modules/payments/payments.service.ts",
+  "from": "if (payment.method !== 'SIMULATED_CARD' || payment.status !== 'PENDING')",
+  "to": "if (payment.method !== 'SIMULATED_CARD')",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q16",
+  "what": "scheduler timer not unref()ed",
+  "file": "apps/api/src/modules/payments/payment-expiry.scheduler.ts",
+  "from": "    this.timer.unref();\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q17",
+  "what": "PAID_STAGES without DELIVERED",
+  "file": "apps/api/src/modules/orders/payment-step.ts",
+  "from": "  'DELIVERED',\n];",
+  "to": "];",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q18",
+  "what": "expiry cutoff 14 minutes",
+  "file": "apps/api/src/modules/payments/payment-expiry.ts",
+  "from": "export const PAYMENT_EXPIRY_MS = 15 * 60_000;",
+  "to": "export const PAYMENT_EXPIRY_MS = 14 * 60_000;",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q19",
+  "what": "CASH_COLLECTED on delivery for any method",
+  "file": "apps/api/src/modules/orders/payment-step.ts",
+  "from": "if (to === 'DELIVERED' && method === 'CASH_ON_DELIVERY') return 'CASH_COLLECTED';",
+  "to": "if (to === 'DELIVERED') return 'CASH_COLLECTED';",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q20",
+  "what": "route policy owner(order) -> authenticated",
+  "file": "apps/api/src/modules/payments/payments.controller.ts",
+  "from": "  @Policy.owner('order')",
+  "to": "  @Policy.authenticated()",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q21",
+  "what": "payment update miss not treated as a conflict",
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "from": "      if (paid.count === 0) throw conflict();\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q22",
+  "what": "card rule: refund-after-cancel branch removed",
+  "file": "apps/api/src/modules/orders/payment-step.ts",
+  "from": "  if (to === 'CANCELLED' && PAID_STAGES.includes(from)) return next === 'REFUNDED';\n",
+  "to": "",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q23",
+  "what": "expiry run passes the expiry as CARD_DECLINED (FAILED, not VOIDED)",
+  "file": "apps/api/src/modules/payments/payment-expiry.ts",
+  "from": "          actor: 'system',\n          actorId: null,",
+  "to": "          actor: 'system',\n          cardOutcome: 'CARD_DECLINED',\n          actorId: null,",
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "k03-address",
+  "what": "#38 k03: request hash ignores address",
+  "file": "apps/api/src/modules/orders/order-placement.ts",
+  "from": "const hash = requestHash(body);",
+  "to": "const hash = requestHash({ ...body, address: undefined });",
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k03-expectedTotalVnd",
+  "what": "#38 k03: request hash ignores expectedTotalVnd",
+  "file": "apps/api/src/modules/orders/order-placement.ts",
+  "from": "const hash = requestHash(body);",
+  "to": "const hash = requestHash({ ...body, expectedTotalVnd: undefined });",
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k03-note",
+  "what": "#38 k03: request hash ignores note",
+  "file": "apps/api/src/modules/orders/order-placement.ts",
+  "from": "const hash = requestHash(body);",
+  "to": "const hash = requestHash({ ...body, note: undefined });",
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k03-paymentMethod",
+  "what": "#38 k03: request hash ignores paymentMethod",
+  "file": "apps/api/src/modules/orders/order-placement.ts",
+  "from": "const hash = requestHash(body);",
+  "to": "const hash = requestHash({ ...body, paymentMethod: undefined });",
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k16",
+  "what": "#38 k16: transition event written with this.prisma, not tx",
+  "file": "apps/api/src/modules/orders/orders.service.ts",
+  "from": "      await tx.orderEvent.create({",
+  "to": "      await this.prisma.orderEvent.create({",
+  "cmd": "npx vitest run --project int test/orders/orders.transitions.int.test.ts"
+ },
+ {
+  "id": "g-matrix",
+  "what": "gate: payment rows removed from the authz matrix",
+  "file": "apps/api/test/authz/authz-matrix.int.test.ts",
+  "from": "  ...PAYMENT_ROWS,\n",
+  "to": "",
+  "cmd": "npx vitest run --project int test/authz/authz-matrix.int.test.ts"
+ },
+ {
+  "id": "j-lint",
+  "what": "job lint: an unused variable in payments.service.ts",
+  "file": "apps/api/src/modules/payments/payments.service.ts",
+  "from": "const OUTCOMES = {",
+  "to": "const unusedQa = 1;\nconst OUTCOMES = {",
+  "cmd": "npx eslint src/modules/payments --max-warnings 0"
+ },
+ {
+  "id": "j-typecheck",
+  "what": "job typecheck: OUTCOMES.succeed.to = 'PAID'",
+  "file": "apps/api/src/modules/payments/payments.service.ts",
+  "from": "succeed: { to: 'PLACED', cardOutcome: 'CARD_PAID' },",
+  "to": "succeed: { to: 'PAID', cardOutcome: 'CARD_PAID' },",
+  "cmd": "npx tsc -p tsconfig.json --noEmit"
+ },
+ {
+  "id": "j-unit",
+  "what": "job unit: the decline row expects VOIDED",
+  "file": "apps/api/src/modules/orders/payment-step.test.ts",
+  "from": "'CARD_DECLINED', 'FAILED'],",
+  "to": "'CARD_DECLINED', 'VOIDED'],",
+  "cmd": "npx vitest run --project unit src/modules/orders/payment-step.test.ts"
+ },
+ {
+  "id": "j-build",
+  "what": "job build: a broken import in payments.module.ts",
+  "file": "apps/api/src/modules/payments/payments.module.ts",
+  "from": "from './payment-expiry.js';",
+  "to": "from './payment-expiry-gone.js';",
+  "cmd": "npx tsc -p tsconfig.build.json --noEmit"
+ }
+]

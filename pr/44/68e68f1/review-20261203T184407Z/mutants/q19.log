@@ -1,0 +1,185 @@
+# q19: CASH_COLLECTED on delivery for any method
+# load at start 3.3
+# cmd: npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))
+# exit 1
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index f809878..bb22707 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -27,7 +27,7 @@ const PAID_STAGES: readonly OrderStatus[] = [
+ function paymentEventOf({ to, method, cardOutcome }: PaymentStep): PaymentEvent | null {
+   if (cardOutcome) return cardOutcome;
+   if (to === 'CANCELLED') return 'ORDER_CANCELLED';
+-  if (to === 'DELIVERED' && method === 'CASH_ON_DELIVERY') return 'CASH_COLLECTED';
++  if (to === 'DELIVERED') return 'CASH_COLLECTED';
+   return null;
+ }
+ 
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (24 tests | 2 failed) 17ms
+   ❯ paymentStatusAfter (design §5.5) (24)
+     × admin delivers: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD SUCCEEDED (null) leaves SUCCEEDED 4ms
+     × refuses an unpaid card order delivered: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING, naming the order 4ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 38 passed (40)
+   Start at  18:26:30
+   Duration  2.03s (import 63%, tests 18%, transform 17%, worker 2%)
+
+
+ RUN  v5.1.2 /tmp/tmp.sN95cKdYOH/clone/apps/api
+
+ ❯ |int| test/payments/payments.consistency.int.test.ts (8 tests | 1 failed) 1947ms
+   ❯ payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel (8)
+     × keeps a paid card order SUCCEEDED through PREPARING, OUT_FOR_DELIVERY and DELIVERED 268ms
+
+ Test Files  1 failed | 9 passed (10)
+      Tests  1 failed | 86 passed (87)
+   Start at  18:26:32
+   Duration  27.22s (tests 77%, import 22%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > admin delivers: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD SUCCEEDED (null) leaves SUCCEEDED
+Error: Order order-1: a SIMULATED_CARD payment in SUCCEEDED cannot follow OUT_FOR_DELIVERY → DELIVERED (CASH_COLLECTED).
+ ❯ paymentStatusAfter src/modules/orders/payment-step.ts:50:11
+     48|   const next = event === null ? step.status : nextPaymentStatus(step.s…
+     49|   if (next === null || !keepsCardRule(step, next))
+     50|     throw new Error(
+       |           ^
+     51|       `Order ${step.orderId}: a ${step.method} payment in ${step.statu…
+     52|         `${step.from} → ${step.to} (${event ?? 'no payment event'}).`,
+ ❯ src/modules/orders/payment-step.test.ts:55:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses an unpaid card order delivered: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING, naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:61:49
+     59|   it.each(REFUSED)('refuses %s: %s → %s, %s %s, naming the order', (..…
+     60|     const [, from, to, method, status] = row;
+     61|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     62|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     63|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+[Nest] 3549088  - 12/03/2026, 6:26:42 PM   ERROR [ProblemFilter] traceId=219db2b5-5bc7-418a-969e-aceb549cdde5
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3549088  - 12/03/2026, 6:26:42 PM   ERROR [ProblemFilter] traceId=e2a8d10a-f9b6-49ad-81ed-e99cdad96fe2
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 3549088  - 12/03/2026, 6:26:42 PM   ERROR [ProblemFilter] traceId=e7382e51-f9ef-43c2-8295-5cb2c31f4a16
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:154:20
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:138:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3549872  - 12/03/2026, 6:26:53 PM   ERROR [ProblemFilter] traceId=69869ad8-4d8e-4680-801f-72b5208ca73b
+Error: Order 01a23d28-ca76-7bf1-837f-b690af68d698: a SIMULATED_CARD payment in SUCCEEDED cannot follow OUT_FOR_DELIVERY → DELIVERED (CASH_COLLECTED).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3549872  - 12/03/2026, 6:26:53 PM   ERROR [ProblemFilter] traceId=b90423ff-3e87-4b45-a8f1-c191862ba144
+Error: Order 8f6c8d68-96c6-436f-88f3-a6eeb2d8540c: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3549872  - 12/03/2026, 6:26:53 PM   ERROR [ProblemFilter] traceId=3b38088f-f87e-4d15-a881-4df5d4605b79
+Error: Order 6cda1290-595d-402b-95a8-f15f2b89aa15 has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:128:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3549872  - 12/03/2026, 6:26:53 PM   ERROR [ProblemFilter] traceId=e362996d-8734-4ba7-a82b-3a108a5fe645
+Error: Order 551340f3-a501-46db-8171-2b9b894452b6: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED).
+    at paymentStatusAfter (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/payment-step.ts:50:11)
+    at OrdersService.applyEvent (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.service.ts:129:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3550458  - 12/03/2026, 6:27:00 PM   ERROR [ProblemFilter] traceId=e299ad5a-dd8b-41f9-ba84-a9d412d0950e
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.sN95cKdYOH/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.sN95cKdYOH/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.sN95cKdYOH/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > keeps a paid card order SUCCEEDED through PREPARING, OUT_FOR_DELIVERY and DELIVERED
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ adminMoves test/payments/payments.consistency.int.test.ts:42:26
+     40|   async function adminMoves(id: string, to: string, reason?: string) {
+     41|     const reply = await client.transition(admin, id, reason ? { to, re…
+     42|     expect(reply.status).toBe(200);
+       |                          ^
+     43|     return orderOf(reply);
+     44|   }
+ ❯ test/payments/payments.consistency.int.test.ts:50:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

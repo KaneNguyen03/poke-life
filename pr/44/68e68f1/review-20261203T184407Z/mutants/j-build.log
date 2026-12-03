@@ -1,0 +1,20 @@
+# j-build: job build: a broken import in payments.module.ts
+# load at start 2.79
+# cmd: npx tsc -p tsconfig.build.json --noEmit
+# exit 2
+diff --git a/apps/api/src/modules/payments/payments.module.ts b/apps/api/src/modules/payments/payments.module.ts
+index e923e46..93e43de 100644
+--- a/apps/api/src/modules/payments/payments.module.ts
++++ b/apps/api/src/modules/payments/payments.module.ts
+@@ -1,7 +1,7 @@
+ import { Module } from '@nestjs/common';
+ import { OrdersModule } from '../orders/orders.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+-import { PaymentExpiry } from './payment-expiry.js';
++import { PaymentExpiry } from './payment-expiry-gone.js';
+ import { PaymentExpiryScheduler } from './payment-expiry.scheduler.js';
+ import { PaymentsController } from './payments.controller.js';
+ import { PaymentsService } from './payments.service.js';
+
+----- output -----
+src/modules/payments/payments.module.ts(4,31): error TS2307: Cannot find module './payment-expiry-gone.js' or its corresponding type declarations.
