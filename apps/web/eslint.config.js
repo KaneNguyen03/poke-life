@@ -11,7 +11,7 @@ export default [
         {
           patterns: [
             {
-              regex: '(^|/)features/admin(/|$)',
+              regex: '(^|/)admin(/|$)',
               allowTypeImports: true,
               message:
                 'Admin routes are lazy chunks (design §7.1): load features/admin only through import() in the route table.',
