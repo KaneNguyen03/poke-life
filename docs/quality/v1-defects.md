@@ -5,13 +5,13 @@ Every defect in [v1 inventory §5](../v1-inventory.md#5-defects), where it stand
 
 A defect is **done** only when a planted case puts it back in v2 and its check fails: CI (`planted-defects`) replays every case on every PR, so a test that is skipped, emptied or deleted makes the case survive and the job fail. **gone-by-design**: the design removed what the defect lived in, and a planted case proves it stays gone. **cut**: Kane removed the feature ([decisions](../decisions.md)). "Plan section" is a section of the [build plan](../v2-plan.md), not a GitHub PR number.
 
-31 defects: 11 done, 3 gone-by-design, 1 cut, 0 needs-decision, 16 pending.
+31 defects: 12 done, 3 gone-by-design, 1 cut, 0 needs-decision, 15 pending.
 
 | Defect | Status | Plan section | Proof |
 | --- | --- | --- | --- |
 | **S1** Anyone can read and write any chat | pending | 17 | Plan: "Customer B cannot read A's thread over HTTP (404) or over the socket, and sandbox 2's admin cannot see sandbox 1's threads." |
 | **S2** Logout signs out every user | done | 4b | Planted: [v1-s2-logout-revokes-everyone](../../evals/planted/cases/v1-s2-logout-revokes-everyone/case.json) (api, db) |
-| **S3** Broken object-level authorization: 17 endpoints let any signed-in user read or change other users' data | pending | 8 | Plan: "Simulating someone else's order returns 404." The PR must add: Authorization-matrix rows for every route that replaces v1's 17 endpoints: orders and order lines (PR 7), payments (PR 8). The customers and reviews routes are gone (design §2). PR 8 is the last of them, so it closes S3. |
+| **S3** Broken object-level authorization: 17 endpoints let any signed-in user read or change other users' data | done | 8 | Planted: [v1-s3-simulate-anyones-order](../../evals/planted/cases/v1-s3-simulate-anyones-order/case.json) (api, db) |
 | **S4** Mass assignment through raw Prisma input types | done | 4a | Planted: [v1-s4-body-not-validated](../../evals/planted/cases/v1-s4-body-not-validated/case.json) (unit), [v1-s4-no-schema-passes](../../evals/planted/cases/v1-s4-no-schema-passes/case.json) (unit) |
 | **S5** Default session secret | done | 3 | Planted: [v1-s5-jwt-secret-fallback](../../evals/planted/cases/v1-s5-jwt-secret-fallback/case.json) (unit) |
 | **S6** Tokens in URLs and in localStorage | pending | 9a | Plan: "DevTools must show no token in `localStorage`, and two cookies, `poke_rt_customer` and `poke_rt_admin`." The PR must add: That bullet is the live scenario. The unit test exists since PR 9a (#32), untagged: apps/web/src/shared/api/client.test.ts "keeps every access token out of localStorage, sessionStorage and document.cookie". A fix(web) PR tags it [v1:S6]; a harness PR then adds the planted case. Google sign-in, the source of the URL tokens, is cut (decision 4). |
