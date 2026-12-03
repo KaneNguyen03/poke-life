@@ -70,7 +70,7 @@ function CustomerLinks() {
       <Link to="/build" className="hover:text-brand-strong">
         {t('nav.build')}
       </Link>
-      <Link to="/cart" className="hover:text-brand-strong">
+      <Link to="/cart" aria-live="polite" aria-atomic="true" className="hover:text-brand-strong">
         {t('nav.cart')} (<span data-testid="cart-count">{count}</span>)
       </Link>
     </nav>
