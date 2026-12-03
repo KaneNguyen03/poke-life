@@ -3,7 +3,9 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite';
+import { allureReporters } from '@poke-life/config/allure';
+import { defaultClientConditions, defaultServerConditions } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 // In development Vite proxies /api to the API, so the browser sees one origin. Both ports are per
 // checkout: scripts/dev-env.mjs checks them (a taken port stops here, naming the variable) and
@@ -28,6 +30,7 @@ export default defineConfig(({ command }) => {
   }
   return {
     plugins: [react(), tailwindcss()],
+    test: { ...allureReporters() },
     resolve: { conditions: ['@poke-life/source', ...defaultClientConditions] },
     ssr: { resolve: { conditions: ['@poke-life/source', ...defaultServerConditions] } },
     server: {
