@@ -1,9 +1,13 @@
-import type { ProductView } from '@poke-life/contracts';
+import { MAX_ORDER_LINES, type ProductView } from '@poke-life/contracts';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
+import { buttonClass } from '../../shared/ui/Field.js';
+import { hasRoomFor, productLine, useCart } from '../cart/cart-store.js';
 
 export function ProductCard({ product }: { product: ProductView }) {
   const { t, locale } = useI18n();
+  const addProduct = useCart((state) => state.addProduct);
+  const room = useCart((state) => hasRoomFor(state.lines, productLine(product.id)));
   const inVietnamese = locale === 'vi';
   return (
     <article
@@ -24,11 +28,29 @@ export function ProductCard({ product }: { product: ProductView }) {
           {formatVnd(product.priceVnd, locale)}
         </span>
       </p>
-      {product.isAvailable ? null : (
+      {product.isAvailable ? (
+        <button
+          type="button"
+          data-action="add-to-cart"
+          disabled={!room}
+          aria-label={t('cart.addNamed', { name: inVietnamese ? product.nameVi : product.nameEn })}
+          className={buttonClass('quiet')}
+          onClick={() => {
+            addProduct(product.id);
+          }}
+        >
+          {t('cart.add')}
+        </button>
+      ) : (
         <p data-field="unavailable" className="text-sm font-semibold text-muted">
           {t('menu.unavailable')}
         </p>
       )}
+      {product.isAvailable && !room ? (
+        <p data-field="cart-full" className="text-sm text-muted">
+          {t('cart.full', { max: String(MAX_ORDER_LINES) })}
+        </p>
+      ) : null}
     </article>
   );
 }
