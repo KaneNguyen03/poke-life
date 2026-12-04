@@ -1,3 +1,4 @@
+import { orderSchema } from '@poke-life/contracts';
 import type { OrderStatus } from '@prisma/client';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -269,6 +270,99 @@ describe('order transitions', () => {
       await other.end();
     }
   });
+
+  async function holding<T>(
+    statements: string[],
+    params: unknown[],
+    run: (other: pg.Client) => Promise<T>,
+  ): Promise<T> {
+    const other = new pg.Client({
+      connectionString: process.env.DATABASE_URL,
+      options: `-c search_path="${schema.name}"`,
+    });
+    await other.connect();
+    try {
+      await other.query('BEGIN');
+      for (const statement of statements) await other.query(statement, params);
+      return await run(other);
+    } finally {
+      await other.end();
+    }
+  }
+
+  const waitingOn = (statement: string) =>
+    until(async () => {
+      const [row] = await schema.prisma.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND query LIKE ${statement}`;
+      return row?.waiting === 1;
+    });
+
+  const readOne = (id: string) => client.order(customer, id);
+  const readList = () => client.call('GET', '/orders', { actor: customer });
+
+  it.each([
+    ['one order', 'payments', readOne],
+    ['one order', 'order_events', readOne],
+    ['the owner’s list', 'payments', readList],
+    ['the owner’s list', 'order_events', readList],
+  ])(
+    'reads %s from one snapshot when cleanup deletes an order while the read waits on %s, then answers 404 for it',
+    async (_read, table, read) => {
+      const id = await orderIn('PLACED');
+      await holding([`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`], [], async (other) => {
+        const reading = read(id);
+        await waitingOn(`SELECT %"${schema.name}"."${table}"%`);
+        await other.query('DELETE FROM orders WHERE id = $1', [id]);
+        await other.query('COMMIT');
+        const reply = await reading;
+        expect(reply.status).toBe(200);
+        const views = orderSchema.array().parse([reply.body].flat());
+        expect(views.find((view) => view.id === id)).toMatchObject({
+          status: 'PLACED',
+          paymentStatus: 'PENDING',
+          events: [{ from: null, to: 'PLACED' }],
+        });
+      });
+      expectProblem(await client.order(customer, id), 404, 'NOT_FOUND');
+    },
+  );
+
+  it('answers 503 UNAVAILABLE, not 500, when an order read waits on a locked table past the 5 s transaction limit', async () => {
+    const id = await orderIn('PLACED');
+    await holding(['LOCK TABLE payments IN ACCESS EXCLUSIVE MODE'], [], async (other) => {
+      const reading = client.order(customer, id);
+      await waitingOn(`SELECT %"${schema.name}"."payments"%`);
+      await new Promise((resolve) => setTimeout(resolve, 5_500));
+      await other.query('COMMIT');
+      expectProblem(await reading, 503, 'UNAVAILABLE');
+    });
+    expect((await client.order(customer, id)).status).toBe(200);
+  }, 30_000);
+
+  it('answers 409 ORDER_CONFLICT, not 500, when a transition waits on a locked order past the 5 s transaction limit, and writes nothing', async () => {
+    const admin = await client.user('ADMIN');
+    const id = await orderIn('PLACED');
+    await holding(['SELECT id FROM orders WHERE id = $1 FOR UPDATE'], [id], async (other) => {
+      const replying = client.transition(admin, id, { to: 'PREPARING' });
+      await waitingOn(`UPDATE "${schema.name}"."orders"%`);
+      await new Promise((resolve) => setTimeout(resolve, 5_500));
+      await other.query('COMMIT');
+      expectProblem(await replying, 409, 'ORDER_CONFLICT');
+    });
+    expect(
+      await schema.prisma.order.findUniqueOrThrow({
+        where: { id },
+        include: { events: true, payment: true },
+      }),
+    ).toMatchObject({
+      status: 'PLACED',
+      version: 0,
+      events: [{ to: 'PLACED' }],
+      payment: { status: 'PENDING' },
+    });
+    expect((await client.transition(admin, id, { to: 'PREPARING' })).status).toBe(200);
+  }, 30_000);
 
   it('refuses DELIVERED → CANCELLED with 409, not 400, when no reason is given', async () => {
     const admin = await client.user('ADMIN');
