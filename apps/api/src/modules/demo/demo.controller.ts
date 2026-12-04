@@ -41,6 +41,7 @@ export class DemoController {
   @Post('current/admin-session')
   @HttpCode(204)
   @Policy.authenticated()
+  @RateLimit('writes')
   async adminSession(
     @CurrentActor() actor: Actor,
     @Res({ passthrough: true }) response: ServerResponse,
