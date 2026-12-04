@@ -1,0 +1,644 @@
+
+=== M01 KILLED (exit 1) CUSTOM_BOWL line sent without its last selection
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..152aa33 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -57,7 +57,7 @@ function orderLine(line: CartLine): OrderLineInput {
+     return { kind: 'PRODUCT', productId: line.productId, quantity: line.quantity };
+   return {
+     kind: 'CUSTOM_BOWL',
+-    selection: line.selection.map(({ ingredientId, portions }) => ({ ingredientId, portions })),
++    selection: line.selection.slice(0, -1).map(({ ingredientId, portions }) => ({ ingredientId, portions })),
+     quantity: line.quantity,
+   };
+ }
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+src/features/checkout/order-body.test.ts > the order body > sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+
+=== M02 KILLED (exit 1) quantity of a product line dropped (sent as 1)
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..38f8719 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -54,7 +54,7 @@ export function checkoutTotals(lines: readonly CartLine[], catalog: Catalog): Ch
+ 
+ function orderLine(line: CartLine): OrderLineInput {
+   if (line.kind === 'PRODUCT')
+-    return { kind: 'PRODUCT', productId: line.productId, quantity: line.quantity };
++    return { kind: 'PRODUCT', productId: line.productId, quantity: 1 };
+   return {
+     kind: 'CUSTOM_BOWL',
+     selection: line.selection.map(({ ingredientId, portions }) => ({ ingredientId, portions })),
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+src/features/checkout/order-body.test.ts > the order body > sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+
+=== M03 SURVIVED (exit 0) quantity of a bowl line dropped (sent as 1)
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..edeb675 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -58,7 +58,7 @@ function orderLine(line: CartLine): OrderLineInput {
+   return {
+     kind: 'CUSTOM_BOWL',
+     selection: line.selection.map(({ ingredientId, portions }) => ({ ingredientId, portions })),
+-    quantity: line.quantity,
++    quantity: 1,
+   };
+ }
+ 
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M04 KILLED (exit 1) delivery fee added twice
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..6461fb0 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -47,7 +47,7 @@ export function checkoutTotals(lines: readonly CartLine[], catalog: Catalog): Ch
+     wholeCart,
+     subtotalVnd,
+     deliveryFeeVnd: DELIVERY_FEE_VND,
+-    totalVnd: subtotalVnd + DELIVERY_FEE_VND,
++    totalVnd: subtotalVnd + 2 * DELIVERY_FEE_VND,
+     totalKcal,
+   };
+ }
+
+command: npm test -w @poke-life/web
+Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+offers the demo, a sign-in form and the cart summary to a visitor who is signed out
+shows subtotal, delivery fee, total and kcal
+sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+shows subtotal, fee, total and kcal for the cart
+
+=== M05 KILLED (exit 1) fee left out of expectedTotalVnd
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..f77bcfa 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -80,7 +80,7 @@ export function checkoutBody(
+     address: contact.address,
+     ...(note === '' ? {} : { note }),
+     lines: lines.map(orderLine),
+-    expectedTotalVnd: totals.totalVnd,
++    expectedTotalVnd: totals.subtotalVnd,
+   });
+   const issues = new Set<BodyIssue>(isVietnameseMobile(contact.phone) ? [] : ['phone']);
+   for (const issue of parsed.error?.issues ?? []) {
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+src/features/checkout/order-body.test.ts > the order body > sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+
+=== M06 KILLED (exit 1) new key on a resend of the unchanged body (network failure)
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..4771178 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -38,7 +38,7 @@ const CATALOG_CHANGED: readonly ErrorCode[] = [
+ 
+ export function refusalOf(failure: unknown): Refusal {
+   if (!(failure instanceof ApiError))
+-    return { code: null, message: 'errors.generic', catalogChanged: false, sameAttempt: true };
++    return { code: null, message: 'errors.generic', catalogChanged: false, sameAttempt: false };
+   const catalogChanged = CATALOG_CHANGED.includes(failure.code);
+   return {
+     code: failure.code,
+
+command: npm test -w @poke-life/web
+Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+resends the unchanged body under the same key after a network failure, and a changed form takes a new key
+lets the late answer of an earlier attempt leave a newer attempt and its key alone
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > resends the unchanged body under the same key after a network failure, and a changed form takes a new key
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > lets the late answer of an earlier attempt leave a newer attempt and its key alone
+
+=== M07 KILLED (exit 1) key kept after a returned order
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..14bb23b 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -66,7 +66,6 @@ export function createAttempts(post: PostOrder, newKey: () => string) {
+   const send = async (attempt: Attempt, body: PlaceOrderBody): Promise<Outcome> => {
+     try {
+       const order = await post(attempt.key, body);
+-      release(attempt);
+       return { kind: 'order', order };
+     } catch (failure) {
+       if (failure instanceof ApiError && failure.code === 'CART_STALE' && failure.totals)
+
+command: npm test -w @poke-life/web
+Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+takes a new key for the next press once an order came back
+does not show a replayed CANCELLED order as placed, and starts a new attempt
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > takes a new key for the next press once an order came back
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > does not show a replayed CANCELLED order as placed, and starts a new attempt
+
+=== M08 SURVIVED (exit 0) "Place order" enabled while a request is in flight
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..ab718d1 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -247,7 +247,7 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
+           type="submit"
+           data-action="place-order"
+           className={buttonClass()}
+-          disabled={!wholeCart || state.kind === 'sending'}
++          disabled={!wholeCart}
+         >
+           {t(state.kind === 'sending' ? 'checkout.placing' : 'checkout.place')}
+         </button>
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M09 SURVIVED (exit 0) cart emptied when a card order is created, before it is paid
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..59f0228 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -344,7 +344,7 @@ export function CheckoutPage() {
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      useCart.setState({ lines: [] });
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M10 SURVIVED (exit 0) pay page shows Pay for an expired order
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index dd6876e..52087d0 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -36,7 +36,7 @@ export function PayView({
+   return (
+     <section data-testid="pay" data-state={state} className="flex flex-col items-start gap-4">
+       <h1 className="text-4xl font-semibold tracking-tight">{t('pay.title')}</h1>
+-      {state === 'payable' ? (
++      {state === 'payable' || state === 'expired' ? (
+         <>
+           <p className="max-w-prose text-muted">{t('pay.intro')}</p>
+           <p className="flex items-baseline gap-3 text-lg">
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M11 KILLED (exit 1) a 503 on Pay shown as an error (no refetch)
+diff --git a/apps/web/src/features/checkout/pay-state.ts b/apps/web/src/features/checkout/pay-state.ts
+index 8ff86c6..7fa1f77 100644
+--- a/apps/web/src/features/checkout/pay-state.ts
++++ b/apps/web/src/features/checkout/pay-state.ts
+@@ -20,7 +20,7 @@ export function payStateOf(order: PayFacts): PayState {
+ 
+ export type SimulateFailure = { kind: 'fetch-again' } | { kind: 'error'; message: MessageKey };
+ 
+-const FETCH_AGAIN = new Set(['ORDER_INVALID_TRANSITION', 'ORDER_CONFLICT', 'UNAVAILABLE']);
++const FETCH_AGAIN = new Set(['ORDER_INVALID_TRANSITION', 'ORDER_CONFLICT']);
+ 
+ export function simulateFailureOf(failure: unknown): SimulateFailure {
+   if (failure instanceof ApiError && FETCH_AGAIN.has(failure.code)) return { kind: 'fetch-again' };
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ApiError: 503 UNAVAILABLE: { kind: 'fetch-again' }
+src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 503 UNAVAILABLE: { kind: 'fetch-again' }
+
+=== M12 KILLED (exit 1) sandbox pre-fill shown to a real account
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..a8e3696 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -62,7 +62,7 @@ interface ContactDefaults {
+ }
+ 
+ export function contactDefaults(user: MeResponse): ContactDefaults {
+-  if (user.sandboxId !== null)
++  if (user.sandboxId !== undefined)
+     return {
+       contactName: user.name,
+       phone: SANDBOX_PHONE,
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+gives a real account its own name and phone, no address and no notice
+src/features/checkout/CheckoutPage.test.tsx > who can check out > gives a real account its own name and phone, no address and no notice
+
+=== M13 SURVIVED (exit 0) a vi string left in English (pay.pay)
+diff --git a/apps/web/src/shared/i18n/locales/vi.json b/apps/web/src/shared/i18n/locales/vi.json
+index d07a39a..5151d7e 100644
+--- a/apps/web/src/shared/i18n/locales/vi.json
++++ b/apps/web/src/shared/i18n/locales/vi.json
+@@ -104,7 +104,7 @@
+   "pay.title": "Thanh toán",
+   "pay.intro": "Đây là thanh toán thẻ mô phỏng: không có tiền nào bị trừ. Hãy chọn kết quả.",
+   "pay.amount": "Số tiền cần trả",
+-  "pay.pay": "Trả tiền",
++  "pay.pay": "Pay",
+   "pay.decline": "Từ chối",
+   "pay.state.paid": "Đơn hàng này đã được thanh toán.",
+   "pay.state.declined": "Thẻ bị từ chối và đơn hàng đã bị hủy.",
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M14 SURVIVED (exit 0) a vi string left in English (checkout.place)
+diff --git a/apps/web/src/shared/i18n/locales/vi.json b/apps/web/src/shared/i18n/locales/vi.json
+index d07a39a..745d74e 100644
+--- a/apps/web/src/shared/i18n/locales/vi.json
++++ b/apps/web/src/shared/i18n/locales/vi.json
+@@ -93,7 +93,7 @@
+   "checkout.invalid.address": "Nhập địa chỉ giao hàng, tối đa 300 ký tự.",
+   "checkout.invalid.note": "Ghi chú không quá 500 ký tự.",
+   "checkout.invalid.paymentMethod": "Chọn cách thanh toán.",
+-  "checkout.place": "Đặt hàng",
++  "checkout.place": "Place order",
+   "checkout.placing": "Đang đặt hàng…",
+   "checkout.stale": "Giá đã thay đổi kể từ khi bạn thêm vào giỏ. Tổng mới là",
+   "checkout.confirm": "Xác nhận và đặt hàng",
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M15 KILLED (exit 1) #42 F1: the cap counts quantities
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 9822ab3..b09c6ee 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -55,7 +55,7 @@ export const productLine = (productId: string): CartLine => ({
+ 
+ export function hasRoomFor(lines: readonly CartLine[], line: CartLine): boolean {
+   const key = lineKey(line);
+-  return lines.length < MAX_ORDER_LINES || lines.some((each) => lineKey(each) === key);
++  return cartCount(lines) < MAX_ORDER_LINES || lines.some((each) => lineKey(each) === key);
+ }
+ 
+ function clampQuantity(quantity: number): number {
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+counts distinct lines, not quantities: one line at quantity 20 leaves room for a second line
+src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > counts distinct lines, not quantities: one line at quantity 20 leaves room for a second line
+
+=== M16 SURVIVED (exit 0) #42 F13: a rehydrate writes back
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 9822ab3..47ca886 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -175,7 +175,7 @@ export const useCart = create<CartState>()(
+ function followOtherTabs(): void {
+   try {
+     window.addEventListener('storage', (event) => {
+-      if (event.key === CART_STORAGE_KEY || event.key === null) void useCart.persist.rehydrate();
++      if (event.key === CART_STORAGE_KEY || event.key === null) void useCart.persist.rehydrate().then(() => { useCart.setState({ lines: [...useCart.getState().lines] }); });
+     });
+   } catch {
+     return;
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M17 KILLED (exit 1) #42 S1 undone: a missing key reads as null
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 9822ab3..aeb04ad 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -118,7 +118,7 @@ const cartStorage: PersistStorage<StoredCart> = {
+   getItem: (name) => {
+     try {
+       const raw = globalThis.localStorage.getItem(name);
+-      if (raw === null) return { state: { lines: [] }, version: CART_VERSION };
++      if (raw === null) return null;
+       const stored: unknown = JSON.parse(raw);
+       if (!isRecord(stored) || stored.version !== CART_VERSION) return null;
+       return { state: { lines: storedLines(stored.state) }, version: CART_VERSION };
+
+command: npm test -w @poke-life/web
+Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+is empty when another tab removes the key, and a later add does not write the old lines back
+is empty when another tab clears the storage, and a later add does not write the old lines back
+src/features/cart/cart-store.test.ts > the cart after another tab empties it > is empty when another tab removes the key, and a later add does not write the old lines back
+src/features/cart/cart-store.test.ts > the cart after another tab empties it > is empty when another tab clears the storage, and a later add does not write the old lines back
+
+=== M18 KILLED (exit 1) #42 S1 undone: clear() (key null) not followed
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 9822ab3..1529f01 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -175,7 +175,7 @@ export const useCart = create<CartState>()(
+ function followOtherTabs(): void {
+   try {
+     window.addEventListener('storage', (event) => {
+-      if (event.key === CART_STORAGE_KEY || event.key === null) void useCart.persist.rehydrate();
++      if (event.key === CART_STORAGE_KEY) void useCart.persist.rehydrate();
+     });
+   } catch {
+     return;
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+is empty when another tab clears the storage, and a later add does not write the old lines back
+src/features/cart/cart-store.test.ts > the cart after another tab empties it > is empty when another tab clears the storage, and a later add does not write the old lines back
+
+=== M19 KILLED (exit 1) 422 on the confirmation resent under a new key
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..4d2bd20 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -85,7 +85,7 @@ export function createAttempts(post: PostOrder, newKey: () => string) {
+     async confirm({ attempt, totals }: Stale): Promise<Outcome> {
+       const outcome = await send(attempt, { ...attempt.body, expectedTotalVnd: totals.totalVnd });
+       if (outcome.kind === 'refused' && outcome.refusal.code === 'IDEMPOTENCY_KEY_REUSED')
+-        return send(attempt, attempt.body);
++        return send({ ...attempt, key: newKey() }, attempt.body);
+       return outcome;
+     },
+     reset() {
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+answers a 422 on the confirmation by resending the first body under that key, and shows that order
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > answers a 422 on the confirmation by resending the first body under that key, and shows that order
+
+=== M20 KILLED (exit 1) 422 on the confirmation shown as an error (no resend)
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..0b533f3 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -84,8 +84,6 @@ export function createAttempts(post: PostOrder, newKey: () => string) {
+     },
+     async confirm({ attempt, totals }: Stale): Promise<Outcome> {
+       const outcome = await send(attempt, { ...attempt.body, expectedTotalVnd: totals.totalVnd });
+-      if (outcome.kind === 'refused' && outcome.refusal.code === 'IDEMPOTENCY_KEY_REUSED')
+-        return send(attempt, attempt.body);
+       return outcome;
+     },
+     reset() {
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+answers a 422 on the confirmation by resending the first body under that key, and shows that order
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > answers a 422 on the confirmation by resending the first body under that key, and shows that order
+
+=== M21 KILLED (exit 1) an unpaid card order routed to the confirmation
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..836e01f 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -50,7 +50,7 @@ export function refusalOf(failure: unknown): Refusal {
+ 
+ export function destinationOf(order: Pick<OrderView, 'id' | 'status'>): Destination {
+   if (order.status === 'CANCELLED') return { kind: 'cancelled' };
+-  if (order.status === 'AWAITING_PAYMENT') return { kind: 'pay', path: `/pay/${order.id}` };
++  if (order.status === 'PREPARING') return { kind: 'pay', path: `/pay/${order.id}` };
+   return { kind: 'placed', path: `/order-placed/${order.id}` };
+ }
+ 
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+routes an order by its status, not by the HTTP status
+src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > routes an order by its status, not by the HTTP status
+
+=== M22 KILLED (exit 1) confirmation shows an AWAITING_PAYMENT order as placed
+diff --git a/apps/web/src/features/orders/OrderPlacedPage.tsx b/apps/web/src/features/orders/OrderPlacedPage.tsx
+index e030444..eeb7b52 100644
+--- a/apps/web/src/features/orders/OrderPlacedPage.tsx
++++ b/apps/web/src/features/orders/OrderPlacedPage.tsx
+@@ -54,7 +54,7 @@ export function OrderPlacedView({ order }: { order: OrderView }) {
+     >
+       {order.status === 'CANCELLED' ? (
+         <h1 className="text-3xl font-semibold">{t('orderPlaced.cancelled')}</h1>
+-      ) : order.status === 'AWAITING_PAYMENT' ? (
++      ) : order.status === 'DELIVERED' ? (
+         <>
+           <h1 className="text-3xl font-semibold">{t('orderPlaced.awaitingPayment')}</h1>
+           <Link className={buttonClass()} to={`/pay/${order.id}`}>
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+links an unpaid card order to its pay page, and says a cancelled one was cancelled
+src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > links an unpaid card order to its pay page, and says a cancelled one was cancelled
+
+=== M23 SURVIVED (exit 0) phone rule accepts a 02x landline
+diff --git a/apps/web/src/features/checkout/phone.ts b/apps/web/src/features/checkout/phone.ts
+index 87ce450..97e8a66 100644
+--- a/apps/web/src/features/checkout/phone.ts
++++ b/apps/web/src/features/checkout/phone.ts
+@@ -1,4 +1,4 @@
+-const VIETNAMESE_MOBILE = /^(?:0|\+84)[35789][0-9]{8}$/;
++const VIETNAMESE_MOBILE = /^(?:0|\+84)[235789][0-9]{8}$/;
+ 
+ export function phoneForOrder(value: string): string {
+   return value.replaceAll(' ', '');
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M24 KILLED (exit 1) a line that does not quote is left out silently (wholeCart stays true)
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..3d39345 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -36,10 +36,7 @@ export function checkoutTotals(lines: readonly CartLine[], catalog: Catalog): Ch
+   let totalKcal = 0;
+   for (const line of lines) {
+     const quote = quoteLine(line, catalog);
+-    if (!quote.ok) {
+-      wholeCart = false;
+-      continue;
+-    }
++    if (!quote.ok) continue;
+     subtotalVnd += quote.priceVnd * line.quantity;
+     totalKcal += quote.kcal * line.quantity;
+   }
+
+command: npm test -w @poke-life/web
+Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+renders "Place order" disabled, with a link to the cart, while a product is unavailable
+refuses a cart with a line that does not quote, and sends nothing without it
+src/features/checkout/CheckoutPage.test.tsx > a cart that cannot be ordered whole > renders "Place order" disabled, with a link to the cart, while a product is unavailable
+src/features/checkout/order-body.test.ts > the order body > refuses a cart with a line that does not quote, and sends nothing without it
+
+=== M25 KILLED (exit 1) the body drops a line that does not quote and sends the rest
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..a705147 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -71,7 +71,7 @@ export function checkoutBody(
+   contact: ContactInput,
+ ): CheckoutBody {
+   const totals = checkoutTotals(lines, catalog);
+-  if (!totals.wholeCart) return { ok: false, issues: ['lines'] };
++
+   const note = contact.note.trim();
+   const parsed = placeOrderBodySchema.safeParse({
+     paymentMethod: contact.paymentMethod,
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+refuses a cart with a line that does not quote, and sends nothing without it
+src/features/checkout/order-body.test.ts > the order body > refuses a cart with a line that does not quote, and sends nothing without it
+
+=== M26 KILLED (exit 1) order cache keyed without the viewer
+diff --git a/apps/web/src/features/orders/OrderPlacedPage.tsx b/apps/web/src/features/orders/OrderPlacedPage.tsx
+index e030444..bcdb24c 100644
+--- a/apps/web/src/features/orders/OrderPlacedPage.tsx
++++ b/apps/web/src/features/orders/OrderPlacedPage.tsx
+@@ -18,7 +18,7 @@ export function viewerOf(session: SessionState): string {
+ 
+ export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, orderId: string) =>
+   queryOptions({
+-    queryKey: ['order', viewer, orderId],
++    queryKey: ['order', orderId],
+     queryFn: () => client.request(`/orders/${encodeURIComponent(orderId)}`, orderSchema),
+     enabled: viewer !== 'unknown',
+     retry: (failures, error) => failures < 3 && !(error instanceof ApiError && error.status < 500),
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+keys a cached order by the signed-in customer, and waits while the session is unknown
+src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > keys a cached order by the signed-in customer, and waits while the session is unknown
+
+=== M27 SURVIVED (exit 0) decline empties the cart (pay page clears on any answer)
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index dd6876e..8769e8b 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -116,10 +116,8 @@ export function PayPage() {
+       );
+       queryClient.setQueryData(query.queryKey, answer);
+       const next = destinationOf(answer);
+-      if (next.kind === 'placed') {
+-        await navigate(next.path);
+-        useCart.setState({ lines: [] });
+-      }
++      useCart.setState({ lines: [] });
++      if (next.kind === 'placed') await navigate(next.path);
+     } catch (failure) {
+       const next = simulateFailureOf(failure);
+       if (next.kind === 'fetch-again') await order.refetch();
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M28 KILLED (exit 1) a CART_STALE confirmation without the server total (keeps the old expected total)
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..38b17ca 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -83,7 +83,7 @@ export function createAttempts(post: PostOrder, newKey: () => string) {
+       return send(held, body);
+     },
+     async confirm({ attempt, totals }: Stale): Promise<Outcome> {
+-      const outcome = await send(attempt, { ...attempt.body, expectedTotalVnd: totals.totalVnd });
++      const outcome = await send(attempt, { ...attempt.body });
+       if (outcome.kind === 'refused' && outcome.refusal.code === 'IDEMPOTENCY_KEY_REUSED')
+         return send(attempt, attempt.body);
+       return outcome;
+
+command: npm test -w @poke-life/web
+Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+shows the new total and asks to confirm, and confirming sends the same key and body with that total
+confirms CART_STALE under the first key, with the server total
+answers a 422 on the confirmation by resending the first body under that key, and shows that order
+src/features/checkout/CheckoutPage.test.tsx > a CART_STALE response > shows the new total and asks to confirm, and confirming sends the same key and body with that total
+
+=== M29 SURVIVED (exit 0) checkout empties the cart by removing the storage key
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..1a02069 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -344,7 +344,7 @@ export function CheckoutPage() {
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      if (next.kind === 'placed') void useCart.persist.clearStorage();
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M30 SURVIVED (exit 0) a 500 INTERNAL keeps the key (CodeRabbit fix applied) - control
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 3598173..daab893 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -44,7 +44,7 @@ export function refusalOf(failure: unknown): Refusal {
+     code: failure.code,
+     message: catalogChanged ? 'checkout.catalogChanged' : errorMessageKey(failure),
+     catalogChanged,
+-    sameAttempt: false,
++    sameAttempt: failure.code === 'INTERNAL',
+   };
+ }
+ 
+
+command: npm test -w @poke-life/web
+Tests  173 passed (173)
+
+
+=== M31 KILLED (exit 1) #42 F6: reading stops at the first invalid line
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 9822ab3..4a142e9 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -104,7 +104,7 @@ export function storedLines(value: unknown): CartLine[] {
+   const merged = new Map<string, CartLine>();
+   for (const raw of isRecord(value) && isList(value.lines) ? value.lines : []) {
+     const line = storedLine(raw);
+-    if (!line) continue;
++    if (!line) break;
+     const key = lineKey(line);
+     const existing = merged.get(key);
+     if (existing)
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+keeps the valid lines stored after a malformed one
+src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > keeps the valid lines stored after a malformed one
+
+=== M32 KILLED (exit 1) #42 F13 (sync form): the listener writes back right after the rehydrate
+diff --git a/apps/web/src/features/cart/cart-store.ts b/apps/web/src/features/cart/cart-store.ts
+index 9822ab3..25cd546 100644
+--- a/apps/web/src/features/cart/cart-store.ts
++++ b/apps/web/src/features/cart/cart-store.ts
+@@ -175,7 +175,7 @@ export const useCart = create<CartState>()(
+ function followOtherTabs(): void {
+   try {
+     window.addEventListener('storage', (event) => {
+-      if (event.key === CART_STORAGE_KEY || event.key === null) void useCart.persist.rehydrate();
++      if (event.key === CART_STORAGE_KEY || event.key === null) { void useCart.persist.rehydrate(); useCart.setState({ lines: [...useCart.getState().lines] }); }
+     });
+   } catch {
+     return;
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte
+src/features/cart/cart-store.test.ts > the cart after another tab empties it > writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte

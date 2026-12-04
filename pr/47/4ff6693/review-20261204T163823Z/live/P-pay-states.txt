@@ -1,0 +1,32 @@
+[P0] PASS demo start got 201 
+[P1] PASS payable: state after load and reload, buttons got ["payable","payable",["Pay","Decline"]] 
+[P2] PASS double click on Pay: one simulate, PLACED, payment SUCCEEDED, 2 events got {"simulate":["POST simulate 200"],"row":["PLACED/SUCCEEDED"],"events":"2"} 
+[P2] PASS paid: pay page state after load and reload, link got ["paid","paid",["See your order"]] 
+[P2] PASS paid: confirmation after reload got PLACED 
+[P3] PASS declined: state after load and reload, link, DB got ["declined","declined",["Try again"],["CANCELLED/FAILED"]] 
+[P4] job cancelled the order 54 s after created_at moved back
+[P4] PASS stale page still offers Pay before any refetch got payable 
+[P4] PASS Pay after expiry: 409 then refetch, expired, no error text got {"calls":["POST simulate 409","GET order 200"],"alert":null,"links":["Try again"]} 
+[P4] PASS expired: state after load and reload, DB got ["expired","expired",["CANCELLED/VOIDED"]] 
+[P5] Pay clicked right after created_at moved back 16 min: {"calls":["GET order 200","POST simulate 200","GET order 200"],"url":"/order-placed/<id>","db":["PLACED/SUCCEEDED"]}
+[P6] PASS owner cancel answers got 200 
+[P6] PASS cancelled: state after load and reload, link, DB got ["cancelled","cancelled",["Try again"],["CANCELLED/VOIDED"]] 
+[P7] PASS admin cancel of a paid order answers got 200 
+[P7] PASS refunded: state after load and reload, links, DB got ["refunded","refunded",[],["CANCELLED/REFUNDED"]] 
+[P7] confirmation page of the refunded order says: This order was cancelled.
+[P8] PASS cash: state after load and reload, link, no buttons got ["cash","cash",["See your order"],0] 
+[P9a] Pay under a row lock: {"calls":["GET order 200","POST simulate 409","GET order 200"],"state":"payable","alert":null,"payEnabled":true}
+[P9a] PASS after the lock: Pay works got ["PLACED/SUCCEEDED"] 
+[P9b] right after the simulate answer: {"calls":["GET order 200","POST simulate 200","GET order 200"],"state":"n/a","alert":null}
+[P9b] after the lock is gone: {"calls":["GET order 200","POST simulate 200","GET order 200"],"state":"n/a","alert":null,"text":"Order placedOrder#62Total115,000 ₫Calories525 kcalPaymentCard (simulated)See this demo from the restaurant side in a second tab.Open admin view"}
+[P9b] PASS after the 503, Pay retried and works got ["PLACED/SUCCEEDED"] 
+[P9c] FAIL injected 503: refetch, Pay offered again, any message? got {"calls":["POST simulate 503","GET order 200"],"state":"payable","alert":null,"payEnabled":true} expected {"calls":["GET order 200"],"state":"payable","alert":null,"payEnabled":true}
+[P10] PASS cart holds the bowl before paying got 1 
+[P10] after the lost answer: {"state":"payable","alert":"Something went wrong. Try again.","db":["PLACED/SUCCEEDED"]}
+[P10] FAIL Pay again: 409, refetch shows paid; cart after this tab saw PLACED got {"calls":["POST simulate 409","GET order 200"],"state":"paid","links":["See your order"],"cartCount":"1"} expected {"calls":["GET order 200","POST simulate 409","GET order 200"],"state":"paid","links":["See your order"],"cartCount":"0"}
+[P10] calls ["POST simulate 409","GET order 200"]
+[P11] vi checkout {"total":"115.000 ₫","dd":["100.000 ₫","15.000 ₫","115.000 ₫","525 kcal"],"button":"Đặt hàng","labels":["Họ tên","Số điện thoại","Địa chỉ giao hàng","Ghi chú cho nhà hàng (không bắt buộc)","Tiền mặt khi nhận hàng","Thẻ (mô phỏng)"]}
+[P11] vi pay {"amount":"115.000 ₫","buttons":["Trả tiền","Từ chối"],"text":"Thanh toánĐây là thanh toán thẻ mô phỏng: không có tiền nào bị trừ. Hãy chọn kết quả.Số tiền cần trả115.000 ₫Trả tiềnTừ chối"}
+[P11] vi placed {"text":"Đã đặt hàngMã đơn#65Tổng cộng115.000 ₫Năng lượng525 kcalThanh toánThẻ (mô phỏng)","total":"115.000 ₫"}
+[P11] PASS vi figures on the three pages got ["115.000 ₫","115.000 ₫","115.000 ₫"] 
+[RESULT] FAIL (2 checks)

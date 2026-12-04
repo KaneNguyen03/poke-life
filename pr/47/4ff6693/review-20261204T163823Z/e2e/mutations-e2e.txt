@@ -1,0 +1,192 @@
+
+=== E1 KILLED (exit 1) the pay button sends decline
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index dd6876e..cccbf89 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -52,7 +52,7 @@ export function PayView({
+               className={buttonClass()}
+               disabled={busy}
+               onClick={() => {
+-                onSimulate('succeed');
++                onSimulate('decline');
+               }}
+             >
+               {t('pay.pay')}
+
+command: CI=1 npm run test:e2e
+✓ 296 modules transformed.
+[32m✓ built in 727ms[39m
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (19.2s)
+  ✘  2 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (retry #1) (19.9s)
+  ✘  3 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (19.8s)
+  ✘  4 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (retry #1) (18.9s)
+  ✓  5 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (3.3s)
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium-retry1/test-failed-1.png
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/test-failed-1.png
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+
+=== M03 SURVIVED (exit 0) quantity of a bowl line dropped (sent as 1)
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c069..edeb675 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -58,7 +58,7 @@ function orderLine(line: CartLine): OrderLineInput {
+   return {
+     kind: 'CUSTOM_BOWL',
+     selection: line.selection.map(({ ingredientId, portions }) => ({ ingredientId, portions })),
+-    quantity: line.quantity,
++    quantity: 1,
+   };
+ }
+ 
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (6.4s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.3s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.5s)
+  3 passed (18.2s)
+
+=== M08 SURVIVED (exit 0) "Place order" enabled while a request is in flight
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..ab718d1 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -247,7 +247,7 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
+           type="submit"
+           data-action="place-order"
+           className={buttonClass()}
+-          disabled={!wholeCart || state.kind === 'sending'}
++          disabled={!wholeCart}
+         >
+           {t(state.kind === 'sending' ? 'checkout.placing' : 'checkout.place')}
+         </button>
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (5.2s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (2.8s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.6s)
+  3 passed (15.8s)
+
+=== M09 KILLED (exit 1) cart emptied when a card order is created, before it is paid
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..59f0228 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -344,7 +344,7 @@ export function CheckoutPage() {
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      useCart.setState({ lines: [] });
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (5.4s)
+  ✘  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (12.6s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.7s)
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "1"
+    Received: "0"
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/test-failed-1.png
+  1 failed
+  2 passed (27.6s)
+
+=== M10 SURVIVED (exit 0) pay page shows Pay for an expired order
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index dd6876e..52087d0 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -36,7 +36,7 @@ export function PayView({
+   return (
+     <section data-testid="pay" data-state={state} className="flex flex-col items-start gap-4">
+       <h1 className="text-4xl font-semibold tracking-tight">{t('pay.title')}</h1>
+-      {state === 'payable' ? (
++      {state === 'payable' || state === 'expired' ? (
+         <>
+           <p className="max-w-prose text-muted">{t('pay.intro')}</p>
+           <p className="flex items-baseline gap-3 text-lg">
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (7.9s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (4.1s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (4.4s)
+  3 passed (25.3s)
+
+=== M27 KILLED (exit 1) decline empties the cart
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index dd6876e..8769e8b 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -116,10 +116,8 @@ export function PayPage() {
+       );
+       queryClient.setQueryData(query.queryKey, answer);
+       const next = destinationOf(answer);
+-      if (next.kind === 'placed') {
+-        await navigate(next.path);
+-        useCart.setState({ lines: [] });
+-      }
++      useCart.setState({ lines: [] });
++      if (next.kind === 'placed') await navigate(next.path);
+     } catch (failure) {
+       const next = simulateFailureOf(failure);
+       if (next.kind === 'fetch-again') await order.refetch();
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (5.1s)
+  ✘  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (12.9s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.7s)
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "1"
+    Received: "0"
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/test-failed-1.png
+  1 failed
+  2 passed (28.3s)
+
+=== M29 SURVIVED (exit 0) checkout empties the cart by removing the storage key
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..1a02069 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -344,7 +344,7 @@ export function CheckoutPage() {
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      if (next.kind === 'placed') void useCart.persist.clearStorage();
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (6.5s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.5s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (3.3s)
+  3 passed (18.6s)
+
+=== M33 SURVIVED (exit 0) a cash order leaves the cart full
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 43dfa83..29c907d 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -344,7 +344,7 @@ export function CheckoutPage() {
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      if (next.kind === 'placed') void 0;
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (6.1s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.2s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.7s)
+  3 passed (17.6s)

@@ -1,0 +1,24 @@
+[I0] PASS demo start got 201 
+[I1] PASS double click: POSTs sent / keys / new orders got {"posts":1,"keys":["k1"],"orders":1} 
+[I1b] two clicks in one task: POSTs 2 keys ["k1","k1"] orders 1
+[I1b] PASS two clicks in one task: one order got 1 
+[I2] after the lost response {"notice":"Something went wrong. Try again.","placeEnabled":true,"ordersSoFar":1,"url":"/checkout"} server answered [201]
+[I2] PASS network failure then press: same key, replay 200, one order got {"keys":["k1","k1"],"replayStatus":200,"orders":1} 
+[I3] after a 502 that followed a commit: notice Something went wrong. Try again. server answered [201] orders so far 1
+[I3] press again after 502: {"keys":["k1","k2"],"orders":2}
+[I3] FAIL 502 after commit then press: orders created (one intended) got 2 expected 1
+[I3b] after a 500 that followed a commit: notice Something went wrong. Try again. server answered [201] orders so far 1
+[I3b] press again after 500: {"keys":["k1","k2"],"orders":2}
+[I3b] FAIL 500 after commit then press: orders created (one intended) got 2 expected 1
+[I4] PASS CART_STALE: 409, new total shown, nothing created before Confirm, same key, order at the new total got {"staleStatus":409,"shownTotal":"116,000 ₫","ordersBeforeConfirm":0,"keys":["k1","k1"],"expected":[115000,116000],"orders":1,"total":116000,"page":"116,000 ₫"} 
+[I5] PASS 422 on the confirmation: resend first body under the same key, show the committed order got {"serverFirst":[201],"browserStatuses":[409,422,200],"keys":["k1","k1","k1"],"expected":[115000,116000,115000],"orders":1,"shownId":true,"shownTotal":"115,000 ₫"} 
+[I6] PASS cart kept after a decline got 1 
+[I6] PASS declined then Try again: new key, two orders, first CANCELLED/FAILED got {"keys":["k1","k2"],"rows":[{"first":true,"status":"CANCELLED","payment":"FAILED"},{"first":false,"status":"AWAITING_PAYMENT","payment":"PENDING"}]} 
+[I7] PASS Place order disabled while in flight got [true,"Placing your order…"] 
+[I7] after reload with the first request committed server-side: {"url":"/checkout","cartCount":"1","placeEnabled":true,"ordersCommitted":1}
+[I7] press after reload: {"keys":["k1","k2"],"orders":2}
+[I8] PASS cash, then Back: empty cart, no Place order got [true,0] 
+[I8] card unpaid, Back, Place order again: {"keys":["k1","k2","k3"],"newOrders":["CASH_ON_DELIVERY:PLACED","SIMULATED_CARD:AWAITING_PAYMENT","SIMULATED_CARD:AWAITING_PAYMENT"]}
+[I8] PASS card paid, Back twice: pay page says paid, checkout empty got ["paid",0,"0"] 
+[I-summary] all orders of this customer ["CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:116000","CASH_ON_DELIVERY:PLACED:PENDING:115000","SIMULATED_CARD:CANCELLED:FAILED:115000","SIMULATED_CARD:AWAITING_PAYMENT:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","CASH_ON_DELIVERY:PLACED:PENDING:115000","SIMULATED_CARD:AWAITING_PAYMENT:PENDING:115000","SIMULATED_CARD:PLACED:SUCCEEDED:115000"]
+[RESULT] FAIL (2 checks)

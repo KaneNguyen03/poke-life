@@ -1,0 +1,34 @@
+M01 KILLED exit=1 CUSTOM_BOWL line sent without its last selection :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+M02 KILLED exit=1 quantity of a product line dropped (sent as 1) :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+M03 SURVIVED exit=0 quantity of a bowl line dropped (sent as 1) :: Tests  173 passed (173) :: 
+M04 KILLED exit=1 delivery fee added twice :: Tests 4 ⎯⎯⎯⎯⎯⎯⎯ :: offers the demo, a sign-in form and the cart summary to a visitor who is signed out
+M05 KILLED exit=1 fee left out of expectedTotalVnd :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+M06 KILLED exit=1 new key on a resend of the unchanged body (network failure) :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: resends the unchanged body under the same key after a network failure, and a changed form takes a new key
+M07 KILLED exit=1 key kept after a returned order :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: takes a new key for the next press once an order came back
+M08 SURVIVED exit=0 "Place order" enabled while a request is in flight :: Tests  173 passed (173) :: 
+M09 SURVIVED exit=0 cart emptied when a card order is created, before it is paid :: Tests  173 passed (173) :: 
+M10 SURVIVED exit=0 pay page shows Pay for an expired order :: Tests  173 passed (173) :: 
+M11 KILLED exit=1 a 503 on Pay shown as an error (no refetch) :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: ApiError: 503 UNAVAILABLE: { kind: 'fetch-again' }
+M12 KILLED exit=1 sandbox pre-fill shown to a real account :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: gives a real account its own name and phone, no address and no notice
+M13 SURVIVED exit=0 a vi string left in English (pay.pay) :: Tests  173 passed (173) :: 
+M14 SURVIVED exit=0 a vi string left in English (checkout.place) :: Tests  173 passed (173) :: 
+M15 KILLED exit=1 #42 F1: the cap counts quantities :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: counts distinct lines, not quantities: one line at quantity 20 leaves room for a second line
+M16 SURVIVED exit=0 #42 F13: a rehydrate writes back :: Tests  173 passed (173) :: 
+M17 KILLED exit=1 #42 S1 undone: a missing key reads as null :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: is empty when another tab removes the key, and a later add does not write the old lines back
+M18 KILLED exit=1 #42 S1 undone: clear() (key null) not followed :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: is empty when another tab clears the storage, and a later add does not write the old lines back
+M19 KILLED exit=1 422 on the confirmation resent under a new key :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: answers a 422 on the confirmation by resending the first body under that key, and shows that order
+M20 KILLED exit=1 422 on the confirmation shown as an error (no resend) :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: answers a 422 on the confirmation by resending the first body under that key, and shows that order
+M21 KILLED exit=1 an unpaid card order routed to the confirmation :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: routes an order by its status, not by the HTTP status
+M22 KILLED exit=1 confirmation shows an AWAITING_PAYMENT order as placed :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: links an unpaid card order to its pay page, and says a cancelled one was cancelled
+M23 SURVIVED exit=0 phone rule accepts a 02x landline :: Tests  173 passed (173) :: 
+M24 KILLED exit=1 a line that does not quote is left out silently (wholeCart stays true) :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: renders "Place order" disabled, with a link to the cart, while a product is unavailable
+M25 KILLED exit=1 the body drops a line that does not quote and sends the rest :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: refuses a cart with a line that does not quote, and sends nothing without it
+M26 KILLED exit=1 order cache keyed without the viewer :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: keys a cached order by the signed-in customer, and waits while the session is unknown
+M27 SURVIVED exit=0 decline empties the cart (pay page clears on any answer) :: Tests  173 passed (173) :: 
+M28 KILLED exit=1 a CART_STALE confirmation without the server total (keeps the old expected total) :: Tests 3 ⎯⎯⎯⎯⎯⎯⎯ :: shows the new total and asks to confirm, and confirming sends the same key and body with that total
+M29 SURVIVED exit=0 checkout empties the cart by removing the storage key :: Tests  173 passed (173) :: 
+M30 SURVIVED exit=0 a 500 INTERNAL keeps the key (CodeRabbit fix applied) - control :: Tests  173 passed (173) :: 
+clone clean after mutations
+M31 KILLED exit=1 #42 F6: reading stops at the first invalid line :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: keeps the valid lines stored after a malformed one
+M32 KILLED exit=1 #42 F13 (sync form): the listener writes back right after the rehydrate :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte
+clone clean after mutations

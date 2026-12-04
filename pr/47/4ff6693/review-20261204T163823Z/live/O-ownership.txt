@@ -1,0 +1,14 @@
+[O0] PASS sandbox 1 demo start got 201 
+[O1] signed out {"pay X":{"testid":"order-error","text":"Your session has ended. Sign in again."},"placed X":{"testid":"order-error","text":"Your session has ended. Sign in again."},"placed Y":{"testid":"order-error","text":"Your session has ended. Sign in again."},"pay ghost":{"testid":"order-error","text":"Your session has ended. Sign in again."},"placed ghost":{"testid":"order-error","text":"Your session has ended. Sign in again."}} GET /orders/:id statuses []
+[O1] PASS signed out: same answer for a real order and a made-up id, no order data got true 
+[O2] PASS sandbox 2 demo start got 201 
+[O2] sandbox 2 {"pay X":{"testid":"order-error","text":"We cannot find this order."},"placed X":{"testid":"order-error","text":"We cannot find this order."},"pay Y":{"testid":"order-error","text":"We cannot find this order."},"pay ghost":{"testid":"order-error","text":"We cannot find this order."},"placed ghost":{"testid":"order-error","text":"We cannot find this order."}} GET /orders/:id statuses [404,404,404,404,404]
+[O2] PASS sandbox 2: not found for the first customer's orders, same as a made-up id got ["order-error:We cannot find this order.","order-error:We cannot find this order.","order-error:We cannot find this order.","order-error:We cannot find this order.","order-error:We cannot find this order."] 
+[O2] PASS sandbox 2 simulate on X vs ghost got [404,"NOT_FOUND",404,"NOT_FOUND"] 
+[O3] PASS admin bearer on GET /orders/:id, X vs ghost got [404,404,true] 
+[O3] admin bearer GET /orders/X -> 404 NOT_FOUND
+[O3] admin-only browser at /admin shows current user: Signed in as Demo adminadmin-65dfdfd557cad115@sandbox.invalid
+[O3] admin-only browser {"pay X":{"testid":"order-error","text":"Your session has ended. Sign in again."},"placed X":{"testid":"order-error","text":"Your session has ended. Sign in again."},"pay ghost":{"testid":"order-error","text":"Your session has ended. Sign in again."}} GET /orders/:id statuses []
+[O3] PASS admin-only browser: same answer for X and a made-up id, no order data got true 
+[O4] same browser, admin tab opens /pay/X (customer slot of the same browser): {"testid":"pay","text":"PaymentThis card payment is simulated: no money moves. Choose how it ends.Amount to pay115,000 ₫PayDecline"}
+[RESULT] PASS
