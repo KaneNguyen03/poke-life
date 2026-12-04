@@ -8,6 +8,25 @@ title = "poke-life qa-logs"
 [extend]
 useDefault = true
 
+[[rules]]
+id = "tailnet-address"
+description = "A tailnet-range IPv4 address: first number 100, second 64 to 127"
+regex = '''(?:^|[^0-9.])(0*100\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9]))(?:[^0-9.]|\.(?:[^0-9]|$)|$)'''
+secretGroup = 1
+keywords = ["100."]
+
+[[rules]]
+id = "allure-report-url"
+description = "A link to an Allure server's reports or API"
+regex = '''(?i)(?:://[a-z0-9.-]+(?::[0-9]{1,5})?|[a-z0-9-]+\.[a-z0-9.-]*(?::[0-9]{1,5})?|[a-z0-9.-]+:[0-9]{1,5})/allure-docker-service'''
+keywords = ["allure-docker-service"]
+
+[[rules]]
+id = "tailnet-host-name"
+description = "A tailnet host name"
+regex = '''(?i)\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b'''
+keywords = [".ts.net"]
+
 [[allowlists]]
 description = "Masked GitHub Actions run logs: entropy matches on test data"
 targetRules = ["generic-api-key"]
