@@ -273,6 +273,7 @@ describe('the cart after another tab empties it', () => {
 
     storage.setItem('poke-cart', otherTab);
     fire('poke-cart');
+    await cart.persist.rehydrate();
 
     expect(storage.getItem('poke-cart')).toBe(otherTab);
     expect(cart.getState().lines).toEqual([
