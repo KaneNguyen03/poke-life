@@ -157,12 +157,13 @@ describe('a CART_STALE response', () => {
   it('shows the new total and asks to confirm, and confirming sends the same key and body with that total', async () => {
     const failure = await ApiError.from(problem);
     const sent: { key: string; body: PlaceOrderBody }[] = [];
+    const keys = [KEY, '00000000-0000-4000-8000-00000000b002'];
     const attempts = createAttempts(
       (key, body) => {
         sent.push({ key, body });
         return sent.length === 1 ? Promise.reject(failure) : Promise.resolve(orderView());
       },
-      () => KEY,
+      () => keys.shift() ?? 'no key left',
     );
 
     const outcome = await attempts.press(BODY);
