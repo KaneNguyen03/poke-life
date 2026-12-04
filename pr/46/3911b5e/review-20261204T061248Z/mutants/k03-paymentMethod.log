@@ -1,0 +1,148 @@
+# k03-paymentMethod: #38 k03: request hash ignores paymentMethod
+# load at start 2.95
+# cmd: npx vitest run --project int test/orders/orders.idempotency.int.test.ts
+# exit 1
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index efc7bfdf..b8bb5955 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -53,7 +53,7 @@ export class OrderPlacement {
+   ) {}
+ 
+   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
+-    const hash = requestHash(body);
++    const hash = requestHash({ ...body, paymentMethod: undefined });
+     const earlier = await this.replay(actor.userId, idempotencyKey, hash);
+     if (earlier) return earlier;
+ 
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+ ❯ |int| test/orders/orders.idempotency.int.test.ts (27 tests | 1 failed) 2076ms
+   ❯ placing an order: idempotency, stale carts and bad input (27)
+     × answers the same key with only paymentMethod changed with 422, and the unchanged body with 200 33ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 26 passed (27)
+   Start at  05:00:05
+   Duration  3.09s (tests 71%, import 20%, transform 9%)
+
+(node:1612208) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > answers the same key with only paymentMethod changed with 422, and the unchanged body with 200
+ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "type"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "title"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "status"
+    ],
+    "message": "Invalid input: expected number, received string"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "BAD_REQUEST",
+      "VALIDATION_FAILED",
+      "UNAUTHENTICATED",
+      "INVALID_CREDENTIALS",
+      "REFRESH_REUSED",
+      "SANDBOX_EXPIRED",
+      "FORBIDDEN",
+      "SLOT_ROLE_MISMATCH",
+      "REGISTRATION_DISABLED",
+      "DEMO_READ_ONLY",
+      "NOT_FOUND",
+      "EMAIL_TAKEN",
+      "SLUG_TAKEN",
+      "REFRESH_RACE",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CONFLICT",
+      "CART_STALE",
+      "INGREDIENT_UNAVAILABLE",
+      "PRODUCT_UNAVAILABLE",
+      "IDEMPOTENCY_KEY_REUSED",
+      "PAYLOAD_TOO_LARGE",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "DEMO_FULL"
+    ],
+    "path": [
+      "code"
+    ],
+    "message": "Invalid option: expected one of \"BAD_REQUEST\"|\"VALIDATION_FAILED\"|\"UNAUTHENTICATED\"|\"INVALID_CREDENTIALS\"|\"REFRESH_REUSED\"|\"SANDBOX_EXPIRED\"|\"FORBIDDEN\"|\"SLOT_ROLE_MISMATCH\"|\"REGISTRATION_DISABLED\"|\"DEMO_READ_ONLY\"|\"NOT_FOUND\"|\"EMAIL_TAKEN\"|\"SLUG_TAKEN\"|\"REFRESH_RACE\"|\"ORDER_INVALID_TRANSITION\"|\"ORDER_CONFLICT\"|\"CART_STALE\"|\"INGREDIENT_UNAVAILABLE\"|\"PRODUCT_UNAVAILABLE\"|\"IDEMPOTENCY_KEY_REUSED\"|\"PAYLOAD_TOO_LARGE\"|\"RATE_LIMITED\"|\"INTERNAL\"|\"UNAVAILABLE\"|\"DEMO_FULL\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "detail"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "traceId"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "id",
+      "number",
+      "paymentMethod",
+      "paymentStatus",
+      "subtotalVnd",
+      "deliveryFeeVnd",
+      "totalVnd",
+      "totalKcal",
+      "contactName",
+      "phone",
+      "address",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "lines",
+      "events"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"id\", \"number\", \"paymentMethod\", \"paymentStatus\", \"subtotalVnd\", \"deliveryFeeVnd\", \"totalVnd\", \"totalKcal\", \"contactName\", \"phone\", \"address\", \"note\", \"createdAt\", \"updatedAt\", \"lines\", \"events\""
+  }
+]
+ ❯ problemOf test/orders/orders-client.ts:51:24
+     49|
+     50| export function problemOf(reply: Reply): Problem {
+     51|   return problemSchema.parse(reply.body);
+       |                        ^
+     52| }
+     53|
+ ❯ expectProblem test/orders/orders-client.ts:55:40
+ ❯ test/orders/orders.idempotency.int.test.ts:73:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

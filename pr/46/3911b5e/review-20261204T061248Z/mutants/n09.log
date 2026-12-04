@@ -1,0 +1,90 @@
+# n09: r5b: a new write route with no limit, plus its matrix row
+# load at start 3.70
+# cmd: npx vitest run --project int test/authz/authz-matrix.int.test.ts
+# exit 1
+diff --git a/apps/api/src/modules/payments/payments.controller.ts b/apps/api/src/modules/payments/payments.controller.ts
+index 2968dbcd..54ce1daa 100644
+--- a/apps/api/src/modules/payments/payments.controller.ts
++++ b/apps/api/src/modules/payments/payments.controller.ts
+@@ -21,4 +21,15 @@ export class PaymentsController {
+   ): Promise<OrderView> {
+     return this.payments.simulate(actor, params.orderId, body.outcome);
+   }
++
++  @Post(':orderId/qa-unlimited')
++  @HttpCode(200)
++  @Policy.owner('order')
++  qaUnlimited(
++    @CurrentActor() actor: Actor,
++    @Param() params: SimulatePaymentParams,
++    @Body() body: SimulatePaymentBody,
++  ): Promise<OrderView> {
++    return this.payments.simulate(actor, params.orderId, body.outcome);
++  }
+ }
+diff --git a/apps/api/test/authz/authz-matrix.int.test.ts b/apps/api/test/authz/authz-matrix.int.test.ts
+index 148f9054..0ffc6647 100644
+--- a/apps/api/test/authz/authz-matrix.int.test.ts
++++ b/apps/api/test/authz/authz-matrix.int.test.ts
+@@ -60,6 +60,12 @@ const ROWS: MatrixRow[] = [
+   ...CATALOG_ROWS,
+   ...ORDER_ROWS,
+   ...PAYMENT_ROWS,
++  {
++    route: 'POST /payments/:orderId/qa-unlimited',
++    path: '/payments/00000000-0000-4000-8000-0000000008ff/qa-unlimited',
++    body: { outcome: 'succeed' },
++    expect: { anon: 401, customerA: 404, customerB: 404, realAdmin: 404, sandbox1Admin: 404, sandbox2Admin: 404, sandbox1Customer: 404, sandbox2Customer: 404 },
++  },
+   // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
+   {
+     route: 'POST /auth/register',
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 5141ms
+   ❯ authorization matrix (2)
+     × gives every route that changes state the writes limit, apart from the named exceptions 14ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  04:55:21
+   Duration  6.33s (tests 84%, import 11%, transform 5%)
+
+(node:1580930) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > gives every route that changes state the writes limit, apart from the named exceptions
+AssertionError: expected [ { …(2) }, { …(2) }, { …(2) }, …(19) ] to deeply equal [ { …(2) }, { …(2) }, { …(2) }, …(19) ]
+
+- Expected
++ Received
+
+@@ -74,11 +74,11 @@
+    {
+      "limit": "writes",
+      "route": "POST /payments/:orderId/simulate",
+    },
+    {
+-     "limit": "writes",
++     "limit": "none",
+      "route": "POST /payments/:orderId/qa-unlimited",
+    },
+    {
+      "limit": "none",
+      "route": "POST /fixture/echo",
+
+ ❯ test/authz/authz-matrix.int.test.ts:241:22
+    239|       limit: NOT_WRITES[route]?.limit ?? 'writes',
+    240|     }));
+    241|     expect(changing).toEqual(expected);
+       |                      ^
+    242|     const routes = changing.map(({ route }) => route);
+    243|     expect(Object.keys(NOT_WRITES).filter((route) => !routes.includes(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

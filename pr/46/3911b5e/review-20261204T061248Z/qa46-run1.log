@@ -1,0 +1,38 @@
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+(node:1478169) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ❯ |int| test/qa/qa46.int.test.ts (8 tests | 1 failed) 7515ms
+   ❯ QA probes for #46 (not part of the PR) (8)
+     × left no anomaly 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/qa/qa46.int.test.ts > QA probes for #46 (not part of the PR) > left no anomaly
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "cancel-cleanup 01a23f47-7508-77c0-868d-92e504b9ee08: cleanup threw PrismaClientKnownRequestError P2034",
++ ]
+
+ ❯ test/qa/qa46.int.test.ts:259:23
+    257|   it('left no anomaly', async () => {
+    258|     await audit('final', allIds.filter(Boolean));
+    259|     expect(anomalies).toEqual([]);
+       |                       ^
+    260|   });
+    261| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  04:19:31
+   Duration  8.52s (tests 90%, import 7%, transform 3%)
+
