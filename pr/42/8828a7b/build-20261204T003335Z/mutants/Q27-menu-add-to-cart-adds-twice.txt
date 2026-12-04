@@ -1,0 +1,92 @@
+$ cd apps/web && npx vitest run src/features/cart/add-to-cart.test.tsx -t "on a menu card adds"
+# with this change to src/features/menu/ProductCard.tsx:
+diff --git a/apps/web/src/features/menu/ProductCard.tsx b/apps/web/src/features/menu/ProductCard.tsx
+index 475ac9f..572d736 100644
+--- a/apps/web/src/features/menu/ProductCard.tsx
++++ b/apps/web/src/features/menu/ProductCard.tsx
+@@ -1,12 +1,13 @@
+-import type { ProductView } from '@poke-life/contracts';
++import { MAX_ORDER_LINES, type ProductView } from '@poke-life/contracts';
+ import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
+ import { useI18n } from '../../shared/i18n/i18n.js';
+ import { buttonClass } from '../../shared/ui/Field.js';
+-import { useCart } from '../cart/cart-store.js';
++import { hasRoomFor, productLine, useCart } from '../cart/cart-store.js';
+ 
+ export function ProductCard({ product }: { product: ProductView }) {
+   const { t, locale } = useI18n();
+   const addProduct = useCart((state) => state.addProduct);
++  const room = useCart((state) => hasRoomFor(state.lines, productLine(product.id)));
+   const inVietnamese = locale === 'vi';
+   return (
+     <article
+@@ -31,10 +32,12 @@ export function ProductCard({ product }: { product: ProductView }) {
+         <button
+           type="button"
+           data-action="add-to-cart"
++          disabled={!room}
+           aria-label={t('cart.addNamed', { name: inVietnamese ? product.nameVi : product.nameEn })}
+           className={buttonClass('quiet')}
+           onClick={() => {
+             addProduct(product.id);
++            addProduct(product.id);
+           }}
+         >
+           {t('cart.add')}
+@@ -44,6 +47,11 @@ export function ProductCard({ product }: { product: ProductView }) {
+           {t('menu.unavailable')}
+         </p>
+       )}
++      {product.isAvailable && !room ? (
++        <p data-field="cart-full" className="text-sm text-muted">
++          {t('cart.full', { max: String(MAX_ORDER_LINES) })}
++        </p>
++      ) : null}
+     </article>
+   );
+ }
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/add-to-cart.test.tsx (4 tests | 1 failed | 3 skipped) 44ms
+   ❯ Add to cart (4)
+     × on a menu card adds the product as exactly one line 41ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  20:57:37
+   Duration  745ms (import 66%, transform 22%, tests 9%, worker 1%)
+
+(node:4066846) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/add-to-cart.test.tsx > Add to cart > on a menu card adds the product as exactly one line
+AssertionError: expected [ { kind: 'PRODUCT', …(2) } ] to deeply equal [ { kind: 'PRODUCT', …(2) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "kind": "PRODUCT",
+      "productId": "00000000-0000-4000-8000-000000000101",
+-     "quantity": 1,
++     "quantity": 2,
+    },
+  ]
+
+ ❯ src/features/cart/add-to-cart.test.tsx:96:38
+     94|   it('on a menu card adds the product as exactly one line', () => {
+     95|     addToCart(<ProductCard product={MISO_SOUP} />).click();
+     96|     expect(useCart.getState().lines).toEqual([misoLine]);
+       |                                      ^
+     97|   });
+     98|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

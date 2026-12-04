@@ -1,0 +1,172 @@
+$ cd apps/web && npx vitest run src/features/cart/add-to-cart.test.tsx -t "on the builder adds"
+# with this change to src/features/bowl-builder/BowlBuilderPage.tsx:
+diff --git a/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx b/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
+index 9e06954..55976ed 100644
+--- a/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
++++ b/apps/web/src/features/bowl-builder/BowlBuilderPage.tsx
+@@ -1,4 +1,9 @@
+-import { ingredientSchema, type IngredientView, type ProductView } from '@poke-life/contracts';
++import {
++  ingredientSchema,
++  MAX_ORDER_LINES,
++  type IngredientView,
++  type ProductView,
++} from '@poke-life/contracts';
+ import {
+   INGREDIENT_CATEGORIES,
+   quoteBowl,
+@@ -14,7 +19,7 @@ import type { ApiClient } from '../../shared/api/client.js';
+ import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
+ import { useI18n } from '../../shared/i18n/i18n.js';
+ import { buttonClass } from '../../shared/ui/Field.js';
+-import { useCart } from '../cart/cart-store.js';
++import { bowlLine, hasRoomFor, useCart } from '../cart/cart-store.js';
+ import { menuQuery } from '../menu/MenuPage.js';
+ import { RemoveButton, Stepper } from './controls.js';
+ import { draftReducer, type Draft, type DraftAction } from './draft.js';
+@@ -127,13 +132,17 @@ function IngredientRow({
+ function BowlSummary({
+   quote,
+   say,
+-  onAddToCart,
++  selection,
++  onAdded,
+ }: {
+   quote: BowlQuote;
+   say: Say;
+-  onAddToCart: () => void;
++  selection: Draft;
++  onAdded: () => void;
+ }) {
+   const { t, locale } = useI18n();
++  const room = useCart((state) => hasRoomFor(state.lines, bowlLine(selection)));
++  const addBowl = useCart((state) => state.addBowl);
+   return (
+     <aside
+       data-testid="bowl-summary"
+@@ -161,12 +170,19 @@ function BowlSummary({
+       <button
+         type="button"
+         data-action="add-to-cart"
+-        disabled={!quote.ok}
++        disabled={!quote.ok || !room}
+         className={buttonClass()}
+-        onClick={onAddToCart}
++        onClick={() => {
++          onAdded();
++        }}
+       >
+         {t('cart.add')}
+       </button>
++      {!room ? (
++        <p data-field="cart-full" className="text-sm text-muted">
++          {t('cart.full', { max: String(MAX_ORDER_LINES) })}
++        </p>
++      ) : null}
+     </aside>
+   );
+ }
+@@ -175,12 +191,12 @@ export function BowlBuilder({
+   ingredients,
+   selection,
+   dispatch,
+-  onAddToCart,
++  onAdded,
+ }: {
+   ingredients: readonly IngredientView[];
+   selection: Draft;
+   dispatch: Dispatch;
+-  onAddToCart: () => void;
++  onAdded: () => void;
+ }) {
+   const { t } = useI18n();
+   const { say } = useViolationText(ingredients);
+@@ -238,7 +254,7 @@ export function BowlBuilder({
+           </section>
+         ))}
+       </div>
+-      <BowlSummary quote={quote} say={say} onAddToCart={onAddToCart} />
++      <BowlSummary quote={quote} say={say} selection={selection} onAdded={onAdded} />
+     </div>
+   );
+ }
+@@ -282,7 +298,6 @@ export function BowlBuilderPage() {
+   const ingredients = useQuery(ingredientsQuery(customer));
+   const products = useQuery(menuQuery(customer));
+   const [selection, dispatch] = useReducer(draftReducer, []);
+-  const addBowl = useCart((state) => state.addBowl);
+   const navigate = useNavigate();
+ 
+   return (
+@@ -303,8 +318,7 @@ export function BowlBuilderPage() {
+           ingredients={ingredients.data}
+           selection={selection}
+           dispatch={dispatch}
+-          onAddToCart={() => {
+-            addBowl(selection);
++          onAdded={() => {
+             void navigate('/cart');
+           }}
+         />
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/add-to-cart.test.tsx (4 tests | 1 failed | 3 skipped) 48ms
+   ❯ Add to cart (4)
+     × on the builder adds the bowl as exactly one line, then calls onAdded 46ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  20:57:29
+   Duration  776ms (import 65%, transform 24%, tests 9%, worker 1%)
+
+(node:4066561) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/add-to-cart.test.tsx > Add to cart > on the builder adds the bowl as exactly one line, then calls onAdded
+AssertionError: expected [] to deeply equal [ { kind: 'CUSTOM_BOWL', …(2) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "kind": "CUSTOM_BOWL",
+-     "quantity": 1,
+-     "selection": [
+-       {
+-         "ingredientId": "00000000-0000-4000-8000-000000000001",
+-         "portions": 1,
+-       },
+-       {
+-         "ingredientId": "00000000-0000-4000-8000-000000000002",
+-         "portions": 2,
+-       },
+-       {
+-         "ingredientId": "00000000-0000-4000-8000-000000000003",
+-         "portions": 1,
+-       },
+-       {
+-         "ingredientId": "00000000-0000-4000-8000-000000000004",
+-         "portions": 1,
+-       },
+-     ],
+-   },
+- ]
++ []
+
+ ❯ src/features/cart/add-to-cart.test.tsx:90:38
+     88|     addToCart(builder(onAdded)).click();
+     89|
+     90|     expect(useCart.getState().lines).toEqual([planLine]);
+       |                                      ^
+     91|     expect(onAdded).toHaveBeenCalledTimes(1);
+     92|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

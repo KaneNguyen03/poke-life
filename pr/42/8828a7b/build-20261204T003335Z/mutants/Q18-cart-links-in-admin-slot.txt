@@ -1,0 +1,58 @@
+$ cd apps/web && npx vitest run src/app/Header.test.tsx -t "admin client"
+# with this change to src/app/Header.tsx:
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index 06a4917..661224d 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -95,7 +95,7 @@ export function Header() {
+           </span>
+         </div>
+         <div className="flex flex-wrap items-center justify-end gap-3">
+-          {client.slot === 'customer' ? <CustomerLinks /> : null}
++          <CustomerLinks />
+           <LanguageSwitch />
+           <SessionBadge />
+         </div>
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/app/Header.test.tsx (2 tests | 1 failed | 1 skipped) 43ms
+   ❯ the header (2)
+     × shows no Build a bowl or Cart link to an admin client 38ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 skipped (2)
+   Start at  20:57:27
+   Duration  699ms (import 63%, transform 26%, tests 10%, worker 1%)
+
+(node:4066477) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > shows no Build a bowl or Cart link to an admin client
+AssertionError: expected [ true, true ] to deeply equal [ false, false ]
+
+- Expected
++ Received
+
+  [
+-   false,
+-   false,
++   true,
++   true,
+  ]
+
+ ❯ src/app/Header.test.tsx:53:75
+     51|   it('shows no Build a bowl or Cart link to an admin client', () => {
+     52|     const html = renderHeader('/admin');
+     53|     expect([html.includes('cart-count'), html.includes('href="/build"'…
+       |                                                                           ^
+     54|   });
+     55| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1
