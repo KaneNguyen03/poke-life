@@ -1,0 +1,41 @@
+load 3.86
+--- e2e/fixtures.ts: no cf-connecting-ip header (the API trusts loopback, so every start shares one bucket of 5 per hour)
+$ npx playwright test --repeat-each 3
+exit=1
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (8.9s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (5.7s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (4.3s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (5.5s)
+  ✓  5 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (2.9s)
+  ✘  6 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (1.2s)
+  ✘  7 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (1.6s)
+  ✘  8 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.4s)
+  ✘  9 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (1.4s)
+    Expected: 201
+    Received: 429
+    reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium-repeat1/test-failed-1.png
+    Expected: 201
+    Received: 429
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium-repeat2/test-failed-1.png
+    Expected: 201
+    Received: 429
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium-repeat2/test-failed-1.png
+    Expected: 201
+    Received: 429
+    reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium-repeat2/test-failed-1.png
+  4 failed
+  5 passed (48.8s)
+load 3.86
+--- with the header (the committed fixtures)
+$ npx playwright test --repeat-each 3
+exit=0
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (9.7s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (5.4s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (5.0s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (6.9s)
+  ✓  5 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.0s)
+  ✓  6 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.8s)
+  ✓  7 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (5.6s)
+  ✓  8 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (4.0s)
+  ✓  9 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (2.6s)
+  9 passed (57.6s)

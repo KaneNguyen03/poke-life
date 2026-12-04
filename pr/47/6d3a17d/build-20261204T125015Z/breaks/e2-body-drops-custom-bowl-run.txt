@@ -1,0 +1,117 @@
+
+Running 3 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (19.1s)
+  ✘  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (18.6s)
+  ✘  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (18.9s)
+
+
+  1) [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list 
+
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+       at fixtures.ts:83
+
+      81 |       await page.getByLabel(PAYMENT_LABELS[method]).check();
+      82 |       await page.getByRole('button', { name: 'Place order', exact: true }).click();
+    > 83 |       await page.waitForURL(ORDER_PAGE);
+         |                  ^
+      84 |       const id = ORDER_PAGE.exec(new URL(page.url()).pathname)?.[1];
+      85 |       if (id === undefined) throw new Error(`no order id in ${page.url()}`);
+      86 |       return id;
+        at Object.checkOut (/home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/fixtures.ts:83:18)
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:55:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order 
+
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+       at fixtures.ts:83
+
+      81 |       await page.getByLabel(PAYMENT_LABELS[method]).check();
+      82 |       await page.getByRole('button', { name: 'Place order', exact: true }).click();
+    > 83 |       await page.waitForURL(ORDER_PAGE);
+         |                  ^
+      84 |       const id = ORDER_PAGE.exec(new URL(page.url()).pathname)?.[1];
+      85 |       if (id === undefined) throw new Error(`no order id in ${page.url()}`);
+      86 |       return id;
+        at Object.checkOut (/home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/fixtures.ts:83:18)
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:127:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key 
+
+    TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
+
+      162 |
+      163 |       await page.getByLabel('Cash on delivery').check();
+    > 164 |       const refused = page.waitForResponse(isOrderPost);
+          |                            ^
+      165 |       await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      166 |       const stale = await refused;
+      167 |       await expect(page.getByTestId('cart-stale').locator('[data-field="new-total"]')).toHaveText(
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:164:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-a-change-d3d83-onfirmed-under-the-same-key-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list 
+    [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order 
+    [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key 
