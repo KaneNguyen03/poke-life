@@ -1,0 +1,39 @@
+ 07:01:34 up 7 days, 21:22,  2 users,  load average: 1.81, 1.50, 1.28
+$ npx vitest run --project unit src/modules/orders/payment-step.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (30 tests | 2 failed) 28ms
+   ❯ paymentStatusAfter (design §5.5) (30)
+     × refuses: admin pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order 10ms
+     × refuses: admin declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:93:49
+     91|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     92|     const [actor, , from, to, method, status] = row;
+     93|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     94|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     95|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 28 passed (30)
+   Start at  07:01:35
+   Duration  294ms (import 37%, tests 35%, transform 20%, worker 8%)
+
+exit=1

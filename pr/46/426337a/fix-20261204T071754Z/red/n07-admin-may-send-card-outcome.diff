@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index f213fed..e7dc3d3 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -33,7 +33,7 @@ const CARD_OUTCOME_TARGETS: Readonly<Record<CardOutcome, OrderStatus>> = {
+ 
+ function fitsCardOutcome({ actor, to, cardOutcome }: PaymentStep): boolean {
+   return (
+-    cardOutcome === undefined || (actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)
++    cardOutcome === undefined || ((actor === 'system' || actor === 'admin') && CARD_OUTCOME_TARGETS[cardOutcome] === to)
+   );
+ }
+ 
