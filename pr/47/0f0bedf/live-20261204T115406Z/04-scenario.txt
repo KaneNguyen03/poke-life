@@ -1,0 +1,46 @@
+$ node /tmp/tmp.mEgjRnKdZH/live.mjs /home/ubuntu/orca/workspaces/poke-life/pr11-checkout /tmp/tmp.Dte1XRJXdI
+[L01] Try the demo on /: signed in as the sandbox customer
+[L02] plan bowl rice + salmon + edamame: summary "Your bowl | Pick 1 sauce | Add to cart"
+[L02] Add to cart disabled: true
+[shot] 01-plan-bowl-no-sauce.png: the plan bowl without a sauce: "Pick 1 sauce", Add to cart disabled
+[L03] with shoyu: kcal "525 kcal", price "100,000 ₫"
+[shot] 02-sauce-bowl.png: rice + salmon + edamame + shoyu: 525 kcal, 100,000 ₫
+[L04] checkout pre-fill: name "Demo guest", phone "0900 000 000", address "1 Demo Street, District 1, Ho Chi Minh City", notice true
+[L04] checkout total "115,000 ₫"
+[shot] 03-checkout-sandbox.png: checkout with the sandbox pre-fill, the notice and the total 115,000 ₫
+[L05] card order: URL /pay/01a240a8-c863-7879-8bce-1c0b7e14ac68, amount "115,000 ₫"
+[shot] 04-pay-page.png: the pay page with the amount, Pay and Decline
+[L05+] reload before paying: state payable, amount "115,000 ₫"
+[shot] 05-pay-page-reloaded.png: the pay page after a reload, still payable
+[L06] after Pay: URL /order-placed/01a240a8-c863-7879-8bce-1c0b7e14ac68, data-order-id 01a240a8-c863-7879-8bce-1c0b7e14ac68, status PLACED, cart count 0
+[shot] 06-card-order-placed.png: the confirmation of the card order, cart count 0
+[L06+] reload of /pay after paying: state paid, text "This order is paid."
+[shot] 07-pay-page-paid.png: the pay page of a paid order: no Pay or Decline, a link to the order
+[L07] admin tab: /admin, "Signed in as Demo admin | admin-520e31b34364c94b@sandbox.invalid"
+[shot] 08-admin-tab.png: the admin tab opened by "Open admin view", signed in as the sandbox admin
+[L08] GET /api/v1/admin/orders?status=PLACED from the admin tab: 200; card order {"status":"PLACED","paymentMethod":"SIMULATED_CARD","paymentStatus":"SUCCEEDED","totalKcal":525,"totalVnd":115000,"lines":[["CUSTOM_BOWL",4]]}
+[L09] cash order: URL /order-placed/01a240a8-d1a2-7056-8d51-552866758b52, status PLACED, /pay/ visited false, simulate calls 0
+[shot] 09-cash-order-placed.png: the confirmation of the cash order, no pay step
+[L10] GET /api/v1/admin/orders?status=PLACED: 200; cash order {"status":"PLACED","paymentMethod":"CASH_ON_DELIVERY","paymentStatus":"PENDING","totalKcal":525,"totalVnd":115000,"lines":[["CUSTOM_BOWL",4]]}; card order still {"status":"PLACED","paymentMethod":"SIMULATED_CARD","paymentStatus":"SUCCEEDED","totalKcal":525,"totalVnd":115000,"lines":[["CUSTOM_BOWL",4]]}
+[A1] vi confirmation of the cash order: total "115.000 ₫", heading "Đã đặt hàng"
+[shot] 10-vi-order-placed.png: the cash confirmation in Vietnamese: 115.000 ₫
+[A1] vi checkout total "115.000 ₫"
+[shot] 11-vi-checkout.png: checkout in Vietnamese: 115.000 ₫
+[A1] vi pay amount "115.000 ₫"
+[shot] 12-vi-pay.png: the pay page in Vietnamese: 115.000 ₫
+[A1] vi decline: "Thẻ bị từ chối và đơn hàng đã bị hủy."
+[A2] second sandbox pay of the first order: "We cannot find this order."
+[A2] second sandbox order-placed of the first order: "We cannot find this order."
+[shot] 13-second-sandbox-not-found.png: a second sandbox gets "We cannot find this order." for the first order
+[A3] signed in on /checkout: URL /checkout, cart count 1, name "Dev Customer", address "", notice 0
+[shot] 14-real-account-checkout.png: customer@dev.poke signed in on /checkout: cart kept, no address, no notice
+[A4] total before the price change "115,000 ₫"
+[A4] psql: 6000
+UPDATE 1
+[A4] CART_STALE shown: new total "116,000 ₫"
+[shot] 15-cart-stale.png: the CART_STALE confirmation with the new total 116,000 ₫
+[A4] POST /orders statuses 409, 201; same key true; placed totalVnd 116000
+[shot] 16-stale-confirmed.png: the order placed after confirming the new total
+[A4] psql restore: 5000
+UPDATE 1
+exit=0
