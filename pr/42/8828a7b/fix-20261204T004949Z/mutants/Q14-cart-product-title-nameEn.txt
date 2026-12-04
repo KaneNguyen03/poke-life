@@ -1,0 +1,79 @@
+$ cd apps/web && npx vitest run src/features/cart/CartPage.test.tsx -t "in Vietnamese"
+# with this change to src/features/cart/CartPage.tsx:
+diff --git a/apps/web/src/features/cart/CartPage.tsx b/apps/web/src/features/cart/CartPage.tsx
+index 6cef530..19a6c24 100644
+--- a/apps/web/src/features/cart/CartPage.tsx
++++ b/apps/web/src/features/cart/CartPage.tsx
+@@ -1,4 +1,4 @@
+-import type { IngredientView, ProductView } from '@poke-life/contracts';
++import { MAX_LINE_QUANTITY, type IngredientView, type ProductView } from '@poke-life/contracts';
+ import { INGREDIENT_CATEGORIES, quoteBowl, type BowlQuote } from '@poke-life/domain';
+ import { useQuery } from '@tanstack/react-query';
+ import { Link } from 'react-router';
+@@ -10,7 +10,7 @@ import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
+ import { RemoveButton, Stepper } from '../bowl-builder/controls.js';
+ import { localName, useViolationText } from '../bowl-builder/violations.js';
+ import { menuQuery } from '../menu/MenuPage.js';
+-import { lineKey, MAX_LINE_QUANTITY, useCart, type CartLine } from './cart-store.js';
++import { lineKey, useCart, type CartLine } from './cart-store.js';
+ 
+ export interface Catalog {
+   ingredients: readonly IngredientView[];
+@@ -53,7 +53,7 @@ function CartLineItem({
+     line.kind === 'CUSTOM_BOWL'
+       ? t('cart.customBowl')
+       : product
+-        ? localName(product, locale)
++        ? product.nameEn
+         : t('cart.removedItem');
+   const problems = quote.ok
+     ? []
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/CartPage.test.tsx (9 tests | 1 failed | 8 skipped) 58ms
+   ❯ the cart page (6)
+     × shows the product title, the ingredient list and the violation names in Vietnamese 55ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 skipped (9)
+   Start at  20:57:20
+   Duration  742ms (import 60%, transform 28%, tests 11%, worker 1%)
+
+(node:4066220) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/CartPage.test.tsx > the cart page > shows the product title, the ingredient list and the violation names in Vietnamese
+AssertionError: expected [ [ 'Bát tự chọn', …(2) ], …(1) ] to deeply equal [ [ 'Bát tự chọn', …(2) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -10,10 +10,10 @@
+      [
+        "Nước tương shoyu đang tạm hết. Hãy bỏ ra.",
+      ],
+    ],
+    [
+-     "Súp miso",
++     "Miso soup",
+      [],
+      [],
+    ],
+  ]
+
+ ❯ src/features/cart/CartPage.test.tsx:171:7
+    169|     expect(
+    170|       cart.lines.map(({ name, ingredients, problems }) => [name, ingre…
+    171|     ).toEqual([
+       |       ^
+    172|       [
+    173|         'Bát tự chọn',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

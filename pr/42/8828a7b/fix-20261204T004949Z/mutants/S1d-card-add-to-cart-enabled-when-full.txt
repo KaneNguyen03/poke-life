@@ -1,0 +1,78 @@
+$ cd apps/web && npx vitest run src/features/cart/add-to-cart.test.tsx -t "fill the cart"
+# with this change to src/features/menu/ProductCard.tsx:
+diff --git a/apps/web/src/features/menu/ProductCard.tsx b/apps/web/src/features/menu/ProductCard.tsx
+index 475ac9f..ec75155 100644
+--- a/apps/web/src/features/menu/ProductCard.tsx
++++ b/apps/web/src/features/menu/ProductCard.tsx
+@@ -1,12 +1,13 @@
+-import type { ProductView } from '@poke-life/contracts';
++import { MAX_ORDER_LINES, type ProductView } from '@poke-life/contracts';
+ import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
+ import { useI18n } from '../../shared/i18n/i18n.js';
+ import { buttonClass } from '../../shared/ui/Field.js';
+-import { useCart } from '../cart/cart-store.js';
++import { hasRoomFor, productLine, useCart } from '../cart/cart-store.js';
+ 
+ export function ProductCard({ product }: { product: ProductView }) {
+   const { t, locale } = useI18n();
+   const addProduct = useCart((state) => state.addProduct);
++  const room = useCart((state) => hasRoomFor(state.lines, productLine(product.id)));
+   const inVietnamese = locale === 'vi';
+   return (
+     <article
+@@ -44,6 +45,11 @@ export function ProductCard({ product }: { product: ProductView }) {
+           {t('menu.unavailable')}
+         </p>
+       )}
++      {product.isAvailable && !room ? (
++        <p data-field="cart-full" className="text-sm text-muted">
++          {t('cart.full', { max: String(MAX_ORDER_LINES) })}
++        </p>
++      ) : null}
+     </article>
+   );
+ }
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/add-to-cart.test.tsx (4 tests | 1 failed | 3 skipped) 47ms
+   ❯ Add to cart (4)
+     × is disabled with a message on the builder and on a menu card when 20 other lines fill the cart 44ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  20:57:44
+   Duration  744ms (import 64%, transform 25%, tests 10%, worker 1%)
+
+(node:4067133) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/add-to-cart.test.tsx > Add to cart > is disabled with a message on the builder and on a menu card when 20 other lines fill the cart
+AssertionError: expected [ true, …(3) ] to deeply equal [ true, …(3) ]
+
+- Expected
++ Received
+
+  [
+    true,
+    "Your cart is full: 20 different items at most. Remove one to add another.",
+-   true,
++   false,
+    "Your cart is full: 20 different items at most. Remove one to add another.",
+  ]
+
+ ❯ src/features/cart/add-to-cart.test.tsx:104:70
+    102|     const card = addToCart(<ProductCard product={MISO_SOUP} />);
+    103|
+    104|     expect([bowl.disabled, bowl.notice, card.disabled, card.notice]).t…
+       |                                                                      ^
+    105|       true,
+    106|       FULL,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

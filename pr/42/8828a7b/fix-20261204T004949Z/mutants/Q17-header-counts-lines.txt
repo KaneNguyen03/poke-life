@@ -1,0 +1,51 @@
+$ cd apps/web && npx vitest run src/app/Header.test.tsx -t "sum of quantities"
+# with this change to src/app/Header.tsx:
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index 06a4917..d496393 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -64,7 +64,7 @@ function SessionBadge() {
+ 
+ function CustomerLinks() {
+   const { t } = useI18n();
+-  const count = useCart((state) => cartCount(state.lines));
++  const count = useCart((state) => state.lines.length);
+   return (
+     <nav className="flex items-center gap-3 text-sm font-semibold whitespace-nowrap">
+       <Link to="/build" className="hover:text-brand-strong">
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/app/Header.test.tsx (2 tests | 1 failed | 1 skipped) 43ms
+   ❯ the header (2)
+     × counts the sum of quantities in Cart (n) for a customer 40ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 skipped (2)
+   Start at  20:57:26
+   Duration  652ms (import 62%, transform 26%, tests 10%, worker 1%)
+
+(node:4066408) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > counts the sum of quantities in Cart (n) for a customer
+AssertionError: expected '2' to be '3' // Object.is equality
+
+Expected: "3"
+Received: "2"
+
+ ❯ src/app/Header.test.tsx:47:65
+     45|   it('counts the sum of quantities in Cart (n) for a customer', () => {
+     46|     const html = renderHeader('/');
+     47|     expect(/data-testid="cart-count">([^<]*)</.exec(html)?.[1]).toBe('…
+       |                                                                 ^
+     48|     expect(html).toContain('href="/build"');
+     49|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

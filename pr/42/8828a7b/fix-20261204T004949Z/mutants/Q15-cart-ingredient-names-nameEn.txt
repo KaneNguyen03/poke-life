@@ -1,0 +1,74 @@
+$ cd apps/web && npx vitest run src/features/cart/CartPage.test.tsx -t "in Vietnamese"
+# with this change to src/features/bowl-builder/violations.ts:
+diff --git a/apps/web/src/features/bowl-builder/violations.ts b/apps/web/src/features/bowl-builder/violations.ts
+index 3317d3a..a960ca6 100644
+--- a/apps/web/src/features/bowl-builder/violations.ts
++++ b/apps/web/src/features/bowl-builder/violations.ts
+@@ -45,7 +45,7 @@ export function useViolationText(ingredients: readonly IngredientView[]) {
+   const byId = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient]));
+   const nameOf = (id: string) => {
+     const ingredient = byId.get(id);
+-    return ingredient ? localName(ingredient, locale) : t('bowl.unknownIngredient');
++    return ingredient ? ingredient.nameEn : t('bowl.unknownIngredient');
+   };
+   const say = (violation: Violation) => {
+     const { key, values } = violationMessage(violation, nameOf);
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/CartPage.test.tsx (9 tests | 1 failed | 8 skipped) 59ms
+   ❯ the cart page (6)
+     × shows the product title, the ingredient list and the violation names in Vietnamese 54ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 skipped (9)
+   Start at  20:57:22
+   Duration  748ms (import 66%, transform 20%, tests 13%, worker 1%)
+
+(node:4066269) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/CartPage.test.tsx > the cart page > shows the product title, the ingredient list and the violation names in Vietnamese
+AssertionError: expected [ [ 'Bát tự chọn', …(2) ], …(1) ] to deeply equal [ [ 'Bát tự chọn', …(2) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -1,16 +1,16 @@
+  [
+    [
+      "Bát tự chọn",
+      [
+-       "Cơm sushi × 1",
+-       "Cá hồi × 2",
+-       "Đậu nành Nhật × 1",
+-       "Nước tương shoyu × 1",
++       "Sushi rice × 1",
++       "Salmon × 2",
++       "Edamame × 1",
++       "Shoyu × 1",
+      ],
+      [
+-       "Nước tương shoyu đang tạm hết. Hãy bỏ ra.",
++       "Shoyu đang tạm hết. Hãy bỏ ra.",
+      ],
+    ],
+    [
+      "Súp miso",
+      [],
+
+ ❯ src/features/cart/CartPage.test.tsx:171:7
+    169|     expect(
+    170|       cart.lines.map(({ name, ingredients, problems }) => [name, ingre…
+    171|     ).toEqual([
+       |       ^
+    172|       [
+    173|         'Bát tự chọn',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

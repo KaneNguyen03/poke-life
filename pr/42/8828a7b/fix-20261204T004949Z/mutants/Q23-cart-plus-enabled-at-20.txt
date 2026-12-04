@@ -1,0 +1,72 @@
+$ cd apps/web && npx vitest run src/features/cart/CartPage.test.tsx -t "at 20"
+# with this change to src/features/cart/CartPage.tsx:
+diff --git a/apps/web/src/features/cart/CartPage.tsx b/apps/web/src/features/cart/CartPage.tsx
+index 6cef530..64dc636 100644
+--- a/apps/web/src/features/cart/CartPage.tsx
++++ b/apps/web/src/features/cart/CartPage.tsx
+@@ -1,4 +1,4 @@
+-import type { IngredientView, ProductView } from '@poke-life/contracts';
++import { MAX_LINE_QUANTITY, type IngredientView, type ProductView } from '@poke-life/contracts';
+ import { INGREDIENT_CATEGORIES, quoteBowl, type BowlQuote } from '@poke-life/domain';
+ import { useQuery } from '@tanstack/react-query';
+ import { Link } from 'react-router';
+@@ -10,7 +10,7 @@ import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
+ import { RemoveButton, Stepper } from '../bowl-builder/controls.js';
+ import { localName, useViolationText } from '../bowl-builder/violations.js';
+ import { menuQuery } from '../menu/MenuPage.js';
+-import { lineKey, MAX_LINE_QUANTITY, useCart, type CartLine } from './cart-store.js';
++import { lineKey, useCart, type CartLine } from './cart-store.js';
+ 
+ export interface Catalog {
+   ingredients: readonly IngredientView[];
+@@ -106,7 +106,7 @@ function CartLineItem({
+       <div className="flex items-center justify-between gap-3">
+         <Stepper
+           count={line.quantity}
+-          max={MAX_LINE_QUANTITY}
++          max={MAX_LINE_QUANTITY + 1}
+           field="quantity"
+           lessLabel={t('cart.less', { name: title })}
+           moreLabel={t('cart.more', { name: title })}
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/cart/CartPage.test.tsx (9 tests | 1 failed | 8 skipped) 55ms
+   ❯ the cart page (6)
+     × disables + on a line at 20, and not at 19 51ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 skipped (9)
+   Start at  20:57:31
+   Duration  731ms (import 62%, transform 26%, tests 11%, worker 1%)
+
+(node:4066632) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/CartPage.test.tsx > the cart page > disables + on a line at 20, and not at 19
+AssertionError: expected [ 'enabled', 'enabled' ] to deeply equal [ 'disabled', 'enabled' ]
+
+- Expected
++ Received
+
+  [
+-   "disabled",
++   "enabled",
+    "enabled",
+  ]
+
+ ❯ src/features/cart/CartPage.test.tsx:187:23
+    185|       productLine(MATCHA_MOCHI.id, 19),
+    186|     ]);
+    187|     expect(cart.more).toEqual(['disabled', 'enabled']);
+       |                       ^
+    188|   });
+    189| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1
