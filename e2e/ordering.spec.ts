@@ -112,7 +112,7 @@ test.describe(
       await shop.buildBowl(SAUCE_BOWL);
       await shop.addToCart();
       await page.getByRole('link', { name: 'Checkout', exact: true }).click();
-      await page.getByRole('button', { name: 'Try the demo' }).click();
+      await shop.startDemo();
       await expect(page.getByLabel('Phone')).toHaveValue('0900 000 000');
       await expect(page.getByLabel('Delivery address')).toHaveValue(
         '1 Demo Street, District 1, Ho Chi Minh City',

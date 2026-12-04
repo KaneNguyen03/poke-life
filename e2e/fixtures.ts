@@ -56,8 +56,15 @@ function shopFor(page: Page, context: BrowserContext): Shop {
   const header = page.getByRole('banner');
   return {
     async startDemo() {
-      await page.getByRole('button', { name: 'Try the demo' }).click();
-      await expect(page.getByRole('button', { name: 'Open admin view' })).toBeVisible();
+      const tryDemo = page.getByRole('button', { name: 'Try the demo' });
+      const answer = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/v1/demo/sandboxes',
+      );
+      await tryDemo.click();
+      expect((await answer).status()).toBe(201);
+      await expect(tryDemo).toBeHidden();
     },
 
     async buildBowl(slugs) {
