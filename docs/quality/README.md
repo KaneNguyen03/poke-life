@@ -20,7 +20,7 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
 | `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md`, the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
 | `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
-| `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check | the evaluation runners, by hand |
+| `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)) | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
@@ -98,6 +98,59 @@ checksum proves later that a copy someone kept is the file the run made.
 
 GitHub deletes runs, their logs and artifacts after 90 days in a public repository (see the
 [agent pipeline](../process/agent-pipeline.md#what-is-kept-and-for-how-long)).
+
+## Scored eval results
+
+Each eval run gets one `results.json` in its own folder under `evals/` on `qa-logs`, in one
+format, `schema: 1`, scored the same way every time. `scripts/qa/eval-results.mjs` scores the
+planted-defect runs and holds the format's check; `scripts/qa/eval-results.test.mjs` tests both
+(run by `qa.test.sh`, job `qa-scripts`).
+
+**Planted defects.** After `archive-ci-run.sh` has saved a `planted-defects` run's `ci/` folder, it
+runs `node scripts/qa/eval-results.mjs <run-dir> <ci-path> <evals-dir>`, which prints each folder it
+writes, and saves each with `save-log.sh`. One tier is one suite: the artifact `planted-defects`
+gives `planted-pr`, `planted-defects-v1` gives `planted-v1`, `planted-defects-db` gives
+`planted-db`. The folder is `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/`, where
+`<UTC start>` is the run's start without `-` and `:` (`20261203T101500Z`). A tier with no file
+gives no folder; a run with none, and every other workflow, gives none and exits 0. Any other
+`results.json` is ignored. **Never save a `planted-*` folder by hand**: the archive job is their
+only writer. The older folders `planted-defects`, `review-eval` and `skill-trials` stay as they are.
+
+**The format.** Required in every file: `schema` (1), `suite` and every outcome `id` (`[a-z0-9-]+`),
+`commit` (40 hex characters: the commit that was tested), `event` (`[a-z_]+`), `ref` (the branch),
+`started` (UTC, `YYYY-MM-DDTHH:MM:SSZ`), `cases`, `passed`, `failed`, and `outcomes`, one
+`{id, outcome, detail}` per case, where `outcome` is `passed` or `failed`. `cases` is the number of
+outcomes, `passed` the number that passed, `failed` the rest. Two shapes:
+
+- **A run GitHub Actions made**: `event` is the GitHub event name, and `run`, `attempt`,
+  `pull_requests` and `source` (the `ci/` path of the raw file on `qa-logs`) are present. Every
+  planted file has this shape. Its `commit` is the run's head (`meta.json` `sha`), never the merge
+  commit the runner wrote; do not read "is this a pull request run" from `pull_requests`, since a
+  push to `main` carries a number too.
+- **A run on the server**: `event` is `manual`, `ref` is the branch that was evaluated, and `run`,
+  `attempt`, `pull_requests` and `source` are absent.
+
+Optional in both: `metrics` and `subject`, each a JSON object whose keys the check does not read,
+and `allure_report`, present only when that same run was also uploaded to Allure, with the one
+line the upload prints, `<project> report <n>`, matching `[a-z0-9-]+ report [0-9]+` from start to
+end: no host, port or link. The planted files never have these three.
+
+**Counting.** A case is one distinct `id`, however many rows it has (a `CHANGED` case has two). It
+passed when every row of that `id` is `CAUGHT`; `SURVIVED`, `FAILED_OTHERWISE`, `STALE`,
+`BASELINE_FAILS`, `MISSING`, `CHANGED` and `NOT_REWRITTEN` fail it. Its `detail` is the distinct
+results of its rows in row order joined by `+`, a space, and the first row's evidence or detail,
+cut to 400 characters. A raw file with no rows is scored 0 of 0.
+
+**Refusals.** A raw file is content a pull request controls. One with an `id` outside
+`[a-z0-9-]+`, a `result` the runner never writes, or a `tier` other than the one its artifact name
+fixes is refused: no eval folder for any tier of that run, and the archive exits 1. Its `ci/`
+folder is saved before, so the raw file is kept. Evidence and detail text is never a reason to
+refuse; it is stored as a JSON string, and whoever prints it escapes it.
+
+**Trend and Allure.** The pass/fail trend of test runs is read in Allure, not on `qa-logs`; no page
+here charts the planted suites, and nothing uploads them to Allure today. A scored file is matched with its Allure report by `commit` (an
+Allure run name carries its first seven characters), or by `allure_report` when it has one. How a
+report is opened: [Private Allure reports from codebox](#private-allure-reports-from-codebox).
 
 ## The QA log
 
