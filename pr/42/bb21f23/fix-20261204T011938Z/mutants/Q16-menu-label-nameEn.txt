@@ -1,0 +1,80 @@
+$ cd apps/web && npx vitest run src/features/menu/ProductCard.test.tsx -t "Add to cart label"
+# with this change to src/features/menu/ProductCard.tsx:
+diff --git a/apps/web/src/features/menu/ProductCard.tsx b/apps/web/src/features/menu/ProductCard.tsx
+index 475ac9f..5661e5f 100644
+--- a/apps/web/src/features/menu/ProductCard.tsx
++++ b/apps/web/src/features/menu/ProductCard.tsx
+@@ -1,12 +1,13 @@
+-import type { ProductView } from '@poke-life/contracts';
++import { MAX_ORDER_LINES, type ProductView } from '@poke-life/contracts';
+ import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
+ import { useI18n } from '../../shared/i18n/i18n.js';
+ import { buttonClass } from '../../shared/ui/Field.js';
+-import { useCart } from '../cart/cart-store.js';
++import { hasRoomFor, productLine, useCart } from '../cart/cart-store.js';
+ 
+ export function ProductCard({ product }: { product: ProductView }) {
+   const { t, locale } = useI18n();
+   const addProduct = useCart((state) => state.addProduct);
++  const room = useCart((state) => hasRoomFor(state.lines, productLine(product.id)));
+   const inVietnamese = locale === 'vi';
+   return (
+     <article
+@@ -31,7 +32,8 @@ export function ProductCard({ product }: { product: ProductView }) {
+         <button
+           type="button"
+           data-action="add-to-cart"
+-          aria-label={t('cart.addNamed', { name: inVietnamese ? product.nameVi : product.nameEn })}
++          disabled={!room}
++          aria-label={t('cart.addNamed', { name: product.nameEn })}
+           className={buttonClass('quiet')}
+           onClick={() => {
+             addProduct(product.id);
+@@ -44,6 +46,11 @@ export function ProductCard({ product }: { product: ProductView }) {
+           {t('menu.unavailable')}
+         </p>
+       )}
++      {product.isAvailable && !room ? (
++        <p data-field="cart-full" className="text-sm text-muted">
++          {t('cart.full', { max: String(MAX_ORDER_LINES) })}
++        </p>
++      ) : null}
+     </article>
+   );
+ }
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr10-builder/apps/web
+
+ ❯ src/features/menu/ProductCard.test.tsx (5 tests | 1 failed | 4 skipped) 52ms
+   ❯ ProductCard (5)
+     × names the product in the Add to cart label, in Vietnamese in vi 49ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  20:57:24
+   Duration  659ms (import 68%, transform 18%, tests 13%, worker 1%)
+
+(node:4066339) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/ProductCard.test.tsx > ProductCard > names the product in the Add to cart label, in Vietnamese in vi
+AssertionError: expected 'Thêm vào giỏ: Classic Salmon' to be 'Thêm vào giỏ: Cá hồi truyền thống' // Object.is equality
+
+Expected: "Thêm vào giỏ: Cá hồi truyền thống"
+Received: "Thêm vào giỏ: Classic Salmon"
+
+ ❯ src/features/menu/ProductCard.test.tsx:62:19
+     60|       renderCard('vi').html,
+     61|     )?.[1];
+     62|     expect(label).toBe('Thêm vào giỏ: Cá hồi truyền thống');
+       |                   ^
+     63|   });
+     64|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1
