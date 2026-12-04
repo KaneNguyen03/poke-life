@@ -1,0 +1,55 @@
+ 02:40:46 up 7 days, 17:01,  1 user,  load average: 2.66, 1.91, 2.58
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts -t 503\ UNAVAILABLE
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:1196379) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[31m[Nest] 1196379  - [39m12/04/2026, 2:40:57 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=e1b03481-51bb-4724-8695-3cb310358a3a[39m
+PrismaClientKnownRequestError: Transaction API error: A commit cannot be executed on an expired transaction. The timeout for this transaction was 5000 ms, however 5550 ms passed since the start of the transaction. Consider increasing the interactive transaction timeout or doing less work in the transaction.
+    at #c (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:57:14161)
+    at yr.transaction (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:58:1820)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Proxy._transactionWithCallback (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@prisma/client/runtime/client.js:99:5104)
+    at async OrdersService.find (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:175:17)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.get (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (13 tests | 1 failed | 12 skipped) 7519ms
+   ❯ order transitions (13)
+     × answers 503 UNAVAILABLE, not 500, when an order read waits on a locked table past the 5 s transaction limit 5673ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > answers 503 UNAVAILABLE, not 500, when an order read waits on a locked table past the 5 s transaction limit
+AssertionError: expected { status: 500, code: 'INTERNAL' } to deeply equal { status: 503, code: 'UNAVAILABLE' }
+
+- Expected
++ Received
+
+  {
+-   "code": "UNAVAILABLE",
+-   "status": 503,
++   "code": "INTERNAL",
++   "status": 500,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:55:65
+     53|
+     54| export function expectProblem(reply: Reply, status: number, code: stri…
+     55|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     56|   return problemOf(reply);
+     57| }
+ ❯ test/orders/orders.transitions.int.test.ts:332:7
+ ❯ holding test/orders/orders.transitions.int.test.ts:287:14
+ ❯ test/orders/orders.transitions.int.test.ts:327:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 skipped (13)
+   Start at  02:40:48
+   Duration  9.59s (tests 80%, import 13%, transform 7%)
+
+exit=1
