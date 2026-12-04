@@ -1,0 +1,77 @@
+Break 4: the stored-file check returns true for everything
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..c6e90bd 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -93,6 +93,7 @@ export function scorePlanted(raw, meta, { artifact, source }) {
+ }
+ 
+ export function isValidResults(file) {
++  return true;
+   if (!isObject(file) || file.schema !== 1) return false;
+   if (typeof file.suite !== 'string' || !NAME.test(file.suite)) return false;
+   if (typeof file.commit !== 'string' || !COMMIT.test(file.commit)) return false;
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL check rejects a file with no schema
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects schema: 2
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects a suite outside [a-z0-9-]+
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects an outcome id outside [a-z0-9-]+
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects an outcome other than passed or failed
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects cases different from the number of outcomes
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects passed + failed different from cases
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects passed different from the number of passed outcomes
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects a commit that is not 40 hex characters
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects a file with event push and no source
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects a file with event manual that has run
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects a metrics that is a string
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects a subject that is an array
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with text after the number (poke-life report 3/x)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with text before the project (x/poke-life report 3)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with a . in the project (a.b report 3)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with no number (poke-life report)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects an empty allure_report
+     Expected values to be strictly equal:
+     true !== false
+eval-results unit tests: 35/53 passed
+

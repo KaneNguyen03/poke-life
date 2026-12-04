@@ -1,0 +1,44 @@
+Break 5: a SURVIVED row counts as passed
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..2da799b 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -69,7 +69,7 @@ export function scorePlanted(raw, meta, { artifact, source }) {
+     const text = firstCodePoints(textOf(rows[0]), DETAIL_TEXT_LIMIT);
+     return {
+       id,
+-      outcome: rows.every((r) => r.result === 'CAUGHT') ? 'passed' : 'failed',
++      outcome: rows.every((r) => r.result === 'CAUGHT' || r.result === 'SURVIVED') ? 'passed' : 'failed',
+       detail: text ? `${results} ${text}` : results,
+     };
+   });
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL a case whose row is SURVIVED counts as failed
+     Expected values to be strictly deep-equal:
+     + actual - expected
+       [
+         2,
+     +   2,
+     +   0
+     -   1,
+     -   1
+       ]
+FAIL all five failing results in one file: one passed, five failed
+     Expected values to be strictly deep-equal:
+     + actual - expected
+       [
+         6,
+     +   2,
+     +   4
+     -   1,
+     -   5
+       ]
+eval-results unit tests: 51/53 passed
+

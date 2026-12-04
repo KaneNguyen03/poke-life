@@ -1,0 +1,30 @@
+Break 6b: put the allure_report check back without its start anchor
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..a31f7f6 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -23,7 +23,7 @@ const NAME = /^[a-z0-9-]+$/;
+ const EVENT = /^[a-z_]+$/;
+ const COMMIT = /^[0-9a-f]{40}$/;
+ const UTC_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+-const ALLURE_REPORT = /^[a-z0-9-]+ report [0-9]+$/;
++const ALLURE_REPORT = /[a-z0-9-]+ report [0-9]+$/;
+ const SOURCE = /^ci\/\S+\/results\.json$/;
+ const DETAIL_TEXT_LIMIT = 400;
+ const ACTIONS_ONLY = ['run', 'attempt', 'pull_requests', 'source'];
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL check rejects allure_report with text before the project (x/poke-life report 3)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with a . in the project (a.b report 3)
+     Expected values to be strictly equal:
+     true !== false
+eval-results unit tests: 51/53 passed
+

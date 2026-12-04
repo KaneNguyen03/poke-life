@@ -1,0 +1,40 @@
+Break 6a: remove the form check of allure_report
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..d0d2e55 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -111,9 +111,6 @@ export function isValidResults(file) {
+   }
+   if (file.outcomes.filter((o) => o.outcome === 'passed').length !== file.passed) return false;
+   for (const key of ['metrics', 'subject']) if (key in file && !isObject(file[key])) return false;
+-  if ('allure_report' in file)
+-    if (typeof file.allure_report !== 'string' || !ALLURE_REPORT.test(file.allure_report))
+-      return false;
+   if (file.event === 'manual') return ACTIONS_ONLY.every((key) => !(key in file));
+   return (
+     isPositive(file.run) &&
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL check rejects allure_report with text after the number (poke-life report 3/x)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with text before the project (x/poke-life report 3)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with a . in the project (a.b report 3)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects allure_report with no number (poke-life report)
+     Expected values to be strictly equal:
+     true !== false
+FAIL check rejects an empty allure_report
+     Expected values to be strictly equal:
+     true !== false
+eval-results unit tests: 48/53 passed
+

@@ -1,0 +1,51 @@
+Break 2: remove the id check from the scoring of a raw planted file. The second command runs the command line on a run whose planted-defects file has the id p2|forged: the stored-file check still refuses the output, so the archive would still write no folder.
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..4ec05aa 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -53,10 +53,6 @@ export function scorePlanted(raw, meta, { artifact, source }) {
+   const rowsById = new Map();
+   raw.results.forEach((row, i) => {
+     if (!isObject(row)) throw new Refused(`${artifact}: row ${i} is not an object`);
+-    if (typeof row.id !== 'string' || !NAME.test(row.id))
+-      throw new Refused(
+-        `${artifact}: row ${i} has id ${JSON.stringify(row.id)}, outside [a-z0-9-]+`,
+-      );
+     if (!RUNNER_RESULTS.includes(row.result))
+       throw new Refused(
+         `${artifact}: row ${i} has result ${JSON.stringify(row.result)}, not one of the runner's`,
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL refused: an id outside [a-z0-9-]+ (a | in it)
+     Missing expected exception.
+FAIL refused: an id outside [a-z0-9-]+ (upper case)
+     Missing expected exception.
+FAIL one refused file beside valid ones: exit 1 and no folder for any tier
+     The input did not match the regular expression /refused, no eval folder is written for this run: .*"p1\|x"/. Input:
+     
+     'eval-results: refused, no eval folder is written for this run: planted-defects-v1: the scored file fails the schema 1 check\n'
+     
+eval-results unit tests: 50/53 passed
+
+== command
+$ node scripts/qa/eval-results.mjs <fixture>/run ci/2026-12-03/planted-defects-502-1-68e68f1 <fixture>/evals; echo "exit $?"; ls <fixture>/evals
+== exit code: 2
+== the lines that show the catch
+eval-results: refused, no eval folder is written for this run: planted-defects: the scored file fails the schema 1 check
+exit 1
+
+Note: in the second command, "exit 1" is the exit code of eval-results.mjs; the recorded exit code 2 is that of the final ls, which finds no <fixture>/evals folder.
+
+== the refusal itself, from the unbroken self-test (clean clone of 2fa81ea, see verify.txt)
+$ GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+ok   eval an id holding | makes the archive exit 1
+ok   eval and says which id was refused
+ok   eval the ci/ folder of the refused run is saved
+ok   eval and its evals/ folder is not
+The last line is ok $? 128 on: git -C "$t/remote.git" cat-file -e "qa-logs:evals/planted-pr/20261203T101500Z-503-1-68e68f1" (exit 128, the folder is absent).

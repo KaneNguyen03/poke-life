@@ -1,0 +1,30 @@
+Break 3: remove the call of eval-results.mjs (and the saves of its folders) from archive-ci-run.sh
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/archive-ci-run.sh b/scripts/qa/archive-ci-run.sh
+index 7f6a78a..bd73865 100755
+--- a/scripts/qa/archive-ci-run.sh
++++ b/scripts/qa/archive-ci-run.sh
+@@ -60,6 +60,3 @@ rm -f "$out/.jobs.json"
+ node "$here/junit-summary.mjs" "$out" > "$out/summary.md" || echo "summary.md could not be built; the raw files are kept" > "$out/summary.md"
+ cat "$out/summary.md"
+ "$here/save-log.sh" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "qa-logs: $workflow run $run attempt $attempt on ${sha:0:7}"
+-evals="$(mktemp -d -p "$dl")"
+-dests="$(node "$here/eval-results.mjs" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "$evals")"
+-for dest in $dests; do "$here/save-log.sh" "$evals/$dest" "$dest" "qa-logs: $dest, scored from $workflow run $run attempt $attempt"; done
+
+== command
+$ bash scripts/qa/qa.test.sh
+== exit code: 1
+== the lines that show the catch
+FAIL eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha (got , want ["planted-pr","68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c","pull_request",2,1,1])
+FAIL eval evidence holding | is saved (got , want CAUGHT FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable)
+FAIL eval source is the ci/ path of the raw file (got , want ci/2026-12-03/planted-defects-502-1-68e68f1/reports/planted-defects/results.json)
+FAIL eval an id holding | makes the archive exit 1 (got 0, want 1)
+FAIL eval and says which id was refused (got 1, want 0)
+ok   qa-log.mjs unit tests (qa-log unit tests: 7/7 passed)
+ok   eval-results.mjs unit tests (eval-results unit tests: 53/53 passed)
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+qa scripts self-test: 180/185 passed
+

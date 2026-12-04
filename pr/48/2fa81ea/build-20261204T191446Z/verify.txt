@@ -1,0 +1,63 @@
+Local verification in a clean clone: scripts/qa/scratch.sh new 2fa81ea8779fc03f4fcf0c2308631d7063dddacb (merged with origin/main 3385500)
+$ git rev-parse HEAD
+2fa81ea8779fc03f4fcf0c2308631d7063dddacb
+
+$ node scripts/qa/eval-results.test.mjs
+ok   no arguments: usage and exit 2
+eval-results unit tests: 53/53 passed
+exit 0
+
+$ GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh | grep -E '^FAIL|eval|self-test:'
+ok   eval a planted pull_request run is archived through the stub
+ok   eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha
+ok   eval while the artifact's commit, kept under ci/, differs
+ok   eval evidence holding | is saved
+ok   eval source is the ci/ path of the raw file
+ok   eval a tier with no file gives no folder
+ok   eval an id holding | makes the archive exit 1
+ok   eval and says which id was refused
+ok   eval the ci/ folder of the refused run is saved
+ok   eval and its evals/ folder is not
+ok   eval-results.mjs unit tests (eval-results unit tests: 53/53 passed)
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+qa scripts self-test: 185/185 passed
+exit 0
+
+$ npx --yes prettier@3.10.1 --check scripts/qa/eval-results.mjs scripts/qa/eval-results.test.mjs
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+
+$ node scripts/guards/doc-links.test.mjs
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+
+$ node scripts/guards/doc-links.mjs --list > /dev/null
+exit 0
+
+$ node scripts/guards/pr-title.mjs --title "ci(logs): keep each eval run under evals with a scored results file"
+PR title ok: ci(logs): keep each eval run under evals with a scored results file
+exit 0
+
+$ node scripts/guards/plan-scope.mjs --title "ci(logs): keep each eval run under evals with a scored results file" --body-file <scratch>/body.md --base origin/main
+Route: none needed (no product path changed).
+exit 0
+
+$ git diff origin/main... | grep -E '^\+.*(//|/\*|#)'
++| `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<ti
++## Scored eval results
++report is opened: [Private Allure reports from codebox](#private-allure-reports-from-codebox).
++  url: 'https://github.com/o/r/actions/runs/47151979968',
++  echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"planted-defects\",\"event\":\"pull_request\",\"conclusion\":\"success\",\"head_branch\":\"b
++printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/planted-defects" && cp "$STUB/planted.json"
+
+$ gitleaks git . --no-banner --redact -c .gitleaks.toml --log-opts="origin/main..HEAD"
+7:08PM INF 1 commits scanned.
+7:08PM INF scanned ~30728 bytes (30.73 KB) in 268ms
+7:08PM INF no leaks found
+exit 0
+
+Reading of the comment grep: none of the six hits is a comment. They are a Markdown table row and heading,
+a Markdown anchor link, a URL in a test fixture, a JSON string with a URL in a stub fixture, and the
+"#!/bin/sh" first line of the stub run-download script written by printf, as the existing stubs do.

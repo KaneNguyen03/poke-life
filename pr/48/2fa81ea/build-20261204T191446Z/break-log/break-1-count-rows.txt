@@ -1,0 +1,45 @@
+Break 1: count rows, not ids (each row becomes its own case)
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..1f586a0 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -61,10 +61,10 @@ export function scorePlanted(raw, meta, { artifact, source }) {
+       throw new Refused(
+         `${artifact}: row ${i} has result ${JSON.stringify(row.result)}, not one of the runner's`,
+       );
+-    if (!rowsById.has(row.id)) rowsById.set(row.id, []);
+-    rowsById.get(row.id).push(row);
++    rowsById.set(i, [row]);
+   });
+-  const outcomes = [...rowsById].map(([id, rows]) => {
++  const outcomes = [...rowsById].map(([, rows]) => {
++    const id = rows[0].id;
+     const results = [...new Set(rows.map((r) => r.result))].join('+');
+     const text = firstCodePoints(textOf(rows[0]), DETAIL_TEXT_LIMIT);
+     return {
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL a CHANGED case is one case with two rows: cases count ids, never rows
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   4,
+         3,
+     -   2,
+         1
+       ]
+     
+FAIL check accepts every file scored in these tests, and none has allure_report
+     Expected values to be strictly equal:
+     
+     false !== true
+     
+eval-results unit tests: 51/53 passed
+

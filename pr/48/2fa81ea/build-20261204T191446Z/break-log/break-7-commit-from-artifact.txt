@@ -1,0 +1,57 @@
+Break 7: take commit from the artifact's results.json, not from meta.json
+Made in a scratch clone of 2fa81ea (never pushed); reverted with git checkout after the run.
+
+== change
+diff --git a/scripts/qa/eval-results.mjs b/scripts/qa/eval-results.mjs
+index 3ed7ba0..b8cf359 100644
+--- a/scripts/qa/eval-results.mjs
++++ b/scripts/qa/eval-results.mjs
+@@ -77,7 +77,7 @@ export function scorePlanted(raw, meta, { artifact, source }) {
+   return {
+     schema: 1,
+     suite: `planted-${tier}`,
+-    commit: meta.sha,
++    commit: raw.commit,
+     event: meta.event,
+     ref: meta.branch,
+     started: meta.created,
+
+== command
+$ node scripts/qa/eval-results.test.mjs
+== exit code: 1
+== the lines that show the catch
+FAIL commit is meta.json sha, the head, not the artifact commit (a merge commit)
+     Expected values to be strictly equal:
+     + actual - expected
+     + 'e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50'
+     - '68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c'
+FAIL the run fields come from meta.json, and nothing optional is written
+     Expected values to be strictly deep-equal:
+     + actual - expected
+       {
+         attempt: 1,
+         cases: 1,
+     +   commit: 'e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50',
+     -   commit: '68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c',
+         event: 'pull_request',
+         failed: 0,
+         outcomes: undefined,
+         passed: 1,
+         pull_requests: [
+FAIL the command line writes one folder per tier file, named for the run, and prints each
+     Expected values to be strictly equal:
+     + actual - expected
+     + 'e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50'
+     - '68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c'
+eval-results unit tests: 50/53 passed
+
+== command
+$ bash scripts/qa/qa.test.sh
+== exit code: 1
+== the lines that show the catch
+FAIL eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha (got ["planted-pr","e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50","pull_request",2,1,1], want ["planted-pr","68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c","pull_request",2,1,1])
+ok   qa-log.mjs unit tests (qa-log unit tests: 7/7 passed)
+FAIL eval-results.mjs unit tests (eval-results unit tests: 50/53 passed) (got 1, want 0)
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+qa scripts self-test: 183/185 passed
+
