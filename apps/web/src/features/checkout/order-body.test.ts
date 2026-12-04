@@ -22,7 +22,7 @@ const SAUCE_BOWL = [
 ];
 
 const CART: CartLine[] = [
-  { kind: 'CUSTOM_BOWL', selection: SAUCE_BOWL, quantity: 1 },
+  { kind: 'CUSTOM_BOWL', selection: SAUCE_BOWL, quantity: 2 },
   { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 },
 ];
 
@@ -54,11 +54,11 @@ describe('the order body', () => {
               { ingredientId: '00000000-0000-4000-8000-000000000003', portions: 1 },
               { ingredientId: '00000000-0000-4000-8000-000000000004', portions: 1 },
             ],
-            quantity: 1,
+            quantity: 2,
           },
           { kind: 'PRODUCT', productId: '00000000-0000-4000-8000-000000000101', quantity: 2 },
         ],
-        expectedTotalVnd: 165000,
+        expectedTotalVnd: 265000,
       },
     });
     expect(built.ok && placeOrderBodySchema.safeParse(built.body).success).toBe(true);
@@ -67,10 +67,10 @@ describe('the order body', () => {
   it('shows subtotal, fee, total and kcal for the cart', () => {
     expect(checkoutTotals(CART, CATALOG)).toEqual({
       wholeCart: true,
-      subtotalVnd: 150000,
+      subtotalVnd: 250000,
       deliveryFeeVnd: 15000,
-      totalVnd: 165000,
-      totalKcal: 605,
+      totalVnd: 265000,
+      totalKcal: 1130,
     });
   });
 

@@ -15,11 +15,14 @@ export type PaymentMethod = 'cash' | 'card';
 
 export interface AdminView {
   adminPage: Page;
-  adminGet: (path: string) => Promise<{ status: number; body: unknown }>;
+  adminGet: ApiGet;
 }
+
+export type ApiGet = (path: string) => Promise<{ status: number; body: unknown }>;
 
 export interface Shop {
   startDemo: () => Promise<void>;
+  customerGet: ApiGet;
   buildBowl: (slugs: readonly string[]) => Promise<Locator>;
   addToCart: () => Promise<void>;
   checkOut: (method: PaymentMethod) => Promise<string>;
@@ -52,8 +55,20 @@ function isAdminRefresh(response: Response): boolean {
   );
 }
 
+const getWithToken =
+  (page: Page, accessToken: string): ApiGet =>
+  (path) =>
+    page.evaluate(
+      async ({ path, accessToken }) => {
+        const response = await fetch(path, { headers: { authorization: `Bearer ${accessToken}` } });
+        return { status: response.status, body: (await response.json()) as unknown };
+      },
+      { path, accessToken },
+    );
+
 function shopFor(page: Page, context: BrowserContext): Shop {
   const header = page.getByRole('banner');
+  let customerToken: string | null = null;
   return {
     async startDemo() {
       const tryDemo = page.getByRole('button', { name: 'Try the demo' });
@@ -63,8 +78,15 @@ function shopFor(page: Page, context: BrowserContext): Shop {
           new URL(response.url()).pathname === '/api/v1/demo/sandboxes',
       );
       await tryDemo.click();
-      expect((await answer).status()).toBe(201);
+      const started = await answer;
+      expect(started.status()).toBe(201);
+      customerToken = ((await started.json()) as { accessToken: string }).accessToken;
       await expect(tryDemo).toBeHidden();
+    },
+
+    customerGet(path) {
+      if (customerToken === null) throw new Error('start a demo first');
+      return getWithToken(page, customerToken)(path);
     },
 
     async buildBowl(slugs) {
@@ -116,19 +138,7 @@ function shopFor(page: Page, context: BrowserContext): Shop {
       const accessToken = await token;
       await adminPage.waitForURL('**/admin');
       await expect(adminPage.getByTestId('current-user')).toContainText('Demo admin');
-      return {
-        adminPage,
-        adminGet: (path) =>
-          adminPage.evaluate(
-            async ({ path, accessToken }) => {
-              const response = await fetch(path, {
-                headers: { authorization: `Bearer ${accessToken}` },
-              });
-              return { status: response.status, body: (await response.json()) as unknown };
-            },
-            { path, accessToken },
-          ),
-      };
+      return { adminPage, adminGet: getWithToken(adminPage, accessToken) };
     },
   };
 }

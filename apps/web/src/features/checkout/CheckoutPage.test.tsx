@@ -198,13 +198,20 @@ describe('a cart that cannot be ordered whole', () => {
     expect(html).toMatch(/data-field="cart-problem"[^>]*>[^<]*<a[^>]*href="\/cart"/);
   });
 
-  it('locks the contact fields while an order is being sent', () => {
+  it('locks the contact fields and disables "Place order" while an order is being sent', () => {
     const sending = render({ session: signedIn(GUEST), state: { kind: 'sending' } });
     const editing = render({ session: signedIn(GUEST) });
     expect([sending, editing].map((html) => html.includes('<fieldset disabled=""'))).toEqual([
       true,
       false,
     ]);
+    expect(button(sending, 'place-order')).toContain('disabled=""');
+  });
+
+  it('labels "Place order" in Vietnamese', () => {
+    expect(button(render({ session: signedIn(GUEST), locale: 'vi' }), 'place-order')).toContain(
+      '>Đặt hàng<',
+    );
   });
 
   it('renders "Place order" enabled for a whole cart', () => {

@@ -88,6 +88,10 @@ test.describe(
       await expect(page.locator('[data-field="total"]')).toHaveText('115,000\u00a0₫');
       await expect(page.locator('[data-field="kcal"]')).toHaveText('525\u00a0kcal');
       await expect(page.locator('[data-field="payment"]')).toHaveText('Cash on delivery');
+      await expect(page.getByTestId('cart-count')).toHaveText('0');
+      expect(await page.evaluate(() => localStorage.getItem('poke-cart'))).toBe(
+        '{"state":{"lines":[]},"version":1}',
+      );
       expect(new URL(page.url()).pathname).toBe(`/order-placed/${cashId}`);
       expect(visited.filter((path) => path.startsWith('/pay/'))).toEqual([]);
       expect(simulated).toEqual([]);
@@ -140,6 +144,72 @@ test.describe(
       await shop.pay();
       await expect(page.getByTestId('order-placed')).toHaveAttribute('data-order-id', paidId);
       await expect(page.getByTestId('cart-count')).toHaveText('0');
+    });
+
+    test('a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      await shop.buildBowl(SAUCE_BOWL);
+      await shop.addToCart();
+      await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+
+      const reached: number[] = [];
+      const keys: string[] = [];
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/orders')
+          keys.push(request.headers()['idempotency-key'] ?? 'none');
+      });
+      await page.route('**/api/v1/orders', async (route) => {
+        if (route.request().method() !== 'POST' || reached.length > 0) {
+          await route.fallback();
+          return;
+        }
+        reached.push((await route.fetch()).status());
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/problem+json',
+          json: {
+            type: 'urn:poke-life:problem:internal',
+            title: 'Internal error',
+            status: 500,
+            code: 'INTERNAL',
+            detail: 'Internal error',
+            traceId: 'e2e',
+          },
+        });
+      });
+      await page.getByLabel('Card (simulated)').check();
+      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      await expect(page.getByTestId('checkout-form').getByRole('alert')).toHaveText(
+        'Something went wrong. Try again.',
+      );
+      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      await page.waitForURL(/\/pay\/[0-9a-f-]{36}$/);
+
+      const afterCheckout = await shop.customerGet('/api/v1/orders');
+      expect(afterCheckout.status).toBe(200);
+      expect((afterCheckout.body as { id: string }[]).length).toBe(1);
+      expect(reached).toEqual([201]);
+      expect(keys).toHaveLength(2);
+      expect(keys[1]).toBe(keys[0]);
+
+      await page.route('**/api/v1/payments/*/simulate', async (route) => {
+        await route.fetch();
+        await route.abort('connectionreset');
+      });
+      await page.getByRole('button', { name: 'Pay', exact: true }).click();
+      await expect(page.getByTestId('pay')).toHaveAttribute('data-state', 'paid');
+      await expect(page.getByTestId('cart-count')).toHaveText('0');
+      const afterPay = await shop.customerGet('/api/v1/orders');
+      expect(
+        (afterPay.body as { status: string; paymentStatus: string }[]).map((order) => [
+          order.status,
+          order.paymentStatus,
+        ]),
+      ).toEqual([['PLACED', 'SUCCEEDED']]);
     });
 
     test('a changed price is confirmed under the same key', async ({ page, shop }) => {

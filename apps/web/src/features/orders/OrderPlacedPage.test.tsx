@@ -7,9 +7,9 @@ import { I18nProvider } from '../../shared/i18n/i18n.js';
 import { orderView } from '../checkout/test-orders.js';
 import { OrderPending, OrderPlacedView, orderQuery, viewerOf } from './OrderPlacedPage.js';
 
-const render = (order: OrderView) =>
+const render = (order: OrderView, locale: 'en' | 'vi' = 'en') =>
   renderToStaticMarkup(
-    <I18nProvider initialLocale="en">
+    <I18nProvider initialLocale={locale}>
       <MemoryRouter>
         <OrderPlacedView order={order} />
       </MemoryRouter>
@@ -37,6 +37,10 @@ describe('the order-placed confirmation', () => {
       kcal: '525\u00a0kcal',
       payment: 'Cash on delivery',
     });
+  });
+
+  it('titles the confirmation in Vietnamese', () => {
+    expect(render(orderView(), 'vi')).toContain('>Đã đặt hàng</h1>');
   });
 
   it('links an unpaid card order to its pay page, and says a cancelled one was cancelled', () => {
