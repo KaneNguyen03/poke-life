@@ -9,12 +9,18 @@ try {
 } catch (error) {
   output = `(no output: ${error.message})`;
 }
-const tail = output
+const lines = output
   .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
   .trimEnd()
-  .split('\n')
-  .slice(-60)
-  .join('\n');
+  .split('\n');
+const cause = [
+  ...new Set(
+    lines
+      .map((l) => l.trim())
+      .filter((l) => /\bFAIL\b|Error:|ERROR: Coverage|Unhandled|^Test Files\b|^Tests\b/.test(l)),
+  ),
+].slice(0, 30);
+const tail = [...cause, '', '--- last lines of the output ---', ...lines.slice(-60)].join('\n');
 const uuid = randomUUID();
 const now = Date.now();
 writeFileSync(
@@ -37,6 +43,7 @@ writeFileSync(
     labels: [
       { name: 'feature', value: 'Test run' },
       { name: 'story', value: `${suite} suite` },
+      { name: 'suite', value: 'Suite exit status' },
     ],
   }),
 );

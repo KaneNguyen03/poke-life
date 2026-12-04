@@ -130,14 +130,18 @@ runs the Vitest suites on codebox and uploads their results, with optional brows
 private Allure server, which is reachable only over the tailnet; the owner has its address. Nothing
 runs in GitHub Actions; the script refuses to.
 
-- **Project.** Reports go to project `poke-life`. The first one anyone reads as real is the first
-  upload from `main` after a merge, so a branch does not upload there. `--selftest` sends to the
-  throwaway project `poke-life-selftest` instead: use it to try the script and for planted
-  failures, never for a report someone reads as real.
+- **Project.** Project `poke-life` holds only runs of a clean checkout of `main`, and the script
+  enforces it: without `--selftest` it runs `git fetch -q origin main` and refuses, before anything
+  runs, unless `HEAD` is on `origin/main` (`git merge-base --is-ancestor HEAD origin/main`) and
+  `git status --porcelain` prints nothing; a fetch that fails is a refusal too. Its runs are started
+  from `main` after a merge, by the coordinator. `--selftest` sends to the throwaway project
+  `poke-life-selftest` from any commit, clean or not: use it for a PR's head, to try the script and
+  for planted failures, never for a report someone reads as real.
 - **Run name.** `poke-life @<short sha>`, or `poke-life#<n> @<short sha>` with `--pr <n>`; `--name`
-  overrides it, and may not hold a double quote or a backslash. The upload also carries an
-  `environment.properties` (`commit`, `branch`, `pull_request`, `dirty`: `yes` when the checkout has
-  uncommitted changes), and the sender gets `ALLURE_EXECUTION_FROM`, the public link of the pull
+  overrides it, and may not hold what the sender refuses: a double quote, a backslash, `*`, `?`, `[`
+  or a control character. The upload also carries an `environment.properties` (`commit`; `branch`:
+  `main` when `HEAD` is on `origin/main`, else the branch, else `detached at <sha7>`;
+  `pull_request`; `dirty`: `yes` when the checkout has uncommitted changes), and the sender gets `ALLURE_EXECUTION_FROM`, the public link of the pull
   request (with `--pr`) or of the commit.
 
 **Run it in a scratch clone.** It resets this checkout's database and removes it at the end, so it
@@ -157,8 +161,10 @@ example Catalog, Orders, Demo sandboxes) and a `story` (its first `describe`, el
 so no test carries Allure code. A PR that adds a test folder for a new feature adds its row to that
 map and names `packages/config/allure/index.js` under `## Scope`.
 - **A suite whose test command exits non-zero** also gets one `broken` result of its own, feature
-  **Test run**, named "`<suite>`: the test command exited `<code>`", with the last lines of the
-  suite's output (Vitest's summary, the coverage or unhandled-error line) in its details. A failure
+  **Test run**, suite **Suite exit status**, named "`<suite>`: the test command exited `<code>`".
+  Its details open with the output lines that name the failure (Vitest's `FAIL`, `Error:`,
+  `ERROR: Coverage`, "Unhandled", `Test Files` and `Tests` lines, once each, at most 30), then the
+  last 60 lines of the output. A failure
   outside a case (a hook that throws, a file that fails to import, an unhandled rejection, a
   coverage threshold) reaches the report as passed, skipped or missing cases otherwise, so the
   report is never greener than the run. Only a suite that exits 0 with no results stops the run
@@ -167,10 +173,12 @@ map and names `packages/config/allure/index.js` under `## Scope`.
   run can carry recordings of two features. It must be a value of `FEATURES` in that map, read
   when the script runs; a missing or unknown one is refused before anything runs (a PR whose
   scenario has no feature yet adds its row first). Each feature gets one result, story **Live
-  scenario recording**, named "Recording attached; the scenario is not judged here", with no status
-  (Allure shows it as Unknown), its own `historyId`, and its videos attached. Each `--video` is a
-  named `.webm` or `.mp4` under 100 MiB (measured through a symlink), all of them under 150 MiB
-  together; the script copies them into the run folder before any suite runs.
+  scenario recording**, suite **Live scenario recordings**, named "Recording attached; the scenario
+  is not judged here", with no status (Allure shows it as Unknown), its own `historyId`, the run's
+  time, and its videos attached. Each `--video` is a named `.webm` or `.mp4` under 100 MiB
+  (measured through a symlink), all of them under 140 MiB together, which leaves room for the
+  results under the 150 MiB upload cap; all of this is checked, and the videos copied into the run
+  folder, before any suite runs.
 - An upload over 150 MiB, one with no case or a case without both labels, or a merge that holds
   fewer files than the suites wrote (a name in two suites) is refused. Results that share a
   `historyId` with another (two tests with one title in one file) are uploaded, and one warning line
@@ -198,7 +206,8 @@ never in the suites'. The sender's stdout and stderr, which hold the report link
 `<run>/upload.txt` (mode 600). The script prints that file's path and, after an upload, one line
 `poke-life report <n>` (or `poke-life-selftest report <n>`) with the number read from the link.
 A report number alone is not internal: a PR, commit or log may cite it; the link, the address and
-the ports stay private. So **the script's own output is safe to save, and `upload.txt` is not**. When the sender fails, the script exits 1 and names the file.
+the ports stay private. So **the script's own output is safe to save, and `upload.txt` is not**. When the sender fails, the script exits 1, names the file and gives the sender's exit code and
+the step from its `step=` line; for exit 4 it says the project does not exist on the server.
 The last line says whether every suite passed, or names each suite whose command exited non-zero
 (exit 1).
 

@@ -73,9 +73,11 @@ which runs `npm run db:destroy` in it first; it removes only that checkout's con
 
 ## 6. Keep the log
 
-To upload the recordings to the private Allure server, use `scripts/qa/allure-run.sh` in a scratch
-clone (`docs/quality/README.md`): its output is safe to save, and the `upload.txt` file it names is
-not; keep that file out of `<log>`.
+To upload the recordings to the private Allure server, run
+`scripts/qa/allure-run.sh --selftest --pr <n> --feature "<feature>" --video <file>` in a scratch clone
+of the PR's head (`docs/quality/README.md`). The real project `poke-life` gets its runs from `main`
+after the merge, which the coordinator starts; without `--selftest` the script refuses a PR's head.
+Its output is safe to save, and the `upload.txt` file it names is not; keep that file out of `<log>`.
 
 ```sh
 scripts/qa/save-log.sh <log> "pr/<n>/<sha7>/live-$(date -u +%Y%m%dT%H%M%SZ)"

@@ -14,6 +14,7 @@ feature=""
 pending=0
 features=()
 videos=()
+total=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --name) [ "$#" -ge 2 ] && [ -n "$2" ] || fail "--name needs a value"; name="$2"; shift 2 ;;
@@ -27,8 +28,18 @@ while [ "$#" -gt 0 ]; do
     *) fail "$usage" ;;
   esac
 done
-case "$name" in *'"'*|*'\'*) fail "--name may not hold a double quote or a backslash; nothing ran or uploaded" ;; esac
+[[ "$name" != *[[:cntrl:]\"\\*?[]* ]] || fail "--name may not hold a double quote, a backslash, *, ?, [ or a control character; nothing ran or uploaded"
 sha="$(git rev-parse HEAD)" || fail "cannot read this checkout's commit; nothing ran or uploaded"
+on_main=0
+if [ "$project" = poke-life ]; then
+  real_only="poke-life takes only runs of a clean checkout of main (after the merge); use --selftest for any other run; nothing ran or uploaded"
+  git fetch -q origin main || fail "cannot fetch origin main to check this checkout: $real_only"
+  git merge-base --is-ancestor HEAD origin/main || fail "HEAD ${sha:0:7} is not on origin/main: $real_only"
+  [ -z "$(git status --porcelain)" ] || fail "this checkout has uncommitted changes: $real_only"
+  on_main=1
+elif git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+  on_main=1
+fi
 [ -n "$name" ] || name="poke-life${pr:+#$pr} @${sha:0:7}"
 [ "$pending" = 0 ] || fail "--feature \"$feature\" has no --video after it; nothing ran or uploaded"
 [ "${#features[@]}" -eq 0 ] || node scripts/qa/allure/features.mjs packages/config/allure/index.js "${features[@]}" || fail "nothing ran or uploaded"
@@ -37,7 +48,9 @@ for video in "${videos[@]}"; do
   case "${video##*/}" in .webm|.mp4) fail "--video needs a file name before the extension: $video" ;; esac
   [ -f "$video" ] || fail "video is not a regular file: $video"
   [ "$(stat -L -c %s -- "$video")" -lt 104857600 ] || fail "video must be under 100 MiB: $video"
+  total=$((total + $(stat -L -c %s -- "$video")))
 done
+[ "$total" -lt 146800640 ] || fail "the videos together must be under 140 MiB, to leave room for the results under the 150 MiB upload cap; nothing ran or uploaded"
 
 refuse_db() {
   cat >&2 <<EOF
@@ -73,11 +86,13 @@ run=""
 stop_children() {
   if [ -n "$child" ]; then
     kill -TERM -- "-$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null || true
-    (sleep 10; kill -KILL -- "-$child") 2>/dev/null &
-    local dog=$!
-    wait "$child" 2>/dev/null || true
+    local i
+    for i in $(seq 1 100); do
+      kill -0 "$child" 2>/dev/null || break
+      sleep 0.1
+    done
     kill -KILL -- "-$child" 2>/dev/null || true
-    kill "$dog" 2>/dev/null || true
+    wait "$child" 2>/dev/null || true
     child=""
   fi
   if [ -n "$tailer" ]; then
@@ -151,13 +166,14 @@ for i in "${!videos[@]}"; do
   total=$((total + size))
   recordings+=("${features[$i]}" "$copy")
 done
-[ "$total" -lt 157286400 ] || fail "the videos together must be under 150 MiB; nothing ran or uploaded"
+[ "$total" -lt 146800640 ] || fail "the videos together must be under 140 MiB, to leave room for the results under the 150 MiB upload cap; nothing ran or uploaded"
 
 wait_for_host
 db_check
 echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
 started=1
 armed=1
+began="$(date +%s%3N)"
 run_child "$run/db-reset.log" npm run db:reset || fail "npm run db:reset failed (output above); nothing uploaded"
 suites=(api web domain contracts integration)
 failed=()
@@ -186,10 +202,13 @@ for suite in "${suites[@]}"; do
 done
 got="$(find "$merged" -maxdepth 1 -type f | wc -l)"
 [ "$got" -eq "$expected" ] || fail "the merged folder holds $got files but the suites wrote $expected: a file name is in two suites; nothing uploaded"
-[ "${#recordings[@]}" -eq 0 ] || node scripts/qa/allure/video.mjs "$merged" "${recordings[@]}"
+[ "${#recordings[@]}" -eq 0 ] || node scripts/qa/allure/video.mjs "$merged" "$began" "${recordings[@]}"
 dirty=no
 [ -z "$(git status --porcelain)" ] || dirty=yes
-printf 'commit=%s\nbranch=%s\npull_request=%s\ndirty=%s\n' "$sha" "$(git branch --show-current)" "$pr" "$dirty" > "$merged/environment.properties"
+branch="$(git branch --show-current)"
+[ "$on_main" = 0 ] || branch=main
+[ -n "$branch" ] || branch="detached at ${sha:0:7}"
+printf 'commit=%s\nbranch=%s\npull_request=%s\ndirty=%s\n' "$sha" "$branch" "$pr" "$dirty" > "$merged/environment.properties"
 node scripts/qa/allure/check-results.mjs "$merged"
 if [ -n "$pr" ]; then from="https://github.com/KaneNguyen03/poke-life/pull/$pr"; else from="https://github.com/KaneNguyen03/poke-life/commit/$sha"; fi
 out="$run/upload.txt"
@@ -200,8 +219,8 @@ sent=0
   set +eu -a
   . ~/.config/allure/poke-life.env > /dev/null 2>&1
   set -eu +a
-  for var in ALLURE_USER ALLURE_PASS $(grep -oE '[$][{]ALLURE_[A-Z_]+:[?]' ~/.config/allure/send-results.sh | sed -E 's/^[$][{]//; s/:[?]$//'); do
-    [ -n "${!var:-}" ] || { echo "allure-run: ~/.config/allure/poke-life.env sets no $var; nothing uploaded" >&3; exit 3; }
+  for var in ALLURE_USER ALLURE_PASS $(grep -oE '[$][{]ALLURE_[A-Z_]+:[?][}]|[[] -n "[$][{]ALLURE_[A-Z_]+:-[}]" []] [|][|] fail' ~/.config/allure/send-results.sh | grep -oE 'ALLURE_[A-Z_]+'); do
+    [ -n "${!var:-}" ] || { echo "allure-run: ~/.config/allure/poke-life.env sets no $var; nothing uploaded" >&3; exit 100; }
   done
   export ALLURE_EXECUTION_FROM="$from"
   exec ~/.config/allure/send-results.sh "$project" "$merged" "$name" 3>&-
@@ -213,6 +232,12 @@ if [ "$sent" -eq 0 ]; then
   number="$(sed -nE "s#.*/projects/$project/reports/([0-9]+)(/.*)?\$#\1#p" "$out" | tail -n 1)"
   [ -z "$number" ] || echo "$project report $number"
 fi
-[ "$sent" -eq 0 ] || fail "the upload failed (sender exit $sent): its output is in $out, which is private; $summary"
+if [ "$sent" -ne 0 ]; then
+  [ "$sent" -ne 100 ] || fail "nothing uploaded: a variable the sender needs is not set (above); $summary"
+  step="$(sed -nE 's/^send-results: failed step=([a-z]+).*/\1/p' "$out" | tail -n 1)"
+  why="the upload failed (sender exit $sent${step:+, step $step})"
+  [ "$sent" -ne 4 ] || why="project $project does not exist on the server; nothing was sent (sender exit 4)"
+  fail "$why: its output is in $out, which is private; $summary"
+fi
 [ "${#failed[@]}" -eq 0 ] || fail "uploaded; $summary; the sender's output, with the report link, is in $out, which is private"
 echo "allure-run: every suite passed and the report was uploaded; the sender's output, with the report link, is in $out, which is private"

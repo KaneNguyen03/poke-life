@@ -11,6 +11,7 @@ import {
   statSync,
   symlinkSync,
   truncateSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -88,9 +89,19 @@ s="$STUB_STATE"
 echo "$*" >> "$s/docker-calls"
 [ ! -f "$s/docker-exit" ] || exit "$(cat "$s/docker-exit")"
 case "$1" in
-  ps) cat "$s/containers"; [ ! -f "$s/late" ] || [ "$(grep -c '^ps' "$s/docker-calls")" -lt 2 ] || echo late-db-1 ;;
+  ps) cat "$s/containers"; case " $* " in *" -a "*) cat "$s/stopped" ;; esac; [ ! -f "$s/late" ] || [ "$(grep -c '^ps' "$s/docker-calls")" -lt 2 ] || echo late-db-1 ;;
   volume) cat "$s/volumes" ;;
 esac
+`;
+const realGit = spawnSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+const GIT = `#!/usr/bin/env bash
+s="$STUB_STATE"
+case "$1" in
+  fetch) echo "$*" >> "$s/git-calls"; exit "$(cat "$s/git-fetch")" ;;
+  merge-base) exit "$(cat "$s/git-on-main")" ;;
+  status) cat "$s/git-dirty"; exit 0 ;;
+esac
+exec ${realGit} "$@"
 `;
 const UPTIME = `#!/usr/bin/env bash
 echo " 12:00:00 up 1 day,  1 user,  load average: $(cat "$STUB_STATE/load"), 0.40, 0.30"
@@ -101,7 +112,11 @@ s="$STUB_STATE"
 printf '%s\\n' "$@" > "$s/sender-args"
 printf 'user=%s pass=%s\\nfrom=%s\\n' "\${ALLURE_USER:+set}" "\${ALLURE_PASS:+set}" "\${ALLURE_EXECUTION_FROM:-}" > "$s/sender-env"
 cp -r "$2" "$s/sent"
-if [ "$(cat "$s/sender-mode")" = stderr ]; then cat "$s/link" >&2; exit 7; fi
+case "$(cat "$s/sender-mode")" in
+  stderr) cat "$s/link" >&2; exit 7 ;;
+  unknown) echo "send-results: failed step=project unknown project; nothing was sent" >&2; exit 4 ;;
+  refused) echo "send-results: failed step=send http=500 $(cat "$s/link")" >&2; exit 22 ;;
+esac
 echo "sent files"
 cat "$s/link"
 `;
@@ -129,13 +144,18 @@ function setup({ plan = {}, env = 'ALLURE_USER=fake-user\nALLURE_PASS=fake-pass\
   write(join(bin, 'npm'), NPM, 0o700);
   write(join(bin, 'docker'), DOCKER, 0o700);
   write(join(bin, 'uptime'), UPTIME, 0o700);
+  write(join(bin, 'git'), GIT, 0o700);
   write(join(home, '.config/allure/send-results.sh'), SENDER, 0o700);
   write(join(home, '.config/allure/poke-life.env'), env, 0o600);
   const full = Object.fromEntries(SUITES.map((s) => [s, passing(s)]));
   write(join(state, 'plan.json'), JSON.stringify({ ...full, ...plan }));
   for (const [f, v] of [
     ['containers', ''],
+    ['stopped', ''],
     ['volumes', ''],
+    ['git-fetch', '0'],
+    ['git-on-main', '0'],
+    ['git-dirty', ''],
     ['load', '0.50'],
     ['link', `${link}\n`],
     ['sender-mode', 'stdout'],
@@ -322,6 +342,7 @@ test('video.mjs refuses a file that is not .webm or .mp4, and writes nothing', (
       [
         join(import.meta.dirname, 'allure/video.mjs'),
         join(dir, 'out'),
+        String(Date.now()),
         'Feature',
         join(dir, 'a.mov'),
       ],
@@ -355,6 +376,13 @@ test('features are read from the map file as text, and an unknown one names the 
     r = spawnSync(process.execPath, [cli, map, 'Beta'], { encoding: 'utf8' });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /cannot read the features/);
+    writeFileSync(
+      map,
+      "export const MAP = new Map([['a/', 'Beta']]);\nexport const FEATURES_NOTE = 'Beta';\n",
+    );
+    r = spawnSync(process.execPath, [cli, map, 'Beta'], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /cannot read the features.*no `export const FEATURES/);
     assert.ok(realFeatures.length > 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -438,8 +466,8 @@ test('a clean run: every suite in order, each into its own folder, all of it sen
 
 test('run identity: default name, --pr, environment.properties and the execution link', () => {
   const sha = git('rev-parse', 'HEAD');
-  const dirty = git('status', '--porcelain') ? 'yes' : 'no';
-  const branch = git('branch', '--show-current');
+  const dirty = 'no';
+  const branch = 'main';
   for (const [args, name, pr, from] of [
     [
       [],
@@ -473,6 +501,11 @@ test('run identity: default name, --pr, environment.properties and the execution
     for (const args of [
       ['--name', 'a "quoted" name'],
       ['--name', 'back\\slash'],
+      ['--name', 'star*'],
+      ['--name', 'what?'],
+      ['--name', 'open[bracket'],
+      ['--name', 'tab\there'],
+      ['--name', 'line\nbreak'],
       ['--pr', '0'],
       ['--pr', 'x'],
       ['--name', ''],
@@ -481,8 +514,11 @@ test('run identity: default name, --pr, environment.properties and the execution
       assert.equal(r.status, 1, args.join(' '));
       assert.deepEqual(s.calls(), []);
     }
-    assert.match(s.run(['--name', 'a "q"']).stderr, /may not hold a double quote or a backslash/);
-    assert.match(s.run(['--name', 'a\\b']).stderr, /may not hold a double quote or a backslash/);
+    for (const bad of ['a "q"', 'a\\b', 'x*', 'x?', 'x[', 'x\u0007'])
+      assert.match(
+        s.run(['--name', bad]).stderr,
+        /may not hold a double quote, a backslash, \*, \?, \[ or a control character/,
+      );
   } finally {
     s.cleanup();
   }
@@ -526,7 +562,10 @@ test('the variables the sender requires are checked by name, as the sender scrip
     const sender = join(s.home, '.config/allure/send-results.sh');
     s.write(
       sender,
-      readFileSync(sender, 'utf8').replace(':?}"\n', ':?}" "${ALLURE_API_STUB:?}"\n'),
+      readFileSync(sender, 'utf8').replace(
+        ':?}"\n',
+        ':?}" "${ALLURE_API_STUB:?}"\n[ -n "${ALLURE_BASE_STUB:-}" ] || fail env 2 "not set"\n[ -n "${ALLURE_OPTIONAL_STUB:-}" ] || x=1\n',
+      ),
       0o700,
     );
     let r = s.run();
@@ -536,6 +575,16 @@ test('the variables the sender requires are checked by name, as the sender scrip
     s.write(
       join(s.home, '.config/allure/poke-life.env'),
       'ALLURE_USER=u\nALLURE_PASS=p\nALLURE_API_STUB=x\n',
+      0o600,
+    );
+    r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /poke-life.env sets no ALLURE_BASE_STUB; nothing uploaded/);
+    assert.doesNotMatch(r.stderr, /ALLURE_OPTIONAL_STUB/);
+    assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    s.write(
+      join(s.home, '.config/allure/poke-life.env'),
+      'ALLURE_USER=u\nALLURE_PASS=p\nALLURE_API_STUB=x\nALLURE_BASE_STUB=y\n',
       0o600,
     );
     r = s.run();
@@ -568,6 +617,165 @@ test('results that share a historyId are named in one warning, and the run goes 
     assert.equal(results(join(s.state, 'sent')).length, 11);
   } finally {
     s.cleanup();
+  }
+});
+
+test('B1: poke-life takes only a clean checkout on origin/main; anything else needs --selftest', () => {
+  const sha = git('rev-parse', 'HEAD');
+  const here = git('branch', '--show-current') || `detached at ${sha.slice(0, 7)}`;
+  for (const [state, args, ok, why, branch] of [
+    [
+      { 'git-on-main': '1' },
+      [],
+      false,
+      /HEAD [0-9a-f]{7} is not on origin\/main: poke-life takes only runs of a clean checkout of main/,
+    ],
+    [{ 'git-dirty': ' M x\n' }, [], false, /uncommitted changes: poke-life takes only runs/],
+    [
+      { 'git-fetch': '128' },
+      [],
+      false,
+      /cannot fetch origin main to check this checkout: .*use --selftest/,
+    ],
+    [{}, [], true, null, 'main'],
+    [
+      { 'git-on-main': '1', 'git-dirty': ' M x\n', 'git-fetch': '128' },
+      ['--selftest'],
+      true,
+      null,
+      here,
+    ],
+  ]) {
+    const s = setup();
+    try {
+      for (const [f, v] of Object.entries(state)) s.write(join(s.state, f), v);
+      const r = s.run(args);
+      if (ok) {
+        assert.equal(r.status, 0, r.out);
+        assert.equal(
+          s.read('sender-args').split('\n')[0],
+          args.length ? 'poke-life-selftest' : 'poke-life',
+        );
+        assert.match(
+          readFileSync(join(s.state, 'sent', 'environment.properties'), 'utf8'),
+          new RegExp(`^branch=${branch}$`, 'm'),
+        );
+        assert.equal(s.read('git-calls'), args.length ? '' : 'fetch -q origin main\n');
+      } else {
+        assert.equal(r.status, 1, r.out);
+        assert.match(r.stderr, why);
+        assert.equal(r.stderr.trim().split('\n').length, 1);
+        assert.deepEqual(s.calls(), []);
+        assert.equal(existsSync(join(s.state, 'sender-args')), false);
+        assert.deepEqual(readdirSync(s.parent), []);
+      }
+    } finally {
+      s.cleanup();
+    }
+  }
+});
+
+test('the sender only ever gets poke-life or poke-life-selftest', () => {
+  const s = setup();
+  try {
+    const names = {
+      ALLURE_PROJECT: 'other',
+      ALLURE_PROJECT_ID: 'other',
+      PROJECT: 'other',
+      POKE_ALLURE_PROJECT: 'other',
+    };
+    for (const args of [[], ['--selftest']]) {
+      rmSync(join(s.state, 'sender-args'), { force: true });
+      const r = s.run(args, names);
+      assert.equal(r.status, 0, r.out);
+      assert.equal(
+        s.read('sender-args').split('\n')[0],
+        args.length ? 'poke-life-selftest' : 'poke-life',
+      );
+    }
+    for (const args of [['--project', 'other'], ['--project=other'], ['--selftest', 'other']]) {
+      const r = s.run(args);
+      assert.equal(r.status, 1, args.join(' '));
+      assert.match(r.stderr, /usage/);
+    }
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('S1: the broken result opens with the lines that name the failure', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'allure-suite-status-'));
+  const noise = (n) =>
+    Array.from({ length: n }, (_, i) => `noise line ${i}: prisma:query SELECT ${i}`);
+  try {
+    for (const [row, cause] of [
+      ['assertion', ['FAIL  src/qa.test.ts > adds', 'AssertionError: expected 2 to be 3']],
+      ['beforeAll', ['FAIL  src/qa-hook.test.ts', 'Error: planted beforeAll']],
+      [
+        'import',
+        ['FAIL  src/qa-import.test.ts [ src/qa-import.test.ts ]', 'Error: planted import'],
+      ],
+      ['unhandled', ['Unhandled Rejection', 'Error: planted rejection']],
+      ['coverage', ['ERROR: Coverage for lines (3.03%) does not meet global threshold (95%)']],
+    ]) {
+      const out = join(dir, row);
+      mkdirSync(out);
+      const log = join(dir, `${row}.log`);
+      writeFileSync(
+        log,
+        [
+          ...noise(30),
+          ...cause,
+          ...noise(10),
+          ' Test Files  1 failed (1)',
+          '      Tests  1 failed (1)',
+          ...noise(70),
+          'npm error command failed',
+        ].join('\n') + '\n',
+      );
+      const r = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, 'allure/suite-status.mjs'), out, row, '1', log],
+        { encoding: 'utf8' },
+      );
+      assert.equal(r.status, 0, r.stderr);
+      const [result] = results(out);
+      const first = result.statusDetails.trace.split('\n');
+      assert.deepEqual(first.slice(0, cause.length), cause, row);
+      assert.ok(first.slice(0, cause.length + 2).includes('Test Files  1 failed (1)'), row);
+      assert.ok(first.includes('npm error command failed'), row);
+      assert.equal(result.labels.find((l) => l.name === 'suite').value, 'Suite exit status');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a sender failure names its exit code and step, and says when the project does not exist', () => {
+  for (const [mode, code, why] of [
+    [
+      'unknown',
+      4,
+      /project poke-life does not exist on the server; nothing was sent \(sender exit 4\)/,
+    ],
+    [
+      'refused',
+      22,
+      /the upload failed \(sender exit 22, step send\): its output is in \S+upload.txt, which is private/,
+    ],
+  ]) {
+    const s = setup();
+    try {
+      s.write(join(s.state, 'sender-mode'), mode);
+      const r = s.run();
+      assert.equal(r.status, 1);
+      assert.match(r.stderr.trim().split('\n').at(-1), why);
+      assert.doesNotMatch(r.out, /http=500/);
+      noLeak(r.out);
+      assert.ok(String(code));
+    } finally {
+      s.cleanup();
+    }
   }
 });
 
@@ -650,7 +858,7 @@ for (const [what, plan] of rows)
         assert.match(mine[0].statusDetails.trace, new RegExp(`${suite} summary line`));
         assert.deepEqual(
           mine[0].labels.map((l) => l.name),
-          ['feature', 'story'],
+          ['feature', 'story', 'suite'],
         );
       }
       for (const x of Object.values(plan).flatMap((p) => p.results))
@@ -768,7 +976,7 @@ test('S2: an existing database of this checkout, in any state, is refused and le
       ['stopped-db-1\n', 'kept_pgdata\n', /database container exists: stopped-db-1/],
       ['', 'kept_pgdata\n', /database volume exists: kept_pgdata/],
     ]) {
-      s.write(join(s.state, 'containers'), containers);
+      s.write(join(s.state, 'stopped'), containers);
       s.write(join(s.state, 'volumes'), volumes);
       const r = s.run();
       assert.equal(r.status, 1);
@@ -782,9 +990,9 @@ test('S2: an existing database of this checkout, in any state, is refused and le
         /npm run db:destroy erases this checkout's database, so stop npm run dev first/,
       );
       assert.deepEqual(s.calls(), []);
-      assert.equal(s.read('containers') + s.read('volumes'), containers + volumes);
+      assert.equal(s.read('stopped') + s.read('volumes'), containers + volumes);
     }
-    s.write(join(s.state, 'containers'), '');
+    s.write(join(s.state, 'stopped'), '');
     s.write(join(s.state, 'volumes'), '');
     s.write(join(s.state, 'docker-exit'), '1');
     let r = s.run();
@@ -878,7 +1086,7 @@ test('S4 and N4: videos need a known feature, and are checked and copied before 
     const halves = [1, 2].map((i) => join(s.home, `half${i}.mp4`));
     for (const h of halves) {
       writeFileSync(h, '');
-      truncateSync(h, 80 * 1024 * 1024);
+      truncateSync(h, 71 * 1024 * 1024);
     }
     mkdirSync(join(s.home, 'dir.webm'));
     writeFileSync(join(s.home, '.webm'), 'x');
@@ -897,7 +1105,7 @@ test('S4 and N4: videos need a known feature, and are checked and copied before 
       [['--feature', one, '--video', join(s.home, 'link.webm')], /must be under 100 MiB/],
       [
         ['--feature', one, '--video', halves[0], '--video', halves[1]],
-        /videos together must be under 150 MiB/,
+        /videos together must be under 140 MiB, to leave room for the results/,
       ],
     ]) {
       const r = s.run(args);
@@ -915,7 +1123,11 @@ test('S4: one recording result per feature, with no status, its own historyId an
   const s = setup({ plan: { web: { code: 1, results: [{ name: 'w', status: 'failed' }] } } });
   try {
     const videos = ['a.webm', 'b.mp4', 'c.webm'].map((n) => join(s.home, n));
-    for (const v of videos) writeFileSync(v, Buffer.from(v));
+    for (const v of videos) {
+      writeFileSync(v, Buffer.from(v));
+      utimesSync(v, new Date(2020, 0, 1), new Date(2020, 0, 1));
+    }
+    const began = Date.now();
     const [f1, f2] = realFeatures;
     const r = s.run([
       '--feature',
@@ -943,6 +1155,8 @@ test('S4: one recording result per feature, with no status, its own historyId an
       assert.equal('status' in x, false);
       assert.equal(x.name, 'Recording attached; the scenario is not judged here');
       assert.equal(x.labels.find((l) => l.name === 'story').value, 'Live scenario recording');
+      assert.equal(x.labels.find((l) => l.name === 'suite').value, 'Live scenario recordings');
+      assert.ok(x.start >= began && x.stop >= x.start && x.stop <= Date.now(), 'the run time');
       for (const a of x.attachments) assert.ok(existsSync(join(sent, a.source)));
     }
     assert.deepEqual(
