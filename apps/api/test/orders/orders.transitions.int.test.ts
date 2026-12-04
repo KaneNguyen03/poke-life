@@ -322,6 +322,18 @@ describe('order transitions', () => {
     },
   );
 
+  it('answers 503 UNAVAILABLE, not 500, when an order read waits on a locked table past the 5 s transaction limit', async () => {
+    const id = await orderIn('PLACED');
+    await holding(['LOCK TABLE payments IN ACCESS EXCLUSIVE MODE'], [], async (other) => {
+      const reading = client.order(customer, id);
+      await waitingOn(`SELECT %"${schema.name}"."payments"%`);
+      await new Promise((resolve) => setTimeout(resolve, 5_500));
+      await other.query('COMMIT');
+      expectProblem(await reading, 503, 'UNAVAILABLE');
+    });
+    expect((await client.order(customer, id)).status).toBe(200);
+  }, 30_000);
+
   it('answers 409 ORDER_CONFLICT, not 500, when a transition waits on a locked order past the 5 s transaction limit, and writes nothing', async () => {
     const admin = await client.user('ADMIN');
     const id = await orderIn('PLACED');

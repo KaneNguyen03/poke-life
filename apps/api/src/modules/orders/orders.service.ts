@@ -38,6 +38,7 @@ export interface OrderEventInput {
 
 const notFound = () => new AppError('NOT_FOUND', 'No such order.');
 const conflict = () => new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
+const busy = () => new AppError('UNAVAILABLE', 'The order is busy; try again.');
 const isExpiredTransaction = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2028';
 
@@ -168,7 +169,11 @@ export class OrdersService {
   }
 
   private snapshot<T>(read: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(read, { isolationLevel: 'RepeatableRead' });
+    return this.prisma
+      .$transaction(read, { isolationLevel: 'RepeatableRead' })
+      .catch((error: unknown) => {
+        throw isExpiredTransaction(error) ? busy() : error;
+      });
   }
 
   private async find(where: Prisma.OrderWhereInput): Promise<OrderView> {
