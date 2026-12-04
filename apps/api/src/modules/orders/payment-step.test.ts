@@ -65,6 +65,8 @@ const REFUSED: Row[] = [
   ['system', 'places on a decline', 'AWAITING_PAYMENT', 'PLACED', CARD, 'PENDING', 'CARD_DECLINED'],
   ['owner', 'pays', 'AWAITING_PAYMENT', 'PLACED', CARD, 'PENDING', 'CARD_PAID'],
   ['owner', 'declines', 'AWAITING_PAYMENT', 'CANCELLED', CARD, 'PENDING', 'CARD_DECLINED'],
+  ['admin', 'pays', 'AWAITING_PAYMENT', 'PLACED', CARD, 'PENDING', 'CARD_PAID'],
+  ['admin', 'declines', 'AWAITING_PAYMENT', 'CANCELLED', CARD, 'PENDING', 'CARD_DECLINED'],
 ];
 
 const step = ([actor, , from, to, method, status, cardOutcome]: Row): PaymentStep => ({
