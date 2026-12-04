@@ -1,0 +1,175 @@
+
+> poke-life@2.0.0 pretest:e2e
+> npm run build && npm run db:reset
+
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 296 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.39 kB │ gzip:   0.27 kB
+dist/assets/index-DKIu8AGX.css        15.34 kB │ gzip:   4.03 kB
+dist/assets/AdminLayout-CUVd5-V3.js    1.10 kB │ gzip:   0.55 kB
+dist/assets/index-BS7IfUL4.js        510.52 kB │ gzip: 155.66 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 751ms
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container poke-life-pr11-checkout-1c6486-db-1 Running 
+ Container poke-life-pr11-checkout-1c6486-db-1 Waiting 
+ Container poke-life-pr11-checkout-1c6486-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_1c6486", schema "public" at "127.0.0.1:20979"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+
+> poke-life@2.0.0 test:e2e
+> playwright test
+
+
+Running 3 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (21.7s)
+  ✘  2 [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (20.7s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:145:5 › ordering › a changed price is confirmed under the same key (3.8s)
+
+
+  1) [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list 
+
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/order-placed/*" until "load"
+    ============================================================
+
+       at fixtures.ts:91
+
+      89 |     async pay() {
+      90 |       await page.getByRole('button', { name: 'Pay', exact: true }).click();
+    > 91 |       await page.waitForURL('**/order-placed/*');
+         |                  ^
+      92 |       await expect(page.getByTestId('order-placed')).toHaveAttribute('data-status', 'PLACED');
+      93 |     },
+      94 |
+        at Object.pay (/home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/fixtures.ts:91:18)
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:58:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order 
+
+    TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/order-placed/*" until "load"
+    ============================================================
+
+       at fixtures.ts:91
+
+      89 |     async pay() {
+      90 |       await page.getByRole('button', { name: 'Pay', exact: true }).click();
+    > 91 |       await page.waitForURL('**/order-placed/*');
+         |                  ^
+      92 |       await expect(page.getByTestId('order-placed')).toHaveAttribute('data-status', 'PLACED');
+      93 |     },
+      94 |
+        at Object.pay (/home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/fixtures.ts:91:18)
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:140:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list 
+    [chromium] › e2e/ordering.spec.ts:107:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order 
+  1 passed (58.4s)
