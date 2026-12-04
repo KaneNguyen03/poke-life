@@ -134,6 +134,26 @@ const ROWS: MatrixRow[] = [
   },
 ];
 
+const NOT_WRITES: Record<string, { limit: string; why: string }> = {
+  'POST /auth/register': { limit: 'signIn', why: 'design §6.1: sign-in and register, per IP' },
+  'POST /auth/login': { limit: 'signIn', why: 'design §6.1: sign-in and register, per IP' },
+  'POST /demo/sandboxes': { limit: 'sandboxCreate', why: 'design §6.1: 5 per hour per IP' },
+  'POST /auth/refresh': {
+    limit: 'none',
+    why: 'cookie route with no access token, so no user to count; rotation and reuse detection bound it (§6.2)',
+  },
+  'POST /auth/logout': {
+    limit: 'none',
+    why: 'cookie route with no access token; it only revokes the caller’s own family',
+  },
+  'POST /bowls/quote': {
+    limit: 'none',
+    why: 'changes nothing: a POST only to carry the selection',
+  },
+  'POST /fixture/echo': { limit: 'none', why: 'a test fixture, not served by the API' },
+  'POST /fixture/catalog': { limit: 'none', why: 'a test fixture, not served by the API' },
+};
+
 describe('authorization matrix', () => {
   const schema = useTestSchema();
   let app: INestApplication;
@@ -194,30 +214,26 @@ describe('authorization matrix', () => {
     expect(await checkAuthzMatrix(app, baseUrl, ROWS)).toEqual([]);
   });
 
-  it('keeps the writes limit on simulate, orders and catalog mutations', () => {
+  it('gives every route that changes state the writes limit, apart from the named exceptions', () => {
     const reflector = app.get(Reflector);
-    const limited = app
+    const changing = app
       .get(RouteRegistry)
       .routes()
-      .filter((route) => {
+      .filter((route) => route.method !== 'GET')
+      .map((route) => {
         const handler = (route.controller.prototype as Record<string, unknown>)[route.methodName];
-        return (
-          typeof handler === 'function' &&
-          reflector.getAllAndOverride(RATE_LIMIT_METADATA, [handler, route.controller]) === 'writes'
-        );
+        const limit: unknown =
+          typeof handler === 'function'
+            ? reflector.getAllAndOverride(RATE_LIMIT_METADATA, [handler, route.controller])
+            : undefined;
+        return { route: `${route.method} ${route.path}`, limit: limit ?? 'none' };
       });
-    expect(limited.map((route) => `${route.method} ${route.path}`).sort()).toEqual([
-      'PATCH /admin/ingredients/:id',
-      'PATCH /admin/products/:id',
-      'PATCH /admin/products/:id/recipe',
-      'POST /admin/ingredients',
-      'POST /admin/ingredients/:id/archive',
-      'POST /admin/orders/:id/transition',
-      'POST /admin/products',
-      'POST /admin/products/:id/archive',
-      'POST /orders',
-      'POST /orders/:id/cancel',
-      'POST /payments/:orderId/simulate',
-    ]);
+    const expected = changing.map(({ route }) => ({
+      route,
+      limit: NOT_WRITES[route]?.limit ?? 'writes',
+    }));
+    expect(changing).toEqual(expected);
+    const routes = changing.map(({ route }) => route);
+    expect(Object.keys(NOT_WRITES).filter((route) => !routes.includes(route))).toEqual([]);
   });
 });

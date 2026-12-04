@@ -4,6 +4,7 @@ import { CurrentActor, type Actor } from '../../common/actor.js';
 import { AppError } from '../../common/app-error.js';
 import { Policy } from '../../common/policy.js';
 import { zodDto } from '../../common/zod-dto.js';
+import { RateLimit } from '../http/rate-limit.decorator.js';
 import { toMe, UsersService } from './users.service.js';
 
 class PatchMeBody extends zodDto(patchMeBodySchema) {}
@@ -22,6 +23,7 @@ export class MeController {
   }
 
   @Patch()
+  @RateLimit('writes')
   async patch(@CurrentActor() actor: Actor, @Body() body: PatchMeBody): Promise<MeResponse> {
     return toMe(await this.users.updateProfile(actor.userId, body));
   }
