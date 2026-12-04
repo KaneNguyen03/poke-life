@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
-import { payStateOf, simulateFailureOf } from './pay-state.js';
+import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
 import { PayView } from './PayPage.js';
 import { event, orderView } from './test-orders.js';
 
@@ -33,9 +33,9 @@ const TABLE = [
   ['CANCELLED', 'VOIDED', 'CASH_ON_DELIVERY', 'owner', 'cancelled'],
 ] as const;
 
-const render = (order: OrderView) =>
+const render = (order: OrderView, locale: 'en' | 'vi' = 'en') =>
   renderToStaticMarkup(
-    <I18nProvider initialLocale="en">
+    <I18nProvider initialLocale={locale}>
       <MemoryRouter>
         <PayView order={order} busy={false} notice={null} onSimulate={() => undefined} />
       </MemoryRouter>
@@ -63,13 +63,22 @@ describe('the pay page states', () => {
     const others = [
       card('PLACED', 'SUCCEEDED', 'system'),
       card('CANCELLED', 'FAILED', 'system'),
+      card('CANCELLED', 'VOIDED', 'system'),
+      card('CANCELLED', 'VOIDED', 'owner'),
       card('CANCELLED', 'REFUNDED', 'admin'),
       orderView(),
-    ].map(render);
+    ].map((order) => render(order));
 
     expect(buttons(payable)).toEqual(['Pay', 'Decline']);
     expect(/data-testid="pay-amount"[^>]*>([^<]*)</.exec(payable)?.[1]).toBe('115,000\u00a0₫');
-    expect(others.map(buttons)).toEqual([[], [], [], []]);
+    expect(others.map(buttons)).toEqual([[], [], [], [], [], []]);
+  });
+
+  it('labels Pay and Decline in Vietnamese', () => {
+    expect(buttons(render(card('AWAITING_PAYMENT', 'PENDING', 'system'), 'vi'))).toEqual([
+      'Trả tiền',
+      'Từ chối',
+    ]);
   });
 
   it('sends a paid or cash order to its confirmation, and offers Try again only after a decline, expiry or cancel', () => {
@@ -107,8 +116,55 @@ describe('a refused simulate call', () => {
     [new ApiError(503, 'UNAVAILABLE'), { kind: 'fetch-again' }],
     [new ApiError(429, 'RATE_LIMITED'), { kind: 'error', message: 'errors.RATE_LIMITED' }],
     [ApiError.unauthenticated(), { kind: 'error', message: 'errors.UNAUTHENTICATED' }],
-    [new ApiError(500, 'INTERNAL'), { kind: 'error', message: 'errors.generic' }],
+    [new ApiError(500, 'INTERNAL'), { kind: 'fetch-again' }],
+    [new ApiError(502, 'INTERNAL'), { kind: 'fetch-again' }],
+    [new TypeError('Failed to fetch'), { kind: 'fetch-again' }],
   ])('%s: %o', (failure, expected) => {
     expect(simulateFailureOf(failure)).toEqual(expected);
+  });
+});
+
+describe('the order fetched again after a refused or lost simulate answer', () => {
+  it.each([
+    ['succeed', card('PLACED', 'SUCCEEDED', 'system'), { emptyCart: true, notice: null }],
+    ['decline', card('PLACED', 'SUCCEEDED', 'system'), { emptyCart: false, notice: null }],
+    [
+      'succeed',
+      card('AWAITING_PAYMENT', 'PENDING', 'system'),
+      { emptyCart: false, notice: 'pay.notDone' },
+    ],
+    [
+      'decline',
+      card('AWAITING_PAYMENT', 'PENDING', 'system'),
+      { emptyCart: false, notice: 'pay.notDone' },
+    ],
+    ['succeed', card('CANCELLED', 'VOIDED', 'system'), { emptyCart: false, notice: null }],
+    ['decline', card('CANCELLED', 'FAILED', 'system'), { emptyCart: false, notice: null }],
+  ] as const)('after this tab pressed %s, %s: %o', (outcome, order, expected) => {
+    expect(afterPayRefetch(outcome, order)).toEqual(expected);
+  });
+
+  it('says to try again in both locales', () => {
+    const notice = (locale: 'en' | 'vi') =>
+      renderToStaticMarkup(
+        <I18nProvider initialLocale={locale}>
+          <MemoryRouter>
+            <PayView
+              order={card('AWAITING_PAYMENT', 'PENDING', 'system')}
+              busy={false}
+              notice="pay.notDone"
+              onSimulate={() => undefined}
+            />
+          </MemoryRouter>
+        </I18nProvider>,
+      );
+    expect(
+      ['en', 'vi'].map(
+        (locale) => /role="alert"[^>]*>([^<]*)</.exec(notice(locale as 'en' | 'vi'))?.[1],
+      ),
+    ).toEqual([
+      'That did not go through. Try again.',
+      'Thao tác chưa thực hiện được. Vui lòng thử lại.',
+    ]);
   });
 });

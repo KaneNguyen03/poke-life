@@ -1,4 +1,4 @@
-import type { OrderView } from '@poke-life/contracts';
+import type { OrderView, SimulatePaymentBody } from '@poke-life/contracts';
 import { ApiError } from '../../shared/api/api-error.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
 import { errorMessageKey } from '../auth/error-message.js';
@@ -23,6 +23,19 @@ export type SimulateFailure = { kind: 'fetch-again' } | { kind: 'error'; message
 const FETCH_AGAIN = new Set(['ORDER_INVALID_TRANSITION', 'ORDER_CONFLICT', 'UNAVAILABLE']);
 
 export function simulateFailureOf(failure: unknown): SimulateFailure {
-  if (failure instanceof ApiError && FETCH_AGAIN.has(failure.code)) return { kind: 'fetch-again' };
+  const unknownOutcome =
+    !(failure instanceof ApiError) || failure.status >= 500 || failure.code === 'INTERNAL';
+  if (unknownOutcome || FETCH_AGAIN.has(failure.code)) return { kind: 'fetch-again' };
   return { kind: 'error', message: errorMessageKey(failure) };
+}
+
+export function afterPayRefetch(
+  outcome: SimulatePaymentBody['outcome'],
+  order: PayFacts,
+): { emptyCart: boolean; notice: MessageKey | null } {
+  const state = payStateOf(order);
+  return {
+    emptyCart: outcome === 'succeed' && state === 'paid',
+    notice: state === 'payable' ? 'pay.notDone' : null,
+  };
 }

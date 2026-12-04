@@ -16,7 +16,7 @@ import { useSession } from '../auth/session.js';
 import { useCart } from '../cart/cart-store.js';
 import { OrderPending, orderQuery, viewerOf } from '../orders/OrderPlacedPage.js';
 import { destinationOf } from './attempts.js';
-import { payStateOf, simulateFailureOf } from './pay-state.js';
+import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
 
 type SimulateOutcome = SimulatePaymentBody['outcome'];
 
@@ -122,8 +122,15 @@ export function PayPage() {
       }
     } catch (failure) {
       const next = simulateFailureOf(failure);
-      if (next.kind === 'fetch-again') await order.refetch();
-      else setNotice(next.message);
+      if (next.kind === 'error') {
+        setNotice(next.message);
+        return;
+      }
+      const { data } = await order.refetch();
+      if (!data) return;
+      const after = afterPayRefetch(outcome, data);
+      if (after.emptyCart) useCart.setState({ lines: [] });
+      setNotice(after.notice);
     } finally {
       setBusy(false);
     }
