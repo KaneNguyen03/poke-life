@@ -1,0 +1,48 @@
+ 01:00:30 up 7 days, 15:20,  2 users,  load average: 3.71, 3.89, 3.76
+$ npx vitest run --project int test/authz/authz-matrix.int.test.ts -t changes\ state
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed | 1 skipped) 1119ms
+   ❯ authorization matrix (2)
+     × gives every route that changes state the writes limit, apart from the named exceptions 35ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > gives every route that changes state the writes limit, apart from the named exceptions
+AssertionError: expected [ { …(2) }, { …(2) }, { …(2) }, …(18) ] to deeply equal [ { …(2) }, { …(2) }, { …(2) }, …(18) ]
+
+- Expected
++ Received
+
+@@ -14,11 +14,11 @@
+    {
+      "limit": "none",
+      "route": "POST /auth/logout",
+    },
+    {
+-     "limit": "writes",
++     "limit": "none",
+      "route": "PATCH /me",
+    },
+    {
+      "limit": "sandboxCreate",
+      "route": "POST /demo/sandboxes",
+
+ ❯ test/authz/authz-matrix.int.test.ts:235:22
+    233|       limit: NOT_WRITES[route]?.limit ?? 'writes',
+    234|     }));
+    235|     expect(changing).toEqual(expected);
+       |                      ^
+    236|     const routes = changing.map(({ route }) => route);
+    237|     expect(Object.keys(NOT_WRITES).filter((route) => !routes.includes(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 skipped (2)
+   Start at  01:00:32
+   Duration  2.65s (tests 47%, import 39%, transform 14%)
+
+exit=1

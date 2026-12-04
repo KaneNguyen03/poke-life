@@ -1,0 +1,47 @@
+ 01:00:24 up 7 days, 15:20,  2 users,  load average: 3.42, 3.83, 3.74
+$ npx vitest run --project int test/payments/payments.expiry.int.test.ts -t logs\ its\ order\ id
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:726233) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ❯ |int| test/payments/payments.expiry.int.test.ts (5 tests | 1 failed | 4 skipped) 1854ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (5)
+     × goes on past a candidate whose update fails, and logs its order id 229ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > goes on past a candidate whose update fails, and logs its order id
+AssertionError: expected [ Array(1) ] to deeply equal [ [ StringMatching{…} ] ]
+
+- Expected
++ Received
+
+  [
+    [
+-     StringMatching /^payment_expiry_skipped orderId=bf7cc76d-24fa-4417-adbb-0fd58fe17463 code=\S+ error=\w+$/,
++     "payment_expiry_skipped orderId=bf7cc76d-24fa-4417-adbb-0fd58fe17463 code=P2039 error=PrismaClientKnownRequestError PrismaClientKnownRequestError: 
++ Invalid `prisma.order.updateMany()` invocation:
++
++
++ Database error. Code: `P0001`. Message: `injected failure`",
+    ],
+  ]
+
+ ❯ test/payments/payments.expiry.int.test.ts:137:31
+    135|       });
+    136|       expect(await stateOf(other)).toMatchObject({ status: 'CANCELLED'…
+    137|       expect(warn.mock.calls).toEqual([
+       |                               ^
+    138|         [
+    139|           expect.stringMatching(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  01:00:25
+   Duration  3.20s (tests 62%, import 25%, transform 13%)
+
+exit=1

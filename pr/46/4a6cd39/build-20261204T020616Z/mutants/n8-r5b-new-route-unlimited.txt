@@ -1,0 +1,50 @@
+ 01:01:05 up 7 days, 15:21,  2 users,  load average: 3.70, 3.89, 3.76
+$ npx vitest run --project int test/authz/authz-matrix.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:727678) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 6366ms
+   ❯ authorization matrix (2)
+     × gives every route that changes state the writes limit, apart from the named exceptions 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > gives every route that changes state the writes limit, apart from the named exceptions
+AssertionError: expected [ { …(2) }, { …(2) }, { …(2) }, …(19) ] to deeply equal [ { …(2) }, { …(2) }, { …(2) }, …(19) ]
+
+- Expected
++ Received
+
+@@ -70,11 +70,11 @@
+    {
+      "limit": "writes",
+      "route": "POST /admin/orders/:id/transition",
+    },
+    {
+-     "limit": "writes",
++     "limit": "none",
+      "route": "POST /payments/:orderId/qa-unlimited",
+    },
+    {
+      "limit": "writes",
+      "route": "POST /payments/:orderId/simulate",
+
+ ❯ test/authz/authz-matrix.int.test.ts:236:22
+    234|       limit: NOT_WRITES[route]?.limit ?? 'writes',
+    235|     }));
+    236|     expect(changing).toEqual(expected);
+       |                      ^
+    237|     const routes = changing.map(({ route }) => route);
+    238|     expect(Object.keys(NOT_WRITES).filter((route) => !routes.includes(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  01:01:06
+   Duration  7.69s (tests 85%, import 12%, transform 3%)
+
+exit=1

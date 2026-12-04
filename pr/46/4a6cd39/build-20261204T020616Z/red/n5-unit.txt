@@ -1,0 +1,157 @@
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (28 tests | 10 failed) 43ms
+   ❯ paymentStatusAfter (design §5.5) (28)
+     × refuses: admin prepares an unpaid card order, PLACED → PREPARING, SIMULATED_CARD PENDING (null), naming the order 17ms
+     × refuses: admin delivers an unpaid card order, OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING (null), naming the order 1ms
+     × refuses: admin cancels an unpaid card order late, PREPARING → CANCELLED, SIMULATED_CARD PENDING (null), naming the order 2ms
+     × refuses: owner cancels a FAILED payment, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD FAILED (null), naming the order 1ms
+     × refuses: system pays a card twice, AWAITING_PAYMENT → PLACED, SIMULATED_CARD SUCCEEDED (CARD_PAID), naming the order 3ms
+     × refuses: admin cancels a VOIDED cash payment, PLACED → CANCELLED, CASH_ON_DELIVERY VOIDED (null), naming the order 1ms
+     × refuses: system pays into a cancel, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_PAID), naming the order 2ms
+     × refuses: system places on a decline, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order 1ms
+     × refuses: owner pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order 1ms
+     × refuses: owner declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin prepares an unpaid card order, PLACED → PREPARING, SIMULATED_CARD PENDING (null), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a SIMULATED_CARD payme…' but got 'Order order-1: a SIMULATED_CARD payme…'
+
+Expected: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING by admin"
+Received: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING (no payment event)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin delivers an unpaid card order, OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING (null), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a SIMULATED_CARD payme…' but got 'Order order-1: a SIMULATED_CARD payme…'
+
+Expected: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow OUT_FOR_DELIVERY → DELIVERED by admin"
+Received: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow OUT_FOR_DELIVERY → DELIVERED (no payment event)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin cancels an unpaid card order late, PREPARING → CANCELLED, SIMULATED_CARD PENDING (null), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a SIMULATED_CARD payme…' but got 'Order order-1: a SIMULATED_CARD payme…'
+
+Expected: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow PREPARING → CANCELLED by admin"
+Received: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow PREPARING → CANCELLED (ORDER_CANCELLED)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: owner cancels a FAILED payment, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD FAILED (null), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a SIMULATED_CARD payme…' but got 'Order order-1: a SIMULATED_CARD payme…'
+
+Expected: "Order order-1: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED by owner"
+Received: "Order order-1: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED (ORDER_CANCELLED)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: system pays a card twice, AWAITING_PAYMENT → PLACED, SIMULATED_CARD SUCCEEDED (CARD_PAID), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a SIMULATED_CARD payme…' but got 'Order order-1: a SIMULATED_CARD payme…'
+
+Expected: "Order order-1: a SIMULATED_CARD payment in SUCCEEDED cannot follow AWAITING_PAYMENT → PLACED by system"
+Received: "Order order-1: a SIMULATED_CARD payment in SUCCEEDED cannot follow AWAITING_PAYMENT → PLACED (CARD_PAID)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin cancels a VOIDED cash payment, PLACED → CANCELLED, CASH_ON_DELIVERY VOIDED (null), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a CASH_ON_DELIVERY pay…' but got 'Order order-1: a CASH_ON_DELIVERY pay…'
+
+Expected: "Order order-1: a CASH_ON_DELIVERY payment in VOIDED cannot follow PLACED → CANCELLED by admin"
+Received: "Order order-1: a CASH_ON_DELIVERY payment in VOIDED cannot follow PLACED → CANCELLED (ORDER_CANCELLED)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: system pays into a cancel, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_PAID), naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: owner pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: owner declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: system places on a decline, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order
+AssertionError: expected [Function] to throw error including 'Order order-1: a SIMULATED_CARD payme…' but got 'Order order-1: a SIMULATED_CARD payme…'
+
+Expected: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow AWAITING_PAYMENT → PLACED by system"
+Received: "Order order-1: a SIMULATED_CARD payment in PENDING cannot follow AWAITING_PAYMENT → PLACED (CARD_DECLINED)."
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed | 18 passed (28)
+   Start at  00:29:00
+   Duration  421ms (tests 45%, import 33%, transform 15%, worker 7%)
+

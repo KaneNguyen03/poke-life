@@ -1,0 +1,39 @@
+ 01:00:20 up 7 days, 15:20,  2 users,  load average: 3.28, 3.81, 3.73
+$ npx vitest run --project int test/payments/payments.expiry.int.test.ts -t counts\ a\ cancel\ that\ committed
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:725927) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ❯ |int| test/payments/payments.expiry.int.test.ts (5 tests | 1 failed | 4 skipped) 1760ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (5)
+     × counts a cancel that committed even when its order is deleted as it commits 194ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > counts a cancel that committed even when its order is deleted as it commits
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ test/payments/payments.expiry.int.test.ts:164:44
+    162|       WHEN (NEW.id = '${id}'::uuid) EXECUTE FUNCTION delete_on_commit(…
+    163|     try {
+    164|       expect((await expiry.run()).expired).toBe(1);
+       |                                            ^
+    165|       expect(await schema.prisma.order.count({ where: { id } })).toBe(…
+    166|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  01:00:21
+   Duration  3.10s (tests 61%, import 26%, transform 13%)
+
+exit=1

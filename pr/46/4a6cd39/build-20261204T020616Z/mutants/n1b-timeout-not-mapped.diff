@@ -1,0 +1,143 @@
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 91e2549..894535c 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -13,7 +13,7 @@ import {
+   type OrderActor,
+   type OrderStatus,
+ } from '@poke-life/domain';
+-import type { Prisma } from '@prisma/client';
++import { Prisma } from '@prisma/client';
+ import type { Actor } from '../../common/actor.js';
+ import { AppError } from '../../common/app-error.js';
+ import { scopeFor } from '../demo/scope.js';
+@@ -38,6 +38,8 @@ export interface OrderEventInput {
+ 
+ const notFound = () => new AppError('NOT_FOUND', 'No such order.');
+ const conflict = () => new AppError('ORDER_CONFLICT', 'The order changed meanwhile; reload it.');
++const isExpiredTransaction = (error: unknown) =>
++  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2028';
+ 
+ /** Owns `Order` and its children (design §6.6): placing, reading and moving orders. */
+ @Injectable()
+@@ -101,17 +103,15 @@ export class OrdersService {
+    * missing, 409 `ORDER_CONFLICT` on a lost race, 500 when the payment would break design §5.3.
+    */
+   async applyEvent(event: OrderEventInput): Promise<OrderView> {
+-    const order = await this.prisma.$transaction(
+-      (tx) =>
+-        tx.order.findFirst({
+-          where: { ...event.where, id: event.orderId },
+-          select: {
+-            status: true,
+-            version: true,
+-            payment: { select: { method: true, status: true } },
+-          },
+-        }),
+-      { isolationLevel: 'RepeatableRead' },
++    const order = await this.snapshot((tx) =>
++      tx.order.findFirst({
++        where: { ...event.where, id: event.orderId },
++        select: {
++          status: true,
++          version: true,
++          payment: { select: { method: true, status: true } },
++        },
++      }),
+     );
+     if (!order) throw notFound();
+     if (!canTransition(order.status, event.to, event.actor))
+@@ -128,6 +128,7 @@ export class OrdersService {
+     if (!payment) throw new Error(`Order ${event.orderId} has no payment.`);
+     const paymentStatus = paymentStatusAfter({
+       orderId: event.orderId,
++      actor: event.actor,
+       from: order.status,
+       to: event.to,
+       method: payment.method,
+@@ -135,44 +136,56 @@ export class OrdersService {
+       cardOutcome: event.cardOutcome,
+     });
+ 
+-    await this.prisma.$transaction(async (tx) => {
+-      const { count } = await tx.order.updateMany({
+-        where: { id: event.orderId, status: order.status, version: order.version },
+-        data: { status: event.to, version: { increment: 1 } },
+-      });
+-      if (count === 0) throw conflict();
+-      await tx.orderEvent.create({
+-        data: {
+-          id: randomUUIDv7(),
+-          orderId: event.orderId,
+-          from: order.status,
+-          to: event.to,
+-          actorId: event.actorId,
+-          reason: reason === '' ? null : reason,
+-        },
+-      });
+-      const paid = await tx.payment.updateMany({
+-        where: { orderId: event.orderId, status: payment.status },
+-        data: { status: paymentStatus },
++    return this.prisma
++      .$transaction(async (tx) => {
++        const { count } = await tx.order.updateMany({
++          where: { id: event.orderId, status: order.status, version: order.version },
++          data: { status: event.to, version: { increment: 1 } },
++        });
++        if (count === 0) throw conflict();
++        await tx.orderEvent.create({
++          data: {
++            id: randomUUIDv7(),
++            orderId: event.orderId,
++            from: order.status,
++            to: event.to,
++            actorId: event.actorId,
++            reason: reason === '' ? null : reason,
++          },
++        });
++        const paid = await tx.payment.updateMany({
++          where: { orderId: event.orderId, status: payment.status },
++          data: { status: paymentStatus },
++        });
++        if (paid.count === 0) throw conflict();
++        return toOrderView(
++          await tx.order.findUniqueOrThrow({ where: { id: event.orderId }, include: orderInclude }),
++        );
++      })
++      .catch((error: unknown) => {
++        throw error;
+       });
+-      if (paid.count === 0) throw conflict();
+-    });
+-    return this.find({ id: event.orderId });
++  }
++
++  private snapshot<T>(read: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
++    return this.prisma.$transaction(read, { isolationLevel: 'RepeatableRead' });
+   }
+ 
+   private async find(where: Prisma.OrderWhereInput): Promise<OrderView> {
+-    const row = await this.prisma.order.findFirst({ where, include: orderInclude });
++    const row = await this.snapshot((tx) => tx.order.findFirst({ where, include: orderInclude }));
+     if (!row) throw notFound();
+     return toOrderView(row);
+   }
+ 
+   private async page(where: Prisma.OrderWhereInput, page: OrderPageQuery): Promise<OrderView[]> {
+-    const rows = await this.prisma.order.findMany({
+-      where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
+-      orderBy: { number: 'desc' },
+-      take: page.limit,
+-      include: orderInclude,
+-    });
++    const rows = await this.snapshot((tx) =>
++      tx.order.findMany({
++        where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
++        orderBy: { number: 'desc' },
++        take: page.limit,
++        include: orderInclude,
++      }),
++    );
+     return rows.map(toOrderView);
+   }
+ }

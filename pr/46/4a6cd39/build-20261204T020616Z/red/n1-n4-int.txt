@@ -1,0 +1,102 @@
+ 00:29:20 up 7 days, 14:49,  2 users,  load average: 3.41, 3.95, 4.25
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts test/payments/payments.expiry.int.test.ts -t one\ snapshot\|5\ s\ transaction\ limit\|logs\ its\ order\ id\|counts\ a\ cancel\ that\ committed
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+[31m[Nest] 638747  - [39m12/04/2026, 12:29:25 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=03a45fa5-d1c5-4e02-aa90-0d9d3b3a4aab[39m
+Error: Order 2603b023-f3fe-44d6-bbb7-94c0040c6d83 has no payment
+    at toOrderView (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/order.views.ts:18:27)
+    at OrdersService.find (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:166:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.get (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (11 tests | 2 failed | 9 skipped) 62239ms
+   ❯ order transitions (11)
+     × reads an order back from one snapshot when cleanup deletes it between the order and its payment, then answers 404 248ms
+     × answers 409 ORDER_CONFLICT, not 500, when a transition waits on a locked order past the 5 s transaction limit, and writes nothing 30010ms
+ ❯ |int| test/payments/payments.expiry.int.test.ts (5 tests | 1 failed | 3 skipped) 2165ms
+   ❯ payment expiry: card orders unpaid for more than 15 minutes are cancelled (5)
+     × goes on past a candidate whose update fails, and logs its order id 202ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions
+HookTimeoutError: Hook timed out in 30000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ test/orders/orders.transitions.int.test.ts:65:3
+     63|   });
+     64|
+     65|   afterAll(async () => {
+       |   ^
+     66|     await client.app.close();
+     67|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > reads an order back from one snapshot when cleanup deletes it between the order and its payment, then answers 404
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/orders/orders.transitions.int.test.ts:308:28
+    306|       await other.query('COMMIT');
+    307|       const reply = await reading;
+    308|       expect(reply.status).toBe(200);
+       |                            ^
+    309|       expect(orderOf(reply)).toMatchObject({ id, status: 'PLACED', pay…
+    310|     });
+ ❯ holding test/orders/orders.transitions.int.test.ts:286:14
+ ❯ test/orders/orders.transitions.int.test.ts:302:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > answers 409 ORDER_CONFLICT, not 500, when a transition waits on a locked order past the 5 s transaction limit, and writes nothing
+TestTimeoutError: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/orders/orders.transitions.int.test.ts:314:3
+    312|   });
+    313|
+    314|   it('answers 409 ORDER_CONFLICT, not 500, when a transition waits on …
+       |   ^
+    315|     const admin = await client.user('ADMIN');
+    316|     const id = await orderIn('PLACED');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > goes on past a candidate whose update fails, and logs its order id
+AssertionError: expected [ Array(1) ] to deeply equal [ [ StringMatching{…} ] ]
+
+- Expected
++ Received
+
+  [
+    [
+-     StringMatching /^payment_expiry_skipped orderId=45f13de8-63fa-417f-aaff-308ef267d21d code=\S+ error=\w+$/,
++     "payment_expiry_skipped orderId=45f13de8-63fa-417f-aaff-308ef267d21d code=P2039",
+    ],
+  ]
+
+ ❯ test/payments/payments.expiry.int.test.ts:137:31
+    135|       });
+    136|       expect(await stateOf(other)).toMatchObject({ status: 'CANCELLED'…
+    137|       expect(warn.mock.calls).toEqual([
+       |                               ^
+    138|         [
+    139|           expect.stringMatching(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 1 passed | 12 skipped (16)
+   Start at  00:29:21
+   Duration  67.22s (tests 96%, import 3%, transform 1%)
+
+exit=1

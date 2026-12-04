@@ -1,0 +1,49 @@
+ 00:59:34 up 7 days, 15:20,  2 users,  load average: 3.81, 3.97, 3.78
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts -t one\ snapshot
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:724412) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[31m[Nest] 724412  - [39m12/04/2026, 12:59:39 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=b63c59b1-77d6-4d60-b6b8-9c6b556177c1[39m
+Error: Order e7bb0722-dcb8-42ce-8a21-79d4a888d198 has no payment
+    at map (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/order.views.ts:18:27)
+    at Array.map (<anonymous>)
+    at OrdersService.page (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:188:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.list (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (12 tests | 1 failed | 10 skipped) 2078ms
+   ❯ order transitions (12)
+     × reads the owner’s list from one snapshot when cleanup deletes an order between its row and its payment, then answers 404 for it 106ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > reads the owner’s list from one snapshot when cleanup deletes an order between its row and its payment, then answers 404 for it
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/orders/orders.transitions.int.test.ts:314:30
+    312|         await other.query('COMMIT');
+    313|         const reply = await reading;
+    314|         expect(reply.status).toBe(200);
+       |                              ^
+    315|         const views = orderSchema.array().parse([reply.body].flat());
+    316|         expect(views.find((view) => view.id === id)).toMatchObject({
+ ❯ holding test/orders/orders.transitions.int.test.ts:287:14
+ ❯ test/orders/orders.transitions.int.test.ts:308:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed | 10 skipped (12)
+   Start at  00:59:36
+   Duration  3.56s (tests 62%, import 25%, transform 13%)
+
+exit=1

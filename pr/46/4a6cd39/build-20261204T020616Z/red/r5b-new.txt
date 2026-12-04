@@ -1,0 +1,70 @@
+ 00:41:13 up 7 days, 15:01,  2 users,  load average: 2.29, 3.12, 3.77
+$ npx vitest run --project int test/authz/authz-matrix.int.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |int| test/authz/authz-matrix.int.test.ts (2 tests | 1 failed) 3701ms
+   ❯ authorization matrix (2)
+     × gives every route that changes state the writes limit, apart from the named exceptions 18ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/authz/authz-matrix.int.test.ts > authorization matrix > gives every route that changes state the writes limit, apart from the named exceptions
+AssertionError: expected [ { …(2) }, { …(2) }, { …(2) }, …(19) ] to deeply equal [ { …(2) }, { …(2) }, { …(2) }, …(19) ]
+
+- Expected
++ Received
+
+@@ -14,19 +14,19 @@
+    {
+      "limit": "none",
+      "route": "POST /auth/logout",
+    },
+    {
+-     "limit": "writes",
++     "limit": "none",
+      "route": "PATCH /me",
+    },
+    {
+      "limit": "sandboxCreate",
+      "route": "POST /demo/sandboxes",
+    },
+    {
+-     "limit": "writes",
++     "limit": "none",
+      "route": "POST /demo/sandboxes/current/admin-session",
+    },
+    {
+      "limit": "none",
+      "route": "POST /bowls/quote",
+@@ -70,11 +70,11 @@
+    {
+      "limit": "writes",
+      "route": "POST /admin/orders/:id/transition",
+    },
+    {
+-     "limit": "writes",
++     "limit": "none",
+      "route": "POST /payments/:orderId/qa-unlimited",
+    },
+    {
+      "limit": "writes",
+      "route": "POST /payments/:orderId/simulate",
+
+ ❯ test/authz/authz-matrix.int.test.ts:236:22
+    234|       limit: NOT_WRITES[route]?.limit ?? 'writes',
+    235|     }));
+    236|     expect(changing).toEqual(expected);
+       |                      ^
+    237|     const routes = changing.map(({ route }) => route);
+    238|     expect(Object.keys(NOT_WRITES).filter((route) => !routes.includes(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  00:41:14
+   Duration  4.75s (tests 81%, import 13%, transform 6%)
+
+exit=1

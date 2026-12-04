@@ -1,0 +1,41 @@
+ 01:00:29 up 7 days, 15:20,  2 users,  load average: 3.71, 3.89, 3.76
+$ npx vitest run --project unit src/modules/orders/payment-step.test.ts
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (28 tests | 3 failed) 32ms
+   ❯ paymentStatusAfter (design §5.5) (28)
+     × refuses: system pays into a cancel, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_PAID), naming the order 10ms
+     × refuses: owner pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order 1ms
+     × refuses: owner declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: system pays into a cancel, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_PAID), naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: owner pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: owner declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:91:49
+     89|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     90|     const [actor, , from, to, method, status] = row;
+     91|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     92|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     93|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 25 passed (28)
+   Start at  01:00:30
+   Duration  403ms (transform 57%, tests 20%, import 19%, worker 3%)
+
+exit=1

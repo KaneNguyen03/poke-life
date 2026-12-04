@@ -1,0 +1,31 @@
+diff --git a/apps/api/src/modules/payments/payment-expiry.ts b/apps/api/src/modules/payments/payment-expiry.ts
+index ba1611b..72efaea 100644
+--- a/apps/api/src/modules/payments/payment-expiry.ts
++++ b/apps/api/src/modules/payments/payment-expiry.ts
+@@ -12,10 +12,13 @@ export interface ExpiryResult {
+   expired: number;
+ }
+ 
+-function codeOf(error: unknown): string {
+-  if (error instanceof AppError) return error.code;
+-  if (error instanceof Prisma.PrismaClientKnownRequestError) return error.code;
+-  return error instanceof Error ? error.name : 'unknown';
++function skipFields(error: unknown): string {
++  const code =
++    error instanceof AppError || error instanceof Prisma.PrismaClientKnownRequestError
++      ? error.code
++      : 'none';
++  const kind = error instanceof Error ? error.constructor.name : typeof error;
++  return `code=${code} error=${kind}`;
+ }
+ 
+ @Injectable()
+@@ -51,7 +54,7 @@ export class PaymentExpiry {
+         });
+         expired += 1;
+       } catch (error) {
+-        this.logger.warn(`payment_expiry_skipped orderId=${orderId} code=${codeOf(error)}`);
++        this.logger.warn(`payment_expiry_skipped orderId=${orderId} ${skipFields(error)} ${String(error)}`);
+       }
+     }
+     return { cutoff, expired };

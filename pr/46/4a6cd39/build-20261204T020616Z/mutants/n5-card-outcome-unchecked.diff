@@ -1,0 +1,47 @@
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index 8bd8877..80fdf7a 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -1,6 +1,7 @@
+ import type { PaymentMethodView } from '@poke-life/contracts';
+ import {
+   nextPaymentStatus,
++  type OrderActor,
+   type OrderStatus,
+   type PaymentEvent,
+   type PaymentStatus,
+@@ -10,6 +11,7 @@ export type CardOutcome = Extract<PaymentEvent, 'CARD_PAID' | 'CARD_DECLINED'>;
+ 
+ export interface PaymentStep {
+   orderId: string;
++  actor: OrderActor;
+   from: OrderStatus;
+   to: OrderStatus;
+   method: PaymentMethodView;
+@@ -24,6 +26,17 @@ const PAID_STAGES: readonly OrderStatus[] = [
+   'DELIVERED',
+ ];
+ 
++const CARD_OUTCOME_TARGETS: Readonly<Record<CardOutcome, OrderStatus>> = {
++  CARD_PAID: 'PLACED',
++  CARD_DECLINED: 'CANCELLED',
++};
++
++function fitsCardOutcome({ actor, to, cardOutcome }: PaymentStep): boolean {
++  return (
++    cardOutcome === undefined || (actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)
++  );
++}
++
+ function paymentEventOf({ to, method, cardOutcome }: PaymentStep): PaymentEvent | null {
+   if (cardOutcome) return cardOutcome;
+   if (to === 'CANCELLED') return 'ORDER_CANCELLED';
+@@ -44,7 +57,7 @@ export function paymentStatusAfter(step: PaymentStep): PaymentStatus {
+   if (next === null || !keepsCardRule(step, next))
+     throw new Error(
+       `Order ${step.orderId}: a ${step.method} payment in ${step.status} cannot follow ` +
+-        `${step.from} → ${step.to} (${event ?? 'no payment event'}).`,
++        `${step.from} → ${step.to} by ${step.actor} (${event ?? 'no payment event'}).`,
+     );
+   return next;
+ }
