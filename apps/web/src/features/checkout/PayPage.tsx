@@ -114,6 +114,7 @@ export function PayPage() {
         orderSchema,
         { method: 'POST', body: JSON.stringify(simulatePaymentBodySchema.parse({ outcome })) },
       );
+      await queryClient.cancelQueries({ queryKey: query.queryKey });
       queryClient.setQueryData(query.queryKey, answer);
       const next = destinationOf(answer);
       if (next.kind === 'placed') {

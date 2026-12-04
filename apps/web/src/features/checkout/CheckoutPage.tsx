@@ -21,6 +21,7 @@ import { quoteLine, type Catalog } from '../cart/CartPage.js';
 import { lineKey, useCart, type CartLine } from '../cart/cart-store.js';
 import { DemoPanel } from '../demo/DemoPanel.js';
 import { menuQuery } from '../menu/MenuPage.js';
+import { viewerOf } from '../orders/OrderPlacedPage.js';
 import {
   createAttempts,
   destinationOf,
@@ -314,9 +315,13 @@ const postOrder =
     });
 
 export function CheckoutPage() {
+  const session = useSession(clientFor('customer'));
+  return <CheckoutFlow key={viewerOf(session)} session={session} />;
+}
+
+function CheckoutFlow({ session }: { session: SessionState }) {
   const { t } = useI18n();
   const customer = clientFor('customer');
-  const session = useSession(customer);
   const lines = useCart((state) => state.lines);
   const ingredients = useQuery(ingredientsQuery(customer));
   const products = useQuery(menuQuery(customer));
