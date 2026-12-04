@@ -298,9 +298,14 @@ describe('order transitions', () => {
       return row?.waiting === 1;
     });
 
+  const readOne = (id: string) => client.order(customer, id);
+  const readList = () => client.call('GET', '/orders', { actor: customer });
+
   it.each([
-    ['one order', 'payments', (id: string) => client.order(customer, id)],
-    ['the owner’s list', 'order_events', () => client.call('GET', '/orders', { actor: customer })],
+    ['one order', 'payments', readOne],
+    ['one order', 'order_events', readOne],
+    ['the owner’s list', 'payments', readList],
+    ['the owner’s list', 'order_events', readList],
   ])(
     'reads %s from one snapshot when cleanup deletes an order while the read waits on %s, then answers 404 for it',
     async (_read, table, read) => {
@@ -316,6 +321,7 @@ describe('order transitions', () => {
         expect(views.find((view) => view.id === id)).toMatchObject({
           status: 'PLACED',
           paymentStatus: 'PENDING',
+          events: [{ from: null, to: 'PLACED' }],
         });
       });
       expectProblem(await client.order(customer, id), 404, 'NOT_FOUND');
