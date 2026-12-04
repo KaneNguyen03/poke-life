@@ -25,6 +25,7 @@ import { viewerOf } from '../orders/OrderPlacedPage.js';
 import {
   createAttempts,
   destinationOf,
+  type Attempts,
   type Outcome,
   type PostOrder,
   type Stale,
@@ -314,12 +315,30 @@ const postOrder =
       body: JSON.stringify(body),
     });
 
-export function CheckoutPage() {
-  const session = useSession(clientFor('customer'));
-  return <CheckoutFlow key={viewerOf(session)} session={session} />;
+export function attemptsFor(
+  stores: Map<string, Attempts>,
+  viewer: string,
+  create: () => Attempts,
+): Attempts {
+  const known = stores.get(viewer);
+  if (known) return known;
+  const created = create();
+  stores.set(viewer, created);
+  return created;
 }
 
-function CheckoutFlow({ session }: { session: SessionState }) {
+export function CheckoutPage() {
+  const customer = clientFor('customer');
+  const session = useSession(customer);
+  const viewer = viewerOf(session);
+  const [stores] = useState(() => new Map<string, Attempts>());
+  const attempts = attemptsFor(stores, viewer, () =>
+    createAttempts(postOrder(customer), () => crypto.randomUUID()),
+  );
+  return <CheckoutFlow key={viewer} session={session} attempts={attempts} />;
+}
+
+function CheckoutFlow({ session, attempts }: { session: SessionState; attempts: Attempts }) {
   const { t } = useI18n();
   const customer = clientFor('customer');
   const lines = useCart((state) => state.lines);
@@ -327,7 +346,6 @@ function CheckoutFlow({ session }: { session: SessionState }) {
   const products = useQuery(menuQuery(customer));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [attempts] = useState(() => createAttempts(postOrder(customer), () => crypto.randomUUID()));
   const [held, setHeld] = useState<{ lines: readonly CartLine[]; state: CheckoutState }>({
     lines,
     state: EDITING,

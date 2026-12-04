@@ -16,8 +16,8 @@ import {
   SHOYU,
 } from '../bowl-builder/test-catalog.js';
 import type { CartLine } from '../cart/cart-store.js';
-import { createAttempts, type Stale } from './attempts.js';
-import { CheckoutView, EDITING, type CheckoutState } from './CheckoutPage.js';
+import { createAttempts, type Attempts, type Stale } from './attempts.js';
+import { attemptsFor, CheckoutView, EDITING, type CheckoutState } from './CheckoutPage.js';
 import { orderView } from './test-orders.js';
 
 const CATALOG = { ingredients: INGREDIENTS, products: [MISO_SOUP, MATCHA_MOCHI] };
@@ -218,5 +218,44 @@ describe('a cart that cannot be ordered whole', () => {
     expect(button(render({ session: signedIn(GUEST) }), 'place-order')).not.toContain(
       'disabled=""',
     );
+  });
+});
+
+describe('the attempts of each customer', () => {
+  it('keep an unknown key across a sign-out and sign-in of the same customer, and give another customer its own', async () => {
+    const sent: string[] = [];
+    let made = 0;
+    const create = () => {
+      made += 1;
+      const prefix = String(made);
+      let next = 0;
+      return createAttempts(
+        (key) => {
+          sent.push(key);
+          return Promise.reject(new ApiError(500, 'INTERNAL'));
+        },
+        () => `00000000-0000-4000-8000-0000000c${prefix}00${String((next += 1))}`,
+      );
+    };
+    const stores = new Map<string, Attempts>();
+    const body = {
+      paymentMethod: 'CASH_ON_DELIVERY' as const,
+      contactName: 'Demo guest',
+      phone: '0900000000',
+      address: '1 Demo Street, District 1, Ho Chi Minh City',
+      lines: [{ kind: 'PRODUCT' as const, productId: MISO_SOUP.id, quantity: 1 }],
+      expectedTotalVnd: 40000,
+    };
+
+    await attemptsFor(stores, GUEST.id, create).press(body);
+    attemptsFor(stores, 'signed-out', create);
+    await attemptsFor(stores, GUEST.id, create).press(body);
+    await attemptsFor(stores, CUSTOMER.id, create).press(body);
+
+    expect(sent).toEqual([
+      '00000000-0000-4000-8000-0000000c1001',
+      '00000000-0000-4000-8000-0000000c1001',
+      '00000000-0000-4000-8000-0000000c3001',
+    ]);
   });
 });
