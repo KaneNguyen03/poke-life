@@ -640,7 +640,7 @@ test('B1: poke-life takes only a clean checkout on origin/main; anything else ne
       { 'git-fetch': '128' },
       [],
       false,
-      /cannot fetch origin main to check this checkout: .*use --selftest/,
+      /cannot fetch origin main to check this checkout \(check the network and the credentials for origin\): .*use --selftest/,
     ],
     [{}, [], true, null, 'main'],
     [
