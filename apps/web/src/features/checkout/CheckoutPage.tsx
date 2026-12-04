@@ -327,7 +327,7 @@ export function CheckoutPage() {
     lines,
     state: EDITING,
   });
-  const state = held.lines === lines ? held.state : EDITING;
+  const state = held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
   const show = (next: CheckoutState) => {
     setHeld({ lines, state: next });
   };
@@ -354,7 +354,7 @@ export function CheckoutPage() {
     }
     const { refusal } = outcome;
     if (refusal.catalogChanged) refreshCatalog();
-    if (confirming && refusal.sameAttempt)
+    if (confirming && !refusal.outcomeKnown)
       show({ kind: 'stale', ...confirming, notice: refusal.message });
     else show({ ...EDITING, notice: refusal.message, toCart: refusal.catalogChanged });
   };

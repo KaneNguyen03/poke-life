@@ -87,9 +87,9 @@ describe('one idempotency key per checkout attempt', () => {
     expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[1]]);
   });
 
-  it('resends the unchanged body under the same key after a network failure, and a changed form takes a new key', async () => {
+  it('keeps the key after a network failure, also when the form changes before the next press', async () => {
+    const changed = { ...BODY, address: '2 Demo Street, District 1, Ho Chi Minh City' };
     const { attempts, sent } = fakeClient(
-      new TypeError('Failed to fetch'),
       new TypeError('Failed to fetch'),
       new TypeError('Failed to fetch'),
       PLACED,
@@ -97,11 +97,20 @@ describe('one idempotency key per checkout attempt', () => {
 
     await attempts.press(BODY);
     await attempts.press(BODY);
-    await attempts.press({ ...BODY, address: '2 Demo Street, District 1, Ho Chi Minh City' });
+    attempts.reset();
+    await attempts.press(changed);
+
+    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[0]]);
+  });
+
+  it('takes a new key for a changed form once the outcome is known', async () => {
+    const { attempts, sent } = fakeClient(stale(), PLACED);
+
+    await attempts.press(BODY);
     attempts.reset();
     await attempts.press({ ...BODY, address: '2 Demo Street, District 1, Ho Chi Minh City' });
 
-    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[1], KEYS[2]]);
+    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[1]]);
   });
 
   it('lets the late answer of an earlier attempt leave a newer attempt and its key alone', async () => {
@@ -180,7 +189,7 @@ describe('refusals of POST /orders', () => {
           code,
           message: 'checkout.catalogChanged',
           catalogChanged: true,
-          sameAttempt: false,
+          outcomeKnown: true,
         },
       });
       expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[1]]);
@@ -196,5 +205,113 @@ describe('refusals of POST /orders', () => {
     const { attempts } = fakeClient(failure);
     const outcome = await attempts.press(BODY);
     expect(outcome.kind === 'refused' && outcome.refusal.message).toBe(message);
+  });
+});
+
+type Step = 'ok' | 'commit-then-500' | 'commit-then-502' | 'fail-without-write';
+
+function fakeApi(...steps: Step[]) {
+  const stored = new Map<string, { body: string; order: OrderView }>();
+  const sent: { key: string; body: PlaceOrderBody }[] = [];
+  const keys = [...KEYS];
+  const attempts = createAttempts(
+    async (key, body) => {
+      sent.push({ key, body });
+      const step = steps.shift() ?? 'ok';
+      const earlier = stored.get(key);
+      if (earlier) {
+        if (earlier.body !== JSON.stringify(body))
+          throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED');
+        return earlier.order;
+      }
+      if (step === 'fail-without-write') throw new ApiError(500, 'INTERNAL');
+      const order = orderView({
+        id: `00000000-0000-4000-8000-00000000090${String(stored.size + 1)}`,
+        number: stored.size + 1,
+        note: body.note ?? null,
+      });
+      stored.set(key, { body: JSON.stringify(body), order });
+      if (step === 'commit-then-500') throw new ApiError(500, 'INTERNAL');
+      if (step === 'commit-then-502')
+        throw await ApiError.from(
+          new Response('<html><body>502 Bad Gateway</body></html>', {
+            status: 502,
+            headers: { 'content-type': 'text/html' },
+          }),
+        );
+      return order;
+    },
+    () => keys.shift() ?? 'no key left',
+  );
+  const orders = () => [...stored.values()].map(({ order }) => order);
+  return { attempts, sent, orders };
+}
+
+describe('a key ends only when the outcome is known', () => {
+  it.each(['commit-then-500', 'commit-then-502'] as const)(
+    '%s, then Place order again: the same key, and one order',
+    async (step) => {
+      const api = fakeApi(step);
+
+      const first = await api.attempts.press(BODY);
+      const second = await api.attempts.press(BODY);
+
+      expect(first.kind).toBe('refused');
+      expect(api.sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+      expect(api.orders()).toHaveLength(1);
+      expect(second).toEqual({ kind: 'order', order: api.orders()[0] });
+    },
+  );
+
+  it('a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown', async () => {
+    const api = fakeApi('commit-then-500');
+    const withNote = { ...BODY, note: 'No onion' };
+
+    await api.attempts.press(BODY);
+    api.attempts.reset();
+    const outcome = await api.attempts.press(withNote);
+
+    expect(api.sent).toEqual([
+      { key: KEYS[0], body: BODY },
+      { key: KEYS[0], body: withNote },
+      { key: KEYS[0], body: BODY },
+    ]);
+    expect(api.orders()).toHaveLength(1);
+    expect(outcome).toEqual({ kind: 'order', order: api.orders()[0] });
+    expect(outcome.kind === 'order' && outcome.order.note).toBeNull();
+  });
+
+  it('a 5xx when nothing was written: the retry places exactly one order', async () => {
+    const api = fakeApi('fail-without-write');
+
+    await api.attempts.press(BODY);
+    const outcome = await api.attempts.press(BODY);
+
+    expect(api.sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+    expect(api.orders()).toHaveLength(1);
+    expect(outcome).toEqual({ kind: 'order', order: api.orders()[0] });
+  });
+
+  it('a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing', async () => {
+    const { attempts, sent } = fakeClient(
+      new ApiError(500, 'INTERNAL'),
+      new ApiError(429, 'RATE_LIMITED'),
+      PLACED,
+    );
+
+    await attempts.press(BODY);
+    await attempts.press(BODY);
+    await attempts.press(BODY);
+
+    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[0]]);
+  });
+
+  it('a 409 PRODUCT_UNAVAILABLE still ends the attempt', async () => {
+    const { attempts, sent } = fakeClient(new ApiError(409, 'PRODUCT_UNAVAILABLE'), PLACED);
+
+    await attempts.press(BODY);
+    await attempts.press(BODY);
+
+    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[1]]);
   });
 });
