@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { RouteObject } from 'react-router';
 import { RegisterPage } from '../features/auth/RegisterPage.js';
 import { SignInPage } from '../features/auth/SignInPage.js';
+import { BowlBuilderPage } from '../features/bowl-builder/BowlBuilderPage.js';
+import { CartPage } from '../features/cart/CartPage.js';
 import { MenuPage } from '../features/menu/MenuPage.js';
 import { NotFoundPage, RouteErrorPage, SessionLoading } from './pages.js';
 import { Shell } from './Shell.js';
@@ -20,6 +22,8 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <MenuPage /> },
+      { path: 'build', element: <BowlBuilderPage /> },
+      { path: 'cart', element: <CartPage /> },
       { path: 'login', element: <SignInPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'admin/login', element: <SignInPage /> },
