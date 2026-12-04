@@ -1,0 +1,163 @@
+# n02: page reads its rows, then their payments in a second snapshot
+# load at start 3.16
+# cmd: npx vitest run --project int test/payments test/orders test/authz
+# exit 1
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index d85861b..766cda7 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -188,9 +188,14 @@ export class OrdersService {
+         where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
+         orderBy: { number: 'desc' },
+         take: page.limit,
+-        include: orderInclude,
++        include: { ...orderInclude, payment: false },
+       }),
+     );
+-    return rows.map(toOrderView);
++    const payments = await this.snapshot((tx) =>
++      tx.payment.findMany({ where: { orderId: { in: rows.map((row) => row.id) } } }),
++    );
++    return rows.map((row) =>
++      toOrderView({ ...row, payment: payments.find((p) => p.orderId === row.id) ?? null } as never),
++    );
+   }
+ }
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.ObiKCYYYct/clone/apps/api
+
+ ❯ |int| test/orders/orders.transitions.int.test.ts (15 tests | 1 failed) 13893ms
+   ❯ order transitions (15)
+     × reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it 86ms
+
+ Test Files  1 failed | 9 passed (10)
+      Tests  1 failed | 94 passed (95)
+   Start at  13:04:10
+   Duration  39.84s (tests 83%, import 16%, transform 1%)
+
+(node:72893) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 72893  - 12/04/2026, 1:04:13 PM   ERROR [ProblemFilter] traceId=7251eb75-47bb-42ae-ad14-83f4bedd61fa
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 72893  - 12/04/2026, 1:04:13 PM   ERROR [ProblemFilter] traceId=389f7789-e0ad-44c3-a5f0-77c576b4cb6f
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 72893  - 12/04/2026, 1:04:13 PM   ERROR [ProblemFilter] traceId=ef485881-b168-498e-9542-a4637171ce41
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.service.ts:157:22
+    at async Proxy._transactionWithCallback (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 72893  - 12/04/2026, 1:04:14 PM   ERROR [ProblemFilter] traceId=d3224ca7-3eda-4841-881d-009433348090
+Error: Order 5370266c-6d39-4445-a9f2-c377f38c63ce has no payment
+    at toOrderView (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/order.views.ts:18:27)
+    at map (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.service.ts:198:7)
+    at Array.map (<anonymous>)
+    at OrdersService.page (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.service.ts:197:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.list (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+(node:73271) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:73773) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:73986) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:74172) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:74369) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 74369  - 12/04/2026, 1:04:40 PM   ERROR [ProblemFilter] traceId=e4294271-068d-49c5-868a-c8525fb43804
+Error: Order e448ff73-4a96-442b-ac70-cd9bda76bf15: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING by admin (no payment event).
+    at paymentStatusAfter (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/payment-step.ts:58:11)
+    at OrdersService.applyEvent (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 74369  - 12/04/2026, 1:04:40 PM   ERROR [ProblemFilter] traceId=d2031ee4-0d33-4dc4-a56b-042fa43d0a09
+Error: Order bdd69bbb-739f-42f6-87e0-4742d548a766 has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.service.ts:129:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 74369  - 12/04/2026, 1:04:40 PM   ERROR [ProblemFilter] traceId=6f4018dc-9858-434c-b869-63ce153acae8
+Error: Order dc587a6b-86e5-453c-8cb7-29d615570eff: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED by owner (ORDER_CANCELLED).
+    at paymentStatusAfter (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/payment-step.ts:58:11)
+    at OrdersService.applyEvent (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+(node:74577) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:75025) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 75210  - 12/04/2026, 1:04:50 PM   ERROR [ProblemFilter] traceId=191700e3-eae9-4475-9425-b6cce5bb3f62
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.ObiKCYYYct/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.ObiKCYYYct/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.ObiKCYYYct/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/orders/orders.transitions.int.test.ts:319:30
+    317|         await other.query('COMMIT');
+    318|         const reply = await reading;
+    319|         expect(reply.status).toBe(200);
+       |                              ^
+    320|         const views = orderSchema.array().parse([reply.body].flat());
+    321|         expect(views.find((view) => view.id === id)).toMatchObject({
+ ❯ holding test/orders/orders.transitions.int.test.ts:287:14
+ ❯ test/orders/orders.transitions.int.test.ts:313:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,41 @@
+
+ RUN  v5.1.2 /tmp/tmp.ObiKCYYYct/clone/apps/api
+
+(node:92778) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ❯ |int| test/qa/torn.int.test.ts (1 test | 1 failed) 7468ms
+   ❯ QA (not part of the PR): GET /orders/:id racing a transition, is the view ever torn? (1)
+     × 200 rounds 5755ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/qa/torn.int.test.ts > QA (not part of the PR): GET /orders/:id racing a transition, is the view ever torn? > 200 rounds
+AssertionError: expected [ { round: 23, …(1) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "key": "200 PLACED last-event=PREPARING events=2",
++     "round": 23,
++   },
++ ]
+
+ ❯ test/qa/torn.int.test.ts:44:18
+     42|     }
+     43|     writeFileSync(OUT, JSON.stringify({ rounds: ROUNDS, seen, tornCoun…
+     44|     expect(torn).toEqual([]);
+       |                  ^
+     45|   }, 600_000);
+     46| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  13:12:28
+   Duration  8.58s (tests 89%, import 9%, transform 2%)
+
