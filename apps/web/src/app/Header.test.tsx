@@ -46,6 +46,7 @@ describe('the header', () => {
     const html = renderHeader('/');
     expect(/data-testid="cart-count">([^<]*)</.exec(html)?.[1]).toBe('3');
     expect(html).toContain('href="/build"');
+    expect(html).toContain('href="/cart"');
   });
 
   it('shows no Build a bowl or Cart link to an admin client', () => {
