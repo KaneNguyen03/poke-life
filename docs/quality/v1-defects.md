@@ -5,7 +5,7 @@ Every defect in [v1 inventory §5](../v1-inventory.md#5-defects), where it stand
 
 A defect is **done** only when a planted case puts it back in v2 and its check fails: CI (`planted-defects`) replays every case on every PR, so a test that is skipped, emptied or deleted makes the case survive and the job fail. **gone-by-design**: the design removed what the defect lived in, and a planted case proves it stays gone. **cut**: Kane removed the feature ([decisions](../decisions.md)). "Plan section" is a section of the [build plan](../v2-plan.md), not a GitHub PR number.
 
-31 defects: 12 done, 3 gone-by-design, 1 cut, 0 needs-decision, 15 pending.
+31 defects: 13 done, 3 gone-by-design, 1 cut, 0 needs-decision, 14 pending.
 
 | Defect | Status | Plan section | Proof |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ A defect is **done** only when a planted case puts it back in v2 and its check f
 | **D6** Money as `Decimal(10,2)` for VND | pending | 7 | The PR must add: Not in PR 7's verification. PR 7 adds orders.totals.spec (design §5.3): integer VND totals, and name and kcal snapshots per line that survive a catalog edit. |
 | **D7** Two Prisma clients, two pools | done | 3 | Planted: [v1-d7-second-prisma-client](../../evals/planted/cases/v1-d7-second-prisma-client/case.json) (defect-register) |
 | **C1** Custom bowl calories ignore quantity | done | 2 | Planted: [v1-c1-kcal-ignores-portions](../../evals/planted/cases/v1-c1-kcal-ignores-portions/case.json) (unit) |
-| **C2** The frontend cannot place an order | pending | 11 | Plan: "E2E (CI): `ordering.spec.ts` covers the live scenario below." |
+| **C2** The frontend cannot place an order | done | 11 | Planted: [v1-c2-custom-bowl-dropped](../../evals/planted/cases/v1-c2-custom-bowl-dropped/case.json) (unit) |
 | **C3** Errors are swallowed and returned as 200 with an empty body | pending | 6 | The PR must add: PR 4a's "never returns the message of an unexpected error" covers the filter. v1's C3 was services that caught errors and returned 200; PR 6, the first product PR, adds a test that a missing product returns 404 problem+json, not 200. |
 | **C4** "No rows" is treated as an error | pending | 6 | The PR must add: Not in PR 6's verification. PR 6 adds a test that an empty list returns 200 [] (design §6.1: "An empty list is `200 []`"). |
 | **C5** Inverted result | gone-by-design |  | Design §5.3: "**Bowl totals.** A custom bowl is a list of `{ingredientId, portions}`." Planted: [v1-c5-custom-bowl-product](../../evals/planted/cases/v1-c5-custom-bowl-product/case.json) (defect-register) |
