@@ -1,6 +1,7 @@
 import type { PaymentMethodView } from '@poke-life/contracts';
 import {
   nextPaymentStatus,
+  type OrderActor,
   type OrderStatus,
   type PaymentEvent,
   type PaymentStatus,
@@ -10,6 +11,7 @@ export type CardOutcome = Extract<PaymentEvent, 'CARD_PAID' | 'CARD_DECLINED'>;
 
 export interface PaymentStep {
   orderId: string;
+  actor: OrderActor;
   from: OrderStatus;
   to: OrderStatus;
   method: PaymentMethodView;
@@ -23,6 +25,17 @@ const PAID_STAGES: readonly OrderStatus[] = [
   'OUT_FOR_DELIVERY',
   'DELIVERED',
 ];
+
+const CARD_OUTCOME_TARGETS: Readonly<Record<CardOutcome, OrderStatus>> = {
+  CARD_PAID: 'PLACED',
+  CARD_DECLINED: 'CANCELLED',
+};
+
+function fitsCardOutcome({ actor, to, cardOutcome }: PaymentStep): boolean {
+  return (
+    cardOutcome === undefined || (actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)
+  );
+}
 
 function paymentEventOf({ to, method, cardOutcome }: PaymentStep): PaymentEvent | null {
   if (cardOutcome) return cardOutcome;
@@ -41,10 +54,10 @@ function keepsCardRule({ method, from, to }: PaymentStep, next: PaymentStatus): 
 export function paymentStatusAfter(step: PaymentStep): PaymentStatus {
   const event = paymentEventOf(step);
   const next = event === null ? step.status : nextPaymentStatus(step.status, event);
-  if (next === null || !keepsCardRule(step, next))
+  if (next === null || !fitsCardOutcome(step) || !keepsCardRule(step, next))
     throw new Error(
       `Order ${step.orderId}: a ${step.method} payment in ${step.status} cannot follow ` +
-        `${step.from} → ${step.to} (${event ?? 'no payment event'}).`,
+        `${step.from} → ${step.to} by ${step.actor} (${event ?? 'no payment event'}).`,
     );
   return next;
 }
