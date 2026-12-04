@@ -30,6 +30,7 @@ const TABLE = [
   ['CANCELLED', 'REFUNDED', 'SIMULATED_CARD', 'owner', 'refunded'],
   ['CANCELLED', 'REFUNDED', 'SIMULATED_CARD', 'admin', 'refunded'],
   ['PLACED', 'PENDING', 'CASH_ON_DELIVERY', 'system', 'cash'],
+  ['CANCELLED', 'VOIDED', 'CASH_ON_DELIVERY', 'owner', 'cancelled'],
 ] as const;
 
 const render = (order: OrderView) =>

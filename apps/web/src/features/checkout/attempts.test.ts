@@ -104,6 +104,35 @@ describe('one idempotency key per checkout attempt', () => {
     expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[1], KEYS[2]]);
   });
 
+  it('lets the late answer of an earlier attempt leave a newer attempt and its key alone', async () => {
+    const sent: string[] = [];
+    const keys = [...KEYS];
+    let refuseFirst: () => void = () => undefined;
+    const attempts = createAttempts(
+      (key) => {
+        sent.push(key);
+        if (sent.length === 1)
+          return new Promise<OrderView>((_, reject) => {
+            refuseFirst = () => {
+              reject(new ApiError(409, 'PRODUCT_UNAVAILABLE'));
+            };
+          });
+        if (sent.length === 2) return Promise.reject(new TypeError('Failed to fetch'));
+        return Promise.resolve(PLACED);
+      },
+      () => keys.shift() ?? 'no key left',
+    );
+    const changed = { ...BODY, address: '2 Demo Street, District 1, Ho Chi Minh City' };
+
+    const first = attempts.press(BODY);
+    await attempts.press(changed);
+    refuseFirst();
+    await first;
+    await attempts.press(changed);
+
+    expect(sent).toEqual([KEYS[0], KEYS[1], KEYS[1]]);
+  });
+
   it('does not show a replayed CANCELLED order as placed, and starts a new attempt', async () => {
     const cancelled = orderView({ status: 'CANCELLED', paymentStatus: 'FAILED' });
     const { attempts, sent } = fakeClient(cancelled, PLACED);

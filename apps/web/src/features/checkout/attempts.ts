@@ -59,16 +59,20 @@ const sameBody = (a: PlaceOrderBody, b: PlaceOrderBody) => JSON.stringify(a) ===
 export function createAttempts(post: PostOrder, newKey: () => string) {
   let held: Attempt | null = null;
 
+  const release = (attempt: Attempt) => {
+    if (held === attempt) held = null;
+  };
+
   const send = async (attempt: Attempt, body: PlaceOrderBody): Promise<Outcome> => {
     try {
       const order = await post(attempt.key, body);
-      held = null;
+      release(attempt);
       return { kind: 'order', order };
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === 'CART_STALE' && failure.totals)
         return { kind: 'stale', attempt, totals: failure.totals };
       const refusal = refusalOf(failure);
-      if (!refusal.sameAttempt) held = null;
+      if (!refusal.sameAttempt) release(attempt);
       return { kind: 'refused', refusal };
     }
   };

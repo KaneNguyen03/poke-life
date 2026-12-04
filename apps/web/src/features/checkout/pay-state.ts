@@ -9,12 +9,13 @@ export type PayState =
 type PayFacts = Pick<OrderView, 'status' | 'paymentStatus' | 'paymentMethod' | 'events'>;
 
 export function payStateOf(order: PayFacts): PayState {
+  if (order.status === 'CANCELLED') {
+    if (order.paymentStatus === 'FAILED') return 'declined';
+    if (order.paymentStatus === 'REFUNDED') return 'refunded';
+    return order.events.at(-1)?.by === 'system' ? 'expired' : 'cancelled';
+  }
   if (order.paymentMethod === 'CASH_ON_DELIVERY') return 'cash';
-  if (order.status === 'AWAITING_PAYMENT') return 'payable';
-  if (order.status !== 'CANCELLED') return 'paid';
-  if (order.paymentStatus === 'FAILED') return 'declined';
-  if (order.paymentStatus === 'REFUNDED') return 'refunded';
-  return order.events.at(-1)?.by === 'system' ? 'expired' : 'cancelled';
+  return order.status === 'AWAITING_PAYMENT' ? 'payable' : 'paid';
 }
 
 export type SimulateFailure = { kind: 'fetch-again' } | { kind: 'error'; message: MessageKey };

@@ -12,8 +12,9 @@ import { formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { useSession } from '../auth/session.js';
 import { useCart } from '../cart/cart-store.js';
-import { OrderPending, orderQuery } from '../orders/OrderPlacedPage.js';
+import { OrderPending, orderQuery, viewerOf } from '../orders/OrderPlacedPage.js';
 import { destinationOf } from './attempts.js';
 import { payStateOf, simulateFailureOf } from './pay-state.js';
 
@@ -96,7 +97,9 @@ export function PayView({
 export function PayPage() {
   const { orderId = '' } = useParams();
   const customer = clientFor('customer');
-  const order = useQuery(orderQuery(customer, orderId));
+  const session = useSession(customer);
+  const query = orderQuery(customer, viewerOf(session), orderId);
+  const order = useQuery(query);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -111,7 +114,7 @@ export function PayPage() {
         orderSchema,
         { method: 'POST', body: JSON.stringify(simulatePaymentBodySchema.parse({ outcome })) },
       );
-      queryClient.setQueryData(orderQuery(customer, orderId).queryKey, answer);
+      queryClient.setQueryData(query.queryKey, answer);
       const next = destinationOf(answer);
       if (next.kind === 'placed') {
         await navigate(next.path);

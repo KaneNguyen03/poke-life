@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import { orderView } from '../checkout/test-orders.js';
-import { OrderPending, OrderPlacedView } from './OrderPlacedPage.js';
+import { OrderPending, OrderPlacedView, orderQuery, viewerOf } from './OrderPlacedPage.js';
 
 const render = (order: OrderView) =>
   renderToStaticMarkup(
@@ -48,6 +48,32 @@ describe('the order-placed confirmation', () => {
     expect(awaiting).toMatch(/href="\/pay\/00000000-0000-4000-8000-000000000901"[^>]*>Pay now</);
     expect(cancelled).toContain('>This order was cancelled.</h1>');
     expect([fields(awaiting), fields(cancelled)]).toEqual([{}, {}]);
+  });
+
+  it('keys a cached order by the signed-in customer, and waits while the session is unknown', () => {
+    const client = { request: () => Promise.reject(new Error('not called')) };
+    const id = '00000000-0000-4000-8000-000000000901';
+    const customer = (userId: string) => ({
+      status: 'signed-in' as const,
+      user: {
+        id: userId,
+        email: 'guest@sandbox.invalid',
+        name: 'Demo guest',
+        phone: null,
+        role: 'CUSTOMER' as const,
+        locale: 'en' as const,
+        sandboxId: null,
+      },
+    });
+    const a = orderQuery(client, viewerOf(customer('00000000-0000-4000-8000-00000000000a')), id);
+    const b = orderQuery(client, viewerOf(customer('00000000-0000-4000-8000-00000000000b')), id);
+    const unknown = orderQuery(client, viewerOf({ status: 'unknown' }), id);
+
+    expect([a.queryKey, b.queryKey]).toEqual([
+      ['order', '00000000-0000-4000-8000-00000000000a', id],
+      ['order', '00000000-0000-4000-8000-00000000000b', id],
+    ]);
+    expect([a.enabled, unknown.enabled]).toEqual([true, false]);
   });
 
   it('says not found for a 404 or a malformed id', () => {

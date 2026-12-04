@@ -3,7 +3,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
-import type { ApiClient } from '../../shared/api/client.js';
+import type { ApiClient, SessionState } from '../../shared/api/client.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
@@ -12,10 +12,15 @@ import { errorMessageKey } from '../auth/error-message.js';
 import { useSession } from '../auth/session.js';
 import { DemoPanel } from '../demo/DemoPanel.js';
 
-export const orderQuery = (client: Pick<ApiClient, 'request'>, orderId: string) =>
+export function viewerOf(session: SessionState): string {
+  return session.status === 'signed-in' ? session.user.id : session.status;
+}
+
+export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, orderId: string) =>
   queryOptions({
-    queryKey: ['order', orderId],
+    queryKey: ['order', viewer, orderId],
     queryFn: () => client.request(`/orders/${encodeURIComponent(orderId)}`, orderSchema),
+    enabled: viewer !== 'unknown',
     retry: (failures, error) => failures < 3 && !(error instanceof ApiError && error.status < 500),
   });
 
@@ -79,7 +84,7 @@ export function OrderPlacedPage() {
   const { orderId = '' } = useParams();
   const customer = clientFor('customer');
   const session = useSession(customer);
-  const order = useQuery(orderQuery(customer, orderId));
+  const order = useQuery(orderQuery(customer, viewerOf(session), orderId));
   return (
     <>
       {order.data ? <OrderPlacedView order={order.data} /> : <OrderPending error={order.error} />}

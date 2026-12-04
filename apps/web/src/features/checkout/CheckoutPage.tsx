@@ -176,49 +176,51 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
           {t('checkout.sandboxNotice')}
         </p>
       ) : null}
-      <Field
-        label={t('checkout.name')}
-        name="contactName"
-        autoComplete="name"
-        defaultValue={defaults.contactName}
-        aria-invalid={issues.includes('contactName')}
-        hint={hint('contactName')}
-        required
-      />
-      <Field
-        label={t('checkout.phone')}
-        name="phone"
-        type="tel"
-        autoComplete="tel"
-        defaultValue={defaults.phone}
-        aria-invalid={issues.includes('phone')}
-        hint={hint('phone', t('checkout.phoneHint'))}
-        required
-      />
-      <Field
-        label={t('checkout.address')}
-        name="address"
-        autoComplete="street-address"
-        defaultValue={defaults.address}
-        aria-invalid={issues.includes('address')}
-        hint={hint('address')}
-        required
-      />
-      <TextArea
-        label={t('checkout.note')}
-        name="note"
-        hint={hint('note')}
-        invalid={issues.includes('note')}
-      />
-      <Choice
-        legend={t('checkout.payment')}
-        name="paymentMethod"
-        initial="CASH_ON_DELIVERY"
-        options={PAYMENT_METHODS.map((method) => ({
-          value: method,
-          label: t(`payment.${method}`),
-        }))}
-      />
+      <fieldset disabled={state.kind === 'sending'} className="flex min-w-0 flex-col gap-4">
+        <Field
+          label={t('checkout.name')}
+          name="contactName"
+          autoComplete="name"
+          defaultValue={defaults.contactName}
+          aria-invalid={issues.includes('contactName')}
+          hint={hint('contactName')}
+          required
+        />
+        <Field
+          label={t('checkout.phone')}
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          defaultValue={defaults.phone}
+          aria-invalid={issues.includes('phone')}
+          hint={hint('phone', t('checkout.phoneHint'))}
+          required
+        />
+        <Field
+          label={t('checkout.address')}
+          name="address"
+          autoComplete="street-address"
+          defaultValue={defaults.address}
+          aria-invalid={issues.includes('address')}
+          hint={hint('address')}
+          required
+        />
+        <TextArea
+          label={t('checkout.note')}
+          name="note"
+          hint={hint('note')}
+          invalid={issues.includes('note')}
+        />
+        <Choice
+          legend={t('checkout.payment')}
+          name="paymentMethod"
+          initial="CASH_ON_DELIVERY"
+          options={PAYMENT_METHODS.map((method) => ({
+            value: method,
+            label: t(`payment.${method}`),
+          }))}
+        />
+      </fieldset>
       {state.kind === 'stale' ? (
         <div
           data-testid="cart-stale"
