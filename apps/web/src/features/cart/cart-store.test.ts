@@ -1,6 +1,6 @@
 import { placeOrderBodySchema } from '@poke-life/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MISO_SOUP, PLAN_BOWL, RICE, SALMON } from '../bowl-builder/test-catalog.js';
+import { MATCHA_MOCHI, MISO_SOUP, PLAN_BOWL, RICE, SALMON } from '../bowl-builder/test-catalog.js';
 
 class RecordingStorage implements Storage {
   readonly items = new Map<string, string>();
@@ -45,6 +45,18 @@ const bowlLine = (portions: number) => ({
   selection: riceBowl(portions),
   quantity: 1,
 });
+
+function storageEvents() {
+  const listeners: ((event: { key: string | null }) => void)[] = [];
+  vi.stubGlobal('window', {
+    addEventListener: (type: string, listener: (event: { key: string | null }) => void) => {
+      if (type === 'storage') listeners.push(listener);
+    },
+  });
+  return (key: string | null) => {
+    for (const listener of listeners) listener({ key });
+  };
+}
 
 const stored = (lines: unknown, version = 1) => {
   const storage = new RecordingStorage();
@@ -223,6 +235,52 @@ describe('the cart store', () => {
   });
 });
 
+describe('the cart after another tab empties it', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['removes the key', 'poke-cart'],
+    ['clears the storage', null],
+  ])(
+    'is empty when another tab %s, and a later add does not write the old lines back',
+    async (_, key) => {
+      const fire = storageEvents();
+      const storage = stored([{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 }]);
+      const cart = await openCart(storage);
+      const before = cart.getState().lines.length;
+
+      if (key === null) storage.clear();
+      else storage.removeItem(key);
+      fire(key);
+      const after = cart.getState().lines;
+      cart.getState().addBowl(PLAN_BOWL);
+
+      expect([before, after]).toEqual([1, []]);
+      expect(storedLinesOf(storage)).toEqual([
+        { kind: 'CUSTOM_BOWL', selection: PLAN_BOWL, quantity: 1 },
+      ]);
+    },
+  );
+
+  it('writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte', async () => {
+    const fire = storageEvents();
+    const storage = new RecordingStorage();
+    const cart = await openCart(storage);
+    cart.getState().addProduct(MISO_SOUP.id);
+    const otherTab = `{"version":1,"state":{"lines":[{"quantity":1,"productId":"${MATCHA_MOCHI.id}","kind":"PRODUCT"}]}}`;
+
+    storage.setItem('poke-cart', otherTab);
+    fire('poke-cart');
+
+    expect(storage.getItem('poke-cart')).toBe(otherTab);
+    expect(cart.getState().lines).toEqual([
+      { kind: 'PRODUCT', productId: MATCHA_MOCHI.id, quantity: 1 },
+    ]);
+  });
+});
+
 describe('the cart line limit of an order (20 lines)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -242,6 +300,34 @@ describe('the cart line limit of an order (20 lines)', () => {
     expect(lines).toHaveLength(20);
     expect(lines[0]).toEqual({ ...bowlLine(1), quantity: 2 });
     expect(lines).not.toContainEqual(bowlLine(21));
+  });
+
+  it('counts distinct lines, not quantities: one line at quantity 20 leaves room for a second line', async () => {
+    const cart = await openCart(new RecordingStorage());
+    for (let i = 0; i < 20; i += 1) cart.getState().addProduct(MISO_SOUP.id);
+
+    cart.getState().addBowl(PLAN_BOWL);
+
+    expect(cart.getState().lines).toEqual([
+      { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 20 },
+      { kind: 'CUSTOM_BOWL', selection: PLAN_BOWL, quantity: 1 },
+    ]);
+  });
+
+  it('keeps the valid lines stored after a malformed one', async () => {
+    const cart = await openCart(
+      stored([
+        { kind: 'PRODUCT', productId: '', quantity: 1 },
+        null,
+        { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 },
+        bowlLine(1),
+      ]),
+    );
+
+    expect(cart.getState().lines).toEqual([
+      { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 },
+      bowlLine(1),
+    ]);
   });
 
   it('loads a stored cart of 25 lines as its first 20', async () => {

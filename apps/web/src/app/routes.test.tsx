@@ -1,5 +1,5 @@
 import type { MeResponse, Slot } from '@poke-life/contracts';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, matchRoutes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient, SessionState } from '../shared/api/client.js';
 import { routes } from './routes.js';
@@ -104,5 +104,20 @@ describe('the admin route guard', () => {
   it('loads /admin/login while both slots are signed out, without a redirect loop', async () => {
     const ended = await visit('/admin/login', { customer: SIGNED_OUT, admin: SIGNED_OUT });
     expect(ended).toEqual(['/admin/login', 'POP', null]);
+  });
+});
+
+describe('the checkout routes', () => {
+  it('resolves /checkout, /pay/:orderId and /order-placed/:orderId to their pages, eagerly', () => {
+    const id = '00000000-0000-4000-8000-000000000901';
+    const resolved = ['/checkout', `/pay/${id}`, `/order-placed/${id}`].map((path) => {
+      const match = matchRoutes(routes, path)?.at(-1);
+      return [match?.route.path, match?.params.orderId, match?.route.lazy === undefined];
+    });
+    expect(resolved).toEqual([
+      ['checkout', undefined, true],
+      ['pay/:orderId', id, true],
+      ['order-placed/:orderId', id, true],
+    ]);
   });
 });

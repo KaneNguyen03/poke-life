@@ -1,0 +1,136 @@
+import { createHash } from 'node:crypto';
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type Response,
+  type TestInfo,
+} from '@playwright/test';
+
+export { expect };
+
+export type PaymentMethod = 'cash' | 'card';
+
+export interface AdminView {
+  adminPage: Page;
+  adminGet: (path: string) => Promise<{ status: number; body: unknown }>;
+}
+
+export interface Shop {
+  startDemo: () => Promise<void>;
+  buildBowl: (slugs: readonly string[]) => Promise<Locator>;
+  addToCart: () => Promise<void>;
+  checkOut: (method: PaymentMethod) => Promise<string>;
+  pay: () => Promise<void>;
+  openAdminView: () => Promise<AdminView>;
+}
+
+const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Cash on delivery',
+  card: 'Card (simulated)',
+};
+
+const ORDER_PAGE = /\/(?:pay|order-placed)\/([0-9a-f-]{36})$/;
+
+export function visitorAddress(info: Pick<TestInfo, 'testId' | 'repeatEachIndex' | 'retry'>) {
+  const digest = createHash('sha256')
+    .update(`${info.testId}:${String(info.repeatEachIndex)}:${String(info.retry)}`)
+    .digest();
+  const group = (offset: number) => digest.readUInt16BE(offset).toString(16);
+  return `2001:db8:${group(0)}:${group(2)}::1`;
+}
+
+function isAdminRefresh(response: Response): boolean {
+  const request = response.request();
+  return (
+    request.method() === 'POST' &&
+    new URL(response.url()).pathname === '/api/v1/auth/refresh' &&
+    request.headers()['x-poke-slot'] === 'admin' &&
+    response.ok()
+  );
+}
+
+function shopFor(page: Page, context: BrowserContext): Shop {
+  const header = page.getByRole('banner');
+  return {
+    async startDemo() {
+      await page.getByRole('button', { name: 'Try the demo' }).click();
+      await expect(page.getByRole('button', { name: 'Open admin view' })).toBeVisible();
+    },
+
+    async buildBowl(slugs) {
+      await header.getByRole('link', { name: 'Build a bowl' }).click();
+      for (const slug of slugs)
+        await page.locator(`li[data-slug="${slug}"]`).locator('[data-action="add"]').click();
+      return page.getByTestId('bowl-summary');
+    },
+
+    async addToCart() {
+      await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+      await page.waitForURL('**/cart');
+    },
+
+    async checkOut(method) {
+      if (new URL(page.url()).pathname !== '/checkout') {
+        if (new URL(page.url()).pathname !== '/cart')
+          await header.getByRole('link', { name: /^Cart/ }).click();
+        await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+      }
+      await page.getByLabel(PAYMENT_LABELS[method]).check();
+      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      await page.waitForURL(ORDER_PAGE);
+      const id = ORDER_PAGE.exec(new URL(page.url()).pathname)?.[1];
+      if (id === undefined) throw new Error(`no order id in ${page.url()}`);
+      return id;
+    },
+
+    async pay() {
+      await page.getByRole('button', { name: 'Pay', exact: true }).click();
+      await page.waitForURL('**/order-placed/*');
+      await expect(page.getByTestId('order-placed')).toHaveAttribute('data-status', 'PLACED');
+    },
+
+    async openAdminView() {
+      const token = new Promise<string>((resolve) => {
+        const take = (response: Response) => {
+          if (!isAdminRefresh(response)) return;
+          context.off('response', take);
+          void response.json().then((body: unknown) => {
+            resolve((body as { accessToken: string }).accessToken);
+          });
+        };
+        context.on('response', take);
+      });
+      const opened = context.waitForEvent('page');
+      await page.getByRole('button', { name: 'Open admin view' }).click();
+      const adminPage = await opened;
+      const accessToken = await token;
+      await adminPage.waitForURL('**/admin');
+      await expect(adminPage.getByTestId('current-user')).toContainText('Demo admin');
+      return {
+        adminPage,
+        adminGet: (path) =>
+          adminPage.evaluate(
+            async ({ path, accessToken }) => {
+              const response = await fetch(path, {
+                headers: { authorization: `Bearer ${accessToken}` },
+              });
+              return { status: response.status, body: (await response.json()) as unknown };
+            },
+            { path, accessToken },
+          ),
+      };
+    },
+  };
+}
+
+export const test = base.extend<{ shop: Shop }>({
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+    await use({ ...extraHTTPHeaders, 'cf-connecting-ip': visitorAddress(testInfo) });
+  },
+  shop: async ({ page, context }, use) => {
+    await use(shopFor(page, context));
+  },
+});

@@ -237,6 +237,17 @@ describe('the cart page queries', () => {
     expect(renderContents()).toContain('role="status" class="text-muted">Loading prices…<');
   });
 
+  it('links to checkout under the subtotal once the lines show', async () => {
+    answer('/ingredients', loads(INGREDIENTS));
+    answer('/products', loads([MISO_SOUP]));
+    await queryClient.query(ingredientsQuery(clientFor('customer')));
+    await queryClient.query(menuQuery(clientFor('customer')));
+
+    expect(renderContents()).toMatch(
+      /data-testid="cart-subtotal">[^<]*<\/span><\/p><a [^>]*href="\/checkout"[^>]*>Checkout<\/a>/,
+    );
+  });
+
   it('shows the error when a query failed with no data', async () => {
     answer('/products', fails);
     await queryClient.query(menuQuery(clientFor('customer'))).catch(() => undefined);

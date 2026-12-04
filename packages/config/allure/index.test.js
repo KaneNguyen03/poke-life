@@ -45,6 +45,8 @@ test('every row of the map, through a real test path', () => {
     ['apps/web/src/features/demo/DemoPanel.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/features/admin/layout/AdminLayout.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/app/routes.test.tsx', 'Menu and demo entry'],
+    ['apps/web/src/features/checkout/CheckoutPage.test.tsx', 'Checkout and payment'],
+    ['apps/web/src/features/orders/OrderPlacedPage.test.tsx', 'Orders'],
     ['apps/web/src/shared/i18n/messages.test.ts', 'Web shell and i18n'],
     ['apps/web/src/shared/ui/Field.test.tsx', 'Web shell and i18n'],
     ['apps/api/prisma/seed/seed.int.test.ts', 'Database and seed'],

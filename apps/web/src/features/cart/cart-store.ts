@@ -118,7 +118,8 @@ const cartStorage: PersistStorage<StoredCart> = {
   getItem: (name) => {
     try {
       const raw = globalThis.localStorage.getItem(name);
-      const stored: unknown = raw === null ? null : JSON.parse(raw);
+      if (raw === null) return { state: { lines: [] }, version: CART_VERSION };
+      const stored: unknown = JSON.parse(raw);
       if (!isRecord(stored) || stored.version !== CART_VERSION) return null;
       return { state: { lines: storedLines(stored.state) }, version: CART_VERSION };
     } catch {
@@ -174,7 +175,7 @@ export const useCart = create<CartState>()(
 function followOtherTabs(): void {
   try {
     window.addEventListener('storage', (event) => {
-      if (event.key === CART_STORAGE_KEY) void useCart.persist.rehydrate();
+      if (event.key === CART_STORAGE_KEY || event.key === null) void useCart.persist.rehydrate();
     });
   } catch {
     return;

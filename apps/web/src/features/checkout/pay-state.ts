@@ -1,0 +1,27 @@
+import type { OrderView } from '@poke-life/contracts';
+import { ApiError } from '../../shared/api/api-error.js';
+import type { MessageKey } from '../../shared/i18n/messages.js';
+import { errorMessageKey } from '../auth/error-message.js';
+
+export type PayState =
+  'payable' | 'paid' | 'declined' | 'expired' | 'cancelled' | 'refunded' | 'cash';
+
+type PayFacts = Pick<OrderView, 'status' | 'paymentStatus' | 'paymentMethod' | 'events'>;
+
+export function payStateOf(order: PayFacts): PayState {
+  if (order.paymentMethod === 'CASH_ON_DELIVERY') return 'cash';
+  if (order.status === 'AWAITING_PAYMENT') return 'payable';
+  if (order.status !== 'CANCELLED') return 'paid';
+  if (order.paymentStatus === 'FAILED') return 'declined';
+  if (order.paymentStatus === 'REFUNDED') return 'refunded';
+  return order.events.at(-1)?.by === 'system' ? 'expired' : 'cancelled';
+}
+
+export type SimulateFailure = { kind: 'fetch-again' } | { kind: 'error'; message: MessageKey };
+
+const FETCH_AGAIN = new Set(['ORDER_INVALID_TRANSITION', 'ORDER_CONFLICT', 'UNAVAILABLE']);
+
+export function simulateFailureOf(failure: unknown): SimulateFailure {
+  if (failure instanceof ApiError && FETCH_AGAIN.has(failure.code)) return { kind: 'fetch-again' };
+  return { kind: 'error', message: errorMessageKey(failure) };
+}

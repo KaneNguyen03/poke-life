@@ -186,12 +186,17 @@ export function CartContents({ lines }: { lines: readonly CartLine[] }) {
           </Link>
         </div>
       ) : ingredients.data && products.data ? (
-        <CartView
-          lines={lines}
-          catalog={{ ingredients: ingredients.data, products: products.data }}
-          onQuantity={setQuantity}
-          onRemove={removeLine}
-        />
+        <>
+          <CartView
+            lines={lines}
+            catalog={{ ingredients: ingredients.data, products: products.data }}
+            onQuantity={setQuantity}
+            onRemove={removeLine}
+          />
+          <Link className={`${buttonClass()} self-end`} to="/checkout">
+            {t('cart.checkout')}
+          </Link>
+        </>
       ) : (
         <p role={failed ? 'alert' : 'status'} className="text-muted">
           {t(failed ? 'errors.generic' : 'cart.loading')}

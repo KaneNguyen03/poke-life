@@ -1,0 +1,205 @@
+import type { MeResponse, PlaceOrderBody } from '@poke-life/contracts';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { ApiError } from '../../shared/api/api-error.js';
+import type { SessionState } from '../../shared/api/client.js';
+import { I18nProvider } from '../../shared/i18n/i18n.js';
+import type { Locale } from '../../shared/i18n/messages.js';
+import {
+  EDAMAME,
+  INGREDIENTS,
+  MATCHA_MOCHI,
+  MISO_SOUP,
+  RICE,
+  SALMON,
+  SHOYU,
+} from '../bowl-builder/test-catalog.js';
+import type { CartLine } from '../cart/cart-store.js';
+import { createAttempts, type Stale } from './attempts.js';
+import { CheckoutView, EDITING, type CheckoutState } from './CheckoutPage.js';
+import { orderView } from './test-orders.js';
+
+const CATALOG = { ingredients: INGREDIENTS, products: [MISO_SOUP, MATCHA_MOCHI] };
+const BOWL: CartLine = {
+  kind: 'CUSTOM_BOWL',
+  selection: [RICE, SALMON, EDAMAME, SHOYU].map(({ id }) => ({ ingredientId: id, portions: 1 })),
+  quantity: 1,
+};
+const GUEST: MeResponse = {
+  id: '00000000-0000-4000-8000-000000000003',
+  email: 'guest-1@sandbox.invalid',
+  name: 'Demo guest',
+  phone: null,
+  role: 'CUSTOMER',
+  locale: 'en',
+  sandboxId: '00000000-0000-4000-8000-000000000502',
+};
+const CUSTOMER: MeResponse = {
+  ...GUEST,
+  id: '00000000-0000-4000-8000-000000000005',
+  email: 'customer@example.invalid',
+  name: 'Test customer',
+  phone: '0901 234 567',
+  sandboxId: null,
+};
+const signedIn = (user: MeResponse): SessionState => ({ status: 'signed-in', user });
+const noop = () => undefined;
+
+function render({
+  session,
+  lines = [BOWL],
+  state = EDITING,
+  locale = 'en',
+}: {
+  session: SessionState;
+  lines?: CartLine[];
+  state?: CheckoutState;
+  locale?: Locale;
+}) {
+  return renderToStaticMarkup(
+    <I18nProvider initialLocale={locale}>
+      <MemoryRouter>
+        <CheckoutView
+          lines={lines}
+          catalog={CATALOG}
+          session={session}
+          state={state}
+          onPlace={noop}
+          onConfirm={noop}
+          onFormChange={noop}
+          onSignIn={() => Promise.resolve()}
+        />
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+}
+
+const input = (html: string, name: string) =>
+  new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(html)?.[0] ?? 'no such input';
+const valueOf = (html: string, name: string) => /value="([^"]*)"/.exec(input(html, name))?.[1];
+const textOf = (html: string, attribute: string) =>
+  new RegExp(`${attribute}[^>]*>([^<]*)<`).exec(html)?.[1];
+const button = (html: string, action: string) =>
+  new RegExp(`<button[^>]*data-action="${action}"[^>]*>([^<]*)<`).exec(html)?.[0] ?? 'no button';
+
+describe('who can check out', () => {
+  it('offers the demo, a sign-in form and the cart summary to a visitor who is signed out', () => {
+    const html = render({ session: { status: 'signed-out' } });
+
+    expect(html).toContain('>Try the demo</button>');
+    expect([input(html, 'email'), input(html, 'password')]).toEqual([
+      expect.stringContaining('type="email"'),
+      expect.stringContaining('type="password"'),
+    ]);
+    expect(textOf(html, 'data-testid="checkout-total"')).toBe('115,000\u00a0₫');
+    expect(html).not.toContain('data-testid="checkout-form"');
+  });
+
+  it('pre-fills fictional contact data for a sandbox guest, with a notice', () => {
+    const html = render({ session: signedIn(GUEST) });
+
+    expect(['contactName', 'phone', 'address'].map((name) => valueOf(html, name))).toEqual([
+      'Demo guest',
+      '0900 000 000',
+      '1 Demo Street, District 1, Ho Chi Minh City',
+    ]);
+    expect(textOf(html, 'data-testid="sandbox-notice"')).toBe(
+      'This is a demo: the contact details below are fictional. Do not enter real personal data.',
+    );
+  });
+
+  it('gives a real account its own name and phone, no address and no notice', () => {
+    const html = render({ session: signedIn(CUSTOMER) });
+
+    expect(['contactName', 'phone', 'address'].map((name) => valueOf(html, name))).toEqual([
+      'Test customer',
+      '0901 234 567',
+      '',
+    ]);
+    expect(html).not.toContain('data-testid="sandbox-notice"');
+  });
+
+  it('shows subtotal, delivery fee, total and kcal', () => {
+    const html = render({ session: signedIn(GUEST), locale: 'vi' });
+    expect([...html.matchAll(/<dd[^>]*>([^<]*)<\/dd>/g)].map((m) => m[1])).toEqual([
+      '100.000\u00a0₫',
+      '15.000\u00a0₫',
+      '115.000\u00a0₫',
+      '525\u00a0kcal',
+    ]);
+  });
+});
+
+describe('a CART_STALE response', () => {
+  const KEY = '00000000-0000-4000-8000-00000000b001';
+  const BODY: PlaceOrderBody = {
+    paymentMethod: 'CASH_ON_DELIVERY',
+    contactName: 'Demo guest',
+    phone: '0900000000',
+    address: '1 Demo Street, District 1, Ho Chi Minh City',
+    lines: [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 }],
+    expectedTotalVnd: 64000,
+  };
+  const problem = new Response(
+    JSON.stringify({
+      type: 'urn:poke-life:problem:cart-stale',
+      title: 'Prices changed',
+      status: 409,
+      code: 'CART_STALE',
+      detail: 'Prices changed since the cart was filled.',
+      totals: { subtotalVnd: 50000, deliveryFeeVnd: 15000, totalVnd: 65000, totalKcal: 80 },
+      traceId: 'trace-1',
+    }),
+    { status: 409, headers: { 'content-type': 'application/problem+json' } },
+  );
+
+  it('shows the new total and asks to confirm, and confirming sends the same key and body with that total', async () => {
+    const failure = await ApiError.from(problem);
+    const sent: { key: string; body: PlaceOrderBody }[] = [];
+    const attempts = createAttempts(
+      (key, body) => {
+        sent.push({ key, body });
+        return sent.length === 1 ? Promise.reject(failure) : Promise.resolve(orderView());
+      },
+      () => KEY,
+    );
+
+    const outcome = await attempts.press(BODY);
+    if (outcome.kind !== 'stale') throw new Error(`expected CART_STALE, got ${outcome.kind}`);
+    const stale: Stale = outcome;
+    const shown = (locale: Locale) =>
+      render({
+        session: signedIn(GUEST),
+        state: { kind: 'stale', ...stale, notice: null },
+        locale,
+      });
+
+    expect(textOf(shown('en'), 'data-field="new-total"')).toBe('65,000\u00a0₫');
+    expect(textOf(shown('vi'), 'data-field="new-total"')).toBe('65.000\u00a0₫');
+    expect(button(shown('en'), 'confirm')).toContain('>Confirm and place order<');
+    expect(shown('en')).not.toContain('data-action="place-order"');
+
+    await attempts.confirm(stale);
+    expect(sent).toEqual([
+      { key: KEY, body: BODY },
+      { key: KEY, body: { ...BODY, expectedTotalVnd: 65000 } },
+    ]);
+  });
+});
+
+describe('a cart that cannot be ordered whole', () => {
+  it('renders "Place order" disabled, with a link to the cart, while a product is unavailable', () => {
+    const lines: CartLine[] = [BOWL, { kind: 'PRODUCT', productId: MATCHA_MOCHI.id, quantity: 1 }];
+    const html = render({ session: signedIn(GUEST), lines });
+
+    expect(button(html, 'place-order')).toContain('disabled=""');
+    expect(html).toMatch(/data-field="cart-problem"[^>]*>[^<]*<a[^>]*href="\/cart"/);
+  });
+
+  it('renders "Place order" enabled for a whole cart', () => {
+    expect(button(render({ session: signedIn(GUEST) }), 'place-order')).not.toContain(
+      'disabled=""',
+    );
+  });
+});
