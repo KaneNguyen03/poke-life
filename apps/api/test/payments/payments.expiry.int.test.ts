@@ -134,7 +134,14 @@ describe('payment expiry: card orders unpaid for more than 15 minutes are cancel
         payment: 'PENDING',
       });
       expect(await stateOf(other)).toMatchObject({ status: 'CANCELLED', payment: 'VOIDED' });
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`orderId=${refused}`));
+      expect(warn.mock.calls).toEqual([
+        [
+          expect.stringMatching(
+            new RegExp(`^payment_expiry_skipped orderId=${refused} code=\\S+ error=\\w+$`),
+          ),
+        ],
+      ]);
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('injected failure');
     } finally {
       warn.mockRestore();
       await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_expiry ON orders');
@@ -142,6 +149,24 @@ describe('payment expiry: card orders unpaid for more than 15 minutes are cancel
     }
     expect((await expiry.run()).expired).toBe(1);
     expect(await stateOf(refused)).toMatchObject({ status: 'CANCELLED', payment: 'VOIDED' });
+  });
+
+  it('counts a cancel that committed even when its order is deleted as it commits', async () => {
+    const id = await orderAged(20);
+    await schema.prisma.$executeRawUnsafe(`
+      CREATE FUNCTION delete_on_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN DELETE FROM orders WHERE id = NEW.id; RETURN NULL; END $$`);
+    await schema.prisma.$executeRawUnsafe(`
+      CREATE CONSTRAINT TRIGGER delete_on_commit AFTER UPDATE ON orders
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+      WHEN (NEW.id = '${id}'::uuid) EXECUTE FUNCTION delete_on_commit()`);
+    try {
+      expect((await expiry.run()).expired).toBe(1);
+      expect(await schema.prisma.order.count({ where: { id } })).toBe(0);
+    } finally {
+      await schema.prisma.$executeRawUnsafe('DROP TRIGGER delete_on_commit ON orders');
+      await schema.prisma.$executeRawUnsafe('DROP FUNCTION delete_on_commit()');
+    }
   });
 
   it('cancels each order once when two runs overlap, and their counts add up', async () => {
