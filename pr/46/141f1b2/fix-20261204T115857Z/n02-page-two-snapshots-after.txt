@@ -1,0 +1,50 @@
+ 11:36:35 up 8 days,  1:57,  2 users,  load average: 3.06, 4.22, 4.59
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts -t one\ snapshot
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:3772030) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[31m[Nest] 3772030  - [39m12/04/2026, 11:36:40 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=c946bc2a-d14b-403e-8d89-8a4f7b776cf4[39m
+Error: Order 0bf59933-25fa-4490-8576-76b175238415 has no payment
+    at toOrderView (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/order.views.ts:18:27)
+    at map (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:198:7)
+    at Array.map (<anonymous>)
+    at OrdersService.page (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:197:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.list (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (15 tests | 1 failed | 11 skipped) 2909ms
+   ❯ order transitions (15)
+     × reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it 114ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/orders/orders.transitions.int.test.ts:319:30
+    317|         await other.query('COMMIT');
+    318|         const reply = await reading;
+    319|         expect(reply.status).toBe(200);
+       |                              ^
+    320|         const views = orderSchema.array().parse([reply.body].flat());
+    321|         expect(views.find((view) => view.id === id)).toMatchObject({
+ ❯ holding test/orders/orders.transitions.int.test.ts:287:14
+ ❯ test/orders/orders.transitions.int.test.ts:313:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed | 11 skipped (15)
+   Start at  11:36:36
+   Duration  4.23s (tests 73%, import 21%, transform 5%)
+
+exit=1

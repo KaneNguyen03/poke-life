@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index d85861b..d27749c 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -177,7 +177,7 @@ export class OrdersService {
+   }
+ 
+   private async find(where: Prisma.OrderWhereInput): Promise<OrderView> {
+-    const row = await this.snapshot((tx) => tx.order.findFirst({ where, include: orderInclude }));
++    const row = await this.prisma.order.findFirst({ where, include: orderInclude });
+     if (!row) throw notFound();
+     return toOrderView(row);
+   }

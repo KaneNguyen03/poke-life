@@ -1,0 +1,21 @@
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index d85861b..c36c15c 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -188,9 +188,14 @@ export class OrdersService {
+         where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
+         orderBy: { number: 'desc' },
+         take: page.limit,
+-        include: orderInclude,
++        include: { lines: orderInclude.lines, events: orderInclude.events },
+       }),
+     );
+-    return rows.map(toOrderView);
++    const payments = await this.snapshot((tx) =>
++      tx.payment.findMany({ where: { orderId: { in: rows.map((row) => row.id) } } }),
++    );
++    return rows.map((row) =>
++      toOrderView({ ...row, payment: payments.find((p) => p.orderId === row.id) ?? null }),
++    );
+   }
+ }

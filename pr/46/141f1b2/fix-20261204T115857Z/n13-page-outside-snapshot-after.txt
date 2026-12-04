@@ -1,0 +1,81 @@
+ 11:36:40 up 8 days,  1:57,  2 users,  load average: 3.46, 4.29, 4.61
+$ npx vitest run --project int test/orders/orders.transitions.int.test.ts -t one\ snapshot
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api
+
+(node:3773483) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[31m[Nest] 3773483  - [39m12/04/2026, 11:36:45 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=8b11409a-4c90-46a8-af67-24af379196ed[39m
+Error: Order aba27f89-ef04-4de3-8cf5-b4a0ff5058f2 has no payment
+    at map (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/order.views.ts:18:27)
+    at Array.map (<anonymous>)
+    at OrdersService.page (/home/ubuntu/orca/workspaces/poke-life/pr8-payments/apps/api/src/modules/orders/orders.service.ts:192:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.list (file:///home/ubuntu/orca/workspaces/poke-life/pr8-payments/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/orders/orders.transitions.int.test.ts (15 tests | 2 failed | 11 skipped) 2149ms
+   ❯ order transitions (15)
+     × reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on payments, then answers 404 for it 104ms
+     × reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it 86ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on payments, then answers 404 for it
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/orders/orders.transitions.int.test.ts:319:30
+    317|         await other.query('COMMIT');
+    318|         const reply = await reading;
+    319|         expect(reply.status).toBe(200);
+       |                              ^
+    320|         const views = orderSchema.array().parse([reply.body].flat());
+    321|         expect(views.find((view) => view.id === id)).toMatchObject({
+ ❯ holding test/orders/orders.transitions.int.test.ts:287:14
+ ❯ test/orders/orders.transitions.int.test.ts:313:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/orders.transitions.int.test.ts > order transitions > reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it
+AssertionError: expected { subtotalVnd: 100000, …(16) } to match object { status: 'PLACED', …(2) }
+(14 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "events": [
+-     {
+-       "from": null,
+-       "to": "PLACED",
+-     },
+-   ],
++   "events": [],
+    "paymentStatus": "PENDING",
+    "status": "PLACED",
+  }
+
+ ❯ test/orders/orders.transitions.int.test.ts:321:54
+    319|         expect(reply.status).toBe(200);
+    320|         const views = orderSchema.array().parse([reply.body].flat());
+    321|         expect(views.find((view) => view.id === id)).toMatchObject({
+       |                                                      ^
+    322|           status: 'PLACED',
+    323|           paymentStatus: 'PENDING',
+ ❯ holding test/orders/orders.transitions.int.test.ts:287:14
+ ❯ test/orders/orders.transitions.int.test.ts:313:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed | 11 skipped (15)
+   Start at  11:36:42
+   Duration  3.52s (tests 66%, import 26%, transform 7%)
+
+exit=1

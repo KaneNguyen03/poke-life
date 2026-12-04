@@ -1,0 +1,25 @@
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index d85861b..cafed9c 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -183,14 +183,12 @@ export class OrdersService {
+   }
+ 
+   private async page(where: Prisma.OrderWhereInput, page: OrderPageQuery): Promise<OrderView[]> {
+-    const rows = await this.snapshot((tx) =>
+-      tx.order.findMany({
+-        where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
+-        orderBy: { number: 'desc' },
+-        take: page.limit,
+-        include: orderInclude,
+-      }),
+-    );
++    const rows = await this.prisma.order.findMany({
++      where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
++      orderBy: { number: 'desc' },
++      take: page.limit,
++      include: orderInclude,
++    });
+     return rows.map(toOrderView);
+   }
+ }
