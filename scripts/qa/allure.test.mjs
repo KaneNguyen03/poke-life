@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -130,7 +131,11 @@ function passing(suite, n = 2) {
   };
 }
 
-function setup({ plan = {}, env = 'ALLURE_USER=fake-user\nALLURE_PASS=fake-pass\n' } = {}) {
+function setup({
+  plan = {},
+  env = 'ALLURE_USER=fake-user\nALLURE_PASS=fake-pass\n',
+  entry = script,
+} = {}) {
   const home = mkdtempSync(join(tmpdir(), 'allure-run-test-'));
   const state = join(home, 'state');
   const bin = join(home, 'bin');
@@ -190,7 +195,7 @@ function setup({ plan = {}, env = 'ALLURE_USER=fake-user\nALLURE_PASS=fake-pass\
       .filter(Boolean)
       .map((l) => JSON.parse(l));
   const run = (args = [], extra = {}, bashArgs = []) => {
-    const r = spawnSync('bash', [...bashArgs, script, ...args], {
+    const r = spawnSync('bash', [...bashArgs, entry, ...args], {
       env: envFor(extra),
       encoding: 'utf8',
       timeout: 60000,
@@ -664,7 +669,10 @@ test('B1: poke-life takes only a clean checkout on origin/main; anything else ne
           readFileSync(join(s.state, 'sent', 'environment.properties'), 'utf8'),
           new RegExp(`^dirty=${args.length ? 'yes' : 'no'}$`, 'm'),
         );
-        assert.equal(s.read('git-calls'), args.length ? '' : 'fetch -q origin main\n');
+        assert.equal(
+          s.read('git-calls'),
+          args.length ? '' : 'fetch -q origin +refs/heads/main:refs/remotes/origin/main\n',
+        );
       } else {
         assert.equal(r.status, 1, r.out);
         assert.match(r.stderr, why);
@@ -676,6 +684,72 @@ test('B1: poke-life takes only a clean checkout on origin/main; anything else ne
     } finally {
       s.cleanup();
     }
+  }
+});
+
+test('B1 with real git: only a clean checkout of the remote main reaches poke-life', () => {
+  const top = mkdtempSync(join(tmpdir(), 'allure-run-b1-'));
+  const remote = join(top, 'remote.git');
+  const work = join(top, 'work');
+  const s = setup({ entry: join(work, 'scripts/qa/allure-run.sh') });
+  const id = ['-c', 'user.name=qa', '-c', 'user.email=qa@invalid', '-c', 'commit.gpgsign=false'];
+  const g = (dir, ...args) => {
+    const r = spawnSync(realGit, ['-C', dir, ...id, ...args], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const expect = (ok, why) => {
+    rmSync(join(s.state, 'sender-args'), { force: true });
+    rmSync(join(s.state, 'sent'), { recursive: true, force: true });
+    const r = s.run();
+    if (ok) {
+      assert.equal(r.status, 0, r.out);
+      assert.equal(s.read('sender-args').split('\n')[0], 'poke-life');
+      assert.match(
+        readFileSync(join(s.state, 'sent', 'environment.properties'), 'utf8'),
+        /^branch=main$/m,
+      );
+    } else {
+      assert.equal(r.status, 1, r.out);
+      assert.match(r.stderr, why);
+      assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    }
+  };
+  try {
+    rmSync(join(s.bin, 'git'));
+    mkdirSync(work);
+    g(top, 'init', '-q', '--bare', '-b', 'main', remote);
+    g(work, 'init', '-q', '-b', 'main');
+    cpSync(join(repo, 'scripts'), join(work, 'scripts'), { recursive: true });
+    cpSync(join(repo, '.gitignore'), join(work, '.gitignore'));
+    g(work, 'add', '-A');
+    g(work, 'commit', '-qm', 'base');
+    g(work, 'remote', 'add', 'origin', remote);
+    g(work, 'push', '-q', 'origin', 'main');
+    const notOnMain =
+      /is not on origin\/main: poke-life takes only runs of a clean checkout of main/;
+    expect(true);
+    writeFileSync(join(work, 'untracked.txt'), 'x\n');
+    expect(false, /uncommitted changes: poke-life takes only runs/);
+    rmSync(join(work, 'untracked.txt'));
+    g(work, 'checkout', '-qb', 'feature');
+    writeFileSync(join(work, 'ahead.txt'), 'x\n');
+    g(work, 'add', 'ahead.txt');
+    g(work, 'commit', '-qm', 'ahead');
+    const ahead = g(work, 'rev-parse', 'HEAD');
+    expect(false, notOnMain);
+    g(work, 'branch', 'origin/main', ahead);
+    expect(false, notOnMain);
+    g(work, 'branch', '-D', 'origin/main');
+    g(work, 'checkout', '-q', 'main');
+    g(work, 'reset', '-q', '--hard', ahead);
+    expect(false, notOnMain);
+    g(work, 'push', '-q', 'origin', 'feature');
+    g(remote, 'update-ref', 'refs/heads/main', ahead);
+    expect(true);
+  } finally {
+    s.cleanup();
+    rmSync(top, { recursive: true, force: true });
   }
 });
 

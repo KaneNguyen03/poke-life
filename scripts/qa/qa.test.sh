@@ -407,8 +407,8 @@ for sample in "reached at $ip:$port today" "report: http://$host:$port/$svc/proj
   gitleaks dir "$t/tail$i" --no-banner --redact -c "$repo/.gitleaks.toml" > "$t/gl" 2>&1; ok $? 1 "Allure B1 .gitleaks.toml refuses tailnet sample $i"
   ok "$(save "$t/tail$i" "pr/43/abcdef0/live-2026120${i:0:1}T0000$(printf %02d "$i")Z")" 3 "Allure B2 save-log.sh refuses tailnet sample $i (gitleaks-logs.toml)"
 done
-mkdir -p "$t/tailok"; printf 'versions %s, %s, 100.63.1.2, 100.128.0.1, 10.100.64.1 and 2100.64.1.1; allure docs; my.ts.network\n' "$below" "$above" > "$t/tailok/out.txt"
-gitleaks dir "$t/tailok" --no-banner --redact -c "$repo/.gitleaks.toml" > "$t/gl" 2>&1; ok $? 0 "Allure B1 the addresses just outside the tailnet range, and near misses, pass .gitleaks.toml"
+mkdir -p "$t/tailok"; printf 'versions %s, %s, 100.63.1.2, 100.128.0.1, 10.100.64.1 and 2100.64.1.1; allure docs; my.ts.network; upstream https://github.com/owner/%s and github.com/owner/%s\n' "$below" "$above" "$svc" "$svc" > "$t/tailok/out.txt"
+gitleaks dir "$t/tailok" --no-banner --redact -c "$repo/.gitleaks.toml" > "$t/gl" 2>&1; ok $? 0 "Allure B1 the addresses just outside the tailnet range, near misses and the upstream project's public path pass .gitleaks.toml"
 ok "$(save "$t/tailok" "pr/43/abcdef0/live-20261204T000099Z")" 0 "Allure B2 and save-log.sh keeps them"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ok $? 0 "Allure guard and video self-test"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"

@@ -33,11 +33,11 @@ sha="$(git rev-parse HEAD)" || fail "cannot read this checkout's commit; nothing
 on_main=0
 if [ "$project" = poke-life ]; then
   real_only="poke-life takes only runs of a clean checkout of main (after the merge); use --selftest for any other run; nothing ran or uploaded"
-  git fetch -q origin main || fail "cannot fetch origin main to check this checkout: $real_only"
-  git merge-base --is-ancestor HEAD origin/main || fail "HEAD ${sha:0:7} is not on origin/main: $real_only"
-  [ -z "$(git status --porcelain)" ] || fail "this checkout has uncommitted changes: $real_only"
+  git fetch -q origin +refs/heads/main:refs/remotes/origin/main || fail "cannot fetch origin main to check this checkout (check the network and the credentials for origin): $real_only"
+  git merge-base --is-ancestor HEAD refs/remotes/origin/main || fail "HEAD ${sha:0:7} is not on origin/main: $real_only"
+  [ -z "$(git status --porcelain --untracked-files=all)" ] || fail "this checkout has uncommitted changes: $real_only"
   on_main=1
-elif git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+elif git merge-base --is-ancestor HEAD refs/remotes/origin/main 2>/dev/null; then
   on_main=1
 fi
 [ -n "$name" ] || name="poke-life${pr:+#$pr} @${sha:0:7}"
@@ -204,7 +204,7 @@ got="$(find "$merged" -maxdepth 1 -type f | wc -l)"
 [ "$got" -eq "$expected" ] || fail "the merged folder holds $got files but the suites wrote $expected: a file name is in two suites; nothing uploaded"
 [ "${#recordings[@]}" -eq 0 ] || node scripts/qa/allure/video.mjs "$merged" "$began" "${recordings[@]}"
 dirty=no
-[ -z "$(git status --porcelain)" ] || dirty=yes
+[ -z "$(git status --porcelain --untracked-files=all)" ] || dirty=yes
 branch="$(git branch --show-current)"
 [ "$on_main" = 0 ] || branch=main
 [ -n "$branch" ] || branch="detached at ${sha:0:7}"
