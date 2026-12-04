@@ -1,0 +1,136 @@
+# n02: page reads the rows and their payments in two snapshots
+# load at start 2.07
+# cmd: npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))
+# exit 0
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index d85861b9..766cda71 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -188,9 +188,14 @@ export class OrdersService {
+         where: { ...where, ...(page.cursor === undefined ? {} : { number: { lt: page.cursor } }) },
+         orderBy: { number: 'desc' },
+         take: page.limit,
+-        include: orderInclude,
++        include: { ...orderInclude, payment: false },
+       }),
+     );
+-    return rows.map(toOrderView);
++    const payments = await this.snapshot((tx) =>
++      tx.payment.findMany({ where: { orderId: { in: rows.map((row) => row.id) } } }),
++    );
++    return rows.map((row) =>
++      toOrderView({ ...row, payment: payments.find((p) => p.orderId === row.id) ?? null } as never),
++    );
+   }
+ }
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+
+ Test Files  5 passed (5)
+      Tests  44 passed (44)
+   Start at  04:47:09
+   Duration  1.97s (import 62%, transform 19%, tests 17%, worker 2%)
+
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+
+ Test Files  10 passed (10)
+      Tests  93 passed (93)
+   Start at  04:47:11
+   Duration  38.16s (tests 84%, import 15%, transform 1%)
+
+(node:1541587) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 1541587  - 12/04/2026, 4:47:14 AM   ERROR [ProblemFilter] traceId=91cf2f75-384d-49dc-9b9a-c5e3a1ba36cd
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 1541587  - 12/04/2026, 4:47:14 AM   ERROR [ProblemFilter] traceId=502d87d5-943d-42e7-8d21-15c874a48fde
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 1541587  - 12/04/2026, 4:47:14 AM   ERROR [ProblemFilter] traceId=6bb035cb-2ada-409d-9291-501f6ec39cf1
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.updateMany()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected payment failure`
+    at vn.handleRequestError (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async /tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.service.ts:157:22
+    at async Proxy._transactionWithCallback (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+(node:1541934) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:1542430) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:1542638) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:1542826) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:1543013) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 1543013  - 12/04/2026, 4:47:41 AM   ERROR [ProblemFilter] traceId=79553e97-73a9-4a51-b88d-aa6a5ea0f8c1
+Error: Order 5f73a0c6-3117-477f-92ca-732932da39fd: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING by admin (no payment event).
+    at paymentStatusAfter (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/payment-step.ts:58:11)
+    at OrdersService.applyEvent (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1543013  - 12/04/2026, 4:47:41 AM   ERROR [ProblemFilter] traceId=15d8afde-0e27-4f8a-89ca-7ffd2aaa74d1
+Error: Order 907eeeb0-c4c8-4e2c-9fd1-72269413aeb5 has no payment.
+    at OrdersService.applyEvent (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.service.ts:129:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 1543013  - 12/04/2026, 4:47:41 AM   ERROR [ProblemFilter] traceId=eb784400-bc02-4dae-ab6f-c1f3d26c08a6
+Error: Order b1f5bf01-c82e-40ba-8dd9-4cb7ef179119: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED by owner (ORDER_CANCELLED).
+    at paymentStatusAfter (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/payment-step.ts:58:11)
+    at OrdersService.applyEvent (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.service.ts:130:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+(node:1543197) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 1543585  - 12/04/2026, 4:47:47 AM   ERROR [ProblemFilter] traceId=cc80286d-28be-45b8-9ed2-95a5740b791e
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.create()` invocation:
+
+
+Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+    at vn.handleRequestError (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async OrderPlacement.write (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/order-placement.ts:151:5)
+    at async Proxy._transactionWithCallback (/tmp/tmp.Lr3KYqM6On/clone/node_modules/@prisma/client/runtime/client.js:99:4854)
+    at async OrderPlacement.place (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/order-placement.ts:70:23)
+    at async OrdersController.place (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.controller.ts:43:32)
+    at async file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+(node:1543750) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

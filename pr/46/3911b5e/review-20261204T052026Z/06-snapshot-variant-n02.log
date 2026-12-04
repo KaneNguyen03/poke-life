@@ -1,0 +1,45 @@
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+(node:1631730) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[31m[Nest] 1631730  - [39m12/04/2026, 5:07:00 AM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=c5165d7b-7558-48d2-a8b3-4acf98be7e40[39m
+Error: Order eab5eadd-f2da-4d17-a5d5-50b3da9ad09b has no payment
+    at toOrderView (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/order.views.ts:18:27)
+    at map (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.service.ts:198:7)
+    at Array.map (<anonymous>)
+    at OrdersService.page (/tmp/tmp.Lr3KYqM6On/clone/apps/api/src/modules/orders/orders.service.ts:197:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.list (file:///tmp/tmp.Lr3KYqM6On/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |int| test/qa/snapshot-variant.int.test.ts (2 tests | 1 failed) 1872ms
+   ❯ QA variant (not part of the PR): the read race with the lock on order_events, read before payments (2)
+     × reads the owner’s list from one snapshot when the order is deleted while its events are read 120ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/qa/snapshot-variant.int.test.ts > QA variant (not part of the PR): the read race with the lock on order_events, read before payments > reads the owner’s list from one snapshot when the order is deleted while its events are read
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/qa/snapshot-variant.int.test.ts:56:28
+     54|       await other.query('COMMIT');
+     55|       const reply = await reading;
+     56|       expect(reply.status).toBe(200);
+       |                            ^
+     57|       const views = orderSchema.array().parse([reply.body].flat());
+     58|       expect(views.find((view) => view.id === id)).toMatchObject({ sta…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  05:06:57
+   Duration  3.01s (tests 67%, import 25%, transform 8%)
+

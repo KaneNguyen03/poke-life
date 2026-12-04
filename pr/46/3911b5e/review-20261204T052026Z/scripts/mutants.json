@@ -1,0 +1,317 @@
+[
+ {
+  "id": "n01",
+  "what": "find reads outside the snapshot",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "const row = await this.snapshot((tx) => tx.order.findFirst({ where, include: orderInclude }));",
+    "const row = await this.prisma.order.findFirst({ where, include: orderInclude });"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n02",
+  "what": "page reads the rows and their payments in two snapshots",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "        include: orderInclude,\n      }),\n    );\n    return rows.map(toOrderView);",
+    "        include: { ...orderInclude, payment: false },\n      }),\n    );\n    const payments = await this.snapshot((tx) =>\n      tx.payment.findMany({ where: { orderId: { in: rows.map((row) => row.id) } } }),\n    );\n    return rows.map((row) =>\n      toOrderView({ ...row, payment: payments.find((p) => p.orderId === row.id) ?? null } as never),\n    );"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n03",
+  "what": "transition read-back moved after the commit",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "        return toOrderView(\n          await tx.order.findUniqueOrThrow({ where: { id: event.orderId }, include: orderInclude }),\n        );\n      })\n      .catch(",
+    "        return null;\n      })\n      .then(() => this.find({ id: event.orderId }))\n      .catch("
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n04a",
+  "what": "P2028 mapped only on reads (the transition write is not mapped)",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "throw isExpiredTransaction(error) ? conflict() : error;",
+    "throw error;"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n04b",
+  "what": "P2028 mapped only on transitions (reads not mapped)",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "throw isExpiredTransaction(error) ? busy() : error;",
+    "throw error;"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n04c",
+  "what": "a read timeout answers 409 ORDER_CONFLICT, like a transition",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "throw isExpiredTransaction(error) ? busy() : error;",
+    "throw isExpiredTransaction(error) ? conflict() : error;"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n05",
+  "what": "the job counts an order before its cancel commits",
+  "edits": [
+   [
+    "apps/api/src/modules/payments/payment-expiry.ts",
+    "      try {\n        await this.orders.applyEvent({",
+    "      try {\n        expired += 1;\n        await this.orders.applyEvent({"
+   ],
+   [
+    "apps/api/src/modules/payments/payment-expiry.ts",
+    "        });\n        expired += 1;\n      } catch",
+    "        });\n      } catch"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n06",
+  "what": "the skip line also logs the error message",
+  "edits": [
+   [
+    "apps/api/src/modules/payments/payment-expiry.ts",
+    "return `code=${code} error=${kind}`;",
+    "return `code=${code} error=${kind} message=${error instanceof Error ? error.message : ''}`;"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n06b",
+  "what": "the skip line logs the message of an AppError only",
+  "edits": [
+   [
+    "apps/api/src/modules/payments/payment-expiry.ts",
+    "return `code=${code} error=${kind}`;",
+    "return `code=${code} error=${kind}${error instanceof AppError ? ` ${error.message}` : ''}`;"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n07",
+  "what": "N5's actor check skipped for admin",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/payment-step.ts",
+    "(actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)",
+    "((actor === 'system' || actor === 'admin') && CARD_OUTCOME_TARGETS[cardOutcome] === to)"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n07b",
+  "what": "N5's actor check skipped for owner",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/payment-step.ts",
+    "(actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)",
+    "((actor === 'system' || actor === 'owner') && CARD_OUTCOME_TARGETS[cardOutcome] === to)"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n07c",
+  "what": "N5's target check dropped (any target for system)",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/payment-step.ts",
+    "(actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)",
+    "actor === 'system'"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n08",
+  "what": "an exception added silently to the N8 list (cancel route loses its limit)",
+  "edits": [
+   [
+    "apps/api/test/authz/authz-matrix.int.test.ts",
+    "  'POST /bowls/quote': {",
+    "  'POST /orders/:id/cancel': { limit: 'none', why: 'qa' },\n  'POST /bowls/quote': {"
+   ],
+   [
+    "apps/api/src/modules/orders/orders.controller.ts",
+    "  @Policy.owner('order')\n  @RateLimit('writes')\n  cancel(",
+    "  @Policy.owner('order')\n  cancel("
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/authz/authz-matrix.int.test.ts"
+ },
+ {
+  "id": "n09",
+  "what": "r5b: a new write route with no limit, plus its matrix row",
+  "edits": [
+   [
+    "apps/api/src/modules/payments/payments.controller.ts",
+    "    return this.payments.simulate(actor, params.orderId, body.outcome);\n  }\n}",
+    "    return this.payments.simulate(actor, params.orderId, body.outcome);\n  }\n\n  @Post(':orderId/qa-unlimited')\n  @HttpCode(200)\n  @Policy.owner('order')\n  qaUnlimited(\n    @CurrentActor() actor: Actor,\n    @Param() params: SimulatePaymentParams,\n    @Body() body: SimulatePaymentBody,\n  ): Promise<OrderView> {\n    return this.payments.simulate(actor, params.orderId, body.outcome);\n  }\n}"
+   ],
+   [
+    "apps/api/test/authz/authz-matrix.int.test.ts",
+    "  ...PAYMENT_ROWS,\n",
+    "  ...PAYMENT_ROWS,\n  {\n    route: 'POST /payments/:orderId/qa-unlimited',\n    path: '/payments/00000000-0000-4000-8000-0000000008ff/qa-unlimited',\n    body: { outcome: 'succeed' },\n    expect: { anon: 401, customerA: 404, customerB: 404, realAdmin: 404, sandbox1Admin: 404, sandbox2Admin: 404, sandbox1Customer: 404, sandbox2Customer: 404 },\n  },\n"
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/authz/authz-matrix.int.test.ts"
+ },
+ {
+  "id": "n10",
+  "what": "the pool path: pool connect timeout raised from 1 s to 5 s (starved calls then reach P2028)",
+  "edits": [
+   [
+    "apps/api/src/modules/prisma/prisma.service.ts",
+    "connectionTimeoutMillis: 1000,",
+    "connectionTimeoutMillis: 5000,"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n11",
+  "what": "P2034 (deadlock) also mapped to 409/503",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "error.code === 'P2028';",
+    "(error.code === 'P2028' || error.code === 'P2034');"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "n12",
+  "what": "read snapshots in READ COMMITTED (isolation dropped)",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    ".$transaction(read, { isolationLevel: 'RepeatableRead' })",
+    ".$transaction(read)"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q02",
+  "what": "pre-read in one READ COMMITTED transaction",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "const order = await this.snapshot((tx) =>",
+    "const order = await this.prisma.$transaction((tx) =>"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q03",
+  "what": "pre-read in two transactions",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "    const order = await this.snapshot((tx) =>\n      tx.order.findFirst({\n        where: { ...event.where, id: event.orderId },\n        select: {\n          status: true,\n          version: true,\n          payment: { select: { method: true, status: true } },\n        },\n      }),\n    );",
+    "    const head = await this.prisma.$transaction((tx) =>\n      tx.order.findFirst({\n        where: { ...event.where, id: event.orderId },\n        select: { status: true, version: true },\n      }),\n    );\n    const order = head && {\n      ...head,\n      payment: await this.prisma.$transaction((tx) =>\n        tx.payment.findUnique({\n          where: { orderId: event.orderId },\n          select: { method: true, status: true },\n        }),\n      ),\n    };"
+   ]
+  ],
+  "cmd": "npx vitest run --project unit src/modules/payments src/modules/orders; a=$?; npx vitest run --project int test/payments test/orders test/authz; b=$?; exit $((a|b))"
+ },
+ {
+  "id": "q10",
+  "what": "@RateLimit('writes') removed from simulate",
+  "edits": [
+   [
+    "apps/api/src/modules/payments/payments.controller.ts",
+    "  @RateLimit('writes')\n",
+    ""
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/authz/authz-matrix.int.test.ts"
+ },
+ {
+  "id": "k16",
+  "what": "#38 k16: transition event written with this.prisma, not tx",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/orders.service.ts",
+    "        await tx.orderEvent.create({",
+    "        await this.prisma.orderEvent.create({"
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/orders/orders.transitions.int.test.ts"
+ },
+ {
+  "id": "k03-address",
+  "what": "#38 k03: request hash ignores address",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/order-placement.ts",
+    "const hash = requestHash(body);",
+    "const hash = requestHash({ ...body, address: undefined });"
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k03-expectedTotalVnd",
+  "what": "#38 k03: request hash ignores expectedTotalVnd",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/order-placement.ts",
+    "const hash = requestHash(body);",
+    "const hash = requestHash({ ...body, expectedTotalVnd: undefined });"
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k03-note",
+  "what": "#38 k03: request hash ignores note",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/order-placement.ts",
+    "const hash = requestHash(body);",
+    "const hash = requestHash({ ...body, note: undefined });"
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ },
+ {
+  "id": "k03-paymentMethod",
+  "what": "#38 k03: request hash ignores paymentMethod",
+  "edits": [
+   [
+    "apps/api/src/modules/orders/order-placement.ts",
+    "const hash = requestHash(body);",
+    "const hash = requestHash({ ...body, paymentMethod: undefined });"
+   ]
+  ],
+  "cmd": "npx vitest run --project int test/orders/orders.idempotency.int.test.ts"
+ }
+]

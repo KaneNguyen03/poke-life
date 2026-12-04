@@ -1,0 +1,81 @@
+{
+  "tally": {
+    "succeed-succeed": {
+      "200 | 409 ORDER_CONFLICT": 15,
+      "final PLACED/SUCCEEDED v1": 25,
+      "200 | 409 ORDER_INVALID_TRANSITION": 10
+    },
+    "succeed-expiry": {
+      "succeed 409 ORDER_INVALID_TRANSITION / expired 1": 10,
+      "final CANCELLED/VOIDED": 13,
+      "succeed 200 / expired 0": 12,
+      "final PLACED/SUCCEEDED": 12,
+      "succeed 409 ORDER_CONFLICT / expired 1": 3
+    },
+    "simulate-cleanup": {
+      "simulate 404 NOT_FOUND / deleted 1": 14,
+      "simulate 409 ORDER_CONFLICT / deleted 1": 4,
+      "simulate 200 / deleted 1": 7
+    },
+    "get-cleanup": {
+      "GET list 200 / deleted 1": 13,
+      "GET one 200 / deleted 1": 6,
+      "GET one 404 NOT_FOUND / deleted 1": 6
+    },
+    "cancel-cleanup": {
+      "cancel 404 NOT_FOUND / deleted 1": 12,
+      "cancel 200 / deleted 1": 9,
+      "cancel 200 / cleanup threw PrismaClientKnownRequestError P2034": 1,
+      "cancel 404 NOT_FOUND / deleted 2": 1,
+      "cancel 409 ORDER_CONFLICT / deleted 1": 2
+    },
+    "expiry-cleanup": {
+      "expired 0 / deleted 1 / skips [\"payment_expiry_skipped orderId=… code=NOT_FOUND error=AppError\"]": 4,
+      "expired 1 / deleted 1 / skips []": 11,
+      "expired 0 / deleted 1 / skips []": 8,
+      "expired 0 / deleted 1 / skips [\"payment_expiry_skipped orderId=… code=ORDER_CONFLICT error=AppError\"]": 2
+    }
+  },
+  "anomalies": [
+    "cancel-cleanup 01a23f47-7508-77c0-868d-92e504b9ee08: cleanup threw PrismaClientKnownRequestError P2034"
+  ],
+  "extra": {
+    "n5": {
+      "accepted": [
+        "system CARD_PAID -> PLACED = SUCCEEDED",
+        "system CARD_DECLINED -> CANCELLED = FAILED"
+      ],
+      "refusedCount": 28,
+      "refused": [
+        "owner CARD_PAID -> PLACED",
+        "owner CARD_PAID -> CANCELLED",
+        "owner CARD_PAID -> PREPARING",
+        "owner CARD_PAID -> OUT_FOR_DELIVERY",
+        "owner CARD_PAID -> DELIVERED",
+        "owner CARD_DECLINED -> PLACED",
+        "owner CARD_DECLINED -> CANCELLED",
+        "owner CARD_DECLINED -> PREPARING",
+        "owner CARD_DECLINED -> OUT_FOR_DELIVERY",
+        "owner CARD_DECLINED -> DELIVERED",
+        "admin CARD_PAID -> PLACED",
+        "admin CARD_PAID -> CANCELLED",
+        "admin CARD_PAID -> PREPARING",
+        "admin CARD_PAID -> OUT_FOR_DELIVERY",
+        "admin CARD_PAID -> DELIVERED",
+        "admin CARD_DECLINED -> PLACED",
+        "admin CARD_DECLINED -> CANCELLED",
+        "admin CARD_DECLINED -> PREPARING",
+        "admin CARD_DECLINED -> OUT_FOR_DELIVERY",
+        "admin CARD_DECLINED -> DELIVERED",
+        "system CARD_PAID -> CANCELLED",
+        "system CARD_PAID -> PREPARING",
+        "system CARD_PAID -> OUT_FOR_DELIVERY",
+        "system CARD_PAID -> DELIVERED",
+        "system CARD_DECLINED -> PLACED",
+        "system CARD_DECLINED -> PREPARING",
+        "system CARD_DECLINED -> OUT_FOR_DELIVERY",
+        "system CARD_DECLINED -> DELIVERED"
+      ]
+    }
+  }
+}

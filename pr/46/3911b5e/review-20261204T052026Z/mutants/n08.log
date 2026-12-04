@@ -1,0 +1,41 @@
+# n08: an exception added silently to the N8 list (cancel route loses its limit)
+# load at start 3.50
+# cmd: npx vitest run --project int test/authz/authz-matrix.int.test.ts
+# exit 0
+diff --git a/apps/api/src/modules/orders/orders.controller.ts b/apps/api/src/modules/orders/orders.controller.ts
+index 36311502..8d2fb65e 100644
+--- a/apps/api/src/modules/orders/orders.controller.ts
++++ b/apps/api/src/modules/orders/orders.controller.ts
+@@ -60,7 +60,6 @@ export class OrdersController {
+   @Post(':id/cancel')
+   @HttpCode(200)
+   @Policy.owner('order')
+-  @RateLimit('writes')
+   cancel(@CurrentActor() actor: Actor, @Param() params: OrderIdParams): Promise<OrderView> {
+     return this.orders.cancelAsOwner(actor, params.id);
+   }
+diff --git a/apps/api/test/authz/authz-matrix.int.test.ts b/apps/api/test/authz/authz-matrix.int.test.ts
+index 148f9054..2afa5cc7 100644
+--- a/apps/api/test/authz/authz-matrix.int.test.ts
++++ b/apps/api/test/authz/authz-matrix.int.test.ts
+@@ -146,6 +146,7 @@ const NOT_WRITES: Record<string, { limit: string; why: string }> = {
+     limit: 'none',
+     why: 'cookie route with no access token; it only revokes the caller’s own family',
+   },
++  'POST /orders/:id/cancel': { limit: 'none', why: 'qa' },
+   'POST /bowls/quote': {
+     limit: 'none',
+     why: 'changes nothing: a POST only to carry the selection',
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.Lr3KYqM6On/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  04:55:15
+   Duration  5.00s (tests 82%, import 12%, transform 5%)
+
+(node:1579709) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
