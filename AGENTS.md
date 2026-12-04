@@ -46,6 +46,10 @@ the API and tests at the same time.
   volume that is not this checkout's, such as an old `poke-life-dev`.
 - `npm run db:destroy` removes this checkout's container and volume, and refuses any it did not
   create. Run it before deleting a checkout.
+- `scripts/qa/allure-run.sh` resets and then removes the database of the checkout it runs in, so it
+  refuses to start while that checkout has a container, in any state, or a volume. Run it in a
+  scratch clone: `scripts/qa/scratch.sh new "$(git rev-parse HEAD)"`, then `npm ci` there
+  (`docs/quality/README.md`, "Private Allure reports from codebox").
 
 ## Workspace packages
 
