@@ -1,0 +1,55 @@
+# n07: N5's check lets admin send a card outcome
+# load at start 3.95
+# cmd: npx vitest run --project unit src/modules/payments src/modules/orders
+# exit 1
+diff --git a/apps/api/src/modules/orders/payment-step.ts b/apps/api/src/modules/orders/payment-step.ts
+index f213fed..e7dc3d3 100644
+--- a/apps/api/src/modules/orders/payment-step.ts
++++ b/apps/api/src/modules/orders/payment-step.ts
+@@ -33,7 +33,7 @@ const CARD_OUTCOME_TARGETS: Readonly<Record<CardOutcome, OrderStatus>> = {
+ 
+ function fitsCardOutcome({ actor, to, cardOutcome }: PaymentStep): boolean {
+   return (
+-    cardOutcome === undefined || (actor === 'system' && CARD_OUTCOME_TARGETS[cardOutcome] === to)
++    cardOutcome === undefined || ((actor === 'system' || actor === 'admin') && CARD_OUTCOME_TARGETS[cardOutcome] === to)
+   );
+ }
+ 
+
+----- output -----
+
+ RUN  v5.1.2 /tmp/tmp.S0JQDyXhmH/clone/apps/api
+
+ ❯ |unit| src/modules/orders/payment-step.test.ts (30 tests | 2 failed) 22ms
+   ❯ paymentStatusAfter (design §5.5) (30)
+     × refuses: admin pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order 8ms
+     × refuses: admin declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order 1ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 44 passed (46)
+   Start at  09:32:00
+   Duration  2.80s (import 63%, tests 19%, transform 16%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order
+ FAIL  |unit| src/modules/orders/payment-step.test.ts > paymentStatusAfter (design §5.5) > refuses: admin declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/modules/orders/payment-step.test.ts:93:49
+     91|   it.each(REFUSED)('refuses: %s %s, %s → %s, %s %s (%s), naming the or…
+     92|     const [actor, , from, to, method, status] = row;
+     93|     expect(() => paymentStatusAfter(step(row))).toThrow(
+       |                                                 ^
+     94|       `Order order-1: a ${method} payment in ${status} cannot follow $…
+     95|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
