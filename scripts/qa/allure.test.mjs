@@ -660,6 +660,10 @@ test('B1: poke-life takes only a clean checkout on origin/main; anything else ne
           readFileSync(join(s.state, 'sent', 'environment.properties'), 'utf8'),
           new RegExp(`^branch=${branch}$`, 'm'),
         );
+        assert.match(
+          readFileSync(join(s.state, 'sent', 'environment.properties'), 'utf8'),
+          new RegExp(`^dirty=${args.length ? 'yes' : 'no'}$`, 'm'),
+        );
         assert.equal(s.read('git-calls'), args.length ? '' : 'fetch -q origin main\n');
       } else {
         assert.equal(r.status, 1, r.out);
