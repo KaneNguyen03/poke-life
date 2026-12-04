@@ -299,15 +299,15 @@ describe('order transitions', () => {
     });
 
   it.each([
-    ['one order', (id: string) => client.order(customer, id)],
-    ['the owner’s list', () => client.call('GET', '/orders', { actor: customer })],
+    ['one order', 'payments', (id: string) => client.order(customer, id)],
+    ['the owner’s list', 'order_events', () => client.call('GET', '/orders', { actor: customer })],
   ])(
-    'reads %s from one snapshot when cleanup deletes an order between its row and its payment, then answers 404 for it',
-    async (_read, read) => {
+    'reads %s from one snapshot when cleanup deletes an order while the read waits on %s, then answers 404 for it',
+    async (_read, table, read) => {
       const id = await orderIn('PLACED');
-      await holding(['LOCK TABLE payments IN ACCESS EXCLUSIVE MODE'], [], async (other) => {
+      await holding([`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`], [], async (other) => {
         const reading = read(id);
-        await waitingOn(`SELECT %"${schema.name}"."payments"%`);
+        await waitingOn(`SELECT %"${schema.name}"."${table}"%`);
         await other.query('DELETE FROM orders WHERE id = $1', [id]);
         await other.query('COMMIT');
         const reply = await reading;
