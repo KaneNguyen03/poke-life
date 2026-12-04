@@ -1,0 +1,19 @@
+$ psqlc -c SELECT o.id, o.status, o.version, p.method, p.status AS payment, p.amount_vnd FROM orders o JOIN payments p ON p.order_id = o.id ORDER BY o.number -c SELECT order_id, "from", "to", actor_id IS NULL AS by_system, reason FROM order_events ORDER BY created_at, id
+                  id                  |  status   | version |     method     |  payment  | amount_vnd 
+--------------------------------------+-----------+---------+----------------+-----------+------------
+ 01a23f2f-a51c-74d2-8db6-35601f476ccc | PLACED    |       1 | SIMULATED_CARD | SUCCEEDED |      40000
+ 01a23f2f-a657-7add-ba28-2050b1c06261 | CANCELLED |       1 | SIMULATED_CARD | FAILED    |      40000
+ 01a23f2f-a78b-7db7-8087-eb44fed901a8 | CANCELLED |       1 | SIMULATED_CARD | VOIDED    |      40000
+(3 rows)
+
+               order_id               |       from       |        to        | by_system | reason 
+--------------------------------------+------------------+------------------+-----------+--------
+ 01a23f2f-a51c-74d2-8db6-35601f476ccc |                  | AWAITING_PAYMENT | t         | 
+ 01a23f2f-a51c-74d2-8db6-35601f476ccc | AWAITING_PAYMENT | PLACED           | t         | 
+ 01a23f2f-a657-7add-ba28-2050b1c06261 |                  | AWAITING_PAYMENT | t         | 
+ 01a23f2f-a657-7add-ba28-2050b1c06261 | AWAITING_PAYMENT | CANCELLED        | t         | 
+ 01a23f2f-a78b-7db7-8087-eb44fed901a8 |                  | AWAITING_PAYMENT | t         | 
+ 01a23f2f-a78b-7db7-8087-eb44fed901a8 | AWAITING_PAYMENT | CANCELLED        | t         | 
+(6 rows)
+
+exit=0
