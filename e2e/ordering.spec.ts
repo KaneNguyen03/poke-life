@@ -57,6 +57,7 @@ test.describe(
       await expect(page.getByTestId('pay-amount')).toHaveText('115,000 ₫');
       await shop.pay();
       await expect(page.getByTestId('order-placed')).toHaveAttribute('data-order-id', cardId);
+      await expect(page.locator('[data-field="total"]')).toHaveText('115,000\u00a0₫');
       await expect(page.getByTestId('cart-count')).toHaveText('0');
 
       const { adminGet } = await shop.openAdminView();
@@ -84,6 +85,9 @@ test.describe(
       const cashId = await shop.checkOut('cash');
       await expect(page.getByTestId('order-placed')).toHaveAttribute('data-order-id', cashId);
       await expect(page.getByTestId('order-placed')).toHaveAttribute('data-status', 'PLACED');
+      await expect(page.locator('[data-field="total"]')).toHaveText('115,000\u00a0₫');
+      await expect(page.locator('[data-field="kcal"]')).toHaveText('525\u00a0kcal');
+      await expect(page.locator('[data-field="payment"]')).toHaveText('Cash on delivery');
       expect(new URL(page.url()).pathname).toBe(`/order-placed/${cashId}`);
       expect(visited.filter((path) => path.startsWith('/pay/'))).toEqual([]);
       expect(simulated).toEqual([]);
@@ -164,7 +168,7 @@ test.describe(
         '115,000 ₫',
       );
 
-      await page.unroute('**/api/v1/ingredients');
+      await page.unrouteAll({ behavior: 'wait' });
       const accepted = page.waitForResponse(isOrderPost);
       await page.getByRole('button', { name: 'Confirm and place order' }).click();
       const placed = await accepted;

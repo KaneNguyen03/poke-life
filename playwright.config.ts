@@ -32,10 +32,12 @@ export default defineConfig({
   fullyParallel: false,
   retries: inCi ? 1 : 0,
   forbidOnly: inCi,
-  timeout: 90_000,
+  timeout: 60_000,
   expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${webPort}`,
+    actionTimeout: 15_000,
+    navigationTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: allure.length > 0 ? 'on' : 'retain-on-failure',
