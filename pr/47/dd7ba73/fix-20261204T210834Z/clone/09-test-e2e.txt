@@ -1,0 +1,103 @@
+load 3.98
+$ npm run test:e2e
+
+> poke-life@2.0.0 pretest:e2e
+> npm run build && npm run db:reset
+
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 296 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.39 kB │ gzip:   0.27 kB
+dist/assets/index-CDg9AZct.css        15.36 kB │ gzip:   4.04 kB
+dist/assets/AdminLayout-CVB-Qv5Q.js    1.10 kB │ gzip:   0.55 kB
+dist/assets/index-DF969K3m.js        511.68 kB │ gzip: 156.10 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 891ms
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container poke-life-clone-479b06-db-1 Running 
+ Container poke-life-clone-479b06-db-1 Waiting 
+ Container poke-life-clone-479b06-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_479b06", schema "public" at "127.0.0.1:20124"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+
+> poke-life@2.0.0 test:e2e
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+[WebServer] (node:1609523) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (6.3s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:111:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.8s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (3.3s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:215:5 › ordering › a changed price is confirmed under the same key (4.8s)
+
+  4 passed (25.2s)
+exit=0 seconds=50

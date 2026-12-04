@@ -1,0 +1,18 @@
+--- apps/web/src/features/cart/cart-store.ts
+-       if (event.key === CART_STORAGE_KEY || event.key === null) void useCart.persist.rehydrate();
++       if (event.key === CART_STORAGE_KEY || event.key === null)
+        void Promise.resolve(useCart.persist.rehydrate()).then(() => {
+          useCart.setState({});
+        });
+
+the test file as it was at 4ff6693, against the mutant:
+$ (apps/web) npx vitest run src/features/cart/cart-store.at-4ff6693.test.ts
+exit=0
+      Tests  19 passed (19)
+
+the test file at the new head, against the mutant:
+$ (apps/web) npx vitest run src/features/cart/cart-store.test.ts
+exit=1
+      Tests  1 failed | 18 passed (19)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/cart/cart-store.test.ts > the cart after another tab empties it > writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte

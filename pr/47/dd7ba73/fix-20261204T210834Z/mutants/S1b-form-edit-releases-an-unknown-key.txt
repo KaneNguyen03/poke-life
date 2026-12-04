@@ -1,0 +1,11 @@
+--- apps/web/src/features/checkout/attempts.ts
+-       if (!held?.unknown) held = null;
++       held = null;
+
+the test file at the new head, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/attempts.test.ts
+exit=1
+      Tests  2 failed | 19 passed (21)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > keeps the key after a network failure, also when the form changes before the next press
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown

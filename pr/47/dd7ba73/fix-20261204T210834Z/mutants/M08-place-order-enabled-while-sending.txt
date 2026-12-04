@@ -1,0 +1,15 @@
+--- apps/web/src/features/checkout/CheckoutPage.tsx
+- disabled={!wholeCart || state.kind === 'sending'}
++ disabled={!wholeCart}
+
+the test file as it was at 4ff6693, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/CheckoutPage.at-4ff6693.test.tsx
+exit=0
+      Tests  8 passed (8)
+
+the test file at the new head, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/CheckoutPage.test.tsx
+exit=1
+      Tests  1 failed | 8 passed (9)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/checkout/CheckoutPage.test.tsx > a cart that cannot be ordered whole > locks the contact fields and disables "Place order" while an order is being sent

@@ -1,0 +1,397 @@
+source at 4ff6693, new tests only (git diff --stat):
+ apps/web/src/features/cart/cart-store.test.ts      |   1 +
+ .../src/features/checkout/CheckoutPage.test.tsx    |   9 +-
+ apps/web/src/features/checkout/PayPage.test.tsx    |  68 ++++++++++-
+ apps/web/src/features/checkout/attempts.test.ts    | 127 ++++++++++++++++++++-
+ apps/web/src/features/checkout/order-body.test.ts  |  12 +-
+ apps/web/src/features/checkout/phone.test.ts       |  13 +--
+ .../src/features/orders/OrderPlacedPage.test.tsx   |   8 +-
+ e2e/fixtures.ts                                    |  40 ++++---
+ e2e/ordering.spec.ts                               |  70 ++++++++++++
+ 9 files changed, 306 insertions(+), 42 deletions(-)
+$ npm test -w @poke-life/web
+
+> @poke-life/web@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/apps/web
+
+ ❯ src/features/checkout/PayPage.test.tsx (29 tests | 10 failed) 235ms
+   ❯ a refused simulate call (8)
+     × ApiError: 500 INTERNAL: { kind: 'fetch-again' } 16ms
+     × ApiError: 502 INTERNAL: { kind: 'fetch-again' } 1ms
+     × TypeError: Failed to fetch: { kind: 'fetch-again' } 1ms
+   ❯ the order fetched again after a refused or lost simulate answer (7)
+     × after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: true, notice: null } 1ms
+     × after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null } 0ms
+     × after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) } 0ms
+     × after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) } 0ms
+     × after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null } 0ms
+     × after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null } 0ms
+     × says to try again in both locales 4ms
+ ❯ src/features/checkout/attempts.test.ts (21 tests | 9 failed) 94ms
+   ❯ one idempotency key per checkout attempt (8)
+     × keeps the key after a network failure, also when the form changes before the next press 14ms
+   ❯ refusals of POST /orders (7)
+     × 409 PRODUCT_UNAVAILABLE gives the cart message, not the confirmation, and the next press is a new attempt 4ms
+     × 409 INGREDIENT_UNAVAILABLE gives the cart message, not the confirmation, and the next press is a new attempt 2ms
+     × 400 VALIDATION_FAILED gives the cart message, not the confirmation, and the next press is a new attempt 3ms
+   ❯ a key ends only when the outcome is known (6)
+     × commit-then-500, then Place order again: the same key, and one order 2ms
+     × commit-then-502, then Place order again: the same key, and one order 50ms
+     × a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown 5ms
+     × a 5xx when nothing was written: the retry places exactly one order 1ms
+     × a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing 1ms
+ ❯ src/features/checkout/phone.test.ts (12 tests | 3 failed) 24ms
+   ❯ VN phone validation (12)
+     × accepts 0901.234.567, and the body carries it as a phone the contract takes 7ms
+     × accepts 0901-234-567, and the body carries it as a phone the contract takes 2ms
+     × removes spaces, dots and dashes, and nothing else 4ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 22 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 500 INTERNAL: { kind: 'fetch-again' }
+ FAIL  src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 502 INTERNAL: { kind: 'fetch-again' }
+ FAIL  src/features/checkout/PayPage.test.tsx > a refused simulate call > TypeError: Failed to fetch: { kind: 'fetch-again' }
+AssertionError: expected { kind: 'error', …(1) } to deeply equal { kind: 'fetch-again' }
+
+- Expected
++ Received
+
+  {
+-   "kind": "fetch-again",
++   "kind": "error",
++   "message": "errors.generic",
+  }
+
+ ❯ src/features/checkout/PayPage.test.tsx:123:40
+    121|     [new TypeError('Failed to fetch'), { kind: 'fetch-again' }],
+    122|   ])('%s: %o', (failure, expected) => {
+    123|     expect(simulateFailureOf(failure)).toEqual(expected);
+       |                                        ^
+    124|   });
+    125| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: true, notice: null }
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null }
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) }
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) }
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null }
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null }
+TypeError: afterPayRefetch is not a function
+ ❯ src/features/checkout/PayPage.test.tsx:144:12
+    142|     ['decline', card('CANCELLED', 'FAILED', 'system'), { emptyCart: fa…
+    143|   ] as const)('after this tab pressed %s, %s: %o', (outcome, order, ex…
+    144|     expect(afterPayRefetch(outcome, order)).toEqual(expected);
+       |            ^
+    145|   });
+    146|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > says to try again in both locales
+AssertionError: expected [ 'pay.notDone', 'pay.notDone' ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "That did not go through. Try again.",
+-   "Thao tác chưa thực hiện được. Vui lòng thử lại.",
++   "pay.notDone",
++   "pay.notDone",
+  ]
+
+ ❯ src/features/checkout/PayPage.test.tsx:165:7
+    163|         (locale) => /role="alert"[^>]*>([^<]*)</.exec(notice(locale as…
+    164|       ),
+    165|     ).toEqual([
+       |       ^
+    166|       'That did not go through. Try again.',
+    167|       'Thao tác chưa thực hiện được. Vui lòng thử lại.',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > keeps the key after a network failure, also when the form changes before the next press
+AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+    "00000000-0000-4000-8000-00000000a001",
+    "00000000-0000-4000-8000-00000000a001",
+-   "00000000-0000-4000-8000-00000000a001",
++   "00000000-0000-4000-8000-00000000a002",
+  ]
+
+ ❯ src/features/checkout/attempts.test.ts:103:40
+    101|     await attempts.press(changed);
+    102|
+    103|     expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS…
+       |                                        ^
+    104|   });
+    105|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > refusals of POST /orders > 409 PRODUCT_UNAVAILABLE gives the cart message, not the confirmation, and the next press is a new attempt
+AssertionError: expected { kind: 'refused', refusal: { …(4) } } to deeply equal { kind: 'refused', refusal: { …(4) } }
+
+- Expected
++ Received
+
+@@ -2,8 +2,8 @@
+    "kind": "refused",
+    "refusal": {
+      "catalogChanged": true,
+      "code": "PRODUCT_UNAVAILABLE",
+      "message": "checkout.catalogChanged",
+-     "outcomeKnown": true,
++     "sameAttempt": false,
+    },
+  }
+
+ ❯ src/features/checkout/attempts.test.ts:186:23
+    184|       await attempts.press(BODY);
+    185|
+    186|       expect(outcome).toEqual({
+       |                       ^
+    187|         kind: 'refused',
+    188|         refusal: {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > refusals of POST /orders > 409 INGREDIENT_UNAVAILABLE gives the cart message, not the confirmation, and the next press is a new attempt
+AssertionError: expected { kind: 'refused', refusal: { …(4) } } to deeply equal { kind: 'refused', refusal: { …(4) } }
+
+- Expected
++ Received
+
+@@ -2,8 +2,8 @@
+    "kind": "refused",
+    "refusal": {
+      "catalogChanged": true,
+      "code": "INGREDIENT_UNAVAILABLE",
+      "message": "checkout.catalogChanged",
+-     "outcomeKnown": true,
++     "sameAttempt": false,
+    },
+  }
+
+ ❯ src/features/checkout/attempts.test.ts:186:23
+    184|       await attempts.press(BODY);
+    185|
+    186|       expect(outcome).toEqual({
+       |                       ^
+    187|         kind: 'refused',
+    188|         refusal: {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > refusals of POST /orders > 400 VALIDATION_FAILED gives the cart message, not the confirmation, and the next press is a new attempt
+AssertionError: expected { kind: 'refused', refusal: { …(4) } } to deeply equal { kind: 'refused', refusal: { …(4) } }
+
+- Expected
++ Received
+
+@@ -2,8 +2,8 @@
+    "kind": "refused",
+    "refusal": {
+      "catalogChanged": true,
+      "code": "VALIDATION_FAILED",
+      "message": "checkout.catalogChanged",
+-     "outcomeKnown": true,
++     "sameAttempt": false,
+    },
+  }
+
+ ❯ src/features/checkout/attempts.test.ts:186:23
+    184|       await attempts.press(BODY);
+    185|
+    186|       expect(outcome).toEqual({
+       |                       ^
+    187|         kind: 'refused',
+    188|         refusal: {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > commit-then-500, then Place order again: the same key, and one order
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > commit-then-502, then Place order again: the same key, and one order
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "00000000-0000-4000-8000-00000000a001",
+-   "00000000-0000-4000-8000-00000000a001",
++   "00000000-0000-4000-8000-00000000a002",
+  ]
+
+ ❯ src/features/checkout/attempts.test.ts:260:46
+    258|
+    259|       expect(first.kind).toBe('refused');
+    260|       expect(api.sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]…
+       |                                              ^
+    261|       expect(api.orders()).toHaveLength(1);
+    262|       expect(second).toEqual({ kind: 'order', order: api.orders()[0] }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown
+AssertionError: expected [ { …(2) }, { …(2) } ] to deeply equal [ { …(2) }, { …(2) }, { …(2) } ]
+
+- Expected
++ Received
+
+@@ -30,25 +30,8 @@
+        ],
+        "note": "No onion",
+        "paymentMethod": "CASH_ON_DELIVERY",
+        "phone": "0900000000",
+      },
+-     "key": "00000000-0000-4000-8000-00000000a001",
+-   },
+-   {
+-     "body": {
+-       "address": "1 Demo Street, District 1, Ho Chi Minh City",
+-       "contactName": "Demo guest",
+-       "expectedTotalVnd": 65000,
+-       "lines": [
+-         {
+-           "kind": "PRODUCT",
+-           "productId": "00000000-0000-4000-8000-000000000101",
+-           "quantity": 2,
+-         },
+-       ],
+-       "paymentMethod": "CASH_ON_DELIVERY",
+-       "phone": "0900000000",
+-     },
+-     "key": "00000000-0000-4000-8000-00000000a001",
++     "key": "00000000-0000-4000-8000-00000000a002",
+    },
+  ]
+
+ ❯ src/features/checkout/attempts.test.ts:274:22
+    272|     const outcome = await api.attempts.press(withNote);
+    273|
+    274|     expect(api.sent).toEqual([
+       |                      ^
+    275|       { key: KEYS[0], body: BODY },
+    276|       { key: KEYS[0], body: withNote },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx when nothing was written: the retry places exactly one order
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "00000000-0000-4000-8000-00000000a001",
+-   "00000000-0000-4000-8000-00000000a001",
++   "00000000-0000-4000-8000-00000000a002",
+  ]
+
+ ❯ src/features/checkout/attempts.test.ts:290:44
+    288|     const outcome = await api.attempts.press(BODY);
+    289|
+    290|     expect(api.sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+       |                                            ^
+    291|     expect(api.orders()).toHaveLength(1);
+    292|     expect(outcome).toEqual({ kind: 'order', order: api.orders()[0] });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing
+AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+    "00000000-0000-4000-8000-00000000a001",
+-   "00000000-0000-4000-8000-00000000a001",
+-   "00000000-0000-4000-8000-00000000a001",
++   "00000000-0000-4000-8000-00000000a002",
++   "00000000-0000-4000-8000-00000000a003",
+  ]
+
+ ❯ src/features/checkout/attempts.test.ts:306:40
+    304|     await attempts.press(BODY);
+    305|
+    306|     expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS…
+       |                                        ^
+    307|   });
+    308|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  src/features/checkout/phone.test.ts > VN phone validation > accepts 0901.234.567, and the body carries it as a phone the contract takes
+ FAIL  src/features/checkout/phone.test.ts > VN phone validation > accepts 0901-234-567, and the body carries it as a phone the contract takes
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/features/checkout/phone.test.ts:9:41
+      7|     'accepts %s, and the body carries it as a phone the contract takes…
+      8|     (phone) => {
+      9|       expect(isVietnameseMobile(phone)).toBe(true);
+       |                                         ^
+     10|       expect(placeOrderBodySchema.shape.phone.safeParse(phoneForOrder(…
+     11|     },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  src/features/checkout/phone.test.ts > VN phone validation > removes spaces, dots and dashes, and nothing else
+AssertionError: expected [ '0901234567', '+84901234567', …(2) ] to deeply equal [ '0901234567', '+84901234567', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "0901234567",
+    "+84901234567",
+-   "0901234567",
+-   "0901234567",
++   "0901.234.567",
++   "0901-234-567",
+  ]
+
+ ❯ src/features/checkout/phone.test.ts:24:7
+     22|     expect(
+     23|       ['0901 234 567', '+84 901 234 567', '0901.234.567', '0901-234-56…
+     24|     ).toEqual(['0901234567', '+84901234567', '0901234567', '0901234567…
+       |       ^
+     25|   });
+     26| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+ Test Files  3 failed | 20 passed (23)
+      Tests  22 failed | 172 passed (194)
+   Start at  18:57:25
+   Duration  14.29s (import 68%, tests 24%, transform 6%, worker 2%)
+
+     Import  85 modules were evaluated 126 times · 6.39s total, 68% of tracked time
+             ~2.08s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/apps/web
+npm error command failed
+npm error command sh -c vitest run
+exit=1

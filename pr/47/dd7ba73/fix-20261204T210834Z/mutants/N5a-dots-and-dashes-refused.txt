@@ -1,0 +1,12 @@
+--- apps/web/src/features/checkout/phone.ts
+-   return value.replace(/[ .-]/g, '');
++   return value.replace(/ /g, '');
+
+the test file at the new head, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/phone.test.ts
+exit=1
+      Tests  3 failed | 9 passed (12)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/checkout/phone.test.ts > VN phone validation > accepts 0901.234.567, and the body carries it as a phone the contract takes
+ FAIL  src/features/checkout/phone.test.ts > VN phone validation > accepts 0901-234-567, and the body carries it as a phone the contract takes
+ FAIL  src/features/checkout/phone.test.ts > VN phone validation > removes spaces, dots and dashes, and nothing else

@@ -1,0 +1,15 @@
+--- apps/web/src/features/checkout/PayPage.tsx
+-       {state === 'payable' ? (
++       {state === 'payable' || state === 'expired' || state === 'cancelled' ? (
+
+the test file as it was at 4ff6693, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/PayPage.at-4ff6693.test.tsx -t the pay page states
+exit=0
+      Tests  13 passed | 6 skipped (19)
+
+the test file at the new head, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/PayPage.test.tsx
+exit=1
+      Tests  1 failed | 28 passed (29)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/checkout/PayPage.test.tsx > the pay page states > renders Pay and Decline with the amount only while payable

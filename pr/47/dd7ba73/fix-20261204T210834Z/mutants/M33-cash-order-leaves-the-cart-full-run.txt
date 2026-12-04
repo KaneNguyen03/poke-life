@@ -1,0 +1,61 @@
+
+Running 1 test using 1 worker
+
+[WebServer] (node:1518434) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (14.4s)
+
+
+  1) [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('cart-count')
+    Expected: "0"
+    Received: "1"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('cart-count') with timeout 10000ms
+      - waiting for getByTestId('cart-count')
+        24 × locator resolved to <span data-testid="cart-count">1</span>
+           - unexpected value "1"
+
+
+      89 |       await expect(page.locator('[data-field="kcal"]')).toHaveText('525\u00a0kcal');
+      90 |       await expect(page.locator('[data-field="payment"]')).toHaveText('Cash on delivery');
+    > 91 |       await expect(page.getByTestId('cart-count')).toHaveText('0');
+         |                                                    ^
+      92 |       expect(await page.evaluate(() => localStorage.getItem('poke-cart'))).toBe(
+      93 |         '{"state":{"lines":[]},"version":1}',
+      94 |       );
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:91:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list 

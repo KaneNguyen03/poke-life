@@ -1,0 +1,14 @@
+--- apps/web/src/features/checkout/attempts.ts
+-     outcomeKnown: isWrittenNothing(failure),
++     outcomeKnown: true,
+
+the test file at the new head, against the mutant:
+$ (apps/web) npx vitest run src/features/checkout/attempts.test.ts
+exit=1
+      Tests  5 failed | 16 passed (21)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > commit-then-500, then Place order again: the same key, and one order
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > commit-then-502, then Place order again: the same key, and one order
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx when nothing was written: the retry places exactly one order
+ FAIL  src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing

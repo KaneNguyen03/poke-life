@@ -1,0 +1,51 @@
+web and api dist built from 4ff6693 (the source is unchanged since)
+$ npm run db:reset
+  users: 2,
+  sandboxes: 1
+}
+$ npx playwright test -g "5xx after the order was written"
+
+Running 1 test using 1 worker
+
+[WebServer] (node:1407164) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (4.7s)
+
+
+  1) [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      192 |       const afterCheckout = await shop.customerGet('/api/v1/orders');
+      193 |       expect(afterCheckout.status).toBe(200);
+    > 194 |       expect((afterCheckout.body as { id: string }[]).length).toBe(1);
+          |                                                               ^
+      195 |       expect(reached).toEqual([201]);
+      196 |       expect(keys).toHaveLength(2);
+      197 |       expect(keys[1]).toBe(keys[0]);
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:194:63
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart 
+exit=1
