@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { code, isQaReview, QA_LINE, verdictOf } from './qa-log.mjs';
 
 const USAGE =
-  'usage: node scripts/qa/review-verdict.mjs <review.md> | --pr <number> --head <full sha>';
+  'usage: node scripts/qa/review-verdict.mjs <review.md> | --pr <number> --head <full sha> [--review <id>]';
 const SCHEMA_FILE = join(dirname(fileURLToPath(import.meta.url)), 'review-verdict.schema.json');
 const NO_VERDICT = 'no verdict line';
 const FULL_SHA = /\b[0-9a-f]{40}\b/;
@@ -277,7 +277,7 @@ function report(label, { problems, record }) {
   return 0;
 }
 
-function reviewsOn(pr, head) {
+function reviewsOf(pr) {
   const repo = process.env.GITHUB_REPOSITORY ?? 'KaneNguyen03/poke-life';
   const owner = process.env.QA_REVIEWER ?? repo.split('/')[0];
   const out = execFileSync(
@@ -285,17 +285,18 @@ function reviewsOn(pr, head) {
     ['api', '--paginate', `repos/${repo}/pulls/${pr}/reviews?per_page=100`, '--jq', '.[] | tojson'],
     { encoding: 'utf8', maxBuffer: 64 << 20 },
   );
-  return out
+  const all = out
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l))
-    .filter((r) => isQaReview(r, owner) && r.commit_id === head);
+    .map((l) => JSON.parse(l));
+  return { all, isQa: (r) => isQaReview(r, owner) };
 }
 
 function main(argv) {
   const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : undefined);
   const pr = flag('pr');
   const head = flag('head');
+  const started = flag('review');
   const fail = (message, status) => {
     console.error(`review-verdict: ${message}`);
     process.exit(status);
@@ -304,7 +305,18 @@ function main(argv) {
     const schema = loadSchema();
     if (pr !== undefined || head !== undefined) {
       if (!/^[1-9][0-9]*$/.test(pr ?? '') || !/^[0-9a-f]{40}$/.test(head ?? '')) fail(USAGE, 2);
-      const newest = reviewsOn(pr, head)
+      if (started !== undefined && !/^[1-9][0-9]*$/.test(started)) fail(USAGE, 2);
+      const { all, isQa } = reviewsOf(pr);
+      if (started !== undefined) {
+        const review = all.find((r) => String(r.id) === started);
+        if (!review) fail(`review ${started} is not on #${pr}`, 2);
+        if (!isQa(review)) {
+          console.log(`review-verdict: review ${started} is not a QA review, so nothing is judged`);
+          process.exit(0);
+        }
+      }
+      const newest = all
+        .filter((r) => isQa(r) && r.commit_id === head)
         .filter((r) => typeof r.submitted_at === 'string')
         .sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at))
         .at(-1);

@@ -198,12 +198,14 @@ it before posting (review-pr skill, step 6). Its tests: `scripts/qa/review-verdi
 runs only for a review from the repository owner's account (`if:` on the reviewer's login, pinned
 by `qa.test.sh`): anyone can review a public repository, and each run is archived by `test-logs`,
 which skips a skipped run. It takes the newest QA review on the pull request's head and checks it
-with `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`, its `commit` also against the
+with `node scripts/qa/review-verdict.mjs --pr <n> --head <sha> --review <id>`, its `commit` also against the
 review's `commit_id`. The copy of `scripts/qa/` that judges is the base commit's, so a pull request
 cannot change the check of its own review. When the base commit has no validator, the job says so
 and passes: no review older than the record is judged. Every run is kept under `ci/` on `qa-logs`.
-A head with no QA review gets no `review-verdict` run, or a failed one when the owner posts any
-other review on it, so the check is not required.
+When the review that started the run (`--review`) is not a QA review, such as a reply on a review
+thread, the job says so and passes: nothing is judged. A head with no QA review therefore has no
+failed `review-verdict` run, and no successful run that judged a review either, so the check is not
+required.
 
 **The coordinator** sets `qa-review` on a head only when `review-verdict` succeeded on that head,
 for the review whose verdict it reads.

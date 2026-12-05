@@ -460,7 +460,7 @@ test('usage: no file, or an unknown flag, exits 2', () => {
     [none.status, none.stderr.trim()],
     [
       2,
-      'review-verdict: usage: node scripts/qa/review-verdict.mjs <review.md> | --pr <number> --head <full sha>',
+      'review-verdict: usage: node scripts/qa/review-verdict.mjs <review.md> | --pr <number> --head <full sha> [--review <id>]',
     ],
   );
   assert.equal(cli(review(), ['--pr', '7']).status, 2);
@@ -500,10 +500,10 @@ const posted = (
   body,
   ...(submitted === null ? {} : { submitted_at: submitted }),
 });
-const ghRun = (reviews, head = HEAD) => {
+const ghRun = (reviews, head = HEAD, extra = []) => {
   writeFileSync(reviewsFile, reviews.map((r) => JSON.stringify(r)).join('\n') + '\n');
   writeFileSync(calls, '');
-  const r = spawnSync(process.execPath, [SCRIPT, '--pr', '7', '--head', head], {
+  const r = spawnSync(process.execPath, [SCRIPT, '--pr', '7', '--head', head, ...extra], {
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -559,6 +559,18 @@ test('--pr: a pending review, with no submitted_at, is not checked', () => {
     [r.status, r.lines],
     [0, ['review-verdict: review 2: ok, `pass with conditions` at `2fa81ea` with 2 findings']],
   );
+});
+test("--review: an owner's review that is not a QA review judges nothing and passes", () => {
+  const r = ghRun([posted(4, 'thanks, fixed in the next commit')], HEAD, ['--review', '4']);
+  assert.deepEqual(
+    [r.status, r.lines],
+    [0, ['review-verdict: review 4 is not a QA review, so nothing is judged']],
+  );
+});
+test("--review: an owner's QA review with a bad record still fails", () => {
+  const r = ghRun([posted(2, review()), posted(5, noRecord)], HEAD, ['--review', '5']);
+  assert.equal(r.status, 1);
+  assert.match(r.lines[0], /^review-verdict: review 5: no verdict record/);
 });
 test("--pr: a QA review on an older commit is not the head's", () => {
   const r = ghRun([posted(2, review(), { commit: OTHER })]);
