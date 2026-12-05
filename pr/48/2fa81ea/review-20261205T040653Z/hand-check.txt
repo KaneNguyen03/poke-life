@@ -1,0 +1,27 @@
+## planted-defects-46387330523-1-4a92dbb, tier pr
+$ jq '[.results|length, (map(.id)|unique|length), (map(select(.result=="CAUGHT"))|length)]' raw
+[52,52,50]
+$ raw non-CAUGHT rows:
+{"id":"p12-lint-any-web","result":"STALE","detail":"3-way: error: apps/web/src/App.tsx: does not exist in index; by its lines: apps/web/src/App.tsx: no such file"}
+{"id":"p12-sf1-web-tests-resolve-dist","result":"STALE","detail":"3-way: Applied patch to 'apps/web/vite.config.ts' with conflicts. U apps/web/vite.config.ts; by its lines: apps/web/vite"}
+$ scored:
+evals/planted-pr/20261130T090538Z-46387330523-1-4a92dbb/results.json
+{"suite":"planted-pr","commit":"4a92dbbd330350a3e1884b6f2ebc33edc435a15d","event":"pull_request","ref":"KaneNguyen03/harness-register","started":"2026-11-30T09:05:38Z","run":46387330523,"attempt":1,"pull_requests":[21],"source":"ci/2026-11-30/planted-defects-46387330523-1-4a92dbb/reports/planted-defects/results.json","cases":52,"passed":50,"failed":2}
+{"id":"p12-lint-any-web","detail":"STALE 3-way: error: apps/web/src/App.tsx: does not exist in index; by its lines: apps/web/src/App.tsx: no such file","len":115}
+{"id":"p12-sf1-web-tests-resolve-dist","detail":"STALE 3-way: Applied patch to 'apps/web/vite.config.ts' with conflicts. U apps/web/vite.config.ts; by its lines: apps/web/vite.config.ts: hu","len":180}
+$ meta.json:
+{"sha":"4a92dbbd330350a3e1884b6f2ebc33edc435a15d","event":"pull_request","branch":"KaneNguyen03/harness-register","created":"2026-11-30T09:05:38Z","run":46387330523,"attempt":1,"pull_requests":[21]}
+$ raw commit (runner): 8f55cda66586bc8ba95d79104890f2a0f1ebcd02
+$ detail rebuilt by hand for every outcome == scored:
+52
+order and detail mismatches: 0 of 52
+
+## planted-defects-46269427463-1-6f46db2, tier db and pr (raw shape: ["commit","results","tier","total"])
+{"suite":"planted-pr","cases":25,"passed":25,"failed":0,"commit":"6f46db2","first":{"id":"p12-b1-prettier-checks-dist","outcome":"passed","detail":"CAUGHT [warn] packages/domain/dist/assert-never.js"}}
+{"suite":"planted-db","cases":2,"passed":2,"failed":0,"commit":"6f46db2","first":{"id":"p14-check-email-lowercase-dropped","outcome":"passed","detail":"CAUGHT × rejects a row that breaks users_email_lowercase 5ms"}}
+meta sha7 6f46db2, raw commit7 a27dbcd, event pull_request
+## re-run of the second check with a corrected jq expression
+$ raw planted-defects: [rows, distinct ids, CAUGHT rows, first ids]
+[25,25,25,["p12-b1-prettier-checks-dist","p12-b2-packages-resolve-dist-only"]]
+$ raw planted-defects-db: [rows, distinct ids, CAUGHT rows, first ids]
+[2,2,2,["p14-check-email-lowercase-dropped","p14-check-quantity-range-widened"]]

@@ -1,0 +1,74 @@
+{
+  "commit": "2fa81ea8779fc03f4fcf0c2308631d7063dddacb",
+  "verdict": "pass with conditions",
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "evidence": "git diff --stat origin/main...HEAD: exactly the six paths. qa.test.sh hunks @@ -231,0 +232,22 (after the N6 line) and @@ -289,0 +312 (beside qa-log.test.mjs), before grep ^FAIL $t/scratch (line 416). docs/quality/README.md: the evals/ row and a section at line 102, above ## The QA log (155); the Allure section (179) is untouched. docs/README.md: the Quality row text only. node scripts/guards/plan-scope.mjs --pr 48: Route: none needed."
+    },
+    "tests_added": {
+      "result": "pass",
+      "evidence": "New scripts/qa/eval-results.test.mjs, 53 cases covering the brief L279-287 list in full; 11 new checks in scripts/qa/qa.test.sh (stub planted run, commit = meta.json sha, refused | id with ci/ saved and no evals/, the unit-test line). 53/53 on Node 26 and Node 20.20.2; qa.test.sh 185/185."
+    },
+    "failing_first": {
+      "result": "pass",
+      "evidence": "Author break log pr/48/2fa81ea/build-20261204T191446Z/break-log: 7 red runs. Mine: G1 (loop never saves) -> qa.test.sh 182/185 exit 1; G2 (scorer exit swallowed) -> 184/185 exit 1; mutants M3-M10, M15, M19 each fail the unit tests."
+    },
+    "no_comments": {
+      "result": "pass",
+      "evidence": "git diff origin/main...HEAD | grep -nE \"^\\+.*(//|/\\*|#)\": 6 hits, all Markdown, a fixture URL, a JSON string or a stub #!/bin/sh; no # comment in the .sh or .mjs additions (grep exit 1)."
+    },
+    "no_secrets": {
+      "result": "pass",
+      "evidence": "gitleaks git . --log-opts=origin/main..HEAD with .gitleaks.toml and scripts/qa/gitleaks-logs.toml: 1 commit, no leaks. The diff and the commit message of 2fa81ea hold no IP address, port, private link or token."
+    },
+    "live_scenario": {
+      "result": "n/a",
+      "evidence": "The archive step runs only on workflow_run after merge. In its place: qa.test.sh stub cases (185/185), seven stub-gh cases (CI runs, one tier, second archive, crafted head_branch, EISDIR, refused tier save), and the scorer over all 84 archived planted runs on qa-logs (0 refused, commit = meta.json sha in 84/84, counts = jq recount in 84/84)."
+    }
+  },
+  "findings": [
+    {
+      "severity": "Should-fix",
+      "file": "scripts/qa/eval-results.mjs",
+      "line": 95,
+      "evidence": "isValidResults accepts keys outside the two shapes (brief: the check accepts only these; only metrics/subject are open). node tools/shape-b.mjs: \"accepted  allure_report misspelt as allureReport holding a link\", \"accepted  an unknown top-level key holding a link (allure_url, an example link)\", \"accepted  an unknown key in an outcome (trial: 1)\". Fix: allow only the 17 named top-level keys and id/outcome/detail in an outcome; add two rejection tests; say so in the docs."
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/eval-results.test.mjs",
+      "line": null,
+      "evidence": "14 of 24 mutants survive the unit tests (mutants-unit.txt). Rules the brief names: M1 event manual keeping source, M2 metrics null, M16 event pattern, M17 shape A without pull_requests, M20 non-distinct results in detail. Author-added: M11-M14, M18, M21-M24. The brief test list is met."
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/eval-results.mjs",
+      "line": 101,
+      "evidence": "Extra rule: started must be exactly YYYY-MM-DDTHH:MM:SSZ; a shape-B file with started from new Date().toISOString() (2026-12-10T08:00:00.123Z) is REJECTED (shape-b.txt). Documented. Undocumented extra rules that apply to shape B: detail a string (L109), distinct outcome ids (L107), lower-case commit (L24). None breaks any of 84 archived runs; a PR 5 review file written as documented passes."
+    },
+    {
+      "severity": "Note",
+      "file": "docs/quality/README.md",
+      "line": 153,
+      "evidence": "The section carries an in-page link whose text names the host (Private Allure reports from codebox); the brief asks it to name no host or link. The target heading already exists in the same public file (line 179), so nothing new is disclosed."
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/eval-results.mjs",
+      "line": 69,
+      "evidence": "A crafted evidence with a lone surrogate is stored as \\ud800, and jq cannot parse the stored file (jq: parse error: Invalid \\uXXXX\\uXXXX surrogate pair escape; crafted-raw.txt case 27). The raw ci/ copy has the same escape; the runner cannot produce it. String.prototype.toWellFormed exists on Node 20.20.2."
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/eval-results.mjs",
+      "line": null,
+      "evidence": "The author build log real-input.txt ran on the working tree of ddbe990, not 2fa81ea; this review re-ran all 84 archived runs at 2fa81ea."
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/archive-ci-run.sh",
+      "line": 64,
+      "evidence": "Scores of pull_request runs are fully PR-controlled (the PR controls its workflow file and runner); the scorer is safe (validated values, API-only paths), but a trend (PR 5) should treat push/schedule runs on main as the record."
+    }
+  ]
+}
