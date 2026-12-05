@@ -1,4 +1,4 @@
-import type { Response } from '@playwright/test';
+import type { Page, Response } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 const SAUCE_BOWL = ['rice', 'salmon', 'edamame', 'shoyu'];
@@ -24,6 +24,19 @@ function listed(body: unknown, id: string) {
     totalVnd: order.totalVnd,
     lines: order.lines.map((line) => [line.kind, line.ingredients.length]),
   };
+}
+
+async function showShoyuCheaper(page: Page) {
+  await page.route('**/api/v1/ingredients', async (route) => {
+    const response = await route.fetch();
+    const ingredients = (await response.json()) as { slug: string; priceVnd: number }[];
+    await route.fulfill({
+      response,
+      json: ingredients.map((each) =>
+        each.slug === 'shoyu' ? { ...each, priceVnd: each.priceVnd - 1000 } : each,
+      ),
+    });
+  });
 }
 
 const isOrderPost = (response: Response) =>
@@ -212,17 +225,49 @@ test.describe(
       ).toEqual([['PLACED', 'SUCCEEDED']]);
     });
 
+    test("a customer who signs in on the same checkout sees none of the previous customer's confirmation", async ({
+      page,
+      shop,
+    }) => {
+      await showShoyuCheaper(page);
+      await page.goto('/');
+      await shop.startDemo();
+      await shop.buildBowl(SAUCE_BOWL);
+      await shop.addToCart();
+      await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+      await page.getByLabel('Name').fill('Customer A');
+      await page.getByLabel('Delivery address').fill('9 Other Lane, District 3, Ho Chi Minh City');
+      await page.getByLabel('Cash on delivery').check();
+      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      await expect(page.getByTestId('cart-stale').locator('[data-field="new-total"]')).toHaveText(
+        '115,000\u00a0₫',
+      );
+
+      await page.getByRole('banner').getByRole('button', { name: 'Sign out' }).click();
+      await shop.startDemo();
+      await expect(page.getByLabel('Name')).toHaveValue('Demo guest');
+      await expect(page.getByLabel('Delivery address')).toHaveValue(
+        '1 Demo Street, District 1, Ho Chi Minh City',
+      );
+      await expect(page.getByTestId('cart-stale')).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      await expect(page.getByTestId('cart-stale').locator('[data-field="new-total"]')).toHaveText(
+        '115,000\u00a0₫',
+      );
+      const accepted = page.waitForResponse(isOrderPost);
+      await page.getByRole('button', { name: 'Confirm and place order' }).click();
+      const placed = await accepted;
+      expect(placed.status()).toBe(201);
+      const order = (await placed.json()) as { contactName: string; address: string };
+      expect([order.contactName, order.address]).toEqual([
+        'Demo guest',
+        '1 Demo Street, District 1, Ho Chi Minh City',
+      ]);
+    });
+
     test('a changed price is confirmed under the same key', async ({ page, shop }) => {
-      await page.route('**/api/v1/ingredients', async (route) => {
-        const response = await route.fetch();
-        const ingredients = (await response.json()) as { slug: string; priceVnd: number }[];
-        await route.fulfill({
-          response,
-          json: ingredients.map((each) =>
-            each.slug === 'shoyu' ? { ...each, priceVnd: each.priceVnd - 1000 } : each,
-          ),
-        });
-      });
+      await showShoyuCheaper(page);
       await page.goto('/');
       await shop.startDemo();
       await shop.buildBowl(SAUCE_BOWL);
