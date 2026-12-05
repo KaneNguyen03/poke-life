@@ -1,0 +1,25 @@
+M03 KILLED exit=1 a bowl line quantity sent as 1 :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+M08 KILLED exit=1 Place order enabled while sending :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: locks the contact fields and disables "Place order" while an order is being sent
+M10 KILLED exit=1 Pay and Decline shown for an expired order :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: renders Pay and Decline with the amount only while payable
+M13 KILLED exit=1 vi pay.pay left in English :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: labels Pay and Decline in Vietnamese
+M14 KILLED exit=1 vi checkout.place left in English :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: labels "Place order" in Vietnamese
+M16 KILLED exit=1 #42 F13 deferred: write back after the rehydrate promise (N4) :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte
+Q01 KILLED exit=1 a known 4xx after an unknown answer ends the attempt (departure undone) :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing
+Q02 KILLED exit=1 a 422 resends only the current body (no earlier bodies) :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: answers a 422 on the confirmation by resending the first body under that key, and shows that order
+Q03 KILLED exit=1 a form edit releases an unknown key :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: keeps the key after a network failure, also when the form changes before the next press
+Q04 SURVIVED exit=0 a 5xx counts as nothing written :: Tests  195 passed (195) :: 
+Q05 SURVIVED exit=0 a non-problem 4xx body counts as nothing written :: Tests  195 passed (195) :: 
+Q06 KILLED exit=1 after an unknown answer a changed body takes a new key :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: keeps the key after a network failure, also when the form changes before the next press
+Q07 SURVIVED exit=0 "sending" lost when the cart changes in another tab :: Tests  195 passed (195) :: 
+Q08 KILLED exit=1 attemptsFor creates new attempts on every call :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: keep an unknown key across a sign-out and sign-in of the same customer, and give another customer its own
+Q09 KILLED exit=1 attemptsFor gives every viewer the first attempts made :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: keep an unknown key across a sign-out and sign-in of the same customer, and give another customer its own
+Q10 SURVIVED exit=0 CheckoutFlow not keyed by the viewer :: Tests  195 passed (195) :: 
+Q11 KILLED exit=1 afterPayRefetch empties the cart after a lost Decline too :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null }
+Q12 KILLED exit=1 afterPayRefetch never says try again :: Tests 2 ⎯⎯⎯⎯⎯⎯⎯ :: after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) }
+Q13 SURVIVED exit=0 no cancelQueries before the simulate answer is written :: Tests  195 passed (195) :: 
+Q14 SURVIVED exit=0 a 5xx on simulate shown as an error (no refetch) :: Tests  195 passed (195) :: 
+Q15 SURVIVED exit=0 the pay page refetch path ignores afterPayRefetch emptyCart :: Tests  195 passed (195) :: 
+Q16 KILLED exit=1 phoneForOrder also strips slashes :: Tests 1 ⎯⎯⎯⎯⎯⎯⎯ :: refuses "0901/234/567"
+Q17 SURVIVED exit=0 confirm always restarts the held attempt from the stale body :: Tests  195 passed (195) :: 
+Q18 SURVIVED exit=0 a refusal after a CART_STALE confirmation that is unknown drops back to editing :: Tests  195 passed (195) :: 
+clone clean after mutations

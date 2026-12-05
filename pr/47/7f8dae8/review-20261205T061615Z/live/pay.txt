@@ -1,0 +1,13 @@
+[Y0] PASS demo start got 201 
+[N1] PASS lost Pay answer: refetch, paid, cart emptied by writing an empty cart, no notice got {"calls":["GET order 200"],"state":"paid","alert":null,"cart":"0","stored":"{\"state\":{\"lines\":[]},\"version\":1}","db":["PLACED/SUCCEEDED"]} 
+[N10-409] PASS payable order after a refused or lost Pay: refetch, still payable, try-again line, Pay enabled, cart kept got {"calls":["POST simulate 409","GET order 200"],"state":"payable","alert":"That did not go through. Try again.","payEnabled":true,"cart":"1"} 
+[N10-409] PASS then Pay works got ["PLACED/SUCCEEDED"] 
+[N10-503] PASS payable order after a refused or lost Pay: refetch, still payable, try-again line, Pay enabled, cart kept got {"calls":["POST simulate 503","GET order 200"],"state":"payable","alert":"That did not go through. Try again.","payEnabled":true,"cart":"1"} 
+[N10-503] PASS then Pay works got ["PLACED/SUCCEEDED"] 
+[N10-lost-unapplied] PASS payable order after a refused or lost Pay: refetch, still payable, try-again line, Pay enabled, cart kept got {"calls":["GET order 200"],"state":"payable","alert":"That did not go through. Try again.","payEnabled":true,"cart":"1"} 
+[N10-lost-unapplied] PASS then Pay works got ["PLACED/SUCCEEDED"] 
+[N10-vi] PASS the try-again line in Vietnamese got Thao tác chưa thực hiện được. Vui lòng thử lại. 
+[Y-decline-lost] PASS lost Decline answer: declined, no notice, cart kept got {"state":"declined","alert":null,"cart":"1","db":["CANCELLED/FAILED"]} 
+[Y-429] a 429 on Pay shows: Too many attempts. Wait a minute and try again.
+[Y-stale] after a slow refetch (payable body) overlapping Pay: {"url":"/order-placed/<id>","status":"PLACED","slowFetchHappened":true}
+[RESULT] PASS

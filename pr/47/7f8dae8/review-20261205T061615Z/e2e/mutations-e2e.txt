@@ -1,0 +1,159 @@
+
+=== E1 KILLED (exit 1) the pay button sends decline
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index b4d8ebf9..bb7b2277 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -52,7 +52,7 @@ export function PayView({
+               className={buttonClass()}
+               disabled={busy}
+               onClick={() => {
+-                onSimulate('succeed');
++                onSimulate('decline');
+               }}
+             >
+               {t('pay.pay')}
+
+command: CI=1 npm run test:e2e
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (21.7s)
+  ✘  2 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (retry #1) (20.0s)
+  ✘  3 [chromium] › e2e/ordering.spec.ts:111:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (20.5s)
+  ✘  4 [chromium] › e2e/ordering.spec.ts:111:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (retry #1) (19.7s)
+  ✘  5 [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (14.0s)
+  ✘  6 [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (retry #1) (14.2s)
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium-retry1/test-failed-1.png
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium/test-failed-1.png
+    reports/e2e/artifacts/ordering-ordering-checkout-bce2f-d-card-leads-to-a-new-order-chromium-retry1/test-failed-1.png
+    Error: expect(locator).toHaveAttribute(expected) failed
+    Expected: "paid"
+    Received: "declined"
+    reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/test-failed-1.png
+    Error: expect(locator).toHaveAttribute(expected) failed
+    Expected: "paid"
+
+=== M33 KILLED (exit 1) a cash order leaves the cart full
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index cb522c3f..2a284602 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -367,7 +367,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      if (next.kind === 'placed') void 0;
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (16.5s)
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "0"
+    Received: "1"
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-2.png
+  1 failed
+  3 passed (34.9s)
+
+=== M29 KILLED (exit 1) cash order empties the cart by removing the key
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index cb522c3f..eae30884 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -367,7 +367,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+         return;
+       }
+       await navigate(next.path);
+-      if (next.kind === 'placed') useCart.setState({ lines: [] });
++      if (next.kind === 'placed') void useCart.persist.clearStorage();
+       return;
+     }
+     if (outcome.kind === 'stale') {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✘  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (17.4s)
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "0"
+    Received: "1"
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-1.png
+    reports/e2e/artifacts/ordering-ordering-the-plan-d4ad1-th-PLACED-in-the-admin-list-chromium/test-failed-2.png
+  1 failed
+  3 passed (33.7s)
+
+=== Q15 KILLED (exit 1) the pay page refetch path does not empty a paid cart
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index b4d8ebf9..c8000f2d 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -130,7 +130,6 @@ export function PayPage() {
+       const { data } = await order.refetch();
+       if (!data) return;
+       const after = afterPayRefetch(outcome, data);
+-      if (after.emptyCart) useCart.setState({ lines: [] });
+       setNotice(after.notice);
+     } finally {
+       setBusy(false);
+
+command: npm run build -w @poke-life/web && npx playwright test
+  ✘  3 [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (14.2s)
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "0"
+    Received: "1"
+    reports/e2e/artifacts/ordering-ordering-a-5xx-af-2ea13-swer-still-empties-the-cart-chromium/test-failed-1.png
+  1 failed
+  3 passed (37.6s)
+
+=== Q07 SURVIVED (exit 0) "sending" lost when the cart changes in another tab
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index cb522c3f..1bd7effc 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -350,7 +350,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+     lines,
+     state: EDITING,
+   });
+-  const state = held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
++  const state = held.lines === lines ? held.state : EDITING;
+   const show = (next: CheckoutState) => {
+     setHeld({ lines, state: next });
+   };
+
+command: npm run build -w @poke-life/web && npx playwright test
+  4 passed (24.5s)
+
+=== Q10 SURVIVED (exit 0) CheckoutFlow not keyed by the viewer
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index cb522c3f..efbd2dd1 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -335,7 +335,7 @@ export function CheckoutPage() {
+   const attempts = attemptsFor(stores, viewer, () =>
+     createAttempts(postOrder(customer), () => crypto.randomUUID()),
+   );
+-  return <CheckoutFlow key={viewer} session={session} attempts={attempts} />;
++  return <CheckoutFlow session={session} attempts={attempts} />;
+ }
+ 
+ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts: Attempts }) {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  4 passed (29.0s)
+
+=== Q13 SURVIVED (exit 0) no cancelQueries before the simulate answer is written
+diff --git a/apps/web/src/features/checkout/PayPage.tsx b/apps/web/src/features/checkout/PayPage.tsx
+index b4d8ebf9..bef3452b 100644
+--- a/apps/web/src/features/checkout/PayPage.tsx
++++ b/apps/web/src/features/checkout/PayPage.tsx
+@@ -114,7 +114,6 @@ export function PayPage() {
+         orderSchema,
+         { method: 'POST', body: JSON.stringify(simulatePaymentBodySchema.parse({ outcome })) },
+       );
+-      await queryClient.cancelQueries({ queryKey: query.queryKey });
+       queryClient.setQueryData(query.queryKey, answer);
+       const next = destinationOf(answer);
+       if (next.kind === 'placed') {
+
+command: npm run build -w @poke-life/web && npx playwright test
+  4 passed (14.3s)

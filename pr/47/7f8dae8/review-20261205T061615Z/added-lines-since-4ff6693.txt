@@ -1,0 +1,419 @@
+3f54342d apps/web/src/features/checkout/CheckoutPage.tsx:330 +  const state = held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
+3f54342d apps/web/src/features/checkout/CheckoutPage.tsx:357 +    if (confirming && !refusal.outcomeKnown)
+3f54342d apps/web/src/features/checkout/attempts.test.ts:90 +  it('keeps the key after a network failure, also when the form changes before the next press', async () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:91 +    const changed = { ...BODY, address: '2 Demo Street, District 1, Ho Chi Minh City' };
+3f54342d apps/web/src/features/checkout/attempts.test.ts:100 +    attempts.reset();
+3f54342d apps/web/src/features/checkout/attempts.test.ts:101 +    await attempts.press(changed);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:102 +    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[0]]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:103 +  });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:104 +  it('takes a new key for a changed form once the outcome is known', async () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:105 +    const { attempts, sent } = fakeClient(stale(), PLACED);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:106 +    await attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:113 +    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[1]]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:192 +          outcomeKnown: true,
+3f54342d apps/web/src/features/checkout/attempts.test.ts:210 +type Step = 'ok' | 'commit-then-500' | 'commit-then-502' | 'fail-without-write';
+3f54342d apps/web/src/features/checkout/attempts.test.ts:211 +function fakeApi(...steps: Step[]) {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:212 +  const stored = new Map<string, { body: string; order: OrderView }>();
+3f54342d apps/web/src/features/checkout/attempts.test.ts:213 +  const sent: { key: string; body: PlaceOrderBody }[] = [];
+3f54342d apps/web/src/features/checkout/attempts.test.ts:214 +  const keys = [...KEYS];
+3f54342d apps/web/src/features/checkout/attempts.test.ts:215 +  const attempts = createAttempts(
+3f54342d apps/web/src/features/checkout/attempts.test.ts:216 +    async (key, body) => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:217 +      sent.push({ key, body });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:218 +      const step = steps.shift() ?? 'ok';
+3f54342d apps/web/src/features/checkout/attempts.test.ts:219 +      const earlier = stored.get(key);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:220 +      if (earlier) {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:221 +        if (earlier.body !== JSON.stringify(body))
+3f54342d apps/web/src/features/checkout/attempts.test.ts:222 +          throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED');
+3f54342d apps/web/src/features/checkout/attempts.test.ts:223 +        return earlier.order;
+3f54342d apps/web/src/features/checkout/attempts.test.ts:224 +      }
+3f54342d apps/web/src/features/checkout/attempts.test.ts:225 +      if (step === 'fail-without-write') throw new ApiError(500, 'INTERNAL');
+3f54342d apps/web/src/features/checkout/attempts.test.ts:226 +      const order = orderView({
+3f54342d apps/web/src/features/checkout/attempts.test.ts:227 +        id: `00000000-0000-4000-8000-00000000090${String(stored.size + 1)}`,
+3f54342d apps/web/src/features/checkout/attempts.test.ts:228 +        number: stored.size + 1,
+3f54342d apps/web/src/features/checkout/attempts.test.ts:229 +        note: body.note ?? null,
+3f54342d apps/web/src/features/checkout/attempts.test.ts:230 +      });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:231 +      stored.set(key, { body: JSON.stringify(body), order });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:232 +      if (step === 'commit-then-500') throw new ApiError(500, 'INTERNAL');
+3f54342d apps/web/src/features/checkout/attempts.test.ts:233 +      if (step === 'commit-then-502')
+3f54342d apps/web/src/features/checkout/attempts.test.ts:234 +        throw await ApiError.from(
+3f54342d apps/web/src/features/checkout/attempts.test.ts:235 +          new Response('<html><body>502 Bad Gateway</body></html>', {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:236 +            status: 502,
+3f54342d apps/web/src/features/checkout/attempts.test.ts:237 +            headers: { 'content-type': 'text/html' },
+3f54342d apps/web/src/features/checkout/attempts.test.ts:238 +          }),
+3f54342d apps/web/src/features/checkout/attempts.test.ts:239 +        );
+3f54342d apps/web/src/features/checkout/attempts.test.ts:240 +      return order;
+3f54342d apps/web/src/features/checkout/attempts.test.ts:241 +    },
+3f54342d apps/web/src/features/checkout/attempts.test.ts:242 +    () => keys.shift() ?? 'no key left',
+3f54342d apps/web/src/features/checkout/attempts.test.ts:243 +  );
+3f54342d apps/web/src/features/checkout/attempts.test.ts:244 +  const orders = () => [...stored.values()].map(({ order }) => order);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:245 +  return { attempts, sent, orders };
+3f54342d apps/web/src/features/checkout/attempts.test.ts:246 +}
+3f54342d apps/web/src/features/checkout/attempts.test.ts:247 +describe('a key ends only when the outcome is known', () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:248 +  it.each(['commit-then-500', 'commit-then-502'] as const)(
+3f54342d apps/web/src/features/checkout/attempts.test.ts:249 +    '%s, then Place order again: the same key, and one order',
+3f54342d apps/web/src/features/checkout/attempts.test.ts:250 +    async (step) => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:251 +      const api = fakeApi(step);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:252 +      const first = await api.attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:253 +      const second = await api.attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:254 +      expect(first.kind).toBe('refused');
+3f54342d apps/web/src/features/checkout/attempts.test.ts:255 +      expect(api.sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:256 +      expect(api.orders()).toHaveLength(1);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:257 +      expect(second).toEqual({ kind: 'order', order: api.orders()[0] });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:258 +    },
+3f54342d apps/web/src/features/checkout/attempts.test.ts:259 +  );
+3f54342d apps/web/src/features/checkout/attempts.test.ts:260 +  it('a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown', async () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:261 +    const api = fakeApi('commit-then-500');
+3f54342d apps/web/src/features/checkout/attempts.test.ts:262 +    const withNote = { ...BODY, note: 'No onion' };
+3f54342d apps/web/src/features/checkout/attempts.test.ts:263 +    await api.attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:264 +    api.attempts.reset();
+3f54342d apps/web/src/features/checkout/attempts.test.ts:265 +    const outcome = await api.attempts.press(withNote);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:266 +    expect(api.sent).toEqual([
+3f54342d apps/web/src/features/checkout/attempts.test.ts:267 +      { key: KEYS[0], body: BODY },
+3f54342d apps/web/src/features/checkout/attempts.test.ts:268 +      { key: KEYS[0], body: withNote },
+3f54342d apps/web/src/features/checkout/attempts.test.ts:269 +      { key: KEYS[0], body: BODY },
+3f54342d apps/web/src/features/checkout/attempts.test.ts:270 +    ]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:271 +    expect(api.orders()).toHaveLength(1);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:272 +    expect(outcome).toEqual({ kind: 'order', order: api.orders()[0] });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:273 +    expect(outcome.kind === 'order' && outcome.order.note).toBeNull();
+3f54342d apps/web/src/features/checkout/attempts.test.ts:274 +  });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:275 +  it('a 5xx when nothing was written: the retry places exactly one order', async () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:276 +    const api = fakeApi('fail-without-write');
+3f54342d apps/web/src/features/checkout/attempts.test.ts:277 +    await api.attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:278 +    const outcome = await api.attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:279 +    expect(api.sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:280 +    expect(api.orders()).toHaveLength(1);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:281 +    expect(outcome).toEqual({ kind: 'order', order: api.orders()[0] });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:282 +  });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:283 +  it('a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing', async () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:284 +    const { attempts, sent } = fakeClient(
+3f54342d apps/web/src/features/checkout/attempts.test.ts:285 +      new ApiError(500, 'INTERNAL'),
+3f54342d apps/web/src/features/checkout/attempts.test.ts:286 +      new ApiError(429, 'RATE_LIMITED'),
+3f54342d apps/web/src/features/checkout/attempts.test.ts:287 +      PLACED,
+3f54342d apps/web/src/features/checkout/attempts.test.ts:288 +    );
+3f54342d apps/web/src/features/checkout/attempts.test.ts:289 +    await attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:290 +    await attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:291 +    await attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:292 +    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[0]]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:293 +  });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:294 +  it('a 409 PRODUCT_UNAVAILABLE still ends the attempt', async () => {
+3f54342d apps/web/src/features/checkout/attempts.test.ts:295 +    const { attempts, sent } = fakeClient(new ApiError(409, 'PRODUCT_UNAVAILABLE'), PLACED);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:296 +    await attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:297 +    await attempts.press(BODY);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:298 +    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[1]]);
+3f54342d apps/web/src/features/checkout/attempts.test.ts:299 +  });
+3f54342d apps/web/src/features/checkout/attempts.test.ts:300 +});
+3f54342d apps/web/src/features/checkout/attempts.ts:17 +  outcomeKnown: boolean;
+3f54342d apps/web/src/features/checkout/attempts.ts:39 +const isWrittenNothing = (failure: ApiError) =>
+3f54342d apps/web/src/features/checkout/attempts.ts:40 +  failure.status >= 400 &&
+3f54342d apps/web/src/features/checkout/attempts.ts:41 +  failure.status < 500 &&
+3f54342d apps/web/src/features/checkout/attempts.ts:42 +  failure.code !== 'INTERNAL' &&
+3f54342d apps/web/src/features/checkout/attempts.ts:43 +  failure.code !== 'IDEMPOTENCY_KEY_REUSED';
+3f54342d apps/web/src/features/checkout/attempts.ts:47 +    return { code: null, message: 'errors.generic', catalogChanged: false, outcomeKnown: false };
+3f54342d apps/web/src/features/checkout/attempts.ts:53 +    outcomeKnown: isWrittenNothing(failure),
+3f54342d apps/web/src/features/checkout/attempts.ts:65 +interface Held {
+3f54342d apps/web/src/features/checkout/attempts.ts:66 +  key: string;
+3f54342d apps/web/src/features/checkout/attempts.ts:67 +  sent: PlaceOrderBody[];
+3f54342d apps/web/src/features/checkout/attempts.ts:68 +  unknown: boolean;
+3f54342d apps/web/src/features/checkout/attempts.ts:69 +}
+3f54342d apps/web/src/features/checkout/attempts.ts:70 +type Answer = Outcome | { kind: 'reused' };
+3f54342d apps/web/src/features/checkout/attempts.ts:71 +async function answerOf(post: PostOrder, key: string, body: PlaceOrderBody): Promise<Answer> {
+3f54342d apps/web/src/features/checkout/attempts.ts:72 +  try {
+3f54342d apps/web/src/features/checkout/attempts.ts:73 +    return { kind: 'order', order: await post(key, body) };
+3f54342d apps/web/src/features/checkout/attempts.ts:74 +  } catch (failure) {
+3f54342d apps/web/src/features/checkout/attempts.ts:75 +    if (failure instanceof ApiError && failure.code === 'IDEMPOTENCY_KEY_REUSED')
+3f54342d apps/web/src/features/checkout/attempts.ts:76 +      return { kind: 'reused' };
+3f54342d apps/web/src/features/checkout/attempts.ts:77 +    if (failure instanceof ApiError && failure.code === 'CART_STALE' && failure.totals)
+3f54342d apps/web/src/features/checkout/attempts.ts:78 +      return { kind: 'stale', attempt: { key, body }, totals: failure.totals };
+3f54342d apps/web/src/features/checkout/attempts.ts:79 +    return { kind: 'refused', refusal: refusalOf(failure) };
+3f54342d apps/web/src/features/checkout/attempts.ts:80 +  }
+3f54342d apps/web/src/features/checkout/attempts.ts:81 +}
+3f54342d apps/web/src/features/checkout/attempts.ts:86 +  let held: Held | null = null;
+3f54342d apps/web/src/features/checkout/attempts.ts:88 +  const settle = (attempt: Held, outcome: Outcome): Outcome => {
+3f54342d apps/web/src/features/checkout/attempts.ts:89 +    if (outcome.kind === 'refused' && !outcome.refusal.outcomeKnown) attempt.unknown = true;
+3f54342d apps/web/src/features/checkout/attempts.ts:90 +    const ends = outcome.kind === 'order' || (outcome.kind === 'refused' && !attempt.unknown);
+3f54342d apps/web/src/features/checkout/attempts.ts:91 +    if (held === attempt && ends) held = null;
+3f54342d apps/web/src/features/checkout/attempts.ts:92 +    return outcome;
+3f54342d apps/web/src/features/checkout/attempts.ts:95 +  const send = async (attempt: Held, body: PlaceOrderBody): Promise<Outcome> => {
+3f54342d apps/web/src/features/checkout/attempts.ts:96 +    const earlier = attempt.sent.filter((each) => !sameBody(each, body));
+3f54342d apps/web/src/features/checkout/attempts.ts:97 +    if (earlier.length === attempt.sent.length) attempt.sent.push(body);
+3f54342d apps/web/src/features/checkout/attempts.ts:98 +    for (const each of [body, ...earlier]) {
+3f54342d apps/web/src/features/checkout/attempts.ts:99 +      const answer = await answerOf(post, attempt.key, each);
+3f54342d apps/web/src/features/checkout/attempts.ts:100 +      if (answer.kind !== 'reused') return settle(attempt, answer);
+3f54342d apps/web/src/features/checkout/attempts.ts:102 +    return settle(attempt, {
+3f54342d apps/web/src/features/checkout/attempts.ts:103 +      kind: 'refused',
+3f54342d apps/web/src/features/checkout/attempts.ts:104 +      refusal: refusalOf(new ApiError(422, 'IDEMPOTENCY_KEY_REUSED')),
+3f54342d apps/web/src/features/checkout/attempts.ts:105 +    });
+3f54342d apps/web/src/features/checkout/attempts.ts:110 +      const current =
+3f54342d apps/web/src/features/checkout/attempts.ts:111 +        held && (held.unknown || held.sent.some((each) => sameBody(each, body)))
+3f54342d apps/web/src/features/checkout/attempts.ts:112 +          ? held
+3f54342d apps/web/src/features/checkout/attempts.ts:113 +          : (held = { key: newKey(), sent: [], unknown: false });
+3f54342d apps/web/src/features/checkout/attempts.ts:114 +      return send(current, body);
+3f54342d apps/web/src/features/checkout/attempts.ts:116 +    confirm({ attempt, totals }: Stale): Promise<Outcome> {
+3f54342d apps/web/src/features/checkout/attempts.ts:117 +      if (held?.key !== attempt.key)
+3f54342d apps/web/src/features/checkout/attempts.ts:118 +        held = { key: attempt.key, sent: [attempt.body], unknown: false };
+3f54342d apps/web/src/features/checkout/attempts.ts:119 +      return send(held, { ...attempt.body, expectedTotalVnd: totals.totalVnd });
+3f54342d apps/web/src/features/checkout/attempts.ts:122 +      if (!held?.unknown) held = null;
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:7 +import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:36 +const render = (order: OrderView, locale: 'en' | 'vi' = 'en') =>
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:38 +    <I18nProvider initialLocale={locale}>
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:66 +      card('CANCELLED', 'VOIDED', 'system'),
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:67 +      card('CANCELLED', 'VOIDED', 'owner'),
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:70 +    ].map((order) => render(order));
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:74 +    expect(others.map(buttons)).toEqual([[], [], [], [], [], []]);
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:75 +  });
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:76 +  it('labels Pay and Decline in Vietnamese', () => {
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:77 +    expect(buttons(render(card('AWAITING_PAYMENT', 'PENDING', 'system'), 'vi'))).toEqual([
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:78 +      'Trả tiền',
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:79 +      'Từ chối',
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:80 +    ]);
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:119 +    [new ApiError(500, 'INTERNAL'), { kind: 'fetch-again' }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:120 +    [new ApiError(502, 'INTERNAL'), { kind: 'fetch-again' }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:121 +    [new TypeError('Failed to fetch'), { kind: 'fetch-again' }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:126 +describe('the order fetched again after a refused or lost simulate answer', () => {
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:127 +  it.each([
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:128 +    ['succeed', card('PLACED', 'SUCCEEDED', 'system'), { emptyCart: true, notice: null }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:129 +    ['decline', card('PLACED', 'SUCCEEDED', 'system'), { emptyCart: false, notice: null }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:130 +    [
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:131 +      'succeed',
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:132 +      card('AWAITING_PAYMENT', 'PENDING', 'system'),
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:133 +      { emptyCart: false, notice: 'pay.notDone' },
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:134 +    ],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:135 +    [
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:136 +      'decline',
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:137 +      card('AWAITING_PAYMENT', 'PENDING', 'system'),
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:138 +      { emptyCart: false, notice: 'pay.notDone' },
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:139 +    ],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:140 +    ['succeed', card('CANCELLED', 'VOIDED', 'system'), { emptyCart: false, notice: null }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:141 +    ['decline', card('CANCELLED', 'FAILED', 'system'), { emptyCart: false, notice: null }],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:142 +  ] as const)('after this tab pressed %s, %s: %o', (outcome, order, expected) => {
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:143 +    expect(afterPayRefetch(outcome, order)).toEqual(expected);
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:144 +  });
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:145 +  it('says to try again in both locales', () => {
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:146 +    const notice = (locale: 'en' | 'vi') =>
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:147 +      renderToStaticMarkup(
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:148 +        <I18nProvider initialLocale={locale}>
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:149 +          <MemoryRouter>
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:150 +            <PayView
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:151 +              order={card('AWAITING_PAYMENT', 'PENDING', 'system')}
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:152 +              busy={false}
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:153 +              notice="pay.notDone"
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:154 +              onSimulate={() => undefined}
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:155 +            />
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:156 +          </MemoryRouter>
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:157 +        </I18nProvider>,
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:158 +      );
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:159 +    expect(
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:160 +      ['en', 'vi'].map(
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:161 +        (locale) => /role="alert"[^>]*>([^<]*)</.exec(notice(locale as 'en' | 'vi'))?.[1],
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:162 +      ),
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:163 +    ).toEqual([
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:164 +      'That did not go through. Try again.',
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:165 +      'Thao tác chưa thực hiện được. Vui lòng thử lại.',
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:166 +    ]);
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:167 +  });
+012645b6 apps/web/src/features/checkout/PayPage.test.tsx:168 +});
+012645b6 apps/web/src/features/checkout/PayPage.tsx:19 +import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
+012645b6 apps/web/src/features/checkout/PayPage.tsx:125 +      if (next.kind === 'error') {
+012645b6 apps/web/src/features/checkout/PayPage.tsx:126 +        setNotice(next.message);
+012645b6 apps/web/src/features/checkout/PayPage.tsx:127 +        return;
+012645b6 apps/web/src/features/checkout/PayPage.tsx:128 +      }
+012645b6 apps/web/src/features/checkout/PayPage.tsx:129 +      const { data } = await order.refetch();
+012645b6 apps/web/src/features/checkout/PayPage.tsx:130 +      if (!data) return;
+012645b6 apps/web/src/features/checkout/PayPage.tsx:131 +      const after = afterPayRefetch(outcome, data);
+012645b6 apps/web/src/features/checkout/PayPage.tsx:132 +      if (after.emptyCart) useCart.setState({ lines: [] });
+012645b6 apps/web/src/features/checkout/PayPage.tsx:133 +      setNotice(after.notice);
+012645b6 apps/web/src/features/checkout/pay-state.ts:1 +import type { OrderView, SimulatePaymentBody } from '@poke-life/contracts';
+012645b6 apps/web/src/features/checkout/pay-state.ts:26 +  const unknownOutcome =
+012645b6 apps/web/src/features/checkout/pay-state.ts:27 +    !(failure instanceof ApiError) || failure.status >= 500 || failure.code === 'INTERNAL';
+012645b6 apps/web/src/features/checkout/pay-state.ts:28 +  if (unknownOutcome || FETCH_AGAIN.has(failure.code)) return { kind: 'fetch-again' };
+012645b6 apps/web/src/features/checkout/pay-state.ts:31 +export function afterPayRefetch(
+012645b6 apps/web/src/features/checkout/pay-state.ts:32 +  outcome: SimulatePaymentBody['outcome'],
+012645b6 apps/web/src/features/checkout/pay-state.ts:33 +  order: PayFacts,
+012645b6 apps/web/src/features/checkout/pay-state.ts:34 +): { emptyCart: boolean; notice: MessageKey | null } {
+012645b6 apps/web/src/features/checkout/pay-state.ts:35 +  const state = payStateOf(order);
+012645b6 apps/web/src/features/checkout/pay-state.ts:36 +  return {
+012645b6 apps/web/src/features/checkout/pay-state.ts:37 +    emptyCart: outcome === 'succeed' && state === 'paid',
+012645b6 apps/web/src/features/checkout/pay-state.ts:38 +    notice: state === 'payable' ? 'pay.notDone' : null,
+012645b6 apps/web/src/features/checkout/pay-state.ts:39 +  };
+012645b6 apps/web/src/features/checkout/pay-state.ts:40 +}
+012645b6 apps/web/src/shared/i18n/locales/en.json:117 +  "pay.notDone": "That did not go through. Try again.",
+012645b6 apps/web/src/shared/i18n/locales/vi.json:117 +  "pay.notDone": "Thao tác chưa thực hiện được. Vui lòng thử lại.",
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:201 +  it('locks the contact fields and disables "Place order" while an order is being sent', () => {
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:208 +    expect(button(sending, 'place-order')).toContain('disabled=""');
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:209 +  });
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:210 +  it('labels "Place order" in Vietnamese', () => {
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:211 +    expect(button(render({ session: signedIn(GUEST), locale: 'vi' }), 'place-order')).toContain(
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:212 +      '>Đặt hàng<',
+eee9d938 apps/web/src/features/checkout/CheckoutPage.test.tsx:213 +    );
+eee9d938 apps/web/src/features/checkout/order-body.test.ts:25 +  { kind: 'CUSTOM_BOWL', selection: SAUCE_BOWL, quantity: 2 },
+eee9d938 apps/web/src/features/checkout/order-body.test.ts:57 +            quantity: 2,
+eee9d938 apps/web/src/features/checkout/order-body.test.ts:61 +        expectedTotalVnd: 265000,
+eee9d938 apps/web/src/features/checkout/order-body.test.ts:70 +      subtotalVnd: 250000,
+eee9d938 apps/web/src/features/checkout/order-body.test.ts:72 +      totalVnd: 265000,
+eee9d938 apps/web/src/features/checkout/order-body.test.ts:73 +      totalKcal: 1130,
+eee9d938 apps/web/src/features/orders/OrderPlacedPage.test.tsx:10 +const render = (order: OrderView, locale: 'en' | 'vi' = 'en') =>
+eee9d938 apps/web/src/features/orders/OrderPlacedPage.test.tsx:12 +    <I18nProvider initialLocale={locale}>
+eee9d938 apps/web/src/features/orders/OrderPlacedPage.test.tsx:42 +  it('titles the confirmation in Vietnamese', () => {
+eee9d938 apps/web/src/features/orders/OrderPlacedPage.test.tsx:43 +    expect(render(orderView(), 'vi')).toContain('>Đã đặt hàng</h1>');
+eee9d938 apps/web/src/features/orders/OrderPlacedPage.test.tsx:44 +  });
+eee9d938 e2e/fixtures.ts:18 +  adminGet: ApiGet;
+eee9d938 e2e/fixtures.ts:21 +export type ApiGet = (path: string) => Promise<{ status: number; body: unknown }>;
+eee9d938 e2e/fixtures.ts:25 +  customerGet: ApiGet;
+eee9d938 e2e/fixtures.ts:58 +const getWithToken =
+eee9d938 e2e/fixtures.ts:59 +  (page: Page, accessToken: string): ApiGet =>
+eee9d938 e2e/fixtures.ts:60 +  (path) =>
+eee9d938 e2e/fixtures.ts:61 +    page.evaluate(
+eee9d938 e2e/fixtures.ts:62 +      async ({ path, accessToken }) => {
+eee9d938 e2e/fixtures.ts:63 +        const response = await fetch(path, { headers: { authorization: `Bearer ${accessToken}` } });
+eee9d938 e2e/fixtures.ts:64 +        return { status: response.status, body: (await response.json()) as unknown };
+eee9d938 e2e/fixtures.ts:65 +      },
+eee9d938 e2e/fixtures.ts:66 +      { path, accessToken },
+eee9d938 e2e/fixtures.ts:67 +    );
+eee9d938 e2e/fixtures.ts:71 +  let customerToken: string | null = null;
+eee9d938 e2e/fixtures.ts:81 +      const started = await answer;
+eee9d938 e2e/fixtures.ts:82 +      expect(started.status()).toBe(201);
+eee9d938 e2e/fixtures.ts:83 +      customerToken = ((await started.json()) as { accessToken: string }).accessToken;
+eee9d938 e2e/fixtures.ts:87 +    customerGet(path) {
+eee9d938 e2e/fixtures.ts:88 +      if (customerToken === null) throw new Error('start a demo first');
+eee9d938 e2e/fixtures.ts:89 +      return getWithToken(page, customerToken)(path);
+eee9d938 e2e/fixtures.ts:90 +    },
+eee9d938 e2e/fixtures.ts:141 +      return { adminPage, adminGet: getWithToken(adminPage, accessToken) };
+eee9d938 e2e/ordering.spec.ts:91 +      await expect(page.getByTestId('cart-count')).toHaveText('0');
+eee9d938 e2e/ordering.spec.ts:92 +      expect(await page.evaluate(() => localStorage.getItem('poke-cart'))).toBe(
+eee9d938 e2e/ordering.spec.ts:93 +        '{"state":{"lines":[]},"version":1}',
+eee9d938 e2e/ordering.spec.ts:94 +      );
+eee9d938 e2e/ordering.spec.ts:149 +    test('a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart', async ({
+eee9d938 e2e/ordering.spec.ts:150 +      page,
+eee9d938 e2e/ordering.spec.ts:151 +      shop,
+eee9d938 e2e/ordering.spec.ts:152 +    }) => {
+eee9d938 e2e/ordering.spec.ts:153 +      await page.goto('/');
+eee9d938 e2e/ordering.spec.ts:154 +      await shop.startDemo();
+eee9d938 e2e/ordering.spec.ts:155 +      await shop.buildBowl(SAUCE_BOWL);
+eee9d938 e2e/ordering.spec.ts:156 +      await shop.addToCart();
+eee9d938 e2e/ordering.spec.ts:157 +      await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+eee9d938 e2e/ordering.spec.ts:158 +      const reached: number[] = [];
+eee9d938 e2e/ordering.spec.ts:159 +      const keys: string[] = [];
+eee9d938 e2e/ordering.spec.ts:160 +      page.on('request', (request) => {
+eee9d938 e2e/ordering.spec.ts:161 +        if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/orders')
+eee9d938 e2e/ordering.spec.ts:162 +          keys.push(request.headers()['idempotency-key'] ?? 'none');
+eee9d938 e2e/ordering.spec.ts:163 +      });
+eee9d938 e2e/ordering.spec.ts:164 +      await page.route('**/api/v1/orders', async (route) => {
+eee9d938 e2e/ordering.spec.ts:165 +        if (route.request().method() !== 'POST' || reached.length > 0) {
+eee9d938 e2e/ordering.spec.ts:166 +          await route.fallback();
+eee9d938 e2e/ordering.spec.ts:167 +          return;
+eee9d938 e2e/ordering.spec.ts:168 +        }
+eee9d938 e2e/ordering.spec.ts:169 +        reached.push((await route.fetch()).status());
+eee9d938 e2e/ordering.spec.ts:170 +        await route.fulfill({
+eee9d938 e2e/ordering.spec.ts:171 +          status: 500,
+eee9d938 e2e/ordering.spec.ts:172 +          contentType: 'application/problem+json',
+eee9d938 e2e/ordering.spec.ts:173 +          json: {
+eee9d938 e2e/ordering.spec.ts:174 +            type: 'urn:poke-life:problem:internal',
+eee9d938 e2e/ordering.spec.ts:175 +            title: 'Internal error',
+eee9d938 e2e/ordering.spec.ts:176 +            status: 500,
+eee9d938 e2e/ordering.spec.ts:177 +            code: 'INTERNAL',
+eee9d938 e2e/ordering.spec.ts:178 +            detail: 'Internal error',
+eee9d938 e2e/ordering.spec.ts:179 +            traceId: 'e2e',
+eee9d938 e2e/ordering.spec.ts:180 +          },
+eee9d938 e2e/ordering.spec.ts:181 +        });
+eee9d938 e2e/ordering.spec.ts:182 +      });
+eee9d938 e2e/ordering.spec.ts:183 +      await page.getByLabel('Card (simulated)').check();
+eee9d938 e2e/ordering.spec.ts:184 +      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+eee9d938 e2e/ordering.spec.ts:185 +      await expect(page.getByTestId('checkout-form').getByRole('alert')).toHaveText(
+eee9d938 e2e/ordering.spec.ts:186 +        'Something went wrong. Try again.',
+eee9d938 e2e/ordering.spec.ts:187 +      );
+eee9d938 e2e/ordering.spec.ts:188 +      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+eee9d938 e2e/ordering.spec.ts:189 +      await page.waitForURL(/\/pay\/[0-9a-f-]{36}$/);
+eee9d938 e2e/ordering.spec.ts:190 +      const afterCheckout = await shop.customerGet('/api/v1/orders');
+eee9d938 e2e/ordering.spec.ts:191 +      expect(afterCheckout.status).toBe(200);
+eee9d938 e2e/ordering.spec.ts:192 +      expect((afterCheckout.body as { id: string }[]).length).toBe(1);
+eee9d938 e2e/ordering.spec.ts:193 +      expect(reached).toEqual([201]);
+eee9d938 e2e/ordering.spec.ts:194 +      expect(keys).toHaveLength(2);
+eee9d938 e2e/ordering.spec.ts:195 +      expect(keys[1]).toBe(keys[0]);
+eee9d938 e2e/ordering.spec.ts:196 +      await page.route('**/api/v1/payments/*/simulate', async (route) => {
+eee9d938 e2e/ordering.spec.ts:197 +        await route.fetch();
+eee9d938 e2e/ordering.spec.ts:198 +        await route.abort('connectionreset');
+eee9d938 e2e/ordering.spec.ts:199 +      });
+eee9d938 e2e/ordering.spec.ts:200 +      await page.getByRole('button', { name: 'Pay', exact: true }).click();
+eee9d938 e2e/ordering.spec.ts:201 +      await expect(page.getByTestId('pay')).toHaveAttribute('data-state', 'paid');
+eee9d938 e2e/ordering.spec.ts:202 +      await expect(page.getByTestId('cart-count')).toHaveText('0');
+eee9d938 e2e/ordering.spec.ts:203 +      const afterPay = await shop.customerGet('/api/v1/orders');
+eee9d938 e2e/ordering.spec.ts:204 +      expect(
+eee9d938 e2e/ordering.spec.ts:205 +        (afterPay.body as { status: string; paymentStatus: string }[]).map((order) => [
+eee9d938 e2e/ordering.spec.ts:206 +          order.status,
+eee9d938 e2e/ordering.spec.ts:207 +          order.paymentStatus,
+eee9d938 e2e/ordering.spec.ts:208 +        ]),
+eee9d938 e2e/ordering.spec.ts:209 +      ).toEqual([['PLACED', 'SUCCEEDED']]);
+eee9d938 e2e/ordering.spec.ts:210 +    });
+951d0b4a apps/web/src/features/cart/cart-store.test.ts:276 +    await cart.persist.rehydrate();
+951d0b4a apps/web/src/features/checkout/phone.test.ts:6 +  it.each(['0901 234 567', '+84 901 234 567', '0312345678', '0901.234.567', '0901-234-567'])(
+951d0b4a apps/web/src/features/checkout/phone.test.ts:14 +  it.each(['0123 456 789', '090 123 456', '84901234567', '0901/234/567', '+1 202 555 0101', ''])(
+951d0b4a apps/web/src/features/checkout/phone.test.ts:21 +  it('removes spaces, dots and dashes, and nothing else', () => {
+951d0b4a apps/web/src/features/checkout/phone.test.ts:22 +    expect(
+951d0b4a apps/web/src/features/checkout/phone.test.ts:23 +      ['0901 234 567', '+84 901 234 567', '0901.234.567', '0901-234-567'].map(phoneForOrder),
+951d0b4a apps/web/src/features/checkout/phone.test.ts:24 +    ).toEqual(['0901234567', '+84901234567', '0901234567', '0901234567']);
+951d0b4a apps/web/src/features/checkout/phone.ts:4 +  return value.replace(/[ .-]/g, '');
+607d0653 apps/web/src/features/checkout/CheckoutPage.tsx:24 +import { viewerOf } from '../orders/OrderPlacedPage.js';
+607d0653 apps/web/src/features/checkout/CheckoutPage.tsx:318 +  const session = useSession(clientFor('customer'));
+607d0653 apps/web/src/features/checkout/CheckoutPage.tsx:319 +  return <CheckoutFlow key={viewerOf(session)} session={session} />;
+607d0653 apps/web/src/features/checkout/CheckoutPage.tsx:320 +}
+607d0653 apps/web/src/features/checkout/CheckoutPage.tsx:321 +function CheckoutFlow({ session }: { session: SessionState }) {
+607d0653 apps/web/src/features/checkout/PayPage.tsx:117 +      await queryClient.cancelQueries({ queryKey: query.queryKey });
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:19 +import { createAttempts, type Attempts, type Stale } from './attempts.js';
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:20 +import { attemptsFor, CheckoutView, EDITING, type CheckoutState } from './CheckoutPage.js';
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:223 +describe('the attempts of each customer', () => {
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:224 +  it('keep an unknown key across a sign-out and sign-in of the same customer, and give another customer its own', async () => {
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:225 +    const sent: string[] = [];
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:226 +    let made = 0;
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:227 +    const create = () => {
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:228 +      made += 1;
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:229 +      const prefix = String(made);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:230 +      let next = 0;
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:231 +      return createAttempts(
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:232 +        (key) => {
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:233 +          sent.push(key);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:234 +          return Promise.reject(new ApiError(500, 'INTERNAL'));
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:235 +        },
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:236 +        () => `00000000-0000-4000-8000-0000000c${prefix}00${String((next += 1))}`,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:237 +      );
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:238 +    };
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:239 +    const stores = new Map<string, Attempts>();
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:240 +    const body = {
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:241 +      paymentMethod: 'CASH_ON_DELIVERY' as const,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:242 +      contactName: 'Demo guest',
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:243 +      phone: '0900000000',
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:244 +      address: '1 Demo Street, District 1, Ho Chi Minh City',
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:245 +      lines: [{ kind: 'PRODUCT' as const, productId: MISO_SOUP.id, quantity: 1 }],
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:246 +      expectedTotalVnd: 40000,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:247 +    };
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:248 +    await attemptsFor(stores, GUEST.id, create).press(body);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:249 +    attemptsFor(stores, 'signed-out', create);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:250 +    await attemptsFor(stores, GUEST.id, create).press(body);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:251 +    await attemptsFor(stores, CUSTOMER.id, create).press(body);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:252 +    expect(sent).toEqual([
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:253 +      '00000000-0000-4000-8000-0000000c1001',
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:254 +      '00000000-0000-4000-8000-0000000c1001',
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:255 +      '00000000-0000-4000-8000-0000000c3001',
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:256 +    ]);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:257 +  });
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.test.tsx:258 +});
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:28 +  type Attempts,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:318 +export function attemptsFor(
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:319 +  stores: Map<string, Attempts>,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:320 +  viewer: string,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:321 +  create: () => Attempts,
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:322 +): Attempts {
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:323 +  const known = stores.get(viewer);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:324 +  if (known) return known;
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:325 +  const created = create();
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:326 +  stores.set(viewer, created);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:327 +  return created;
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:328 +}
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:331 +  const customer = clientFor('customer');
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:332 +  const session = useSession(customer);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:333 +  const viewer = viewerOf(session);
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:334 +  const [stores] = useState(() => new Map<string, Attempts>());
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:335 +  const attempts = attemptsFor(stores, viewer, () =>
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:336 +    createAttempts(postOrder(customer), () => crypto.randomUUID()),
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:337 +  );
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:338 +  return <CheckoutFlow key={viewer} session={session} attempts={attempts} />;
+7f8dae81 apps/web/src/features/checkout/CheckoutPage.tsx:341 +function CheckoutFlow({ session, attempts }: { session: SessionState; attempts: Attempts }) {

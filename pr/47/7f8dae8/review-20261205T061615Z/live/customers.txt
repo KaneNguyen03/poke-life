@@ -1,0 +1,12 @@
+[K1] PASS A: committed, then a 500; one order in the DB got 1 
+[K2] PASS signed out on /checkout: no contact form, no stale confirmation, cart kept got [0,0,"1"] 
+[K2] PASS B (a new sandbox) sees only its own defaults got {"demo":201,"name":"Demo guest","phone":"0900 000 000","address":"1 Demo Street, District 1, Ho Chi Minh City","note":"","stale":0,"sandboxNotice":1} 
+[K3] PASS B's press: a new key, never A's; B's order has B's contact data got {"keyIsA":false,"keys":["k1","k2"],"bOrders":["Demo guest"],"aOrders":1} 
+[K4] note: reloading /checkout here would end the visit; the sign-out and sign-in below stay on one page
+[K4] A back after a reload of /checkout: a new visit, so the attempts are gone (decision 2)
+[K4] after a new visit: keys ["k1","k2"] A orders added 2
+[K5] PASS A: unknown, sign-out and sign-in on the same page, press: same key, one order got {"formAfterSignIn":{"name":"Dev Customer","address":"","stale":0},"keys":["k1","k1"],"statuses":[500,200],"aOrdersAdded":1} 
+[K5] A form after sign-in shows the profile name: Dev Customer
+[K6] PASS A's CART_STALE confirmation and data after B starts a demo on the same page got {"name":"Demo guest","phone":"0900 000 000","address":"1 Demo Street, District 1, Ho Chi Minh City","note":"","stale":0,"sandboxNotice":1} 
+[K7] PASS no idempotency key and none of A's contact data in storage got [false,false,false] 
+[RESULT] PASS

@@ -1,0 +1,80 @@
+{
+  "commit": "7f8dae81706eddf878c87fa089c9a9d71001907d",
+  "verdict": "pass with conditions",
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "evidence": "node scripts/guards/plan-scope.mjs --pr 47: exit 0 (9 paths outside section 11, each allowed or under ## Scope). git diff 3385500 7f8dae8 -- scripts .gitleaks.toml AGENTS.md docs/quality/README.md .claude .gitignore: 0 lines. The PR's own changes since 4ff6693 touch only features/checkout/**, features/orders/OrderPlaced*, the locales, e2e/** and cart-store.test.ts (Scope)."
+    },
+    "tests_added": {
+      "result": "pass",
+      "evidence": "New unit tests for S1 (a key ends only when the outcome is known; attemptsFor per customer), N1/N10 (afterPayRefetch table, try-again line in en and vi), N4, N5; the S2 assertions (bowl quantity 2 in [v1:C2], Place order disabled while sending, Pay hidden for expired/cancelled, vi labels); e2e test 'a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart' and cart-count/stored-cart checks after the cash order."
+    },
+    "failing_first": {
+      "result": "pass",
+      "evidence": "Earlier survivors now fail a test: M03, M08, M10, M13, M14, M16 (npm test -w @poke-life/web, exit 1 each); M29, M33 (web build + npx playwright test, exit 1, cart-count Expected \"0\" Received \"1\"). New-rule mutants Q01, Q02, Q03, Q06, Q08, Q09, Q11, Q12, Q16 exit 1; Q15 exit 1 in e2e. The author's red run on the 4ff6693 source (22 failed) is in issuecomment-7424422559."
+    },
+    "no_comments": {
+      "result": "pass",
+      "evidence": "grep of every added line in the 6 PR commits since 4ff6693 (3f54342, 012645b, eee9d93, 951d0b4, 607d065, 7f8dae8): no code comment."
+    },
+    "no_secrets": {
+      "result": "pass",
+      "evidence": "gitleaks git . --log-opts=origin/main..HEAD: no leaks found. grep of the 419 added lines and the commit messages for IPs, host names, ports, home or tmp paths, tokens: no match."
+    },
+    "live_scenario": {
+      "result": "pass",
+      "evidence": "npm run db:reset at 7f8dae8, built API + vite preview, own Playwright script: sauce bowl 525 kcal / 100,000 ₫; checkout 115,000 ₫; card + Pay PLACED/SUCCEEDED/525/115000 and cash PLACED/PENDING/525/115000 in GET /admin/orders?status=PLACED with the admin tab's token; cash had no /pay/ step and no simulate call; orders table holds exactly the 2 rows."
+    }
+  },
+  "findings": [
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/features/checkout/CheckoutPage.tsx",
+      "line": 338,
+      "evidence": "Mutant Q10 (CheckoutFlow without key={viewer}) passes npm test -w @poke-life/web (195 passed) and npx playwright test (4 passed). Built and run live: A (customer@dev.poke) enters 'Alice Unique QA / 9 Private Lane, District 3', gets a CART_STALE, signs out; B starts a demo on the same page, is shown A's confirmation, presses Confirm: psql shows B's order stored with contact name and address 'Alice Unique QA / 9 Private Lane, District 3'. At this head nothing carries over (K6 pass). The fix for CodeRabbit's privacy finding has no test."
+    },
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/features/checkout/CheckoutPage.tsx",
+      "line": 353,
+      "evidence": "Mutant Q07 (drop held.state.kind === 'sending' ||) passes the unit and e2e suites. Built and run live: first POST held, a side added in another tab, Place order becomes enabled, a second press sends key k2, both commit: 2 orders in the DB. At this head: Place order stays disabled, only k1, 1 order. The author's departure 'no overlapping presses' has no test."
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/checkout/PayPage.tsx",
+      "line": 117,
+      "evidence": "Mutant Q13 (no cancelQueries before setQueryData) survives unit and e2e. A stale fetch landing late could briefly show a paid order as payable; a press then gets 409 and refetches, so the state recovers. Live, a 2.5 s refetch overlapping Pay still ended PLACED at this head."
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/checkout/attempts.ts",
+      "line": 41,
+      "evidence": "Mutants Q04 (status < 600), Q05 (drop code !== 'INTERNAL') and Q14 (pay-state.ts:26, drop status >= 500) survive: no test has a 5xx problem with a code other than INTERNAL/UNAVAILABLE, or a 4xx whose body is not a problem. Q04/Q14 change nothing for today's API (placement failures answer INTERNAL); Q05 departs from 'a body that is not a problem keeps the key'."
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/checkout/attempts.ts",
+      "line": 117,
+      "evidence": "Mutants Q17 (confirm always restarts the held attempt) and Q18 (CheckoutPage.tsx:380, no confirmation box after an unknown confirm failure) survive; Q17 is unreachable behind the keyed flow, Q18 is UX only because the key stays held."
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/checkout/CheckoutPage.tsx",
+      "line": 355,
+      "evidence": "show() keeps the lines of the press, so a failure that ends after a cart change in another tab drops back to editing with no 'Something went wrong' message (live X-tabs: '(none)'). Key and result are right."
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/checkout/attempts.ts",
+      "line": 98,
+      "evidence": "The 422 path replaces a corrected address or note with the committed order without saying so (live I3c: note 'No onion QA' dropped, stored note empty); the confirmation shows neither. Per the coordinator's rule; a line saying the earlier order was placed would make it visible."
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/checkout/CheckoutPage.tsx",
+      "line": 369,
+      "evidence": "Declined CodeRabbit point, verified live: A's request in flight, A signs out, B starts a demo, A's answer lands: B is sent to /order-placed/<A's id>, which shows 'We cannot find this order.', and the cart is emptied. No data leaks and no order doubles; agree with leaving it."
+    }
+  ]
+}
