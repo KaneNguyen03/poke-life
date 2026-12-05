@@ -27,6 +27,23 @@ const ALLURE_REPORT = /^[a-z0-9-]+ report [0-9]+$/;
 const SOURCE = /^ci\/\S+\/results\.json$/;
 const DETAIL_TEXT_LIMIT = 400;
 const ACTIONS_ONLY = ['run', 'attempt', 'pull_requests', 'source'];
+const FILE_KEYS = [
+  'schema',
+  'suite',
+  'commit',
+  'event',
+  'ref',
+  'started',
+  'cases',
+  'passed',
+  'failed',
+  'outcomes',
+  ...ACTIONS_ONLY,
+  'metrics',
+  'subject',
+  'allure_report',
+];
+const OUTCOME_KEYS = ['id', 'outcome', 'detail'];
 
 class Refused extends Error {}
 
@@ -39,7 +56,8 @@ const textOf = (row) =>
     : typeof row.detail === 'string'
       ? row.detail
       : '';
-const firstCodePoints = (text, n) => [...text].slice(0, n).join('');
+const firstCodePoints = (text, n) => [...text.toWellFormed()].slice(0, n).join('');
+const onlyKeys = (o, keys) => Object.keys(o).every((key) => keys.includes(key));
 
 export function scorePlanted(raw, meta, { artifact, source }) {
   const tier = TIER_OF_ARTIFACT[artifact];
@@ -93,7 +111,7 @@ export function scorePlanted(raw, meta, { artifact, source }) {
 }
 
 export function isValidResults(file) {
-  if (!isObject(file) || file.schema !== 1) return false;
+  if (!isObject(file) || !onlyKeys(file, FILE_KEYS) || file.schema !== 1) return false;
   if (typeof file.suite !== 'string' || !NAME.test(file.suite)) return false;
   if (typeof file.commit !== 'string' || !COMMIT.test(file.commit)) return false;
   if (typeof file.event !== 'string' || !EVENT.test(file.event)) return false;
@@ -104,7 +122,8 @@ export function isValidResults(file) {
   if (file.passed + file.failed !== file.cases) return false;
   const ids = new Set();
   for (const o of file.outcomes) {
-    if (!isObject(o) || typeof o.id !== 'string' || !NAME.test(o.id) || ids.has(o.id)) return false;
+    if (!isObject(o) || !onlyKeys(o, OUTCOME_KEYS)) return false;
+    if (typeof o.id !== 'string' || !NAME.test(o.id) || ids.has(o.id)) return false;
     if (o.outcome !== 'passed' && o.outcome !== 'failed') return false;
     if (typeof o.detail !== 'string') return false;
     ids.add(o.id);

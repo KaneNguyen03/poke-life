@@ -135,6 +135,18 @@ and `allure_report`, present only when that same run was also uploaded to Allure
 line the upload prints, `<project> report <n>`, matching `[a-z0-9-]+ report [0-9]+` from start to
 end: no host, port or link. The planted files never have these three.
 
+**What a writer must keep.** The check refuses a file that breaks any of these, so a run written
+on the server meets them too:
+- No key outside `schema`, `suite`, `commit`, `event`, `ref`, `started`, `cases`, `passed`,
+  `failed`, `outcomes`, `run`, `attempt`, `pull_requests`, `source`, `metrics`, `subject` and
+  `allure_report`. An outcome holds only `id`, `outcome` and `detail`. Inside `metrics` and
+  `subject`, any key is allowed.
+- `started` is exact to the second, `YYYY-MM-DDTHH:MM:SSZ`, with no fraction:
+  `new Date().toISOString()` must be cut before its `.`.
+- `commit` is 40 lower-case hex characters.
+- Outcome ids are distinct within a file.
+- `detail` is a string.
+
 **Counting.** A case is one distinct `id`, however many rows it has (a `CHANGED` case has two). It
 passed when every row of that `id` is `CAUGHT`; `SURVIVED`, `FAILED_OTHERWISE`, `STALE`,
 `BASELINE_FAILS`, `MISSING`, `CHANGED` and `NOT_REWRITTEN` fail it. Its `detail` is the distinct

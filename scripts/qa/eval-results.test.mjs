@@ -198,6 +198,12 @@ test('refused: a raw file with no tier', () => {
   refuses(without(raw([caught('a')]), 'tier'), 'planted-defects-v1', /tier undefined is not v1/);
 });
 
+test('a lone surrogate in evidence is stored as well-formed text', () => {
+  const f = scored(raw([caught('p1-lone-surrogate', 'FAIL \ud800 x')]));
+  assert.equal(outcomeOf(f, 'p1-lone-surrogate').detail.isWellFormed(), true);
+  assert.equal(JSON.stringify(f).includes('\\ud800'), false);
+});
+
 const ACTIONS_LITERAL = {
   schema: 1,
   suite: 'planted-pr',
@@ -299,6 +305,27 @@ rejects('allure_report with no number (poke-life report)', () => ({
   allure_report: 'poke-life report',
 }));
 rejects('an empty allure_report', () => ({ ...SERVER_LITERAL, allure_report: '' }));
+rejects('an unknown top-level key', () => ({
+  ...SERVER_LITERAL,
+  report_link: 'https://example.invalid/report/3',
+}));
+rejects('a misspelt allure_report key', () => ({
+  ...SERVER_LITERAL,
+  allureReport: 'https://example.invalid/report/3',
+}));
+rejects('an unknown key in an outcome', () => ({
+  ...ACTIONS_LITERAL,
+  outcomes: [{ ...ACTIONS_LITERAL.outcomes[0], link: 'x' }, ACTIONS_LITERAL.outcomes[1]],
+}));
+for (const key of ['source', 'attempt', 'pull_requests'])
+  rejects(`a file with event manual that has ${key}`, () => ({
+    ...SERVER_LITERAL,
+    [key]: ACTIONS_LITERAL[key],
+  }));
+rejects('a metrics that is null', () => ({ ...SERVER_LITERAL, metrics: null }));
+rejects('an event outside [a-z_]+', () => ({ ...ACTIONS_LITERAL, event: 'pull-request' }));
+for (const key of ['pull_requests', 'run', 'attempt'])
+  rejects(`an Actions-shape file with no ${key}`, () => without(ACTIONS_LITERAL, key));
 
 const base = mkdtempSync(join(tmpdir(), 'eval-results-'));
 let runs = 0;
