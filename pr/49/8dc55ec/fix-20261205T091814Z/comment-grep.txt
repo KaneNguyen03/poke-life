@@ -1,0 +1,22 @@
++- Comments (checklist `no_comments`): `git diff origin/main...HEAD | grep -E '^\+.*(//|/\*|#)'`. Each added code comment that is
++| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
++## The verdict record
++names="$(awk '/^ *workflows:/ {on = 1} on {print} on && /]/ {exit}' "$repo/.github/workflows/test-logs.yml" | sed 's/^ *workflows://' | tr -d ' []' | tr ',' '\n' | grep -v '^$')"
++    const def = root.$defs?.[schema.$ref.replace('#/$defs/', '')];
++        if (!review) fail(`review ${started} is not on #${pr}`, 2);
++          `review-verdict: no QA review on head ${head.slice(0, 7)} of #${pr}, so nothing says it passed`,
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
++        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
++          "properties": { "link": { "type": "string", "pattern": "^https://\\S+$" } }
++    '## What I ran',
++    '## Not verified',
++          { ...S1, evidence: [{ link: 'https://github.com/o/r/actions/runs/1' }] },
++    { link: 'http://example.invalid/log' },
++    { file: 'a.mjs', line: 1, link: 'https://x' },
++  const body = [FIRST, '', '## Not verified', '', '- nothing', '', 'Verdict: pass', ''].join('\n');
++  const key = 'x`|y\n[link](https://evil.invalid)';
++  const last = cli(review({ last: 'Verdict: pass | [x](https://evil.invalid) `y`' }));
++      `review-verdict: the last line is not a verdict line: ${code('Verdict: pass | [x](https://evil.invalid) `y`')}`,
++writeFileSync(join(bin, 'gh'), '#!/bin/sh\necho "$*" >> "$STUB_CALLS"\ncat "$STUB_REVIEWS"\n');
++    [1, ['review-verdict: no QA review on head 2fa81ea of #7, so nothing says it passed']],
