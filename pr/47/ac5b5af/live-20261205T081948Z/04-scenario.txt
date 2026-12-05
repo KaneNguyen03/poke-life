@@ -1,0 +1,21 @@
+$ node /tmp/tmp.fSMhY7d6o0/live.mjs /home/ubuntu/orca/workspaces/poke-life/pr11-checkout /tmp/tmp.fSMhY7d6o0/live
+[L01] Try the demo: 201
+[L02] sauce bowl on /build: 525 kcal, 100,000 ₫; checkout total 115,000 ₫
+[L03] card: /pay/01a2453c-bf39-7c1b-8695-7f98870882cc, amount 115,000 ₫
+[L04] after Pay: /order-placed/01a2453c-bf39-7c1b-8695-7f98870882cc, status PLACED, cart 0
+[shot] 01-card-order-placed.png: the card order placed, cart count 0
+[L05] sauce bowl again: 525 kcal, 100,000 ₫
+[L06] cash: /order-placed/01a2453c-c293-790b-9bee-f50da895985a, status PLACED, POST /orders 1, cart 0, stored {"state":{"lines":[]},"version":1}
+[shot] 02-cash-order-placed.png: the cash order placed with no pay step, cart count 0
+[L07] admin list, card: ["PLACED","SIMULATED_CARD","SUCCEEDED",525,115000,[["CUSTOM_BOWL",4]]]
+[L07] admin list, cash: ["PLACED","CASH_ON_DELIVERY","PENDING",525,115000,[["CUSTOM_BOWL",4]]]
+[L08] orders of this customer: 2
+[I3] first POST reached the API: 201; the browser got a 502 HTML page; the page says "Something went wrong. Try again."
+[shot] 03-I3-after-5xx.png: checkout after a 502 HTML page: the message, Place order available again
+[I3] second press: /order-placed/01a2453c-c685-7446-881a-7f3a5958ae35; POST /orders 2, same key true; orders of this customer 2 -> 3
+[shot] 04-I3-one-order.png: the order shown after the retry; one order added
+[I3b] first POST reached the API: 201; the browser got a 500 INTERNAL problem; the page says "Something went wrong. Try again."
+[shot] 05-I3b-after-5xx.png: checkout after a 500 INTERNAL problem: the message, Place order available again
+[I3b] second press: /order-placed/01a2453c-c9a4-7332-a1de-86d980d9b7f4; POST /orders 2, same key true; orders of this customer 3 -> 4
+[shot] 06-I3b-one-order.png: the order shown after the retry; one order added
+exit=0
