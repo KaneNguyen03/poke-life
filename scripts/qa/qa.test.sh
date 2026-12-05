@@ -321,7 +321,7 @@ rvbase="$(git -C "$rv/repo" rev-parse HEAD)"
 node -e '
 const [file, head] = process.argv.slice(1);
 const first = `Independent QA review by a Claude agent working for Kane, of commit ${head}, run in a stub.`;
-require("node:fs").writeFileSync(file, JSON.stringify([{ id: 91, user: { login: "o" }, commit_id: head, body: `${first}\n\nVerdict: pass\n` }]));
+require("node:fs").writeFileSync(file, JSON.stringify([{ id: 91, user: { login: "o" }, commit_id: head, submitted_at: "2026-12-05T08:00:00Z", body: `${first}\n\nVerdict: pass\n` }]));
 ' "${A}_pulls_9_reviews" "$rvhead"
 rvrun() { (cd "$rv/repo" && PATH="$t/bin:$PATH" STUB="$t/stub" GITHUB_REPOSITORY=o/r RUNNER_TEMP="$rv/runner-$1" PR=9 HEAD_SHA="$rvhead" BASE_SHA="$2" bash --noprofile --norc -eo pipefail "$rv/run.sh" >"$t/out" 2>&1); echo $?; }
 ok "$(rvrun new "$rvbase")" 1 "review-verdict's own command, with the base commit's validator, fails a QA review with no record"

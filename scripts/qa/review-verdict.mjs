@@ -304,7 +304,10 @@ function main(argv) {
     const schema = loadSchema();
     if (pr !== undefined || head !== undefined) {
       if (!/^[1-9][0-9]*$/.test(pr ?? '') || !/^[0-9a-f]{40}$/.test(head ?? '')) fail(USAGE, 2);
-      const newest = reviewsOn(pr, head).at(-1);
+      const newest = reviewsOn(pr, head)
+        .filter((r) => typeof r.submitted_at === 'string')
+        .sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at))
+        .at(-1);
       if (!newest) {
         console.log(
           `review-verdict: no QA review on head ${head.slice(0, 7)} of #${pr}, so nothing says it passed`,

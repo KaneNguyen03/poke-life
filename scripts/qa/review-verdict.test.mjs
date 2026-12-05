@@ -485,11 +485,20 @@ writeFileSync(join(bin, 'gh'), '#!/bin/sh\necho "$*" >> "$STUB_CALLS"\ncat "$STU
 chmodSync(join(bin, 'gh'), 0o755);
 const reviewsFile = join(base, 'reviews.jsonl');
 const calls = join(base, 'calls');
-const posted = (id, body, { login = 'o', commit = HEAD } = {}) => ({
+const posted = (
+  id,
+  body,
+  {
+    login = 'o',
+    commit = HEAD,
+    submitted = `2026-12-05T08:00:${String(id).padStart(2, '0')}Z`,
+  } = {},
+) => ({
   id,
   user: { login },
   commit_id: commit,
   body,
+  ...(submitted === null ? {} : { submitted_at: submitted }),
 });
 const ghRun = (reviews, head = HEAD) => {
   writeFileSync(reviewsFile, reviews.map((r) => JSON.stringify(r)).join('\n') + '\n');
@@ -534,6 +543,21 @@ test('--pr: a newer invalid QA review on the head fails although an older one is
         'review-verdict: review 5: no verdict record: a QA review carries one fenced json block just before its verdict line',
       ],
     ],
+  );
+});
+test('--pr: the newest is chosen by submitted_at, not by the order the API lists', () => {
+  const r = ghRun([
+    posted(5, noRecord, { submitted: '2026-12-05T10:00:00Z' }),
+    posted(2, review(), { submitted: '2026-12-05T09:00:00Z' }),
+  ]);
+  assert.equal(r.status, 1);
+  assert.match(r.lines[0], /^review-verdict: review 5: no verdict record/);
+});
+test('--pr: a pending review, with no submitted_at, is not checked', () => {
+  const r = ghRun([posted(2, review()), posted(6, noRecord, { submitted: null })]);
+  assert.deepEqual(
+    [r.status, r.lines],
+    [0, ['review-verdict: review 2: ok, `pass with conditions` at `2fa81ea` with 2 findings']],
   );
 });
 test("--pr: a QA review on an older commit is not the head's", () => {
