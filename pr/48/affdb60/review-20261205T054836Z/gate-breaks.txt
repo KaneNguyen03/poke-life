@@ -1,0 +1,22 @@
+$ uptime:  05:36:30 up 8 days, 19:56,  2 users,  load average: 3.77, 4.80, 4.83
+## G1 the step scores but never saves (the save-log.sh call in the loop is a no-op)
+$ git diff -- scripts/qa/archive-ci-run.sh
+-for dest in $dests; do "$here/save-log.sh" "$evals/$dest" "$dest" "qa-logs: $dest, scored from $workflow run $run attempt $attempt"; done
++for dest in $dests; do true "$here/save-log.sh" "$evals/$dest" "$dest" "qa-logs: $dest, scored from $workflow run $run attempt $attempt"; done
+$ bash scripts/qa/qa.test.sh
+FAIL eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha (got , want ["planted-pr","68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c","pull_request",2,1,1])
+FAIL eval evidence holding | is saved (got , want CAUGHT FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable)
+FAIL eval source is the ci/ path of the raw file (got , want ci/2026-12-03/planted-defects-502-1-68e68f1/reports/planted-defects/results.json)
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+qa scripts self-test: 182/185 passed
+exit 1
+## G2 the scorer's exit is swallowed (a refused run exits 0)
+$ git diff -- scripts/qa/archive-ci-run.sh
+-dests="$(node "$here/eval-results.mjs" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "$evals")"
++dests="$(node "$here/eval-results.mjs" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "$evals" || true)"
+$ bash scripts/qa/qa.test.sh
+FAIL eval an id holding | makes the archive exit 1 (got 0, want 1)
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+qa scripts self-test: 184/185 passed
+exit 1
+restored: git diff --stat []

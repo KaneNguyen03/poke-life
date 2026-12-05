@@ -1,0 +1,50 @@
+{
+  "commit": "affdb6026b02ab3de3f5099d3f7960daacf983f3",
+  "verdict": "pass",
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "evidence": "git diff --name-only 2fa81ea HEAD: docs/quality/README.md, scripts/qa/eval-results.mjs, scripts/qa/eval-results.test.mjs. The whole PR: the six paths; qa.test.sh hunks after line 231 and at 312; docs/quality/README.md row 23 and section at 102 above ## The QA log (167), Allure section (191) untouched; docs/README.md row 32 only. node scripts/guards/plan-scope.mjs --pr 48: Route: none needed."
+    },
+    "tests_added": {
+      "result": "pass",
+      "evidence": "12 new tests in scripts/qa/eval-results.test.mjs (53 -> 65): unknown top-level key, misspelt allure_report key, unknown outcome key, manual with source/attempt/pull_requests, metrics null, event outside [a-z_]+, Actions shape without pull_requests/run/attempt, lone surrogate. 65/65 on Node 26 and Node 20.20.2; qa.test.sh 185/185."
+    },
+    "failing_first": {
+      "result": "pass",
+      "evidence": "affdb60 test file beside the 2fa81ea module: 61/65, exit 1 (lone surrogate, unknown top-level key, misspelt allure_report, unknown outcome key fail). M1, M2, M16, M17 re-applied: each fails its new pin (64/65). 13 of my 15 mutants on the new lines killed. Author fix log pr/48/dae300b/fix-20261205T043939Z."
+    },
+    "no_comments": {
+      "result": "pass",
+      "evidence": "git diff 2fa81ea HEAD | grep -nE \"^\\+.*(//|/\\*|#)\": two fixture URL strings only; comment grep over all .sh/.mjs additions of the PR: exit 1 (none)."
+    },
+    "no_secrets": {
+      "result": "pass",
+      "evidence": "gitleaks git . --log-opts=origin/main..HEAD with .gitleaks.toml and scripts/qa/gitleaks-logs.toml: 3 commits, no leaks. Private-data scan of dae300b and affdb60: only matches are the reserved domain example.invalid at scripts/qa/eval-results.test.mjs:310 and :314 (dae300b); nothing in affdb60."
+    },
+    "live_scenario": {
+      "result": "n/a",
+      "evidence": "The archive step runs only after merge. In its place: qa.test.sh stub cases 185/185 with both gate breaks red (182/185, 184/185), and the scorer at affdb60 over all 86 archived planted runs: 0 refused, commit = meta.json sha 86/86, counts = jq recount 86/86, all 206 stored files byte-identical to the 2fa81ea scorer output."
+    }
+  },
+  "findings": [
+    {
+      "severity": "Note",
+      "file": "docs/quality/README.md",
+      "line": 138,
+      "evidence": "The \"What a writer must keep\" paragraph does not say how to add an optional key (one FILE_KEYS entry at scripts/qa/eval-results.mjs:30, its own form check, and this list; older files stay valid), and leaves out that ref must be non-empty (scripts/qa/eval-results.mjs:118)."
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/eval-results.test.mjs",
+      "line": 308,
+      "evidence": "Tests pin specific unknown keys, not the exact lists: mutant K7 (OUTCOME_KEYS allows trial) and K8 (FILE_KEYS allows report_url) pass 65/65 (mutants-new.txt)."
+    },
+    {
+      "severity": "Note",
+      "file": "PR #48 body",
+      "line": 9,
+      "evidence": "The PR body still says 53 cases (line 9) and 53/53 (line 29); the suite is 65/65 at affdb60 (unit-node26.txt, CI qa-scripts log)."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+$ npx --yes prettier@3.10.1 --check scripts/qa/eval-results.mjs scripts/qa/eval-results.test.mjs docs/quality/README.md
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs --list > /dev/null
+exit 0
+$ node scripts/guards/plan-scope.mjs --pr 48
+Route: none needed (no product path changed).
+exit 0
+$ gitleaks git . --no-banner --redact -c .gitleaks.toml --log-opts="origin/main..HEAD"
+5:43AM INF 3 commits scanned.
+5:43AM INF scanned ~33428 bytes (33.43 KB) in 365ms
+5:43AM INF no leaks found
+exit 0
+$ gitleaks git (scripts/qa/gitleaks-logs.toml)
+5:43AM INF no leaks found
+exit 0
