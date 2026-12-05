@@ -1,0 +1,21 @@
+head ac5b5afd
+load 3.31
+without the mutant: $ npm run build -w @poke-life/web && npx playwright test -g "same checkout"
+exit=0
+  ✓  1 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (5.9s)
+  1 passed (11.9s)
+--- apps/web/src/features/checkout/CheckoutPage.tsx
+- return <CheckoutFlow key={viewer} session={session} attempts={attempts} />;
++ return <CheckoutFlow session={session} attempts={attempts} />;
+load 3.82
+with the mutant: $ npm run build -w @poke-life/web && npx playwright test -g "same checkout"
+exit=1
+  ✘  1 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (15.6s)
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  getByTestId('cart-stale')
+    Expected: 0
+    Received: 1
+    reports/e2e/artifacts/ordering-ordering-a-custom-2e905-ous-customer-s-confirmation-chromium/test-failed-1.png
+  1 failed
+clean web rebuild exit=0
+tree: 0 changed

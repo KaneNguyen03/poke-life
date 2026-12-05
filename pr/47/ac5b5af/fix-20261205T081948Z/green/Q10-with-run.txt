@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (15.6s)
+
+
+  1) [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByTestId('cart-stale')
+    Expected: 0
+    Received: 1
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveCount" getByTestId('cart-stale') with timeout 10000ms
+      - waiting for getByTestId('cart-stale')
+        23 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      250 |         '1 Demo Street, District 1, Ho Chi Minh City',
+      251 |       );
+    > 252 |       await expect(page.getByTestId('cart-stale')).toHaveCount(0);
+          |                                                    ^
+      253 |
+      254 |       await page.getByRole('button', { name: 'Place order', exact: true }).click();
+      255 |       await expect(page.getByTestId('cart-stale').locator('[data-field="new-total"]')).toHaveText(
+        at /home/ubuntu/orca/workspaces/poke-life/pr11-checkout/e2e/ordering.spec.ts:252:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-custom-2e905-ous-customer-s-confirmation-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-custom-2e905-ous-customer-s-confirmation-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-a-custom-2e905-ous-customer-s-confirmation-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-a-custom-2e905-ous-customer-s-confirmation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-a-custom-2e905-ous-customer-s-confirmation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation 

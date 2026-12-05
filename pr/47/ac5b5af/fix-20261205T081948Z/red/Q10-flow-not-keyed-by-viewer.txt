@@ -1,0 +1,16 @@
+code and tests as at 7f8dae8 (merge 53631ab changes only scripts/qa and docs)
+--- apps/web/src/features/checkout/CheckoutPage.tsx
+-   return <CheckoutFlow key={viewer} session={session} attempts={attempts} />;
++   return <CheckoutFlow session={session} attempts={attempts} />;
+$ npm test -w @poke-life/web
+exit=0
+ Test Files  23 passed (23)
+      Tests  195 passed (195)
+load 3.73
+$ npm run build -w @poke-life/web && npx playwright test
+exit=0
+  ✓  1 [chromium] › e2e/ordering.spec.ts:36:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (6.9s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:111:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (3.3s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:149:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (2.9s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:215:5 › ordering › a changed price is confirmed under the same key (2.3s)
+  4 passed (22.3s)
