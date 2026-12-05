@@ -141,8 +141,8 @@ on the server meets them too:
   `failed`, `outcomes`, `run`, `attempt`, `pull_requests`, `source`, `metrics`, `subject` and
   `allure_report`. An outcome holds only `id`, `outcome` and `detail`. Inside `metrics` and
   `subject`, any key is allowed.
-- `started` is exact to the second, `YYYY-MM-DDTHH:MM:SSZ`, with no fraction:
-  `new Date().toISOString()` must be cut before its `.`.
+- `started` is exact to the second, `YYYY-MM-DDTHH:MM:SSZ`, with no fraction and with the `Z`:
+  `new Date().toISOString().replace(/\.\d+Z$/, 'Z')`.
 - `commit` is 40 lower-case hex characters.
 - Outcome ids are distinct within a file.
 - `detail` is a string.
