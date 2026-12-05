@@ -306,6 +306,22 @@ describe('a key ends only when the outcome is known', () => {
     expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0], KEYS[0]]);
   });
 
+  it('a 4xx whose body is not a problem (a proxy page) keeps the key', async () => {
+    const proxyPage = await ApiError.from(
+      new Response('<html><body>403 Forbidden</body></html>', {
+        status: 403,
+        headers: { 'content-type': 'text/html' },
+      }),
+    );
+    const { attempts, sent } = fakeClient(proxyPage, PLACED);
+
+    const first = await attempts.press(BODY);
+    await attempts.press(BODY);
+
+    expect(first.kind === 'refused' && first.refusal.outcomeKnown).toBe(false);
+    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+  });
+
   it('a 409 PRODUCT_UNAVAILABLE still ends the attempt', async () => {
     const { attempts, sent } = fakeClient(new ApiError(409, 'PRODUCT_UNAVAILABLE'), PLACED);
 

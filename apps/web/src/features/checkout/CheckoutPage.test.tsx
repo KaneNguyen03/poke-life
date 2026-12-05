@@ -17,7 +17,13 @@ import {
 } from '../bowl-builder/test-catalog.js';
 import type { CartLine } from '../cart/cart-store.js';
 import { createAttempts, type Attempts, type Stale } from './attempts.js';
-import { attemptsFor, CheckoutView, EDITING, type CheckoutState } from './CheckoutPage.js';
+import {
+  attemptsFor,
+  CheckoutView,
+  EDITING,
+  shownState,
+  type CheckoutState,
+} from './CheckoutPage.js';
 import { orderView } from './test-orders.js';
 
 const CATALOG = { ingredients: INGREDIENTS, products: [MISO_SOUP, MATCHA_MOCHI] };
@@ -257,5 +263,42 @@ describe('the attempts of each customer', () => {
       '00000000-0000-4000-8000-0000000c1001',
       '00000000-0000-4000-8000-0000000c3001',
     ]);
+  });
+});
+
+describe('the state shown while the cart changes in another tab', () => {
+  const before: CartLine[] = [BOWL];
+  const after: CartLine[] = [BOWL, { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 }];
+  const stale: CheckoutState = {
+    kind: 'stale',
+    attempt: {
+      key: '00000000-0000-4000-8000-00000000d001',
+      body: {
+        paymentMethod: 'CASH_ON_DELIVERY',
+        contactName: 'Demo guest',
+        phone: '0900000000',
+        address: '1 Demo Street, District 1, Ho Chi Minh City',
+        lines: [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 }],
+        expectedTotalVnd: 40000,
+      },
+    },
+    totals: { subtotalVnd: 26000, deliveryFeeVnd: 15000, totalVnd: 41000, totalKcal: 40 },
+    notice: null,
+  };
+
+  it('keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent', () => {
+    const state = shownState({ lines: before, state: { kind: 'sending' } }, after);
+
+    expect(state).toEqual({ kind: 'sending' });
+    expect(
+      button(render({ session: signedIn(GUEST), lines: after, state }), 'place-order'),
+    ).toContain('disabled=""');
+  });
+
+  it('drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same', () => {
+    expect([
+      shownState({ lines: before, state: stale }, after),
+      shownState({ lines: before, state: stale }, before),
+    ]).toEqual([EDITING, stale]);
   });
 });

@@ -315,6 +315,13 @@ const postOrder =
       body: JSON.stringify(body),
     });
 
+export function shownState(
+  held: { lines: readonly CartLine[]; state: CheckoutState },
+  lines: readonly CartLine[],
+): CheckoutState {
+  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
+}
+
 export function attemptsFor(
   stores: Map<string, Attempts>,
   viewer: string,
@@ -350,7 +357,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts: 
     lines,
     state: EDITING,
   });
-  const state = held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
+  const state = shownState(held, lines);
   const show = (next: CheckoutState) => {
     setHeld({ lines, state: next });
   };
