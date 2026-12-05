@@ -45,6 +45,11 @@ test('SF4: anything else as the last line is not a verdict once the form is requ
     'the older form is not read for a new review',
   );
 });
+test('a verdict record placed after the verdict line leaves the review with no verdict line', () => {
+  const rec = '```json\n{ "verdict": "pass" }\n```';
+  assert.equal(verdictOf(`${QA}\n\n${rec}\n\nVerdict: pass\n`), 'pass');
+  assert.equal(verdictOf(`${QA}\n\nVerdict: pass\n\n${rec}\n`), 'no verdict line');
+});
 test("SF4: a review written before the form: the last Verdict heading or lead, marked 'older form'", () => {
   assert.equal(verdictOf(REVIEW_17, true), 'pass (older form)', '#17: not the sentence on line 3');
   assert.equal(

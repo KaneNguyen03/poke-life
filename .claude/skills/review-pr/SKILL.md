@@ -44,7 +44,12 @@ has the `harness` label, note which checks it changes: step 4 applies to them.
   then `npm run lint` again (build output must not fail lint, #12 B1). From PR 3 on,
   `npm run test:int -w @poke-life/api` with your own database.
 - Every check the plan's Verification lists, with its exact inputs.
-- The live scenario, with the skill `run-live-scenario`.
+- The live scenario, with the skill `run-live-scenario` (checklist `live_scenario`).
+- **Tests added** (checklist `tests_added`): each behaviour the PR adds or changes has a test in
+  this PR that would fail without it. `n/a` only when the PR changes no code.
+- **Failing first shown** (checklist `failing_first`): the author's log shows each new test failing
+  on the code before the change, then passing (the change, the command, its exit code and the
+  line of output). `n/a` only when no test was added.
 - `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
   matter, do not trust the green tick alone.
 
@@ -77,9 +82,9 @@ shows the catch, so the author and the next reviewer can replay it.
 ## 5. Merge result and hygiene
 
 - `git merge-tree --write-tree origin/main HEAD` equals the tree you tested, or say what differs.
-- Secrets: `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
+- Secrets (checklist `no_secrets`): `gitleaks git . --log-opts="origin/main..HEAD"`; no `.env` tracked.
 - Lockfile in sync (`npm install --package-lock-only` changes nothing); `npm audit --omit=dev`.
-- Comments: `git diff origin/main...HEAD | grep -E '^\+.*(//|/\*|#)'`. Each added code comment that is
+- Comments (checklist `no_comments`): `git diff origin/main...HEAD | grep -E '^\+.*(//|/\*|#)'`. Each added code comment that is
   not a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link is a Should fix, with its file and line (`AGENTS.md`, Rules).
 
 ## 6. Write the review
@@ -89,6 +94,8 @@ One review comment, in this order:
 1. The first line, in this form (the QA log counts only a review that opens with
    `Independent QA review`, posted from the owner's account):
    `Independent QA review by a Claude <model> agent working for Kane, of commit <full SHA>, run in <where>.`
+   A re-review opens with the same words: a review that opens `Independent QA re-review` is not
+   counted, archived or checked.
 2. The verdict and one sentence why, in prose.
 3. **What I ran**: a table of check, command, result. The break table and the mutation list with
    killed/survived.
@@ -96,7 +103,9 @@ One review comment, in this order:
    names. **Notes**. Each finding: what is wrong, `file:line`, the command that shows it with its
    output, and a fix. Number them (B1, S1, N1) so the author can answer each.
 5. **Not verified**: what you could not check, and why.
-6. **The last line**, alone, with nothing after it (no signature, no attribution), exactly one of:
+6. **The verdict record**: one fenced `json` block, with only blank lines between it and the last
+   line. A `json` block earlier in the review is evidence, not the record.
+7. **The last line**, alone, with nothing after it (no signature, no attribution), exactly one of:
 
 ```text
 Verdict: pass
@@ -107,8 +116,51 @@ Verdict: fail
 That line is the verdict and nothing else is. The QA log (`scripts/qa/qa-log.mjs`) is built from
 it, so a verdict given in any other form is not recorded as one.
 
+The record states the same review for a machine, with these keys and no other:
+
+```json
+{
+  "verdict": "pass with conditions",
+  "commit": "<the full SHA of the first line>",
+  "findings": [
+    {
+      "id": "S1",
+      "severity": "should-fix",
+      "title": "one line",
+      "evidence": [{ "file": "scripts/qa/qa-log.mjs", "line": 12 }]
+    }
+  ],
+  "checklist": {
+    "scope": { "result": "pass", "reason": "every path is in the plan section" },
+    "tests_added": { "result": "pass", "reason": "..." },
+    "failing_first": { "result": "pass", "reason": "..." },
+    "no_comments": { "result": "pass", "reason": "..." },
+    "no_secrets": { "result": "pass", "reason": "..." },
+    "live_scenario": { "result": "n/a", "reason": "..." }
+  }
+}
+```
+
+- `verdict` is the last line's; `commit` is the first line's.
+- One finding per numbered finding. `severity` is `blocker`, `should-fix` or `note`, and the id
+  starts with `B`, `S` (or `SF`) or `N` to match. Each blocker and should-fix has evidence:
+  `{ "file", "line" }`, `{ "link" }` (an `https` log link) or `{ "command", "output" }`. A note
+  may have none (`[]`).
+- Each checklist item is `pass`, `fail` or `n/a` with a reason. `scope`, `no_comments` and
+  `no_secrets` are never `n/a`: you run them on every PR.
+- `pass` has no blocker and no checklist `fail`; `pass with conditions` has a should-fix and no
+  blocker; `fail` has a blocker.
+
+Check it, and post only when it exits 0 with one `ok` line:
+
+```sh
+node scripts/qa/review-verdict.mjs <scratch>/review.md
+```
+
 `gh pr review $n --comment --body-file <scratch>/review.md`. Never `--approve`, never
-`--request-changes`, never merge.
+`--request-changes`, never merge. The workflow `review-verdict` (`.github/workflows/review-verdict.yml`)
+then checks the posted review with the base commit's validator. If it fails, post a corrected
+review: it checks a review when it is submitted, not when it is edited.
 
 **Your pass is the verdict line in your review, and nothing else.** `main` requires a commit status
 named `qa-review` (decision 11). Only the coordinator sets it, from another machine, after reading
