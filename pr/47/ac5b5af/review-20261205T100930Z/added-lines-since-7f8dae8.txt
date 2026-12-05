@@ -1,0 +1,112 @@
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:20 +import {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:21 +  attemptsFor,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:22 +  CheckoutView,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:23 +  EDITING,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:24 +  shownState,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:25 +  type CheckoutState,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:26 +} from './CheckoutPage.js';
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:268 +describe('the state shown while the cart changes in another tab', () => {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:269 +  const before: CartLine[] = [BOWL];
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:270 +  const after: CartLine[] = [BOWL, { kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 }];
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:271 +  const stale: CheckoutState = {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:272 +    kind: 'stale',
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:273 +    attempt: {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:274 +      key: '00000000-0000-4000-8000-00000000d001',
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:275 +      body: {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:276 +        paymentMethod: 'CASH_ON_DELIVERY',
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:277 +        contactName: 'Demo guest',
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:278 +        phone: '0900000000',
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:279 +        address: '1 Demo Street, District 1, Ho Chi Minh City',
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:280 +        lines: [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 }],
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:281 +        expectedTotalVnd: 40000,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:282 +      },
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:283 +    },
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:284 +    totals: { subtotalVnd: 26000, deliveryFeeVnd: 15000, totalVnd: 41000, totalKcal: 40 },
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:285 +    notice: null,
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:286 +  };
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:287 +  it('keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent', () => {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:288 +    const state = shownState({ lines: before, state: { kind: 'sending' } }, after);
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:289 +    expect(state).toEqual({ kind: 'sending' });
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:290 +    expect(
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:291 +      button(render({ session: signedIn(GUEST), lines: after, state }), 'place-order'),
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:292 +    ).toContain('disabled=""');
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:293 +  });
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:294 +  it('drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same', () => {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:295 +    expect([
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:296 +      shownState({ lines: before, state: stale }, after),
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:297 +      shownState({ lines: before, state: stale }, before),
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:298 +    ]).toEqual([EDITING, stale]);
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:299 +  });
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.test.tsx:300 +});
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:318 +export function shownState(
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:319 +  held: { lines: readonly CartLine[]; state: CheckoutState },
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:320 +  lines: readonly CartLine[],
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:321 +): CheckoutState {
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:322 +  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:323 +}
+fe62a4c1 apps/web/src/features/checkout/CheckoutPage.tsx:360 +  const state = shownState(held, lines);
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:309 +  it('a 4xx whose body is not a problem (a proxy page) keeps the key', async () => {
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:310 +    const proxyPage = await ApiError.from(
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:311 +      new Response('<html><body>403 Forbidden</body></html>', {
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:312 +        status: 403,
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:313 +        headers: { 'content-type': 'text/html' },
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:314 +      }),
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:315 +    );
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:316 +    const { attempts, sent } = fakeClient(proxyPage, PLACED);
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:317 +    const first = await attempts.press(BODY);
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:318 +    await attempts.press(BODY);
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:319 +    expect(first.kind === 'refused' && first.refusal.outcomeKnown).toBe(false);
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:320 +    expect(sent.map(({ key }) => key)).toEqual([KEYS[0], KEYS[0]]);
+fe62a4c1 apps/web/src/features/checkout/attempts.test.ts:321 +  });
+ac5b5afd e2e/ordering.spec.ts:1 +import type { Page, Response } from '@playwright/test';
+ac5b5afd e2e/ordering.spec.ts:29 +async function showShoyuCheaper(page: Page) {
+ac5b5afd e2e/ordering.spec.ts:30 +  await page.route('**/api/v1/ingredients', async (route) => {
+ac5b5afd e2e/ordering.spec.ts:31 +    const response = await route.fetch();
+ac5b5afd e2e/ordering.spec.ts:32 +    const ingredients = (await response.json()) as { slug: string; priceVnd: number }[];
+ac5b5afd e2e/ordering.spec.ts:33 +    await route.fulfill({
+ac5b5afd e2e/ordering.spec.ts:34 +      response,
+ac5b5afd e2e/ordering.spec.ts:35 +      json: ingredients.map((each) =>
+ac5b5afd e2e/ordering.spec.ts:36 +        each.slug === 'shoyu' ? { ...each, priceVnd: each.priceVnd - 1000 } : each,
+ac5b5afd e2e/ordering.spec.ts:37 +      ),
+ac5b5afd e2e/ordering.spec.ts:38 +    });
+ac5b5afd e2e/ordering.spec.ts:39 +  });
+ac5b5afd e2e/ordering.spec.ts:40 +}
+ac5b5afd e2e/ordering.spec.ts:228 +    test("a customer who signs in on the same checkout sees none of the previous customer's confirmation", async ({
+ac5b5afd e2e/ordering.spec.ts:229 +      page,
+ac5b5afd e2e/ordering.spec.ts:230 +      shop,
+ac5b5afd e2e/ordering.spec.ts:231 +    }) => {
+ac5b5afd e2e/ordering.spec.ts:232 +      await showShoyuCheaper(page);
+ac5b5afd e2e/ordering.spec.ts:233 +      await page.goto('/');
+ac5b5afd e2e/ordering.spec.ts:234 +      await shop.startDemo();
+ac5b5afd e2e/ordering.spec.ts:235 +      await shop.buildBowl(SAUCE_BOWL);
+ac5b5afd e2e/ordering.spec.ts:236 +      await shop.addToCart();
+ac5b5afd e2e/ordering.spec.ts:237 +      await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+ac5b5afd e2e/ordering.spec.ts:238 +      await page.getByLabel('Name').fill('Customer A');
+ac5b5afd e2e/ordering.spec.ts:239 +      await page.getByLabel('Delivery address').fill('9 Other Lane, District 3, Ho Chi Minh City');
+ac5b5afd e2e/ordering.spec.ts:240 +      await page.getByLabel('Cash on delivery').check();
+ac5b5afd e2e/ordering.spec.ts:241 +      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+ac5b5afd e2e/ordering.spec.ts:242 +      await expect(page.getByTestId('cart-stale').locator('[data-field="new-total"]')).toHaveText(
+ac5b5afd e2e/ordering.spec.ts:243 +        '115,000\u00a0₫',
+ac5b5afd e2e/ordering.spec.ts:244 +      );
+ac5b5afd e2e/ordering.spec.ts:245 +      await page.getByRole('banner').getByRole('button', { name: 'Sign out' }).click();
+ac5b5afd e2e/ordering.spec.ts:246 +      await shop.startDemo();
+ac5b5afd e2e/ordering.spec.ts:247 +      await expect(page.getByLabel('Name')).toHaveValue('Demo guest');
+ac5b5afd e2e/ordering.spec.ts:248 +      await expect(page.getByLabel('Delivery address')).toHaveValue(
+ac5b5afd e2e/ordering.spec.ts:249 +        '1 Demo Street, District 1, Ho Chi Minh City',
+ac5b5afd e2e/ordering.spec.ts:250 +      );
+ac5b5afd e2e/ordering.spec.ts:251 +      await expect(page.getByTestId('cart-stale')).toHaveCount(0);
+ac5b5afd e2e/ordering.spec.ts:252 +      await page.getByRole('button', { name: 'Place order', exact: true }).click();
+ac5b5afd e2e/ordering.spec.ts:253 +      await expect(page.getByTestId('cart-stale').locator('[data-field="new-total"]')).toHaveText(
+ac5b5afd e2e/ordering.spec.ts:254 +        '115,000\u00a0₫',
+ac5b5afd e2e/ordering.spec.ts:255 +      );
+ac5b5afd e2e/ordering.spec.ts:256 +      const accepted = page.waitForResponse(isOrderPost);
+ac5b5afd e2e/ordering.spec.ts:257 +      await page.getByRole('button', { name: 'Confirm and place order' }).click();
+ac5b5afd e2e/ordering.spec.ts:258 +      const placed = await accepted;
+ac5b5afd e2e/ordering.spec.ts:259 +      expect(placed.status()).toBe(201);
+ac5b5afd e2e/ordering.spec.ts:260 +      const order = (await placed.json()) as { contactName: string; address: string };
+ac5b5afd e2e/ordering.spec.ts:261 +      expect([order.contactName, order.address]).toEqual([
+ac5b5afd e2e/ordering.spec.ts:262 +        'Demo guest',
+ac5b5afd e2e/ordering.spec.ts:263 +        '1 Demo Street, District 1, Ho Chi Minh City',
+ac5b5afd e2e/ordering.spec.ts:264 +      ]);
+ac5b5afd e2e/ordering.spec.ts:265 +    });
+ac5b5afd e2e/ordering.spec.ts:270 +      await showShoyuCheaper(page);

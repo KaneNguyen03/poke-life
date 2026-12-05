@@ -1,0 +1,179 @@
+
+=== Q07 KILLED (exit 1) "sending" lost when the cart changes in another tab (in shownState)
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..5152c054 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -319,7 +319,7 @@ export function shownState(
+   held: { lines: readonly CartLine[]; state: CheckoutState },
+   lines: readonly CartLine[],
+ ): CheckoutState {
+-  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
++  return held.lines === lines ? held.state : EDITING;
+ }
+ 
+ export function attemptsFor(
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent
+src/features/checkout/CheckoutPage.test.tsx > the state shown while the cart changes in another tab > keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent
+
+=== Q05 KILLED (exit 1) a non-problem 4xx body counts as nothing written
+diff --git a/apps/web/src/features/checkout/attempts.ts b/apps/web/src/features/checkout/attempts.ts
+index 33a32d10..a9c23d5a 100644
+--- a/apps/web/src/features/checkout/attempts.ts
++++ b/apps/web/src/features/checkout/attempts.ts
+@@ -39,7 +39,6 @@ const CATALOG_CHANGED: readonly ErrorCode[] = [
+ const isWrittenNothing = (failure: ApiError) =>
+   failure.status >= 400 &&
+   failure.status < 500 &&
+-  failure.code !== 'INTERNAL' &&
+   failure.code !== 'IDEMPOTENCY_KEY_REUSED';
+ 
+ export function refusalOf(failure: unknown): Refusal {
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+a 4xx whose body is not a problem (a proxy page) keeps the key
+src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 4xx whose body is not a problem (a proxy page) keeps the key
+
+=== Z1 KILLED (exit 1) shownState keeps a stale confirmation, not "sending", across a cart change
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..41fda553 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -319,7 +319,7 @@ export function shownState(
+   held: { lines: readonly CartLine[]; state: CheckoutState },
+   lines: readonly CartLine[],
+ ): CheckoutState {
+-  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
++  return held.state.kind === 'stale' || held.lines === lines ? held.state : EDITING;
+ }
+ 
+ export function attemptsFor(
+
+command: npm test -w @poke-life/web
+Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent
+drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same
+src/features/checkout/CheckoutPage.test.tsx > the state shown while the cart changes in another tab > keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent
+src/features/checkout/CheckoutPage.test.tsx > the state shown while the cart changes in another tab > drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same
+
+=== Z2 KILLED (exit 1) shownState never resets on a cart change
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..647e5d61 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -319,7 +319,7 @@ export function shownState(
+   held: { lines: readonly CartLine[]; state: CheckoutState },
+   lines: readonly CartLine[],
+ ): CheckoutState {
+-  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
++  return held.state;
+ }
+ 
+ export function attemptsFor(
+
+command: npm test -w @poke-life/web
+Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same
+src/features/checkout/CheckoutPage.test.tsx > the state shown while the cart changes in another tab > drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same
+
+=== Z3 SURVIVED (exit 0) shownState compares carts by line count
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..f0a90b62 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -319,7 +319,7 @@ export function shownState(
+   held: { lines: readonly CartLine[]; state: CheckoutState },
+   lines: readonly CartLine[],
+ ): CheckoutState {
+-  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
++  return held.state.kind === 'sending' || held.lines.length === lines.length ? held.state : EDITING;
+ }
+ 
+ export function attemptsFor(
+
+command: npm test -w @poke-life/web
+Tests  198 passed (198)
+
+
+=== Q07w SURVIVED (exit 0) CheckoutFlow derives its state without shownState (the old inline rule minus "sending")
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..03671052 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -357,7 +357,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+     lines,
+     state: EDITING,
+   });
+-  const state = shownState(held, lines);
++  const state = held.lines === lines ? held.state : EDITING;
+   const show = (next: CheckoutState) => {
+     setHeld({ lines, state: next });
+   };
+
+command: npm test -w @poke-life/web
+Tests  198 passed (198)
+
+
+=== Q10 KILLED (exit 1) CheckoutFlow not keyed by the viewer
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..1ed5a8ac 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -342,7 +342,7 @@ export function CheckoutPage() {
+   const attempts = attemptsFor(stores, viewer, () =>
+     createAttempts(postOrder(customer), () => crypto.randomUUID()),
+   );
+-  return <CheckoutFlow key={viewer} session={session} attempts={attempts} />;
++  return <CheckoutFlow session={session} attempts={attempts} />;
+ }
+ 
+ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts: Attempts }) {
+
+command: npm run build -w @poke-life/web && npx playwright test
+1 failed, 4 passed (37.6s)
+✘  4 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (14.5s)
+Error: expect(locator).toHaveCount(expected) failed
+Expected: 0
+Received: 1
+
+=== Q07w SURVIVED (exit 0) CheckoutFlow derives its state without shownState (the old inline rule minus "sending")
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..03671052 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -357,7 +357,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+     lines,
+     state: EDITING,
+   });
+-  const state = shownState(held, lines);
++  const state = held.lines === lines ? held.state : EDITING;
+   const show = (next: CheckoutState) => {
+     setHeld({ lines, state: next });
+   };
+
+command: npm run build -w @poke-life/web && npx playwright test
+5 passed (23.5s)
+
+
+=== Z3 SURVIVED (exit 0) shownState compares carts by line count
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..f0a90b62 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -319,7 +319,7 @@ export function shownState(
+   held: { lines: readonly CartLine[]; state: CheckoutState },
+   lines: readonly CartLine[],
+ ): CheckoutState {
+-  return held.state.kind === 'sending' || held.lines === lines ? held.state : EDITING;
++  return held.state.kind === 'sending' || held.lines.length === lines.length ? held.state : EDITING;
+ }
+ 
+ export function attemptsFor(
+
+command: npm run build -w @poke-life/web && npx playwright test
+5 passed (23.2s)
+
