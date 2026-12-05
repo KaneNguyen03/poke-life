@@ -229,6 +229,28 @@ echo '{"id":501,"run_attempt":1,"name":"CI","event":"push","conclusion":"success
 echo '{"jobs":[]}' > "${A}_actions_runs_501_attempts_1_jobs"
 ok "$(stub "$here/archive-ci-run.sh" 501 1)" 1 "N6 a download error exits 1 instead of recording no artifacts"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-501-1-abcdef0" 2>/dev/null; ok $? 128 "N6 and nothing is saved, so a later run can archive it"
+psha=68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c
+for r in 502 503; do
+  echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"planted-defects\",\"event\":\"pull_request\",\"conclusion\":\"success\",\"head_branch\":\"b\",\"head_sha\":\"$psha\",\"run_started_at\":\"2026-12-03T10:15:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
+  echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
+done
+echo '[{"number":47}]' > "${A}_commits_${psha}_pulls"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/planted-defects" && cp "$STUB/planted.json" "$d/planted-defects/results.json"\n' > "$t/stub/run-download"
+jq -n '{tier:"pr", commit:"e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50", total:1, notes:[], redefined:[], results:[
+  {id:"p14-jwt-secret-default", result:"CAUGHT", evidence:"FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable"},
+  {id:"p2-price-floor", result:"STALE", detail:"the defect no longer applies"}]}' > "$t/stub/planted.json"
+ok "$(stub "$here/archive-ci-run.sh" 502 1)" 0 "eval a planted pull_request run is archived through the stub"
+e="qa-logs:evals/planted-pr/20261203T101500Z-502-1-68e68f1"
+ok "$(git -C "$t/remote.git" show "$e/results.json" 2>/dev/null | jq -c '[.suite, .commit, .event, .cases, .passed, .failed]')" "[\"planted-pr\",\"$psha\",\"pull_request\",2,1,1]" "eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha"
+ok "$(git -C "$t/remote.git" show "qa-logs:ci/2026-12-03/planted-defects-502-1-68e68f1/reports/planted-defects/results.json" | jq -r .commit)" e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50 "eval while the artifact's commit, kept under ci/, differs"
+ok "$(git -C "$t/remote.git" show "$e/results.json" | jq -r '.outcomes[0].detail')" "CAUGHT FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable" "eval evidence holding | is saved"
+ok "$(git -C "$t/remote.git" show "$e/results.json" | jq -r .source)" "ci/2026-12-03/planted-defects-502-1-68e68f1/reports/planted-defects/results.json" "eval source is the ci/ path of the raw file"
+git -C "$t/remote.git" cat-file -e "qa-logs:evals/planted-v1" 2>/dev/null; ok $? 128 "eval a tier with no file gives no folder"
+jq '.results[1].id = "p2|forged"' "$t/stub/planted.json" > "$t/stub/p" && mv "$t/stub/p" "$t/stub/planted.json"
+ok "$(stub "$here/archive-ci-run.sh" 503 1)" 1 "eval an id holding | makes the archive exit 1"
+grep -q 'eval-results: refused, no eval folder is written for this run: .*"p2|forged"' "$t/out"; ok $? 0 "eval and says which id was refused"
+git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-12-03/planted-defects-503-1-68e68f1/meta.json" 2>/dev/null; ok $? 0 "eval the ci/ folder of the refused run is saved"
+git -C "$t/remote.git" cat-file -e "qa-logs:evals/planted-pr/20261203T101500Z-503-1-68e68f1" 2>/dev/null; ok $? 128 "eval and its evals/ folder is not"
 
 # archive-pr.sh and qa-log.mjs on PR 7: review 1 is kept already; 2 is new; 3 is a stranger's;
 # 4 does not open with the QA line; 5 quotes a token; 6 cannot be fetched (a transient error);
@@ -287,6 +309,7 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ok $? 0 "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))"
 NT="$(cat "$here/not-text-exit")"
 ok "$NT" 65 "the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits"
 valid_case() {

@@ -60,3 +60,6 @@ rm -f "$out/.jobs.json"
 node "$here/junit-summary.mjs" "$out" > "$out/summary.md" || echo "summary.md could not be built; the raw files are kept" > "$out/summary.md"
 cat "$out/summary.md"
 "$here/save-log.sh" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "qa-logs: $workflow run $run attempt $attempt on ${sha:0:7}"
+evals="$(mktemp -d -p "$dl")"
+dests="$(node "$here/eval-results.mjs" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "$evals")"
+for dest in $dests; do "$here/save-log.sh" "$evals/$dest" "$dest" "qa-logs: $dest, scored from $workflow run $run attempt $attempt"; done
