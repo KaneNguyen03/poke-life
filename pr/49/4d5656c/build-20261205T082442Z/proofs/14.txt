@@ -1,0 +1,106 @@
+Proof 14: make the validator exit 0 when it finds no record
+
+== change
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index 02bd81f5..d3d4c52c 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -227,7 +227,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
+     problems.push(
+       'no verdict record: a QA review carries one fenced json block just before its verdict line',
+     );
+-    return { problems };
++    return { problems: [] };
+   }
+   if (lines.slice(block.end + 1, lastIndex).some((l) => l.trim()))
+     problems.push(
+@@ -265,7 +265,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
+   return { problems, record };
+ }
+ 
+-const summary = (record) =>
++const summary = (record) => !record ? 'ok, no record' :
+   `ok, ${code(record.verdict)} at ${code(record.commit.slice(0, 7))} with ${record.findings.length} findings`;
+ 
+ function report(label, { problems, record }) {
+
+== command (in the scratch clone of the local head)
+node scripts/qa/review-verdict.mjs fixtures/p10-no-record.md   (the mutant itself)
+node scripts/qa/review-verdict.test.mjs
+
+== exit code: 1 (want 1)
+
+== output line
+FAIL proof 10: a QA review with no record;FAIL a json block that is never closed is no record;FAIL a json block inside a longer fence is not a record; review-verdict unit tests: 32/36 passed
+
+== full output
+mutant on fixtures/p10-no-record.md: exit 0: review-verdict: ok, no record
+ok   a valid record: exit 0 and one line
+ok   each verdict with the findings it needs is valid
+ok   proof 1: severity major is refused
+ok   proof 2: the record says pass, the last line says fail
+ok   proof 3: a blocker with no evidence
+ok   a note needs no evidence; each evidence shape is accepted
+ok   evidence that is none of the three shapes is refused
+ok   proof 4: a checklist without failing_first
+ok   each of the six checklist keys is required
+ok   a checklist value is {result, reason} with a reason
+ok   proof 5: the record placed after the verdict line
+ok   proof 9: a record with one extra checklist key is valid
+FAIL proof 10: a QA review with no record
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   0,
+     -   1,
+         [
+     +     'review-verdict: ok, no record'
+     -     'review-verdict: no verdict record: a QA review carries one fenced json block just before its verdict line'
+         ]
+       ]
+     
+ok   proof 11: a record whose commit is not the reviewed commit
+ok   in CI the record's commit is also the review's commit_id
+ok   the first line names the full commit, in a code span or not, and opens with the QA line
+ok   proof 12: a json evidence block above the record is evidence, not the record
+ok   proof 12: the record not last
+ok   prose between the record and the verdict line is refused
+ok   blank lines between the record and the verdict line are allowed
+ok   proof 13: scope n/a is refused, and so are no_comments and no_secrets n/a
+ok   proof 16: an unknown top-level key, and an unknown key in a finding
+ok   proof 17: a should-fix whose id starts with B
+ok   every id prefix matches its severity; SF counts as should-fix
+ok   the verdict follows the findings and the checklist
+ok   the record is JSON, an object, with the four keys and their types
+FAIL a json block that is never closed is no record
+     Expected values to be strictly equal:
+     
+     0 !== 1
+     
+FAIL a json block inside a longer fence is not a record
+     want one problem, got: []
+     
+     0 !== 1
+     
+ok   review text is printed only through code()
+ok   CRLF line ends are read as LF
+ok   usage: no file, or an unknown flag, exits 2
+ok   the schema uses only keywords the validator applies
+ok   --pr: the newest QA review on the head, from the owner, is checked
+FAIL --pr: a newer invalid QA review on the head fails although an older one is valid
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   0,
+     -   1,
+         [
+     +     'review-verdict: review 5: ok, no record'
+     -     'review-verdict: review 5: no verdict record: a QA review carries one fenced json block just before its verdict line'
+         ]
+       ]
+     
+ok   --pr: a QA review on an older commit is not the head's
+ok   --pr: the record is checked against the commit_id
+review-verdict unit tests: 32/36 passed

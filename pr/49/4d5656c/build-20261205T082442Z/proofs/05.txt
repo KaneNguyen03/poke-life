@@ -1,0 +1,51 @@
+Proof 5: the record placed after the verdict line
+
+== change
+--- valid.md	2026-12-05 08:09:10.736873844 +0000
++++ p05-record-after-verdict.md	2026-12-05 08:09:10.737873843 +0000
+@@ -6,6 +6,8 @@
+ 
+ - The live step.
+ 
++Verdict: pass with conditions
++
+ ```json
+ {
+   "verdict": "pass with conditions",
+@@ -57,5 +59,3 @@
+   }
+ }
+ ```
+-
+-Verdict: pass with conditions
+
+and the new case in scripts/qa/qa-log.test.mjs:
+@@ -45,6 +45,11 @@ test('SF4: anything else as the last line is not a verdict once the form is requ
+     'the older form is not read for a new review',
+   );
+ });
++test('a verdict record placed after the verdict line leaves the review with no verdict line', () => {
++  const rec = '```json\n{ "verdict": "pass" }\n```';
++  assert.equal(verdictOf(`${QA}\n\n${rec}\n\nVerdict: pass\n`), 'pass');
++  assert.equal(verdictOf(`${QA}\n\nVerdict: pass\n\n${rec}\n`), 'no verdict line');
++});
+ test("SF4: a review written before the form: the last Verdict heading or lead, marked 'older form'", () => {
+   assert.equal(verdictOf(REVIEW_17, true), 'pass (older form)', '#17: not the sentence on line 3');
+   assert.equal(
+
+== command (in the scratch clone of the local head)
+node scripts/qa/review-verdict.mjs fixtures/p05-record-after-verdict.md
+node -e '...verdictOf(<that fixture>)'
+node scripts/qa/qa-log.test.mjs
+
+== exit code: 1 (want 1)
+
+== output line
+review-verdict: the last line is not a verdict line: `'''` | verdictOf: no verdict line | qa-log.test.mjs exit 0: ok   a verdict record placed after the verdict line leaves the review with no verdict line
+
+== full output
+review-verdict: the last line is not a verdict line: `'''`
+verdictOf: no verdict line
+qa-log.test.mjs exit 0:
+ok   a verdict record placed after the verdict line leaves the review with no verdict line
+qa-log unit tests: 8/8 passed

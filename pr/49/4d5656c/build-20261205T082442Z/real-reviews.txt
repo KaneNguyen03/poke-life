@@ -1,0 +1,208 @@
+Real reviews, checked with scripts/qa/review-verdict.mjs at local commit 4d5656c94c03718f2c923ae270bff23a00f46d93.
+Each review's text is .body from: gh api repos/KaneNguyen03/poke-life/pulls/<n>/reviews (GET, read only).
+"QA review" below is what isQaReview counts: the owner's account and a body opening with "Independent QA review".
+A body opening with "Independent QA re-review" is not counted by isQaReview, qa-log.mjs, archive-pr.sh or the new workflow.
+
+#45: no newest QA review (none of its 3 owner reviews opens with "Independent QA review")
+
+$ node scripts/qa/review-verdict.mjs pr45-6193649557.md   (#45 newest QA re-review 6193649557 at 20d759a)
+review-verdict: the first line does not open with "Independent QA review", so the QA log does not count this review
+review-verdict: no verdict record: a QA review carries one fenced json block just before its verdict line
+exit 1
+
+$ node scripts/qa/review-verdict.mjs pr47-6192778225.md   (#47 newest QA review 6192778225 at 4ff6693)
+review-verdict: no verdict record: a QA review carries one fenced json block just before its verdict line
+exit 1
+
+$ node scripts/qa/review-verdict.mjs pr47-6201013239.md   (#47 newest QA re-review 6201013239 at 7f8dae8)
+review-verdict: the first line does not open with "Independent QA review", so the QA log does not count this review
+review-verdict: no verdict record: a QA review carries one fenced json block just before its verdict line
+exit 1
+
+$ node scripts/qa/review-verdict.mjs pr48-6200425071.md   (#48 newest QA review 6200425071 at 2fa81ea)
+review-verdict: no verdict record: a QA review carries one fenced json block just before its verdict line
+exit 1
+
+$ node scripts/qa/review-verdict.mjs pr48-6200939625.md   (#48 newest QA re-review 6200939625 at affdb60)
+review-verdict: the first line does not open with "Independent QA review", so the QA log does not count this review
+review-verdict: no verdict record: a QA review carries one fenced json block just before its verdict line
+exit 1
+
+#48: a record matching each review, inserted after the text and before the last line (files built from the GET above):
+
+$ node scripts/qa/review-verdict.mjs r48-qa-with-record.md   (#48 QA review 6200425071 with a matching record)
+review-verdict: ok, `pass with conditions` at `2fa81ea` with 7 findings
+exit 0
+
+$ node scripts/qa/review-verdict.mjs r48-re-with-record.md   (#48 last review 6200939625, a re-review, with a matching record)
+review-verdict: the first line does not open with "Independent QA review", so the QA log does not count this review
+exit 1
+
+$ node scripts/qa/review-verdict.mjs r48-re-with-record-qa-line.md   (#48 last review 6200939625 with the record and its first line opening with the QA line)
+review-verdict: ok, `pass` at `affdb60` with 3 findings
+exit 0
+
+
+The records added to #48's reviews for the two exit-0 runs above (the review text itself is unchanged; it is public on #48):
+
+== r48-qa-with-record.md: the record and the last line
+```json
+{
+  "verdict": "pass with conditions",
+  "commit": "2fa81ea8779fc03f4fcf0c2308631d7063dddacb",
+  "findings": [
+    {
+      "id": "S1",
+      "severity": "should-fix",
+      "title": "The stored-file check accepts keys outside the two shapes",
+      "evidence": [
+        {
+          "file": "scripts/qa/eval-results.mjs",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "id": "N1",
+      "severity": "note",
+      "title": "Rules no test pins",
+      "evidence": []
+    },
+    {
+      "id": "N2",
+      "severity": "note",
+      "title": "The extra rules, and what they cost PR 3 and PR 5",
+      "evidence": []
+    },
+    {
+      "id": "N3",
+      "severity": "note",
+      "title": "The docs section has an in-page link whose text names the host",
+      "evidence": [
+        {
+          "file": "docs/quality/README.md",
+          "line": 153
+        }
+      ]
+    },
+    {
+      "id": "N4",
+      "severity": "note",
+      "title": "A lone surrogate in a crafted evidence text is kept as an escape",
+      "evidence": []
+    },
+    {
+      "id": "N5",
+      "severity": "note",
+      "title": "The author's real-input log was produced on an earlier working tree",
+      "evidence": []
+    },
+    {
+      "id": "N6",
+      "severity": "note",
+      "title": "Pull-request scores are only as honest as the PR",
+      "evidence": []
+    }
+  ],
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "reason": "exactly the six paths; plan-scope.mjs --pr 48: no route needed"
+    },
+    "tests_added": {
+      "result": "pass",
+      "reason": "a new eval-results.test.mjs with 53 cases and 11 new qa.test.sh checks"
+    },
+    "failing_first": {
+      "result": "pass",
+      "reason": "the author's break log has 7 red runs at 2fa81ea"
+    },
+    "no_comments": {
+      "result": "pass",
+      "reason": "no added code comment, # in shell included"
+    },
+    "no_secrets": {
+      "result": "pass",
+      "reason": "gitleaks found nothing in the one commit, with both configs"
+    },
+    "live_scenario": {
+      "result": "n/a",
+      "reason": "the archive step runs only after the merge"
+    }
+  }
+}
+```
+
+Verdict: pass with conditions
+
+== r48-re-with-record-qa-line.md: the record and the last line
+```json
+{
+  "verdict": "pass",
+  "commit": "affdb6026b02ab3de3f5099d3f7960daacf983f3",
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "note",
+      "title": "The docs paragraph says what a writer must keep, but not how to add a key",
+      "evidence": [
+        {
+          "file": "docs/quality/README.md",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "id": "N2",
+      "severity": "note",
+      "title": "The tests pin \"this unknown key is refused\", not the exact lists",
+      "evidence": [
+        {
+          "file": "scripts/qa/eval-results.test.mjs",
+          "line": 308
+        }
+      ]
+    },
+    {
+      "id": "N3",
+      "severity": "note",
+      "title": "The PR body still says \"53 cases\" and \"53/53\"",
+      "evidence": []
+    }
+  ],
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "reason": "since 2fa81ea only the docs, eval-results.mjs and its test changed"
+    },
+    "tests_added": {
+      "result": "pass",
+      "reason": "12 new tests (53 to 65)"
+    },
+    "failing_first": {
+      "result": "pass",
+      "reason": "the new test file against the 2fa81ea module gives 61/65, exit 1"
+    },
+    "no_comments": {
+      "result": "pass",
+      "reason": "no added code comment in either new commit"
+    },
+    "no_secrets": {
+      "result": "pass",
+      "reason": "gitleaks found nothing in the 3 commits, with both configs"
+    },
+    "live_scenario": {
+      "result": "n/a",
+      "reason": "the archive step runs only after the merge"
+    }
+  }
+}
+```
+
+Verdict: pass
+
+== the one other change in r48-re-with-record-qa-line.md
+1c1
+< Independent QA re-review by a Claude Opus 5.5 agent working 
+---
+> Independent QA review by a Claude Opus 5.5 agent working for

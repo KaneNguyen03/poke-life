@@ -1,0 +1,23 @@
+Proof 8: the workflow's own command in a scratch repository whose base commit holds the validator, fixture 1
+
+== change
+none to the code. A scratch git repository: commit 1 (the base) holds scripts/qa from the clone; the checked-out head has no scripts/ at all, so only the base commit can supply the validator. The script is the workflow's whole run: block, read from .github/workflows/review-verdict.yml:
+if ! git cat-file -e "$BASE_SHA:scripts/qa/review-verdict.mjs" 2>/dev/null; then
+  echo "review-verdict: the base commit $BASE_SHA has no validator, so no review is judged"
+  exit 0
+fi
+mkdir -p "$RUNNER_TEMP/qa-base"
+git archive "$BASE_SHA" scripts/qa | tar -x -C "$RUNNER_TEMP/qa-base"
+node "$RUNNER_TEMP/qa-base/scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA"
+
+== command (in the scratch clone of the local head)
+cd <scratch repo> && PATH=<stub>:$PATH GITHUB_REPOSITORY=o/r RUNNER_TEMP=<tmp> PR=9 HEAD_SHA=2fa81ea8779fc03f4fcf0c2308631d7063dddacb BASE_SHA=20af3684f1e240a9c039e310a552a01582758080 bash -eo pipefail run.sh
+
+== exit code: 1 (want 1)
+
+== output line
+review-verdict: review 101: findings[1].severity is `"major"`, not one of blocker, should-fix, note (lines saying 'has no validator': 0)
+
+== full output
+review-verdict: review 101: findings[1].severity is `"major"`, not one of blocker, should-fix, note
+lines saying the base has no validator: 0

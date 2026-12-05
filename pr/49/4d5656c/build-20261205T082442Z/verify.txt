@@ -1,0 +1,91 @@
+Local verification in a clean scratch clone (scripts/qa/scratch.sh new <head> --no-merge) of 4d5656c94c03718f2c923ae270bff23a00f46d93, on top of origin/main 73291d1acfc88179cdd851ebcf5a02672ef761db.
+git status --short in the clone before the run: ''
+
+$ node scripts/qa/review-verdict.test.mjs | tail -1
+review-verdict unit tests: 36/36 passed
+exit 0
+
+$ node scripts/qa/qa-log.test.mjs | tail -1
+qa-log unit tests: 8/8 passed
+exit 0
+
+$ GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh > /tmp/qa-verify.$$ 2>&1; c=$?; grep "^FAIL" /tmp/qa-verify.$$; grep -E "review-verdict|N10" /tmp/qa-verify.$$; tail -1 /tmp/qa-verify.$$; rm -f /tmp/qa-verify.$$; exit $c
+ok   N10 every workflow run on pull requests or a schedule is in test-logs.yml
+ok   review-verdict.mjs unit tests (review-verdict unit tests: 36/36 passed)
+ok   review-verdict runs only on a review from the owner's account (anyone can review a public repository)
+ok   review-verdict's own command, with the base commit's validator, fails a QA review with no record
+ok   review-verdict finds the validator in the base commit (it does not say the base has none)
+ok   review-verdict names the review and the missing record
+ok   review-verdict passes, judging no review, when the base commit has no validator
+ok   review-verdict says the base commit has no validator
+qa scripts self-test: 192/192 passed
+exit 0
+
+$ npx --yes prettier@3.10.1 --check scripts/qa/review-verdict.mjs scripts/qa/review-verdict.test.mjs scripts/qa/review-verdict.schema.json .github/workflows/review-verdict.yml .github/workflows/test-logs.yml scripts/qa/qa-log.test.mjs
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+
+$ node scripts/guards/doc-links.test.mjs | tail -1
+doc-links self-test: 15/15 passed
+exit 0
+
+$ node scripts/guards/doc-links.mjs --list > /tmp/dl.$$; c=$?; grep -E "review-verdict|verdict-record" /tmp/dl.$$; tail -1 /tmp/dl.$$; rm -f /tmp/dl.$$; exit $c
+  ok docs/quality/README.md -> #the-verdict-record
+doc-links: 21 Markdown files, 68 relative links checked, 29 external links not fetched, 16 reachable from the hub
+exit 0
+
+$ node scripts/guards/pr-title.mjs --title "ci(qa): verdict record in every review, checked when it is posted"
+PR title ok: ci(qa): verdict record in every review, checked when it is posted
+exit 0
+
+$ node scripts/guards/plan-scope.mjs --title "ci(qa): verdict record in every review, checked when it is posted" --body-file <evidence>/pr-body.md --base origin/main
+Route: none needed (no product path changed).
+exit 0
+
+$ git diff origin/main... | grep -E '^\+.*(//|/\*|#)'
++- Comments (checklist `no_comments`): `git diff origin/main...HEAD | grep -E '^\+.*(//|/\*|#)'`. Each added code comment that is
++| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
++## The verdict record
++names="$(awk '/^ *workflows:/ {on = 1} on {print} on && /]/ {exit}' "$repo/.github/workflows/test-logs.yml" | sed 's/^ *workflows://' | tr -d ' []' | tr ',' '\n' | grep -v '^$')"
++    const def = root.$defs?.[schema.$ref.replace('#/$defs/', '')];
++          `review-verdict: no QA review on head ${head.slice(0, 7)} of #${pr}, so nothing says it passed`,
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
++        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
++          "properties": { "link": { "type": "string", "pattern": "^https://\\S+$" } }
++    '## What I ran',
++    '## Not verified',
++          { ...S1, evidence: [{ link: 'https://github.com/o/r/actions/runs/1' }] },
++    { link: 'http://example.invalid/log' },
++    { file: 'a.mjs', line: 1, link: 'https://x' },
++  const body = [FIRST, '', '## Not verified', '', '- nothing', '', 'Verdict: pass', ''].join('\n');
++  const key = 'x`|y\n[link](https://evil.invalid)';
++  const last = cli(review({ last: 'Verdict: pass | [x](https://evil.invalid) `y`' }));
++      `review-verdict: the last line is not a verdict line: ${code('Verdict: pass | [x](https://evil.invalid) `y`')}`,
++writeFileSync(join(bin, 'gh'), '#!/bin/sh\necho "$*" >> "$STUB_CALLS"\ncat "$STUB_REVIEWS"\n');
++    [1, ['review-verdict: no QA review on head 2fa81ea of #7, so nothing says it passed']],
+exit 0
+
+$ gitleaks git . --no-banner --redact -c .gitleaks.toml --log-opts="origin/main..HEAD"
+8:19AM INF 1 commits scanned.
+8:19AM INF scanned ~44779 bytes (44.78 KB) in 255ms
+8:19AM INF no leaks found
+exit 0
+
+$ git diff --stat origin/main...
+ .claude/skills/review-pr/SKILL.md     |  62 +++-
+ .github/workflows/review-verdict.yml  |  37 +++
+ .github/workflows/test-logs.yml       |  12 +-
+ docs/README.md                        |   2 +-
+ docs/quality/README.md                |  46 ++-
+ scripts/qa/qa-log.test.mjs            |   5 +
+ scripts/qa/qa.test.sh                 |  22 +-
+ scripts/qa/review-verdict.mjs         | 340 +++++++++++++++++++++
+ scripts/qa/review-verdict.schema.json |  55 ++++
+ scripts/qa/review-verdict.test.mjs    | 556 ++++++++++++++++++++++++++++++++++
+ 10 files changed, 1128 insertions(+), 9 deletions(-)
+exit 0
+
+Every hit of the comment grep was read. None is a comment: a Markdown line of the skill or the docs, a JSON key or string ("$schema", "$ref", a URL pattern), the awk program of qa.test.sh, a JS template string with "#${pr}", the JS string "$defs", Markdown headings and URLs inside test fixtures, and the stub gh's "#!/bin/sh" written by a test.
+The 1-minute load was 5.38 when this run started (uptime above); the rule asks to wait while it is above 4. See the report.

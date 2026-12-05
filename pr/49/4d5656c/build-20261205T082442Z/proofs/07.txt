@@ -1,0 +1,18 @@
+Proof 7: the workflow's own command, against the stub gh serving fixture 1
+
+== change
+none to the code. The stub gh serves one review on #9 from the owner o on head 2fa81ea8779fc03f4fcf0c2308631d7063dddacb, whose body is fixtures/p01-severity-major.md.
+The command is the workflow's last line, read from .github/workflows/review-verdict.yml:
+node "$RUNNER_TEMP/qa-base/scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA"
+run here with the clone's scripts/qa in place of $RUNNER_TEMP/qa-base/scripts/qa.
+
+== command (in the scratch clone of the local head)
+PATH=<stub>:$PATH GITHUB_REPOSITORY=o/r PR=9 HEAD_SHA=2fa81ea8779fc03f4fcf0c2308631d7063dddacb bash -c 'node "scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA"'
+
+== exit code: 1 (want 1)
+
+== output line
+review-verdict: review 101: findings[1].severity is `"major"`, not one of blocker, should-fix, note
+
+== full output
+review-verdict: review 101: findings[1].severity is `"major"`, not one of blocker, should-fix, note

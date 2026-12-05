@@ -1,0 +1,61 @@
+Proof 12: a json evidence block above the record (exit 0); the record not last (exit 1)
+
+== change
+(a) --- valid.md	2026-12-05 08:09:10.736873844 +0000
++++ p12-json-evidence-above.md	2026-12-05 08:09:10.738873842 +0000
+@@ -6,6 +6,20 @@
+ 
+ - The live step.
+ 
++The raw file:
++
++```json
++{
++  "tier": "pr",
++  "results": [
++    {
++      "id": "p2",
++      "result": "SURVIVED"
++    }
++  ]
++}
++```
++
+ ```json
+ {
+   "verdict": "pass with conditions",
+
+(b) --- valid.md	2026-12-05 08:09:10.736873844 +0000
++++ p12-record-not-last.md	2026-12-05 08:09:10.738873842 +0000
+@@ -58,4 +58,12 @@
+ }
+ ```
+ 
++The raw file:
++
++```json
++{
++  "tier": "pr"
++}
++```
++
+ Verdict: pass with conditions
+
+== command (in the scratch clone of the local head)
+(a) node scripts/qa/review-verdict.mjs fixtures/p12-json-evidence-above.md
+(b) node scripts/qa/review-verdict.mjs fixtures/p12-record-not-last.md
+
+== exit code: 0 then 1 (want 0 then 1)
+
+== output line
+(a) review-verdict: ok, `pass with conditions` at `2fa81ea` with 2 findings | (b) review-verdict: verdict is missing (and 4 more)
+
+== full output
+(a) exit 0
+review-verdict: ok, `pass with conditions` at `2fa81ea` with 2 findings
+(b) exit 1
+review-verdict: verdict is missing
+review-verdict: commit is missing
+review-verdict: findings is missing
+review-verdict: checklist is missing
+review-verdict: the record has the unknown key `tier`
