@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/features/checkout/order-body.ts b/apps/web/src/features/checkout/order-body.ts
+index b12c06927286a908532fd828a5b358b7abb6d535..2a996f76b8e9990390013ee58191ed6765329e81 100644
+--- a/apps/web/src/features/checkout/order-body.ts
++++ b/apps/web/src/features/checkout/order-body.ts
+@@ -79,7 +79,7 @@ export function checkoutBody(
+     phone: phoneForOrder(contact.phone),
+     address: contact.address,
+     ...(note === '' ? {} : { note }),
+-    lines: lines.map(orderLine),
++    lines: lines.filter((line) => line.kind !== 'CUSTOM_BOWL').map(orderLine),
+     expectedTotalVnd: totals.totalVnd,
+   });
+   const issues = new Set<BodyIssue>(isVietnameseMobile(contact.phone) ? [] : ['phone']);

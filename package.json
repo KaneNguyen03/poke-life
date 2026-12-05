@@ -15,8 +15,8 @@
   ],
   "scripts": {
     "dev": "concurrently --names api,web --prefix-colors cyan,magenta \"npm run dev -w @poke-life/api\" \"npm run dev -w @poke-life/web\"",
-    "lint": "npm run lint --workspaces && prettier --check .",
-    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm run lint --workspaces && eslint --config e2e/eslint.config.mjs --max-warnings 0 e2e playwright.config.ts && prettier --check .",
+    "typecheck": "npm run typecheck --workspaces && tsc -p e2e/tsconfig.json",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "postinstall": "node scripts/dev-env.mjs --sync",
@@ -26,10 +26,14 @@
     "db:seed": "npm run db:up && npm run db:seed -w @poke-life/api",
     "db:reset": "npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c \"SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;\" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api",
     "db:destroy": "node scripts/dev-env.mjs --destroy",
-    "test:int": "npm run test:int -w @poke-life/api"
+    "test:int": "npm run test:int -w @poke-life/api",
+    "pretest:e2e": "npm run build && npm run db:reset",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "26.6.11",
+    "allure-playwright": "3.15.0",
     "allure-vitest": "3.15.0",
     "concurrently": "10.0.7",
     "prettier": "3.10.1",

@@ -22,6 +22,8 @@ export const FEATURES = {
   'apps/web/src/features/menu/': 'Menu and demo entry',
   'apps/web/src/features/demo/': 'Menu and demo entry',
   'apps/web/src/features/admin/': 'Menu and demo entry',
+  'apps/web/src/features/checkout/': 'Checkout and payment',
+  'apps/web/src/features/orders/': 'Orders',
   'apps/web/src/app/': 'Menu and demo entry',
   'apps/web/src/shared/i18n/': 'Web shell and i18n',
   'apps/web/': 'Web shell and i18n',

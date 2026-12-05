@@ -129,6 +129,29 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
 
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium and its system libraries for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Build the apps, reset this checkout's database and run the end-to-end tests
+        run: npm run test:e2e
+      - name: Keep end-to-end reports (90 days here; JUnit for good in qa-logs)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-e2e
+          path: reports/e2e/
+          retention-days: 90
+          if-no-files-found: warn
+
   migrate-diff:
     runs-on: ubuntu-latest
     timeout-minutes: 10
