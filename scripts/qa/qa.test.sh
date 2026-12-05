@@ -299,7 +299,7 @@ ok "$(awk -F'(^|[^\\\\])[|]' '{print NF}' <<<"$r7")" 10 "SF3 N8 the row has 8 ce
 sed 's/`[^`]*`//g' <<<"$r7" | grep -q 'evil'; ok $? 1 "SF3 no text from GitHub is outside a code span (no forged link)"
 ok "$(awk -F' [|] ' '{print $3}' <<<"$r7")" '`pass`' "SF3 SF4 the verdict is the exact last line of QA review 6, not the stranger's later fail"
 # SF5 (and N10): every workflow that runs on pull requests or on a schedule is archived.
-names="$(sed -n 's/^ *workflows: *\[\(.*\)\]/\1/p' "$repo/.github/workflows/test-logs.yml" | tr -d ' ' | tr ',' '\n')"
+names="$(awk '/^ *workflows:/ {on = 1} on {print} on && /]/ {exit}' "$repo/.github/workflows/test-logs.yml" | sed 's/^ *workflows://' | tr -d ' []' | tr ',' '\n' | grep -v '^$')"
 missing=""
 for w in "$repo"/.github/workflows/*.yml; do
   grep -qE '^  (pull_request|schedule):' "$w" || continue
@@ -309,6 +309,26 @@ done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
+node "$here/review-verdict.test.mjs" > "$t/rvunit" 2>&1; ok $? 0 "review-verdict.mjs unit tests ($(tail -1 "$t/rvunit"))"
+grep -qx '    if: github.event.review.user.login == github.repository_owner' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict runs only on a review from the owner's account (anyone can review a public repository)"
+rv="$t/rv"; rvhead=2fa81ea8779fc03f4fcf0c2308631d7063dddacb
+mkdir -p "$rv/repo/scripts"
+awk '/^        run: \|$/ {on = 1; next} on && /^          / {print substr($0, 11); next} on {exit}' "$repo/.github/workflows/review-verdict.yml" > "$rv/run.sh"
+git -C "$rv/repo" init -q && echo old > "$rv/repo/README" && git -C "$rv/repo" add -A && git -C "$rv/repo" commit -qm old
+rvold="$(git -C "$rv/repo" rev-parse HEAD)"
+cp -r "$here" "$rv/repo/scripts/qa" && git -C "$rv/repo" add -A && git -C "$rv/repo" commit -qm validator
+rvbase="$(git -C "$rv/repo" rev-parse HEAD)"
+node -e '
+const [file, head] = process.argv.slice(1);
+const first = `Independent QA review by a Claude agent working for Kane, of commit ${head}, run in a stub.`;
+require("node:fs").writeFileSync(file, JSON.stringify([{ id: 91, user: { login: "o" }, commit_id: head, submitted_at: "2026-12-05T08:00:00Z", body: `${first}\n\nVerdict: pass\n` }]));
+' "${A}_pulls_9_reviews" "$rvhead"
+rvrun() { (cd "$rv/repo" && PATH="$t/bin:$PATH" STUB="$t/stub" GITHUB_REPOSITORY=o/r RUNNER_TEMP="$rv/runner-$1" PR=9 HEAD_SHA="$rvhead" BASE_SHA="$2" REVIEW_ID=91 bash --noprofile --norc -eo pipefail "$rv/run.sh" >"$t/out" 2>&1); echo $?; }
+ok "$(rvrun new "$rvbase")" 1 "review-verdict's own command, with the base commit's validator, fails a QA review with no record"
+grep -q 'has no validator' "$t/out"; ok $? 1 "review-verdict finds the validator in the base commit (it does not say the base has none)"
+grep -qx 'review-verdict: review 91: no verdict record: a QA review carries one fenced json block just before its verdict line' "$t/out"; ok $? 0 "review-verdict names the review and the missing record"
+ok "$(rvrun old "$rvold")" 0 "review-verdict passes, judging no review, when the base commit has no validator"
+grep -q "the base commit $rvold has no validator" "$t/out"; ok $? 0 "review-verdict says the base commit has no validator"
 node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ok $? 0 "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))"
 NT="$(cat "$here/not-text-exit")"
 ok "$NT" 65 "the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits"
