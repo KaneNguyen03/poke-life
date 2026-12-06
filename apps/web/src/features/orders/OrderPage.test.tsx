@@ -1,0 +1,231 @@
+import type { OrderEventView, OrderView } from '@poke-life/contracts';
+import type * as Domain from '@poke-life/domain';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../shared/api/api-error.js';
+import { I18nProvider } from '../../shared/i18n/i18n.js';
+import type { Locale } from '../../shared/i18n/messages.js';
+import { orderView } from '../checkout/test-orders.js';
+import { CANCEL_IDLE, cancelRefusalOf, type CancelState } from './order-cancel.js';
+import { OrderScreen } from './OrderPage.js';
+
+const domain = vi.hoisted(() => ({
+  table: null as ((from: string, to: string, actor: string) => boolean) | null,
+}));
+
+vi.mock('@poke-life/domain', async (importOriginal) => {
+  const real = await importOriginal<typeof Domain>();
+  return {
+    ...real,
+    canTransition: (...args: Parameters<typeof real.canTransition>) =>
+      domain.table ? domain.table(...args) : real.canTransition(...args),
+  };
+});
+
+const STATUSES: OrderView['status'][] = [
+  'AWAITING_PAYMENT',
+  'PLACED',
+  'PREPARING',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'CANCELLED',
+];
+
+const at = (
+  to: OrderEventView['to'],
+  by: OrderEventView['by'],
+  time: string,
+  reason: string | null = null,
+): OrderEventView => ({ from: null, to, by, reason, at: time });
+
+const BOWL_LINE = {
+  id: '00000000-0000-4000-8000-000000000a01',
+  kind: 'CUSTOM_BOWL' as const,
+  productId: null,
+  nameEn: 'Custom bowl',
+  nameVi: 'Bát tự chọn',
+  unitPriceVnd: 100000,
+  unitKcal: 525,
+  quantity: 1,
+  ingredients: [],
+};
+
+function render(
+  order: OrderView | undefined,
+  {
+    state = CANCEL_IDLE,
+    error = null,
+    locale = 'en',
+  }: { state?: CancelState; error?: unknown; locale?: Locale } = {},
+) {
+  const noop = () => undefined;
+  return renderToStaticMarkup(
+    <I18nProvider initialLocale={locale}>
+      <MemoryRouter>
+        <OrderScreen
+          order={order}
+          error={error}
+          cancel={{ state, onAsk: noop, onKeep: noop, onConfirm: noop }}
+        />
+      </MemoryRouter>
+    </I18nProvider>,
+  ).replaceAll('<!-- -->', '');
+}
+
+const field = (html: string, name: string) =>
+  new RegExp(`data-field="${name}"[^>]*>([^<]*)<`).exec(html)?.[1];
+const all = (html: string, name: string) =>
+  [...html.matchAll(new RegExp(`data-field="${name}"[^>]*>([^<]*)<`, 'g'))].map((m) => m[1]);
+const buttons = (html: string) =>
+  [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(
+    ([, attributes = '', label]) =>
+      `${label ?? ''}${attributes.includes(' disabled=""') ? ' (disabled)' : ''}`,
+  );
+const alert = (html: string) => /role="alert"[^>]*>([^<]*)</.exec(html)?.[1];
+
+describe('the Cancel button', () => {
+  afterEach(() => {
+    domain.table = null;
+  });
+
+  it('shows for AWAITING_PAYMENT and PLACED, and not for PREPARING, OUT_FOR_DELIVERY, DELIVERED or CANCELLED', () => {
+    const shown = STATUSES.map((status) => [status, buttons(render(orderView({ status })))]);
+    expect(shown).toEqual([
+      ['AWAITING_PAYMENT', ['Cancel order']],
+      ['PLACED', ['Cancel order']],
+      ['PREPARING', []],
+      ['OUT_FOR_DELIVERY', []],
+      ['DELIVERED', []],
+      ['CANCELLED', []],
+    ]);
+  });
+
+  it("follows the domain table's owner -> CANCELLED rule, not a list of its own", () => {
+    const asked: string[][] = [];
+    domain.table = (from, to, actor) => {
+      asked.push([from, to, actor]);
+      return from === 'PREPARING';
+    };
+    const shown = STATUSES.filter((status) =>
+      buttons(render(orderView({ status }))).includes('Cancel order'),
+    );
+    expect(shown).toEqual(['PREPARING']);
+    expect(asked).toContainEqual(['PLACED', 'CANCELLED', 'owner']);
+  });
+
+  it('asks once, then disables both answers while the request is in flight', () => {
+    const order = orderView();
+    expect(buttons(render(order, { state: { ...CANCEL_IDLE, step: 'asking' } }))).toEqual([
+      'Yes, cancel it',
+      'Keep it',
+    ]);
+    expect(buttons(render(order, { state: { ...CANCEL_IDLE, step: 'sending' } }))).toEqual([
+      'Cancelling… (disabled)',
+      'Keep it (disabled)',
+    ]);
+  });
+
+  it('after 409 ORDER_INVALID_TRANSITION, hides Cancel and says the order can no longer be cancelled, in both locales', () => {
+    const refused = cancelRefusalOf(new ApiError(409, 'ORDER_INVALID_TRANSITION'));
+    const shown = (['en', 'vi'] as const).map((locale) => {
+      const html = render(orderView(), { state: refused, locale });
+      return [buttons(html), alert(html)];
+    });
+    expect(shown).toEqual([
+      [[], 'This order can no longer be cancelled.'],
+      [[], 'Đơn hàng này không thể hủy được nữa.'],
+    ]);
+  });
+
+  it('after any other failure, keeps the order and Cancel as they were and says so', () => {
+    const failures = [
+      new ApiError(500, 'INTERNAL'),
+      new ApiError(429, 'RATE_LIMITED'),
+      new TypeError('Failed to fetch'),
+    ];
+    const shown = failures.map((failure) => {
+      const html = render(orderView(), { state: cancelRefusalOf(failure) });
+      return [field(html, 'status'), buttons(html), alert(html)];
+    });
+    expect(shown).toEqual(
+      failures.map(() => ['Placed', ['Cancel order'], 'The order was not cancelled. Try again.']),
+    );
+  });
+});
+
+describe('the order page', () => {
+  const order = orderView({
+    note: 'No onion',
+    lines: [BOWL_LINE],
+    events: [
+      at('CANCELLED', 'owner', '2026-12-04T00:05:00.000Z'),
+      at('PLACED', 'system', '2026-12-04T00:00:00.000Z'),
+    ],
+    status: 'CANCELLED',
+    paymentStatus: 'VOIDED',
+  });
+
+  it('shows the committed order: number, status, lines, totals, kcal, payment and contact', () => {
+    const html = render(order);
+    expect(html).toContain('>Order #42</h1>');
+    expect(
+      ['status', 'line', 'subtotal', 'delivery', 'total', 'kcal', 'payment', 'payment-status'].map(
+        (name) => field(html, name),
+      ),
+    ).toEqual([
+      'Cancelled',
+      'Custom bowl × 1',
+      '100,000 ₫',
+      '15,000 ₫',
+      '115,000 ₫',
+      '525 kcal',
+      'Cash on delivery',
+      'Not charged',
+    ]);
+    expect(['contact-name', 'phone', 'address', 'note'].map((name) => field(html, name))).toEqual([
+      'Demo guest',
+      '0900000000',
+      '1 Demo Street, District 1, Ho Chi Minh City',
+      'No onion',
+    ]);
+    expect(field(render(order, { locale: 'vi' }), 'line')).toBe('Bát tự chọn × 1');
+  });
+
+  it('shows the timeline oldest first, with who moved the order and the reason', () => {
+    const delivered = orderView({
+      status: 'CANCELLED',
+      events: [
+        at('CANCELLED', 'admin', '2026-12-04T01:00:00.000Z', 'Delivery failed'),
+        at('OUT_FOR_DELIVERY', 'admin', '2026-12-04T00:30:00.000Z'),
+        at('PLACED', 'system', '2026-12-04T00:00:00.000Z'),
+      ],
+    });
+    const html = render(delivered);
+    expect([all(html, 'event-status'), all(html, 'event-by'), all(html, 'event-reason')]).toEqual([
+      ['Placed', 'Out for delivery', 'Cancelled'],
+      ['automatically', 'by the restaurant', 'by the restaurant'],
+      ['Reason: Delivery failed'],
+    ]);
+  });
+
+  it("writes each event's time in the visitor's locale", () => {
+    expect(all(render(order), 'event-at')).toEqual([
+      'Dec 4, 2026, 7:00 AM',
+      'Dec 4, 2026, 7:05 AM',
+    ]);
+    expect(all(render(order, { locale: 'vi' }), 'event-at')).toEqual([
+      '07:00 4 thg 12, 2026',
+      '07:05 4 thg 12, 2026',
+    ]);
+  });
+
+  it('shows "not found" and no field of any order for a 404, even with an earlier order cached', () => {
+    const missing = new ApiError(404, 'NOT_FOUND');
+    const shown = [render(undefined, { error: missing }), render(order, { error: missing })];
+    for (const html of shown) {
+      expect(alert(html)).toBe('We cannot find this order.');
+      expect(html).not.toMatch(/data-field|data-testid="order"|#42|Demo guest|Demo Street/);
+    }
+  });
+});

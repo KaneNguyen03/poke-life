@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MISO_SOUP, PLAN_BOWL } from '../features/bowl-builder/test-catalog.js';
 import type * as CartStore from '../features/cart/cart-store.js';
 import { useCart } from '../features/cart/cart-store.js';
+import type { SessionState } from '../shared/api/client.js';
 import { I18nProvider } from '../shared/i18n/i18n.js';
 import { Header } from './Header.js';
 
@@ -14,8 +15,12 @@ vi.mock('../features/cart/cart-store.js', async (importOriginal) => {
   return { ...real, useCart: Object.assign(readNow, real.useCart) };
 });
 
+const customer = vi.hoisted((): { session: SessionState } => ({
+  session: { status: 'signed-out' },
+}));
+
 vi.mock('../shared/api/browser.js', () => ({
-  clientFor: (slot: string) => ({ slot, getState: () => ({ status: 'signed-out' }) }),
+  clientFor: (slot: string) => ({ slot, getState: () => customer.session }),
 }));
 
 vi.mock('../features/auth/session.js', async (importOriginal) => ({
@@ -47,6 +52,27 @@ describe('the header', () => {
     expect(/data-testid="cart-count">([^<]*)</.exec(html)?.[1]).toBe('3');
     expect(html).toContain('href="/build"');
     expect(html).toContain('href="/cart"');
+  });
+
+  it('shows Orders only to a signed-in customer', () => {
+    const signedOut = renderHeader('/');
+    customer.session = {
+      status: 'signed-in',
+      user: {
+        id: '00000000-0000-4000-8000-000000000003',
+        email: 'guest-1@sandbox.invalid',
+        name: 'Demo guest',
+        phone: null,
+        role: 'CUSTOMER',
+        locale: 'en',
+        sandboxId: '00000000-0000-4000-8000-000000000502',
+      },
+    };
+    const signedIn = renderHeader('/');
+    customer.session = { status: 'signed-out' };
+    expect(
+      [signedOut, signedIn].map((html) => /href="\/orders"[^>]*>([^<]*)</.exec(html)?.[1]),
+    ).toEqual([undefined, 'Orders']);
   });
 
   it('shows no Build a bowl or Cart link to an admin client', () => {

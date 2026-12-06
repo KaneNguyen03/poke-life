@@ -107,6 +107,20 @@ describe('the admin route guard', () => {
   });
 });
 
+describe('the order routes', () => {
+  it('resolves /orders and /orders/:orderId to their pages, eagerly', () => {
+    const id = '00000000-0000-4000-8000-000000000901';
+    const resolved = ['/orders', `/orders/${id}`].map((path) => {
+      const match = matchRoutes(routes, path)?.at(-1);
+      return [match?.route.path, match?.params.orderId, match?.route.lazy === undefined];
+    });
+    expect(resolved).toEqual([
+      ['orders', undefined, true],
+      ['orders/:orderId', id, true],
+    ]);
+  });
+});
+
 describe('the checkout routes', () => {
   it('resolves /checkout, /pay/:orderId and /order-placed/:orderId to their pages, eagerly', () => {
     const id = '00000000-0000-4000-8000-000000000901';

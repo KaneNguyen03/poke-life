@@ -65,11 +65,17 @@ function SessionBadge() {
 function CustomerLinks() {
   const { t } = useI18n();
   const count = useCart((state) => cartCount(state.lines));
+  const session = useSession(useSlotClient());
   return (
     <nav className="flex items-center gap-3 text-sm font-semibold whitespace-nowrap">
       <Link to="/build" className="hover:text-brand-strong">
         {t('nav.build')}
       </Link>
+      {session.status === 'signed-in' ? (
+        <Link to="/orders" className="hover:text-brand-strong">
+          {t('nav.orders')}
+        </Link>
+      ) : null}
       <Link to="/cart" aria-live="polite" aria-atomic="true" className="hover:text-brand-strong">
         {t('nav.cart')} (<span data-testid="cart-count">{count}</span>)
       </Link>

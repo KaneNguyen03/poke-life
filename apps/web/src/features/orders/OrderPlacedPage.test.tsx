@@ -37,6 +37,9 @@ describe('the order-placed confirmation', () => {
       kcal: '525\u00a0kcal',
       payment: 'Cash on delivery',
     });
+    expect(html).toMatch(
+      /href="\/orders\/00000000-0000-4000-8000-000000000901"[^>]*>See this order</,
+    );
   });
 
   it('titles the confirmation in Vietnamese', () => {

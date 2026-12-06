@@ -24,10 +24,12 @@ export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, o
     retry: (failures, error) => failures < 3 && !(error instanceof ApiError && error.status < 500),
   });
 
+export function isOrderMissing(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED');
+}
+
 function orderErrorKey(error: unknown): MessageKey {
-  if (error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED'))
-    return 'order.notFound';
-  return errorMessageKey(error);
+  return isOrderMissing(error) ? 'order.notFound' : errorMessageKey(error);
 }
 
 export function OrderPending({ error }: { error: unknown }) {
@@ -76,6 +78,9 @@ export function OrderPlacedView({ order }: { order: OrderView }) {
           </dl>
         </>
       )}
+      <Link className="font-semibold text-brand-strong underline" to={`/orders/${order.id}`}>
+        {t('orderPlaced.toOrder')}
+      </Link>
     </section>
   );
 }
