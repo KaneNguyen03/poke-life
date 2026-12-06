@@ -226,10 +226,8 @@ describe('the order page', () => {
 
   it('shows "not found" and no field of any order for a 404, even with an earlier order cached', () => {
     const missing = new ApiError(404, 'NOT_FOUND');
-    const shown = [render(undefined, { error: missing }), render(order, { error: missing })];
-    for (const html of shown) {
-      expect(alert(html)).toBe('We cannot find this order.');
-      expect(html).not.toMatch(/data-field|data-testid="order"|#42|Demo guest|Demo Street/);
-    }
+    const nothingCached = render(undefined, { error: missing });
+    expect(alert(nothingCached)).toBe('We cannot find this order.');
+    expect(render(order, { error: missing })).toBe(nothingCached);
   });
 });
