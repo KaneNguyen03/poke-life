@@ -211,16 +211,22 @@ request that changes `.github/workflows/review-verdict.yml` can change how its o
 checked. When the base commit has no validator, the job says so and passes: no review older than
 the record is judged. When the base commit is not in the clone, the job fails.
 
-**What a green run means**, once the base holds the validator, and nothing else: either the newest
-QA review on the head was judged and its record is valid (the run prints
-`review-verdict: review <id>: ok, ...`), or the head has no QA review at all (the run says there is
-nothing to judge). A head with no QA review gets no failing run, so the check is not required.
+**What a green run means**, once the base holds the validator, and nothing else: either the QA
+review that was judged has a valid record (the run prints `review-verdict: review <id>: ok, ...`),
+or the head has no QA review at all (the run says there is nothing to judge). A QA review that
+starts a run is always judged itself, against its own `commit_id`, even when that commit is no
+longer the head: its line then names both, `review <id>, on <sha7>, not head <sha7>: ok, ...`. A run
+started by any other review judges the newest QA review on the head. A head with no QA review gets
+no failing run, so the check is not required.
 
 **The coordinator** sets `qa-review` on a head only when the newest `review-verdict` run on that
 head succeeded and printed `review <id>: ok` for the review whose verdict it reads. On a pull
 request that changes `.github/workflows/review-verdict.yml`, the coordinator checks the review by
 hand with `main`'s validator: `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>` from a
-checkout of `main`.
+checkout of `main`. When a pull request's base has no validator, no run prints an `ok` line, so
+before setting `qa-review` the coordinator runs the validator by hand on the review, in file mode
+(`node scripts/qa/review-verdict.mjs <review.md>`): `main`'s copy for a pull request branched before
+the validator merged, and the pull request's own copy for the pull request that adds it.
 
 ## The QA log
 

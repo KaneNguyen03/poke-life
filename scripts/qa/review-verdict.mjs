@@ -314,6 +314,18 @@ function main(argv) {
       const { all, claimsQa } = reviewsOf(pr);
       const review = started === undefined ? null : all.find((r) => String(r.id) === started);
       if (started !== undefined && !review) fail(`review ${started} is not on #${pr}`, 2);
+      if (review && claimsQa(review)) {
+        const at = review.commit_id;
+        if (typeof at !== 'string' || !/^[0-9a-f]{40}$/.test(at))
+          fail(`review ${Number(review.id)} has no commit_id of 40 hex characters`, 2);
+        const where = at === head ? '' : `, on ${at.slice(0, 7)}, not head ${head.slice(0, 7)}`;
+        process.exit(
+          report(
+            `review ${Number(review.id)}${where}: `,
+            validate(review.body, { commitId: review.commit_id, schema }),
+          ),
+        );
+      }
       const newest = all
         .filter((r) => claimsQa(r) && r.commit_id === head)
         .filter((r) => typeof r.submitted_at === 'string')

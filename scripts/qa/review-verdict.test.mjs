@@ -666,6 +666,32 @@ test('--review naming a review that is not on the pull request exits 2', () => {
   assert.deepEqual([r.status, r.lines], [2, []]);
   assert.match(r.stderr, /^review-verdict: review 99 is not on #7$/m);
 });
+test('a QA review that starts a run on a commit that is no longer the head is judged on its own commit', () => {
+  const stale = posted(
+    2,
+    review({ first: FIRST.replace(HEAD, OTHER), rec: record({ commit: OTHER }) }),
+    { commit: OTHER },
+  );
+  const r = ghRun([stale], HEAD, ['--review', '2']);
+  assert.deepEqual(
+    [r.status, r.lines],
+    [
+      0,
+      [
+        'review-verdict: review 2, on affdb60, not head 2fa81ea: ok, `pass with conditions` at `affdb60` with 2 findings',
+      ],
+    ],
+  );
+});
+test('a QA review on an older commit with a bad record fails, with its problem', () => {
+  const stale = posted(5, noRecord.replace(HEAD, OTHER), { commit: OTHER });
+  const r = ghRun([stale], HEAD, ['--review', '5']);
+  assert.equal(r.status, 1);
+  assert.match(
+    r.lines[0],
+    /^review-verdict: review 5, on affdb60, not head 2fa81ea: no verdict record/,
+  );
+});
 test("--pr: a QA review on an older commit is not the head's", () => {
   const r = ghRun([posted(2, review(), { commit: OTHER })]);
   assert.deepEqual(

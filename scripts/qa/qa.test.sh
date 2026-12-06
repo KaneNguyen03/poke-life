@@ -326,18 +326,20 @@ git -C "$rv/repo" commit -qam "head: a validator that passes everything"
 rvreviews() {
   node -e '
 const [file, head, ...ids] = process.argv.slice(1);
-const qa = `Independent QA review by a Claude agent working for Kane, of commit ${head}, run in a stub.`;
 const item = (result) => ({ result, reason: "shown in the log" });
-const record = { verdict: "pass", commit: head, findings: [], checklist: { scope: item("pass"), tests_added: item("pass"), failing_first: item("pass"), no_comments: item("pass"), no_secrets: item("pass"), live_scenario: item("n/a") } };
-const bodies = {
-  bad: `${qa}\n\nVerdict: pass\n`,
-  good: `${qa}\n\n\`\`\`json\n${JSON.stringify(record)}\n\`\`\`\n\nVerdict: pass\n`,
-  reply: "thanks, fixed in the next commit",
-  rereview: `${qa.replace("QA review", "QA re-review")}\n\n\`\`\`json\n${JSON.stringify(record)}\n\`\`\`\n\nVerdict: pass\n`,
+const bodies = (sha) => {
+  const qa = `Independent QA review by a Claude agent working for Kane, of commit ${sha}, run in a stub.`;
+  const record = { verdict: "pass", commit: sha, findings: [], checklist: { scope: item("pass"), tests_added: item("pass"), failing_first: item("pass"), no_comments: item("pass"), no_secrets: item("pass"), live_scenario: item("n/a") } };
+  return {
+    bad: `${qa}\n\nVerdict: pass\n`,
+    good: `${qa}\n\n\`\`\`json\n${JSON.stringify(record)}\n\`\`\`\n\nVerdict: pass\n`,
+    reply: "thanks, fixed in the next commit",
+    rereview: `${qa.replace("QA review", "QA re-review")}\n\n\`\`\`json\n${JSON.stringify(record)}\n\`\`\`\n\nVerdict: pass\n`,
+  };
 };
 require("node:fs").writeFileSync(file, JSON.stringify(ids.map((spec, i) => {
-  const [id, kind] = spec.split(":");
-  return { id: Number(id), user: { login: "o" }, commit_id: head, submitted_at: `2026-12-05T08:00:0${i}Z`, body: bodies[kind] };
+  const [id, kind, sha = head] = spec.split(":");
+  return { id: Number(id), user: { login: "o" }, commit_id: sha, submitted_at: `2026-12-05T08:00:0${i}Z`, body: bodies(sha)[kind] };
 })));
 ' "${A}_pulls_9_reviews" "$rvhead" "$@"
 }
@@ -359,6 +361,13 @@ grep -qx 'review-verdict: review 92 is not a QA review, and head 2fa81ea of #9 h
 rvreviews 91:good 93:rereview
 ok "$(rvrun b1d "$rvbase" 93)" 1 "B1 an owner review opening Independent QA re-review fails"
 grep -qx 'review-verdict: review 93: the first line does not open with "Independent QA review", so the QA log does not count this review' "$t/out"; ok $? 0 "B1 and names the words it must open with"
+rvstale=1111111111111111111111111111111111111111
+rvreviews "94:good:$rvstale"
+ok "$(rvrun stalegood "$rvbase" 94)" 0 "a QA review on a commit that is no longer the head is judged on its own commit and passes"
+grep -qx "review-verdict: review 94, on 1111111, not head ${rvhead:0:7}: ok, \`pass\` at \`1111111\` with 0 findings" "$t/out"; ok $? 0 "and its ok line names both commits"
+rvreviews "95:bad:$rvstale"
+ok "$(rvrun stalebad "$rvbase" 95)" 1 "a QA review on an older commit with a bad record fails"
+grep -qx 'review-verdict: review 95, on 1111111, not head '"${rvhead:0:7}"': no verdict record: a QA review carries one fenced json block just before its verdict line' "$t/out"; ok $? 0 "and prints its problem"
 ok "$(rvrun gone 0123456789abcdef0123456789abcdef01234567 91)" 1 "N1 a base commit missing from the clone fails the run"
 grep -qx 'review-verdict: the base commit 0123456789abcdef0123456789abcdef01234567 is not in this clone, so no review can be judged' "$t/out"; ok $? 0 "N1 and says the base commit is missing, not that it has no validator"
 rvreviews 91:bad
