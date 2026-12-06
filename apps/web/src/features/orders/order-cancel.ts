@@ -28,7 +28,12 @@ export function cancelRefusalOf(failure: unknown): CancelState {
   return { step: 'idle', refused: false, notice: 'order.cancelFailed' };
 }
 
-export function afterRefetch(refusal: CancelState, status: OrderStatusView): CancelState {
+export function afterRefetch(
+  current: CancelState,
+  refusal: CancelState,
+  status: OrderStatusView,
+): CancelState {
+  if (current !== refusal) return current;
   if (status === 'CANCELLED') return { ...refusal, notice: 'orderPlaced.cancelled' };
   if (!ownerCanCancel(status)) return { ...refusal, notice: 'order.cannotCancel' };
   return refusal;

@@ -218,7 +218,8 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
       setCancel(refusal);
       if (!orderMovedUnderneath(failure)) return;
       const fetched = await order.refetch();
-      if (fetched.isSuccess) setCancel(afterRefetch(refusal, fetched.data.status));
+      if (fetched.isSuccess)
+        setCancel((current) => afterRefetch(current, refusal, fetched.data.status));
     }
   };
 

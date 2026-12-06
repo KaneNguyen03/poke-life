@@ -148,8 +148,9 @@ describe('the Cancel button', () => {
     const conflict = new ApiError(409, 'ORDER_CONFLICT');
     const refused = new ApiError(409, 'ORDER_INVALID_TRANSITION');
     const fetchedAgain = (failure: ApiError, status: OrderView['status']) => {
+      const refusal = cancelRefusalOf(failure);
       const html = render(orderView({ status }), {
-        state: afterRefetch(cancelRefusalOf(failure), status),
+        state: afterRefetch(refusal, refusal, status),
       });
       return [buttons(html), alert(html)];
     };
@@ -171,6 +172,15 @@ describe('the Cancel button', () => {
       [[], 'This order was cancelled.'],
       [[], 'This order can no longer be cancelled.'],
     ]);
+  });
+
+  it('keeps a newer cancel request when the order fetched after a conflict arrives', () => {
+    const refusal = cancelRefusalOf(new ApiError(409, 'ORDER_CONFLICT'));
+    const pressedAgain: CancelState = { ...refusal, step: 'sending' };
+    expect(afterRefetch(pressedAgain, refusal, 'PLACED')).toBe(pressedAgain);
+    expect(
+      buttons(render(orderView(), { state: afterRefetch(pressedAgain, refusal, 'PLACED') })),
+    ).toEqual(['Cancelling… (disabled)', 'Keep it (disabled)']);
   });
 
   it('links an unpaid card order to its pay page, and no other order', () => {
