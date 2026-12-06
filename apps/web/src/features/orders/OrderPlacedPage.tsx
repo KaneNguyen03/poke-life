@@ -16,12 +16,15 @@ export function viewerOf(session: SessionState): string {
   return session.status === 'signed-in' ? session.user.id : session.status;
 }
 
+export const retryOnlyServerErrors = (failures: number, error: unknown) =>
+  failures < 3 && !(error instanceof ApiError && error.status < 500);
+
 export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, orderId: string) =>
   queryOptions({
     queryKey: ['order', viewer, orderId],
     queryFn: () => client.request(`/orders/${encodeURIComponent(orderId)}`, orderSchema),
     enabled: viewer !== 'unknown',
-    retry: (failures, error) => failures < 3 && !(error instanceof ApiError && error.status < 500),
+    retry: retryOnlyServerErrors,
   });
 
 export function isOrderMissing(error: unknown): boolean {

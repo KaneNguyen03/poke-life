@@ -8,7 +8,7 @@ import { useI18n } from '../../shared/i18n/i18n.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { errorMessageKey } from '../auth/error-message.js';
 import { useSession } from '../auth/session.js';
-import { viewerOf } from './OrderPlacedPage.js';
+import { retryOnlyServerErrors, viewerOf } from './OrderPlacedPage.js';
 import { SignInFirst } from './SignInFirst.js';
 
 const HISTORY_PAGE_SIZE = 20;
@@ -29,6 +29,7 @@ export const historyQuery = (client: Pick<ApiClient, 'request'>, viewer: string)
     queryFn: ({ pageParam }) => client.request(historyPath(pageParam), orderSchema.array()),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: nextCursor,
+    retry: retryOnlyServerErrors,
   });
 
 export function OrdersView({

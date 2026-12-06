@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '../../shared/api/api-error.js';
 import type { Parser } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import type { Locale } from '../../shared/i18n/messages.js';
@@ -121,6 +122,31 @@ describe('the order history', () => {
     expect(/<button[^>]*data-action="load-more"[^>]*>/.exec(html)?.[0]).not.toContain(
       'disabled=""',
     );
+  });
+
+  it('retries a page only after a server error or a lost answer, as the order page does', () => {
+    const { retry } = historyQuery(
+      { request: () => Promise.reject(new Error('unused')) },
+      'viewer',
+    );
+    const failures = [
+      new ApiError(500, 'INTERNAL'),
+      new ApiError(503, 'UNAVAILABLE'),
+      new TypeError('Failed to fetch'),
+      new ApiError(404, 'NOT_FOUND'),
+      new ApiError(429, 'RATE_LIMITED'),
+      ApiError.unauthenticated(),
+    ];
+    if (typeof retry !== 'function') throw new Error(`retry is ${String(retry)}`);
+    expect(failures.map((failure) => retry(0, failure))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(retry(3, new ApiError(500, 'INTERNAL'))).toBe(false);
   });
 
   it('says an empty history is empty and links to the menu', () => {
