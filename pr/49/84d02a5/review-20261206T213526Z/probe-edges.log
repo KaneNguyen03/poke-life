@@ -1,0 +1,41 @@
+## shadowing (run started by an owner reply, id 90)
+older valid, newer pending invalid (no submitted_at)       exit 0 | review-verdict: review 10: ok, `pass` at `2fa81ea` with 0 findings~
+older valid, newer DISMISSED invalid                       exit 1 | review-verdict: review 11: no verdict record: a QA review carries one fenced json block just before its verdict line~
+older invalid, newer DISMISSED valid                       exit 0 | review-verdict: review 11: ok, `pass` at `2fa81ea` with 0 findings~
+id 60 invalid submitted 08:00:01, id 10 valid submitted 08:00:30 exit 0 | review-verdict: review 10: ok, `pass` at `2fa81ea` with 0 findings~
+id 60 valid submitted 08:00:01, id 10 invalid submitted 08:00:30 exit 1 | review-verdict: review 10: no verdict record: a QA review carries one fenced json block just before its verdict line~
+a stranger's newer invalid 'QA review' after an owner valid one exit 0 | review-verdict: review 10: ok, `pass` at `2fa81ea` with 0 findings~
+## claimed QA review: what escapes (each starts its own run, head has no other QA review)
+start=lower                                                exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+start=blankfirst                                           exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+start=bom                                                  exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+start=space                                                exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+start=quote                                                exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+start=quotestart                                           exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+start=thanks                                               exit 0 | review-verdict: review 50 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge~
+## the same escapes while the head holds an invalid QA review
+start=lower, head invalid                                  exit 1 | review-verdict: review 10: no verdict record: a QA review carries one fenced json block just before its verdict line~
+start=blankfirst, head invalid                             exit 1 | review-verdict: review 10: no verdict record: a QA review carries one fenced json block just before its verdict line~
+start=bom, head invalid                                    exit 1 | review-verdict: review 10: no verdict record: a QA review carries one fenced json block just before its verdict line~
+## commit_id not 40 hex
+starting QA review with a 7-character commit_id            exit 2 | review-verdict: review 50 has no commit_id of 40 hex characters~
+starting QA review with a null commit_id                   exit 2 | review-verdict: review 50 has no commit_id of 40 hex characters~
+## record and first line name another commit, posted on the head
+start=mismatch                                             exit 1 | review-verdict: review 50: the record's commit `affdb6026b02ab3de3f5099d3f7960daacf983f3` is not `2fa81ea8779fc03f4fcf0c2308631d7063dddacb`, the commit the review was posted on~
+## N2
+start=hostile                                              exit 1 | review-verdict: review 50: the last line is not a verdict line: `Verdict: pass [2K::warning::last-line $(id) 'x' ‮evil`~review-verdict: review 50: findings[0].id is `"B1\\u001b[8mHIDDEN"`, which does not match ^(B|S|SF|N)[1-9][0
+   ESC bytes: 0, C1 bytes: 0, lines starting with ::: 0, U+202E: 1
+   review-verdict: review 50: the last line is not a verdict line: `Verdict: pass [2K::warning::last-line $(id) 'x' M-bM-^@M-.evil`
+   review-verdict: review 50: findings[0].id is `"B1\\u001b[8mHIDDEN"`, which does not match ^(B|S|SF|N)[1-9][0-9]*$
+   review-verdict: review 50: findings[0].severity is `"should-fix\\u001b[8m"`, not one of blocker, should-fix, note
+   review-verdict: review 50: the record has the unknown key `k[31mRED[0m31m ::error::injected-from-key $(id)`
+   ls: cannot access '/tmp/tmp.ClQM6EA6fO/probe/PWNED': No such file or directory
+start=ctor (severity constructor)                          exit 1 | review-verdict: review 50: findings[0].severity is `"constructor"`, not one of blocker, should-fix, note~
+   review-verdict: review 50: findings[0].severity is `"constructor"`, not one of blocker, should-fix, note
+## base cut-off
+base without the validator                                 exit 0 | review-verdict: the base commit 350bf04af6cb3ea86799a77d835773d8864e2aa4 has no validator, so no review is judged~
+base commit not in the clone                               exit 1 | review-verdict: the base commit 0123456789abcdef0123456789abcdef01234567 is not in this clone, so no review can be judged~
+(this line was a probe bug: ${BASE:-} replaced the empty value; see the next line)
+empty BASE_SHA (fixed probe)                               exit 1 | review-verdict: the base commit  is not in this clone, so no review can be judged~
+## an owner thread reply that opens with the words
+owner reply 'Independent QA review S1: fixed...' after a valid QA review exit 1 | review-verdict: review 60: the first line names no full 40-character commit~review-verdict: review 60: the last line is not a verdict line: `Independent QA review S1: fixed in the next commit.`~review-verdict: review 60: no verdic

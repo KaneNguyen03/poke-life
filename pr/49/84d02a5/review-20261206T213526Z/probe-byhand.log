@@ -1,0 +1,13 @@
+## by hand, --pr 9 --head <sha>, with the pull request's own copy (the copy main will hold after the merge)
+record and first line name OLD, posted on HEAD; --head HEAD            exit 1 | review-verdict: review 50: the record's commit `affdb6026b02ab3de3f5099d3f7960daacf983f3` is not `2fa81ea8779fc03f4fcf0c2308631d7063dddacb`, the commit the review was posted on~
+valid review posted on OLD only; --head HEAD                           exit 1 | review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed~
+valid review posted on OLD only; --head OLD (the reviewed sha, not the PR head) exit 0 | review-verdict: review 50: ok, `pass` at `affdb60` with 0 findings~
+valid review on HEAD; --head HEAD                                      exit 0 | review-verdict: review 50: ok, `pass` at `2fa81ea` with 0 findings~
+valid review on HEAD then an owner reply; --head HEAD                  exit 0 | review-verdict: review 50: ok, `pass` at `2fa81ea` with 0 findings~
+only an owner reply on HEAD; --head HEAD                               exit 1 | review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed~
+valid review on HEAD, newer invalid on HEAD; --head HEAD               exit 1 | review-verdict: review 51: no verdict record: a QA review carries one fenced json block just before its verdict line~
+## by hand, file mode on the posted body, then 'compare the review's commit_id with the head' (docs/quality/README.md)
+commit_id 2fa81ea8779fc03f4fcf0c2308631d7063dddacb
+review-verdict: ok, `pass` at `affdb60` with 0 findings
+file mode exit 0
+commit_id == head: yes -> the docs' two checks both pass for a review whose record names affdb6026b02ab3de3f5099d3f7960daacf983f3
