@@ -224,9 +224,12 @@ head succeeded and printed `review <id>: ok` for the review whose verdict it rea
 request that changes `.github/workflows/review-verdict.yml`, the coordinator checks the review by
 hand with `main`'s validator: `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>` from a
 checkout of `main`. When a pull request's base has no validator, no run prints an `ok` line, so
-before setting `qa-review` the coordinator runs the validator by hand on the review, in file mode
-(`node scripts/qa/review-verdict.mjs <review.md>`): `main`'s copy for a pull request branched before
-the validator merged, and the pull request's own copy for the pull request that adds it.
+before setting `qa-review` the coordinator runs the validator by hand on the posted review with
+`node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`: `main`'s copy for a pull request branched
+before the validator merged, and the pull request's own copy for the pull request that adds it. That
+mode reads the review from GitHub and checks its record against the review's `commit_id` and the
+head. File mode (`<review.md>`) does not see the `commit_id`, so after a file-mode check the
+coordinator also compares the review's `commit_id` with the head before setting `qa-review`.
 
 ## The QA log
 
