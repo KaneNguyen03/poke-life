@@ -1,0 +1,47 @@
+# N5-old-default-retry at cff34d1f
+## change
+diff --git a/apps/web/src/features/orders/OrdersPage.tsx b/apps/web/src/features/orders/OrdersPage.tsx
+index 43d7b4d0..9f3d7041 100644
+--- a/apps/web/src/features/orders/OrdersPage.tsx
++++ b/apps/web/src/features/orders/OrdersPage.tsx
+@@ -29,7 +29,6 @@ export const historyQuery = (client: Pick<ApiClient, 'request'>, viewer: string)
+     queryFn: ({ pageParam }) => client.request(historyPath(pageParam), orderSchema.array()),
+     initialPageParam: undefined as number | undefined,
+     getNextPageParam: nextCursor,
+-    retry: retryOnlyServerErrors,
+   });
+ 
+ export function OrdersView({
+## command
+$ bash -c npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.fpuIbs5w82/clone/apps/web
+
+ ❯ src/features/orders/OrdersPage.test.tsx (7 tests | 1 failed) 70ms
+   ❯ the order history (6)
+     × retries a page only after a server error or a lost answer, as the order page does 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > retries a page only after a server error or a lost answer, as the order page does
+Error: retry is undefined
+ ❯ src/features/orders/OrdersPage.test.tsx:140:44
+    138|       ApiError.unauthenticated(),
+    139|     ];
+    140|     if (typeof retry !== 'function') throw new Error(`retry is ${Strin…
+       |                                            ^
+    141|     expect(failures.map((failure) => retry(0, failure))).toEqual([
+    142|       true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 29 passed (30)
+   Start at  23:23:48
+   Duration  2.03s (import 65%, tests 21%, transform 11%, worker 2%)
+
+    Isolate  5 workers spawned · ~121ms startup each (spawn + environment, per file)
+             at least ~485ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1
