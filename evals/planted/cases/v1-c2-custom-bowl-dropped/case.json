@@ -1,0 +1,16 @@
+{
+  "id": "v1-c2-custom-bowl-dropped",
+  "v1": "C2",
+  "source": {
+    "pr": 47,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/47",
+    "finding": "C2: plan PR 11 closes C2"
+  },
+  "defect": "the checkout body drops every CUSTOM_BOWL line before POST /orders, as v1's checkout did with cartItems.filter(x => x.Name !== \"Custom Dish\"), so a custom bowl never reaches an order (v1 C2: the frontend cannot place an order)",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/web -- src/features/checkout/order-body.test.ts --passWithNoTests",
+    "catches": "FAIL .*\\[v1:C2\\]"
+  },
+  "tier": "v1"
+}

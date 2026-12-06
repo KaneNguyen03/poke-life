@@ -1,9 +1,10 @@
-import { problemSchema, type ErrorCode } from '@poke-life/contracts';
+import { problemSchema, type ErrorCode, type OrderTotals } from '@poke-life/contracts';
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: ErrorCode,
+    readonly totals?: OrderTotals,
   ) {
     super(`${status} ${code}`);
     this.name = 'ApiError';
@@ -16,6 +17,7 @@ export class ApiError extends Error {
   static async from(response: Response): Promise<ApiError> {
     const body: unknown = await response.json().catch(() => null);
     const problem = problemSchema.safeParse(body);
-    return new ApiError(response.status, problem.success ? problem.data.code : 'INTERNAL');
+    if (!problem.success) return new ApiError(response.status, 'INTERNAL');
+    return new ApiError(response.status, problem.data.code, problem.data.totals);
   }
 }

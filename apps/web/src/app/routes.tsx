@@ -4,7 +4,10 @@ import { RegisterPage } from '../features/auth/RegisterPage.js';
 import { SignInPage } from '../features/auth/SignInPage.js';
 import { BowlBuilderPage } from '../features/bowl-builder/BowlBuilderPage.js';
 import { CartPage } from '../features/cart/CartPage.js';
+import { CheckoutPage } from '../features/checkout/CheckoutPage.js';
+import { PayPage } from '../features/checkout/PayPage.js';
 import { MenuPage } from '../features/menu/MenuPage.js';
+import { OrderPlacedPage } from '../features/orders/OrderPlacedPage.js';
 import { NotFoundPage, RouteErrorPage, SessionLoading } from './pages.js';
 import { Shell } from './Shell.js';
 
@@ -24,6 +27,9 @@ export const routes: RouteObject[] = [
       { index: true, element: <MenuPage /> },
       { path: 'build', element: <BowlBuilderPage /> },
       { path: 'cart', element: <CartPage /> },
+      { path: 'checkout', element: <CheckoutPage /> },
+      { path: 'pay/:orderId', element: <PayPage /> },
+      { path: 'order-placed/:orderId', element: <OrderPlacedPage /> },
       { path: 'login', element: <SignInPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'admin/login', element: <SignInPage /> },
