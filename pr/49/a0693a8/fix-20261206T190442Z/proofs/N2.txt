@@ -1,0 +1,65 @@
+N2: control characters in printed review text, and severity 'constructor'
+The fixture's record has the key k ESC[8m hidden ESC[31m and a finding with severity constructor. Output below is passed through cat -v, so ESC shows as ^[.
+
+== change (baabc7bd, scripts/qa/review-verdict.mjs)
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index 2aebafd6..e2f5e1cb 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process';
+ import { existsSync, readFileSync, realpathSync } from 'node:fs';
+ import { dirname, join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+-import { code, isQaReview, QA_LINE, verdictOf } from './qa-log.mjs';
++import { code as codeSpan, QA_LINE, verdictOf } from './qa-log.mjs';
+ 
+ const USAGE =
+   'usage: node scripts/qa/review-verdict.mjs <review.md> | --pr <number> --head <full sha> [--review <id>]';
+ const SCHEMA_FILE = join(dirname(fileURLToPath(import.meta.url)), 'review-verdict.schema.json');
+ const NO_VERDICT = 'no verdict line';
++const QA_WORDS = 'Independent QA';
++const CONTROL = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
+ const FULL_SHA = /\b[0-9a-f]{40}\b/;
+ const ANY_RESULT = ['pass', 'fail', 'n/a'];
+ const ALWAYS_RUN = ['pass', 'fail'];
+@@ -44,6 +46,7 @@ class Unusable extends Error {}
+ 
+ const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+ const has = (o, key) => Object.hasOwn(o, key);
++export const code = (text) => codeSpan(typeof text === 'string' ? text.replace(CONTROL, '') : text);
+ const show = (v) => code(JSON.stringify(v) ?? String(v));
+ const IS_TYPE = {
+   object: isObject,
+@@ -190,12 +193,12 @@ function ruleProblems(record) {
+   if (record.verdict === 'fail' && !blockers.length) out.push('verdict fail without a blocker');
+   const seen = new Set();
+   for (const f of findings) {
+-    const prefix = PREFIX_OF_SEVERITY[f.severity];
++    const prefix = has(PREFIX_OF_SEVERITY, f.severity) ? PREFIX_OF_SEVERITY[f.severity] : null;
+     if (typeof f.id === 'string' && prefix && !f.id.startsWith(prefix))
+-      out.push(`finding ${code(f.id)} is a ${f.severity}, so its id starts with ${prefix}`);
++      out.push(`finding ${code(f.id)} is a ${code(f.severity)}, so its id starts with ${prefix}`);
+     if (NEEDS_EVIDENCE.includes(f.severity) && !(Array.isArray(f.evidence) && f.evidence.length))
+       out.push(
+-        `finding ${code(f.id)} is a ${f.severity} with no evidence: give a file and line, a log link, or a command with its output`,
++        `finding ${code(f.id)} is a ${code(f.severity)} with no evidence: give a file and line, a log link, or a command with its output`,
+       );
+     if (seen.has(f.id)) out.push(`finding id ${code(f.id)} is used twice`);
+     seen.add(f.id);
+@@ -289,7 +292,9 @@ function reviewsOf(pr) {
+
+== command
+node scripts/qa/review-verdict.mjs n2.md | cat -v
+
+== red, d22471c: exit 1
+review-verdict: findings[0].severity is `"constructor"`, not one of blocker, should-fix, note
+review-verdict: the record has the unknown key `k^[[8mhidden^[[31m`
+review-verdict: finding `N1` is a constructor, so its id starts with function Object() { [native code] }
+
+== green, new head: exit 1
+review-verdict: findings[0].severity is `"constructor"`, not one of blocker, should-fix, note
+review-verdict: the record has the unknown key `k[8mhidden[31m`
+
+== tests
+ok   N2: control characters from the review are not printed
+ok   N2: a severity named after an Object property gets no prefix rule and is printed escaped

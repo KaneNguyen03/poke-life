@@ -1,0 +1,192 @@
+The new review-verdict.test.mjs against d22471c's validator, with its one import of code() taken from qa-log.mjs (exit 1):
+ok   a valid record: exit 0 and one line
+ok   each verdict with the findings it needs is valid
+ok   proof 1: severity major is refused
+ok   proof 2: the record says pass, the last line says fail
+FAIL proof 3: a blocker with no evidence
+     The input did not match the regular expression /^finding `B1` is a `blocker` with no evidence/. Input:
+     
+     'finding `B1` is a blocker with no evidence: give a file and line, a log link, or a command with its output'
+     
+ok   a note needs no evidence; each evidence shape is accepted
+ok   evidence that is none of the three shapes is refused
+ok   proof 4: a checklist without failing_first
+ok   each of the six checklist keys is required
+ok   a checklist value is {result, reason} with a reason
+ok   proof 5: the record placed after the verdict line
+ok   proof 9: a record with one extra checklist key is valid
+ok   proof 10: a QA review with no record
+ok   proof 11: a record whose commit is not the reviewed commit
+ok   in CI the record's commit is also the review's commit_id
+ok   the full commit is compared, not its first seven characters
+ok   the first line names the full commit, in a code span or not, and opens with the QA line
+ok   proof 12: a json evidence block above the record is evidence, not the record
+ok   proof 12: the record not last
+ok   prose between the record and the verdict line is refused
+ok   blank lines between the record and the verdict line are allowed
+ok   proof 13: scope n/a is refused, and so are no_comments and no_secrets n/a
+ok   proof 16: an unknown top-level key, and an unknown key in a finding
+FAIL proof 17: a should-fix whose id starts with B
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+         1,
+         [
+     +     'review-verdict: finding `B1` is a should-fix, so its id starts with S'
+     -     'review-verdict: finding `B1` is a `should-fix`, so its id starts with S'
+         ]
+       ]
+     
+FAIL every id prefix matches its severity; SF counts as should-fix
+     The input did not match the regular expression /^finding `S9` is a `blocker`, so its id starts with B$/. Input:
+     
+     'finding `S9` is a blocker, so its id starts with B'
+     
+ok   the verdict follows the findings and the checklist
+ok   the record is JSON, an object, with the four keys and their types
+ok   a json block that is never closed is no record
+ok   a json block inside a longer fence is not a record
+ok   review text is printed only through code()
+FAIL N2: control characters from the review are not printed
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   'review-verdict: the record has the unknown key `\x1B[8mhidden\x1B[31m\x07\x9B`'
+     -   'review-verdict: the record has the unknown key `[8mhidden[31m`'
+       ]
+     
+FAIL N2: a severity named after an Object property gets no prefix rule and is printed escaped
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+         'findings[1].severity is `"constructor"`, not one of blocker, should-fix, note',
+     +   'finding `N1` is a constructor, so its id starts with function Object() { [native code] }'
+       ]
+     
+ok   CRLF line ends are read as LF
+ok   usage: no file, or an unknown flag, exits 2
+ok   the schema uses only keywords the validator applies
+ok   --pr: the newest QA review on the head, from the owner, is checked
+ok   --pr: a newer invalid QA review on the head fails although an older one is valid
+ok   --pr: the newest is chosen by submitted_at, not by the order the API lists
+ok   --pr: a pending review, with no submitted_at, is not checked
+FAIL B1 --review: a reply after a QA review with a bad record judges that QA review and fails
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   0,
+     -   1,
+         [
+     +     'review-verdict: review 6 is not a QA review, so nothing is judged'
+     -     'review-verdict: review 5: no verdict record: a QA review carries one fenced json block just before its verdict line'
+         ]
+       ]
+     
+FAIL B1 --review: a reply after a valid QA review judges that QA review and passes
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+         0,
+         [
+     +     'review-verdict: review 6 is not a QA review, so nothing is judged'
+     -     'review-verdict: review 5: ok, `pass with conditions` at `2fa81ea` with 2 findings'
+         ]
+       ]
+     
+FAIL B1 --review: a reply on a head with no QA review has nothing to judge and passes
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+         0,
+         [
+     +     'review-verdict: review 6 is not a QA review, so nothing is judged'
+     -     'review-verdict: review 6 is not a QA review, and head 2fa81ea of #7 has no QA review, so there is nothing to judge'
+         ]
+       ]
+     
+FAIL B1 --review: an owner review opening Independent QA re-review fails, naming the words
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   0,
+     -   1,
+         [
+     +     'review-verdict: review 6 is not a QA review, so nothing is judged'
+     -     'review-verdict: review 6: the first line does not open with "Independent QA review", so the QA log does not count this review'
+         ]
+       ]
+     
+FAIL B1 --review: a re-review on the head is judged even when a reply started the run
+     Expected values to be strictly equal:
+     
+     0 !== 1
+     
+FAIL B1 --review: a stranger's review opening Independent QA is not a QA review
+     The input did not match the regular expression /so there is nothing to judge$/. Input:
+     
+     'review-verdict: review 6 is not a QA review, so nothing is judged'
+     
+ok   --review: an owner's QA review with a bad record still fails
+ok   --review naming a review that is not on the pull request exits 2
+ok   --pr: a QA review on an older commit is not the head's
+ok   --pr: the record is checked against the commit_id
+review-verdict unit tests: 38/49 passed
+
+On the new head (exit 0):
+ok   a valid record: exit 0 and one line
+ok   each verdict with the findings it needs is valid
+ok   proof 1: severity major is refused
+ok   proof 2: the record says pass, the last line says fail
+ok   proof 3: a blocker with no evidence
+ok   a note needs no evidence; each evidence shape is accepted
+ok   evidence that is none of the three shapes is refused
+ok   proof 4: a checklist without failing_first
+ok   each of the six checklist keys is required
+ok   a checklist value is {result, reason} with a reason
+ok   proof 5: the record placed after the verdict line
+ok   proof 9: a record with one extra checklist key is valid
+ok   proof 10: a QA review with no record
+ok   proof 11: a record whose commit is not the reviewed commit
+ok   in CI the record's commit is also the review's commit_id
+ok   the full commit is compared, not its first seven characters
+ok   the first line names the full commit, in a code span or not, and opens with the QA line
+ok   proof 12: a json evidence block above the record is evidence, not the record
+ok   proof 12: the record not last
+ok   prose between the record and the verdict line is refused
+ok   blank lines between the record and the verdict line are allowed
+ok   proof 13: scope n/a is refused, and so are no_comments and no_secrets n/a
+ok   proof 16: an unknown top-level key, and an unknown key in a finding
+ok   proof 17: a should-fix whose id starts with B
+ok   every id prefix matches its severity; SF counts as should-fix
+ok   the verdict follows the findings and the checklist
+ok   the record is JSON, an object, with the four keys and their types
+ok   a json block that is never closed is no record
+ok   a json block inside a longer fence is not a record
+ok   review text is printed only through code()
+ok   N2: control characters from the review are not printed
+ok   N2: a severity named after an Object property gets no prefix rule and is printed escaped
+ok   CRLF line ends are read as LF
+ok   usage: no file, or an unknown flag, exits 2
+ok   the schema uses only keywords the validator applies
+ok   --pr: the newest QA review on the head, from the owner, is checked
+ok   --pr: a newer invalid QA review on the head fails although an older one is valid
+ok   --pr: the newest is chosen by submitted_at, not by the order the API lists
+ok   --pr: a pending review, with no submitted_at, is not checked
+ok   B1 --review: a reply after a QA review with a bad record judges that QA review and fails
+ok   B1 --review: a reply after a valid QA review judges that QA review and passes
+ok   B1 --review: a reply on a head with no QA review has nothing to judge and passes
+ok   B1 --review: an owner review opening Independent QA re-review fails, naming the words
+ok   B1 --review: a re-review on the head is judged even when a reply started the run
+ok   B1 --review: a stranger's review opening Independent QA is not a QA review
+ok   --review: an owner's QA review with a bad record still fails
+ok   --review naming a review that is not on the pull request exits 2
+ok   --pr: a QA review on an older commit is not the head's
+ok   --pr: the record is checked against the commit_id
+review-verdict unit tests: 49/49 passed

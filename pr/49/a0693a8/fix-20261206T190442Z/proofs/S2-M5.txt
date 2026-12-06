@@ -1,0 +1,47 @@
+S2-M5: the first-line commit compared by its first seven characters
+
+== change on d22471c
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index 2aebafd6..1a455c04 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -243,7 +243,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
+   schemaProblems(schema, record, [], schema, problems);
+   if (!isObject(record)) return { problems };
+   if (typeof record.commit === 'string') {
+-    if (reviewed && record.commit !== reviewed)
++    if (reviewed && record.commit.slice(0, 7) !== reviewed.slice(0, 7))
+       problems.push(
+         `the record's commit ${code(record.commit)} is not ${code(reviewed)}, the commit in the first line`,
+       );
+
+== change on the new head
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index e2f5e1cb..148682fe 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -246,7 +246,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
+   schemaProblems(schema, record, [], schema, problems);
+   if (!isObject(record)) return { problems };
+   if (typeof record.commit === 'string') {
+-    if (reviewed && record.commit !== reviewed)
++    if (reviewed && record.commit.slice(0, 7) !== reviewed.slice(0, 7))
+       problems.push(
+         `the record's commit ${code(record.commit)} is not ${code(reviewed)}, the commit in the first line`,
+       );
+
+== command
+node scripts/qa/review-verdict.test.mjs
+
+== red: d22471c's tests with the mutant: exit 0
+review-verdict unit tests: 40/40 passed
+
+== green: the new head's tests with the mutant: exit 1
+FAIL the full commit is compared, not its first seven characters
+     want one problem, got: []
+     
+     0 !== 1
+     
+ok   the first line names the full commit, in a code span or not, and opens with the QA line
+ok   proof 12: a json evidence block above the record is evidence, not the record
+review-verdict unit tests: 48/49 passed

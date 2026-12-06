@@ -1,0 +1,47 @@
+S2-M15: --review naming a review that is not on the PR no longer exits 2
+
+== change on d22471c
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index 2aebafd6..2eac2af5 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -309,7 +309,7 @@ function main(argv) {
+       const { all, isQa } = reviewsOf(pr);
+       if (started !== undefined) {
+         const review = all.find((r) => String(r.id) === started);
+-        if (!review) fail(`review ${started} is not on #${pr}`, 2);
++
+         if (!isQa(review)) {
+           console.log(`review-verdict: review ${started} is not a QA review, so nothing is judged`);
+           process.exit(0);
+
+== change on the new head
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index e2f5e1cb..0e933655 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -313,7 +313,7 @@ function main(argv) {
+       if (started !== undefined && !/^[1-9][0-9]*$/.test(started)) fail(USAGE, 2);
+       const { all, claimsQa } = reviewsOf(pr);
+       const review = started === undefined ? null : all.find((r) => String(r.id) === started);
+-      if (started !== undefined && !review) fail(`review ${started} is not on #${pr}`, 2);
++
+       const newest = all
+         .filter((r) => claimsQa(r) && r.commit_id === head)
+         .filter((r) => typeof r.submitted_at === 'string')
+
+== command
+node scripts/qa/review-verdict.test.mjs
+
+== red: d22471c's tests with the mutant: exit 0
+review-verdict unit tests: 40/40 passed
+
+== green: the new head's tests with the mutant: exit 1
+FAIL --review naming a review that is not on the pull request exits 2
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   0,
+     +   [
+review-verdict unit tests: 48/49 passed

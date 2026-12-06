@@ -1,0 +1,42 @@
+S2-TL1: review-verdict dropped from test-logs.yml's workflows list
+
+== change on d22471c
+diff --git a/.github/workflows/test-logs.yml b/.github/workflows/test-logs.yml
+index 7ab8f412..a7d2b484 100644
+--- a/.github/workflows/test-logs.yml
++++ b/.github/workflows/test-logs.yml
+@@ -17,7 +17,6 @@ on:
+         planted-defects,
+         defect-register,
+         qa-scripts,
+-        review-verdict,
+       ]
+     types: [completed]
+ 
+
+== change on the new head
+diff --git a/.github/workflows/test-logs.yml b/.github/workflows/test-logs.yml
+index 7ab8f412..a7d2b484 100644
+--- a/.github/workflows/test-logs.yml
++++ b/.github/workflows/test-logs.yml
+@@ -17,7 +17,6 @@ on:
+         planted-defects,
+         defect-register,
+         qa-scripts,
+-        review-verdict,
+       ]
+     types: [completed]
+ 
+
+== command
+GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+
+== red: d22471c with the mutant: exit 0 (load before the run:  18:42:22 up 10 days,  9:02,  2 users,  load average: 2.28, 1.79, 1.53)
+qa scripts self-test: 192/192 passed
+
+== green: the new head with the mutant: exit 1 (load before the run:  18:44:54 up 10 days,  9:05,  2 users,  load average: 2.15, 2.09, 1.70)
+FAIL N10 every workflow run on pull requests or a schedule is in test-logs.yml (got  review-verdict, want none)
+qa scripts self-test: 205/206 passed
+
+== the test on the new head
+305:  grep -qE '^  (pull_request|pull_request_review|schedule):' "$w" || continue

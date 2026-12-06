@@ -1,0 +1,47 @@
+S2-WM2: the workflow runs the head's validator instead of the base commit's copy
+
+== change on d22471c
+diff --git a/.github/workflows/review-verdict.yml b/.github/workflows/review-verdict.yml
+index bc5a522f..329afda3 100644
+--- a/.github/workflows/review-verdict.yml
++++ b/.github/workflows/review-verdict.yml
+@@ -35,4 +35,4 @@ jobs:
+           fi
+           mkdir -p "$RUNNER_TEMP/qa-base"
+           git archive "$BASE_SHA" scripts/qa | tar -x -C "$RUNNER_TEMP/qa-base"
+-          node "$RUNNER_TEMP/qa-base/scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA" --review "$REVIEW_ID"
++          node "scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA" --review "$REVIEW_ID"
+
+== change on the new head
+diff --git a/.github/workflows/review-verdict.yml b/.github/workflows/review-verdict.yml
+index f853111b..fadb5a63 100644
+--- a/.github/workflows/review-verdict.yml
++++ b/.github/workflows/review-verdict.yml
+@@ -39,4 +39,4 @@ jobs:
+           fi
+           mkdir -p "$RUNNER_TEMP/qa-base"
+           git archive "$BASE_SHA" scripts/qa | tar -x -C "$RUNNER_TEMP/qa-base"
+-          node "$RUNNER_TEMP/qa-base/scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA" --review "$REVIEW_ID"
++          node "scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA" --review "$REVIEW_ID"
+
+== command
+GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+
+== red: d22471c with the mutant: exit 0 (load before the run:  18:37:33 up 10 days,  8:58,  2 users,  load average: 1.42, 1.59, 1.41)
+qa scripts self-test: 192/192 passed
+
+== green: the new head with the mutant: exit 1 (load before the run:  18:39:54 up 10 days,  9:00,  2 users,  load average: 1.74, 1.65, 1.46)
+FAIL review-verdict's own command, with the base commit's validator, fails a QA review with no record (got 0, want 1)
+FAIL review-verdict judges with the base commit's validator, not the head's (got 0, want 1)
+FAIL review-verdict names the review and the missing record (got 1, want 0)
+FAIL B1 a reply after a QA review with a bad record still fails the run (got 0, want 1)
+FAIL B1 and prints the QA review's problem (got 1, want 0)
+FAIL B1 and prints the QA review's ok line (got 1, want 0)
+FAIL B1 and says there is nothing to judge (got 1, want 0)
+FAIL B1 an owner review opening Independent QA re-review fails (got 0, want 1)
+FAIL B1 and names the words it must open with (got 1, want 0)
+qa scripts self-test: 197/206 passed
+
+== the test on the new head
+325:git -C "$rv/repo" commit -qam "head: a validator that passes everything"
+348:grep -q 'the head copy judged' "$t/out"; ok $? 1 "review-verdict judges with the base commit's validator, not the head's"

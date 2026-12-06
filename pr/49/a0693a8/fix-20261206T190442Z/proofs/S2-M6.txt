@@ -1,0 +1,47 @@
+S2-M6: the commit_id compared by its first seven characters
+
+== change on d22471c
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index 2aebafd6..33d8e86a 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -247,7 +247,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
+       problems.push(
+         `the record's commit ${code(record.commit)} is not ${code(reviewed)}, the commit in the first line`,
+       );
+-    if (commitId && record.commit !== commitId)
++    if (commitId && record.commit.slice(0, 7) !== commitId.slice(0, 7))
+       problems.push(
+         `the record's commit ${code(record.commit)} is not ${code(commitId)}, the commit the review was posted on`,
+       );
+
+== change on the new head
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index e2f5e1cb..46521778 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -250,7 +250,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
+       problems.push(
+         `the record's commit ${code(record.commit)} is not ${code(reviewed)}, the commit in the first line`,
+       );
+-    if (commitId && record.commit !== commitId)
++    if (commitId && record.commit.slice(0, 7) !== commitId.slice(0, 7))
+       problems.push(
+         `the record's commit ${code(record.commit)} is not ${code(commitId)}, the commit the review was posted on`,
+       );
+
+== command
+node scripts/qa/review-verdict.test.mjs
+
+== red: d22471c's tests with the mutant: exit 0
+review-verdict unit tests: 40/40 passed
+
+== green: the new head's tests with the mutant: exit 1
+FAIL the full commit is compared, not its first seven characters
+     want one problem, got: []
+     
+     0 !== 1
+     
+ok   the first line names the full commit, in a code span or not, and opens with the QA line
+ok   proof 12: a json evidence block above the record is evidence, not the record
+review-verdict unit tests: 48/49 passed

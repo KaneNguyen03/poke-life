@@ -1,0 +1,93 @@
+B1 case 4: an owner review opening Independent QA re-review (the run started by review 93)
+Want: exit 1, the line naming the words.
+
+== change
+B1 fix in baabc7bd: scripts/qa/review-verdict.mjs, the --pr/--review branch of main().
+@@ -289,7 +292,9 @@ function reviewsOf(pr) {
+     .split('\n')
+     .filter(Boolean)
+     .map((l) => JSON.parse(l));
+-  return { all, isQa: (r) => isQaReview(r, owner) };
++  const claimsQa = (r) =>
++    r?.user?.login === owner && typeof r.body === 'string' && r.body.startsWith(QA_WORDS);
++  return { all, claimsQa };
+ }
+ 
+ function main(argv) {
+@@ -306,20 +311,20 @@ function main(argv) {
+     if (pr !== undefined || head !== undefined) {
+       if (!/^[1-9][0-9]*$/.test(pr ?? '') || !/^[0-9a-f]{40}$/.test(head ?? '')) fail(USAGE, 2);
+       if (started !== undefined && !/^[1-9][0-9]*$/.test(started)) fail(USAGE, 2);
+-      const { all, isQa } = reviewsOf(pr);
+-      if (started !== undefined) {
+-        const review = all.find((r) => String(r.id) === started);
+-        if (!review) fail(`review ${started} is not on #${pr}`, 2);
+-        if (!isQa(review)) {
+-          console.log(`review-verdict: review ${started} is not a QA review, so nothing is judged`);
+-          process.exit(0);
+-        }
+-      }
++      const { all, claimsQa } = reviewsOf(pr);
++      const review = started === undefined ? null : all.find((r) => String(r.id) === started);
++      if (started !== undefined && !review) fail(`review ${started} is not on #${pr}`, 2);
+       const newest = all
+-        .filter((r) => isQa(r) && r.commit_id === head)
++        .filter((r) => claimsQa(r) && r.commit_id === head)
+         .filter((r) => typeof r.submitted_at === 'string')
+         .sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at))
+         .at(-1);
++      if (!newest && review && !claimsQa(review)) {
++        console.log(
++          `review-verdict: review ${started} is not a QA review, and head ${head.slice(0, 7)} of #${pr} has no QA review, so there is nothing to judge`,
++        );
++        process.exit(0);
++      }
+       if (!newest) {
+         console.log(
+           `review-verdict: no QA review on head ${head.slice(0, 7)} of #${pr}, so nothing says it passed`,
+
+== fixture served by the stub gh for repos/o/r/pulls/9/reviews
+[
+ {
+  "id": 91,
+  "user": {
+   "login": "o"
+  },
+  "commit_id": "2fa81ea8779fc03f4fcf0c2308631d7063dddacb",
+  "submitted_at": "2026-12-05T08:00:00Z",
+  "body": "Independent QA review by a Claude agent working for Kane, of commit 2fa81ea8779fc03f4fcf0c2308631d7063dddacb, run in a stub.\n\n```json\n{\"verdict\":\"pass\",\"commit\":\"2fa81ea8779fc03f4fcf0c2308631d7063dddacb\",\"findings\":[],\"checklist\":{\"scope\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"tests_added\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"failing_first\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"no_comments\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"no_secrets\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"live_scenario\":{\"result\":\"n/a\",\"reason\":\"shown in the log\"}}}\n```\n\nVerdict: pass\n"
+ },
+ {
+  "id": 93,
+  "user": {
+   "login": "o"
+  },
+  "commit_id": "2fa81ea8779fc03f4fcf0c2308631d7063dddacb",
+  "submitted_at": "2026-12-05T08:00:01Z",
+  "body": "Independent QA re-review by a Claude agent working for Kane, of commit 2fa81ea8779fc03f4fcf0c2308631d7063dddacb, run in a stub.\n\n```json\n{\"verdict\":\"pass\",\"commit\":\"2fa81ea8779fc03f4fcf0c2308631d7063dddacb\",\"findings\":[],\"checklist\":{\"scope\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"tests_added\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"failing_first\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"no_comments\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"no_secrets\":{\"result\":\"pass\",\"reason\":\"shown in the log\"},\"live_scenario\":{\"result\":\"n/a\",\"reason\":\"shown in the log\"}}}\n```\n\nVerdict: pass\n"
+ }
+]
+== unit test (scripts/qa/review-verdict.test.mjs of the new head), command: node scripts/qa/review-verdict.test.mjs
+red, the new test file run against d22471c's validator (its one import of code() taken from qa-log.mjs, which d22471c's validator does not re-export): suite exit 1
+FAIL B1 --review: an owner review opening Independent QA re-review fails, naming the words
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+       [
+     +   0,
+     -   1,
+         [
+     +     'review-verdict: review 6 is not a QA review, so nothing is judged'
+     -     'review-verdict: review 6: the first line does not open with "Independent QA review", so the QA log does not count this review'
+         ]
+       ]
+     
+green, on the new head: suite exit 0
+ok   B1 --review: an owner review opening Independent QA re-review fails, naming the words
+
+== the workflow's own run: block (read from .github/workflows/review-verdict.yml of each clone), with the stub gh, in a scratch repository whose base commit holds that clone's scripts/qa and whose head holds a validator that passes everything
+command: cd <scratch repo> && PATH=<stub>:$PATH GITHUB_REPOSITORY=o/r PR=9 HEAD_SHA=2fa81ea8779fc03f4fcf0c2308631d7063dddacb BASE_SHA=<base> REVIEW_ID=93 RUNNER_TEMP=<tmp> bash --noprofile --norc -e run.sh
+red, d22471c: exit 0
+review-verdict: review 93 is not a QA review, so nothing is judged
+green, new head: exit 1
+review-verdict: review 93: the first line does not open with "Independent QA review", so the QA log does not count this review
