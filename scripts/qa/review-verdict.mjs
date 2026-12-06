@@ -9,7 +9,8 @@ const USAGE =
 const SCHEMA_FILE = join(dirname(fileURLToPath(import.meta.url)), 'review-verdict.schema.json');
 const NO_VERDICT = 'no verdict line';
 const QA_WORDS = 'Independent QA';
-const CONTROL = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
+const CONTROL =
+  /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 const FULL_SHA = /\b[0-9a-f]{40}\b/;
 const ANY_RESULT = ['pass', 'fail', 'n/a'];
 const ALWAYS_RUN = ['pass', 'fail'];

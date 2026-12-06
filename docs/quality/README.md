@@ -199,9 +199,11 @@ runs only for a review from the repository owner's account (`if:` on the reviewe
 by `qa.test.sh`): anyone can review a public repository, and each run is archived by `test-logs`,
 which skips a skipped run. It runs
 `node scripts/qa/review-verdict.mjs --pr <n> --head <sha> --review <id>`, where `<id>` is the review
-that started the run. That judges the newest review on the head from the owner's account whose
-text opens with `Independent QA`, whatever review started the run (a reply on a review thread
-included), and checks its `commit` also against the review's `commit_id`. One that opens with
+that started the run. A QA review that starts the run is judged itself; a run started by any other
+review (a reply on a review thread included) judges the newest claimed QA review on the head. Either
+way its `commit` is also checked against the review's `commit_id`. A claimed QA review is a review
+from the owner's account whose text opens with exactly `Independent QA`, a reply that opens so
+included; one that opens with whitespace, a byte-order mark or lower case is not. One that opens with
 `Independent QA` but not with `Independent QA review` (such as `Independent QA re-review`) fails,
 naming the words it must open with. Every run is kept under `ci/` on `qa-logs`.
 
@@ -220,16 +222,16 @@ started by any other review judges the newest QA review on the head. A head with
 no failing run, so the check is not required.
 
 **The coordinator** sets `qa-review` on a head only when the newest `review-verdict` run on that
-head succeeded and printed `review <id>: ok` for the review whose verdict it reads. On a pull
-request that changes `.github/workflows/review-verdict.yml`, the coordinator checks the review by
-hand with `main`'s validator: `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>` from a
-checkout of `main`. When a pull request's base has no validator, no run prints an `ok` line, so
-before setting `qa-review` the coordinator runs the validator by hand on the posted review with
-`node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`: `main`'s copy for a pull request branched
-before the validator merged, and the pull request's own copy for the pull request that adds it. That
-mode reads the review from GitHub and checks its record against the review's `commit_id` and the
-head. File mode (`<review.md>`) does not see the `commit_id`, so after a file-mode check the
-coordinator also compares the review's `commit_id` with the head before setting `qa-review`.
+head whose job ran (a review from another account gives a skipped run, which does not count)
+succeeded and printed `review <id>: ok` for the review whose verdict it reads. Its check by hand is
+always `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`, where `<sha>` is the head it sets
+`qa-review` on. That mode reads the posted review from GitHub and checks its record against its
+first line, its `commit_id` and that head. File mode (`<review.md>`) is the reviewer's check of its
+own file before posting, never the coordinator's. The coordinator checks by hand, with that
+command, in two cases. On a pull request that changes `.github/workflows/review-verdict.yml`, it
+uses `main`'s copy. When a pull request's base has no validator, no run prints an `ok` line: it uses
+`main`'s copy for a pull request branched before the validator merged, and the pull request's own
+copy for the pull request that adds it.
 
 ## The QA log
 

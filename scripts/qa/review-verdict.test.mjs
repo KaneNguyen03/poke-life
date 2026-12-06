@@ -482,6 +482,13 @@ test('N2: control characters from the review are not printed', () => {
   );
   assert.equal(printed('a\u001bb'), '`ab`');
 });
+test('N5: Unicode format characters from the review are not printed', () => {
+  const bidi = 'a\u202eb\u2066c\u2069d\u202ae\u200ff\u061cg\ufeffh';
+  const r = cli(review({ rec: record({ [bidi]: 1 }) }));
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.lines, ['review-verdict: the record has the unknown key `abcdefgh`']);
+  assert.equal(printed('x\u202dy\u2067z'), '`xyz`');
+});
 test('N2: a severity named after an Object property gets no prefix rule and is printed escaped', () => {
   const p = problems(
     review({ rec: record({ findings: [S1, { ...N1, severity: 'constructor' }] }) }),
@@ -592,6 +599,18 @@ test('--pr: the newest is chosen by submitted_at, not by the order the API lists
   ]);
   assert.equal(r.status, 1);
   assert.match(r.lines[0], /^review-verdict: review 5: no verdict record/);
+});
+test('--pr: a lower review id submitted later is the newest (not the highest id)', () => {
+  const r = ghRun([
+    posted(7, review(), { submitted: '2026-12-05T09:00:00Z' }),
+    posted(3, noRecord, { submitted: '2026-12-05T10:00:00Z' }),
+  ]);
+  assert.equal(r.status, 1);
+  assert.match(r.lines[0], /^review-verdict: review 3: no verdict record/);
+});
+test('--review: a QA review whose commit_id is not 40 hex characters exits 2', () => {
+  const r = ghRun([posted(2, review(), { commit: 'abc1234' })], HEAD, ['--review', '2']);
+  assert.equal(r.status, 2);
 });
 test('--pr: a pending review, with no submitted_at, is not checked', () => {
   const r = ghRun([posted(2, review()), posted(6, noRecord, { submitted: null })]);
