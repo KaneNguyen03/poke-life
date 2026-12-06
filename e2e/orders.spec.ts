@@ -4,7 +4,7 @@ const SAUCE_BOWL = ['rice', 'salmon', 'edamame', 'shoyu'];
 
 test.describe(
   'orders',
-  { annotation: { type: 'allure.label.feature', description: 'Order history and cancel' } },
+  { annotation: { type: 'allure.label.feature', description: 'Orders' } },
   () => {
     test('the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it', async ({
       page,

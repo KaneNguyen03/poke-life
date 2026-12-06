@@ -149,7 +149,11 @@ describe('the Cancel button', () => {
       return [field(html, 'status'), buttons(html), alert(html)];
     });
     expect(shown).toEqual(
-      failures.map(() => ['Placed', ['Cancel order'], 'The order was not cancelled. Try again.']),
+      failures.map(() => [
+        'Placed',
+        ['Cancel order'],
+        'We could not confirm that the order was cancelled. Try again.',
+      ]),
     );
   });
 });

@@ -35,11 +35,13 @@ export function OrdersView({
   orders,
   hasMore,
   loadingMore,
+  loadFailed,
   onLoadMore,
 }: {
   orders: readonly OrderView[];
   hasMore: boolean;
   loadingMore: boolean;
+  loadFailed: boolean;
   onLoadMore: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -98,6 +100,11 @@ export function OrdersView({
           {t('orders.loadMore')}
         </button>
       ) : null}
+      {loadFailed ? (
+        <p role="alert" className="text-sm text-danger">
+          {t('errors.generic')}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -120,6 +127,7 @@ function History({ viewer }: { viewer: string }) {
       orders={history.data.pages.flat()}
       hasMore={history.hasNextPage}
       loadingMore={history.isFetchingNextPage}
+      loadFailed={history.isFetchNextPageError}
       onLoadMore={() => {
         void history.fetchNextPage();
       }}

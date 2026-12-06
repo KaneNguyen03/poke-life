@@ -18,8 +18,9 @@ function render(
   {
     hasMore = false,
     loadingMore = false,
+    loadFailed = false,
     locale = 'en',
-  }: { hasMore?: boolean; loadingMore?: boolean; locale?: Locale } = {},
+  }: { hasMore?: boolean; loadingMore?: boolean; loadFailed?: boolean; locale?: Locale } = {},
 ) {
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
@@ -28,6 +29,7 @@ function render(
           orders={orders}
           hasMore={hasMore}
           loadingMore={loadingMore}
+          loadFailed={loadFailed}
           onLoadMore={() => undefined}
         />
       </MemoryRouter>
@@ -110,6 +112,15 @@ describe('the order history', () => {
     expect(more(false, false)).toBeUndefined();
     expect(more(true, false)).not.toContain('disabled=""');
     expect(more(true, true)).toContain('disabled=""');
+  });
+
+  it('says so when Load more fails, keeping the loaded orders and Load more for a retry', () => {
+    const html = render([numbered(43)], { hasMore: true, loadFailed: true });
+    expect(/role="alert"[^>]*>([^<]*)</.exec(html)?.[1]).toBe('Something went wrong. Try again.');
+    expect(html).toContain('data-order-id="00000000-0000-4000-8000-000000000043"');
+    expect(/<button[^>]*data-action="load-more"[^>]*>/.exec(html)?.[0]).not.toContain(
+      'disabled=""',
+    );
   });
 
   it('says an empty history is empty and links to the menu', () => {
