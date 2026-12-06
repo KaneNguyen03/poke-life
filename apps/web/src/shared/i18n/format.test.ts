@@ -12,8 +12,8 @@ describe('formatters', () => {
     expect(formatKcal(843, 'vi')).toBe('843 kcal');
   });
 
-  it("writes a time in the visitor's locale, in the shop's time zone (UTC+7)", () => {
-    expect(formatDateTime('2026-12-04T00:00:00.000Z', 'en')).toBe('Dec 4, 2026, 7:00 AM');
-    expect(formatDateTime('2026-12-04T00:00:00.000Z', 'vi')).toBe('07:00 4 thg 12, 2026');
+  it("writes a time in the visitor's locale, in the shop's time zone, named GMT+7", () => {
+    expect(formatDateTime('2026-12-04T00:00:00.000Z', 'en')).toBe('Dec 4, 2026, 7:00 AM GMT+7');
+    expect(formatDateTime('2026-12-04T00:00:00.000Z', 'vi')).toBe('07:00 GMT+7 4 thg 12, 2026');
   });
 });

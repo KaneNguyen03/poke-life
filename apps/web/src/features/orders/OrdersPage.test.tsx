@@ -84,14 +84,14 @@ describe('the order history', () => {
     expect(rows(html)).toEqual([
       [
         '#43 → /orders/00000000-0000-4000-8000-000000000043',
-        'Dec 4, 2026, 7:00 AM',
+        'Dec 4, 2026, 7:00 AM GMT+7',
         'Placed',
         '115,000 ₫',
         'Not paid yet',
       ],
       [
         '#42 → /orders/00000000-0000-4000-8000-000000000901',
-        'Dec 4, 2026, 6:00 AM',
+        'Dec 4, 2026, 6:00 AM GMT+7',
         'Awaiting payment',
         '115,000 ₫',
         'Not paid yet',
@@ -99,7 +99,7 @@ describe('the order history', () => {
       ],
     ]);
     expect(rows(render([numbered(43)], { locale: 'vi' }))[0]?.slice(1, 3)).toEqual([
-      '07:00 4 thg 12, 2026',
+      '07:00 GMT+7 4 thg 12, 2026',
       'Đã đặt',
     ]);
   });

@@ -14,8 +14,12 @@ const SHOP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 
 export function formatDateTime(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
     timeZone: SHOP_TIME_ZONE,
+    timeZoneName: 'short',
   }).format(new Date(iso));
 }

@@ -215,12 +215,12 @@ describe('the order page', () => {
 
   it("writes each event's time in the visitor's locale", () => {
     expect(all(render(order), 'event-at')).toEqual([
-      'Dec 4, 2026, 7:00 AM',
-      'Dec 4, 2026, 7:05 AM',
+      'Dec 4, 2026, 7:00 AM GMT+7',
+      'Dec 4, 2026, 7:05 AM GMT+7',
     ]);
     expect(all(render(order, { locale: 'vi' }), 'event-at')).toEqual([
-      '07:00 4 thg 12, 2026',
-      '07:05 4 thg 12, 2026',
+      '07:00 GMT+7 4 thg 12, 2026',
+      '07:05 GMT+7 4 thg 12, 2026',
     ]);
   });
 
