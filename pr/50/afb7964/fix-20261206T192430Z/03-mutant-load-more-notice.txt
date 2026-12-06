@@ -1,0 +1,10 @@
+# The new "Load more fails" test, against a mutant (in place at afb7964, reverted, not committed)
+## change
+apps/web/src/features/orders/OrdersPage.tsx: `loadFailed={false}` in History, and `{loadFailed && false ? (` in OrdersView
+## command
+$ npx vitest run --root apps/web src/features/orders/OrdersPage.test.tsx
+## result
+FAIL  src/features/orders/OrdersPage.test.tsx > the order history > says so when Load more fails, keeping the loaded orders and Load more for a retry
+AssertionError: expected undefined to be 'Something went wrong. Try again.' // Object.is equality
+Tests  1 failed | 5 passed (6)
+exit=1
