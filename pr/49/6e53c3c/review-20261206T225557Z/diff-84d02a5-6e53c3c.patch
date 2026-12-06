@@ -1,0 +1,97 @@
+diff --git a/docs/quality/README.md b/docs/quality/README.md
+index b85e2880..308e295d 100644
+--- a/docs/quality/README.md
++++ b/docs/quality/README.md
+@@ -199,9 +199,11 @@ runs only for a review from the repository owner's account (`if:` on the reviewe
+ by `qa.test.sh`): anyone can review a public repository, and each run is archived by `test-logs`,
+ which skips a skipped run. It runs
+ `node scripts/qa/review-verdict.mjs --pr <n> --head <sha> --review <id>`, where `<id>` is the review
+-that started the run. That judges the newest review on the head from the owner's account whose
+-text opens with `Independent QA`, whatever review started the run (a reply on a review thread
+-included), and checks its `commit` also against the review's `commit_id`. One that opens with
++that started the run. A QA review that starts the run is judged itself; a run started by any other
++review (a reply on a review thread included) judges the newest claimed QA review on the head. Either
++way its `commit` is also checked against the review's `commit_id`. A claimed QA review is a review
++from the owner's account whose text opens with exactly `Independent QA`, a reply that opens so
++included; one that opens with whitespace, a byte-order mark or lower case is not. One that opens with
+ `Independent QA` but not with `Independent QA review` (such as `Independent QA re-review`) fails,
+ naming the words it must open with. Every run is kept under `ci/` on `qa-logs`.
+ 
+@@ -220,16 +222,16 @@ started by any other review judges the newest QA review on the head. A head with
+ no failing run, so the check is not required.
+ 
+ **The coordinator** sets `qa-review` on a head only when the newest `review-verdict` run on that
+-head succeeded and printed `review <id>: ok` for the review whose verdict it reads. On a pull
+-request that changes `.github/workflows/review-verdict.yml`, the coordinator checks the review by
+-hand with `main`'s validator: `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>` from a
+-checkout of `main`. When a pull request's base has no validator, no run prints an `ok` line, so
+-before setting `qa-review` the coordinator runs the validator by hand on the posted review with
+-`node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`: `main`'s copy for a pull request branched
+-before the validator merged, and the pull request's own copy for the pull request that adds it. That
+-mode reads the review from GitHub and checks its record against the review's `commit_id` and the
+-head. File mode (`<review.md>`) does not see the `commit_id`, so after a file-mode check the
+-coordinator also compares the review's `commit_id` with the head before setting `qa-review`.
++head whose job ran (a review from another account gives a skipped run, which does not count)
++succeeded and printed `review <id>: ok` for the review whose verdict it reads. Its check by hand is
++always `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`, where `<sha>` is the head it sets
++`qa-review` on. That mode reads the posted review from GitHub and checks its record against its
++first line, its `commit_id` and that head. File mode (`<review.md>`) is the reviewer's check of its
++own file before posting, never the coordinator's. The coordinator checks by hand, with that
++command, in two cases. On a pull request that changes `.github/workflows/review-verdict.yml`, it
++uses `main`'s copy. When a pull request's base has no validator, no run prints an `ok` line: it uses
++`main`'s copy for a pull request branched before the validator merged, and the pull request's own
++copy for the pull request that adds it.
+ 
+ ## The QA log
+ 
+diff --git a/scripts/qa/review-verdict.mjs b/scripts/qa/review-verdict.mjs
+index 410fb4fe..5a923a5e 100644
+--- a/scripts/qa/review-verdict.mjs
++++ b/scripts/qa/review-verdict.mjs
+@@ -9,7 +9,8 @@ const USAGE =
+ const SCHEMA_FILE = join(dirname(fileURLToPath(import.meta.url)), 'review-verdict.schema.json');
+ const NO_VERDICT = 'no verdict line';
+ const QA_WORDS = 'Independent QA';
+-const CONTROL = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
++const CONTROL =
++  /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+ const FULL_SHA = /\b[0-9a-f]{40}\b/;
+ const ANY_RESULT = ['pass', 'fail', 'n/a'];
+ const ALWAYS_RUN = ['pass', 'fail'];
+diff --git a/scripts/qa/review-verdict.test.mjs b/scripts/qa/review-verdict.test.mjs
+index de8de6fc..a8268667 100644
+--- a/scripts/qa/review-verdict.test.mjs
++++ b/scripts/qa/review-verdict.test.mjs
+@@ -482,6 +482,13 @@ test('N2: control characters from the review are not printed', () => {
+   );
+   assert.equal(printed('a\u001bb'), '`ab`');
+ });
++test('N5: Unicode format characters from the review are not printed', () => {
++  const bidi = 'a\u202eb\u2066c\u2069d\u202ae\u200ff\u061cg\ufeffh';
++  const r = cli(review({ rec: record({ [bidi]: 1 }) }));
++  assert.equal(r.status, 1);
++  assert.deepEqual(r.lines, ['review-verdict: the record has the unknown key `abcdefgh`']);
++  assert.equal(printed('x\u202dy\u2067z'), '`xyz`');
++});
+ test('N2: a severity named after an Object property gets no prefix rule and is printed escaped', () => {
+   const p = problems(
+     review({ rec: record({ findings: [S1, { ...N1, severity: 'constructor' }] }) }),
+@@ -593,6 +600,18 @@ test('--pr: the newest is chosen by submitted_at, not by the order the API lists
+   assert.equal(r.status, 1);
+   assert.match(r.lines[0], /^review-verdict: review 5: no verdict record/);
+ });
++test('--pr: a lower review id submitted later is the newest (not the highest id)', () => {
++  const r = ghRun([
++    posted(7, review(), { submitted: '2026-12-05T09:00:00Z' }),
++    posted(3, noRecord, { submitted: '2026-12-05T10:00:00Z' }),
++  ]);
++  assert.equal(r.status, 1);
++  assert.match(r.lines[0], /^review-verdict: review 3: no verdict record/);
++});
++test('--review: a QA review whose commit_id is not 40 hex characters exits 2', () => {
++  const r = ghRun([posted(2, review(), { commit: 'abc1234' })], HEAD, ['--review', '2']);
++  assert.equal(r.status, 2);
++});
+ test('--pr: a pending review, with no submitted_at, is not checked', () => {
+   const r = ghRun([posted(2, review()), posted(6, noRecord, { submitted: null })]);
+   assert.deepEqual(

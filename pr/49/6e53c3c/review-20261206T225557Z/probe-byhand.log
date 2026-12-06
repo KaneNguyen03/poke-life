@@ -1,0 +1,11 @@
+## the coordinator's by-hand path (docs/quality/README.md:226-229): --pr 9 --head <sha>, this PR's copy
+record and first line name OLD, posted on HEAD; --head HEAD            exit 1 | review-verdict: review 50: the record's commit `affdb6026b02ab3de3f5099d3f7960daacf983f3` is not `2fa81ea8779fc03f4fcf0c2308631d7063dddacb`, the commit the review was posted on~
+valid review posted on OLD only; --head HEAD                           exit 1 | review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed~
+valid review posted on OLD only; --head OLD (the reviewed sha, not the PR head) exit 0 | review-verdict: review 50: ok, `pass` at `affdb60` with 0 findings~
+valid review on HEAD; --head HEAD                                      exit 0 | review-verdict: review 50: ok, `pass` at `2fa81ea` with 0 findings~
+valid review on HEAD then an owner reply; --head HEAD                  exit 0 | review-verdict: review 50: ok, `pass` at `2fa81ea` with 0 findings~
+only an owner reply on HEAD; --head HEAD                               exit 1 | review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed~
+valid review on HEAD, newer invalid on HEAD; --head HEAD               exit 1 | review-verdict: review 51: no verdict record: a QA review carries one fenced json block just before its verdict line~
+older valid QA review A, newer valid QA review B, both on HEAD; --head HEAD exit 0 | review-verdict: review 51: ok, `pass` at `2fa81ea` with 0 findings~
+older valid QA review on HEAD, newer claimed re-review on HEAD; --head HEAD exit 1 | review-verdict: review 51: the first line does not open with "Independent QA review", so the QA log does not count this review~
+a claimed review with a BOM on HEAD only; --head HEAD                  exit 1 | review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed~
