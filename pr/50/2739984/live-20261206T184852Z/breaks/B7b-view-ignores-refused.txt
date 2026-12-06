@@ -1,0 +1,69 @@
+# break B7b-view-ignores-refused
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..690a9c83 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -30,7 +30,7 @@ function CancelControl({
+ }) {
+   const { t } = useI18n();
+   const askId = useId();
+-  const shown = ownerCanCancel(status) && !state.refused;
++  const shown = ownerCanCancel(status);
+   const sending = state.step === 'sending';
+   if (!shown && !state.notice) return null;
+   return (
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 1 failed) 111ms
+   ❯ the Cancel button (5)
+     × after 409 ORDER_INVALID_TRANSITION, hides Cancel and says the order can no longer be cancelled, in both locales 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_INVALID_TRANSITION, hides Cancel and says the order can no longer be cancelled, in both locales
+AssertionError: expected [ [ [ 'Cancel order' ], …(1) ], …(1) ] to deeply equal [ [ [], …(1) ], [ [], …(1) ] ]
+
+- Expected
++ Received
+
+  [
+    [
+-     [],
++     [
++       "Cancel order",
++     ],
+      "This order can no longer be cancelled.",
+    ],
++   [
+      [
+-     [],
++       "Hủy đơn",
++     ],
+      "Đơn hàng này không thể hủy được nữa.",
+    ],
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:135:19
+    133|       return [buttons(html), alert(html)];
+    134|     });
+    135|     expect(shown).toEqual([
+       |                   ^
+    136|       [[], 'This order can no longer be cancelled.'],
+    137|       [[], 'Đơn hàng này không thể hủy được nữa.'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 25 passed (26)
+   Start at  18:18:05
+   Duration  2.06s (import 64%, tests 22%, transform 12%, worker 2%)
+
+    Isolate  5 workers spawned · ~132ms startup each (spawn + environment, per file)
+             at least ~526ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

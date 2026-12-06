@@ -1,0 +1,79 @@
+# break B7w-page-no-refetch-after-409
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..8209d487 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -209,7 +209,7 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+     } catch (failure) {
+       const refusal = cancelRefusalOf(failure);
+       setCancel(refusal);
+-      if (refusal.refused) await order.refetch();
++      if (refusal.refused) return;
+     }
+   };
+ 
+## command
+$ bash -c npm run build -w @poke-life/web >/dev/null 2>&1 && npm run db:reset >/dev/null 2>&1 && npx playwright test e2e/orders.spec.ts -g 'kitchen'
+
+Running 1 test using 1 worker
+
+[WebServer] (node:3339896) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/orders.spec.ts:81:5 › orders › an order the kitchen started meanwhile can no longer be cancelled (14.7s)
+
+
+  1) [chromium] › e2e/orders.spec.ts:81:5 › orders › an order the kitchen started meanwhile can no longer be cancelled 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('order')
+    Expected: "PREPARING"
+    Received: "PLACED"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('order') with timeout 10000ms
+      - waiting for getByTestId('order')
+        24 × locator resolved to <section data-testid="order" data-status="PLACED" class="flex flex-col gap-6" data-order-id="01a24c96-3fc0-78d8-9b67-8cd017bcbb15">…</section>
+           - unexpected value "PLACED"
+
+
+      105 |         'This order can no longer be cancelled.',
+      106 |       );
+    > 107 |       await expect(order).toHaveAttribute('data-status', 'PREPARING');
+          |                           ^
+      108 |       await expect(order.locator('[data-field="status"]')).toHaveText('Preparing');
+      109 |       await expect(
+      110 |         page.locator('[data-action="cancel"], [data-action="confirm-cancel"]'),
+        at /tmp/tmp.qmoWXvJo3J/clone/e2e/orders.spec.ts:107:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/orders.spec.ts:81:5 › orders › an order the kitchen started meanwhile can no longer be cancelled 
+exit=1

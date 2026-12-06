@@ -1,0 +1,94 @@
+# break B3-timeline-newest-first
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..c61733c1 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -74,7 +74,7 @@ function CancelControl({
+ }
+ 
+ export function oldestFirst(events: readonly OrderEventView[]): OrderEventView[] {
+-  return events.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at));
++  return events.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+ }
+ 
+ function Timeline({ events }: { events: readonly OrderEventView[] }) {
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 2 failed) 105ms
+   ❯ the order page (4)
+     × shows the timeline oldest first, with who moved the order and the reason 13ms
+     × writes each event's time in the visitor's locale 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > shows the timeline oldest first, with who moved the order and the reason
+AssertionError: expected [ [ 'Cancelled', …(2) ], …(2) ] to deeply equal [ [ 'Placed', …(2) ], …(2) ]
+
+- Expected
++ Received
+
+  [
+    [
+-     "Placed",
+-     "Out for delivery",
+      "Cancelled",
++     "Out for delivery",
++     "Placed",
+    ],
+    [
+-     "automatically",
+      "by the restaurant",
+      "by the restaurant",
++     "automatically",
+    ],
+    [
+      "Reason: Delivery failed",
+    ],
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:205:91
+    203|     });
+    204|     const html = render(delivered);
+    205|     expect([all(html, 'event-status'), all(html, 'event-by'), all(html…
+       |                                                                                           ^
+    206|       ['Placed', 'Out for delivery', 'Cancelled'],
+    207|       ['automatically', 'by the restaurant', 'by the restaurant'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > writes each event's time in the visitor's locale
+AssertionError: expected [ 'Dec 4, 2026, 7:05 AM', …(1) ] to deeply equal [ 'Dec 4, 2026, 7:00 AM', …(1) ]
+
+- Expected
++ Received
+
+  [
+-   "Dec 4, 2026, 7:00 AM",
+    "Dec 4, 2026, 7:05 AM",
++   "Dec 4, 2026, 7:00 AM",
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:213:44
+    211|
+    212|   it("writes each event's time in the visitor's locale", () => {
+    213|     expect(all(render(order), 'event-at')).toEqual([
+       |                                            ^
+    214|       'Dec 4, 2026, 7:00 AM',
+    215|       'Dec 4, 2026, 7:05 AM',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 24 passed (26)
+   Start at  18:16:16
+   Duration  2.02s (import 66%, tests 21%, transform 10%, worker 2%)
+
+    Isolate  5 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~504ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

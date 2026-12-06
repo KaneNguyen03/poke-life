@@ -1,0 +1,29 @@
+chromium 159.0.8154.6, locale en
+html lang = en
+POST /api/v1/demo/sandboxes -> 201
+before: GET /api/v1/orders -> 200, 0 orders
+bowl: 525 kcal, 100,000 ₫
+checkout total: 115,000 ₫
+placed cash order 01a24c99-dc71-7b0a-b64f-511aa96e9c67
+bowl: 525 kcal, 100,000 ₫
+checkout total: 115,000 ₫
+placed cash order 01a24c99-dec7-7239-80a6-5ecdf8a78026
+order page before cancel: data-status=PLACED
+asked: "Cancel this order?
+
+Yes, cancel it
+Keep it"
+saved en-cancel-asked.png and en-cancel-asked.txt
+timeline: ["Placed","Cancelled"] (ends in "Cancelled")
+cancel buttons left: 0
+saved en-cancelled-order.png and en-cancelled-order.txt
+history statuses (newest first): ["Placed","Cancelled"]
+saved en-history.png and en-history.txt
+after: GET /api/v1/orders -> 200, 2 orders: [["second","PLACED",525,115000],["first","CANCELLED",525,115000]]
+html lang = en
+POST /api/v1/demo/sandboxes -> 201
+second sandbox at /orders/01a24c99-dc71-7b0a-b64f-511aa96e9c67: "We cannot find this order."
+second sandbox order fields shown: 0
+second sandbox: GET /api/v1/orders/<first> -> 404 NOT_FOUND
+second sandbox: GET /api/v1/orders -> 200, 0 orders
+saved en-second-sandbox-not-found.png and en-second-sandbox-not-found.txt

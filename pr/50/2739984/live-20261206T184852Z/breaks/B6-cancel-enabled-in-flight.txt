@@ -1,0 +1,57 @@
+# break B6-cancel-enabled-in-flight
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..b16e1ffc 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -47,7 +47,6 @@ function CancelControl({
+             type="button"
+             data-action="confirm-cancel"
+             className={buttonClass()}
+-            disabled={sending}
+             onClick={onConfirm}
+           >
+             {t(sending ? 'order.cancelling' : 'order.cancelYes')}
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 1 failed) 113ms
+   ❯ the Cancel button (5)
+     × asks once, then disables both answers while the request is in flight 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > asks once, then disables both answers while the request is in flight
+AssertionError: expected [ 'Cancelling…', 'Keep it (disabled)' ] to deeply equal [ 'Cancelling… (disabled)', …(1) ]
+
+- Expected
++ Received
+
+  [
+-   "Cancelling… (disabled)",
++   "Cancelling…",
+    "Keep it (disabled)",
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:123:84
+    121|       'Keep it',
+    122|     ]);
+    123|     expect(buttons(render(order, { state: { ...CANCEL_IDLE, step: 'sen…
+       |                                                                                    ^
+    124|       'Cancelling… (disabled)',
+    125|       'Keep it (disabled)',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 25 passed (26)
+   Start at  18:18:00
+   Duration  2.02s (import 65%, tests 23%, transform 10%, worker 2%)
+
+    Isolate  5 workers spawned · ~131ms startup each (spawn + environment, per file)
+             at least ~525ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

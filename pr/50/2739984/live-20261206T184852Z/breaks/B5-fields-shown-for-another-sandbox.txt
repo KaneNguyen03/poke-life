@@ -1,0 +1,55 @@
+# break B5-fields-shown-for-another-sandbox
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..a0db5810 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -184,7 +184,7 @@ export function OrderScreen({
+   error: unknown;
+   cancel: CancelControls;
+ }) {
+-  if (!order || isOrderMissing(error)) return <OrderPending error={error} />;
++  if (!order) return <OrderPending error={error} />;
+   return <OrderDetail order={order} cancel={cancel} />;
+ }
+ 
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 1 failed) 120ms
+   ❯ the order page (4)
+     × shows "not found" and no field of any order for a 404, even with an earlier order cached 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > shows "not found" and no field of any order for a 404, even with an earlier order cached
+AssertionError: expected undefined to be 'We cannot find this order.' // Object.is equality
+
+- Expected:
+"We cannot find this order."
+
++ Received:
+undefined
+
+ ❯ src/features/orders/OrderPage.test.tsx:227:27
+    225|     const shown = [render(undefined, { error: missing }), render(order…
+    226|     for (const html of shown) {
+    227|       expect(alert(html)).toBe('We cannot find this order.');
+       |                           ^
+    228|       expect(html).not.toMatch(/data-field|data-testid="order"|#42|Dem…
+    229|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 25 passed (26)
+   Start at  18:17:57
+   Duration  2.00s (import 64%, tests 22%, transform 12%, worker 2%)
+
+    Isolate  5 workers spawned · ~121ms startup each (spawn + environment, per file)
+             at least ~484ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

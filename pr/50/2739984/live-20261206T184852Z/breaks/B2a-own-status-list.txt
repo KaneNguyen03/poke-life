@@ -1,0 +1,58 @@
+# break B2a-own-status-list
+## change
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index 3745b5e7..2352acbf 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -4,7 +4,7 @@ import { ApiError } from '../../shared/api/api-error.js';
+ import type { MessageKey } from '../../shared/i18n/messages.js';
+ 
+ export function ownerCanCancel(status: OrderStatusView): boolean {
+-  return canTransition(status, 'CANCELLED', 'owner');
++  return ['AWAITING_PAYMENT', 'PLACED'].includes(status);
+ }
+ 
+ export interface CancelState {
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 1 failed) 141ms
+   ❯ the Cancel button (5)
+     × follows the domain table's owner -> CANCELLED rule, not a list of its own 33ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > follows the domain table's owner -> CANCELLED rule, not a list of its own
+AssertionError: expected [ 'AWAITING_PAYMENT', 'PLACED' ] to deeply equal [ 'PREPARING' ]
+
+- Expected
++ Received
+
+  [
+-   "PREPARING",
++   "AWAITING_PAYMENT",
++   "PLACED",
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:113:19
+    111|       buttons(render(orderView({ status }))).includes('Cancel order'),
+    112|     );
+    113|     expect(shown).toEqual(['PREPARING']);
+       |                   ^
+    114|     expect(asked).toContainEqual(['PLACED', 'CANCELLED', 'owner']);
+    115|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 25 passed (26)
+   Start at  18:17:54
+   Duration  2.09s (import 64%, tests 25%, transform 9%, worker 2%)
+
+    Isolate  5 workers spawned · ~131ms startup each (spawn + environment, per file)
+             at least ~524ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

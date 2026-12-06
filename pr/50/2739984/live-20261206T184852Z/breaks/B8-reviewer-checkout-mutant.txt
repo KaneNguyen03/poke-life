@@ -1,0 +1,77 @@
+# break B8-reviewer-checkout-mutant
+## change
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..03671052 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -357,7 +357,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+     lines,
+     state: EDITING,
+   });
+-  const state = shownState(held, lines);
++  const state = held.lines === lines ? held.state : EDITING;
+   const show = (next: CheckoutState) => {
+     setHeld({ lines, state: next });
+   };
+## command
+$ bash -c npm run build -w @poke-life/web >/dev/null 2>&1 && npm run db:reset >/dev/null 2>&1 && npx playwright test e2e/ordering.spec.ts -g 'stays disabled'
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab (13.2s)
+
+
+  1) [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('[data-action="place-order"]')
+    Expected: "Placing your order…"
+    Received: "Place order"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveText" locator('[data-action="place-order"]') with timeout 10000ms
+      - waiting for locator('[data-action="place-order"]')
+        24 × locator resolved to <button type="submit" data-action="place-order" class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 bg-brand text-on-brand hover:bg-brand-strong">Place order</button>
+           - unexpected value "Place order"
+
+
+      292 |       await otherTab.locator('[data-slug="miso-soup"] [data-action="add-to-cart"]').click();
+      293 |       await expect(page.getByTestId('cart-count')).toHaveText('2');
+    > 294 |       await expect(placeOrder).toHaveText('Placing your order…');
+          |                                ^
+      295 |       await expect(placeOrder).toBeDisabled();
+      296 |
+      297 |       held.resolve(undefined);
+        at /tmp/tmp.qmoWXvJo3J/clone/e2e/ordering.spec.ts:294:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab 
+exit=1

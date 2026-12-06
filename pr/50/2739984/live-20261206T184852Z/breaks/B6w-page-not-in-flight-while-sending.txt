@@ -1,0 +1,71 @@
+# break B6w-page-not-in-flight-while-sending
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..9af3f417 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -196,7 +196,7 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+   const [cancel, setCancel] = useState(CANCEL_IDLE);
+ 
+   const confirm = async () => {
+-    setCancel({ ...CANCEL_IDLE, step: 'sending' });
++    setCancel({ ...CANCEL_IDLE, step: 'asking' });
+     try {
+       const answer = await customer.request(
+         `/orders/${encodeURIComponent(orderId)}/cancel`,
+## command
+$ bash -c npm run build -w @poke-life/web >/dev/null 2>&1 && npm run db:reset >/dev/null 2>&1 && npx playwright test e2e/orders.spec.ts -g 'plan scenario'
+
+Running 1 test using 1 worker
+
+[WebServer] (node:3338474) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/orders.spec.ts:9:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (13.6s)
+
+
+  1) [chromium] › e2e/orders.spec.ts:9:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('[data-action="confirm-cancel"]')
+    Expected: "Cancelling…"
+    Received: "Yes, cancel it"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveText" locator('[data-action="confirm-cancel"]') with timeout 10000ms
+      - waiting for locator('[data-action="confirm-cancel"]')
+        24 × locator resolved to <button type="button" data-action="confirm-cancel" class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 bg-brand text-on-brand hover:bg-brand-strong">Yes, cancel it</button>
+           - unexpected value "Yes, cancel it"
+
+
+      44 |       await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+      45 |       const confirm = page.locator('[data-action="confirm-cancel"]');
+    > 46 |       await expect(confirm).toHaveText('Cancelling…');
+         |                             ^
+      47 |       await expect(confirm).toBeDisabled();
+      48 |       held.resolve(undefined);
+      49 |
+        at /tmp/tmp.qmoWXvJo3J/clone/e2e/orders.spec.ts:46:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/orders.spec.ts:9:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it 
+exit=1

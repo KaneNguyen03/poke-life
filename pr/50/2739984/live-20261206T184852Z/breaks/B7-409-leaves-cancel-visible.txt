@@ -1,0 +1,68 @@
+# break B7-409-leaves-cancel-visible
+## change
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index 3745b5e7..2655ae9d 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -17,6 +17,6 @@ export const CANCEL_IDLE: CancelState = { step: 'idle', refused: false, notice:
+ 
+ export function cancelRefusalOf(failure: unknown): CancelState {
+   if (failure instanceof ApiError && failure.code === 'ORDER_INVALID_TRANSITION')
+-    return { step: 'idle', refused: true, notice: 'order.cannotCancel' };
++    return { step: 'idle', refused: false, notice: 'order.cannotCancel' };
+   return { step: 'idle', refused: false, notice: 'order.cancelFailed' };
+ }
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 1 failed) 133ms
+   ❯ the Cancel button (5)
+     × after 409 ORDER_INVALID_TRANSITION, hides Cancel and says the order can no longer be cancelled, in both locales 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_INVALID_TRANSITION, hides Cancel and says the order can no longer be cancelled, in both locales
+AssertionError: expected [ [ [ 'Cancel order' ], …(1) ], …(1) ] to deeply equal [ [ [], …(1) ], [ [], …(1) ] ]
+
+- Expected
++ Received
+
+  [
+    [
+-     [],
++     [
++       "Cancel order",
++     ],
+      "This order can no longer be cancelled.",
+    ],
++   [
+      [
+-     [],
++       "Hủy đơn",
++     ],
+      "Đơn hàng này không thể hủy được nữa.",
+    ],
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:135:19
+    133|       return [buttons(html), alert(html)];
+    134|     });
+    135|     expect(shown).toEqual([
+       |                   ^
+    136|       [[], 'This order can no longer be cancelled.'],
+    137|       [[], 'Đơn hàng này không thể hủy được nữa.'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 25 passed (26)
+   Start at  18:18:03
+   Duration  2.04s (import 66%, tests 24%, transform 8%, worker 2%)
+
+    Isolate  5 workers spawned · ~136ms startup each (spawn + environment, per file)
+             at least ~543ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

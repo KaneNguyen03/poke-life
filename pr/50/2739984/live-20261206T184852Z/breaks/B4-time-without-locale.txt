@@ -1,0 +1,103 @@
+# break B4-time-without-locale
+## change
+diff --git a/apps/web/src/shared/i18n/format.ts b/apps/web/src/shared/i18n/format.ts
+index fec6b3e9..1b9060bf 100644
+--- a/apps/web/src/shared/i18n/format.ts
++++ b/apps/web/src/shared/i18n/format.ts
+@@ -13,7 +13,7 @@ export function formatKcal(kcal: number, locale: Locale): string {
+ const SHOP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+ 
+ export function formatDateTime(iso: string, locale: Locale): string {
+-  return new Intl.DateTimeFormat(locale, {
++  return new Intl.DateTimeFormat(undefined, {
+     dateStyle: 'medium',
+     timeStyle: 'short',
+     timeZone: SHOP_TIME_ZONE,
+## command
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.qmoWXvJo3J/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (9 tests | 1 failed) 111ms
+   ❯ the order page (4)
+     × writes each event's time in the visitor's locale 13ms
+ ❯ src/features/orders/OrdersPage.test.tsx (5 tests | 1 failed) 85ms
+   ❯ the order history (4)
+     × lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment 59ms
+ ❯ src/shared/i18n/format.test.ts (3 tests | 1 failed) 39ms
+   ❯ formatters (3)
+     × writes a time in the visitor's locale, in the shop's time zone (UTC+7) 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > writes each event's time in the visitor's locale
+AssertionError: expected [ 'Dec 4, 2026, 7:00 AM', …(1) ] to deeply equal [ '07:00 4 thg 12, 2026', …(1) ]
+
+- Expected
++ Received
+
+  [
+-   "07:00 4 thg 12, 2026",
+-   "07:05 4 thg 12, 2026",
++   "Dec 4, 2026, 7:00 AM",
++   "Dec 4, 2026, 7:05 AM",
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:217:62
+    215|       'Dec 4, 2026, 7:05 AM',
+    216|     ]);
+    217|     expect(all(render(order, { locale: 'vi' }), 'event-at')).toEqual([
+       |                                                              ^
+    218|       '07:00 4 thg 12, 2026',
+    219|       '07:05 4 thg 12, 2026',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment
+AssertionError: expected [ 'Dec 4, 2026, 7:00 AM', 'Đã đặt' ] to deeply equal [ '07:00 4 thg 12, 2026', 'Đã đặt' ]
+
+- Expected
++ Received
+
+  [
+-   "07:00 4 thg 12, 2026",
++   "Dec 4, 2026, 7:00 AM",
+    "Đã đặt",
+  ]
+
+ ❯ src/features/orders/OrdersPage.test.tsx:99:76
+     97|       ],
+     98|     ]);
+     99|     expect(rows(render([numbered(43)], { locale: 'vi' }))[0]?.slice(1,…
+       |                                                                            ^
+    100|       '07:00 4 thg 12, 2026',
+    101|       'Đã đặt',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/shared/i18n/format.test.ts > formatters > writes a time in the visitor's locale, in the shop's time zone (UTC+7)
+AssertionError: expected 'Dec 4, 2026, 7:00 AM' to be '07:00 4 thg 12, 2026' // Object.is equality
+
+Expected: "07:00 4 thg 12, 2026"
+Received: "Dec 4, 2026, 7:00 AM"
+
+ ❯ src/shared/i18n/format.test.ts:17:62
+     15|   it("writes a time in the visitor's locale, in the shop's time zone (…
+     16|     expect(formatDateTime('2026-12-04T00:00:00.000Z', 'en')).toBe('Dec…
+     17|     expect(formatDateTime('2026-12-04T00:00:00.000Z', 'vi')).toBe('07:…
+       |                                                              ^
+     18|   });
+     19| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 2 passed (5)
+      Tests  3 failed | 23 passed (26)
+   Start at  18:16:19
+   Duration  2.09s (import 65%, tests 25%, transform 8%, worker 2%)
+
+    Isolate  5 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~503ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1
