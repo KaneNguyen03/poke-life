@@ -18,7 +18,7 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | --- | --- | --- |
 | `ci/<YYYY-MM-DD>/<workflow>-<run-id>-<attempt>-<sha7>/` | One attempt of one run of a workflow that runs tests (`CI`, `docs`, `agent-guard`, `pr-guards`, `planted-defects`, `defect-register`, `qa-scripts`): `meta.json` (commit, event, PRs, job conclusions), the reports its jobs uploaded (JUnit XML, `coverage-summary.json`, planted-defect `results.*`), `summary.md`, `failed-jobs.log` when a job failed, and `dropped.txt` recording each uploaded file not kept (name, size, sha256, link to its artifact). A re-run is a new attempt and gets its own folder | `.github/workflows/test-logs.yml` after every run of those workflows, through `scripts/qa/archive-ci-run.sh <run-id> <attempt>` |
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
-| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md`, the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
+| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
 | `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
 | `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)) | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
@@ -163,6 +163,75 @@ refuse; it is stored as a JSON string, and whoever prints it escapes it.
 here charts the planted suites, and nothing uploads them to Allure today. A scored file is matched with its Allure report by `commit` (an
 Allure run name carries its first seven characters), or by `allure_report` when it has one. How a
 report is opened: [Private Allure reports from codebox](#private-allure-reports-from-codebox).
+
+## The verdict record
+
+Every QA review carries a machine-readable copy of its verdict: one fenced `json` block after
+`Not verified`, with only blank lines between it and the verdict line. The first line and the
+last line stay where `qa-log.mjs` and `archive-pr.sh` read them. A `json` block earlier in the
+review is evidence; the record is the last one. The review-pr skill shows an example.
+
+**The format** (`scripts/qa/review-verdict.schema.json`). Only these keys, at the top level and in
+a finding:
+- `verdict`: `pass`, `pass with conditions` or `fail`, the same as the last line.
+- `commit`: the full 40-character SHA reviewed, the same as in the first line.
+- `findings`: one `{id, severity, title, evidence}` per finding. `severity` is `blocker`,
+  `should-fix` or `note`; the id is `B<n>`, `S<n>` or `SF<n>`, or `N<n>` to match. `evidence` is a
+  list of `{file, line}`, `{link}` (an `https` link to a log) or `{command, output}`; a blocker and
+  a should-fix have at least one, a note may have none.
+- `checklist`: `scope`, `tests_added`, `failing_first`, `no_comments`, `no_secrets` and
+  `live_scenario`, each `{result, reason}`, with `result` `pass`, `fail` or `n/a` and a reason.
+  `scope`, `no_comments` and `no_secrets` are never `n/a`. A checklist key outside these six is
+  ignored, so a later key can be added while older bases still judge.
+
+**The rules** a schema cannot state: `pass` has no blocker and no checklist `fail`;
+`pass with conditions` has a should-fix and no blocker; `fail` has a blocker. Ids are distinct.
+A QA review with no record fails.
+
+**The validator.** `node scripts/qa/review-verdict.mjs <review.md>` applies the schema and the
+rules, and exits 0 with one `ok` line, 1 with one line per problem, or 2 when it cannot check.
+Text from the review is printed only in code spans (`code()` from `qa-log.mjs`). The reviewer runs
+it before posting (review-pr skill, step 6). Its tests: `scripts/qa/review-verdict.test.mjs`, run by
+`qa.test.sh` (job `qa-scripts`), which also runs the workflow's own command against a stub `gh`.
+
+**The workflow** `.github/workflows/review-verdict.yml` runs when a review is submitted. Its job
+runs only for a review from the repository owner's account (`if:` on the reviewer's login, pinned
+by `qa.test.sh`): anyone can review a public repository, and each run is archived by `test-logs`,
+which skips a skipped run. It runs
+`node scripts/qa/review-verdict.mjs --pr <n> --head <sha> --review <id>`, where `<id>` is the review
+that started the run. A QA review that starts the run is judged itself; a run started by any other
+review (a reply on a review thread included) judges the newest claimed QA review on the head. Either
+way its `commit` is also checked against the review's `commit_id`. A claimed QA review is a review
+from the owner's account whose text opens with exactly `Independent QA`, a reply that opens so
+included; one that opens with whitespace, a byte-order mark or lower case is not. One that opens with
+`Independent QA` but not with `Independent QA review` (such as `Independent QA re-review`) fails,
+naming the words it must open with. Every run is kept under `ci/` on `qa-logs`.
+
+The copy of `scripts/qa/` that judges is the base commit's, but the workflow file itself is the
+pull request's: `pull_request_review` runs the workflow of the pull request's merge ref. So a pull
+request that changes `.github/workflows/review-verdict.yml` can change how its own review is
+checked. When the base commit has no validator, the job says so and passes: no review older than
+the record is judged. When the base commit is not in the clone, the job fails.
+
+**What a green run means**, once the base holds the validator, and nothing else: either the QA
+review that was judged has a valid record (the run prints `review-verdict: review <id>: ok, ...`),
+or the head has no QA review at all (the run says there is nothing to judge). A QA review that
+starts a run is always judged itself, against its own `commit_id`, even when that commit is no
+longer the head: its line then names both, `review <id>, on <sha7>, not head <sha7>: ok, ...`. A run
+started by any other review judges the newest QA review on the head. A head with no QA review gets
+no failing run, so the check is not required.
+
+**The coordinator** sets `qa-review` on a head only when the newest `review-verdict` run on that
+head whose job ran (a review from another account gives a skipped run, which does not count)
+succeeded and printed `review <id>: ok` for the review whose verdict it reads. Its check by hand is
+always `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>`, where `<sha>` is the head it sets
+`qa-review` on. That mode reads the posted review from GitHub and checks its record against its
+first line, its `commit_id` and that head. File mode (`<review.md>`) is the reviewer's check of its
+own file before posting, never the coordinator's. The coordinator checks by hand, with that
+command, in two cases. On a pull request that changes `.github/workflows/review-verdict.yml`, it
+uses `main`'s copy. When a pull request's base has no validator, no run prints an `ok` line: it uses
+`main`'s copy for a pull request branched before the validator merged, and the pull request's own
+copy for the pull request that adds it.
 
 ## The QA log
 

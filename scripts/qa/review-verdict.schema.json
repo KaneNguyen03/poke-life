@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA review verdict record",
+  "description": "The fenced json block just before the verdict line of a QA review. scripts/qa/review-verdict.mjs applies this schema, then the rules a schema cannot state: the record's place, its commit and verdict against the review's first and last lines, the verdict against the findings and the checklist, evidence for every blocker and should-fix, the id prefix of each severity, and the six checklist keys.",
+  "type": "object",
+  "required": ["verdict", "commit", "findings", "checklist"],
+  "additionalProperties": false,
+  "properties": {
+    "verdict": { "enum": ["pass", "pass with conditions", "fail"] },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "checklist": { "type": "object" }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": ["id", "severity", "title", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^(B|S|SF|N)[1-9][0-9]*$" },
+        "severity": { "enum": ["blocker", "should-fix", "note"] },
+        "title": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
+      }
+    },
+    "evidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["file", "line"],
+          "additionalProperties": false,
+          "properties": {
+            "file": { "type": "string", "pattern": "^[^\\s:]+$" },
+            "line": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["link"],
+          "additionalProperties": false,
+          "properties": { "link": { "type": "string", "pattern": "^https://\\S+$" } }
+        },
+        {
+          "type": "object",
+          "required": ["command", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "command": { "type": "string", "minLength": 1 },
+            "output": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    }
+  }
+}
