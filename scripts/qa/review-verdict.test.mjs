@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { code } from './qa-log.mjs';
-import { loadSchema, validate } from './review-verdict.mjs';
+import { code as printed, loadSchema, validate } from './review-verdict.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'review-verdict.mjs');
 
@@ -144,11 +144,11 @@ test('proof 2: the record says pass, the last line says fail', () => {
 test('proof 3: a blocker with no evidence', () => {
   only(
     review({ rec: record({ verdict: 'fail', findings: [{ ...B1, evidence: [] }] }) }),
-    /^finding `B1` is a blocker with no evidence/,
+    /^finding `B1` is a `blocker` with no evidence/,
   );
   only(
     review({ rec: record({ findings: [{ ...S1, evidence: [] }] }) }),
-    /`S1` is a should-fix with no evidence/,
+    /`S1` is a `should-fix` with no evidence/,
   );
 });
 test('a note needs no evidence; each evidence shape is accepted', () => {
@@ -275,6 +275,22 @@ test("in CI the record's commit is also the review's commit_id", () => {
     },
   );
 });
+test('the full commit is compared, not its first seven characters', () => {
+  const twin = `${HEAD.slice(0, 7)}${'0'.repeat(33)}`;
+  only(
+    review({ rec: record({ commit: twin }) }),
+    new RegExp(
+      `^the record's commit \`${twin}\` is not \`${HEAD}\`, the commit in the first line$`,
+    ),
+  );
+  only(
+    review(),
+    new RegExp(
+      `^the record's commit \`${HEAD}\` is not \`${twin}\`, the commit the review was posted on$`,
+    ),
+    { commitId: twin },
+  );
+});
 test('the first line names the full commit, in a code span or not, and opens with the QA line', () => {
   valid(review({ first: FIRST.replace(HEAD, `\`${HEAD}\``) }));
   only(
@@ -339,7 +355,7 @@ test('proof 17: a should-fix whose id starts with B', () => {
   const r = cli(review({ rec: record({ findings: [{ ...S1, id: 'B1' }] }) }));
   assert.deepEqual(
     [r.status, r.lines],
-    [1, ['review-verdict: finding `B1` is a should-fix, so its id starts with S']],
+    [1, ['review-verdict: finding `B1` is a `should-fix`, so its id starts with S']],
   );
 });
 test('every id prefix matches its severity; SF counts as should-fix', () => {
@@ -354,11 +370,11 @@ test('every id prefix matches its severity; SF counts as should-fix', () => {
         ],
       }),
     }),
-    /^finding `S9` is a blocker, so its id starts with B$/,
+    /^finding `S9` is a `blocker`, so its id starts with B$/,
   );
   only(
     review({ rec: record({ findings: [S1, { ...N1, id: 'S2' }] }) }),
-    /^finding `S2` is a note, so its id starts with N$/,
+    /^finding `S2` is a `note`, so its id starts with N$/,
   );
   assert.match(
     problems(review({ rec: record({ findings: [S1, { ...N1, id: 'R1' }] }) }))[0],
@@ -451,6 +467,29 @@ test('review text is printed only through code()', () => {
     last.lines.join('\n'),
   );
 });
+test('N2: control characters from the review are not printed', () => {
+  const esc = '\u001b[8mhidden\u001b[31m\u0007\u009b';
+  const r = cli(review({ rec: record({ [esc]: 1 }) }));
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.lines, ['review-verdict: the record has the unknown key `[8mhidden[31m`']);
+  assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(r.lines.join('')));
+  const last = cli(review({ last: `Verdict: pass ${esc}` }));
+  assert.ok(
+    last.lines.includes(
+      'review-verdict: the last line is not a verdict line: `Verdict: pass [8mhidden[31m`',
+    ),
+    last.lines.join('\n'),
+  );
+  assert.equal(printed('a\u001bb'), '`ab`');
+});
+test('N2: a severity named after an Object property gets no prefix rule and is printed escaped', () => {
+  const p = problems(
+    review({ rec: record({ findings: [S1, { ...N1, severity: 'constructor' }] }) }),
+  );
+  assert.deepEqual(p, [
+    'findings[1].severity is `"constructor"`, not one of blocker, should-fix, note',
+  ]);
+});
 test('CRLF line ends are read as LF', () => {
   valid(review().replace(/\n/g, '\r\n'));
 });
@@ -516,6 +555,7 @@ const ghRun = (reviews, head = HEAD, extra = []) => {
   return {
     status: r.status,
     lines: r.stdout.split('\n').filter(Boolean),
+    stderr: r.stderr,
     calls: readFileSync(calls, 'utf8'),
   };
 };
@@ -560,17 +600,71 @@ test('--pr: a pending review, with no submitted_at, is not checked', () => {
     [0, ['review-verdict: review 2: ok, `pass with conditions` at `2fa81ea` with 2 findings']],
   );
 });
-test("--review: an owner's review that is not a QA review judges nothing and passes", () => {
-  const r = ghRun([posted(4, 'thanks, fixed in the next commit')], HEAD, ['--review', '4']);
+const reply = (id) => posted(id, 'thanks, fixed in the next commit');
+test('B1 --review: a reply after a QA review with a bad record judges that QA review and fails', () => {
+  const r = ghRun([posted(5, noRecord), reply(6)], HEAD, ['--review', '6']);
   assert.deepEqual(
     [r.status, r.lines],
-    [0, ['review-verdict: review 4 is not a QA review, so nothing is judged']],
+    [
+      1,
+      [
+        'review-verdict: review 5: no verdict record: a QA review carries one fenced json block just before its verdict line',
+      ],
+    ],
   );
+});
+test('B1 --review: a reply after a valid QA review judges that QA review and passes', () => {
+  const r = ghRun([posted(5, review()), reply(6)], HEAD, ['--review', '6']);
+  assert.deepEqual(
+    [r.status, r.lines],
+    [0, ['review-verdict: review 5: ok, `pass with conditions` at `2fa81ea` with 2 findings']],
+  );
+});
+test('B1 --review: a reply on a head with no QA review has nothing to judge and passes', () => {
+  const r = ghRun([posted(2, review(), { commit: OTHER }), reply(6)], HEAD, ['--review', '6']);
+  assert.deepEqual(
+    [r.status, r.lines],
+    [
+      0,
+      [
+        'review-verdict: review 6 is not a QA review, and head 2fa81ea of #7 has no QA review, so there is nothing to judge',
+      ],
+    ],
+  );
+});
+test('B1 --review: an owner review opening Independent QA re-review fails, naming the words', () => {
+  const reReview = review({ first: FIRST.replace('QA review', 'QA re-review') });
+  const r = ghRun([posted(5, review()), posted(6, reReview)], HEAD, ['--review', '6']);
+  assert.deepEqual(
+    [r.status, r.lines],
+    [
+      1,
+      [
+        'review-verdict: review 6: the first line does not open with "Independent QA review", so the QA log does not count this review',
+      ],
+    ],
+  );
+});
+test('B1 --review: a re-review on the head is judged even when a reply started the run', () => {
+  const reReview = review({ first: FIRST.replace('QA review', 'QA re-review') });
+  const r = ghRun([posted(5, reReview), reply(6)], HEAD, ['--review', '6']);
+  assert.equal(r.status, 1);
+  assert.match(r.lines[0], /^review-verdict: review 5: the first line does not open with/);
+});
+test("B1 --review: a stranger's review opening Independent QA is not a QA review", () => {
+  const r = ghRun([posted(6, noRecord, { login: 'stranger' })], HEAD, ['--review', '6']);
+  assert.equal(r.status, 0);
+  assert.match(r.lines[0], /so there is nothing to judge$/);
 });
 test("--review: an owner's QA review with a bad record still fails", () => {
   const r = ghRun([posted(2, review()), posted(5, noRecord)], HEAD, ['--review', '5']);
   assert.equal(r.status, 1);
   assert.match(r.lines[0], /^review-verdict: review 5: no verdict record/);
+});
+test('--review naming a review that is not on the pull request exits 2', () => {
+  const r = ghRun([posted(5, review())], HEAD, ['--review', '99']);
+  assert.deepEqual([r.status, r.lines], [2, []]);
+  assert.match(r.stderr, /^review-verdict: review 99 is not on #7$/m);
 });
 test("--pr: a QA review on an older commit is not the head's", () => {
   const r = ghRun([posted(2, review(), { commit: OTHER })]);

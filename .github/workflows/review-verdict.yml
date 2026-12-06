@@ -29,6 +29,10 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           REVIEW_ID: ${{ github.event.review.id }}
         run: |
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "review-verdict: the base commit $BASE_SHA is not in this clone, so no review can be judged"
+            exit 1
+          fi
           if ! git cat-file -e "$BASE_SHA:scripts/qa/review-verdict.mjs" 2>/dev/null; then
             echo "review-verdict: the base commit $BASE_SHA has no validator, so no review is judged"
             exit 0

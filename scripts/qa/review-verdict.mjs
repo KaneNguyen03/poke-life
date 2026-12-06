@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { code, isQaReview, QA_LINE, verdictOf } from './qa-log.mjs';
+import { code as codeSpan, QA_LINE, verdictOf } from './qa-log.mjs';
 
 const USAGE =
   'usage: node scripts/qa/review-verdict.mjs <review.md> | --pr <number> --head <full sha> [--review <id>]';
 const SCHEMA_FILE = join(dirname(fileURLToPath(import.meta.url)), 'review-verdict.schema.json');
 const NO_VERDICT = 'no verdict line';
+const QA_WORDS = 'Independent QA';
+const CONTROL = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
 const FULL_SHA = /\b[0-9a-f]{40}\b/;
 const ANY_RESULT = ['pass', 'fail', 'n/a'];
 const ALWAYS_RUN = ['pass', 'fail'];
@@ -44,6 +46,7 @@ class Unusable extends Error {}
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const has = (o, key) => Object.hasOwn(o, key);
+export const code = (text) => codeSpan(typeof text === 'string' ? text.replace(CONTROL, '') : text);
 const show = (v) => code(JSON.stringify(v) ?? String(v));
 const IS_TYPE = {
   object: isObject,
@@ -190,12 +193,12 @@ function ruleProblems(record) {
   if (record.verdict === 'fail' && !blockers.length) out.push('verdict fail without a blocker');
   const seen = new Set();
   for (const f of findings) {
-    const prefix = PREFIX_OF_SEVERITY[f.severity];
+    const prefix = has(PREFIX_OF_SEVERITY, f.severity) ? PREFIX_OF_SEVERITY[f.severity] : null;
     if (typeof f.id === 'string' && prefix && !f.id.startsWith(prefix))
-      out.push(`finding ${code(f.id)} is a ${f.severity}, so its id starts with ${prefix}`);
+      out.push(`finding ${code(f.id)} is a ${code(f.severity)}, so its id starts with ${prefix}`);
     if (NEEDS_EVIDENCE.includes(f.severity) && !(Array.isArray(f.evidence) && f.evidence.length))
       out.push(
-        `finding ${code(f.id)} is a ${f.severity} with no evidence: give a file and line, a log link, or a command with its output`,
+        `finding ${code(f.id)} is a ${code(f.severity)} with no evidence: give a file and line, a log link, or a command with its output`,
       );
     if (seen.has(f.id)) out.push(`finding id ${code(f.id)} is used twice`);
     seen.add(f.id);
@@ -289,7 +292,9 @@ function reviewsOf(pr) {
     .split('\n')
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-  return { all, isQa: (r) => isQaReview(r, owner) };
+  const claimsQa = (r) =>
+    r?.user?.login === owner && typeof r.body === 'string' && r.body.startsWith(QA_WORDS);
+  return { all, claimsQa };
 }
 
 function main(argv) {
@@ -306,20 +311,20 @@ function main(argv) {
     if (pr !== undefined || head !== undefined) {
       if (!/^[1-9][0-9]*$/.test(pr ?? '') || !/^[0-9a-f]{40}$/.test(head ?? '')) fail(USAGE, 2);
       if (started !== undefined && !/^[1-9][0-9]*$/.test(started)) fail(USAGE, 2);
-      const { all, isQa } = reviewsOf(pr);
-      if (started !== undefined) {
-        const review = all.find((r) => String(r.id) === started);
-        if (!review) fail(`review ${started} is not on #${pr}`, 2);
-        if (!isQa(review)) {
-          console.log(`review-verdict: review ${started} is not a QA review, so nothing is judged`);
-          process.exit(0);
-        }
-      }
+      const { all, claimsQa } = reviewsOf(pr);
+      const review = started === undefined ? null : all.find((r) => String(r.id) === started);
+      if (started !== undefined && !review) fail(`review ${started} is not on #${pr}`, 2);
       const newest = all
-        .filter((r) => isQa(r) && r.commit_id === head)
+        .filter((r) => claimsQa(r) && r.commit_id === head)
         .filter((r) => typeof r.submitted_at === 'string')
         .sort((a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at))
         .at(-1);
+      if (!newest && review && !claimsQa(review)) {
+        console.log(
+          `review-verdict: review ${started} is not a QA review, and head ${head.slice(0, 7)} of #${pr} has no QA review, so there is nothing to judge`,
+        );
+        process.exit(0);
+      }
       if (!newest) {
         console.log(
           `review-verdict: no QA review on head ${head.slice(0, 7)} of #${pr}, so nothing says it passed`,

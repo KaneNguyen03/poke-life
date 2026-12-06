@@ -302,7 +302,7 @@ ok "$(awk -F' [|] ' '{print $3}' <<<"$r7")" '`pass`' "SF3 SF4 the verdict is the
 names="$(awk '/^ *workflows:/ {on = 1} on {print} on && /]/ {exit}' "$repo/.github/workflows/test-logs.yml" | sed 's/^ *workflows://' | tr -d ' []' | tr ',' '\n' | grep -v '^$')"
 missing=""
 for w in "$repo"/.github/workflows/*.yml; do
-  grep -qE '^  (pull_request|schedule):' "$w" || continue
+  grep -qE '^  (pull_request|pull_request_review|schedule):' "$w" || continue
   n="$(sed -n 's/^name: *//p' "$w" | head -1)"
   grep -qx -- "$n" <<<"$names" || missing="$missing $n"
 done
@@ -311,6 +311,9 @@ ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedul
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
 node "$here/review-verdict.test.mjs" > "$t/rvunit" 2>&1; ok $? 0 "review-verdict.mjs unit tests ($(tail -1 "$t/rvunit"))"
 grep -qx '    if: github.event.review.user.login == github.repository_owner' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict runs only on a review from the owner's account (anyone can review a public repository)"
+grep -qx '  pull_request_review:' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict runs on pull_request_review, never pull_request_target"
+ok "$(awk '/^permissions:$/ {on = 1} on && !NF {exit} on {print}' "$repo/.github/workflows/review-verdict.yml" | tr '\n' ' ')" "permissions:   contents: read   pull-requests: read " "review-verdict reads contents and pull requests, and writes nothing"
+grep -qF -- '--review "$REVIEW_ID"' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict passes the review that started the run"
 rv="$t/rv"; rvhead=2fa81ea8779fc03f4fcf0c2308631d7063dddacb
 mkdir -p "$rv/repo/scripts"
 awk '/^        run: \|$/ {on = 1; next} on && /^          / {print substr($0, 11); next} on {exit}' "$repo/.github/workflows/review-verdict.yml" > "$rv/run.sh"
@@ -318,16 +321,48 @@ git -C "$rv/repo" init -q && echo old > "$rv/repo/README" && git -C "$rv/repo" a
 rvold="$(git -C "$rv/repo" rev-parse HEAD)"
 cp -r "$here" "$rv/repo/scripts/qa" && git -C "$rv/repo" add -A && git -C "$rv/repo" commit -qm validator
 rvbase="$(git -C "$rv/repo" rev-parse HEAD)"
-node -e '
-const [file, head] = process.argv.slice(1);
-const first = `Independent QA review by a Claude agent working for Kane, of commit ${head}, run in a stub.`;
-require("node:fs").writeFileSync(file, JSON.stringify([{ id: 91, user: { login: "o" }, commit_id: head, submitted_at: "2026-12-05T08:00:00Z", body: `${first}\n\nVerdict: pass\n` }]));
-' "${A}_pulls_9_reviews" "$rvhead"
-rvrun() { (cd "$rv/repo" && PATH="$t/bin:$PATH" STUB="$t/stub" GITHUB_REPOSITORY=o/r RUNNER_TEMP="$rv/runner-$1" PR=9 HEAD_SHA="$rvhead" BASE_SHA="$2" REVIEW_ID=91 bash --noprofile --norc -eo pipefail "$rv/run.sh" >"$t/out" 2>&1); echo $?; }
-ok "$(rvrun new "$rvbase")" 1 "review-verdict's own command, with the base commit's validator, fails a QA review with no record"
+printf 'console.log("review-verdict: ok, the head copy judged");\n' > "$rv/repo/scripts/qa/review-verdict.mjs"
+git -C "$rv/repo" commit -qam "head: a validator that passes everything"
+rvreviews() {
+  node -e '
+const [file, head, ...ids] = process.argv.slice(1);
+const qa = `Independent QA review by a Claude agent working for Kane, of commit ${head}, run in a stub.`;
+const item = (result) => ({ result, reason: "shown in the log" });
+const record = { verdict: "pass", commit: head, findings: [], checklist: { scope: item("pass"), tests_added: item("pass"), failing_first: item("pass"), no_comments: item("pass"), no_secrets: item("pass"), live_scenario: item("n/a") } };
+const bodies = {
+  bad: `${qa}\n\nVerdict: pass\n`,
+  good: `${qa}\n\n\`\`\`json\n${JSON.stringify(record)}\n\`\`\`\n\nVerdict: pass\n`,
+  reply: "thanks, fixed in the next commit",
+  rereview: `${qa.replace("QA review", "QA re-review")}\n\n\`\`\`json\n${JSON.stringify(record)}\n\`\`\`\n\nVerdict: pass\n`,
+};
+require("node:fs").writeFileSync(file, JSON.stringify(ids.map((spec, i) => {
+  const [id, kind] = spec.split(":");
+  return { id: Number(id), user: { login: "o" }, commit_id: head, submitted_at: `2026-12-05T08:00:0${i}Z`, body: bodies[kind] };
+})));
+' "${A}_pulls_9_reviews" "$rvhead" "$@"
+}
+rvrun() { (cd "$rv/repo" && PATH="$t/bin:$PATH" STUB="$t/stub" GITHUB_REPOSITORY=o/r RUNNER_TEMP="$rv/runner-$1" PR=9 HEAD_SHA="$rvhead" BASE_SHA="$2" REVIEW_ID="$3" bash --noprofile --norc -e "$rv/run.sh" >"$t/out" 2>&1); echo $?; }
+rvreviews 91:bad
+ok "$(rvrun new "$rvbase" 91)" 1 "review-verdict's own command, with the base commit's validator, fails a QA review with no record"
 grep -q 'has no validator' "$t/out"; ok $? 1 "review-verdict finds the validator in the base commit (it does not say the base has none)"
+grep -q 'the head copy judged' "$t/out"; ok $? 1 "review-verdict judges with the base commit's validator, not the head's"
 grep -qx 'review-verdict: review 91: no verdict record: a QA review carries one fenced json block just before its verdict line' "$t/out"; ok $? 0 "review-verdict names the review and the missing record"
-ok "$(rvrun old "$rvold")" 0 "review-verdict passes, judging no review, when the base commit has no validator"
+rvreviews 91:bad 92:reply
+ok "$(rvrun b1a "$rvbase" 92)" 1 "B1 a reply after a QA review with a bad record still fails the run"
+grep -qx 'review-verdict: review 91: no verdict record: a QA review carries one fenced json block just before its verdict line' "$t/out"; ok $? 0 "B1 and prints the QA review's problem"
+rvreviews 91:good 92:reply
+ok "$(rvrun b1b "$rvbase" 92)" 0 "B1 a reply after a valid QA review passes"
+grep -qx 'review-verdict: review 91: ok, `pass` at `2fa81ea` with 0 findings' "$t/out"; ok $? 0 "B1 and prints the QA review's ok line"
+rvreviews 92:reply
+ok "$(rvrun b1c "$rvbase" 92)" 0 "B1 a reply on a head with no QA review passes"
+grep -qx 'review-verdict: review 92 is not a QA review, and head 2fa81ea of #9 has no QA review, so there is nothing to judge' "$t/out"; ok $? 0 "B1 and says there is nothing to judge"
+rvreviews 91:good 93:rereview
+ok "$(rvrun b1d "$rvbase" 93)" 1 "B1 an owner review opening Independent QA re-review fails"
+grep -qx 'review-verdict: review 93: the first line does not open with "Independent QA review", so the QA log does not count this review' "$t/out"; ok $? 0 "B1 and names the words it must open with"
+ok "$(rvrun gone 0123456789abcdef0123456789abcdef01234567 91)" 1 "N1 a base commit missing from the clone fails the run"
+grep -qx 'review-verdict: the base commit 0123456789abcdef0123456789abcdef01234567 is not in this clone, so no review can be judged' "$t/out"; ok $? 0 "N1 and says the base commit is missing, not that it has no validator"
+rvreviews 91:bad
+ok "$(rvrun old "$rvold" 91)" 0 "review-verdict passes, judging no review, when the base commit has no validator"
 grep -q "the base commit $rvold has no validator" "$t/out"; ok $? 0 "review-verdict says the base commit has no validator"
 node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ok $? 0 "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))"
 NT="$(cat "$here/not-text-exit")"
