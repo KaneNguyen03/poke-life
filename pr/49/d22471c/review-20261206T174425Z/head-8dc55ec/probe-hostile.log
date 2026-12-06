@@ -1,0 +1,31 @@
+== scenario=hostile base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 1: the last line is not a verdict line: `Verdict: pass [2K::warning::last-line $(id) 'x'`
+review-verdict: review 1: findings[0].id is `"B1\\u001b[8mHIDDEN"`, which does not match ^(B|S|SF|N)[1-9][0-9]*$
+review-verdict: review 1: the record has the unknown key `k[31mRED[0m ::error::injected-from-key $(id)`
+review-verdict: review 1: finding `B1[8mHIDDEN` is a should-fix, so its id starts with S
+review-verdict: review 1: finding `B1[8mHIDDEN` is a should-fix with no evidence: give a file and line, a log link, or a command with its output
+0.10s 49808KB
+-- raw bytes (cat -v), lines starting with :: = 0, ESC bytes = 4
+review-verdict: review 1: the last line is not a verdict line: `Verdict: pass ^[[2K::warning::last-line $(id) 'x'`
+review-verdict: review 1: findings[0].id is `"B1\\u001b[8mHIDDEN"`, which does not match ^(B|S|SF|N)[1-9][0-9]*$
+review-verdict: review 1: the record has the unknown key `k^[[31mRED^[[0m ::error::injected-from-key $(id)`
+review-verdict: review 1: finding `B1^[[8mHIDDEN` is a should-fix, so its id starts with S
+review-verdict: review 1: finding `B1^[[8mHIDDEN` is a should-fix with no evidence: give a file and line, a log link, or a command with its output
+== scenario=hostile_json_error base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 1: the record is not JSON: `Expected double-quoted property name in JSON at position 21 (line 2 column 1)`
+0.10s 49620KB
+-- raw bytes (cat -v), lines starting with :: = 0, ESC bytes = 0
+review-verdict: review 1: the record is not JSON: `Expected double-quoted property name in JSON at position 21 (line 2 column 1)`
+== scenario=huge base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 1: ok, `pass` at `2fa81ea` with 0 findings
+0.11s 52644KB
+-- raw bytes (cat -v), lines starting with :: = 0, ESC bytes = 0
+review-verdict: review 1: ok, `pass` at `2fa81ea` with 0 findings
+== scenario=huge_line_backticks base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 1: the fenced block opened on line 3 is never closed
+review-verdict: review 1: no verdict record: a QA review carries one fenced json block just before its verdict line
+0.11s 52588KB
+-- raw bytes (cat -v), lines starting with :: = 0, ESC bytes = 0
+review-verdict: review 1: the fenced block opened on line 3 is never closed
+review-verdict: review 1: no verdict record: a QA review carries one fenced json block just before its verdict line
+ls: cannot access '/tmp/tmp.Et1IUX5ya0/probe/PWNED': No such file or directory

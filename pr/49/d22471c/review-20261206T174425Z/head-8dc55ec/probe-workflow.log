@@ -1,0 +1,35 @@
+== scenario=valid base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 1: ok, `pass` at `2fa81ea` with 0 findings
+== scenario=older_commit_only base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed
+== scenario=two_on_head_newer_bad base=00e4780 review=2 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 2: no verdict record: a QA review carries one fenced json block just before its verdict line
+== scenario=two_on_head_newer_bad base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 2: no verdict record: a QA review carries one fenced json block just before its verdict line
+== scenario=two_on_head_newer_good base=00e4780 review=2 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 2: ok, `pass` at `2fa81ea` with 0 findings
+== scenario=dismissed_newer_good base=00e4780 review=2 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 2: ok, `pass` at `2fa81ea` with 0 findings
+== scenario=commit_id_differs base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 1: the record's commit `affdb6026b02ab3de3f5099d3f7960daacf983f3` is not `2fa81ea8779fc03f4fcf0c2308631d7063dddacb`, the commit the review was posted on
+== scenario=nonqa_started_bad_on_head base=00e4780 review=2 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 2 is not a QA review, so nothing is judged
+== scenario=nonqa_started_bad_on_head base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=1
+review-verdict: review 1: no verdict record: a QA review carries one fenced json block just before its verdict line
+== scenario=stranger_started_bad_on_head base=00e4780 review=2 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 2 is not a QA review, so nothing is judged
+== scenario=rereview_words base=00e4780 review=1 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: review 1 is not a QA review, so nothing is judged
+== scenario=valid base=b4e1521 review=1 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: the base commit b4e1521ac08cf8a42c3f0b2db5dff61a87fea5f0 has no validator, so no review is judged
+== scenario=valid base=0123456 review=1 checkout=baa9402 shell='bash -e' exit=0
+review-verdict: the base commit 0123456789abcdef0123456789abcdef01234567 has no validator, so no review is judged
+== scenario=valid base= review=1 checkout=baa9402 shell='bash -e' exit=2
+fatal: not a valid object name: 
+tar: This does not look like a tar archive
+tar: Exiting with failure status due to previous errors
+== scenario=two_on_head_newer_bad base=00e4780 review=77 checkout=baa9402 shell='bash -e' exit=2
+review-verdict: review 77 is not on #9
+-- PR copy itself (what a run would print if it used the PR's own validator):
+review-verdict: ok from the PR copy
+exit 0

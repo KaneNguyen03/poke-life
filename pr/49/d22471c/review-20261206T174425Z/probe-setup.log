@@ -1,0 +1,8 @@
+old eb9c6501b07a4fe338dd9c84f8979203b8980976 base 583d73a7191618130078e5268947f8634084cd3b prhead 6fd2519b0f06e2b5f550f093b92011288b7bd3e9
+if ! git cat-file -e "$BASE_SHA:scripts/qa/review-verdict.mjs" 2>/dev/null; then
+  echo "review-verdict: the base commit $BASE_SHA has no validator, so no review is judged"
+  exit 0
+fi
+mkdir -p "$RUNNER_TEMP/qa-base"
+git archive "$BASE_SHA" scripts/qa | tar -x -C "$RUNNER_TEMP/qa-base"
+node "$RUNNER_TEMP/qa-base/scripts/qa/review-verdict.mjs" --pr "$PR" --head "$HEAD_SHA" --review "$REVIEW_ID"

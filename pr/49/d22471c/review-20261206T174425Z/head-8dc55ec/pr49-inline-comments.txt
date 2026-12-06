@@ -1,0 +1,8 @@
+4810033622 coderabbitai[bot] scripts/qa/review-verdict.mjs:307 reply_to=null | <!-- coderabbit-ai-generated:v1 -->
+
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minor** · **Functional Correctness** · **Quick win**
+
+**Select the newest submitted review by `submitted_at`, not by array position.**
+
+`reviewsOn` returns reviews in the order the reviews endpoint lists them. The endpoint documents that order only as "chronological." It does not state that the order follows submission time. The check then assumes that the last element is the newest submitted review. If the list follows creation order, a draft created before a later review can be submitted last. The check can then validate an earlier QA review and pass. The newest submitted review can go unchecked. Pending reviews have no `submitted_at`, so the check can exclude them and sort the 
+4810072334 KaneNguyen03 scripts/qa/review-verdict.mjs:307 reply_to=4810033622 | Fixed in `b45d24ec`. `--pr` drops reviews with no `submitted_at` (pending) and takes the latest by `submitted_at`. Two new unit tests: one lists the newer review first, one adds a pending review after a valid one. Both failed on `4d5656c` (36/38, exit 1) and pass now (38/38). `qa.test.sh` 192/192; its workflow case's stub review now carries a `submitted_at`, as a submitted review does.

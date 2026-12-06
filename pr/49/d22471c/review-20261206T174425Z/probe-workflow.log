@@ -1,0 +1,42 @@
+== scenario=valid base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: review 1: ok, `pass` at `2fa81ea` with 0 findings
+== scenario=older_commit_only base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: no QA review on head 2fa81ea of #9, so nothing says it passed
+== scenario=two_on_head_newer_bad base=583d73a review=2 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 2: no verdict record: a QA review carries one fenced json block just before its verdict line
+== scenario=two_on_head_newer_bad base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 2: no verdict record: a QA review carries one fenced json block just before its verdict line
+== scenario=dismissed_newer_good base=583d73a review=2 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: review 2: ok, `pass` at `2fa81ea` with 0 findings
+== scenario=commit_id_differs base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 1: the record's commit `affdb6026b02ab3de3f5099d3f7960daacf983f3` is not `2fa81ea8779fc03f4fcf0c2308631d7063dddacb`, the commit the review was posted on
+== scenario=nonqa_started_bad_on_head base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 1: no verdict record: a QA review carries one fenced json block just before its verdict line
+== scenario=nonqa_started_bad_on_head base=583d73a review=2 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: review 2 is not a QA review, so nothing is judged
+== scenario=rereview_words base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: review 1 is not a QA review, so nothing is judged
+== scenario=valid base=eb9c650 review=1 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: the base commit eb9c6501b07a4fe338dd9c84f8979203b8980976 has no validator, so no review is judged
+== scenario=valid base=0123456 review=1 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: the base commit 0123456789abcdef0123456789abcdef01234567 has no validator, so no review is judged
+== scenario=two_on_head_newer_bad base=583d73a review=77 checkout=6fd2519 shell='bash -e' exit=2
+review-verdict: review 77 is not on #9
+== scenario=hostile base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 1: the last line is not a verdict line: `Verdict: pass [2K::warning::last-line $(id) 'x'`
+review-verdict: review 1: findings[0].id is `"B1\\u001b[8mHIDDEN"`, which does not match ^(B|S|SF|N)[1-9][0-9]*$
+review-verdict: review 1: the record has the unknown key `k[31mRED[0m ::error::injected-from-key $(id)`
+review-verdict: review 1: finding `B1[8mHIDDEN` is a should-fix, so its id starts with S
+review-verdict: review 1: finding `B1[8mHIDDEN` is a should-fix with no evidence: give a file and line, a log link, or a command with its output
+   lines starting with '::' = 0, lines with an ESC byte = 4
+== scenario=hostile_json_error base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 1: the record is not JSON: `Expected double-quoted property name in JSON at position 21 (line 2 column 1)`
+   lines starting with '::' = 0, lines with an ESC byte = 0
+== scenario=huge base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=0
+review-verdict: review 1: ok, `pass` at `2fa81ea` with 0 findings
+   lines starting with '::' = 0, lines with an ESC byte = 0
+== scenario=huge_line_backticks base=583d73a review=1 checkout=6fd2519 shell='bash -e' exit=1
+review-verdict: review 1: the fenced block opened on line 3 is never closed
+review-verdict: review 1: no verdict record: a QA review carries one fenced json block just before its verdict line
+   lines starting with '::' = 0, lines with an ESC byte = 0
+ls: cannot access '/tmp/tmp.nerPtrw654/probe/PWNED': No such file or directory
