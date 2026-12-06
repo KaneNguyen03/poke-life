@@ -145,7 +145,8 @@ The record states the same review for a machine, with these keys and no other:
 - One finding per numbered finding. `severity` is `blocker`, `should-fix` or `note`, and the id
   starts with `B`, `S` (or `SF`) or `N` to match. Each blocker and should-fix has evidence:
   `{ "file", "line" }`, `{ "link" }` (an `https` log link) or `{ "command", "output" }`. A note
-  may have none (`[]`).
+  may have none (`[]`). A `file` is a path with no space and a `line` of 1 or more; a finding
+  about a whole file, with no line to name, takes `{ "command", "output" }` instead.
 - Each checklist item is `pass`, `fail` or `n/a` with a reason. `scope`, `no_comments` and
   `no_secrets` are never `n/a`: you run them on every PR.
 - `pass` has no blocker and no checklist `fail`; `pass with conditions` has a should-fix and no

@@ -197,18 +197,30 @@ it before posting (review-pr skill, step 6). Its tests: `scripts/qa/review-verdi
 **The workflow** `.github/workflows/review-verdict.yml` runs when a review is submitted. Its job
 runs only for a review from the repository owner's account (`if:` on the reviewer's login, pinned
 by `qa.test.sh`): anyone can review a public repository, and each run is archived by `test-logs`,
-which skips a skipped run. It takes the newest QA review on the pull request's head and checks it
-with `node scripts/qa/review-verdict.mjs --pr <n> --head <sha> --review <id>`, its `commit` also against the
-review's `commit_id`. The copy of `scripts/qa/` that judges is the base commit's, so a pull request
-cannot change the check of its own review. When the base commit has no validator, the job says so
-and passes: no review older than the record is judged. Every run is kept under `ci/` on `qa-logs`.
-When the review that started the run (`--review`) is not a QA review, such as a reply on a review
-thread, the job says so and passes: nothing is judged. A head with no QA review therefore has no
-failed `review-verdict` run, and no successful run that judged a review either, so the check is not
-required.
+which skips a skipped run. It runs
+`node scripts/qa/review-verdict.mjs --pr <n> --head <sha> --review <id>`, where `<id>` is the review
+that started the run. That judges the newest review on the head from the owner's account whose
+text opens with `Independent QA`, whatever review started the run (a reply on a review thread
+included), and checks its `commit` also against the review's `commit_id`. One that opens with
+`Independent QA` but not with `Independent QA review` (such as `Independent QA re-review`) fails,
+naming the words it must open with. Every run is kept under `ci/` on `qa-logs`.
 
-**The coordinator** sets `qa-review` on a head only when `review-verdict` succeeded on that head,
-for the review whose verdict it reads.
+The copy of `scripts/qa/` that judges is the base commit's, but the workflow file itself is the
+pull request's: `pull_request_review` runs the workflow of the pull request's merge ref. So a pull
+request that changes `.github/workflows/review-verdict.yml` can change how its own review is
+checked. When the base commit has no validator, the job says so and passes: no review older than
+the record is judged. When the base commit is not in the clone, the job fails.
+
+**What a green run means**, once the base holds the validator, and nothing else: either the newest
+QA review on the head was judged and its record is valid (the run prints
+`review-verdict: review <id>: ok, ...`), or the head has no QA review at all (the run says there is
+nothing to judge). A head with no QA review gets no failing run, so the check is not required.
+
+**The coordinator** sets `qa-review` on a head only when the newest `review-verdict` run on that
+head succeeded and printed `review <id>: ok` for the review whose verdict it reads. On a pull
+request that changes `.github/workflows/review-verdict.yml`, the coordinator checks the review by
+hand with `main`'s validator: `node scripts/qa/review-verdict.mjs --pr <n> --head <sha>` from a
+checkout of `main`.
 
 ## The QA log
 
