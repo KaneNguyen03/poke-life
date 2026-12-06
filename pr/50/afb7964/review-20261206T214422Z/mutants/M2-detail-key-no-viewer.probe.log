@@ -1,0 +1,52 @@
+# my probe account.qa.ts against mutant M2-detail-key-no-viewer
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..665859c4 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -190,7 +190,7 @@ export function OrderScreen({
+ 
+ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+   const customer = clientFor('customer');
+-  const query = orderQuery(customer, viewer, orderId);
++  const query = orderQuery(customer, 'customer', orderId);
+   const order = useQuery(query);
+   const queryClient = useQueryClient();
+   const [cancel, setCancel] = useState(CANCEL_IDLE);
+Running 2 tests using 1 worker
+  ✘  1 [chromium] › ../qa/account.qa.ts:43:1 › A signs out on /orders/:id; B starts a demo on the same page, then opens /orders and A's URL in-app (13.9s)
+{"probe":"navigated","a1":"01a24d49-ecd4-77b0-8814-01e62371deb7","historyRequests":1,"historyDuringHold":"Your orders\n\nLoading your orders…","detailDuringHold":"Loading your order…","leaks":[]}
+  ✓  2 [chromium] › ../qa/account.qa.ts:97:1 › A signs out on /orders; B starts a demo on the menu, then navigates to /orders and to A's URL in-app (5.2s)
+  1) [chromium] › ../qa/account.qa.ts:43:1 › A signs out on /orders/:id; B starts a demo on the same page, then opens /orders and A's URL in-app 
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByText('Loading your order…')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" getByText('Loading your order…') with timeout 10000ms
+      - waiting for getByText('Loading your order…')
+      66 |   await shop.startDemo();
+      67 |   await expect.poll(() => detailRequests).toBe(1);
+    > 68 |   await expect(page.getByText('Loading your order…')).toBeVisible();
+         |                                                       ^
+      69 |   await page.waitForTimeout(700);
+      70 |   const duringHold = await page.locator('main').innerText();
+      71 |   detail.release();
+        at /tmp/tmp.2fctDPteU0/qa/account.qa.ts:68:55
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/trace.zip
+    Usage:
+        npx playwright show-trace ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  1 failed
+    [chromium] › ../qa/account.qa.ts:43:1 › A signs out on /orders/:id; B starts a demo on the same page, then opens /orders and A's URL in-app 
+  1 passed (24.8s)
+probe exit 1
+rebuilt clean

@@ -1,0 +1,24 @@
+# mutant M4-cursor-first-number at afb7964adbdb15b3038bb3874b7226426b5471c4, 2026-12-06T21:23:43Z
+diff --git a/apps/web/src/features/orders/OrdersPage.tsx b/apps/web/src/features/orders/OrdersPage.tsx
+index 6c636e17..1e56e8a1 100644
+--- a/apps/web/src/features/orders/OrdersPage.tsx
++++ b/apps/web/src/features/orders/OrdersPage.tsx
+@@ -20,7 +20,7 @@ export function historyPath(cursor: number | undefined): string {
+ }
+ 
+ export function nextCursor(page: readonly Pick<OrderView, 'number'>[]): number | undefined {
+-  return page.length < HISTORY_PAGE_SIZE ? undefined : page.at(-1)?.number;
++  return page.length < HISTORY_PAGE_SIZE ? undefined : page[0]?.number;
+ }
+ 
+ export const historyQuery = (client: Pick<ApiClient, 'request'>, viewer: string) =>
+$ npx vitest run --root apps/web
+     × asks for the next page with the last number of the page as cursor, and stops after a short page 32ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > asks for the next page with the last number of the page as cursor, and stops after a short page
+AssertionError: expected [ '/orders?limit=20', …(1) ] to deeply equal [ '/orders?limit=20', …(1) ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 215 passed (216)
+unit exit 1

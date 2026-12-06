@@ -1,0 +1,24 @@
+# mutant M9-header-link-signed-out at afb7964adbdb15b3038bb3874b7226426b5471c4, 2026-12-06T21:24:34Z
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index 5b83363c..d0603f13 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -71,7 +71,7 @@ function CustomerLinks() {
+       <Link to="/build" className="hover:text-brand-strong">
+         {t('nav.build')}
+       </Link>
+-      {session.status === 'signed-in' ? (
++      {session.status !== 'unknown' ? (
+         <Link to="/orders" className="hover:text-brand-strong">
+           {t('nav.orders')}
+         </Link>
+$ npx vitest run --root apps/web
+     × shows Orders only to a signed-in customer 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/app/Header.test.tsx > the header > shows Orders only to a signed-in customer
+AssertionError: expected [ 'Orders', 'Orders' ] to deeply equal [ undefined, 'Orders' ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 215 passed (216)
+unit exit 1

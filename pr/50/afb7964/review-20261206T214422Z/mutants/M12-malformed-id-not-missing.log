@@ -1,0 +1,24 @@
+# mutant M12-malformed-id-not-missing at afb7964adbdb15b3038bb3874b7226426b5471c4, 2026-12-06T21:24:46Z
+diff --git a/apps/web/src/features/orders/OrderPlacedPage.tsx b/apps/web/src/features/orders/OrderPlacedPage.tsx
+index 6e4c48e9..720d7e71 100644
+--- a/apps/web/src/features/orders/OrderPlacedPage.tsx
++++ b/apps/web/src/features/orders/OrderPlacedPage.tsx
+@@ -25,7 +25,7 @@ export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, o
+   });
+ 
+ export function isOrderMissing(error: unknown): boolean {
+-  return error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED');
++  return error instanceof ApiError && error.status === 404;
+ }
+ 
+ function orderErrorKey(error: unknown): MessageKey {
+$ npx vitest run --root apps/web
+     × says not found for a 404 or a malformed id 11ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > says not found for a 404 or a malformed id
+AssertionError: expected [ 'We cannot find this order.', …(1) ] to deeply equal [ 'We cannot find this order.', …(1) ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 215 passed (216)
+unit exit 1

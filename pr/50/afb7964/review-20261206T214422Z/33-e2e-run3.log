@@ -1,0 +1,107 @@
+$ npm run test:e2e
+start 2026-12-06T20:46:43Z load 3.95 3.42 2.54 head afb7964adbdb15b3038bb3874b7226426b5471c4
+
+> poke-life@2.0.0 pretest:e2e
+> npm run build && npm run db:reset
+
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 300 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.39 kB │ gzip:   0.26 kB
+dist/assets/index-CwvGy2L8.css        16.03 kB │ gzip:   4.16 kB
+dist/assets/AdminLayout-ChlgV1Q4.js    1.10 kB │ gzip:   0.55 kB
+dist/assets/index-AtcWfbBa.js        525.77 kB │ gzip: 159.11 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 516ms
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container poke-life-clone-0b899e-db-1 Running 
+ Container poke-life-clone-0b899e-db-1 Waiting 
+ Container poke-life-clone-0b899e-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_0b899e", schema "public" at "127.0.0.1:<db-port>"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+
+> poke-life@2.0.0 test:e2e
+> playwright test
+
+
+Running 8 tests using 1 worker
+
+[WebServer] (node:3787454) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/ordering.spec.ts:49:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (3.5s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:124:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (2.1s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:162:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (1.7s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (5.0s)
+  ✓  5 [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab (3.6s)
+  ✓  6 [chromium] › e2e/ordering.spec.ts:303:5 › ordering › a changed price is confirmed under the same key (2.5s)
+  ✓  7 [chromium] › e2e/orders.spec.ts:9:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (3.7s)
+  ✓  8 [chromium] › e2e/orders.spec.ts:81:5 › orders › an order the kitchen started meanwhile can no longer be cancelled (2.2s)
+
+  8 passed (28.4s)
+end 2026-12-06T20:47:25Z exit 0

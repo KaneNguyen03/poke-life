@@ -1,0 +1,25 @@
+# mutant B8-47-shownState at afb7964adbdb15b3038bb3874b7226426b5471c4, 2026-12-06T20:50:39Z
+diff --git a/apps/web/src/features/checkout/CheckoutPage.tsx b/apps/web/src/features/checkout/CheckoutPage.tsx
+index 52d2670e..03671052 100644
+--- a/apps/web/src/features/checkout/CheckoutPage.tsx
++++ b/apps/web/src/features/checkout/CheckoutPage.tsx
+@@ -357,7 +357,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts:
+     lines,
+     state: EDITING,
+   });
+-  const state = shownState(held, lines);
++  const state = held.lines === lines ? held.state : EDITING;
+   const show = (next: CheckoutState) => {
+     setHeld({ lines, state: next });
+   };
+$ npm run build -w @poke-life/web && npx playwright test -g "stays disabled while the order is in flight"
+  ✘  1 [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab (13.1s)
+  1) [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab 
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "Placing your order…"
+    Received: "Place order"
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/test-failed-1.png
+    reports/e2e/artifacts/ordering-ordering-Place-or-2c1ad-ide-is-added-in-another-tab-chromium/test-failed-2.png
+  1 failed
+    [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab 
+e2e exit 1

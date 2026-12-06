@@ -1,0 +1,105 @@
+# my probe account.qa.ts against mutant M1-history-key-no-viewer
+diff --git a/apps/web/src/features/orders/OrdersPage.tsx b/apps/web/src/features/orders/OrdersPage.tsx
+index 6c636e17..40e369f4 100644
+--- a/apps/web/src/features/orders/OrdersPage.tsx
++++ b/apps/web/src/features/orders/OrdersPage.tsx
+@@ -25,7 +25,7 @@ export function nextCursor(page: readonly Pick<OrderView, 'number'>[]): number |
+ 
+ export const historyQuery = (client: Pick<ApiClient, 'request'>, viewer: string) =>
+   infiniteQueryOptions({
+-    queryKey: ['orders', viewer],
++    queryKey: ['orders'],
+     queryFn: ({ pageParam }) => client.request(historyPath(pageParam), orderSchema.array()),
+     initialPageParam: undefined as number | undefined,
+     getNextPageParam: nextCursor,
+Running 2 tests using 1 worker
+  ✘  1 [chromium] › ../qa/account.qa.ts:43:1 › A signs out on /orders/:id; B starts a demo on the same page, then opens /orders and A's URL in-app (14.5s)
+{"probe":"navigated","a1":"01a24d49-7e8d-762b-b37a-cf4fcffa10f2","historyRequests":1,"historyDuringHold":"Your orders\n#81\nDec 7, 2026, 4:36 AM\nPlaced\n115,000 ₫\nNot paid yet","detailDuringHold":"Loading your order…","leaks":[{"marker":"01a24d49-7e8d-762b-b37a-cf4fcffa10f2","where":"added","path":"/orders"},{"marker":"#81<","where":"added","path":"/orders"},{"marker":"01a24d49-7e8d-762b-b37a-cf4fcffa10f2","where":"page","path":"/orders"},{"marker":"#81<","where":"page","path":"/orders"},{"marker":"#81\n","where":"page","path":"/orders"}]}
+  ✘  2 [chromium] › ../qa/account.qa.ts:97:1 › A signs out on /orders; B starts a demo on the menu, then navigates to /orders and to A's URL in-app (4.6s)
+  1) [chromium] › ../qa/account.qa.ts:43:1 › A signs out on /orders/:id; B starts a demo on the same page, then opens /orders and A's URL in-app 
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByText('Loading your orders…')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" getByText('Loading your orders…') with timeout 10000ms
+      - waiting for getByText('Loading your orders…')
+      82 |   await page.getByRole('banner').getByRole('link', { name: 'Orders' }).click();
+      83 |   await expect.poll(() => historyRequests).toBe(1);
+    > 84 |   await expect(page.getByText('Loading your orders…')).toBeVisible();
+         |                                                        ^
+      85 |   await page.waitForTimeout(700);
+      86 |   const historyDuringHold = await page.locator('main').innerText();
+      87 |   history.release();
+        at /tmp/tmp.2fctDPteU0/qa/account.qa.ts:84:56
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/trace.zip
+    Usage:
+        npx playwright show-trace ../qa-out/artifacts/account.qa.ts-A-signs-out--b248b-s-orders-and-A-s-URL-in-app-chromium/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  2) [chromium] › ../qa/account.qa.ts:97:1 › A signs out on /orders; B starts a demo on the menu, then navigates to /orders and to A's URL in-app 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 28
+    - Array []
+    + Array [
+    +   Object {
+    +     "marker": "01a24d49-7e8d-762b-b37a-cf4fcffa10f2",
+    +     "path": "/orders",
+    +     "where": "added",
+    +   },
+    +   Object {
+    +     "marker": "#81<",
+    +     "path": "/orders",
+    +     "where": "added",
+    +   },
+    +   Object {
+    +     "marker": "01a24d49-7e8d-762b-b37a-cf4fcffa10f2",
+    +     "path": "/orders",
+    +     "where": "page",
+    +   },
+    +   Object {
+    +     "marker": "#81<",
+    +     "path": "/orders",
+    +     "where": "page",
+    +   },
+    +   Object {
+    +     "marker": "#81
+    + ",
+    +     "path": "/orders",
+    +     "where": "page",
+    +   },
+    + ]
+      137 |   const leaks = await leaksOf(page);
+      138 |   console.log(JSON.stringify({ probe: 'navigated', a1, historyRequests, historyDuringHold, detailDuringHold, leaks }));
+    > 139 |   expect(leaks).toEqual([]);
+          |                 ^
+      140 | });
+      141 |
+      142 | test('CodeRabbit point: a response fetched with a replacement session is cached under the previous viewer (dev account)', async ({
+        at /tmp/tmp.2fctDPteU0/qa/account.qa.ts:139:17
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--fd2ac-rders-and-to-A-s-URL-in-app-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--fd2ac-rders-and-to-A-s-URL-in-app-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: ../qa-out/artifacts/account.qa.ts-A-signs-out--fd2ac-rders-and-to-A-s-URL-in-app-chromium/error-context.md
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../qa-out/artifacts/account.qa.ts-A-signs-out--fd2ac-rders-and-to-A-s-URL-in-app-chromium/trace.zip
+    Usage:
+        npx playwright show-trace ../qa-out/artifacts/account.qa.ts-A-signs-out--fd2ac-rders-and-to-A-s-URL-in-app-chromium/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  2 failed
+    [chromium] › ../qa/account.qa.ts:43:1 › A signs out on /orders/:id; B starts a demo on the same page, then opens /orders and A's URL in-app 
+    [chromium] › ../qa/account.qa.ts:97:1 › A signs out on /orders; B starts a demo on the menu, then navigates to /orders and to A's URL in-app 
+probe exit 1
+rebuilt clean

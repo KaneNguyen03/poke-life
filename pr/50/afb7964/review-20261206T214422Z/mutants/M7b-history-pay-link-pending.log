@@ -1,0 +1,24 @@
+# mutant M7b-history-pay-link-pending at afb7964adbdb15b3038bb3874b7226426b5471c4, 2026-12-06T21:24:22Z
+diff --git a/apps/web/src/features/orders/OrdersPage.tsx b/apps/web/src/features/orders/OrdersPage.tsx
+index 6c636e17..827a8666 100644
+--- a/apps/web/src/features/orders/OrdersPage.tsx
++++ b/apps/web/src/features/orders/OrdersPage.tsx
+@@ -81,7 +81,7 @@ export function OrdersView({
+             <span data-field="payment-status" className="text-sm text-muted">
+               {t(`order.paymentStatus.${order.paymentStatus}`)}
+             </span>
+-            {order.status === 'AWAITING_PAYMENT' ? (
++            {order.paymentStatus === 'PENDING' ? (
+               <Link className={buttonClass()} to={`/pay/${order.id}`}>
+                 {t('orderPlaced.toPay')}
+               </Link>
+$ npx vitest run --root apps/web
+     × lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment 49ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment
+AssertionError: expected [ [ …(6) ], [ …(6) ] ] to deeply equal [ [ …(5) ], [ …(6) ] ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 215 passed (216)
+unit exit 1

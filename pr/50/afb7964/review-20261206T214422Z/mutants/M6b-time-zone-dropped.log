@@ -1,0 +1,33 @@
+# mutant M6b-time-zone-dropped at afb7964adbdb15b3038bb3874b7226426b5471c4, 2026-12-06T21:24:10Z
+diff --git a/apps/web/src/shared/i18n/format.ts b/apps/web/src/shared/i18n/format.ts
+index fec6b3e9..fc5bd1f7 100644
+--- a/apps/web/src/shared/i18n/format.ts
++++ b/apps/web/src/shared/i18n/format.ts
+@@ -16,6 +16,6 @@ export function formatDateTime(iso: string, locale: Locale): string {
+   return new Intl.DateTimeFormat(locale, {
+     dateStyle: 'medium',
+     timeStyle: 'short',
+-    timeZone: SHOP_TIME_ZONE,
++    timeZone: undefined,
+   }).format(new Date(iso));
+ }
+$ npx vitest run --root apps/web
+     × writes each event's time in the visitor's locale 13ms
+     × lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment 53ms
+     × writes a time in the visitor's locale, in the shop's time zone (UTC+7) 13ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > writes each event's time in the visitor's locale
+AssertionError: expected [ 'Dec 4, 2026, 12:00 AM', …(1) ] to deeply equal [ 'Dec 4, 2026, 7:00 AM', …(1) ]
+- Expected
++ Received
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment
+AssertionError: expected [ [ …(5) ], [ …(6) ] ] to deeply equal [ [ …(5) ], [ …(6) ] ]
+- Expected
++ Received
+ FAIL  src/shared/i18n/format.test.ts > formatters > writes a time in the visitor's locale, in the shop's time zone (UTC+7)
+AssertionError: expected 'Dec 4, 2026, 12:00 AM' to be 'Dec 4, 2026, 7:00 AM' // Object.is equality
+Expected: "Dec 4, 2026, 7:00 AM"
+Received: "Dec 4, 2026, 12:00 AM"
+ Test Files  3 failed | 22 passed (25)
+      Tests  3 failed | 213 passed (216)
+unit exit 1
