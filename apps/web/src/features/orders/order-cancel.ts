@@ -15,8 +15,21 @@ export interface CancelState {
 
 export const CANCEL_IDLE: CancelState = { step: 'idle', refused: false, notice: null };
 
+export function orderMovedUnderneath(failure: unknown): boolean {
+  return (
+    failure instanceof ApiError &&
+    (failure.code === 'ORDER_INVALID_TRANSITION' || failure.code === 'ORDER_CONFLICT')
+  );
+}
+
 export function cancelRefusalOf(failure: unknown): CancelState {
   if (failure instanceof ApiError && failure.code === 'ORDER_INVALID_TRANSITION')
     return { step: 'idle', refused: true, notice: 'order.cannotCancel' };
   return { step: 'idle', refused: false, notice: 'order.cancelFailed' };
+}
+
+export function afterRefetch(refusal: CancelState, status: OrderStatusView): CancelState {
+  if (status === 'CANCELLED') return { ...refusal, notice: 'orderPlaced.cancelled' };
+  if (!ownerCanCancel(status)) return { ...refusal, notice: 'order.cannotCancel' };
+  return refusal;
 }

@@ -8,7 +8,14 @@ import { useI18n } from '../../shared/i18n/i18n.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { useSession } from '../auth/session.js';
 import { localName } from '../bowl-builder/violations.js';
-import { CANCEL_IDLE, cancelRefusalOf, ownerCanCancel, type CancelState } from './order-cancel.js';
+import {
+  afterRefetch,
+  CANCEL_IDLE,
+  cancelRefusalOf,
+  orderMovedUnderneath,
+  ownerCanCancel,
+  type CancelState,
+} from './order-cancel.js';
 import { isOrderMissing, OrderPending, orderQuery, viewerOf } from './OrderPlacedPage.js';
 import { SignInFirst } from './SignInFirst.js';
 
@@ -209,7 +216,9 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
     } catch (failure) {
       const refusal = cancelRefusalOf(failure);
       setCancel(refusal);
-      if (refusal.refused) await order.refetch();
+      if (!orderMovedUnderneath(failure)) return;
+      const fetched = await order.refetch();
+      if (fetched.isSuccess) setCancel(afterRefetch(refusal, fetched.data.status));
     }
   };
 

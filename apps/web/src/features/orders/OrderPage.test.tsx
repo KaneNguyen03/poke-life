@@ -7,7 +7,13 @@ import { ApiError } from '../../shared/api/api-error.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import type { Locale } from '../../shared/i18n/messages.js';
 import { orderView } from '../checkout/test-orders.js';
-import { CANCEL_IDLE, cancelRefusalOf, type CancelState } from './order-cancel.js';
+import {
+  afterRefetch,
+  CANCEL_IDLE,
+  cancelRefusalOf,
+  orderMovedUnderneath,
+  type CancelState,
+} from './order-cancel.js';
 import { OrderScreen } from './OrderPage.js';
 
 const domain = vi.hoisted(() => ({
@@ -136,6 +142,47 @@ describe('the Cancel button', () => {
       [[], 'This order can no longer be cancelled.'],
       [[], 'Đơn hàng này không thể hủy được nữa.'],
     ]);
+  });
+
+  it('after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now', () => {
+    const conflict = new ApiError(409, 'ORDER_CONFLICT');
+    const refused = new ApiError(409, 'ORDER_INVALID_TRANSITION');
+    const fetchedAgain = (failure: ApiError, status: OrderView['status']) => {
+      const html = render(orderView({ status }), {
+        state: afterRefetch(cancelRefusalOf(failure), status),
+      });
+      return [buttons(html), alert(html)];
+    };
+    expect(
+      [conflict, refused, new ApiError(500, 'INTERNAL'), new TypeError('Failed to fetch')].map(
+        orderMovedUnderneath,
+      ),
+    ).toEqual([true, true, false, false]);
+    expect([
+      fetchedAgain(conflict, 'CANCELLED'),
+      fetchedAgain(conflict, 'PREPARING'),
+      fetchedAgain(conflict, 'PLACED'),
+      fetchedAgain(refused, 'CANCELLED'),
+      fetchedAgain(refused, 'PREPARING'),
+    ]).toEqual([
+      [[], 'This order was cancelled.'],
+      [[], 'This order can no longer be cancelled.'],
+      [['Cancel order'], 'We could not confirm that the order was cancelled. Try again.'],
+      [[], 'This order was cancelled.'],
+      [[], 'This order can no longer be cancelled.'],
+    ]);
+  });
+
+  it('links an unpaid card order to its pay page, and no other order', () => {
+    const payLinks = (order: OrderView) =>
+      [...render(order).matchAll(/<a[^>]*href="(\/pay\/[^"]*)"[^>]*>([^<]*)</g)].map(
+        ([, href, text]) => `${text ?? ''} → ${href ?? ''}`,
+      );
+    expect([
+      payLinks(orderView({ status: 'AWAITING_PAYMENT', paymentMethod: 'SIMULATED_CARD' })),
+      payLinks(orderView()),
+      payLinks(orderView({ paymentMethod: 'SIMULATED_CARD', paymentStatus: 'SUCCEEDED' })),
+    ]).toEqual([['Pay now → /pay/00000000-0000-4000-8000-000000000901'], [], []]);
   });
 
   it('after any other failure, keeps the order and Cancel as they were and says so', () => {
