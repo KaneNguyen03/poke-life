@@ -1,0 +1,26 @@
+mutant: O10
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied O10
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..dea38f23 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -173,7 +173,7 @@ db_check
+ echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
+ started=1
+ armed=1
+-began="$(node -e 'process.stdout.write(String(Date.now()))')"
++began="$(node -e 'process.stdout.write(String(Math.floor(Date.now() / 1000) * 1000))')"
+ run_child "$run/db-reset.log" npm run db:reset || fail "npm run db:reset failed (output above); nothing uploaded"
+ suites=(api web domain contracts integration)
+ failed=()
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S4: the recording time comes from the run --test-name-pattern S4: one recording result per feature scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:51:05Z,  04:51:05 up 10 days, 19:11,  2 users,  load average: 3.22, 5.15, 5.51
+exit code: 0, 5s
+result lines:
+gate: 04:51:05 load 3.22, running: node --test --test-reporter=spec --test-name-pattern S4: the recording time comes from the run --test-name-pattern S4: one recording result per feature scripts/qa/allure.test.mjs
+✔ S4: the recording time comes from the run, not from the date command (2450.921846ms)
+✔ S4: one recording result per feature, with no status, its own historyId and the given feature (2552.586113ms)
+ℹ pass 2
+ℹ fail 0

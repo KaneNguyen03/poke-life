@@ -1,0 +1,56 @@
+mutant: K4
+tree: 25b0b9b395f1caf92cdef5f9dfbe174cc9f0c855 (base)
+applied K4
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 7a0efef8..c88d895c 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -118,7 +118,7 @@ trap cleanup EXIT
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ trap 'exit 129' HUP
+-nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
++nap() { sleep "$1" & wait $!; }
+ run_child() {
+   local log="$1" code=0
+   shift
+command: (cd <base> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:37:23Z,  04:37:23 up 10 days, 18:57,  2 users,  load average: 4.15, 4.43, 4.66
+exit code: 0, 602s
+result lines:
+gate: 04:37:23 load 4.15 > 4, waiting
+gate: 04:37:43 load 4.78 > 4, waiting
+gate: 04:38:04 load 8.01 > 4, waiting
+gate: 04:38:24 load 8.25 > 4, waiting
+gate: 04:38:44 load 7.64 > 4, waiting
+gate: 04:39:04 load 7.87 > 4, waiting
+gate: 04:39:24 load 6.86 > 4, waiting
+gate: 04:39:44 load 8.02 > 4, waiting
+gate: 04:40:04 load 6.74 > 4, waiting
+gate: 04:40:24 load 6.54 > 4, waiting
+gate: 04:40:44 load 8.00 > 4, waiting
+gate: 04:41:04 load 8.82 > 4, waiting
+gate: 04:41:24 load 8.84 > 4, waiting
+gate: 04:41:44 load 9.76 > 4, waiting
+gate: 04:42:04 load 10.11 > 4, waiting
+gate: 04:42:24 load 8.55 > 4, waiting
+gate: 04:42:44 load 7.71 > 4, waiting
+gate: 04:43:04 load 7.20 > 4, waiting
+gate: 04:43:24 load 7.70 > 4, waiting
+gate: 04:43:44 load 7.22 > 4, waiting
+gate: 04:44:04 load 7.21 > 4, waiting
+gate: 04:44:24 load 7.17 > 4, waiting
+gate: 04:44:44 load 7.19 > 4, waiting
+gate: 04:45:04 load 6.28 > 4, waiting
+gate: 04:45:24 load 6.32 > 4, waiting
+gate: 04:45:44 load 5.50 > 4, waiting
+gate: 04:46:04 load 5.48 > 4, waiting
+gate: 04:46:24 load 4.49 > 4, waiting
+gate: 04:46:44 load 4.21 > 4, waiting
+gate: 04:47:04 load 3.88, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (7888.467193ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (3131.421771ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (2542.221422ms)
+ℹ pass 3
+ℹ fail 0

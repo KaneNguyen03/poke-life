@@ -1,0 +1,45 @@
+mutant: O2
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied O2
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index f6b61a75..49cc94c3 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -1121,7 +1121,7 @@ test('S2: an interrupt at the load gate removes nothing; a load of exactly 4 pas
+     s.write(join(s.state, 'load'), '4.01');
+     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+       const p = s.start();
+-      await until(() => p.out.includes('host busy') && napping(p.child.pid));
++      await until(() => p.out.includes('host busy'));
+       const nap = children(p.child.pid).map((c) => c.pid);
+       process.kill(-p.child.pid, signal);
+       const end = await p.done;
+@@ -1143,7 +1143,7 @@ test('S2: TERM during db:reset stops it, then leaves no container and no volume'
+   const s = setup({ plan: { reset: { hang: true } } });
+   try {
+     const p = s.start();
+-    await until(() => s.read('hanging-reset') && p.out.includes('stub reset'));
++    await until(() => s.read('hanging-reset'));
+     const pid = Number(s.read('hanging-reset'));
+     process.kill(p.child.pid, 'SIGTERM');
+     const end = await p.done;
+@@ -1164,7 +1164,7 @@ test('S2: TERM to the script alone stops the running suite before the database i
+   const s = setup({ plan: { web: { hang: true } } });
+   try {
+     const p = s.start();
+-    await until(() => s.read('hanging-web') && p.out.includes('stub web'));
++    await until(() => s.read('hanging-web'));
+     const pid = Number(s.read('hanging-web'));
+     process.kill(p.child.pid, 'SIGTERM');
+     const end = await p.done;
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:49:56Z,  04:49:56 up 10 days, 19:10,  2 users,  load average: 3.44, 5.70, 5.70
+exit code: 0, 5s
+result lines:
+gate: 04:49:56 load 3.44, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (3334.396167ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (717.333707ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1159.817505ms)
+ℹ pass 3
+ℹ fail 0

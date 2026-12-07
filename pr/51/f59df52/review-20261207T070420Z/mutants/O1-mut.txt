@@ -1,0 +1,41 @@
+mutant: O1
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied O1
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index f6b61a75..fd00aa6a 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -243,7 +243,14 @@ const stat = (pid) => {
+     return null;
+   }
+ };
+-const running = (pid) => !['Z', 'X', undefined].includes(stat(pid)?.state);
++const running = (pid) => {
++  try {
++    process.kill(pid, 0);
++    return true;
++  } catch {
++    return false;
++  }
++};
+ const children = (pid) =>
+   readdirSync('/proc')
+     .filter((d) => /^\d+$/.test(d) && stat(d)?.ppid === pid)
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:47:29Z,  04:47:29 up 10 days, 19:07,  2 users,  load average: 5.70, 6.20, 5.77
+exit code: 0, 147s
+result lines:
+gate: 04:47:29 load 5.70 > 4, waiting
+gate: 04:47:50 load 8.53 > 4, waiting
+gate: 04:48:10 load 9.53 > 4, waiting
+gate: 04:48:30 load 7.74 > 4, waiting
+gate: 04:48:50 load 6.57 > 4, waiting
+gate: 04:49:10 load 5.18 > 4, waiting
+gate: 04:49:30 load 4.34 > 4, waiting
+gate: 04:49:50 load 3.66, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (3372.642893ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (981.948467ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1628.340839ms)
+ℹ pass 3
+ℹ fail 0

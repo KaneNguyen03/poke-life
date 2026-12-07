@@ -1,0 +1,43 @@
+mutant: O14
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied O14
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..ec113149 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -118,7 +118,7 @@ trap cleanup EXIT
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ trap 'exit 129' HUP
+-nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
++nap() { sleep "$1" & wait $!; }
+ run_child() {
+   local log="$1" code=0
+   shift
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index f6b61a75..44ab1f64 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -1121,7 +1121,7 @@ test('S2: an interrupt at the load gate removes nothing; a load of exactly 4 pas
+     s.write(join(s.state, 'load'), '4.01');
+     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+       const p = s.start();
+-      await until(() => p.out.includes('host busy') && napping(p.child.pid));
++      await until(() => p.out.includes('host busy'));
+       const nap = children(p.child.pid).map((c) => c.pid);
+       process.kill(-p.child.pid, signal);
+       const end = await p.done;
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:50:33Z,  04:50:33 up 10 days, 19:11,  2 users,  load average: 3.41, 5.41, 5.60
+exit code: 1, 21s
+result lines:
+gate: 04:50:33 load 3.41, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (332.213777ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (752.261075ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1185.255801ms)
+ℹ pass 2
+ℹ fail 1
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (332.213777ms)
+  AssertionError [ERR_ASSERTION]: the load wait is stopped

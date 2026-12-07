@@ -1,0 +1,13 @@
+$ git diff origin/main...HEAD --stat
+ scripts/qa/allure-run.sh   |  2 +-
+ scripts/qa/allure.test.mjs | 77 ++++++++++++++++++++++++++++++++++++++--------
+ scripts/qa/qa.test.sh      | 20 ++++++++----
+ 3 files changed, 80 insertions(+), 19 deletions(-)
+
+$ git merge-tree --write-tree origin/main HEAD; git rev-parse HEAD^{tree}
+b3690ad50cdc050446e24b72e8cec4778ac409ba
+b3690ad50cdc050446e24b72e8cec4778ac409ba
+
+$ git diff origin/main...HEAD | grep -nE '^\+.*(//|/\*|#)'
+137:+    s.write(join(s.bin, 'date'), '#!/usr/bin/env bash\necho 9999999999999\n', 0o700);
+exit 0

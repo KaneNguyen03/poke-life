@@ -1,0 +1,329 @@
+=== 7469668326 coderabbitai[bot] 2026-12-07T02:16:58Z
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- This is an auto-generated comment: summarize by coderabbit.ai -->
+<!-- review_stack_entry_start -->
+
+<a href="https://app.coderabbit.ai/change-stack/KaneNguyen03/poke-life/pull/51?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA&amp;cs_source=review_comment"><picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-stack-buttons-v1/explain-change-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-stack-buttons-v1/explain-change.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-stack-buttons-v1/explain-change.svg" alt="Explain Change →" height="32"></picture></a>
+
+<!-- review_stack_entry_end -->
+<!-- This is an auto-generated comment: skip review by coderabbit.ai -->
+
+> [!IMPORTANT]
+> ## Review skipped
+> 
+> Review was skipped as selected files did not have any reviewable changes.
+> 
+> 
+> 
+> 
+> 
+> <details>
+> <summary><strong><picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/cog-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/cog.svg" width="16" height="16" align="absmiddle" alt=""></picture> Run configuration</strong></summary>
+> <dl>
+> <dd>
+> <br>
+> 
+> - **Source mode**: Auto
+> - **Repository**: Unavailable
+> - **Branch**: Unavailable
+> - **File**: No configuration file from this repository applied
+> - **Commit**: Unavailable
+> - **Layers**: defaults
+> - **Review profile**: CHILL
+> - **Plan**: Advanced
+> - **Run ID**: `f5b72b8a-8b37-48e9-b391-c32bc7932bce`
+> 
+> </dd>
+> </dl>
+> </details>
+> 
+> <details>
+> <summary><strong><picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/git-commit-horizontal-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/git-commit-horizontal.svg" width="16" height="16" align="absmiddle" alt=""></picture> Commits</strong></summary>
+> <dl>
+> <dd>
+> <br>
+> 
+> Reviewing files that changed from the base of the PR and between 3113f89a544d432a85b809496907d658b2a9d78d and f59df52282070c139f774cf6ba81674a6e8ae420.
+> 
+> </dd>
+> </dl>
+> </details>
+> 
+> You can disable this status message by setting the `reviews.review_status` to `false` in the CodeRabbit configuration file.
+> 
+> Use the checkbox below for a quick retry:
+> - [ ] <!-- {"checkboxId":"e9bb8d72-00e8-4f67-9cb2-caf3b22574fe"} --> Trigger review
+
+<!-- end of auto-generated comment: skip review by coderabbit.ai -->
+
+<!-- recent_review_status_start -->
+
+No actionable comments were generated in the recent review.
+
+<!-- recent_review_status_end -->
+<!-- walkthrough_start -->
+
+<details>
+<summary><strong>Walkthrough</strong></summary>
+<dl>
+<dd>
+<br>
+
+The QA self-tests now inspect process states during signal handling and database destruction. They also improve failure output for test commands and check recording timestamp bounds.
+
+**Changes: Allure Process Checks**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Process state inspection** <br> `scripts/qa/allure.test.mjs`|The test stub records hanging processes that remain active when database destruction begins. Helpers inspect process state, parent-child relationships, and sleeping children.|
+|**Signal handling assertions** <br> `scripts/qa/allure.test.mjs`|Load-gate, reset, and suite signal tests check process states and verify that child processes stop or that no process remains active when database destruction begins.|
+|**Recording timestamp bounds** <br> `scripts/qa/allure-run.sh`, `scripts/qa/allure.test.mjs`|The run start timestamp uses Node.js `Date.now()`. Tests check that the recording start is not before the test began, the stop is not before the start, and the stop is not after the current time.|
+
+**QA Command Reporting**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Command failure reporting** <br> `scripts/qa/qa.test.sh`|The `ran` helper reports command status and captured output on failure. QA test commands use the helper, and temporary tests check output for failing and passing runs.|
+
+<!-- change_assessment_start -->
+
+
+
+
+**Estimated code review effort:** 2 (Simple) | ~10 minutes
+
+<!-- change_assessment_commit:"3113f89a544d432a85b809496907d658b2a9d78d" -->
+<!-- change_assessment_priority:{"version":1,"urgency":"p3","manual":false} -->
+**Change:** Other
+<!-- change_assessment_end -->
+
+</dd>
+</dl>
+</details>
+
+<!-- walkthrough_end -->
+<details>
+<summary><strong>Merge Risk:</strong> <strong><picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/risk-unassessed-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minimal</strong> · previous review <code>3113f</code></summary>
+<dl>
+<dd>
+<br>
+
+<!-- final_review_risk_start -->
+<!-- final_review_risk_label
+**Merge Risk:** **⚪ Minimal** · up to `3113f`
+-->
+<!-- final_review_risk_coverage:{"sourceCommitId":"3113f89a544d432a85b809496907d658b2a9d78d","coveredCommitId":"3113f89a544d432a85b809496907d658b2a9d78d","kind":"reviewed"} -->
+
+This change makes the QA self-tests more reliable and prints failing output when a QA test fails. It does not alter application behavior, and no merge-blocking risk was found.
+<!-- final_review_risk_end -->
+
+</dd>
+</dl>
+</details>
+
+<details>
+<summary><strong>Architecture risk:</strong> <strong><picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/risk-low-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Low</strong> · up to <code>3113f</code></summary>
+<dl>
+<dd>
+<br>
+
+<!-- architecture_review_start -->
+<!-- architecture_review_label
+### Architecture Summary
+
+**Architecture risk:** **🔵 Low** · up to `3113f`
+-->
+
+For Allure recordings, the QA runner now derives the run-start timestamp from Node.js rather than the system date utility, while continuing to pass a numeric millisecond value to the video recorder.
+
+**Changed areas:** `scripts`
+
+<details>
+<summary><strong>Review details</strong></summary>
+<dl>
+<dd>
+<br>
+
+**Systems and components**
+- _observed_ — 3 changed files mapped to scripts.
+
+</dd>
+</dl>
+</details>
+<!-- architecture_review_end -->
+
+</dd>
+</dl>
+</details>
+<!-- pre_merge_checks_walkthrough_start -->
+
+<details>
+<summary><strong>Pre-merge checks: <sup><picture><img src="https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-counter-passed-14-v2.svg" width="14" height="14" align="middle" alt="Passed" title="Passed"></picture></sup> 4</strong></summary>
+<dl>
+<dd>
+<br>
+
+|         Check name         |                                             Status                                             | Explanation                                                                                                                                                                                               |
+| :------------------------ | :--------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|         Title check        | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg) | The title matches the main changes. The Allure self-test changes make the tests more stable, and the qa.test.sh changes add the "ran" helper that prints failing output, so the failing case is visible.… |
+|     Linked Issues check    | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg) | Check skipped because no linked issues were found for this pull request.                                                                                                                                  |
+| Out of Scope Changes check | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg) | Check skipped because no linked issues were found for this pull request.                                                                                                                                  |
+|      Description Check     | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg) | Check skipped - CodeRabbit’s high-level summary is enabled.                                                                                                                                               |
+
+<details>
+<summary><strong>Full details: Title check</strong></summary>
+<dl>
+<dd>
+<br>
+
+**Explanation**
+
+The title matches the main changes. The Allure self-test changes make the tests more stable, and the qa.test.sh changes add the "ran" helper that prints failing output, so the failing case is visible. The title omits the allure-run.sh timestamp fix, which is a smaller change. The title is specific and does not use vague terms.
+
+</dd>
+</dl>
+</details>
+
+</dd>
+</dl>
+</details>
+
+<!-- pre_merge_checks_walkthrough_end -->
+<!-- finishing_touch_checkbox_start -->
+
+<details>
+<summary><strong>Finishing Touches</strong></summary>
+<dl>
+<dd>
+<br>
+
+<details open>
+<summary><strong>Generate unit tests (beta)</strong></summary>
+<dl>
+<dd>
+<br>
+
+- [ ] <!-- {"checkboxId": "6ba7b810-9dad-11d1-80b4-00c04fd430c8", "radioGroupId": "utg-output-choice-group-unknown_comment_id"} --> Commit to this branch
+- [ ] <!-- {"checkboxId": "f47ac10b-58cc-4372-a567-0e02b2c3d479", "radioGroupId": "utg-output-choice-group-unknown_comment_id"} --> Create a new PR
+
+</dd>
+</dl>
+</details>
+
+</dd>
+</dl>
+</details>
+
+<!-- finishing_touch_checkbox_end -->
+
+<!-- autopilot:start -->
+- [ ] <!-- {"checkboxId":"2708ad07-9f24-4260-9c11-7dc76a49f2e3"} --> <strong title="Keep fixing CodeRabbit findings and required CI, and resolving merge conflicts">Autofix</strong> · Keep fixing CodeRabbit findings and required CI, and resolving merge conflicts
+<!-- autopilot:end -->
+<!-- recent_review_start -->
+
+<h6>
+<details>
+<summary><strong><picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/info.svg" width="12" height="12" align="absmiddle" alt=""></picture> Recent review info</strong></summary>
+<dl>
+<dd>
+<br>
+
+<!-- review_info_content -->
+<details>
+<summary><strong><picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/cog-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/cog.svg" width="16" height="16" align="absmiddle" alt=""></picture> Run configuration</strong></summary>
+<dl>
+<dd>
+<br>
+
+- **Source mode**: Auto
+- **Repository**: Unavailable
+- **Branch**: Unavailable
+- **File**: No configuration file from this repository applied
+- **Commit**: Unavailable
+- **Layers**: defaults
+- **Review profile**: CHILL
+- **Plan**: Advanced
+- **Run ID**: `de615893-aabf-4b64-a656-fbd6e7e48103`
+
+</dd>
+</dl>
+</details>
+
+<details>
+<summary><strong><picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/git-commit-horizontal-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/git-commit-horizontal.svg" width="16" height="16" align="absmiddle" alt=""></picture> Commits</strong></summary>
+<dl>
+<dd>
+<br>
+
+Reviewing files that changed from the base of the PR and between 88124d6bf87f05f46ea190ccdefa8d9399703713 and 3113f89a544d432a85b809496907d658b2a9d78d.
+
+</dd>
+</dl>
+</details>
+
+<details>
+<summary><strong><picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/file-plus-corner-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/file-plus-corner.svg" width="16" height="16" align="absmiddle" alt=""></picture> Files selected for processing: 2</strong></summary>
+<dl>
+<dd>
+<br>
+
+* `scripts/qa/allure-run.sh`
+* `scripts/qa/allure.test.mjs`
+
+</dd>
+</dl>
+</details>
+
+**Included review availability:** This review used your included allowance. Your plan provides up to 10 included reviews per hour; 5 remain after this review.
+
+</dd>
+</dl>
+</details>
+</h6>
+
+<!-- recent_review_end -->
+=== 7469671611 KaneNguyen03 2026-12-07T02:17:10Z
+### Build evidence
+
+The loop logs, the mutant runs and the local list for `aec1873` are saved at https://github.com/KaneNguyen03/poke-life/tree/qa-logs/pr/51/aec1873/build-20261207T021641Z
+
+- `loop-before.txt`: 200 runs of the three signal cases at `6cf541e` under `systemd-run --user --scope -p CPUQuota=25%`, one at a time, 0 failures (2026-12-06 23:44 to 2026-12-07 00:44 UTC). The race did not reproduce locally.
+- `loop-after.txt`: 200 runs at the head under the same quota, 0 failures (00:48 to 02:07 UTC). The loop paused 60 times while other jobs held the 1-minute load above 4.
+- `mutants/`: each run in a scratch clone of the head, each failing its case:
+  - the database armed before the load wait: the load-gate case fails (`calls` holds `destroy`);
+  - `TERM` leaving the suite running: both TERM cases fail at "stopped before db:destroy";
+  - the database left behind: both TERM cases fail (`destroy` is missing from the calls);
+  - an interrupt leaving the load wait running: the load-gate case fails at "the load wait is stopped".
+- `verify.txt`: the local list on a fresh clone of the head: `allure.test.mjs` 34/34 and `qa.test.sh` 214/214; prettier, plan-scope, gitleaks and the comment grep all clean.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+=== 7470928362 KaneNguyen03 2026-12-07T03:35:31Z
+### The cause, found by the new output
+
+On attempt 1 of `7e94bc6` and of `88124d6`, the `FAIL` line now carried the failing case: **S4**, the recordings' run time, not a signal case. Once the check was split, `88124d6` said which bound failed:
+
+```text
+✖ S4: one recording result per feature, with no status, its own historyId and the given feature
+  AssertionError [ERR_ASSERTION]: the run time: stop 1796612094338 is before start 1796612094640
+```
+
+- The stop is Node's `Date.now()` in `video.mjs` after the suites. The start was the script's `date +%s%3N` before `db:reset`. The stop came out 302 ms earlier, which only a wrong `date` value explains.
+- The runner is Ubuntu 26.04, whose `date` is Rust coreutils. A `%3N` printed from unpadded nanoseconds (`064…` read as `640`) fits these values, and fails about one run in ten. I could not reproduce it here: `uu_date` 0.13.0 and 0.2.2, built locally, print 13 correct digits in 60 samples each, those below 100 ms included.
+- `3113f89` reads the start with Node's `Date.now()`. A new case puts a `date` stub printing a far-future time on `PATH`. Before the fix it failed with `stop 1796612866364 is before start 9999999999999`; it passes now.
+
+`qa-scripts` on `3113f89`: 5 of 5 green.
+
+| Attempt | Result |
+| --- | --- |
+| 1 | https://github.com/KaneNguyen03/poke-life/actions/runs/47741027148/job/146372006687 |
+| 2 | https://github.com/KaneNguyen03/poke-life/actions/runs/47741027148/job/146373757564 |
+| 3 | https://github.com/KaneNguyen03/poke-life/actions/runs/47741027148/job/146374546812 |
+| 4 | https://github.com/KaneNguyen03/poke-life/actions/runs/47741027148/job/146375192761 |
+| 5 | https://github.com/KaneNguyen03/poke-life/actions/runs/47741027148/job/146375986182 |
+
+Logs (the two failing outputs from CI, the `date` probes, red and green, the local list): https://github.com/KaneNguyen03/poke-life/tree/qa-logs/pr/51/3113f89/fix-20261207T033356Z
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

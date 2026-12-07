@@ -1,0 +1,38 @@
+gate: 04:50:01 load 3.41, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (5920.236334ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (1163.779061ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1058.500117ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8250.910334
+
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1161:1
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1058.500117ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'reset',
+      'api',
+  -   'web',
+      'destroy'
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/tmp.GSpUVA5OMX/mut/scripts/qa/allure.test.mjs:1172:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'reset', 'api', 'destroy' ],
+    expected: [ 'reset', 'api', 'web', 'destroy' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

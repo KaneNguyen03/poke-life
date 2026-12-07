@@ -1,0 +1,27 @@
+Published sources read (read-only, 2026-12-07) for the runner's date
+
+1. Runner image software list named by the failing job's log:
+   https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+   - OS Version: 26.04.1 LTS
+   - apt packages table: "coreutils | 9.5-1ubuntu2+0.0.0~ubuntu25"
+   - No line names rust-coreutils, uutils or GNU coreutils, and no line names the date command.
+   So the list does not say which date the runner ships.
+
+2. uutils issue tracker:
+   https://github.com/uutils/coreutils/issues/15697
+   Title: "date: %3N (width on %N) drops leading zeros of nanoseconds, giving wrong/non-monotonic milliseconds"
+   State: closed as completed by https://github.com/uutils/coreutils/pull/15698 on 2026-10-24.
+   Reported on: "date (uutils coreutils) 0.10.0", package "rust-coreutils 0.10.0-1ubuntu2~26.04.1" on "Ubuntu 26.04".
+   Its reproduction (uutils 0.10.0):
+     0.005123456  %N=005123456  %3N=512
+     0.050123456  %N=050123456  %3N=501
+     0.011123456  %N=011123456  %3N=111
+     0.123456789  %N=123456789  %3N=123
+   GNU prints 005, 050, 011, 123. Also: a=$(date -u +%s%3N); b=$(date -u +%s%3N) gave b < a in 15 of 3000 pairs.
+   No comment on the issue names the release that carries the fix.
+
+3. This host (codebox), for comparison: date (GNU coreutils) 9.4 on Ubuntu 24.04.5; the same four inputs print 005, 050, 011, 123.
+
+Fit with the CI values of 88124d6 attempt 1: a true start of 02:54:54.064 has nanoseconds 064xxxxxx; with the
+leading zero stripped and cut to 3 digits that prints 64x, so 640..649. The logged start is 02:54:54.640, and the
+runner itself stamped the FAIL line at 02:54:54.418, after the case ended and 222 ms before that "start".

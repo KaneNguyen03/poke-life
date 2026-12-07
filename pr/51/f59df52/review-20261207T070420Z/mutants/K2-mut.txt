@@ -1,0 +1,44 @@
+mutant: K2
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied K2
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..950736f1 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -84,7 +84,7 @@ armed=0
+ started=0
+ run=""
+ stop_children() {
+-  if [ -n "$child" ]; then
++  if false; then
+     kill -TERM -- "-$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null || true
+     local i
+     for i in $(seq 1 100); do
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:30:49Z,  04:30:49 up 10 days, 18:51,  2 users,  load average: 4.16, 4.57, 4.77
+exit code: 1, 161s
+result lines:
+gate: 04:30:49 load 4.16 > 4, waiting
+gate: 04:31:09 load 4.92 > 4, waiting
+gate: 04:31:29 load 5.13 > 4, waiting
+gate: 04:31:49 load 5.22 > 4, waiting
+gate: 04:32:09 load 5.06 > 4, waiting
+gate: 04:32:29 load 4.76 > 4, waiting
+gate: 04:32:49 load 4.14 > 4, waiting
+gate: 04:33:09 load 3.85, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (349.908995ms)
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (748.004031ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1315.123408ms)
+ℹ pass 0
+ℹ fail 3
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (349.908995ms)
+  AssertionError [ERR_ASSERTION]: the load wait is stopped
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (748.004031ms)
+  AssertionError [ERR_ASSERTION]: db:reset is stopped before db:destroy
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1315.123408ms)
+  AssertionError [ERR_ASSERTION]: the suite is stopped before db:destroy
+LEFTOVER processes:
+1273163 node /tmp/tmp.GSpUVA5OMX/tmp/allure-run-test-qRdccL/bin/npm run db:reset
+1273441 node /tmp/tmp.GSpUVA5OMX/tmp/allure-run-test-QeJqiB/bin/npm test -w @poke-life/web

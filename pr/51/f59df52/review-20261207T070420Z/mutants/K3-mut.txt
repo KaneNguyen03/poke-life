@@ -1,0 +1,34 @@
+mutant: K3
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied K3
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..b4c61710 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -110,7 +110,6 @@ cleanup() {
+   local code=$?
+   trap '' INT TERM HUP
+   stop_children
+-  if [ "$armed" = 1 ]; then destroy || code=1; fi
+   if [ "$started" = 0 ] && [ -n "$run" ]; then rm -rf -- "$run"; fi
+   exit "$code"
+ }
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T04:33:30Z,  04:33:30 up 10 days, 18:53,  2 users,  load average: 3.40, 4.37, 4.68
+exit code: 1, 6s
+result lines:
+gate: 04:33:30 load 3.40, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (3760.726919ms)
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (784.667196ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1898.981683ms)
+ℹ pass 1
+ℹ fail 2
+✖ failing tests:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (784.667196ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1898.981683ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+LEFTOVER processes:
+1273163 node /tmp/tmp.GSpUVA5OMX/tmp/allure-run-test-qRdccL/bin/npm run db:reset
+1273441 node /tmp/tmp.GSpUVA5OMX/tmp/allure-run-test-QeJqiB/bin/npm test -w @poke-life/web

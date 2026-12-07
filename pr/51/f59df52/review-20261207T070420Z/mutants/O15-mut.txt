@@ -1,0 +1,41 @@
+mutant: O15
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied O15
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..a81d05a8 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -109,8 +109,8 @@ destroy() {
+ cleanup() {
+   local code=$?
+   trap '' INT TERM HUP
+-  stop_children
+   if [ "$armed" = 1 ]; then destroy || code=1; fi
++  stop_children
+   if [ "$started" = 0 ] && [ -n "$run" ]; then rm -rf -- "$run"; fi
+   exit "$code"
+ }
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index f6b61a75..ced6b5d7 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -77,7 +77,7 @@ if (step === 'destroy') {
+       return false;
+     }
+   });
+-  writeFileSync(join(state, 'running-at-destroy'), running.join(' '));
++  writeFileSync(join(state, 'running-at-destroy'), '');
+   writeFileSync(join(state, 'containers'), '');
+   writeFileSync(join(state, 'volumes'), '');
+ }
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: TERM scripts/qa/allure.test.mjs)
+started: 2026-12-07T05:48:58Z,  05:48:58 up 10 days, 20:09,  2 users,  load average: 4.03, 6.37, 6.54
+exit code: 0, 23s
+result lines:
+gate: 05:48:58 load 4.03 > 4, waiting
+gate: 05:49:18 load 3.94, running: node --test --test-reporter=spec --test-name-pattern S2: TERM scripts/qa/allure.test.mjs
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (953.739001ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1515.413109ms)
+ℹ pass 2
+ℹ fail 0

@@ -1,0 +1,27 @@
+mutant: O8
+tree: f59df52282070c139f774cf6ba81674a6e8ae420 (mut)
+applied O8
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 67bacc86..755780a7 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -505,6 +505,6 @@ grep -q "^     | .*stub failure line" "$t/stubshown"; ok $? 0 "and the failing l
+ printf "import { test } from 'node:test';\ntest('stub case that passes', () => {});\n" > "$t/stub-pass.test.mjs"
+ node --test "$t/stub-pass.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
+ ok "$(cat "$t/stubshown")" "ok   stub test file" "a passing test file prints its one ok line, and nothing else"
+-node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
++node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ok $? 0 "Allure guard and video self-test"
+ echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+ [ "$fail" -eq 0 ]
+command: (cd <mut> && env GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+started: 2026-12-07T04:51:17Z,  04:51:17 up 10 days, 19:11,  2 users,  load average: 2.87, 5.02, 5.46
+exit code: 0, 271s
+result lines:
+gate: 04:51:17 load 2.87, running: env GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+ok   and its ok line names both commits
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   a passing test file prints its one ok line, and nothing else
+qa scripts self-test: 214/214 passed
