@@ -1226,6 +1226,24 @@ test('S4 and N4: videos need a known feature, and are checked and copied before 
   }
 });
 
+test('S4: the recording time comes from the run, not from the date command', () => {
+  const s = setup();
+  try {
+    s.write(join(s.bin, 'date'), '#!/usr/bin/env bash\necho 9999999999999\n', 0o700);
+    const video = join(s.home, 'a.webm');
+    writeFileSync(video, Buffer.from(video));
+    const began = Date.now();
+    const r = s.run(['--selftest', '--feature', realFeatures[0], '--video', video]);
+    assert.equal(r.status, 0, r.out);
+    const [x] = results(join(s.state, 'sent')).filter((y) => y.attachments?.length);
+    const now = Date.now();
+    assert.ok(x.start >= began, `start ${x.start} is before the test began ${began}`);
+    assert.ok(x.stop >= x.start, `stop ${x.stop} is before start ${x.start}`);
+    assert.ok(x.stop <= now, `stop ${x.stop} is after now ${now}`);
+  } finally {
+    s.cleanup();
+  }
+});
 test('S4: one recording result per feature, with no status, its own historyId and the given feature', () => {
   const s = setup({ plan: { web: { code: 1, results: [{ name: 'w', status: 'failed' }] } } });
   try {
