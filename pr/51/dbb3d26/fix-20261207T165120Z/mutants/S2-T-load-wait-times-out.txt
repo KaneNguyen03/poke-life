@@ -1,0 +1,45 @@
+mutant: S2-T the load wait changed to nap 21, so the load gate's wait times out
+head: dbb3d266b9b250acca6504d249e2467c3416bc9c, in a scratch clone
+ran: 2026-12-07T16:39:07.098387+00:00, 16:37:04 up 11 days,  6:57,  2 users,  load average: 1.20, 1.12, 1.99
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..f734ec24 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -142,7 +142,7 @@ wait_for_host() {
+     [ -n "$one" ] || fail "cannot read the 1-minute load from uptime"
+     [ "$(awk -v one="$one" 'BEGIN { print (one <= 4) ? "ok" : "busy" }')" != ok ] || return 0
+     echo "allure-run: host busy; waiting for 1-minute load <= 4"
+-    nap 20
++    nap 21
+   done
+ }
+ 
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: an interrupt|S2: TERM|S2: a signal case' scripts/qa/allure.test.mjs)
+exit code: 1
+
+result lines:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (60012.338865ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (1271.009835ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1219.295444ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (60034.927387ms)
+ℹ pass 2
+ℹ fail 2
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (60012.338865ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (60034.927387ms)
+
+failing output:
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1151:1
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (60012.338865ms)
+  Error: timed out after 60000 ms waiting for the load wait's sleep 20, before SIGINT
+
+test at scripts/qa/allure.test.mjs:1238:1
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (60034.927387ms)
+  Error: timed out after 60000 ms waiting for the load wait's sleep 20
+
+processes of the run left after the test: none

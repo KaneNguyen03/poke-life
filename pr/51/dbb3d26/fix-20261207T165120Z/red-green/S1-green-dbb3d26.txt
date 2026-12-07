@@ -1,0 +1,57 @@
+S1 green: head dbb3d266b9b250acca6504d249e2467c3416bc9c in a scratch clone
+
+part 1: qa.test.sh as committed
+uptime:  16:25:21 up 11 days,  6:45,  2 users,  load average: 0.66, 2.17, 3.01
+command: GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+exit code: 0
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+ok   a failing link check's printed output names each failing case
+ok   and still shows each mismatch
+ok   and holds no tailnet address, tailnet host or report-server link
+ok   and save-log.sh keeps it
+ok   and a placeholder replaces only the server, so the rest of the line stays
+ok   and an escaped newline before the link is kept
+ok   and ends with a whole line, so the next line of the log starts on its own
+ok   every node --test or unit file run through a temp file goes through ran
+qa scripts self-test: 222/222 passed
+
+part 2: the review's break, the clean run's upload.txt expected with a trailing X
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..d7d140c4 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -518,7 +518,7 @@ test('a clean run: every suite in order, each into its own folder, all of it sen
+       /every suite passed and the report was uploaded; the sender's output, with the report link, is in \S+upload.txt, which is private$/,
+     );
+     noLeak(r.out);
+-    assert.equal(readFileSync(join(run, 'upload.txt'), 'utf8'), `sent files\n${link}\n`);
++    assert.equal(readFileSync(join(run, 'upload.txt'), 'utf8'), `sent files\n${link}\nX`);
+     assert.equal(statSync(join(run, 'upload.txt')).mode & 0o777, 0o600);
+   } finally {
+     s.cleanup();
+uptime:  16:29:28 up 11 days,  6:49,  2 users,  load average: 0.93, 1.70, 2.63
+qa.test.sh exit code: 1
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+FAIL Allure guard and video self-test (got 1, want 0)
+qa scripts self-test: 221/222 passed
+
+the printed output's assertion lines:
+     | ✖ a clean run: every suite in order, each into its own folder, all of it sent, then the database removed (2114.01141ms)
+     | ✖ a clean run: every suite in order, each into its own folder, all of it sent, then the database removed (2114.01141ms)
+     |   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+     |   +   '<report server>/projects/poke-life/reports/7/index.html\n'
+     |   -   '<report server>/projects/poke-life/reports/7/index.html\n' +
+     |     actual: 'sent files\n<report server>/projects/poke-life/reports/7/index.html\n',
+     |     expected: 'sent files\n<report server>/projects/poke-life/reports/7/index.html\nX',
+
+command: gitleaks dir <printed> --redact -c .gitleaks.toml
+4:32PM INF no leaks found
+exit code: 0
+command: gitleaks dir <printed> --redact -c scripts/qa/gitleaks-logs.toml
+4:32PM INF no leaks found
+exit code: 0
+command: QA_LOGS_REMOTE=<scratch bare remote> scripts/qa/save-log.sh <printed> pr/51/dbb3d26/review-20261207T000000Z
+saved: pr/51/dbb3d26/review-20261207T000000Z
+commit: df8dd701b4c3ac12d859481408908a1e6233e8a8
+url: <origin of the clone>/tree/df8dd701b4c3ac12d859481408908a1e6233e8a8/pr/51/dbb3d26/review-20261207T000000Z
+exit code: 0

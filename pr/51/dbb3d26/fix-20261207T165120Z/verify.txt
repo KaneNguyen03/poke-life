@@ -1,0 +1,55 @@
+verify on a fresh clone of dbb3d266b9b250acca6504d249e2467c3416bc9c (scripts/qa/scratch.sh new <full SHA>, cloned from the local branch since it is not pushed); origin/main 25b0b9b395f1caf92cdef5f9dfbe174cc9f0c855
+started 2026-12-07T16:41:26Z
+
+== node --test scripts/qa/allure.test.mjs
+uptime:  16:41:26 up 11 days,  7:01,  2 users,  load average: 0.75, 1.13, 1.79
+exit code: 0
+ℹ tests 36
+ℹ pass 36
+ℹ fail 0
+ℹ duration_ms 84976.231627
+
+== GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+uptime:  16:44:00 up 11 days,  7:04,  2 users,  load average: 0.84, 1.17, 1.72
+exit code: 0
+FAIL lines: 0
+ok   archive-ci-run.sh archives a run through the stub
+ok   eval a planted pull_request run is archived through the stub
+ok   qa-log.mjs builds the table through the stub
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+ok   a failing link check's printed output names each failing case
+ok   and a placeholder replaces only the server, so the rest of the line stays
+ok   and an escaped newline before the link is kept
+ok   and ends with a whole line, so the next line of the log starts on its own
+ok   every node --test or unit file run through a temp file goes through ran
+ok   Allure guard and video self-test
+qa scripts self-test: 222/222 passed
+
+== npx --yes prettier@3.10.1 --check scripts/qa/allure.test.mjs
+Checking formatting...
+All matched files use Prettier code style!
+exit code: 0
+
+== gitleaks git --redact -c .gitleaks.toml over origin/main..HEAD
+INF Unknown SCM platform. Use --platform to include links in findings. host=
+INF 7 commits scanned.
+INF scanned ~14235 bytes (14.23 KB) in 393ms
+INF no leaks found
+exit code: 0
+
+== comment grep: git diff origin/main... | grep -E '^\+.*(//|/\*|#)'
++        writeFileSync(join(guard, tool), `#!/bin/sh\necho "${tool} $*" >> "${guard}/calls"\n`, {
++    s.write(join(s.bin, 'date'), '#!/usr/bin/env bash\necho 9999999999999\n', 0o700);
++{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html"; } > "$t/links.txt"
+exit code: 0 (no comment: two are shebangs inside strings that write stub scripts, one is the http:// of a link the test builds at run time)
+
+files changed since f59df52:
+ scripts/qa/allure.test.mjs | 248 ++++++++++++++++++++++++++++++++-------------
+ scripts/qa/qa.test.sh      |  28 ++++-
+ 2 files changed, 202 insertions(+), 74 deletions(-)
+commits since f59df52:
+dbb3d266 fix(qa): ran's placeholder keeps the text before a link, and its output ends with a newline (#51)
+ce1dc2eb fix(qa): a signal case that times out stops its run before removing its stubs (QA S2 on #51)
+d9557641 fix(qa): a failing run's printed output names no tailnet address or report link (QA S1, N1 on #51)
+finished 2026-12-07T16:46:44Z
+scratch.sh clean of the verify clone: done 2026-12-07T16:47:38Z

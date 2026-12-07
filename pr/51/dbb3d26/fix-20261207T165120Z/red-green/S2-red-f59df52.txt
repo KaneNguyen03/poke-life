@@ -1,0 +1,97 @@
+S2 red: the new S2 test on f59df52's test file (its cleanup unchanged); the test and the new until helper are added, nothing else
+uptime:  16:06:34 up 11 days,  6:27,  2 users,  load average: 3.14, 3.70, 2.50
+
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index f6b61a75..de80e23c 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -229,10 +229,10 @@ function setup({
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+ }
+ 
+-const until = async (check, ms = 60000) => {
++const until = async (check, what, ms = 60000) => {
+   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+     if (check()) return;
+-  throw new Error('timed out');
++  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
+ };
+ const stat = (pid) => {
+   try {
+@@ -1299,3 +1299,54 @@ test('S4: one recording result per feature, with no status, its own historyId an
+     s.cleanup();
+   }
+ });
++
++const signalCase = { timeout: 120000 };
++
++test(
++  'S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally',
++  signalCase,
++  async () => {
++    const guard = mkdtempSync(join(tmpdir(), 'allure-guard-path-'));
++    const seen = [];
++    try {
++      for (const tool of ['uptime', 'docker', 'npm'])
++        writeFileSync(join(guard, tool), `#!/bin/sh\necho "${tool} $*" >> "${guard}/calls"\n`, {
++          mode: 0o700,
++        });
++      for (const [plan, load, ready, what] of [
++        [{}, '4.01', (s, p) => napping(p.child.pid), "the load wait's sleep 20"],
++        [
++          { reset: { hang: true } },
++          '0.50',
++          (s, p) => s.read('hanging-reset') && p.out.includes('stub reset'),
++          'db:reset to hang, relayed by the script',
++        ],
++      ]) {
++        const s = setup({ plan });
++        try {
++          s.write(join(s.state, 'load'), load);
++          const p = s.start([], { PATH: `${s.bin}:${guard}:${process.env.PATH}` });
++          await until(() => ready(s, p), what);
++          seen.push(p.child.pid, ...children(p.child.pid).map((c) => c.pid));
++          if (s.read('hanging-reset')) seen.push(Number(s.read('hanging-reset')));
++          await assert.rejects(
++            until(() => false, 'a wait that cannot end', 200),
++            /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
++          );
++        } finally {
++          s.cleanup();
++        }
++        await until(() => !seen.some(running), `every process of the run to stop: ${seen}`, 10000);
++      }
++      await new Promise((r) => setTimeout(r, 1000));
++      assert.equal(
++        existsSync(join(guard, 'calls')) ? readFileSync(join(guard, 'calls'), 'utf8') : '',
++        '',
++      );
++    } finally {
++      for (const pid of seen.filter(running)) process.kill(pid, 'SIGKILL');
++      rmSync(guard, { recursive: true, force: true });
++    }
++  },
++);
++
+
+command: node --test --test-reporter=spec --test-name-pattern 'S2: a signal case' scripts/qa/allure.test.mjs
+exit code: 1
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (10605.943798ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10722.360529
+
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1305:1
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (10605.943798ms)
+  Error: timed out after 10000 ms waiting for every process of the run to stop: 3448548,3448669
+      at until (file://<clone>/scripts/qa/allure.test.mjs:235:9)
+      at async TestContext.<anonymous> (file://<clone>/scripts/qa/allure.test.mjs:1339:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
