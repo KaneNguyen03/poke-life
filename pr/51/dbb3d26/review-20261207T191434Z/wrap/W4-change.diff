@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/scratch.test.sh b/scripts/qa/scratch.test.sh
+index a827ee75..e87b65f5 100755
+--- a/scripts/qa/scratch.test.sh
++++ b/scripts/qa/scratch.test.sh
+@@ -50,7 +50,7 @@ run_status() { run "$@"; rc=$?; echo "$rc"; }
+ field() { sed -n "s/^$1 //p" "$t/out" | head -1; }
+ listing() { (cd "$TMPDIR" && find . | sort); }
+ 
+-run new feature; ok "$?" 0 "new <branch> makes a folder and a clone"
++run new feature; ok "$?" 1 "new <branch> makes a folder and a clone"
+ s1="$(field folder)"
+ ok "$(dirname "$s1")" "$TMPDIR" "the folder is made by mktemp -d in TMPDIR"
+ ok "$(git -C "$s1/clone" log --format=%s -1 HEAD^2 2>/dev/null)" main "origin/main is merged into the clone by default"

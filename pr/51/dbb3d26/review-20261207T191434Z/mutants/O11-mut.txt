@@ -1,0 +1,29 @@
+mutant: O11
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O11
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..7a0efef8 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -173,7 +173,7 @@ db_check
+ echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
+ started=1
+ armed=1
+-began="$(node -e 'process.stdout.write(String(Date.now()))')"
++began="$(date +%s%3N)"
+ run_child "$run/db-reset.log" npm run db:reset || fail "npm run db:reset failed (output above); nothing uploaded"
+ suites=(api web domain contracts integration)
+ failed=()
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S4: the recording time comes from the run --test-name-pattern S4: one recording result per feature scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:40:06Z,  17:40:06 up 11 days,  8:00,  2 users,  load average: 0.76, 1.27, 2.02
+exit code: 1, 4s
+result lines:
+gate: 17:40:06 load 0.76, running: node --test --test-reporter=spec --test-name-pattern S4: the recording time comes from the run --test-name-pattern S4: one recording result per feature scripts/qa/allure.test.mjs
+✖ S4: the recording time comes from the run, not from the date command (2176.49484ms)
+✔ S4: one recording result per feature, with no status, its own historyId and the given feature (2373.042896ms)
+ℹ pass 1
+ℹ fail 1
+✖ failing tests:
+✖ S4: the recording time comes from the run, not from the date command (2176.49484ms)
+  AssertionError [ERR_ASSERTION]: stop 1796665208350 is before start 9999999999999

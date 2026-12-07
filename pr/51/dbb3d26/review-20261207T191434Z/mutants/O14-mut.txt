@@ -1,0 +1,47 @@
+mutant: O14
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O14
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..ec113149 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -118,7 +118,7 @@ trap cleanup EXIT
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ trap 'exit 129' HUP
+-nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
++nap() { sleep "$1" & wait $!; }
+ run_child() {
+   local log="$1" code=0
+   shift
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..ee5e0c23 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -1157,10 +1157,7 @@ test(
+       s.write(join(s.state, 'load'), '4.01');
+       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+         const p = s.start();
+-        await until(
+-          () => p.out.includes('host busy') && napping(p.child.pid),
+-          `the load wait's sleep 20, before ${signal}`,
+-        );
++        await until(() => p.out.includes('host busy'), 'host busy');
+         const nap = children(p.child.pid).map((c) => c.pid);
+         process.kill(-p.child.pid, signal);
+         const end = await within(p.done, `the script to exit after ${signal}`);
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:37:56Z,  17:37:56 up 11 days,  7:58,  2 users,  load average: 1.12, 1.45, 2.17
+exit code: 1, 5s
+result lines:
+gate: 17:37:56 load 1.12, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (283.477575ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (715.479212ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1168.284149ms)
+✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2285.164384ms)
+ℹ pass 3
+ℹ fail 1
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (283.477575ms)
+  AssertionError [ERR_ASSERTION]: the load wait is stopped

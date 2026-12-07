@@ -1,0 +1,28 @@
+mutant: M6
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied M6
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..412da7d7 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -283,7 +283,7 @@ const stopGroup = (child) => {
+   }
+ };
+ const stopStub = (pid, npm) => {
+-  if (pid > 0 && running(pid) && cmdline(pid).includes(npm)) process.kill(pid, 'SIGKILL');
++  if (pid > 0 && running(pid)) process.kill(pid, 'SIGKILL');
+ };
+ const napping = (pid) =>
+   stat(pid)?.state === 'S' &&
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:38:59Z,  17:38:59 up 11 days,  7:59,  2 users,  load average: 1.14, 1.44, 2.12
+exit code: 0, 7s
+result lines:
+gate: 17:38:59 load 1.14, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (2942.064727ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (664.161058ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1127.419625ms)
+✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2256.326448ms)
+ℹ pass 4
+ℹ fail 0

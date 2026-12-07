@@ -1,0 +1,675 @@
+ok   M1 a path outside the layout exits 2
+ok   M1 .. in a path exits 2
+ok   layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved
+ok   the old layout ci/<date>/<run>-<sha7> is still accepted
+ok   M2 saving to an existing folder exits 1
+ok   a review folder is saved
+ok   M4 history only grows (first commit is an ancestor of the tip)
+ok   M4 three saves, three commits
+ok   M3 a folder holding a GitHub token exits 3 (may not be kept)
+ok   P4 gitleaks' findings, printed in public Actions logs, say REDACTED
+ok   P4 and never hold the token
+ok   the finding names the file as it is in the folder, not the scan copy
+ok   a folder holding the value of $GH_TOKEN exits 3
+ok   S1 without gitleaks nothing is saved (exit 1)
+ok   S1 and the message says why
+ok   S1 and the folder is not on the branch
+ok   M8 an entropy match in run-123.log is kept (masked test data)
+ok   M8 a GitHub token in run-125.log is refused
+ok   three saves at once all exit 0
+ok   M4 and all three folders are on the branch (a force push would drop one)
+ok   M4 save-log.sh never force-pushes (the branch protection refuses it too)
+ok   M5 S4 both JUnit reports kept, from test-reports and test-reports-api
+ok   S4 a .js file and a 3 MB file are dropped and recorded
+ok   M6 summary.md shows failures=1
+ok   B1 M7 test-logs has no concurrency group (a group cancels pending archives)
+ok   M9 the unit job writes JUnit reports
+ok   M9 the api job writes JUnit reports
+ok   S3 test-logs passes the run attempt to the archive
+ok   SF1 a shot.png that is really text (holding a token) is scanned and refused
+ok   SF-A plain text named notes.gif holding a token is scanned and refused
+ok   SF-A and the finding names notes.gif
+ok   SF-A plain text named diagram.svg holding a token is scanned and refused
+ok   SF-A plain text named shot.PNG holding a token is scanned and refused
+ok   SF-A text in node_modules/ named package-lock.json is scanned and refused
+ok   a gitleaks:allow comment in the folder does not hide a token
+ok   SF2 a folder with binaries saves its text and exits 0
+ok   SF2 and says how many files were left out
+ok   SF-A B1 only text is committed: Markdown that file calls application/javascript, text named .zip, and the record
+ok   SF2 each of the 12 files left out is recorded
+ok   SF2 a PNG is recorded with its reason, size and sha256
+ok   SF-A a PNG with a zip appended, a zTXt PNG, a JPEG, zips 1, 4 and 5 deep, a NUL tail, UTF-16: recorded, not kept
+ok   SF-A the 5-deep trace.zip is recorded, not kept
+ok   Q3 a NUL-free compressed token after the first MiB is not valid UTF-8, so not kept
+ok   Latin-1 text is not valid UTF-8, so not kept
+ok   Q4 Q11 a symlink is recorded, not followed
+ok   SF2 a single-file source that is not text is refused
+ok   SF2 a binary named with a token is refused: its record is scanned
+ok   a text file named with a token is refused: file names are scanned
+ok   the value of $GH_TOKEN is refused even inside a binary that would not be kept
+ok   SF-A harmless text is saved whatever its name (.svg, .PNG)
+ok   SF2 a folder of text only gets no not-kept.txt
+ok   N5 QA_LOGS_REPLACE on a log folder is refused
+ok   N5 and nothing was merged into the folder
+ok   qa-log.md is saved
+ok   and QA_LOGS_REPLACE=qa-log.md regenerates it
+ok   the regenerated copy is the one on the branch
+ok   N4 a push refused by a hook exits 1
+ok   N4 after one attempt, not five
+ok   N4 and says it was not a race
+ok   N1 twelve 2 MB reports fit in 25 MB, the thirteenth does not
+ok   N1 and the thirteenth is recorded as over the total
+ok   SF-A only the text JUnit report is kept; images, traces and other names are not
+ok   SF-A each of the 9 other files is recorded
+ok   SF-A the PNG with a zip appended is recorded with its size, sha256 and its artifact's link
+ok   SF-A the 5-deep trace zip is recorded, not kept
+ok   SF-A results.json with a binary tail is recorded; with no artifact of that name, the link is the run
+ok   SF-A text named .gif is not a report name: recorded, not kept
+ok   SF1 a .png that is text is recorded, not kept
+ok   SF-A the archive folder saves: it holds only text, and no token
+ok   N2 a report over 2 MB is recorded as over the limit
+ok   archive-ci-run.sh archives a run through the stub
+ok   N11 the folder is the attempt asked for (ci-500-2-abcdef0)
+ok   meta.json holds the attempt, the PR and the job conclusions
+ok   N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)
+ok   Q9 a job log with a NUL byte is kept as text, not left out
+ok   a run with no artifacts says so
+ok   N6 a download error exits 1 instead of recording no artifacts
+ok   N6 and nothing is saved, so a later run can archive it
+ok   eval a planted pull_request run is archived through the stub
+ok   eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha
+ok   eval while the artifact's commit, kept under ci/, differs
+ok   eval evidence holding | is saved
+ok   eval source is the ci/ path of the raw file
+ok   eval a tier with no file gives no folder
+ok   eval an id holding | makes the archive exit 1
+ok   eval and says which id was refused
+ok   eval the ci/ folder of the refused run is saved
+ok   eval and its evals/ folder is not
+ok   SF2 archive-pr.sh exits 0 although one review is refused and one fails
+ok   SF2 N9 one saved, one kept already, one withheld, one skipped
+ok   N9 the new review is archived
+ok   SF2 the refused review is recorded as withheld, naming the rule
+ok   SF2 and the record holds no token
+ok   P9 below its header the record holds only RuleID, File, Line, Fingerprint and save-log lines
+ok   P9 and all four fields
+ok   the record names review.md, not the scan copy
+ok   SF3 the stranger's review and the one without the QA line are not archived
+ok   SF2 the review that failed to fetch is reported as skipped
+ok   qa-log.mjs builds the table through the stub
+ok   SF3 N8 the row has 8 cells, whatever the title, run name and status say
+ok   SF3 no text from GitHub is outside a code span (no forged link)
+ok   SF3 SF4 the verdict is the exact last line of QA review 6, not the stranger's later fail
+ok   N10 every workflow run on pull requests or a schedule is in test-logs.yml
+ok   qa-log.mjs unit tests (qa-log unit tests: 8/8 passed)
+ok   review-verdict.mjs unit tests (review-verdict unit tests: 54/54 passed)
+ok   review-verdict runs only on a review from the owner's account (anyone can review a public repository)
+ok   review-verdict runs on pull_request_review, never pull_request_target
+ok   review-verdict reads contents and pull requests, and writes nothing
+ok   review-verdict passes the review that started the run
+ok   review-verdict's own command, with the base commit's validator, fails a QA review with no record
+ok   review-verdict finds the validator in the base commit (it does not say the base has none)
+ok   review-verdict judges with the base commit's validator, not the head's
+ok   review-verdict names the review and the missing record
+ok   B1 a reply after a QA review with a bad record still fails the run
+ok   B1 and prints the QA review's problem
+ok   B1 a reply after a valid QA review passes
+ok   B1 and prints the QA review's ok line
+ok   B1 a reply on a head with no QA review passes
+ok   B1 and says there is nothing to judge
+ok   B1 an owner review opening Independent QA re-review fails
+ok   B1 and names the words it must open with
+ok   a QA review on a commit that is no longer the head is judged on its own commit and passes
+ok   and its ok line names both commits
+ok   a QA review on an older commit with a bad record fails
+ok   and prints its problem
+ok   N1 a base commit missing from the clone fails the run
+ok   N1 and says the base commit is missing, not that it has no validator
+ok   review-verdict passes, judging no review, when the base commit has no validator
+ok   review-verdict says the base commit has no validator
+ok   eval-results.mjs unit tests (eval-results unit tests: 65/65 passed)
+ok   the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits
+ok   UTF-8 f4-out-of-range
+ok   UTF-8 f5-lead
+ok   UTF-8 overlong
+ok   UTF-8 three-byte-overlong
+ok   UTF-8 lone-surrogate
+ok   UTF-8 cesu8-pair
+ok   UTF-8 truncated
+ok   UTF-8 stray-continuation
+ok   UTF-8 empty
+ok   UTF-8 bom-only
+ok   UTF-8 v10-f0-overlong
+ok   UTF-8 v11-fourth-byte
+ok   UTF-8 mutant not-fatal is caught by its fixture
+ok   UTF-8 mutant no-final-flush is caught by its fixture
+ok   an unreadable file cannot be checked (exit 2), not 'not text'
+ok   UTF-8 mutant open-error-as-not-text is caught by its fixture
+ok   SF-1 without node, is-text.sh cannot check (exit 2), never 'not text'
+ok   SF-1 without node, save-log.sh exits 1
+ok   SF-1 and says node is not installed
+ok   SF-1 and nothing is saved
+ok   SF-1 without node, keep-reports.sh exits 1
+ok   SF-1 and says node is not installed
+ok   SF-1 and keeps nothing
+ok   with a working node, BOM-only text is text
+ok   SF-1 a failing validator is 'cannot check' (exit 2)
+ok   SF-1 a failing validator stops save-log.sh (exit 1)
+ok   SF-1 and nothing is saved
+ok   SF-1 a failing validator stops keep-reports.sh (exit 1)
+ok   SF nomodule: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF nomodule: save-log.sh stops (exit 1)
+ok   SF nomodule: and saves nothing, not even not-kept.txt
+ok   SF nomodule: keep-reports.sh stops (exit 1)
+ok   SF nomodule: and keeps no report
+ok   SF exit1: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit1: save-log.sh stops (exit 1)
+ok   SF exit1: and saves nothing, not even not-kept.txt
+ok   SF exit1: keep-reports.sh stops (exit 1)
+ok   SF exit1: and keeps no report
+ok   SF exit2: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit2: save-log.sh stops (exit 1)
+ok   SF exit2: and saves nothing, not even not-kept.txt
+ok   SF exit2: keep-reports.sh stops (exit 1)
+ok   SF exit2: and keeps no report
+ok   SF exit10: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit10: save-log.sh stops (exit 1)
+ok   SF exit10: and saves nothing, not even not-kept.txt
+ok   SF exit10: keep-reports.sh stops (exit 1)
+ok   SF exit10: and keeps no report
+ok   SF a real invalid file is left out and the run exits 0
+ok   SF and it is recorded in not-kept.txt
+ok   SF and the text beside it is kept
+ok   SF keep-reports.sh with a real invalid report exits 0
+ok   SF and records it in dropped.txt
+ok   SF-A every file ever pushed to the remote is text
+ok   SF-A no fake token made by this test is in any of them
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 1
+ok   Allure B2 save-log.sh refuses tailnet sample 1 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 2
+ok   Allure B2 save-log.sh refuses tailnet sample 2 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 3
+ok   Allure B2 save-log.sh refuses tailnet sample 3 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 4
+ok   Allure B2 save-log.sh refuses tailnet sample 4 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 5
+ok   Allure B2 save-log.sh refuses tailnet sample 5 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 6
+ok   Allure B2 save-log.sh refuses tailnet sample 6 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 7
+ok   Allure B2 save-log.sh refuses tailnet sample 7 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 8
+ok   Allure B2 save-log.sh refuses tailnet sample 8 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 9
+ok   Allure B2 save-log.sh refuses tailnet sample 9 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 10
+ok   Allure B2 save-log.sh refuses tailnet sample 10 (gitleaks-logs.toml)
+ok   Allure B1 the addresses just outside the tailnet range, near misses and the upstream project's public path pass .gitleaks.toml
+ok   Allure B2 and save-log.sh keeps them
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   a passing test file prints its one ok line, and nothing else
+ok   a failing link check's printed output names each failing case
+ok   and still shows each mismatch
+ok   and holds no tailnet address, tailnet host or report-server link
+ok   and save-log.sh keeps it
+ok   and a placeholder replaces only the server, so the rest of the line stays
+ok   and an escaped newline before the link is kept
+ok   and ends with a whole line, so the next line of the log starts on its own
+ok   every node --test or unit file run through a temp file goes through ran
+FAIL Allure guard and video self-test (got 1, want 0)
+     | ✔ missing credentials or sender stops before npm, without reading credentials (45.203392ms)
+     | ✔ check-results: no case, a missing label, a suite that wrote nothing (190.92152ms)
+     | ✔ video.mjs refuses a file that is not .webm or .mp4, and writes nothing (44.054354ms)
+     | ✔ features are read from the map file as text, and an unknown one names the map (167.510745ms)
+     | ✔ the results folder is always outside the checkout, and an absolute one (1385.644552ms)
+     | ✔ a clean run: every suite in order, each into its own folder, all of it sent, then the database removed (2161.154503ms)
+     | ✔ run identity: default name, --pr, environment.properties and the execution link (4952.24235ms)
+     | ✔ --selftest sends to the throwaway project, and only the report number is printed (7626.150365ms)
+     | ✔ the variables the sender requires are checked by name, as the sender script names them (9673.750082ms)
+     | ✔ results that share a historyId are named in one warning, and the run goes on (5104.469247ms)
+     | ✔ B1: poke-life takes only a clean checkout on origin/main; anything else needs --selftest (7740.69411ms)
+     | ✔ B1 with real git: only a clean checkout of the remote main reaches poke-life (6512.268033ms)
+     | ✔ the sender only ever gets poke-life or poke-life-selftest (5214.314187ms)
+     | ✔ S1: the broken result opens with the lines that name the failure (341.214365ms)
+     | ✔ a sender failure names its exit code and step, and says when the project does not exist (4667.635837ms)
+     | ✔ B2: the report link stays in the private file, on success and on a failed upload (2126.434075ms)
+     | ✔ B3: an assertion fails: every suite that exited non-zero has its own broken result, and the run exits 1 (2169.47499ms)
+     | ✔ B3: a beforeAll throws: every suite that exited non-zero has its own broken result, and the run exits 1 (2707.298274ms)
+     | ✔ B3: a test file throws at import: every suite that exited non-zero has its own broken result, and the run exits 1 (2273.750964ms)
+     | ✔ B3: an unhandled rejection in a passing test: every suite that exited non-zero has its own broken result, and the run exits 1 (2210.84415ms)
+     | ✔ B3: a coverage threshold fails: every suite that exited non-zero has its own broken result, and the run exits 1 (2290.898947ms)
+     | ✔ B3: an assertion failure and an import error in one suite: every suite that exited non-zero has its own broken result, and the run exits 1 (2391.018005ms)
+     | ✔ B3: two suites fail, one writes nothing: every suite that exited non-zero has its own broken result, and the run exits 1 (2452.074902ms)
+     | ✔ a suite that exits 0 with no results stops the run before the upload; the database is still removed (2018.873191ms)
+     | ✔ a result without both labels stops before the upload (2223.4083ms)
+     | ✔ N5: a file name written by two suites stops the run before the upload (2121.347486ms)
+     | ✖ S3: no credential value reaches the output, under bash -x, with a space or a ; in a value (2157.11473ms)
+     | ✔ S2: an exported database variable is refused, by name, before anything runs (2234.84477ms)
+     | ✔ S2: an existing database of this checkout, in any state, is refused and left as it was (1111.96441ms)
+     | ✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (3000.57426ms)
+     | ✔ S2: TERM during db:reset stops it, then leaves no container and no volume (775.900398ms)
+     | ✔ S2: TERM to the script alone stops the running suite before the database is removed (1275.503003ms)
+     | ✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2415.959705ms)
+     | ✔ S4 and N4: videos need a known feature, and are checked and copied before any suite runs (448.827856ms)
+     | ✔ S4: the recording time comes from the run, not from the date command (2188.115582ms)
+     | ✔ S4: one recording result per feature, with no status, its own historyId and the given feature (2249.217919ms)
+     | ℹ tests 36
+     | ℹ suites 0
+     | ℹ pass 35
+     | ℹ fail 1
+     | ℹ cancelled 0
+     | ℹ skipped 0
+     | ℹ todo 0
+     | ℹ duration_ms 98785.874122
+     | 
+     | ✖ failing tests:
+     | 
+     | test at scripts/qa/allure.test.mjs:1062:1
+     | ✖ S3: no credential value reaches the output, under bash -x, with a space or a ; in a value (2157.11473ms)
+     |   AssertionError [ERR_ASSERTION]:  12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30
+     |   allure-run: results /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he (outside the checkout; remove it by this exact path when done)
+     |   stub reset
+     |    12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30
+     |   allure-run: suite api
+     |   stub api
+     |    12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30
+     |   allure-run: suite web
+     |   stub web
+     |    12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30
+     |   allure-run: suite domain
+     |   stub domain
+     |    12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30
+     |   allure-run: suite contracts
+     |   stub contracts
+     |    12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30
+     |   allure-run: suite integration
+     |   stub integration
+     |   allure-run: 10 cases, 11 files, 2031 bytes (0.00 MiB)
+     |   stub destroy
+     |   poke-life report 7
+     |   allure-run: every suite passed and the report was uploaded; the sender's output, with the report link, is in /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/upload.txt, which is private
+     |   + set -euo pipefail
+     |   +++ dirname /tmp/tmp.w4iPIPuJhh/mut/scripts/qa/allure-run.sh
+     |   ++ cd /tmp/tmp.w4iPIPuJhh/mut/scripts/qa/../..
+     |   ++ pwd
+     |   + root=/tmp/tmp.w4iPIPuJhh/mut
+     |   + cd /tmp/tmp.w4iPIPuJhh/mut
+     |   + '[' -z '' ']'
+     |   + '[' -r /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/.config/allure/poke-life.env ']'
+     |   + '[' -x /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/.config/allure/send-results.sh ']'
+     |   + usage='usage: scripts/qa/allure-run.sh [--selftest] [--pr number] [--name name] [--feature feature --video /absolute/video.webm...]...'
+     |   + name=
+     |   + pr=
+     |   + project=poke-life
+     |   + feature=
+     |   + pending=0
+     |   + features=()
+     |   + videos=()
+     |   + total=0
+     |   + '[' 0 -gt 0 ']'
+     |   + [[ '' != *[[:cntrl:]\"\\*?[]* ]]
+     |   ++ git rev-parse HEAD
+     |   + sha=dbb3d266b9b250acca6504d249e2467c3416bc9c
+     |   + on_main=0
+     |   + '[' poke-life = poke-life ']'
+     |   + real_only='poke-life takes only runs of a clean checkout of main (after the merge); use --selftest for any other run; nothing ran or uploaded'
+     |   + git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+     |   + git merge-base --is-ancestor HEAD refs/remotes/origin/main
+     |   ++ git status --porcelain --untracked-files=all
+     |   + '[' -z '' ']'
+     |   + on_main=1
+     |   + '[' -n '' ']'
+     |   + name='poke-life @dbb3d26'
+     |   + '[' 0 = 0 ']'
+     |   + '[' 0 -eq 0 ']'
+     |   + '[' 0 -lt 146800640 ']'
+     |   + for var in DATABASE_URL POKE_DB_PROJECT POKE_DB_VOLUME POKE_DB_NAME
+     |   + '[' -z '' ']'
+     |   + for var in DATABASE_URL POKE_DB_PROJECT POKE_DB_VOLUME POKE_DB_NAME
+     |   + '[' -z '' ']'
+     |   + for var in DATABASE_URL POKE_DB_PROJECT POKE_DB_VOLUME POKE_DB_NAME
+     |   + '[' -z '' ']'
+     |   + for var in DATABASE_URL POKE_DB_PROJECT POKE_DB_VOLUME POKE_DB_NAME
+     |   + '[' -z '' ']'
+     |   + db_check
+     |   + local project listed
+     |   ++ node scripts/dev-env.mjs --get POKE_DB_PROJECT
+     |   + project=poke-life-mut-cdd1ea
+     |   ++ scripts/docker.sh ps -a --filter label=com.docker.compose.project=poke-life-mut-cdd1ea --format '{{.Names}}'
+     |   + listed=
+     |   + '[' -z '' ']'
+     |   ++ scripts/docker.sh volume ls --filter label=com.docker.compose.project=poke-life-mut-cdd1ea --format '{{.Name}}'
+     |   + listed=
+     |   + '[' -z '' ']'
+     |   + child=
+     |   + tailer=
+     |   + armed=0
+     |   + started=0
+     |   + run=
+     |   + trap cleanup EXIT
+     |   + trap 'exit 130' INT
+     |   + trap 'exit 143' TERM
+     |   + trap 'exit 129' HUP
+     |   + parent=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs
+     |   + case "$parent" in
+     |   + '[' -d /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs ']'
+     |   ++ cd -P /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs
+     |   ++ pwd -P
+     |   + real=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs
+     |   + case "$real/" in
+     |   ++ cd -P /tmp/tmp.w4iPIPuJhh/mut
+     |   ++ pwd -P
+     |   ++ mktemp -d /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.XXXXXX
+     |   + run=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he
+     |   + case "$run" in
+     |   + merged=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged
+     |   + mkdir /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged
+     |   + recordings=()
+     |   + total=0
+     |   + '[' 0 -lt 146800640 ']'
+     |   + wait_for_host
+     |   + local load one
+     |   + :
+     |   ++ LC_ALL=C
+     |   ++ uptime
+     |   + load=' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   + echo ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ printf '%s\n' ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ sed -nE 's/.*load averages?: *([0-9]+([.][0-9]+)?).*/\1/p'
+     |   + one=0.50
+     |   + '[' -n 0.50 ']'
+     |   ++ awk -v one=0.50 'BEGIN { print (one <= 4) ? "ok" : "busy" }'
+     |   + '[' ok '!=' ok ']'
+     |   + return 0
+     |   + db_check
+     |   + local project listed
+     |   ++ node scripts/dev-env.mjs --get POKE_DB_PROJECT
+     |   + project=poke-life-mut-cdd1ea
+     |   ++ scripts/docker.sh ps -a --filter label=com.docker.compose.project=poke-life-mut-cdd1ea --format '{{.Names}}'
+     |   + listed=
+     |   + '[' -z '' ']'
+     |   ++ scripts/docker.sh volume ls --filter label=com.docker.compose.project=poke-life-mut-cdd1ea --format '{{.Name}}'
+     |   + listed=
+     |   + '[' -z '' ']'
+     |   + echo 'allure-run: results /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he (outside the checkout; remove it by this exact path when done)'
+     |   + started=1
+     |   + armed=1
+     |   ++ node -e 'process.stdout.write(String(Date.now()))'
+     |   + began=1796667518573
+     |   + run_child /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/db-reset.log npm run db:reset
+     |   + local log=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/db-reset.log code=0
+     |   + shift
+     |   + :
+     |   + child=77750
+     |   + setsid npm run db:reset
+     |   + tailer=77751
+     |   + wait 77750
+     |   + tail -n +1 -s 0.2 -f --pid=77750 /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/db-reset.log
+     |   + wait 77751
+     |   + child=
+     |   + tailer=
+     |   + return 0
+     |   + suites=(api web domain contracts integration)
+     |   + failed=()
+     |   + run_suite api npm exec -w @poke-life/api -- vitest run --project unit
+     |   + local suite=api code=0
+     |   + shift
+     |   + mkdir /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api
+     |   + wait_for_host
+     |   + local load one
+     |   + :
+     |   ++ LC_ALL=C
+     |   ++ uptime
+     |   + load=' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   + echo ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ printf '%s\n' ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ sed -nE 's/.*load averages?: *([0-9]+([.][0-9]+)?).*/\1/p'
+     |   + one=0.50
+     |   + '[' -n 0.50 ']'
+     |   ++ awk -v one=0.50 'BEGIN { print (one <= 4) ? "ok" : "busy" }'
+     |   + '[' ok '!=' ok ']'
+     |   + return 0
+     |   + echo 'allure-run: suite api'
+     |   + run_child /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api.log env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api npm exec -w @poke-life/api -- vitest run --project unit
+     |   + local log=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api.log code=0
+     |   + shift
+     |   + :
+     |   + child=77805
+     |   + setsid env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api npm exec -w @poke-life/api -- vitest run --project unit
+     |   + tailer=77806
+     |   + wait 77805
+     |   + tail -n +1 -s 0.2 -f --pid=77805 /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api.log
+     |   + wait 77806
+     |   + child=
+     |   + tailer=
+     |   + return 0
+     |   + '[' 0 -ne 0 ']'
+     |   + for workspace in web domain contracts
+     |   + run_suite web npm test -w @poke-life/web
+     |   + local suite=web code=0
+     |   + shift
+     |   + mkdir /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web
+     |   + wait_for_host
+     |   + local load one
+     |   + :
+     |   ++ LC_ALL=C
+     |   ++ uptime
+     |   + load=' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   + echo ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ printf '%s\n' ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ sed -nE 's/.*load averages?: *([0-9]+([.][0-9]+)?).*/\1/p'
+     |   + one=0.50
+     |   + '[' -n 0.50 ']'
+     |   ++ awk -v one=0.50 'BEGIN { print (one <= 4) ? "ok" : "busy" }'
+     |   + '[' ok '!=' ok ']'
+     |   + return 0
+     |   + echo 'allure-run: suite web'
+     |   + run_child /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web.log env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web npm test -w @poke-life/web
+     |   + local log=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web.log code=0
+     |   + shift
+     |   + :
+     |   + child=77822
+     |   + setsid env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web npm test -w @poke-life/web
+     |   + tail -n +1 -s 0.2 -f --pid=77822 /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web.log
+     |   + tailer=77823
+     |   + wait 77822
+     |   + wait 77823
+     |   + child=
+     |   + tailer=
+     |   + return 0
+     |   + '[' 0 -ne 0 ']'
+     |   + for workspace in web domain contracts
+     |   + run_suite domain npm test -w @poke-life/domain
+     |   + local suite=domain code=0
+     |   + shift
+     |   + mkdir /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain
+     |   + wait_for_host
+     |   + local load one
+     |   + :
+     |   ++ LC_ALL=C
+     |   ++ uptime
+     |   + load=' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   + echo ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ printf '%s\n' ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ sed -nE 's/.*load averages?: *([0-9]+([.][0-9]+)?).*/\1/p'
+     |   + one=0.50
+     |   + '[' -n 0.50 ']'
+     |   ++ awk -v one=0.50 'BEGIN { print (one <= 4) ? "ok" : "busy" }'
+     |   + '[' ok '!=' ok ']'
+     |   + return 0
+     |   + echo 'allure-run: suite domain'
+     |   + run_child /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain.log env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain npm test -w @poke-life/domain
+     |   + local log=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain.log code=0
+     |   + shift
+     |   + :
+     |   + child=77837
+     |   + setsid env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain npm test -w @poke-life/domain
+     |   + tail -n +1 -s 0.2 -f --pid=77837 /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain.log
+     |   + tailer=77838
+     |   + wait 77837
+     |   + wait 77838
+     |   + child=
+     |   + tailer=
+     |   + return 0
+     |   + '[' 0 -ne 0 ']'
+     |   + for workspace in web domain contracts
+     |   + run_suite contracts npm test -w @poke-life/contracts
+     |   + local suite=contracts code=0
+     |   + shift
+     |   + mkdir /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts
+     |   + wait_for_host
+     |   + local load one
+     |   + :
+     |   ++ LC_ALL=C
+     |   ++ uptime
+     |   + load=' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   + echo ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ printf '%s\n' ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ sed -nE 's/.*load averages?: *([0-9]+([.][0-9]+)?).*/\1/p'
+     |   + one=0.50
+     |   + '[' -n 0.50 ']'
+     |   ++ awk -v one=0.50 'BEGIN { print (one <= 4) ? "ok" : "busy" }'
+     |   + '[' ok '!=' ok ']'
+     |   + return 0
+     |   + echo 'allure-run: suite contracts'
+     |   + run_child /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts.log env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts npm test -w @poke-life/contracts
+     |   + local log=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts.log code=0
+     |   + shift
+     |   + :
+     |   + child=77852
+     |   + setsid env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts npm test -w @poke-life/contracts
+     |   + tail -n +1 -s 0.2 -f --pid=77852 /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts.log
+     |   + tailer=77853
+     |   + wait 77852
+     |   + wait 77853
+     |   + child=
+     |   + tailer=
+     |   + return 0
+     |   + '[' 0 -ne 0 ']'
+     |   + run_suite integration npm run test:int
+     |   + local suite=integration code=0
+     |   + shift
+     |   + mkdir /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration
+     |   + wait_for_host
+     |   + local load one
+     |   + :
+     |   ++ LC_ALL=C
+     |   ++ uptime
+     |   + load=' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   + echo ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ printf '%s\n' ' 12:00:00 up 1 day,  1 user,  load average: 0.50, 0.40, 0.30'
+     |   ++ sed -nE 's/.*load averages?: *([0-9]+([.][0-9]+)?).*/\1/p'
+     |   + one=0.50
+     |   + '[' -n 0.50 ']'
+     |   ++ awk -v one=0.50 'BEGIN { print (one <= 4) ? "ok" : "busy" }'
+     |   + '[' ok '!=' ok ']'
+     |   + return 0
+     |   + echo 'allure-run: suite integration'
+     |   + run_child /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration.log env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration npm run test:int
+     |   + local log=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration.log code=0
+     |   + shift
+     |   + :
+     |   + child=77867
+     |   + setsid env ALLURE_RESULTS_DIR=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration npm run test:int
+     |   + tail -n +1 -s 0.2 -f --pid=77867 /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration.log
+     |   + tailer=77868
+     |   + wait 77867
+     |   + wait 77868
+     |   + child=
+     |   + tailer=
+     |   + return 0
+     |   + '[' 0 -ne 0 ']'
+     |   + node scripts/qa/allure/check-results.mjs /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he api web domain contracts integration
+     |   + expected=0
+     |   + for suite in "${suites[@]}"
+     |   ++ find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api -maxdepth 1 -type f
+     |   ++ wc -l
+     |   + expected=2
+     |   + find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/api -maxdepth 1 -type f -exec cp -t /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged -- '{}' +
+     |   + for suite in "${suites[@]}"
+     |   ++ find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web -maxdepth 1 -type f
+     |   ++ wc -l
+     |   + expected=4
+     |   + find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/web -maxdepth 1 -type f -exec cp -t /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged -- '{}' +
+     |   + for suite in "${suites[@]}"
+     |   ++ find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain -maxdepth 1 -type f
+     |   ++ wc -l
+     |   + expected=6
+     |   + find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/domain -maxdepth 1 -type f -exec cp -t /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged -- '{}' +
+     |   + for suite in "${suites[@]}"
+     |   ++ find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts -maxdepth 1 -type f
+     |   ++ wc -l
+     |   + expected=8
+     |   + find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/contracts -maxdepth 1 -type f -exec cp -t /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged -- '{}' +
+     |   + for suite in "${suites[@]}"
+     |   ++ find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration -maxdepth 1 -type f
+     |   ++ wc -l
+     |   + expected=10
+     |   + find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/integration -maxdepth 1 -type f -exec cp -t /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged -- '{}' +
+     |   ++ find /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged -maxdepth 1 -type f
+     |   ++ wc -l
+     |   + got=10
+     |   + '[' 10 -eq 10 ']'
+     |   + '[' 0 -eq 0 ']'
+     |   + dirty=no
+     |   ++ git status --porcelain --untracked-files=all
+     |   + '[' -z '' ']'
+     |   ++ git branch --show-current
+     |   + branch=
+     |   + '[' 1 = 0 ']'
+     |   + branch=main
+     |   + '[' -n main ']'
+     |   + printf 'commit=%s\nbranch=%s\npull_request=%s\ndirty=%s\n' dbb3d266b9b250acca6504d249e2467c3416bc9c main '' no
+     |   + node scripts/qa/allure/check-results.mjs /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/merged
+     |   + '[' -n '' ']'
+     |   + from=https://github.com/KaneNguyen03/poke-life/commit/dbb3d266b9b250acca6504d249e2467c3416bc9c
+     |   + out=/tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/upload.txt
+     |   + umask 077
+     |   + :
+     |   + sent=0
+     |   + destroy
+     |   + trap '' INT TERM HUP
+     |   + armed=0
+     |   + setsid npm run db:destroy
+     |   + summary='these suites'\'' test commands exited non-zero: none'
+     |   + '[' 0 -eq 0 ']'
+     |   + '[' 0 -eq 0 ']'
+     |   ++ sed -nE 's#.*/projects/poke-life/reports/([0-9]+)(/.*)?$#\1#p' /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/upload.txt
+     |   ++ tail -n 1
+     |   + number=7
+     |   + '[' -z 7 ']'
+     |   + echo 'poke-life report 7'
+     |   + '[' 0 -ne 0 ']'
+     |   + '[' 0 -eq 0 ']'
+     |   + echo 'allure-run: every suite passed and the report was uploaded; the sender'\''s output, with the report link, is in /tmp/tmp.w4iPIPuJhh/tmp/allure-run-test-goD2Nv/runs/poke-allure.0HL7he/upload.txt, which is private'
+     |   + cleanup
+     |   + local code=0
+     |   + trap '' INT TERM HUP
+     |   + stop_children
+     |   + '[' -n '' ']'
+     |   + '[' -n '' ']'
+     |   + '[' 0 = 1 ']'
+     |   + '[' 1 = 0 ']'
+     |   + exit 0
+     |   
+     |   
+     |   0 !== 5
+     |   
+     |       at TestContext.<anonymous> (file:///tmp/tmp.w4iPIPuJhh/mut/scripts/qa/allure.test.mjs:1071:14)
+     |       at Test.runInAsyncScope (node:async_hooks:226:14)
+     |       at Test.run (node:internal/test_runner/test:1402:25)
+     |       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+     |       at Test.postRun (node:internal/test_runner/test:1542:19)
+     |       at Test.run (node:internal/test_runner/test:1467:12)
+     |       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+     |     generatedMessage: false,
+     |     code: 'ERR_ASSERTION',
+     |     actual: 0,
+     |     expected: 5,
+     |     operator: 'strictEqual',
+     |     diff: 'simple'
+     |   }
+qa scripts self-test: 221/222 passed

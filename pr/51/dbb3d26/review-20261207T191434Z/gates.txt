@@ -1,0 +1,32 @@
+$ git diff origin/main...HEAD --stat
+ scripts/qa/allure-run.sh   |   2 +-
+ scripts/qa/allure.test.mjs | 287 ++++++++++++++++++++++++++++++++++-----------
+ scripts/qa/qa.test.sh      |  46 +++++++-
+ 3 files changed, 262 insertions(+), 73 deletions(-)
+$ git merge-tree --write-tree origin/main HEAD; git rev-parse HEAD^{tree}
+d12b607ab0fbee4abfe8d43fbf3a6157dc88e295
+d12b607ab0fbee4abfe8d43fbf3a6157dc88e295
+$ npx --no-install prettier --version; --check --ignore-unknown on the 3 files; --check scripts/qa
+3.10.1
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ node scripts/guards/plan-scope.mjs --pr 51
+Route: none needed (no product path changed).
+exit 0
+$ git diff origin/main...HEAD | grep -nE '^\+.*(//|/\*|#)'
+282:+        writeFileSync(join(guard, tool), `#!/bin/sh\necho "${tool} $*" >> "${guard}/calls"\n`, {
+331:+    s.write(join(s.bin, 'date'), '#!/usr/bin/env bash\necho 9999999999999\n', 0o700);
+433:+{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html"; } > "$t/links.txt"
+exit 0
+$ gitleaks git . --log-opts=origin/main..HEAD --redact
+5:21PM INF 7 commits scanned.
+5:21PM INF scanned ~14235 bytes (14.23 KB) in 692ms
+5:21PM INF no leaks found
+exit 0
+$ gitleaks dir qa-logs:pr/51/dbb3d26 -c .gitleaks.toml and -c scripts/qa/gitleaks-logs.toml
+5:21PM INF no leaks found
+5:21PM INF no leaks found

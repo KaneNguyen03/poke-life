@@ -1,0 +1,38 @@
+gate: 17:39:14 load 1.04, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (2997.897233ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (562.571033ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1220.082258ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (505.682966ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5380.409403
+
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1238:1
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (505.682966ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Error: timed out after 200 ms waiting for a wait that cannot end$/. Input:
+  
+  'Error: timed out'
+  
+      at async TestContext.<anonymous> (file:///tmp/tmp.w4iPIPuJhh/mut/scripts/qa/allure.test.mjs:1265:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: timed out
+        at until (file:///tmp/tmp.w4iPIPuJhh/mut/scripts/qa/allure.test.mjs:242:9)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (file:///tmp/tmp.w4iPIPuJhh/mut/scripts/qa/allure.test.mjs:1265:11)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    expected: /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

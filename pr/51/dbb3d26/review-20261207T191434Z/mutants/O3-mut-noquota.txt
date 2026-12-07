@@ -1,0 +1,35 @@
+mutant: O3
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O3
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..106ccc69 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -236,10 +236,8 @@ function setup({
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+ }
+ 
+-const until = async (check, what, ms = 60000) => {
+-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+-    if (check()) return;
+-  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
++const until = async () => {
++  await new Promise((r) => setTimeout(r, 1000));
+ };
+ const within = (promise, what, ms = 60000) =>
+   Promise.race([
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:37:46Z,  17:37:46 up 11 days,  7:58,  2 users,  load average: 1.24, 1.48, 2.19
+exit code: 1, 10s
+result lines:
+gate: 17:37:46 load 1.24, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (5210.622652ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (1158.844118ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1161.920154ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2015.623557ms)
+ℹ pass 3
+ℹ fail 1
+✖ failing tests:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2015.623557ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.

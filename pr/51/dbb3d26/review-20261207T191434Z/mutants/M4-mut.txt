@@ -1,0 +1,29 @@
+mutant: M4
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied M4
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 552e09a8..3d458ae4 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -24,7 +24,7 @@ process.stdout.write(
+     .replace(/(?:https?:\/\/)?[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, "<report server>")
+     .replace(new RegExp(`(^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), "$1<tailnet address>")
+     .replace(/\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, "<tailnet host>")
+-    .replace(/^/gm, "     | ") + "\n",
++    .replace(/^/gm, "     | "),
+ );
+ ' "$1"
+ }
+command: (cd <mut> && env GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+started: 2026-12-07T17:50:43Z,  17:50:43 up 11 days,  8:11,  2 users,  load average: 3.43, 2.36, 2.17
+exit code: 0, 156s
+result lines:
+gate: 17:50:43 load 3.43, running: env GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+ok   and its ok line names both commits
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   a passing test file prints its one ok line, and nothing else
+ok   a failing link check's printed output names each failing case
+qa scripts self-test: 222/222 passed

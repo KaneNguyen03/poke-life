@@ -1,0 +1,35 @@
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..024a09ee 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -116,7 +116,7 @@ cleanup() {
+ }
+ trap cleanup EXIT
+ trap 'exit 130' INT
+-trap 'exit 143' TERM
++trap '' TERM
+ trap 'exit 129' HUP
+ nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
+ run_child() {
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..8fe29e49 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -241,7 +241,7 @@ const until = async (check, what, ms = 60000) => {
+     if (check()) return;
+   throw new Error(`timed out after ${ms} ms waiting for ${what}`);
+ };
+-const within = (promise, what, ms = 60000) =>
++const within = (promise, what, ms = 8000) =>
+   Promise.race([
+     promise,
+     new Promise((_, reject) =>
+@@ -1146,7 +1146,7 @@ test('S2: an existing database of this checkout, in any state, is refused and le
+   }
+ });
+ 
+-const signalCase = { timeout: 120000 };
++const signalCase = { timeout: 3000 };
+ 
+ test(
+   'S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate',

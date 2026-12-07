@@ -1,0 +1,296 @@
+ok   M1 a path outside the layout exits 2
+ok   M1 .. in a path exits 2
+ok   layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved
+ok   the old layout ci/<date>/<run>-<sha7> is still accepted
+ok   M2 saving to an existing folder exits 1
+ok   a review folder is saved
+ok   M4 history only grows (first commit is an ancestor of the tip)
+ok   M4 three saves, three commits
+ok   M3 a folder holding a GitHub token exits 3 (may not be kept)
+ok   P4 gitleaks' findings, printed in public Actions logs, say REDACTED
+ok   P4 and never hold the token
+ok   the finding names the file as it is in the folder, not the scan copy
+ok   a folder holding the value of $GH_TOKEN exits 3
+ok   S1 without gitleaks nothing is saved (exit 1)
+ok   S1 and the message says why
+ok   S1 and the folder is not on the branch
+ok   M8 an entropy match in run-123.log is kept (masked test data)
+ok   M8 a GitHub token in run-125.log is refused
+ok   three saves at once all exit 0
+ok   M4 and all three folders are on the branch (a force push would drop one)
+ok   M4 save-log.sh never force-pushes (the branch protection refuses it too)
+ok   M5 S4 both JUnit reports kept, from test-reports and test-reports-api
+ok   S4 a .js file and a 3 MB file are dropped and recorded
+ok   M6 summary.md shows failures=1
+ok   B1 M7 test-logs has no concurrency group (a group cancels pending archives)
+ok   M9 the unit job writes JUnit reports
+ok   M9 the api job writes JUnit reports
+ok   S3 test-logs passes the run attempt to the archive
+ok   SF1 a shot.png that is really text (holding a token) is scanned and refused
+ok   SF-A plain text named notes.gif holding a token is scanned and refused
+ok   SF-A and the finding names notes.gif
+ok   SF-A plain text named diagram.svg holding a token is scanned and refused
+ok   SF-A plain text named shot.PNG holding a token is scanned and refused
+ok   SF-A text in node_modules/ named package-lock.json is scanned and refused
+ok   a gitleaks:allow comment in the folder does not hide a token
+ok   SF2 a folder with binaries saves its text and exits 0
+ok   SF2 and says how many files were left out
+ok   SF-A B1 only text is committed: Markdown that file calls application/javascript, text named .zip, and the record
+ok   SF2 each of the 12 files left out is recorded
+ok   SF2 a PNG is recorded with its reason, size and sha256
+ok   SF-A a PNG with a zip appended, a zTXt PNG, a JPEG, zips 1, 4 and 5 deep, a NUL tail, UTF-16: recorded, not kept
+ok   SF-A the 5-deep trace.zip is recorded, not kept
+ok   Q3 a NUL-free compressed token after the first MiB is not valid UTF-8, so not kept
+ok   Latin-1 text is not valid UTF-8, so not kept
+ok   Q4 Q11 a symlink is recorded, not followed
+ok   SF2 a single-file source that is not text is refused
+ok   SF2 a binary named with a token is refused: its record is scanned
+ok   a text file named with a token is refused: file names are scanned
+ok   the value of $GH_TOKEN is refused even inside a binary that would not be kept
+ok   SF-A harmless text is saved whatever its name (.svg, .PNG)
+ok   SF2 a folder of text only gets no not-kept.txt
+ok   N5 QA_LOGS_REPLACE on a log folder is refused
+ok   N5 and nothing was merged into the folder
+ok   qa-log.md is saved
+ok   and QA_LOGS_REPLACE=qa-log.md regenerates it
+ok   the regenerated copy is the one on the branch
+ok   N4 a push refused by a hook exits 1
+ok   N4 after one attempt, not five
+ok   N4 and says it was not a race
+ok   N1 twelve 2 MB reports fit in 25 MB, the thirteenth does not
+ok   N1 and the thirteenth is recorded as over the total
+ok   SF-A only the text JUnit report is kept; images, traces and other names are not
+ok   SF-A each of the 9 other files is recorded
+ok   SF-A the PNG with a zip appended is recorded with its size, sha256 and its artifact's link
+ok   SF-A the 5-deep trace zip is recorded, not kept
+ok   SF-A results.json with a binary tail is recorded; with no artifact of that name, the link is the run
+ok   SF-A text named .gif is not a report name: recorded, not kept
+ok   SF1 a .png that is text is recorded, not kept
+ok   SF-A the archive folder saves: it holds only text, and no token
+ok   N2 a report over 2 MB is recorded as over the limit
+ok   archive-ci-run.sh archives a run through the stub
+ok   N11 the folder is the attempt asked for (ci-500-2-abcdef0)
+ok   meta.json holds the attempt, the PR and the job conclusions
+ok   N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)
+ok   Q9 a job log with a NUL byte is kept as text, not left out
+ok   a run with no artifacts says so
+ok   N6 a download error exits 1 instead of recording no artifacts
+ok   N6 and nothing is saved, so a later run can archive it
+ok   eval a planted pull_request run is archived through the stub
+ok   eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha
+ok   eval while the artifact's commit, kept under ci/, differs
+ok   eval evidence holding | is saved
+ok   eval source is the ci/ path of the raw file
+ok   eval a tier with no file gives no folder
+ok   eval an id holding | makes the archive exit 1
+ok   eval and says which id was refused
+ok   eval the ci/ folder of the refused run is saved
+ok   eval and its evals/ folder is not
+ok   SF2 archive-pr.sh exits 0 although one review is refused and one fails
+ok   SF2 N9 one saved, one kept already, one withheld, one skipped
+ok   N9 the new review is archived
+ok   SF2 the refused review is recorded as withheld, naming the rule
+ok   SF2 and the record holds no token
+ok   P9 below its header the record holds only RuleID, File, Line, Fingerprint and save-log lines
+ok   P9 and all four fields
+ok   the record names review.md, not the scan copy
+ok   SF3 the stranger's review and the one without the QA line are not archived
+ok   SF2 the review that failed to fetch is reported as skipped
+ok   qa-log.mjs builds the table through the stub
+ok   SF3 N8 the row has 8 cells, whatever the title, run name and status say
+ok   SF3 no text from GitHub is outside a code span (no forged link)
+ok   SF3 SF4 the verdict is the exact last line of QA review 6, not the stranger's later fail
+ok   N10 every workflow run on pull requests or a schedule is in test-logs.yml
+ok   qa-log.mjs unit tests (qa-log unit tests: 8/8 passed)
+ok   review-verdict.mjs unit tests (review-verdict unit tests: 54/54 passed)
+ok   review-verdict runs only on a review from the owner's account (anyone can review a public repository)
+ok   review-verdict runs on pull_request_review, never pull_request_target
+ok   review-verdict reads contents and pull requests, and writes nothing
+ok   review-verdict passes the review that started the run
+ok   review-verdict's own command, with the base commit's validator, fails a QA review with no record
+ok   review-verdict finds the validator in the base commit (it does not say the base has none)
+ok   review-verdict judges with the base commit's validator, not the head's
+ok   review-verdict names the review and the missing record
+ok   B1 a reply after a QA review with a bad record still fails the run
+ok   B1 and prints the QA review's problem
+ok   B1 a reply after a valid QA review passes
+ok   B1 and prints the QA review's ok line
+ok   B1 a reply on a head with no QA review passes
+ok   B1 and says there is nothing to judge
+ok   B1 an owner review opening Independent QA re-review fails
+ok   B1 and names the words it must open with
+ok   a QA review on a commit that is no longer the head is judged on its own commit and passes
+ok   and its ok line names both commits
+ok   a QA review on an older commit with a bad record fails
+ok   and prints its problem
+ok   N1 a base commit missing from the clone fails the run
+ok   N1 and says the base commit is missing, not that it has no validator
+ok   review-verdict passes, judging no review, when the base commit has no validator
+ok   review-verdict says the base commit has no validator
+ok   eval-results.mjs unit tests (eval-results unit tests: 65/65 passed)
+ok   the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits
+ok   UTF-8 f4-out-of-range
+ok   UTF-8 f5-lead
+ok   UTF-8 overlong
+ok   UTF-8 three-byte-overlong
+ok   UTF-8 lone-surrogate
+ok   UTF-8 cesu8-pair
+ok   UTF-8 truncated
+ok   UTF-8 stray-continuation
+ok   UTF-8 empty
+ok   UTF-8 bom-only
+ok   UTF-8 v10-f0-overlong
+ok   UTF-8 v11-fourth-byte
+ok   UTF-8 mutant not-fatal is caught by its fixture
+ok   UTF-8 mutant no-final-flush is caught by its fixture
+ok   an unreadable file cannot be checked (exit 2), not 'not text'
+ok   UTF-8 mutant open-error-as-not-text is caught by its fixture
+ok   SF-1 without node, is-text.sh cannot check (exit 2), never 'not text'
+ok   SF-1 without node, save-log.sh exits 1
+ok   SF-1 and says node is not installed
+ok   SF-1 and nothing is saved
+ok   SF-1 without node, keep-reports.sh exits 1
+ok   SF-1 and says node is not installed
+ok   SF-1 and keeps nothing
+ok   with a working node, BOM-only text is text
+ok   SF-1 a failing validator is 'cannot check' (exit 2)
+ok   SF-1 a failing validator stops save-log.sh (exit 1)
+ok   SF-1 and nothing is saved
+ok   SF-1 a failing validator stops keep-reports.sh (exit 1)
+ok   SF nomodule: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF nomodule: save-log.sh stops (exit 1)
+ok   SF nomodule: and saves nothing, not even not-kept.txt
+ok   SF nomodule: keep-reports.sh stops (exit 1)
+ok   SF nomodule: and keeps no report
+ok   SF exit1: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit1: save-log.sh stops (exit 1)
+ok   SF exit1: and saves nothing, not even not-kept.txt
+ok   SF exit1: keep-reports.sh stops (exit 1)
+ok   SF exit1: and keeps no report
+ok   SF exit2: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit2: save-log.sh stops (exit 1)
+ok   SF exit2: and saves nothing, not even not-kept.txt
+ok   SF exit2: keep-reports.sh stops (exit 1)
+ok   SF exit2: and keeps no report
+ok   SF exit10: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit10: save-log.sh stops (exit 1)
+ok   SF exit10: and saves nothing, not even not-kept.txt
+ok   SF exit10: keep-reports.sh stops (exit 1)
+ok   SF exit10: and keeps no report
+ok   SF a real invalid file is left out and the run exits 0
+ok   SF and it is recorded in not-kept.txt
+ok   SF and the text beside it is kept
+ok   SF keep-reports.sh with a real invalid report exits 0
+ok   SF and records it in dropped.txt
+ok   SF-A every file ever pushed to the remote is text
+ok   SF-A no fake token made by this test is in any of them
+FAIL scratch.sh self-test (scratch.sh self-test: 71/72 passed) (got 1, want 0)
+     | FAIL new <branch> makes a folder and a clone (got 0, want 1)
+     | ok   the folder is made by mktemp -d in TMPDIR
+     | ok   origin/main is merged into the clone by default
+     | ok   new <branch> --no-merge
+     | ok   --no-merge checks out the bare head
+     | ok   foreign: a folder without the marker is refused
+     | ok   foreign: a folder holding another folder's marker is refused
+     | ok   foreign: and the refused folder is untouched
+     | ok   foreign: a pattern is refused
+     | ok   foreign: a relative path is refused
+     | ok   foreign: and no scratch folder was removed
+     | ok   clean removes a folder it made
+     | ok   db:destroy: runs in the clone, while the folder still exists
+     | ok   db:destroy is not run through an external symlink
+     | ok   db:destroy: then the folder is gone
+     | ok   outside: every other entry in TMPDIR is still there
+     | ok   outside: files behind symlinks, in a sibling tmp.* and in a foreign folder are kept
+     | ok   a failing db:destroy stops the clean-up
+     | ok   and the folder is kept
+     | ok   the next clean removes it
+     | ok   new on a head without db:destroy
+     | ok   clean of a clone without db:destroy
+     | ok   npm is not called there
+     | ok   and the clean says so
+     | ok   new without a ref makes a folder only
+     | ok   holding only the marker
+     | ok   and clean removes it
+     | ok   conflict: a head that does not merge with origin/main stops
+     | ok   conflict: and says the author must merge main first
+     | ok   conflict: and leaves nothing behind
+     | ok   a short SHA known only to this repository is fetched from it
+     | ok   and checked out
+     | ok   and cleaned
+     | ok   new from a local repo with a pushed branch and local-only commit succeeds
+     | ok   the local-only commit is checked out before origin/main is merged
+     | ok   the cloned tree contains the local-only change
+     | ok   and cleaned
+     | ok   new another clone for the lingering-resource check
+     | ok   clean refuses to remove a folder while resources remain after two destroys
+     | ok   the error names the remaining container
+     | ok   the error names the remaining volume
+     | ok   the folder is kept as a handle for the database
+     | ok   db:destroy is retried once
+     | ok   the error identifies the clone project
+     | ok   the marker remains after refusing cleanup
+     | ok   clean removes the folder after the resources disappear
+     | ok   the recovered cleanup removes its folder
+     | ok   an unknown ref stops
+     | ok   and leaves nothing behind
+     | ok   N5 a volume left without a container keeps the folder
+     | ok   N5 and names the volume
+     | ok   N5 the folder is kept
+     | ok   N5 once the volume is gone, clean removes it
+     | ok   N6 another project's resources are not this clone's
+     | ok   N6 and the folder is removed
+     | ok   N4 a Docker error while checking keeps the folder
+     | ok   N4 and says it could not verify
+     | ok   N4 the next clean removes it
+     | ok   N10 a failing dev-env.mjs --get keeps the folder
+     | ok   N10 and says so
+     | ok   N10 and db:destroy is not run without its project
+     | ok   N10 the next clean removes it
+     | ok   N9 new from a local ref while the caller's main is behind the remote's
+     | ok   N9 the clone's origin is the real remote, not the caller repository
+     | ok   N9 it merges the remote's main, not the caller's stale local main
+     | ok   N9 so the remote's newer commit is in the tested tree
+     | ok   M1 a symlink to a scratch folder is refused
+     | ok   M3 a path that is not the one new printed (/tmp/tmp.w4iPIPuJhh/tmp/tmp.9Md2MSghZC/tmp/tmp.t79hqcMc06/.) is refused
+     | ok   M9 / is refused
+     | ok   M1 M3 and the folder is still there
+     | ok   M11 a marker that is a symlink is refused
+     | ok   M11 and the folder is kept
+     | scratch.sh self-test: 71/72 passed
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 1
+ok   Allure B2 save-log.sh refuses tailnet sample 1 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 2
+ok   Allure B2 save-log.sh refuses tailnet sample 2 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 3
+ok   Allure B2 save-log.sh refuses tailnet sample 3 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 4
+ok   Allure B2 save-log.sh refuses tailnet sample 4 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 5
+ok   Allure B2 save-log.sh refuses tailnet sample 5 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 6
+ok   Allure B2 save-log.sh refuses tailnet sample 6 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 7
+ok   Allure B2 save-log.sh refuses tailnet sample 7 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 8
+ok   Allure B2 save-log.sh refuses tailnet sample 8 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 9
+ok   Allure B2 save-log.sh refuses tailnet sample 9 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 10
+ok   Allure B2 save-log.sh refuses tailnet sample 10 (gitleaks-logs.toml)
+ok   Allure B1 the addresses just outside the tailnet range, near misses and the upstream project's public path pass .gitleaks.toml
+ok   Allure B2 and save-log.sh keeps them
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   a passing test file prints its one ok line, and nothing else
+ok   a failing link check's printed output names each failing case
+ok   and still shows each mismatch
+ok   and holds no tailnet address, tailnet host or report-server link
+ok   and save-log.sh keeps it
+ok   and a placeholder replaces only the server, so the rest of the line stays
+ok   and an escaped newline before the link is kept
+ok   and ends with a whole line, so the next line of the log starts on its own
+ok   every node --test or unit file run through a temp file goes through ran
+ok   Allure guard and video self-test
+qa scripts self-test: 221/222 passed

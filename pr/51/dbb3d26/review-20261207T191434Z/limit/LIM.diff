@@ -1,0 +1,31 @@
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..6427a1e3 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -236,7 +236,7 @@ function setup({
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+ }
+ 
+-const until = async (check, what, ms = 60000) => {
++const until = async (check, what, ms = 8000) => {
+   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+     if (check()) return;
+   throw new Error(`timed out after ${ms} ms waiting for ${what}`);
+@@ -287,7 +287,7 @@ const stopStub = (pid, npm) => {
+ };
+ const napping = (pid) =>
+   stat(pid)?.state === 'S' &&
+-  children(pid).some((c) => c.argv[0]?.endsWith('sleep') && c.argv[1] === '20');
++  children(pid).some((c) => c.argv[0]?.endsWith('sleep') && c.argv[1] === '21');
+ const results = (dir) =>
+   readdirSync(dir)
+     .filter((f) => f.endsWith('-result.json'))
+@@ -1146,7 +1146,7 @@ test('S2: an existing database of this checkout, in any state, is refused and le
+   }
+ });
+ 
+-const signalCase = { timeout: 120000 };
++const signalCase = { timeout: 3000 };
+ 
+ test(
+   'S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate',

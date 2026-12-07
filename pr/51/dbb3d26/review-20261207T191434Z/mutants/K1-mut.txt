@@ -1,0 +1,30 @@
+mutant: K1
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied K1
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..0072b879 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -168,6 +168,7 @@ for i in "${!videos[@]}"; do
+ done
+ [ "$total" -lt 146800640 ] || fail "the videos together must be under 140 MiB, to leave room for the results under the 150 MiB upload cap; nothing ran or uploaded"
+ 
++armed=1
+ wait_for_host
+ db_check
+ echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:37:00Z,  17:37:00 up 11 days,  7:57,  2 users,  load average: 0.28, 1.38, 2.20
+exit code: 1, 5s
+result lines:
+gate: 17:37:00 load 0.28, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (424.369965ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (766.166805ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1123.250672ms)
+✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2326.045189ms)
+ℹ pass 3
+ℹ fail 1
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (424.369965ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:

@@ -1,0 +1,29 @@
+mutant: O8
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O8
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 552e09a8..49571adc 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -531,6 +531,6 @@ grep -qF "'report: <report server>/projects/x/reports/3/index.html changed'" "$t
+ grep -qF 'sent files\\n<report server>/projects' "$t/links-shown/out.txt"; ok $? 0 "and an escaped newline before the link is kept"
+ ok "$(tail -n 1 "$t/links-shown/out.txt" | grep -c '^     | $')" 0 "and ends with a whole line, so the next line of the log starts on its own"
+ ok "$(grep -cE '2>&1; ran \$\? ' "$here/qa.test.sh")" 5 "every node --test or unit file run through a temp file goes through ran"
+-node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
++node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ok $? 0 "Allure guard and video self-test"
+ echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+ [ "$fail" -eq 0 ]
+command: (cd <mut> && env GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+started: 2026-12-07T17:40:12Z,  17:40:12 up 11 days,  8:00,  2 users,  load average: 0.86, 1.29, 2.02
+exit code: 1, 156s
+result lines:
+gate: 17:40:12 load 0.86, running: env GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+ok   and its ok line names both commits
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   a passing test file prints its one ok line, and nothing else
+ok   a failing link check's printed output names each failing case
+FAIL every node --test or unit file run through a temp file goes through ran (got 4, want 5)
+qa scripts self-test: 221/222 passed

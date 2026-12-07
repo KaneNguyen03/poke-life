@@ -1,0 +1,31 @@
+mutant: M8
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied M8
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..f2210d34 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -239,7 +239,7 @@ function setup({
+ const until = async (check, what, ms = 60000) => {
+   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+     if (check()) return;
+-  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
++  throw new Error('timed out');
+ };
+ const within = (promise, what, ms = 60000) =>
+   Promise.race([
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:39:14Z,  17:39:14 up 11 days,  7:59,  2 users,  load average: 1.04, 1.40, 2.10
+exit code: 1, 5s
+result lines:
+gate: 17:39:14 load 1.04, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (2997.897233ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (562.571033ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1220.082258ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (505.682966ms)
+ℹ pass 3
+ℹ fail 1
+✖ failing tests:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (505.682966ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Error: timed out after 200 ms waiting for a wait that cannot end$/. Input:

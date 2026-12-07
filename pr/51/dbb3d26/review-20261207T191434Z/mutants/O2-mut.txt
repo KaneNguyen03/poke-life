@@ -1,0 +1,55 @@
+mutant: O2
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O2
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..cb1d6fa7 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -1157,10 +1157,7 @@ test(
+       s.write(join(s.state, 'load'), '4.01');
+       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+         const p = s.start();
+-        await until(
+-          () => p.out.includes('host busy') && napping(p.child.pid),
+-          `the load wait's sleep 20, before ${signal}`,
+-        );
++        await until(() => p.out.includes('host busy'), 'host busy');
+         const nap = children(p.child.pid).map((c) => c.pid);
+         process.kill(-p.child.pid, signal);
+         const end = await within(p.done, `the script to exit after ${signal}`);
+@@ -1186,10 +1183,7 @@ test(
+     const s = setup({ plan: { reset: { hang: true } } });
+     try {
+       const p = s.start();
+-      await until(
+-        () => s.read('hanging-reset') && p.out.includes('stub reset'),
+-        'db:reset to hang, relayed by the script',
+-      );
++      await until(() => s.read('hanging-reset'), 'hanging-reset');
+       const pid = Number(s.read('hanging-reset'));
+       process.kill(p.child.pid, 'SIGTERM');
+       const end = await within(p.done, 'the script to exit after TERM');
+@@ -1214,10 +1208,7 @@ test(
+     const s = setup({ plan: { web: { hang: true } } });
+     try {
+       const p = s.start();
+-      await until(
+-        () => s.read('hanging-web') && p.out.includes('stub web'),
+-        'the web suite to hang, relayed by the script',
+-      );
++      await until(() => s.read('hanging-web'), 'hanging-web');
+       const pid = Number(s.read('hanging-web'));
+       process.kill(p.child.pid, 'SIGTERM');
+       const end = await within(p.done, 'the script to exit after TERM');
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:37:39Z,  17:37:39 up 11 days,  7:58,  2 users,  load average: 1.26, 1.49, 2.20
+exit code: 0, 7s
+result lines:
+gate: 17:37:39 load 1.26, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (3267.002148ms)
+✔ S2: TERM during db:reset stops it, then leaves no container and no volume (720.312847ms)
+✔ S2: TERM to the script alone stops the running suite before the database is removed (1226.819694ms)
+✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2361.563274ms)
+ℹ pass 4
+ℹ fail 0

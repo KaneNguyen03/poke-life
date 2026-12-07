@@ -1,0 +1,39 @@
+mutant: O3
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O3
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index b234d87a..106ccc69 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -236,10 +236,8 @@ function setup({
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+ }
+ 
+-const until = async (check, what, ms = 60000) => {
+-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+-    if (check()) return;
+-  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
++const until = async () => {
++  await new Promise((r) => setTimeout(r, 1000));
+ };
+ const within = (promise, what, ms = 60000) =>
+   Promise.race([
+command: (cd <mut> && systemd-run --user --scope --quiet -p CPUQuota=25% node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:39:43Z,  17:39:43 up 11 days,  8:00,  2 users,  load average: 0.87, 1.33, 2.05
+exit code: 1, 13s
+result lines:
+gate: 17:39:43 load 0.87, running: systemd-run --user --scope --quiet -p CPUQuota=25% node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (7894.590165ms)
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (1290.980111ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1221.985655ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2085.490926ms)
+ℹ pass 1
+ℹ fail 3
+✖ failing tests:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (1290.980111ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1221.985655ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2085.490926ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.

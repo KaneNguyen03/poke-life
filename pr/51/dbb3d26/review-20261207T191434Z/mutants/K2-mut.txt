@@ -1,0 +1,35 @@
+mutant: K2
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied K2
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..950736f1 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -84,7 +84,7 @@ armed=0
+ started=0
+ run=""
+ stop_children() {
+-  if [ -n "$child" ]; then
++  if false; then
+     kill -TERM -- "-$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null || true
+     local i
+     for i in $(seq 1 100); do
+command: (cd <mut> && node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs)
+started: 2026-12-07T17:37:05Z,  17:37:05 up 11 days,  7:57,  2 users,  load average: 0.33, 1.38, 2.19
+exit code: 1, 4s
+result lines:
+gate: 17:37:05 load 0.33, running: node --test --test-reporter=spec --test-name-pattern S2: an interrupt at the load gate --test-name-pattern S2: TERM --test-name-pattern S2: a signal case whose wait times out scripts/qa/allure.test.mjs
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (285.431573ms)
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (562.857394ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1071.6456ms)
+✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2273.076519ms)
+ℹ pass 1
+ℹ fail 3
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (285.431573ms)
+  AssertionError [ERR_ASSERTION]: the load wait is stopped
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (562.857394ms)
+  AssertionError [ERR_ASSERTION]: db:reset is stopped before db:destroy
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1071.6456ms)
+  AssertionError [ERR_ASSERTION]: the suite is stopped before db:destroy

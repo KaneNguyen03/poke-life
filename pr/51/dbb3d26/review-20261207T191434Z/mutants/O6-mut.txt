@@ -1,0 +1,27 @@
+mutant: O6
+tree: dbb3d266b9b250acca6504d249e2467c3416bc9c (mut)
+applied O6
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 552e09a8..d3401856 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -28,7 +28,7 @@ process.stdout.write(
+ );
+ ' "$1"
+ }
+-ran() { ok "$1" 0 "$2"; [ "$1" = 0 ] || shown "$3"; }
++ran() { ok "$1" 0 "$2"; }
+ save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
+ fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
+ mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
+command: (cd <mut> && /tmp/tmp.w4iPIPuJhh/bin/ran-harness.sh scripts/qa/qa.test.sh)
+started: 2026-12-07T17:40:11Z,  17:40:11 up 11 days,  8:00,  2 users,  load average: 0.86, 1.29, 2.02
+exit code: 1, 1s
+result lines:
+gate: 17:40:11 load 0.86, running: /tmp/tmp.w4iPIPuJhh/bin/ran-harness.sh scripts/qa/qa.test.sh
+ok   a failing test file run through a temp file gets its FAIL line
+FAIL and its output, which names the failing case (got 1, want 0)
+FAIL and the failing line (got 1, want 0)
+ok   a passing test file prints its one ok line, and nothing else
+qa scripts self-test: 2/4 passed

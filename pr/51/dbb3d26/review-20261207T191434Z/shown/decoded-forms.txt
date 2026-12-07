@@ -1,0 +1,8 @@
+shown() against the forms gitleaks decodes before matching (gitleaks 8.30.1, default --max-decode-depth 5, which save-log.sh keeps).
+Inputs (built at run time; not kept): a report link with a plain host name, percent-encoded, base64, hex and \u-escaped;
+and a tailnet-range address right after "%20".
+$ gitleaks dir <in> -c scripts/qa/gitleaks-logs.toml --report-format json   (rule@line tags)
+in:  ["tailnet-address@5 decoded:percent,decode-depth:1","allure-report-url@1 decoded:percent,decode-depth:1","allure-report-url@2 decoded:base64,decode-depth:1","allure-report-url@3 decoded:hex,decode-depth:1","allure-report-url@4 decoded:unicode,decode-depth:1"]
+$ the same after shown() (copied from qa.test.sh:17-30)
+out: ["tailnet-address@5 decoded:percent,decode-depth:1","allure-report-url@1 decoded:percent,decode-depth:1","allure-report-url@2 decoded:base64,decode-depth:1","allure-report-url@3 decoded:hex,decode-depth:1","allure-report-url@4 decoded:unicode,decode-depth:1"]
+All five are refused before and after shown(): shown() masks only raw text.
