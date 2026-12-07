@@ -73,12 +73,14 @@ export async function openLiveOrder(
   const isOrder = (request: Request) =>
     request.method() === 'GET' && new URL(request.url()).pathname === `/api/v1/orders/${orderId}`;
   let started = 0;
-  let finished = 0;
+  const pending = new Set<Request>();
   const onRequest = (request: Request) => {
-    if (isOrder(request)) started += 1;
+    if (!isOrder(request)) return;
+    started += 1;
+    pending.add(request);
   };
   const onDone = (request: Request) => {
-    if (isOrder(request)) finished += 1;
+    pending.delete(request);
   };
   page.on('request', onRequest);
   page.on('requestfinished', onDone);
@@ -94,7 +96,7 @@ export async function openLiveOrder(
   await open();
   const socket = await joined.promise;
   page.off('websocket', onSocket);
-  await expect.poll(() => [started >= 2, finished === started]).toEqual([true, true]);
+  await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
   page.off('request', onRequest);
   page.off('requestfinished', onDone);
   page.off('requestfailed', onDone);
