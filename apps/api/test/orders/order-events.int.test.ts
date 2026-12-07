@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { OrderStatusView } from '@poke-life/contracts';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Actor } from '../../src/common/actor.js';
 import { OrderEvents, type OrderStatusChanged } from '../../src/common/order-events.js';
 import { Clock } from '../../src/modules/auth/clock.js';
@@ -47,7 +48,7 @@ describe('order status events', () => {
     };
     customer = await client.user('CUSTOMER');
     admin = await client.user('ADMIN');
-    client.app.get(OrderEvents).statusChanged.subscribe((change) => {
+    client.app.get(OrderEvents).subscribe((change) => {
       published.push({
         change,
         stored: schema.prisma.order
@@ -171,5 +172,42 @@ describe('order status events', () => {
       expect(await schema.prisma.order.count({ where: { userId: buyer.userId } })).toBe(0);
       expect(published).toEqual([]);
     });
+  });
+
+  it('a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event', async () => {
+    const events = client.app.get(OrderEvents);
+    const reached: string[] = [];
+    const after: string[] = [];
+    let throwNext = true;
+    const stopThrowing = events.subscribe((change) => {
+      reached.push(change.to);
+      if (!throwNext) return;
+      throwNext = false;
+      throw new Error('injected subscriber failure');
+    });
+    const stopAfter = events.subscribe((change) => after.push(change.to));
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      const placed = await client.place(customer, cashOrder([soup], SOUP_TOTAL_VND));
+      expect(placed.status).toBe(201);
+      const id = orderOf(placed).id;
+      expect((await schema.prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe(
+        'PLACED',
+      );
+      expect(logged).toHaveBeenCalledWith(
+        `order.status_changed handler failed for order ${id}`,
+        expect.stringContaining('injected subscriber failure'),
+      );
+      expect((await client.cancel(customer, id)).status).toBe(200);
+      expect([reached, after]).toEqual([
+        ['PLACED', 'CANCELLED'],
+        ['PLACED', 'CANCELLED'],
+      ]);
+      expect(published.map(({ change }) => change.to)).toEqual(['PLACED', 'CANCELLED']);
+    } finally {
+      stopThrowing();
+      stopAfter();
+      logged.mockRestore();
+    }
   });
 });

@@ -16,6 +16,7 @@ const fake = vi.hoisted(() => {
     active = true;
     closed = false;
     reconnects = 0;
+    openedWithAnEarlierOneOpen = false;
     constructor(
       readonly url: string,
       readonly options: Options,
@@ -60,6 +61,7 @@ const fake = vi.hoisted(() => {
 vi.mock('socket.io-client', () => ({
   io: (url: string, options: ConstructorParameters<typeof fake.FakeSocket>[1]) => {
     const socket = new fake.FakeSocket(url, options);
+    socket.openedWithAnEarlierOneOpen = fake.sockets.some((earlier) => !earlier.closed);
     fake.sockets.push(socket);
     return socket;
   },
@@ -238,13 +240,14 @@ describe('the slot socket', () => {
     const seen = recorder();
     follow(session.client, seen.subscriber);
     const old = fake.sockets[0];
-    let oldClosedFirst = false;
-    session.listeners.add(() => {
-      oldClosedFirst = old?.closed === true && fake.sockets.length === 2;
-    });
 
     session.become(VISITOR_B);
-    expect(oldClosedFirst).toBe(true);
+    expect(
+      fake.sockets.map((socket) => [socket.closed, socket.openedWithAnEarlierOneOpen]),
+    ).toEqual([
+      [true, false],
+      [false, false],
+    ]);
     old?.serverSends('order.updated', UPDATE);
     old?.fire('connect');
     expect([seen.events, seen.connects()]).toEqual([[], 0]);

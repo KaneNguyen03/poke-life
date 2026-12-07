@@ -8,6 +8,7 @@ import {
   ConnectedSocket,
   SubscribeMessage,
   WebSocketGateway,
+  WebSocketServer,
   type OnGatewayConnection,
   type OnGatewayInit,
 } from '@nestjs/websockets';
@@ -24,7 +25,6 @@ import {
   type SocketRefusal,
   type WatchAck,
 } from '@poke-life/contracts';
-import type { Subscription } from 'rxjs';
 import type { Namespace, Socket } from 'socket.io';
 import { TOKEN_VERIFIER, type TokenVerifier, type VerifiedToken } from '../../common/actor.js';
 import { Clock } from '../../common/clock.js';
@@ -49,6 +49,9 @@ const userRoom = (userId: string) => `user:${userId}`;
 const adminRoom = (scope: string) => `admins:${scope}`;
 const orderRoom = (orderId: string) => `order:${orderId}`;
 const refusal = (code: SocketRefusal) => new Error(code);
+const refuseEveryHandshake = (_socket: Socket, next: (error: Error) => void) => {
+  next(refusal('FORBIDDEN'));
+};
 
 // Nest runs global pipes on a message body param (https://docs.nestjs.com/websockets/pipes), and
 // the HTTP body pipe refuses one without a zodDto; a custom param reaches the handler as sent.
@@ -66,8 +69,9 @@ const Unparsed = createParamDecorator((_data: unknown, context: ExecutionContext
 export class RealtimeGateway
   implements OnGatewayInit<RealtimeNamespace>, OnGatewayConnection<RealtimeSocket>, OnModuleDestroy
 {
+  @WebSocketServer() readonly server!: RealtimeNamespace;
   private readonly origins: ReadonlySet<string>;
-  private changes: Subscription | undefined;
+  private stopListening: (() => void) | undefined;
 
   constructor(
     @Inject(TOKEN_VERIFIER) private readonly tokens: TokenVerifier,
@@ -80,10 +84,11 @@ export class RealtimeGateway
   }
 
   afterInit(namespace: RealtimeNamespace): void {
+    namespace.server.of('/').use(refuseEveryHandshake);
     namespace.use((socket, next) => {
       next(this.admit(socket));
     });
-    this.changes = this.events.statusChanged.subscribe((change) => {
+    this.stopListening = this.events.subscribe((change) => {
       namespace.to(roomsOf(change)).emit(ORDER_UPDATED, {
         id: change.orderId,
         status: change.to,
@@ -129,7 +134,7 @@ export class RealtimeGateway
   }
 
   onModuleDestroy(): void {
-    this.changes?.unsubscribe();
+    this.stopListening?.();
   }
 
   private admit(socket: RealtimeSocket): Error | undefined {

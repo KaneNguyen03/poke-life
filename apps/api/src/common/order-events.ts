@@ -1,6 +1,5 @@
-import { Injectable, Module } from '@nestjs/common';
+import { Injectable, Logger, Module } from '@nestjs/common';
 import type { OrderStatusView } from '@poke-life/contracts';
-import { Subject } from 'rxjs';
 
 /** A committed status change of an order, the design's `order.status_changed` (§6.6). */
 export interface OrderStatusChanged {
@@ -15,11 +14,32 @@ export interface OrderStatusChanged {
 /** The in-process bus: `orders` publishes after each commit, `realtime` listens. */
 @Injectable()
 export class OrderEvents {
-  private readonly changes = new Subject<OrderStatusChanged>();
-  readonly statusChanged = this.changes.asObservable();
+  private readonly logger = new Logger(OrderEvents.name);
+  private readonly handlers = new Set<(change: OrderStatusChanged) => void>();
 
+  /**
+   * Hands the change to every handler. A handler that throws is logged and skipped, so the
+   * request whose change committed still answers, and the others and the next change still run.
+   */
   publish(change: OrderStatusChanged): void {
-    this.changes.next(change);
+    for (const handler of this.handlers) {
+      try {
+        handler(change);
+      } catch (error) {
+        this.logger.error(
+          `order.status_changed handler failed for order ${change.orderId}`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
+  }
+
+  /** Returns the function that stops the handler. */
+  subscribe(handler: (change: OrderStatusChanged) => void): () => void {
+    this.handlers.add(handler);
+    return () => {
+      this.handlers.delete(handler);
+    };
   }
 }
 

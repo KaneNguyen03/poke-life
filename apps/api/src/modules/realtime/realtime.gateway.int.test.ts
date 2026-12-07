@@ -14,7 +14,7 @@ import {
   type WatchOrder,
 } from '@poke-life/contracts';
 import { io, type Socket } from 'socket.io-client';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   insertOrder,
   startOrdersApp,
@@ -52,13 +52,18 @@ describe('the /rt socket', () => {
   function connect(
     token: string | undefined,
     headers: Record<string, string> = { origin: ORIGIN },
+    {
+      namespace = SOCKET_NAMESPACE,
+      query = {},
+    }: { namespace?: string; query?: Record<string, string> } = {},
   ): ClientSocket {
-    const socket: ClientSocket = io(`${server}${SOCKET_NAMESPACE}`, {
+    const socket: ClientSocket = io(`${server}${namespace}`, {
       path: SOCKET_PATH,
       transports: ['websocket'],
       reconnection: false,
       forceNew: true,
       auth: token === undefined ? {} : { token },
+      query,
       extraHeaders: headers,
     });
     open.push(socket);
@@ -80,6 +85,14 @@ describe('the /rt socket', () => {
     const socket = connect(client.token(actor));
     expect(await handshake(socket)).toBe('connected');
     return socket;
+  }
+
+  const gateway = () => client.app.get(RealtimeGateway).server;
+
+  function serverSocketOf(socket: ClientSocket) {
+    const found = gateway().sockets.get(socket.id ?? '');
+    if (!found) throw new Error('the server holds no socket for this client');
+    return found;
   }
 
   function updates(socket: ClientSocket): OrderUpdated[] {
@@ -153,15 +166,31 @@ describe('the /rt socket', () => {
         expect(await handshake(connect(token))).toBe('UNAUTHENTICATED');
     });
 
-    it('authenticates with the handshake token only: a refresh cookie or a bearer header alone is refused', async () => {
+    it('authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused', async () => {
       const { response, jar } = await new DemoClient(client.baseUrl).createSandbox('198.51.100.7');
       expect(response.status).toBe(201);
       expect(jar.cookies.has('poke_rt_customer')).toBe(true);
-      const bearer = `Bearer ${client.token(actors.customerA)}`;
-      for (const header of [{ cookie: jar.header() }, { authorization: bearer }])
+      const token = client.token(actors.customerA);
+      for (const header of [{ cookie: jar.header() }, { authorization: `Bearer ${token}` }])
         expect(await handshake(connect(undefined, { origin: ORIGIN, ...header }))).toBe(
           'UNAUTHENTICATED',
         );
+      expect(await handshake(connect(undefined, { origin: ORIGIN }, { query: { token } }))).toBe(
+        'UNAUTHENTICATED',
+      );
+    });
+
+    it('refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it', async () => {
+      const token = client.token(actors.customerA);
+      const attempts: [string | undefined, string][] = [
+        [undefined, ORIGIN],
+        [token, ORIGIN],
+        [undefined, 'https://evil.example'],
+      ];
+      for (const [given, origin] of attempts)
+        expect(await handshake(connect(given, { origin }, { namespace: '/' }))).toBe('FORBIDDEN');
+      expect(gateway().server.of('/').sockets.size).toBe(0);
+      await expect.poll(() => gateway().server.engine.clientsCount).toBe(0);
     });
 
     it('refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token', async () => {
@@ -181,6 +210,18 @@ describe('the /rt socket', () => {
         socket.once('disconnect', resolve);
       });
       expect(reason).toBe('io server disconnect');
+    });
+
+    it('drops the expiry timer of a socket that leaves before its token expires', async () => {
+      clock.ms = Math.floor(Date.now() / 1000) * 1000;
+      const token = client.token(actors.customerA);
+      clock.ms += 15 * 60_000 - 1_000;
+      const socket = connect(token);
+      expect(await handshake(socket)).toBe('connected');
+      const disconnect = vi.spyOn(serverSocketOf(socket), 'disconnect');
+      socket.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      expect(disconnect).not.toHaveBeenCalled();
     });
   });
 
@@ -326,29 +367,33 @@ describe('the /rt socket', () => {
       expect([...new Set(MATRIX.map(({ event }) => event))].sort()).toEqual(handled);
     });
 
-    it('answers every event as its row says, for anonymous, customers A and B, and the three admins', async () => {
+    it('answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins', async () => {
       ids.customerA = await placedOrder(actors.customerA);
       ids.sandbox1 = await placedOrder(actors.sandbox1Customer);
       ids.seed = await placedOrder(await client.user('CUSTOMER', SEED_SANDBOX_ID));
-      const answers: [string, Caller, Answer][] = [];
+      const answers: [string, Caller, Answer, 'in its room' | 'not in it'][] = [];
       for (const caller of CALLERS) {
         const socket = connect(caller === 'anonymous' ? undefined : client.token(actors[caller]));
         const admitted = (await handshake(socket)) === 'connected';
-        for (const { name, event, body } of MATRIX)
-          answers.push([
-            name,
-            caller,
-            admitted ? await socket.emitWithAck(event, body()) : 'refused',
-          ]);
+        for (const { name, event, body } of MATRIX) {
+          if (!admitted) {
+            answers.push([name, caller, 'refused', 'not in it']);
+            continue;
+          }
+          const message = body();
+          const answer = await socket.emitWithAck(event, message);
+          const joined = serverSocketOf(socket).rooms.has(`order:${message.orderId}`);
+          answers.push([name, caller, answer, joined ? 'in its room' : 'not in it']);
+        }
         socket.disconnect();
       }
       expect(answers).toEqual(
         CALLERS.flatMap((caller) =>
-          MATRIX.map(({ name, expect: row }): [string, Caller, Answer] => [
-            name,
-            caller,
-            caller === 'anonymous' ? 'refused' : row[caller],
-          ]),
+          MATRIX.map(({ name, event, expect: row }): [string, Caller, Answer, string] => {
+            const answer = caller === 'anonymous' ? 'refused' : row[caller];
+            const joins = event === ORDER_WATCH && answer !== 'refused' && answer.ok;
+            return [name, caller, answer, joins ? 'in its room' : 'not in it'];
+          }),
         ),
       );
     });
