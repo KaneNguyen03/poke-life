@@ -45,7 +45,7 @@ const git = (...args) =>
 const leaks = [tailnet, link, ['allure', 'docker', 'service'].join('-'), ['ts', 'net'].join('.')];
 
 const NPM = `#!/usr/bin/env node
-const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+const { appendFileSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const state = process.env.STUB_STATE;
@@ -68,6 +68,16 @@ if (step === 'reset') {
   writeFileSync(join(state, 'volumes'), 'stub_pgdata\\n');
 }
 if (step === 'destroy') {
+  const running = readdirSync(state).filter((f) => {
+    if (!f.startsWith('hanging-')) return false;
+    try {
+      const text = readFileSync('/proc/' + readFileSync(join(state, f), 'utf8') + '/stat', 'utf8');
+      return !'ZX'.includes(text[text.lastIndexOf(') ') + 2]);
+    } catch {
+      return false;
+    }
+  });
+  writeFileSync(join(state, 'running-at-destroy'), running.join(' '));
   writeFileSync(join(state, 'containers'), '');
   writeFileSync(join(state, 'volumes'), '');
 }
@@ -219,19 +229,34 @@ function setup({
   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
 }
 
-const until = async (check, ms = 20000) => {
+const until = async (check, ms = 60000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
     if (check()) return;
   throw new Error('timed out');
 };
-const alive = (pid) => {
+const stat = (pid) => {
   try {
-    process.kill(pid, 0);
-    return true;
+    const text = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const [state, ppid] = text.slice(text.lastIndexOf(') ') + 2).split(' ');
+    return { state, ppid: Number(ppid) };
   } catch {
-    return false;
+    return null;
   }
 };
+const running = (pid) => !['Z', 'X', undefined].includes(stat(pid)?.state);
+const children = (pid) =>
+  readdirSync('/proc')
+    .filter((d) => /^\d+$/.test(d) && stat(d)?.ppid === pid)
+    .map((d) => {
+      try {
+        return { pid: Number(d), argv: readFileSync(`/proc/${d}/cmdline`, 'utf8').split('\0') };
+      } catch {
+        return { pid: Number(d), argv: [] };
+      }
+    });
+const napping = (pid) =>
+  stat(pid)?.state === 'S' &&
+  children(pid).some((c) => c.argv[0].endsWith('sleep') && c.argv[1] === '20');
 const results = (dir) =>
   readdirSync(dir)
     .filter((f) => f.endsWith('-result.json'))
@@ -1096,10 +1121,12 @@ test('S2: an interrupt at the load gate removes nothing; a load of exactly 4 pas
     s.write(join(s.state, 'load'), '4.01');
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
       const p = s.start();
-      await until(() => p.out.includes('host busy'));
+      await until(() => p.out.includes('host busy') && napping(p.child.pid));
+      const nap = children(p.child.pid).map((c) => c.pid);
       process.kill(-p.child.pid, signal);
       const end = await p.done;
       assert.notEqual(end.code, 0);
+      assert.deepEqual(nap.filter(running), [], 'the load wait is stopped');
       assert.deepEqual(s.calls(), []);
       assert.deepEqual(readdirSync(s.parent), []);
     }
@@ -1116,12 +1143,13 @@ test('S2: TERM during db:reset stops it, then leaves no container and no volume'
   const s = setup({ plan: { reset: { hang: true } } });
   try {
     const p = s.start();
-    await until(() => s.read('hanging-reset'));
+    await until(() => s.read('hanging-reset') && p.out.includes('stub reset'));
     const pid = Number(s.read('hanging-reset'));
     process.kill(p.child.pid, 'SIGTERM');
     const end = await p.done;
     assert.equal(end.code, 143);
-    assert.equal(alive(pid), false);
+    assert.equal(s.read('running-at-destroy'), '', 'db:reset is stopped before db:destroy');
+    assert.equal(running(pid), false);
     assert.deepEqual(
       s.calls().map((c) => c.step),
       ['reset', 'destroy'],
@@ -1136,12 +1164,13 @@ test('S2: TERM to the script alone stops the running suite before the database i
   const s = setup({ plan: { web: { hang: true } } });
   try {
     const p = s.start();
-    await until(() => s.read('hanging-web'));
+    await until(() => s.read('hanging-web') && p.out.includes('stub web'));
     const pid = Number(s.read('hanging-web'));
     process.kill(p.child.pid, 'SIGTERM');
     const end = await p.done;
     assert.equal(end.code, 143);
-    assert.equal(alive(pid), false);
+    assert.equal(s.read('running-at-destroy'), '', 'the suite is stopped before db:destroy');
+    assert.equal(running(pid), false);
     assert.deepEqual(
       s.calls().map((c) => c.step),
       ['reset', 'api', 'web', 'destroy'],

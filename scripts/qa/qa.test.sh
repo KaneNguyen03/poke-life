@@ -14,6 +14,7 @@ export QA_LOGS_REMOTE="$t/remote.git" GIT_AUTHOR_NAME=qa GIT_AUTHOR_EMAIL=qa@inv
 unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
 pass=0; fail=0
 ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
+ran() { ok "$1" 0 "$2"; [ "$1" = 0 ] || sed 's/^/     | /' "$3"; }
 save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
 fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
 mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
@@ -308,8 +309,8 @@ for w in "$repo"/.github/workflows/*.yml; do
 done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
 # The unit tests of qa-log.mjs.
-node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ok $? 0 "qa-log.mjs unit tests ($(tail -1 "$t/unit"))"
-node "$here/review-verdict.test.mjs" > "$t/rvunit" 2>&1; ok $? 0 "review-verdict.mjs unit tests ($(tail -1 "$t/rvunit"))"
+node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ran $? "qa-log.mjs unit tests ($(tail -1 "$t/unit"))" "$t/unit"
+node "$here/review-verdict.test.mjs" > "$t/rvunit" 2>&1; ran $? "review-verdict.mjs unit tests ($(tail -1 "$t/rvunit"))" "$t/rvunit"
 grep -qx '    if: github.event.review.user.login == github.repository_owner' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict runs only on a review from the owner's account (anyone can review a public repository)"
 grep -qx '  pull_request_review:' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict runs on pull_request_review, never pull_request_target"
 ok "$(awk '/^permissions:$/ {on = 1} on && !NF {exit} on {print}' "$repo/.github/workflows/review-verdict.yml" | tr '\n' ' ')" "permissions:   contents: read   pull-requests: read " "review-verdict reads contents and pull requests, and writes nothing"
@@ -373,7 +374,7 @@ grep -qx 'review-verdict: the base commit 0123456789abcdef0123456789abcdef012345
 rvreviews 91:bad
 ok "$(rvrun old "$rvold" 91)" 0 "review-verdict passes, judging no review, when the base commit has no validator"
 grep -q "the base commit $rvold has no validator" "$t/out"; ok $? 0 "review-verdict says the base commit has no validator"
-node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ok $? 0 "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))"
+node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ran $? "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))" "$t/evalunit"
 NT="$(cat "$here/not-text-exit")"
 ok "$NT" 65 "the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits"
 valid_case() {
@@ -476,8 +477,7 @@ done < <(git -C "$t/remote.git" rev-list --objects --all | cut -d' ' -f1 |
   git -C "$t/remote.git" cat-file --batch-check='%(objecttype) %(objectname)' | sed -n 's/^blob //p')
 ok "$bad" 0 "SF-A every file ever pushed to the remote is text"
 ok "$found" 0 "SF-A no fake token made by this test is in any of them"
-bash "$here/scratch.test.sh" > "$t/scratch" 2>&1; ok $? 0 "scratch.sh self-test ($(tail -1 "$t/scratch"))"
-grep '^FAIL' "$t/scratch"
+bash "$here/scratch.test.sh" > "$t/scratch" 2>&1; ran $? "scratch.sh self-test ($(tail -1 "$t/scratch"))" "$t/scratch"
 ip="100.$((60 + 10)).$((7 * 3)).$((2 * 5))"
 first="100.$((60 + 4)).0.0"
 last="100.$((120 + 7)).$((250 + 5)).$((250 + 5))"
@@ -497,6 +497,14 @@ done
 mkdir -p "$t/tailok"; printf 'versions %s, %s, 100.63.1.2, 100.128.0.1, 10.100.64.1 and 2100.64.1.1; allure docs; my.ts.network; upstream https://github.com/owner/%s and github.com/owner/%s\n' "$below" "$above" "$svc" "$svc" > "$t/tailok/out.txt"
 gitleaks dir "$t/tailok" --no-banner --redact -c "$repo/.gitleaks.toml" > "$t/gl" 2>&1; ok $? 0 "Allure B1 the addresses just outside the tailnet range, near misses and the upstream project's public path pass .gitleaks.toml"
 ok "$(save "$t/tailok" "pr/43/abcdef0/live-20261204T000099Z")" 0 "Allure B2 and save-log.sh keeps them"
-node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ok $? 0 "Allure guard and video self-test"
+printf "import { test } from 'node:test';\ntest('stub case that fails', () => {\n  throw new Error('stub failure line');\n});\ntest('stub case that passes', () => {});\n" > "$t/stub-fail.test.mjs"
+node --test "$t/stub-fail.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
+ok "$(head -1 "$t/stubshown")" "FAIL stub test file (got 1, want 0)" "a failing test file run through a temp file gets its FAIL line"
+grep -q "^     | .*stub case that fails" "$t/stubshown"; ok $? 0 "and its output, which names the failing case"
+grep -q "^     | .*stub failure line" "$t/stubshown"; ok $? 0 "and the failing line"
+printf "import { test } from 'node:test';\ntest('stub case that passes', () => {});\n" > "$t/stub-pass.test.mjs"
+node --test "$t/stub-pass.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
+ok "$(cat "$t/stubshown")" "ok   stub test file" "a passing test file prints its one ok line, and nothing else"
+node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]
