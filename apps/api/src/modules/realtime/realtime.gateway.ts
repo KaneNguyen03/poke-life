@@ -50,7 +50,8 @@ const adminRoom = (scope: string) => `admins:${scope}`;
 const orderRoom = (orderId: string) => `order:${orderId}`;
 const refusal = (code: SocketRefusal) => new Error(code);
 
-/** The message as the client sent it; a custom param, so the HTTP body pipe leaves it to the handler. */
+// Nest runs global pipes on a message body param (https://docs.nestjs.com/websockets/pipes), and
+// the HTTP body pipe refuses one without a zodDto; a custom param reaches the handler as sent.
 const Unparsed = createParamDecorator((_data: unknown, context: ExecutionContext): unknown =>
   context.switchToWs().getData(),
 );
