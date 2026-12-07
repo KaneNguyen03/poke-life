@@ -20,10 +20,11 @@ const text = require("node:fs").readFileSync(process.argv[1], "utf8");
 const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
 process.stdout.write(
   text
-    .replace(/(?:[a-z][a-z0-9+.-]*:\/\/)?[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, "<report server>")
+    .replace(/\n$/, "")
+    .replace(/(?:https?:\/\/)?[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, "<report server>")
     .replace(new RegExp(`(^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), "$1<tailnet address>")
     .replace(/\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, "<tailnet host>")
-    .replace(/^/gm, "     | "),
+    .replace(/^/gm, "     | ") + "\n",
 );
 ' "$1"
 }
@@ -518,14 +519,17 @@ grep -q "^     | .*stub failure line" "$t/stubshown"; ok $? 0 "and the failing l
 printf "import { test } from 'node:test';\ntest('stub case that passes', () => {});\n" > "$t/stub-pass.test.mjs"
 node --test "$t/stub-pass.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
 ok "$(cat "$t/stubshown")" "ok   stub test file" "a passing test file prints its one ok line, and nothing else"
-cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt > "$t/links.txt"
+{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html"; } > "$t/links.txt"
 printf "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nfor (const [i, line] of readFileSync(process.env.LINKS, 'utf8').trim().split('\\\\n').entries())\n  test('stub link check ' + (i + 1), () => assert.equal(line, line + ' changed'));\n" > "$t/stub-link.test.mjs"
 mkdir -p "$t/links-shown"
 LINKS="$t/links.txt" node --test "$t/stub-link.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub link checks" "$t/stubrun") > "$t/links-shown/out.txt"
-ok "$(grep -c '^     | .*stub link check' "$t/links-shown/out.txt" | awk '$1 >= 10 {print "named"}')" named "a failing link check's printed output names each failing case"
-ok "$(grep -c "^     | .* changed" "$t/links-shown/out.txt" | awk '$1 >= 10 {print "shown"}')" shown "and still shows each mismatch"
+ok "$(grep -c '^     | .*stub link check' "$t/links-shown/out.txt" | awk '$1 >= 11 {print "named"}')" named "a failing link check's printed output names each failing case"
+ok "$(grep -c "^     | .* changed" "$t/links-shown/out.txt" | awk '$1 >= 11 {print "shown"}')" shown "and still shows each mismatch"
 gitleaks dir "$t/links-shown" --no-banner --redact -c "$repo/scripts/qa/gitleaks-logs.toml" > "$t/gl" 2>&1; ok $? 0 "and holds no tailnet address, tailnet host or report-server link"
 ok "$(save "$t/links-shown" "pr/51/abcdef0/review-20261207T000001Z")" 0 "and save-log.sh keeps it"
+grep -qF "'report: <report server>/projects/x/reports/3/index.html changed'" "$t/links-shown/out.txt"; ok $? 0 "and a placeholder replaces only the server, so the rest of the line stays"
+grep -qF 'sent files\\n<report server>/projects' "$t/links-shown/out.txt"; ok $? 0 "and an escaped newline before the link is kept"
+ok "$(tail -n 1 "$t/links-shown/out.txt" | grep -c '^     | $')" 0 "and ends with a whole line, so the next line of the log starts on its own"
 ok "$(grep -cE '2>&1; ran \$\? ' "$here/qa.test.sh")" 5 "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
