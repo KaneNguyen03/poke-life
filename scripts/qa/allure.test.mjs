@@ -256,7 +256,7 @@ const children = (pid) =>
     });
 const napping = (pid) =>
   stat(pid)?.state === 'S' &&
-  children(pid).some((c) => c.argv[0].endsWith('sleep') && c.argv[1] === '20');
+  children(pid).some((c) => c.argv[0]?.endsWith('sleep') && c.argv[1] === '20');
 const results = (dir) =>
   readdirSync(dir)
     .filter((f) => f.endsWith('-result.json'))
