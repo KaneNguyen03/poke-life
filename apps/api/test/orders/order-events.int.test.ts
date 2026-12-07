@@ -21,7 +21,7 @@ const SOUP_TOTAL_VND = 40_000;
 
 interface Published {
   change: OrderStatusChanged;
-  stored: Promise<{ status: OrderStatusView }>;
+  stored: Promise<{ status: OrderStatusView } | null>;
 }
 
 describe('order status events', () => {
@@ -50,10 +50,9 @@ describe('order status events', () => {
     client.app.get(OrderEvents).statusChanged.subscribe((change) => {
       published.push({
         change,
-        stored: schema.prisma.order.findUniqueOrThrow({
-          where: { id: change.orderId },
-          select: { status: true },
-        }),
+        stored: schema.prisma.order
+          .findUnique({ where: { id: change.orderId }, select: { status: true } })
+          .then((row) => row),
       });
     });
   });
@@ -138,24 +137,39 @@ describe('order status events', () => {
     await exactlyOne(id, 'AWAITING_PAYMENT', 'CANCELLED');
   });
 
-  it('a transition whose transaction rolls back at commit publishes nothing', async () => {
-    const id = await placeCash();
+  async function failingAtCommit(on: 'INSERT' | 'UPDATE', when: string, run: () => Promise<void>) {
     await schema.prisma.$executeRawUnsafe(`
       CREATE FUNCTION refuse_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN RAISE EXCEPTION 'injected failure at commit'; END $$`);
     await schema.prisma.$executeRawUnsafe(`
-      CREATE CONSTRAINT TRIGGER refuse_at_commit AFTER UPDATE ON orders
+      CREATE CONSTRAINT TRIGGER refuse_at_commit AFTER ${on} ON orders
       DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-      WHEN (NEW.id = '${id}'::uuid) EXECUTE FUNCTION refuse_at_commit()`);
+      WHEN (${when}) EXECUTE FUNCTION refuse_at_commit()`);
     try {
+      await run();
+    } finally {
+      await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_at_commit ON orders');
+      await schema.prisma.$executeRawUnsafe('DROP FUNCTION refuse_at_commit()');
+    }
+  }
+
+  it('a transition whose transaction rolls back at commit publishes nothing', async () => {
+    const id = await placeCash();
+    await failingAtCommit('UPDATE', `NEW.id = '${id}'::uuid`, async () => {
       expect((await client.transition(admin, id, { to: 'PREPARING' })).status).toBe(500);
       expect((await schema.prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe(
         'PLACED',
       );
       expect(published).toEqual([]);
-    } finally {
-      await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_at_commit ON orders');
-      await schema.prisma.$executeRawUnsafe('DROP FUNCTION refuse_at_commit()');
-    }
+    });
+  });
+
+  it('a new order whose transaction rolls back at commit publishes nothing', async () => {
+    const buyer = await client.user('CUSTOMER');
+    await failingAtCommit('INSERT', `NEW.user_id = '${buyer.userId}'::uuid`, async () => {
+      expect((await client.place(buyer, cashOrder([soup], SOUP_TOTAL_VND))).status).toBe(500);
+      expect(await schema.prisma.order.count({ where: { userId: buyer.userId } })).toBe(0);
+      expect(published).toEqual([]);
+    });
   });
 });
