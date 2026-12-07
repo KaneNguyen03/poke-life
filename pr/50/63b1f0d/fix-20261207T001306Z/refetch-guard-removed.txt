@@ -1,0 +1,56 @@
+# guard removed from afterRefetch (in place at 7b6935d0, reverted)
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index aa098b4a..21c6896e 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -33,7 +33,6 @@ export function afterRefetch(
+   refusal: CancelState,
+   status: OrderStatusView,
+ ): CancelState {
+-  if (current !== refusal) return current;
+   if (status === 'CANCELLED') return { ...refusal, notice: 'orderPlaced.cancelled' };
+   if (!ownerCanCancel(status)) return { ...refusal, notice: 'order.cannotCancel' };
+   return refusal;
+$ npx vitest run --root apps/web src/features/orders
+
+ RUN  v5.1.2 /home/ubuntu/orca/workspaces/poke-life/pr12-orders/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (12 tests | 1 failed) 244ms
+   ❯ the Cancel button (8)
+     × keeps a newer cancel request when the order fetched after a conflict arrives 27ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > keeps a newer cancel request when the order fetched after a conflict arrives
+AssertionError: expected { step: 'idle', refused: false, …(1) } to be { step: 'sending', …(2) } // Object.is equality
+
+- Expected
++ Received
+
+  {
+    "notice": "order.cancelFailed",
+    "refused": false,
+-   "step": "sending",
++   "step": "idle",
+  }
+
+ ❯ src/features/orders/OrderPage.test.tsx:180:59
+    178|     const refusal = cancelRefusalOf(new ApiError(409, 'ORDER_CONFLICT'…
+    179|     const pressedAgain: CancelState = { ...refusal, step: 'sending' };
+    180|     expect(afterRefetch(pressedAgain, refusal, 'PLACED')).toBe(pressed…
+       |                                                           ^
+    181|     expect(
+    182|       buttons(render(orderView(), { state: afterRefetch(pressedAgain, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 23 passed (24)
+   Start at  23:54:15
+   Duration  2.33s (import 64%, tests 25%, transform 10%, worker 1%)
+
+    Isolate  3 workers spawned · ~214ms startup each (spawn + environment, per file)
+             at least ~429ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

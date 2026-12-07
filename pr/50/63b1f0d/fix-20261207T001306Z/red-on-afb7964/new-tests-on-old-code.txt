@@ -1,0 +1,129 @@
+# new head's unit tests (ab43c63..cff34d1) run against afb7964's code
+$ npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.No67CwDwg5/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (11 tests | 2 failed) 123ms
+   ❯ the Cancel button (7)
+     × after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now 6ms
+   ❯ the order page (4)
+     × writes each event's time in the visitor's locale 11ms
+ ❯ src/features/orders/OrdersPage.test.tsx (7 tests | 2 failed) 88ms
+   ❯ the order history (6)
+     × lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment 51ms
+     × retries a page only after a server error or a lost answer, as the order page does 1ms
+ ❯ src/shared/i18n/format.test.ts (3 tests | 1 failed) 39ms
+   ❯ formatters (3)
+     × writes a time in the visitor's locale, in the shop's time zone, named GMT+7 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now
+TypeError: undefined is not a function
+ ❯ src/features/orders/OrderPage.test.tsx:157:92
+    155|     };
+    156|     expect(
+    157|       [conflict, refused, new ApiError(500, 'INTERNAL'), new TypeError…
+       |                                                                                            ^
+    158|         orderMovedUnderneath,
+    159|       ),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > writes each event's time in the visitor's locale
+AssertionError: expected [ 'Dec 4, 2026, 7:00 AM', …(1) ] to deeply equal [ 'Dec 4, 2026, 7:00 AM GMT+7', …(1) ]
+
+- Expected
++ Received
+
+  [
+-   "Dec 4, 2026, 7:00 AM GMT+7",
+-   "Dec 4, 2026, 7:05 AM GMT+7",
++   "Dec 4, 2026, 7:00 AM",
++   "Dec 4, 2026, 7:05 AM",
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:264:44
+    262|
+    263|   it("writes each event's time in the visitor's locale", () => {
+    264|     expect(all(render(order), 'event-at')).toEqual([
+       |                                            ^
+    265|       'Dec 4, 2026, 7:00 AM GMT+7',
+    266|       'Dec 4, 2026, 7:05 AM GMT+7',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment
+AssertionError: expected [ [ …(5) ], [ …(6) ] ] to deeply equal [ [ …(5) ], [ …(6) ] ]
+
+- Expected
++ Received
+
+@@ -1,16 +1,16 @@
+  [
+    [
+      "#43 → /orders/00000000-0000-4000-8000-000000000043",
+-     "Dec 4, 2026, 7:00 AM GMT+7",
++     "Dec 4, 2026, 7:00 AM",
+      "Placed",
+      "115,000 ₫",
+      "Not paid yet",
+    ],
+    [
+      "#42 → /orders/00000000-0000-4000-8000-000000000901",
+-     "Dec 4, 2026, 6:00 AM GMT+7",
++     "Dec 4, 2026, 6:00 AM",
+      "Awaiting payment",
+      "115,000 ₫",
+      "Not paid yet",
+      "Pay now → /pay/00000000-0000-4000-8000-000000000901",
+    ],
+
+ ❯ src/features/orders/OrdersPage.test.tsx:85:24
+     83|       }),
+     84|     ]);
+     85|     expect(rows(html)).toEqual([
+       |                        ^
+     86|       [
+     87|         '#43 → /orders/00000000-0000-4000-8000-000000000043',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > retries a page only after a server error or a lost answer, as the order page does
+Error: retry is undefined
+ ❯ src/features/orders/OrdersPage.test.tsx:140:44
+    138|       ApiError.unauthenticated(),
+    139|     ];
+    140|     if (typeof retry !== 'function') throw new Error(`retry is ${Strin…
+       |                                            ^
+    141|     expect(failures.map((failure) => retry(0, failure))).toEqual([
+    142|       true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/shared/i18n/format.test.ts > formatters > writes a time in the visitor's locale, in the shop's time zone, named GMT+7
+AssertionError: expected 'Dec 4, 2026, 7:00 AM' to be 'Dec 4, 2026, 7:00 AM GMT+7' // Object.is equality
+
+Expected: "Dec 4, 2026, 7:00 AM GMT+7"
+Received: "Dec 4, 2026, 7:00 AM"
+
+ ❯ src/shared/i18n/format.test.ts:16:62
+     14|
+     15|   it("writes a time in the visitor's locale, in the shop's time zone, …
+     16|     expect(formatDateTime('2026-12-04T00:00:00.000Z', 'en')).toBe('Dec…
+       |                                                              ^
+     17|     expect(formatDateTime('2026-12-04T00:00:00.000Z', 'vi')).toBe('07:…
+     18|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  3 failed | 2 passed (5)
+      Tests  5 failed | 25 passed (30)
+   Start at  23:08:18
+   Duration  2.35s (import 62%, tests 23%, transform 14%, worker 2%)
+
+    Isolate  5 workers spawned · ~159ms startup each (spawn + environment, per file)
+             at least ~636ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

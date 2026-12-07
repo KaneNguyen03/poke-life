@@ -1,0 +1,60 @@
+# N2-old-no-refetch-on-conflict at cff34d1f
+## change
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index 7a6464ef..958f2bc1 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -18,7 +18,7 @@ export const CANCEL_IDLE: CancelState = { step: 'idle', refused: false, notice:
+ export function orderMovedUnderneath(failure: unknown): boolean {
+   return (
+     failure instanceof ApiError &&
+-    (failure.code === 'ORDER_INVALID_TRANSITION' || failure.code === 'ORDER_CONFLICT')
++    failure.code === 'ORDER_INVALID_TRANSITION'
+   );
+ }
+ 
+## command
+$ bash -c npx vitest run --root apps/web src/features/orders src/shared/i18n
+
+ RUN  v5.1.2 /tmp/tmp.fpuIbs5w82/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (11 tests | 1 failed) 107ms
+   ❯ the Cancel button (7)
+     × after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now
+AssertionError: expected [ false, true, false, false ] to deeply equal [ true, true, false, false ]
+
+- Expected
++ Received
+
+  [
+-   true,
++   false,
+    true,
+    false,
+    false,
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:160:7
+    158|         orderMovedUnderneath,
+    159|       ),
+    160|     ).toEqual([true, true, false, false]);
+       |       ^
+    161|     expect([
+    162|       fetchedAgain(conflict, 'CANCELLED'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 29 passed (30)
+   Start at  23:23:50
+   Duration  2.01s (import 65%, tests 24%, transform 9%, worker 2%)
+
+    Isolate  5 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~504ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1

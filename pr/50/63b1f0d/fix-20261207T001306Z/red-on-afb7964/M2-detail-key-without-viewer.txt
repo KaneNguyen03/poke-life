@@ -1,0 +1,66 @@
+# M2-detail-key-without-viewer at afb7964a
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index e63b09a4..665859c4 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -190,7 +190,7 @@ export function OrderScreen({
+ 
+ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+   const customer = clientFor('customer');
+-  const query = orderQuery(customer, viewer, orderId);
++  const query = orderQuery(customer, 'customer', orderId);
+   const order = useQuery(query);
+   const queryClient = useQueryClient();
+   const [cancel, setCancel] = useState(CANCEL_IDLE);
+## command
+$ bash -c npx vitest run --root apps/web && npm run build -w @poke-life/web >/dev/null 2>&1 && npm run db:reset >/dev/null 2>&1 && npx playwright test
+
+ RUN  v5.1.2 /tmp/tmp.No67CwDwg5/clone/apps/web
+
+(node:4192776) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4192785) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4192802) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4192901) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4192932) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4192993) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4193002) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4193034) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4193050) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4193086) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  25 passed (25)
+      Tests  216 passed (216)
+   Start at  23:03:06
+   Duration  10.39s (import 71%, tests 22%, transform 5%, worker 2%)
+
+     Import  91 modules were evaluated 133 times · 4.79s total, 71% of tracked time
+             ~1.51s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+Running 8 tests using 1 worker
+
+[WebServer] (node:4194052) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/ordering.spec.ts:49:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (4.9s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:124:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (5.2s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:162:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (3.0s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (2.8s)
+  ✓  5 [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab (3.3s)
+  ✓  6 [chromium] › e2e/ordering.spec.ts:303:5 › ordering › a changed price is confirmed under the same key (2.6s)
+  ✓  7 [chromium] › e2e/orders.spec.ts:9:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (3.2s)
+  ✓  8 [chromium] › e2e/orders.spec.ts:81:5 › orders › an order the kitchen started meanwhile can no longer be cancelled (2.2s)
+
+  8 passed (32.9s)
+exit=0

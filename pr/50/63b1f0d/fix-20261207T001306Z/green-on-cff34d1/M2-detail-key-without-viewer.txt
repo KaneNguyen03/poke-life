@@ -1,0 +1,69 @@
+# M2-detail-key-without-viewer at cff34d1f
+## change
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index b7330e9d..44e40578 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -197,7 +197,7 @@ export function OrderScreen({
+ 
+ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+   const customer = clientFor('customer');
+-  const query = orderQuery(customer, viewer, orderId);
++  const query = orderQuery(customer, 'customer', orderId);
+   const order = useQuery(query);
+   const queryClient = useQueryClient();
+   const [cancel, setCancel] = useState(CANCEL_IDLE);
+## command
+$ bash -c npm run build -w @poke-life/web >/dev/null 2>&1 && npm run db:reset >/dev/null 2>&1 && npx playwright test e2e/orders.spec.ts -g "next visitor on the same tab"
+
+Running 1 test using 1 worker
+
+[WebServer] (node:42393) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/orders.spec.ts:112:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load (13.8s)
+
+
+  1) [chromium] › e2e/orders.spec.ts:112:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('main').getByRole('status')
+    Expected: "Loading your order…"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('main').getByRole('status') with timeout 10000ms
+      - waiting for getByRole('main').getByRole('status')
+
+
+      150 |       }, `/orders/${id}`);
+      151 |       await expect.poll(heldOrder.seen).toBe(1);
+    > 152 |       await expect(page.getByRole('main').getByRole('status')).toHaveText('Loading your order…');
+          |                                                                ^
+      153 |       await expectNothingOfAlice(page, alice);
+      154 |       heldOrder.release();
+      155 |       await expect(page.getByTestId('order-error')).toHaveText('We cannot find this order.');
+        at /tmp/tmp.fpuIbs5w82/clone/e2e/orders.spec.ts:152:64
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-next-vis-859fd-orders-while-their-own-load-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-next-vis-859fd-orders-while-their-own-load-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/orders-orders-the-next-vis-859fd-orders-while-their-own-load-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-next-vis-859fd-orders-while-their-own-load-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/orders-orders-the-next-vis-859fd-orders-while-their-own-load-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/orders.spec.ts:112:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load 
+exit=1
