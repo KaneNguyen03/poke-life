@@ -1,0 +1,117 @@
+head ff4f0b4a, load at start 2.18
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..616a3ad0 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -129,7 +129,7 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    await socket.leave(orderRoom(parsed.data.orderId));
++    await socket.join(orderRoom(parsed.data.orderId));
+     return { ok: true };
+   }
+ 
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 5849ms
+   ❯ the /rt socket (13)
+     ❯ client-to-server events (2)
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 89ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:33:08
+   Duration  7.03s (tests 85%, import 10%, transform 4%)
+
+(node:210305) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+
+- Expected
++ Received
+
+@@ -83,11 +83,11 @@
+      "unwatch customer A’s order",
+      "customerA",
+      {
+        "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch customer A’s order",
+      "customerB",
+      {
+@@ -136,11 +136,11 @@
+      "unwatch customer A’s order",
+      "customerB",
+      {
+        "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch customer A’s order",
+      "realAdmin",
+      {
+@@ -186,11 +186,11 @@
+      "unwatch customer A’s order",
+      "realAdmin",
+      {
+        "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch customer A’s order",
+      "sandbox1Admin",
+      {
+@@ -237,11 +237,11 @@
+      "unwatch customer A’s order",
+      "sandbox1Admin",
+      {
+        "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch customer A’s order",
+      "sandbox2Admin",
+      {
+@@ -289,8 +289,8 @@
+      "unwatch customer A’s order",
+      "sandbox2Admin",
+      {
+        "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+  ]
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:390:23
+    388|         socket.disconnect();
+    389|       }
+    390|       expect(answers).toEqual(
+       |                       ^
+    391|         CALLERS.flatMap((caller) =>
+    392|           MATRIX.map(({ name, event, expect: row }): [string, Caller, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

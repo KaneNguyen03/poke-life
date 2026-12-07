@@ -1,0 +1,93 @@
+head ff4f0b4a, load at start 2.66
+$ cd apps/api && sed -i '/      this.events.publish({ ...placed, userId: actor.userId, from: null });/d' src/modules/orders/order-placement.ts && npx vitest run --project int test/orders/order-events; s=$?; git checkout -- src/modules/orders/order-placement.ts; exit $s
+# mutation
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index cfb2dca8..e4a8514b 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -164,6 +164,7 @@ export class OrderPlacement {
+         amountVnd: totals.totalVnd,
+       },
+     });
++    this.events.publish({ orderId, userId: draft.userId, sandboxId: user.sandboxId, from: null, to: status, at: recorded.createdAt });
+     return { orderId, sandboxId: user.sandboxId, to: status, at: recorded.createdAt };
+   }
+ }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (8 tests | 1 failed) 2059ms
+   ❯ order status events (8)
+     × a new order whose transaction rolls back at commit publishes nothing 44ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  18:36:48
+   Duration  3.35s (tests 66%, import 25%, transform 9%)
+
+(node:254187) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 254187  - 12/07/2026, 6:36:51 PM   ERROR [ProblemFilter] traceId=65d3181a-5c12-408b-a189-cdf14d6c4050
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 254187  - 12/07/2026, 6:36:52 PM   ERROR [ProblemFilter] traceId=d80b0e94-28cd-4a97-9d4d-6745c28cef51
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a new order whose transaction rolls back at commit publishes nothing
+AssertionError: expected [ { change: { …(6) }, …(1) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "change": {
++       "at": 2026-12-07T18:36:52.023Z,
++       "from": null,
++       "orderId": "01a251cb-5db3-7cca-ae0e-9ae29837e335",
++       "sandboxId": null,
++       "to": "PLACED",
++       "userId": "a013bbee-4c2e-4e3a-8994-19490ed54348",
++     },
++     "stored": Promise {},
++   },
++ ]
+
+ ❯ test/orders/order-events.int.test.ts:173:25
+    171|       expect((await client.place(buyer, cashOrder([soup], SOUP_TOTAL_V…
+    172|       expect(await schema.prisma.order.count({ where: { userId: buyer.…
+    173|       expect(published).toEqual([]);
+       |                         ^
+    174|     });
+    175|   });
+ ❯ failingAtCommit test/orders/order-events.int.test.ts:150:7
+ ❯ test/orders/order-events.int.test.ts:170:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

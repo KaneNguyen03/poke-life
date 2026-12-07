@@ -1,0 +1,62 @@
+head ff4f0b4a, load at start 3.67
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..48e0869b 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -99,7 +99,7 @@ export class RealtimeGateway
+ 
+   handleConnection(socket: RealtimeSocket): void {
+     const { actor, expiresAt } = socket.data;
+-    const admins = actor.role === 'ADMIN' ? this.watching.adminScopes(actor).map(adminRoom) : [];
++    const admins = actor.role === 'ADMIN' ? [adminRoom(actor.sandboxId ?? REAL_SCOPE)] : [];
+     void socket.join([userRoom(actor.userId), ...admins]);
+     const expiry = setTimeout(() => {
+       socket.disconnect(true);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 10384ms
+   ❯ the /rt socket (13)
+     ❯ rooms (4)
+       × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 5067ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:35:50
+   Duration  11.81s (tests 89%, import 8%, transform 3%)
+
+(node:242260) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ settle src/modules/realtime/realtime.gateway.int.test.ts:117:49
+    115|
+    116|   async function settle(seen: () => number, count = 1): Promise<void> {
+    117|     await expect.poll(seen, { timeout: 5_000 }).toBe(count);
+       |                                                 ^
+    118|     await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+    119|   }
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:262:13
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ settle src/modules/realtime/realtime.gateway.int.test.ts:117:5
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:262:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

@@ -1,0 +1,54 @@
+head ff4f0b4a, load at start 2.17
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..be9db1bb 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -138,7 +138,7 @@ export class RealtimeGateway
+   }
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+-    if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
++    if (socket.handshake.headers.origin !== undefined && !this.origins.has(socket.handshake.headers.origin)) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 5774ms
+   ❯ the /rt socket (13)
+     ❯ handshake (7)
+       × refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token 21ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:33:44
+   Duration  6.91s (tests 85%, import 11%, transform 4%)
+
+(node:217855) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token
+AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+
+Expected: "FORBIDDEN"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:199:51
+    197|       const token = client.token(actors.customerA);
+    198|       expect(await handshake(connect(token, { origin: 'https://evil.ex…
+    199|       expect(await handshake(connect(token, {}))).toBe('FORBIDDEN');
+       |                                                   ^
+    200|       expect(await handshake(connect(token))).toBe('connected');
+    201|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

@@ -1,0 +1,94 @@
+S1-break-no-default-namespace-refusal @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it 17ms
+    AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+M4-unwatch-joins @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 89ms
+    AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+M4b-unwatch-never-leaves @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 103ms
+    AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+M14-query-token @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 205ms
+    AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+M12-expiry-timer-never-cleared @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × drops the expiry timer of a socket that leaves before its token expires 1555ms
+    AssertionError: expected "disconnect" to not be called at all, but actually been called 1 times
+M1-missing-origin-accepted @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token 21ms
+    AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+M2-cookie-accepted @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 126ms
+    AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+M3-no-admins-real @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 350ms
+    AssertionError: expected [] to deeply equal [ Array(1) ]
+M8-handler-not-in-table @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks 8ms
+    AssertionError: expected [ 'order.peek', 'order.unwatch', …(1) ] to deeply equal [ 'order.unwatch', 'order.watch' ]
+M13-admin-watch-write-scope @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 237ms
+    AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+M15-expiry-60s-late @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × disconnects the socket when its token expires 20010ms
+    TestTimeoutError: Test timed out in 20000ms.
+B1-no-handshake-check @ ff4f0b4a: exit=1 Tests  4 failed | 9 passed (13)
+    × rejects a handshake without a token 40ms
+    × rejects a bad token, a tampered one and an expired one alike 12ms
+    × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 117ms
+    × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 20007ms
+B2-no-room-join-check @ ff4f0b4a: exit=1 Tests  3 failed | 10 passed (13)
+    × customer B cannot join A’s order room, and gets the same answer as for an order that does not exist 372ms
+    × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 24ms
+    × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 149ms
+    AssertionError: expected { ok: true } to deeply equal { ok: false, code: 'NOT_FOUND' }
+B3b-admin-room-from-token @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 5067ms
+    AssertionError: expected +0 to be 1 // Object.is equality
+    Caused by: Error: Matcher did not succeed in time.
+B6-fourth-field @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × sends order.updated with exactly the order id, its new status and the time, once per socket 357ms
+    AssertionError: expected [ { …(4) } ] to strictly equal [ { …(3) } ]
+B7-no-expiry-disconnect @ ff4f0b4a: exit=1 Tests  1 failed | 12 passed (13)
+    × disconnects the socket when its token expires 20006ms
+    TestTimeoutError: Test timed out in 20000ms.
+S2-break-no-catch-in-publish @ ff4f0b4a: exit=1 Tests  1 failed | 7 passed (8)
+    × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 33ms
+    DriverAdapterError: injected failure at commit
+    DriverAdapterError: injected failure at commit
+    AssertionError: expected 500 to be 201 // Object.is equality
+B5-no-event-for-new-order @ ff4f0b4a: exit=1 Tests  4 failed | 4 passed (8)
+    × a new order publishes one event from null, after its commit; its idempotent replay publishes none 176ms
+    × a simulated payment publishes one event 32ms
+    × the payment expiry job publishes one event per order it cancels 56ms
+    × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 28ms
+B11-placement-publish-inside-transaction @ ff4f0b4a: exit=1 Tests  1 failed | 7 passed (8)
+    × a new order whose transaction rolls back at commit publishes nothing 44ms
+    DriverAdapterError: injected failure at commit
+    DriverAdapterError: injected failure at commit
+    AssertionError: expected [ { change: { …(6) }, …(1) } ] to deeply equal []
+M7-expiry-job-not-published @ ff4f0b4a: exit=1 Tests  1 failed | 7 passed (8)
+    × the payment expiry job publishes one event per order it cancels 128ms
+    DriverAdapterError: injected failure at commit
+    DriverAdapterError: injected failure at commit
+    AssertionError: expected [] to deeply equal [ { …(6) } ]
+M6-new-socket-before-old-closed @ ff4f0b4a: exit=1 Tests  1 failed | 61 passed (62)
+    × closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 44ms
+    AssertionError: expected [ [ true, false ], [ false, true ] ] to deeply equal [ [ true, false ], [ false, false ] ]
+B8-web-keeps-old-socket @ ff4f0b4a: exit=1 Tests  2 failed | 60 passed (62)
+    × closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 23ms
+    × closes the socket on sign-out, and opens a new one for the next visitor 6ms
+    AssertionError: expected [ [ false, false ] ] to deeply equal [ [ true, false ], [ false, false ] ]
+    AssertionError: expected [ false ] to deeply equal [ true ]
+B9-web-no-fetch-on-reconnect @ ff4f0b4a: exit=1 Tests  1 failed | 61 passed (62)
+    × fetches again on every connection, whether or not an event was seen 1059ms
+    AssertionError: expected [ 1, +0 ] to deeply equal [ 2, +0 ]
+B3a-admin-room-from-event @ ff4f0b4a: exit=1 Tests  2 failed | 11 passed (13)
+    × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 423ms
+    × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 5120ms
+    AssertionError: expected [ { …(3) } ] to deeply equal []
+    AssertionError: expected 2 to be 1 // Object.is equality
+B4-publish-inside-transition-transaction @ ff4f0b4a: exit=1 Tests  2 failed | 6 passed (8)
+    × a simulated payment publishes one event 98ms
+    × a transition whose transaction rolls back at commit publishes nothing 120ms
+    DriverAdapterError: injected failure at commit
+    DriverAdapterError: injected failure at commit

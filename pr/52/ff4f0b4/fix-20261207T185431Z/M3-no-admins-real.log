@@ -1,0 +1,57 @@
+head ff4f0b4a, load at start 2.68
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..5171e917 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -149,5 +149,5 @@ export class RealtimeGateway
+ 
+ function roomsOf(change: OrderStatusChanged): string[] {
+   const sandbox = change.sandboxId === null ? [] : [adminRoom(change.sandboxId)];
+-  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox];
++  return [orderRoom(change.orderId), userRoom(change.userId), ...sandbox];
+ }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 5803ms
+   ❯ the /rt socket (13)
+     ❯ rooms (4)
+       × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 350ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:34:00
+   Duration  6.97s (tests 85%, import 11%, transform 4%)
+
+(node:221127) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "cd06f312-e6cf-4256-83a1-ee6d24f2dab7",
+- ]
++ []
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:249:47
+    247|       await prepare(actors.sandbox1Admin, orderId);
+    248|       await settle(() => own.length);
+    249|       expect(real.map((update) => update.id)).toEqual([orderId]);
+       |                                               ^
+    250|       expect(other).toEqual([]);
+    251|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

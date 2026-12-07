@@ -1,0 +1,90 @@
+head ff4f0b4a, load at start 2.61
+$ cd apps/api && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 411cf97a..2a7e37bf 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -173,7 +173,7 @@ export class OrdersService {
+       .catch((error: unknown) => {
+         throw isExpiredTransaction(error) ? conflict() : error;
+       });
+-    this.events.publish({
++    if (event.actor !== 'system' || event.cardOutcome !== undefined) this.events.publish({
+       orderId: event.orderId,
+       userId: order.userId,
+       sandboxId: order.sandboxId,
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (8 tests | 1 failed) 2986ms
+   ❯ order status events (8)
+     × the payment expiry job publishes one event per order it cancels 128ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  18:36:53
+   Duration  4.60s (tests 69%, import 24%, transform 7%)
+
+(node:255433) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 255433  - 12/07/2026, 6:36:57 PM   ERROR [ProblemFilter] traceId=ca980e6f-676c-46fd-aead-adde106cce30
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 255433  - 12/07/2026, 6:36:57 PM   ERROR [ProblemFilter] traceId=7995db74-b56a-4416-8074-ae5909abe4e0
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > the payment expiry job publishes one event per order it cancels
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "at": true,
+-     "from": "AWAITING_PAYMENT",
+-     "orderId": "01a251cb-740d-71af-b010-c446899fd67b",
+-     "sandboxId": null,
+-     "to": "CANCELLED",
+-     "userId": "9a2d3c24-9561-4b40-bb0c-060bbf601dc4",
+-   },
+- ]
++ []
+
+ ❯ exactlyOne test/orders/order-events.int.test.ts:82:91
+     80|     owner: Actor = customer,
+     81|   ): Promise<void> {
+     82|     expect(published.map(({ change }) => ({ ...change, at: change.at i…
+       |                                                                                           ^
+     83|       { orderId, userId: owner.userId, sandboxId: owner.sandboxId, fro…
+     84|     ]);
+ ❯ test/orders/order-events.int.test.ts:138:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

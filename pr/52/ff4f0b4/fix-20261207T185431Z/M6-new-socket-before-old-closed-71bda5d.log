@@ -1,0 +1,36 @@
+head 71bda5dd, load at start 2.81
+$ cd apps/web && npx vitest run src/shared/realtime src/features/orders src/shared/api
+# mutation
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..689d2dac 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,7 +89,11 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
++    if (hub.live && hub.live.userId !== userId) {
++      const old = hub.live.socket;
++      hub.live = userId === null ? null : connect(hub, client, userId);
++      old.disconnect();
++    }
+     if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
+   };
+   hub.stop = client.subscribe(follow);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.0yTxja3wZ6/clone/apps/web
+
+
+ Test Files  7 passed (7)
+      Tests  62 passed (62)
+   Start at  18:06:54
+   Duration  4.61s (import 45%, tests 38%, transform 16%, worker 1%)
+
+    Isolate  7 workers spawned · ~151ms startup each (spawn + environment, per file)
+             at least ~908ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+# exit 0

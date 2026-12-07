@@ -1,0 +1,86 @@
+head ff4f0b4a, load at start 3.48
+$ cd apps/api && sed -i "s/this.watching.adminScopes(actor).map(adminRoom)/['admins:any']/" src/modules/realtime/realtime.gateway.ts && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..c5cda31a 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -149,5 +149,5 @@ export class RealtimeGateway
+ 
+ function roomsOf(change: OrderStatusChanged): string[] {
+   const sandbox = change.sandboxId === null ? [] : [adminRoom(change.sandboxId)];
+-  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox];
++  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox, 'admins:any'];
+ }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 2 failed) 12995ms
+   ❯ the /rt socket (13)
+     ❯ rooms (4)
+       × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 423ms
+       × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 5120ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 11 passed (13)
+   Start at  18:39:37
+   Duration  16.74s (tests 80%, import 16%, transform 4%)
+
+(node:276930) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get
+AssertionError: expected [ { …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "at": "2026-12-07T18:39:48.092Z",
++     "id": "db43867e-ea1b-4d52-956a-dd682f380bf6",
++     "status": "PREPARING",
++   },
++ ]
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:250:21
+    248|       await settle(() => own.length);
+    249|       expect(real.map((update) => update.id)).toEqual([orderId]);
+    250|       expect(other).toEqual([]);
+       |                     ^
+    251|     });
+    252|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ settle src/modules/realtime/realtime.gateway.int.test.ts:117:49
+    115|
+    116|   async function settle(seen: () => number, count = 1): Promise<void> {
+    117|     await expect.poll(seen, { timeout: 5_000 }).toBe(count);
+       |                                                 ^
+    118|     await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+    119|   }
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:262:13
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ settle src/modules/realtime/realtime.gateway.int.test.ts:117:5
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:262:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+# exit 1

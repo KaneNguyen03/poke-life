@@ -1,0 +1,63 @@
+head ff4f0b4a, load at start 2.63
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..53a13d4f 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -133,6 +133,11 @@ export class RealtimeGateway
+     return { ok: true };
+   }
+ 
++  @SubscribeMessage('order.peek')
++  peek(): WatchAck {
++    return { ok: true };
++  }
++
+   onModuleDestroy(): void {
+     this.stopListening?.();
+   }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 5610ms
+   ❯ the /rt socket (13)
+     ❯ client-to-server events (2)
+       × lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks 8ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:34:08
+   Duration  6.88s (tests 84%, import 11%, transform 5%)
+
+(node:222595) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks
+AssertionError: expected [ 'order.peek', 'order.unwatch', …(1) ] to deeply equal [ 'order.unwatch', 'order.watch' ]
+
+- Expected
++ Received
+
+  [
++   "order.peek",
+    "order.unwatch",
+    "order.watch",
+  ]
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:366:23
+    364|         .map(({ message }) => String(message))
+    365|         .sort();
+    366|       expect(handled).toEqual(Object.keys(SOCKET_EVENT_POLICIES).sort(…
+       |                       ^
+    367|       expect([...new Set(MATRIX.map(({ event }) => event))].sort()).to…
+    368|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

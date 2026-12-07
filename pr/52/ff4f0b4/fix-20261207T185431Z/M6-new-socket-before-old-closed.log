@@ -1,0 +1,70 @@
+head ff4f0b4a, load at start 2.97
+$ cd apps/web && npx vitest run src/shared/realtime src/features/orders src/shared/api
+# mutation
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..689d2dac 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,7 +89,11 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
++    if (hub.live && hub.live.userId !== userId) {
++      const old = hub.live.socket;
++      hub.live = userId === null ? null : connect(hub, client, userId);
++      old.disconnect();
++    }
+     if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
+   };
+   hub.stop = client.subscribe(follow);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (9 tests | 1 failed) 139ms
+   ❯ the slot socket (9)
+     × closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 44ms
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+   Start at  18:37:01
+   Duration  11.15s (import 61%, tests 33%, transform 4%, worker 2%)
+
+     Import  52 modules were evaluated 65 times · 4.09s total, 61% of tracked time
+             ~818ms faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it
+AssertionError: expected [ [ true, false ], [ false, true ] ] to deeply equal [ [ true, false ], [ false, false ] ]
+
+- Expected
++ Received
+
+@@ -3,8 +3,8 @@
+      true,
+      false,
+    ],
+    [
+      false,
+-     false,
++     true,
+    ],
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:247:7
+    245|     expect(
+    246|       fake.sockets.map((socket) => [socket.closed, socket.openedWithAn…
+    247|     ).toEqual([
+       |       ^
+    248|       [true, false],
+    249|       [false, false],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

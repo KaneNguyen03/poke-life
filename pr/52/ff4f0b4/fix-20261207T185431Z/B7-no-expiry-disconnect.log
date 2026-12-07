@@ -1,0 +1,51 @@
+head ff4f0b4a, load at start 3.22
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..579824fe 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -102,7 +102,7 @@ export class RealtimeGateway
+     const admins = actor.role === 'ADMIN' ? this.watching.adminScopes(actor).map(adminRoom) : [];
+     void socket.join([userRoom(actor.userId), ...admins]);
+     const expiry = setTimeout(() => {
+-      socket.disconnect(true);
++      void socket;
+     }, expiresAt.getTime() - this.clock.now().getTime());
+     socket.once('disconnect', () => {
+       clearTimeout(expiry);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 25067ms
+   ❯ the /rt socket (13)
+     ❯ handshake (7)
+       × disconnects the socket when its token expires 20006ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:36:11
+   Duration  26.57s (tests 95%, import 3%, transform 1%)
+
+(node:246476) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > disconnects the socket when its token expires
+TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:203:5
+    201|     });
+    202|
+    203|     it('disconnects the socket when its token expires', async () => {
+       |     ^
+    204|       clock.ms = Math.floor(Date.now() / 1000) * 1000;
+    205|       const token = client.token(actors.customerA);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

@@ -1,0 +1,31 @@
+head 71bda5dd, load at start 3.32
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..c0fe93e3 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -100,7 +100,7 @@ export class RealtimeGateway
+       socket.disconnect(true);
+     }, expiresAt.getTime() - this.clock.now().getTime());
+     socket.once('disconnect', () => {
+-      clearTimeout(expiry);
++      void expiry;
+     });
+   }
+ 
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.0yTxja3wZ6/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  18:06:28
+   Duration  5.17s (tests 79%, import 16%, transform 5%)
+
+(node:4144615) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+# exit 0

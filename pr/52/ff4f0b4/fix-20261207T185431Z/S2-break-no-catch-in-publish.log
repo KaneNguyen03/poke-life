@@ -1,0 +1,81 @@
+head ff4f0b4a, load at start 2.63
+$ cd apps/api && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 8126194f..ce724fda 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -23,7 +23,8 @@ export class OrderEvents {
+    */
+   publish(change: OrderStatusChanged): void {
+     for (const handler of this.handlers) {
+-      try {
++      handler(change);
++      if (Math.random() > 2) try {
+         handler(change);
+       } catch (error) {
+         this.logger.error(
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (8 tests | 1 failed) 2223ms
+   ❯ order status events (8)
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 33ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  18:36:39
+   Duration  3.33s (tests 70%, import 21%, transform 8%)
+
+(node:252440) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 252440  - 12/07/2026, 6:36:42 PM   ERROR [ProblemFilter] traceId=27f76409-3932-436a-9f5b-e74132a620f9
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 252440  - 12/07/2026, 6:36:42 PM   ERROR [ProblemFilter] traceId=398d6191-2bca-4733-8005-22d02a0496a1
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected 500 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 500
+
+ ❯ test/orders/order-events.int.test.ts:192:29
+    190|     try {
+    191|       const placed = await client.place(customer, cashOrder([soup], SO…
+    192|       expect(placed.status).toBe(201);
+       |                             ^
+    193|       const id = orderOf(placed).id;
+    194|       expect((await schema.prisma.order.findUniqueOrThrow({ where: { i…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

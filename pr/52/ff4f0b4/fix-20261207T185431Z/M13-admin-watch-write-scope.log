@@ -1,0 +1,89 @@
+head ff4f0b4a, load at start 2.52
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/orders/order-watch-scope.ts b/apps/api/src/modules/orders/order-watch-scope.ts
+index 8931477f..00660f56 100644
+--- a/apps/api/src/modules/orders/order-watch-scope.ts
++++ b/apps/api/src/modules/orders/order-watch-scope.ts
+@@ -16,7 +16,7 @@ export class OrderWatchScope implements OrderWatchPolicy {
+   }
+ 
+   async canWatch(actor: Actor, orderId: string): Promise<boolean> {
+-    const scope = actor.role === 'ADMIN' ? scopeFor(actor, 'read') : { userId: actor.userId };
++    const scope = actor.role === 'ADMIN' ? scopeFor(actor, 'write') : { userId: actor.userId };
+     return (await this.prisma.order.count({ where: { id: orderId, ...scope } })) > 0;
+   }
+ }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 6064ms
+   ❯ the /rt socket (13)
+     ❯ client-to-server events (2)
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 237ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:34:16
+   Duration  7.24s (tests 86%, import 10%, transform 4%)
+
+(node:224288) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+
+- Expected
++ Received
+
+@@ -209,13 +209,14 @@
+    ],
+    [
+      "watch a seed-sandbox order",
+      "sandbox1Admin",
+      {
+-       "ok": true,
++       "code": "NOT_FOUND",
++       "ok": false,
+      },
+-     "in its room",
++     "not in it",
+    ],
+    [
+      "watch an order that does not exist",
+      "sandbox1Admin",
+      {
+@@ -261,13 +262,14 @@
+    ],
+    [
+      "watch a seed-sandbox order",
+      "sandbox2Admin",
+      {
+-       "ok": true,
++       "code": "NOT_FOUND",
++       "ok": false,
+      },
+-     "in its room",
++     "not in it",
+    ],
+    [
+      "watch an order that does not exist",
+      "sandbox2Admin",
+      {
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:390:23
+    388|         socket.disconnect();
+    389|       }
+    390|       expect(answers).toEqual(
+       |                       ^
+    391|         CALLERS.flatMap((caller) =>
+    392|           MATRIX.map(({ name, event, expect: row }): [string, Caller, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

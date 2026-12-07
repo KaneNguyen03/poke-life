@@ -1,0 +1,62 @@
+head ff4f0b4a, load at start 3.62
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..b83e7801 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -93,6 +93,7 @@ export class RealtimeGateway
+         id: change.orderId,
+         status: change.to,
+         at: change.at.toISOString(),
++        ...{ userId: change.userId },
+       });
+     });
+   }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 5919ms
+   ❯ the /rt socket (13)
+     ❯ rooms (4)
+       × sends order.updated with exactly the order id, its new status and the time, once per socket 357ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:36:03
+   Duration  7.41s (tests 82%, import 12%, transform 6%)
+
+(node:244868) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sends order.updated with exactly the order id, its new status and the time, once per socket
+AssertionError: expected [ { …(4) } ] to strictly equal [ { …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "at": "2026-12-07T18:36:10.235Z",
+      "id": "954d656b-4694-499b-974e-4f1c3ff552e0",
+      "status": "PREPARING",
++     "userId": "09eb2390-1a4d-4e4f-b33c-1372bc562ddc",
+    },
+  ]
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:276:20
+    274|         where: { orderId, to: 'PREPARING' },
+    275|       });
+    276|       expect(seen).toStrictEqual([
+       |                    ^
+    277|         { id: orderId, status: 'PREPARING', at: event.createdAt.toISOS…
+    278|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

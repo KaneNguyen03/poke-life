@@ -1,0 +1,155 @@
+head ff4f0b4a, load at start 2.63
+$ cd apps/api && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index cfb2dca8..dee4d405 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -70,7 +70,6 @@ export class OrderPlacement {
+     const draft = { userId: actor.userId, idempotencyKey, hash, body, lines, totals };
+     try {
+       const placed = await this.prisma.$transaction((tx) => this.write(tx, draft));
+-      this.events.publish({ ...placed, userId: actor.userId, from: null });
+       const row = await this.prisma.order.findUniqueOrThrow({
+         where: { id: placed.orderId },
+         include: orderInclude,
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (8 tests | 4 failed) 1892ms
+   ❯ order status events (8)
+     × a new order publishes one event from null, after its commit; its idempotent replay publishes none 176ms
+     × a simulated payment publishes one event 32ms
+     × the payment expiry job publishes one event per order it cancels 56ms
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 28ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+   Start at  18:36:44
+   Duration  3.15s (tests 64%, import 26%, transform 9%)
+
+(node:253190) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 253190  - 12/07/2026, 6:36:47 PM   ERROR [ProblemFilter] traceId=a12a84c3-215b-49ac-a333-fe20e1c4c75d
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 253190  - 12/07/2026, 6:36:47 PM   ERROR [ProblemFilter] traceId=131fc1b1-30d0-4690-981c-ed2d5ff51936
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a new order publishes one event from null, after its commit; its idempotent replay publishes none
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "at": true,
+-     "from": null,
+-     "orderId": "01a251cb-4935-7464-a034-961ff7753e86",
+-     "sandboxId": "436b104a-c872-4195-acb1-0c33205f73c2",
+-     "to": "PLACED",
+-     "userId": "68f0569d-f11f-48c0-9858-272af310b075",
+-   },
+- ]
++ []
+
+ ❯ exactlyOne test/orders/order-events.int.test.ts:82:91
+     80|     owner: Actor = customer,
+     81|   ): Promise<void> {
+     82|     expect(published.map(({ change }) => ({ ...change, at: change.at i…
+       |                                                                                           ^
+     83|       { orderId, userId: owner.userId, sandboxId: owner.sandboxId, fro…
+     84|     ]);
+ ❯ test/orders/order-events.int.test.ts:100:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a simulated payment publishes one event
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "at": true,
+-     "from": null,
+-     "orderId": "01a251cb-4a61-75e1-8cde-850b562c0de8",
+-     "sandboxId": null,
+-     "to": "AWAITING_PAYMENT",
+-     "userId": "f66ff623-1eb1-4f23-9eab-5ad5f64348f6",
+-   },
+- ]
++ []
+
+ ❯ exactlyOne test/orders/order-events.int.test.ts:82:91
+     80|     owner: Actor = customer,
+     81|   ): Promise<void> {
+     82|     expect(published.map(({ change }) => ({ ...change, at: change.at i…
+       |                                                                                           ^
+     83|       { orderId, userId: owner.userId, sandboxId: owner.sandboxId, fro…
+     84|     ]);
+ ❯ test/orders/order-events.int.test.ts:127:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > the payment expiry job publishes one event per order it cancels
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ test/orders/order-events.int.test.ts:137:65
+    135|     published.splice(0);
+    136|     clock.ms += 16 * MINUTE;
+    137|     expect((await client.app.get(PaymentExpiry).run()).expired).toBe(1…
+       |                                                                 ^
+    138|     await exactlyOne(id, 'AWAITING_PAYMENT', 'CANCELLED');
+    139|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ test/orders/order-events.int.test.ts:197:22
+    195|         'PLACED',
+    196|       );
+    197|       expect(logged).toHaveBeenCalledWith(
+       |                      ^
+    198|         `order.status_changed handler failed for order ${id}`,
+    199|         expect.stringContaining('injected subscriber failure'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+# exit 1

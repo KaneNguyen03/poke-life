@@ -1,0 +1,54 @@
+head ff4f0b4a, load at start 2.5
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..58c6be9e 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -139,7 +139,7 @@ export class RealtimeGateway
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+-    const auth = socketAuthSchema.safeParse(socket.handshake.auth);
++    const auth = socketAuthSchema.safeParse({ ...socket.handshake.query, ...socket.handshake.auth });
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+     socket.data = verified;
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 6092ms
+   ❯ the /rt socket (13)
+     ❯ handshake (7)
+       × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 205ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:33:25
+   Duration  7.62s (tests 83%, import 12%, transform 5%)
+
+(node:213615) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+
+Expected: "UNAUTHENTICATED"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:178:93
+    176|           'UNAUTHENTICATED',
+    177|         );
+    178|       expect(await handshake(connect(undefined, { origin: ORIGIN }, { …
+       |                                                                                             ^
+    179|         'UNAUTHENTICATED',
+    180|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

@@ -1,0 +1,87 @@
+head ff4f0b4a, load at start 3.38
+$ cd apps/web && npx vitest run src/shared/realtime src/features/orders src/shared/api
+# mutation
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..e11f6cf5 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,7 +89,6 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
+     if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
+   };
+   hub.stop = client.subscribe(follow);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (9 tests | 2 failed) 100ms
+   ❯ the slot socket (9)
+     × closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 23ms
+     × closes the socket on sign-out, and opens a new one for the next visitor 6ms
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  2 failed | 60 passed (62)
+   Start at  18:37:14
+   Duration  13.80s (import 60%, tests 27%, transform 9%, worker 4%)
+
+     Import  52 modules were evaluated 78 times · 5.27s total, 60% of tracked time
+             ~1.76s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it
+AssertionError: expected [ [ false, false ] ] to deeply equal [ [ true, false ], [ false, false ] ]
+
+- Expected
++ Received
+
+  [
+    [
+-     true,
+-     false,
+-   ],
+-   [
+      false,
+      false,
+    ],
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:247:7
+    245|     expect(
+    246|       fake.sockets.map((socket) => [socket.closed, socket.openedWithAn…
+    247|     ).toEqual([
+       |       ^
+    248|       [true, false],
+    249|       [false, false],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > closes the socket on sign-out, and opens a new one for the next visitor
+AssertionError: expected [ false ] to deeply equal [ true ]
+
+- Expected
++ Received
+
+  [
+-   true,
++   false,
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:262:57
+    260|     follow(session.client);
+    261|     session.become(null);
+    262|     expect(fake.sockets.map((socket) => socket.closed)).toEqual([true]…
+       |                                                         ^
+    263|     session.become(VISITOR_B);
+    264|     expect(fake.sockets.map((socket) => socket.closed)).toEqual([true,…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+# exit 1

@@ -1,0 +1,31 @@
+head 71bda5dd, load at start 3.52
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..87b336de 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -134,7 +134,7 @@ export class RealtimeGateway
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+-    const auth = socketAuthSchema.safeParse(socket.handshake.auth);
++    const auth = socketAuthSchema.safeParse({ ...socket.handshake.query, ...socket.handshake.auth });
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+     socket.data = verified;
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.0yTxja3wZ6/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  18:06:22
+   Duration  5.39s (tests 81%, import 14%, transform 5%)
+
+(node:4143480) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+# exit 0

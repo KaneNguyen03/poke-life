@@ -1,0 +1,140 @@
+$ npx vitest run --project int src/modules/realtime test/orders/order-events   (71bda5d production code, new tests)
+
+ RUN  v5.1.2 /tmp/tmp.0yTxja3wZ6/clone/apps/api
+
+(node:89588) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 3 failed) 4339ms
+   ❯ the /rt socket (13)
+     ❯ handshake (7)
+       × refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it 25ms
+       × drops the expiry timer of a socket that leaves before its token expires 5ms
+     ❯ client-to-server events (2)
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 28ms
+(node:90754) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 90754  - 12/07/2026, 6:21:09 PM   ERROR [ProblemFilter] traceId=528e2b1b-de07-45a1-883f-a398112f2552
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 90754  - 12/07/2026, 6:21:10 PM   ERROR [ProblemFilter] traceId=20cb2576-e050-42b4-a000-0b0ea30a1a54
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.0yTxja3wZ6/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+ ❯ |int| test/orders/order-events.int.test.ts (8 tests | 1 failed) 2301ms
+   ❯ order status events (8)
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 62ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ test/orders/order-events.int.test.ts:197:22
+    195|         'PLACED',
+    196|       );
+    197|       expect(logged).toHaveBeenCalledWith(
+       |                      ^
+    198|         `order.status_changed handler failed for order ${id}`,
+    199|         expect.stringContaining('injected subscriber failure'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it
+AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+
+Expected: "FORBIDDEN"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:191:81
+    189|       ];
+    190|       for (const [given, origin] of attempts)
+    191|         expect(await handshake(connect(given, { origin }, { namespace:…
+       |                                                                                 ^
+    192|       expect(gateway().server.of('/').sockets.size).toBe(0);
+    193|       await expect.poll(() => gateway().server.engine.clientsCount).to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > drops the expiry timer of a socket that leaves before its token expires
+TypeError: Cannot read properties of undefined (reading 'sockets')
+ ❯ serverSocketOf src/modules/realtime/realtime.gateway.int.test.ts:93:19
+     91|
+     92|   function serverSocketOf(socket: ClientSocket) {
+     93|     const found = gateway().sockets.get(socket.id ?? '');
+       |                   ^
+     94|     if (!found) throw new Error('the server holds no socket for this c…
+     95|     return found;
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:221:35
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+TypeError: Cannot read properties of undefined (reading 'sockets')
+ ❯ serverSocketOf src/modules/realtime/realtime.gateway.int.test.ts:93:19
+     91|
+     92|   function serverSocketOf(socket: ClientSocket) {
+     93|     const found = gateway().sockets.get(socket.id ?? '');
+       |                   ^
+     94|     if (!found) throw new Error('the server holds no socket for this c…
+     95|     return found;
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:385:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+Error: injected subscriber failure
+ ❯ Object.next test/orders/order-events.int.test.ts:186:13
+    184|       if (!throwNext) return;
+    185|       throwNext = false;
+    186|       throw new Error('injected subscriber failure');
+       |             ^
+    187|     });
+    188|     const stopAfter = events.statusChanged.subscribe((change) => after…
+ ❯ ConsumerObserver.next ../../node_modules/rxjs/dist/cjs/internal/Subscriber.js:113:33
+ ❯ Subscriber._next ../../node_modules/rxjs/dist/cjs/internal/Subscriber.js:80:26
+ ❯ Subscriber.next ../../node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18
+ ❯ ../../node_modules/rxjs/dist/cjs/internal/Subject.js:69:34
+ ❯ Object.errorContext ../../node_modules/rxjs/dist/cjs/internal/util/errorContext.js:22:9
+ ❯ Subject.next ../../node_modules/rxjs/dist/cjs/internal/Subject.js:59:24
+ ❯ OrderEvents.publish src/common/order-events.ts:22:18
+ ❯ OrderPlacement.place src/modules/orders/order-placement.ts:73:19
+ ❯ process.processTicksAndRejections node:internal/process/task_queues:104:5
+
+This error originated in "test/orders/order-events.int.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 17 passed (21)
+     Errors  1 error
+   Start at  18:21:00
+   Duration  9.94s (tests 71%, import 22%, transform 7%)
+
+exit=1

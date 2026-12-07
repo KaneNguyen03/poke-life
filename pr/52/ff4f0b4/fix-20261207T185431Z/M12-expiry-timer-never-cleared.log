@@ -1,0 +1,62 @@
+head ff4f0b4a, load at start 2.38
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..5b2d8497 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -105,7 +105,7 @@ export class RealtimeGateway
+       socket.disconnect(true);
+     }, expiresAt.getTime() - this.clock.now().getTime());
+     socket.once('disconnect', () => {
+-      clearTimeout(expiry);
++      void expiry;
+     });
+   }
+ 
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 1 failed) 7117ms
+   ❯ the /rt socket (13)
+     ❯ handshake (7)
+       × drops the expiry timer of a socket that leaves before its token expires 1555ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  18:33:33
+   Duration  8.47s (tests 86%, import 10%, transform 4%)
+
+(node:215672) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > drops the expiry timer of a socket that leaves before its token expires
+AssertionError: expected "disconnect" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st disconnect call:
+
+    Array [
+      true,
+    ]
+
+
+Number of calls: 1
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:224:30
+    222|       socket.disconnect();
+    223|       await new Promise((resolve) => setTimeout(resolve, 1_500));
+    224|       expect(disconnect).not.toHaveBeenCalled();
+       |                              ^
+    225|     });
+    226|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

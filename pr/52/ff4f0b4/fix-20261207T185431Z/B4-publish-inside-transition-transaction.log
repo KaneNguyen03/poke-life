@@ -1,0 +1,124 @@
+head ff4f0b4a, load at start 3.1
+$ cd apps/api && sed -i '0,/^    this.events.publish({$/s//    void ({/' src/modules/orders/orders.service.ts && grep -c 'this.events.publish' src/modules/orders/orders.service.ts && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 411cf97a..611e3b00 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -168,6 +168,14 @@ export class OrdersService {
+         const view = toOrderView(
+           await tx.order.findUniqueOrThrow({ where: { id: event.orderId }, include: orderInclude }),
+         );
++        this.events.publish({
++          orderId: event.orderId,
++          userId: order.userId,
++          sandboxId: order.sandboxId,
++          from: order.status,
++          to: event.to,
++          at: recorded.createdAt,
++        });
+         return { view, at: recorded.createdAt };
+       })
+       .catch((error: unknown) => {
+
+# output
+1
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (8 tests | 2 failed) 2220ms
+   ❯ order status events (8)
+     × a simulated payment publishes one event 98ms
+     × a transition whose transaction rolls back at commit publishes nothing 120ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  18:42:35
+   Duration  3.45s (tests 68%, import 22%, transform 10%)
+
+(node:288346) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 288346  - 12/07/2026, 6:42:38 PM   ERROR [ProblemFilter] traceId=ebce7059-e67f-4e6d-9a21-f7ab32f2548f
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 288346  - 12/07/2026, 6:42:38 PM   ERROR [ProblemFilter] traceId=21eb0d70-0ff0-487d-b6a4-4dc9007a1e89
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a simulated payment publishes one event
+AssertionError: expected { status: 'AWAITING_PAYMENT' } to deeply equal { status: 'PLACED' }
+
+- Expected
++ Received
+
+  {
+-   "status": "PLACED",
++   "status": "AWAITING_PAYMENT",
+  }
+
+ ❯ exactlyOne test/orders/order-events.int.test.ts:86:32
+     84|     ]);
+     85|     const [only] = published;
+     86|     expect(await only?.stored).toEqual({ status: to });
+       |                                ^
+     87|     const recorded = await schema.prisma.orderEvent.findFirstOrThrow({…
+     88|     expect(only?.change.at).toEqual(recorded.createdAt);
+ ❯ test/orders/order-events.int.test.ts:130:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a transition whose transaction rolls back at commit publishes nothing
+AssertionError: expected [ { change: { …(6) }, …(1) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "change": {
++       "at": 2026-12-07T18:42:38.551Z,
++       "from": "PLACED",
++       "orderId": "01a251d0-a717-736c-a04f-45781e2dbb5e",
++       "sandboxId": null,
++       "to": "PREPARING",
++       "userId": "fd7dd606-2549-4947-9eb3-f3b1ce525fc8",
++     },
++     "stored": Promise {},
++   },
++ ]
+
+ ❯ test/orders/order-events.int.test.ts:164:25
+    162|         'PLACED',
+    163|       );
+    164|       expect(published).toEqual([]);
+       |                         ^
+    165|     });
+    166|   });
+ ❯ failingAtCommit test/orders/order-events.int.test.ts:150:7
+ ❯ test/orders/order-events.int.test.ts:159:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+# exit 1

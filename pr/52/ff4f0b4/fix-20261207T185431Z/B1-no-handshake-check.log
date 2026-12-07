@@ -1,0 +1,154 @@
+head ff4f0b4a, load at start 3.32
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..0c95861d 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -141,7 +141,7 @@ export class RealtimeGateway
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+-    if (!verified) return refusal('UNAUTHENTICATED');
++    if (!verified) return undefined;
+     socket.data = verified;
+     return undefined;
+   }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 4 failed) 25762ms
+   ❯ the /rt socket (13)
+     ❯ handshake (7)
+       × rejects a handshake without a token 40ms
+       × rejects a bad token, a tampered one and an expired one alike 12ms
+       × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 117ms
+     ❯ client-to-server events (2)
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 20007ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 9 passed (13)
+   Start at  18:34:53
+   Duration  26.93s (tests 96%, import 3%, transform 1%)
+
+[Nest] 231148  - 12/07/2026, 6:34:56 PM   ERROR [WsExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'role')
+    at RealtimeGateway.handleConnection (/tmp/tmp.7kyk2Kwt4h/clone/apps/api/src/modules/realtime/realtime.gateway.ts:102:26)
+    at file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:406:37
+    at Object.next (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:170:38)
+    at ConsumerObserver.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:113:33)
+    at Subscriber._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:80:26)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/distinctUntilChanged.js:18:28
+    at OperatorSubscriber._this._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subject.js:69:34
+[Nest] 231148  - 12/07/2026, 6:34:56 PM   ERROR [WsExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'role')
+    at RealtimeGateway.handleConnection (/tmp/tmp.7kyk2Kwt4h/clone/apps/api/src/modules/realtime/realtime.gateway.ts:102:26)
+    at file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:406:37
+    at Object.next (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:170:38)
+    at ConsumerObserver.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:113:33)
+    at Subscriber._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:80:26)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/distinctUntilChanged.js:18:28
+    at OperatorSubscriber._this._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subject.js:69:34
+[Nest] 231148  - 12/07/2026, 6:34:56 PM   ERROR [WsExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'role')
+    at RealtimeGateway.handleConnection (/tmp/tmp.7kyk2Kwt4h/clone/apps/api/src/modules/realtime/realtime.gateway.ts:102:26)
+    at file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:406:37
+    at Object.next (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:170:38)
+    at ConsumerObserver.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:113:33)
+    at Subscriber._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:80:26)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/distinctUntilChanged.js:18:28
+    at OperatorSubscriber._this._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subject.js:69:34
+(node:231148) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 231148  - 12/07/2026, 6:35:00 PM   ERROR [WsExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'role')
+    at RealtimeGateway.handleConnection (/tmp/tmp.7kyk2Kwt4h/clone/apps/api/src/modules/realtime/realtime.gateway.ts:102:26)
+    at file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:406:37
+    at Object.next (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:170:38)
+    at ConsumerObserver.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:113:33)
+    at Subscriber._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:80:26)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/distinctUntilChanged.js:18:28
+    at OperatorSubscriber._this._next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+    at Subscriber.next (/tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.7kyk2Kwt4h/clone/node_modules/rxjs/dist/cjs/internal/Subject.js:69:34
+[Nest] 231148  - 12/07/2026, 6:35:00 PM   ERROR [WsExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'role')
+    at OrderWatchScope.canWatch (/tmp/tmp.7kyk2Kwt4h/clone/apps/api/src/modules/orders/order-watch-scope.ts:19:25)
+    at RealtimeGateway.watch (/tmp/tmp.7kyk2Kwt4h/clone/apps/api/src/modules/realtime/realtime.gateway.ts:119:31)
+    at file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/context/ws-context-creator.js:51:33
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async RealtimeGateway.<anonymous> (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/context/ws-proxy.js:9:32)
+    at async WebSocketsController.pickResult (file:///tmp/tmp.7kyk2Kwt4h/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:216:24)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > rejects a handshake without a token
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+
+Expected: "UNAUTHENTICATED"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:156:51
+    154|   describe('handshake', () => {
+    155|     it('rejects a handshake without a token', async () => {
+    156|       expect(await handshake(connect(undefined))).toBe('UNAUTHENTICATE…
+       |                                                   ^
+    157|     });
+    158|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > rejects a bad token, a tampered one and an expired one alike
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+
+Expected: "UNAUTHENTICATED"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:166:49
+    164|       const tampered = `${valid.slice(0, -2)}${valid.endsWith('AA') ? …
+    165|       for (const token of ['not-a-token', tampered, expired])
+    166|         expect(await handshake(connect(token))).toBe('UNAUTHENTICATED'…
+       |                                                 ^
+    167|     });
+    168|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+
+Expected: "UNAUTHENTICATED"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:175:84
+    173|       const token = client.token(actors.customerA);
+    174|       for (const header of [{ cookie: jar.header() }, { authorization:…
+    175|         expect(await handshake(connect(undefined, { origin: ORIGIN, ..…
+       |                                                                                    ^
+    176|           'UNAUTHENTICATED',
+    177|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:370:5
+    368|     });
+    369|
+    370|     it('answers every event as its row says, and leaves the caller in …
+       |     ^
+    371|       ids.customerA = await placedOrder(actors.customerA);
+    372|       ids.sandbox1 = await placedOrder(actors.sandbox1Customer);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+# exit 1

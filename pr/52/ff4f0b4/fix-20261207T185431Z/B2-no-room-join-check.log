@@ -1,0 +1,287 @@
+head ff4f0b4a, load at start 3.77
+$ cd apps/api && npx vitest run --project int src/modules/realtime
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..72483b33 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -116,8 +116,6 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    if (!(await this.watching.canWatch(socket.data.actor, parsed.data.orderId)))
+-      return { ok: false, code: 'NOT_FOUND' };
+     await socket.join(orderRoom(parsed.data.orderId));
+     return { ok: true };
+   }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.7kyk2Kwt4h/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (13 tests | 3 failed) 5720ms
+   ❯ the /rt socket (13)
+     ❯ rooms (4)
+       × customer B cannot join A’s order room, and gets the same answer as for an order that does not exist 372ms
+       × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 24ms
+     ❯ client-to-server events (2)
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 149ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 10 passed (13)
+   Start at  18:35:22
+   Duration  6.98s (tests 84%, import 11%, transform 5%)
+
+(node:237226) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > customer B cannot join A’s order room, and gets the same answer as for an order that does not exist
+AssertionError: expected { ok: true } to deeply equal { ok: false, code: 'NOT_FOUND' }
+
+- Expected
++ Received
+
+  {
+-   "code": "NOT_FOUND",
+-   "ok": false,
++   "ok": true,
+  }
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:235:61
+    233|       const seenByA = updates(a);
+    234|       const seenByB = updates(b);
+    235|       expect(await b.emitWithAck(ORDER_WATCH, { orderId })).toEqual(NO…
+       |                                                             ^
+    236|       expect(await b.emitWithAck(ORDER_WATCH, { orderId: randomUUID() …
+    237|       await prepare(actors.realAdmin, orderId);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+AssertionError: expected { ok: true } to deeply equal { ok: false, code: 'NOT_FOUND' }
+
+- Expected
++ Received
+
+  {
+-   "code": "NOT_FOUND",
+-   "ok": false,
++   "ok": true,
+  }
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:259:81
+    257|       const socket = await connected(actors.sandbox2Admin);
+    258|       const seen = updates(socket);
+    259|       expect(await socket.emitWithAck(ORDER_WATCH, { orderId: sandbox1…
+       |                                                                                 ^
+    260|       await prepare(actors.realAdmin, seedOrder);
+    261|       await prepare(actors.sandbox1Admin, sandbox1Order);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+
+- Expected
++ Received
+
+@@ -45,32 +45,29 @@
+    ],
+    [
+      "watch a sandbox-1 order",
+      "customerA",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch a seed-sandbox order",
+      "customerA",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch an order that does not exist",
+      "customerA",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch with a malformed order id",
+      "customerA",
+      {
+@@ -89,41 +86,37 @@
+    ],
+    [
+      "watch customer A’s order",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch a sandbox-1 order",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch a seed-sandbox order",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch an order that does not exist",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch with a malformed order id",
+      "customerB",
+      {
+@@ -166,14 +159,13 @@
+    ],
+    [
+      "watch an order that does not exist",
+      "realAdmin",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch with a malformed order id",
+      "realAdmin",
+      {
+@@ -192,14 +184,13 @@
+    ],
+    [
+      "watch customer A’s order",
+      "sandbox1Admin",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch a sandbox-1 order",
+      "sandbox1Admin",
+      {
+@@ -217,14 +208,13 @@
+    ],
+    [
+      "watch an order that does not exist",
+      "sandbox1Admin",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch with a malformed order id",
+      "sandbox1Admin",
+      {
+@@ -243,23 +233,21 @@
+    ],
+    [
+      "watch customer A’s order",
+      "sandbox2Admin",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch a sandbox-1 order",
+      "sandbox2Admin",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch a seed-sandbox order",
+      "sandbox2Admin",
+      {
+@@ -269,14 +257,13 @@
+    ],
+    [
+      "watch an order that does not exist",
+      "sandbox2Admin",
+      {
+-       "code": "NOT_FOUND",
+-       "ok": false,
++       "ok": true,
+      },
+-     "not in it",
++     "in its room",
+    ],
+    [
+      "watch with a malformed order id",
+      "sandbox2Admin",
+      {
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:390:23
+    388|         socket.disconnect();
+    389|       }
+    390|       expect(answers).toEqual(
+       |                       ^
+    391|         CALLERS.flatMap((caller) =>
+    392|           MATRIX.map(({ name, event, expect: row }): [string, Caller, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+# exit 1
