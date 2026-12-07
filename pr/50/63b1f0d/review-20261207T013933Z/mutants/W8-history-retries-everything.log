@@ -1,0 +1,24 @@
+# mutant W8-history-retries-everything at 63b1f0d4f1a1e4106835acf2994b9c2680ed6f09, 2026-12-07T01:19:43Z
+diff --git a/apps/web/src/features/orders/OrdersPage.tsx b/apps/web/src/features/orders/OrdersPage.tsx
+index 43d7b4d0..62816b74 100644
+--- a/apps/web/src/features/orders/OrdersPage.tsx
++++ b/apps/web/src/features/orders/OrdersPage.tsx
+@@ -29,7 +29,7 @@ export const historyQuery = (client: Pick<ApiClient, 'request'>, viewer: string)
+     queryFn: ({ pageParam }) => client.request(historyPath(pageParam), orderSchema.array()),
+     initialPageParam: undefined as number | undefined,
+     getNextPageParam: nextCursor,
+-    retry: retryOnlyServerErrors,
++    retry: (failures: number) => failures < 3,
+   });
+ 
+ export function OrdersView({
+$ npx --no-install vitest run --root apps/web
+     × retries a page only after a server error or a lost answer, as the order page does 13ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > retries a page only after a server error or a lost answer, as the order page does
+AssertionError: expected [ true, true, true, true, true, true ] to deeply equal [ Array(6) ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 219 passed (220)
+unit exit 1

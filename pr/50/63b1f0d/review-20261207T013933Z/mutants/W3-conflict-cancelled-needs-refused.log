@@ -1,0 +1,24 @@
+# mutant W3-conflict-cancelled-needs-refused at 63b1f0d4f1a1e4106835acf2994b9c2680ed6f09, 2026-12-07T01:15:21Z
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index aa098b4a..e1b44eac 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -34,7 +34,7 @@ export function afterRefetch(
+   status: OrderStatusView,
+ ): CancelState {
+   if (current !== refusal) return current;
+-  if (status === 'CANCELLED') return { ...refusal, notice: 'orderPlaced.cancelled' };
++  if (status === 'CANCELLED' && refusal.refused) return { ...refusal, notice: 'orderPlaced.cancelled' };
+   if (!ownerCanCancel(status)) return { ...refusal, notice: 'order.cannotCancel' };
+   return refusal;
+ }
+$ npx --no-install vitest run --root apps/web
+     × after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now 19ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now
+AssertionError: expected [ [ [], …(1) ], [ [], …(1) ], …(3) ] to deeply equal [ [ [], …(1) ], [ [], …(1) ], …(3) ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 219 passed (220)
+unit exit 1

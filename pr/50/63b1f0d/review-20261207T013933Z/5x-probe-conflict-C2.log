@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+[WebServer] (node:550117) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+{"probe":"C2-race","whileRefetchHeld":{"status":"PLACED","statusText":"Placed","buttons":["Cancel order"],"notice":"We could not confirm that the order was cancelled. Try again."},"secondInFlight":{"status":"PLACED","statusText":"Placed","buttons":["Cancelling… (disabled)","Keep it (disabled)"],"notice":null},"afterRefetchLanded":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":null},"final":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":"This order was cancelled."},"gets":2,"posts":2}
+  ✓  1 [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way (8.6s)
+{"probe":"C2b-race-still-cancellable","whileRefetchHeld":{"status":"AWAITING_PAYMENT","statusText":"Awaiting payment","buttons":["Cancel order"],"notice":"We could not confirm that the order was cancelled. Try again."},"secondInFlight":{"status":"AWAITING_PAYMENT","statusText":"Awaiting payment","buttons":["Cancelling… (disabled)","Keep it (disabled)"],"notice":null},"afterRefetchLanded":{"status":"PLACED","statusText":"Placed","buttons":["Cancelling… (disabled)","Keep it (disabled)"],"notice":null},"secondAnswer":200,"final":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":null},"api":["CANCELLED","REFUNDED"],"gets":1,"posts":2}
+  ✓  2 [chromium] › ../qa/conflict.qa.ts:114:1 › C2b the same race when the order fetched after the conflict is still cancellable (card order paid meanwhile) (6.2s)
+
+  2 passed (19.3s)

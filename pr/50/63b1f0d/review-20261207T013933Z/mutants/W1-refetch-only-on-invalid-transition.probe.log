@@ -1,0 +1,52 @@
+# my probe conflict.qa.ts against mutant W1-refetch-only-on-invalid-transition
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index a1f2f27f..1f46d7e5 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -216,7 +216,7 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+     } catch (failure) {
+       const refusal = cancelRefusalOf(failure);
+       setCancel(refusal);
+-      if (!orderMovedUnderneath(failure)) return;
++      if (!refusal.refused) return;
+       const fetched = await order.refetch();
+       if (fetched.isSuccess)
+         setCancel((current) => afterRefetch(current, refusal, fetched.data.status));
+Running 1 test using 1 worker
+  ✘  1 [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way (14.4s)
+  1) [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way 
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 1
+    Received: 0
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      93 |   });
+      94 |   await press(tab2);
+    > 95 |   await expect.poll(() => gets).toBe(1);
+         |                                 ^
+      96 |   const whileRefetchHeld = await state(tab2);
+      97 |   await press(tab2);
+      98 |   await expect.poll(() => posts).toBe(2);
+        at /tmp/tmp.Ua3wcltSDp/qa/conflict.qa.ts:95:33
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/error-context.md
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/trace.zip
+    Usage:
+        npx playwright show-trace ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  1 failed
+    [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way 
+probe exit 1
+rebuilt clean

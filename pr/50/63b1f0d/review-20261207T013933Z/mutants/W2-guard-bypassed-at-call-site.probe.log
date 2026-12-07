@@ -1,0 +1,56 @@
+# my probe conflict.qa.ts against mutant W2-guard-bypassed-at-call-site
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index a1f2f27f..d1897539 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -219,7 +219,7 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+       if (!orderMovedUnderneath(failure)) return;
+       const fetched = await order.refetch();
+       if (fetched.isSuccess)
+-        setCancel((current) => afterRefetch(current, refusal, fetched.data.status));
++        setCancel(afterRefetch(refusal, refusal, fetched.data.status));
+     }
+   };
+ 
+Running 1 test using 1 worker
+{"probe":"C2b-race-still-cancellable","whileRefetchHeld":{"status":"AWAITING_PAYMENT","statusText":"Awaiting payment","buttons":["Cancel order"],"notice":"We could not confirm that the order was cancelled. Try again."},"secondInFlight":{"status":"AWAITING_PAYMENT","statusText":"Awaiting payment","buttons":["Cancelling… (disabled)","Keep it (disabled)"],"notice":null},"afterRefetchLanded":{"status":"PLACED","statusText":"Placed","buttons":["Cancel order"],"notice":"We could not confirm that the order was cancelled. Try again."},"secondAnswer":200,"final":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":null},"api":["CANCELLED","REFUNDED"],"gets":1,"posts":2}
+  ✘  1 [chromium] › ../qa/conflict.qa.ts:114:1 › C2b the same race when the order fetched after the conflict is still cancellable (card order paid meanwhile) (5.9s)
+  1) [chromium] › ../qa/conflict.qa.ts:114:1 › C2b the same race when the order fetched after the conflict is still cancellable (card order paid meanwhile) 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 2
+    + Received  + 1
+      Array [
+    -   "Cancelling… (disabled)",
+    -   "Keep it (disabled)",
+    +   "Cancel order",
+      ]
+      155 |   const api = (await shop.customerGet(`/api/v1/orders/${id}`)).body as OrderJson;
+      156 |   console.log(JSON.stringify({ probe: 'C2b-race-still-cancellable', whileRefetchHeld, secondInFlight, afterRefetchLanded, secondAnswer: second.status(), final, api: [api.status, api.paymentStatus], gets, posts }));
+    > 157 |   expect(afterRefetchLanded.buttons).toEqual(['Cancelling… (disabled)', 'Keep it (disabled)']);
+          |                                      ^
+      158 | });
+      159 |
+      160 | test('C3 a late answer to the first refetch, with a stale PLACED body, after a newer refetch showed CANCELLED', async ({ page, context, shop }) => {
+        at /tmp/tmp.Ua3wcltSDp/qa/conflict.qa.ts:157:38
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/error-context.md
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/trace.zip
+    Usage:
+        npx playwright show-trace ../qa-out/artifacts/conflict.qa.ts-C2b-the-sam-562cb--card-order-paid-meanwhile--chromium/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  1 failed
+    [chromium] › ../qa/conflict.qa.ts:114:1 › C2b the same race when the order fetched after the conflict is still cancellable (card order paid meanwhile) 
+probe exit 1
+rebuilt clean

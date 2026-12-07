@@ -1,0 +1,64 @@
+$ npm run db:reset
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container poke-life-clone-e2a6f9-db-1 Running 
+ Container poke-life-clone-e2a6f9-db-1 Waiting 
+ Container poke-life-clone-e2a6f9-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_e2a6f9", schema "public" at "127.0.0.1:<db-port>"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+exit=0
+$ curl -sS localhost:<api-port>/api/v1/readyz
+{"status":"ok"}exit=0
+$ node /tmp/tmp.Ua3wcltSDp/qa/live.mjs en http://localhost:<web-port> /tmp/tmp.ODxi5IHj6B
+{"step":"lang","htmlLang":"en"}
+{"step":"demo A","status":201}
+{"step":"orders before (API)","status":200,"count":0}
+{"step":"order 1 placed","id":"01a24e23-6b5e-7045-8633-246c69d0df78","bowlSummary":"Your bowl 525 kcal 100,000 ₫ Add to cart","status":"PLACED","total":"115,000 ₫","kcal":"525 kcal"}
+{"step":"order 2 placed","id":"01a24e23-6dac-75f6-9bd5-cd49ea9017a5","bowlSummary":"Your bowl 525 kcal 100,000 ₫ Add to cart","status":"PLACED","total":"115,000 ₫","kcal":"525 kcal"}
+{"step":"first order before cancel","status":"PLACED","total":"115,000 ₫","kcal":"525 kcal"}
+{"step":"first order timeline","timeline":["Placed","Cancelled"],"last":"Cancelled","expectedLast":"Cancelled","cancelButtons":0}
+{"step":"history","rows":[["second","Placed"],["first","Cancelled"]],"cancelled":1,"placed":1}
+{"step":"orders after (API)","status":200,"count":2,"statuses":[["second","PLACED","PENDING"],["first","CANCELLED","VOIDED"]]}
+{"step":"second sandbox at first order URL","demoStatus":201,"pageApiStatus":404,"directApiStatus":404,"message":"We cannot find this order.","expected":"We cannot find this order.","urlUnchanged":true,"orderFields":0,"orderSection":0,"mainText":"We cannot find this order."}
+exit=0
+$ bash -c ss -ltn | grep -E ':(<api-port>|<web-port>)\b' || echo 'ports free'
+ports free
+exit=0

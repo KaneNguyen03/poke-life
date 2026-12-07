@@ -1,0 +1,30 @@
+# mutant M10-not-found-leaks-phone at 63b1f0d4f1a1e4106835acf2994b9c2680ed6f09, 2026-12-07T01:14:54Z
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index a1f2f27f..7a9826ec 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -191,7 +191,13 @@ export function OrderScreen({
+   error: unknown;
+   cancel: CancelControls;
+ }) {
+-  if (!order || isOrderMissing(error)) return <OrderPending error={error} />;
++  if (!order || isOrderMissing(error))
++    return (
++      <>
++        <OrderPending error={error} />
++        {order?.phone}
++      </>
++    );
+   return <OrderDetail order={order} cancel={cancel} />;
+ }
+ 
+$ npx --no-install vitest run --root apps/web
+     × shows "not found" and no field of any order for a 404, even with an earlier order cached 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrderPage.test.tsx > the order page > shows "not found" and no field of any order for a 404, even with an earlier order cached
+AssertionError: expected '<p role="alert" data-testid="order-er…' to be '<p role="alert" data-testid="order-er…' // Object.is equality
+Expected: "<p role="alert" data-testid="order-error" class="text-muted">We cannot find this order.</p>"
+Received: "<p role="alert" data-testid="order-error" class="text-muted">We cannot find this order.</p>0900000000"
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 219 passed (220)
+unit exit 1

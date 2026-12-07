@@ -1,0 +1,64 @@
+
+Running 3 tests using 1 worker
+
+[WebServer] (node:532967) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+{"probe":"C1-real-race","results":[{"locale":"en","attempt":1,"answers":[[200,"OK"],[409,"ORDER_INVALID_TRANSITION"]],"tab1":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":null},"tab2":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":"This order was cancelled."}},{"locale":"en","attempt":2,"answers":[[200,"OK"],[409,"ORDER_CONFLICT"]],"tab1":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":null},"tab2":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":"This order was cancelled."}},{"locale":"vi","attempt":1,"answers":[[200,"OK"],[409,"ORDER_CONFLICT"]],"tab1":{"status":"CANCELLED","statusText":"Đã hủy","buttons":[],"notice":null},"tab2":{"status":"CANCELLED","statusText":"Đã hủy","buttons":[],"notice":"Đơn hàng này đã bị hủy."}}]}
+  ✓  1 [chromium] › ../qa/conflict.qa.ts:28:1 › C1 two tabs press Cancel at the same moment (real race), in en and vi (13.7s)
+{"probe":"C2-race","whileRefetchHeld":{"status":"PLACED","statusText":"Placed","buttons":["Cancel order"],"notice":"We could not confirm that the order was cancelled. Try again."},"secondInFlight":{"status":"PLACED","statusText":"Placed","buttons":["Cancelling… (disabled)","Keep it (disabled)"],"notice":null},"afterRefetchLanded":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":null},"final":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":"This order was cancelled."},"gets":2,"posts":2}
+  ✘  2 [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way (6.3s)
+{"probe":"C3-late-stale","gets":2,"posts":2,"beforeLate":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":"This order was cancelled."},"afterLate":{"status":"CANCELLED","statusText":"Cancelled","buttons":[],"notice":"This order was cancelled."}}
+  ✓  3 [chromium] › ../qa/conflict.qa.ts:113:1 › C3 a late answer to the first refetch, with a stale PLACED body, after a newer refetch showed CANCELLED (4.7s)
+
+
+  1) [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 1
+
+    - Array [
+    -   "Cancelling… (disabled)",
+    -   "Keep it (disabled)",
+    - ]
+    + Array []
+
+      108 |   const final = await state(tab2);
+      109 |   console.log(JSON.stringify({ probe: 'C2-race', whileRefetchHeld, secondInFlight, afterRefetchLanded, final, gets, posts }));
+    > 110 |   expect(afterRefetchLanded.buttons).toEqual(['Cancelling… (disabled)', 'Keep it (disabled)']);
+          |                                      ^
+      111 | });
+      112 |
+      113 | test('C3 a late answer to the first refetch, with a stale PLACED body, after a newer refetch showed CANCELLED', async ({ page, context, shop }) => {
+        at /tmp/tmp.Ua3wcltSDp/qa/conflict.qa.ts:110:38
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace ../qa-out/artifacts/conflict.qa.ts-C2-the-7b69-7856e-onflict-is-still-on-its-way-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › ../qa/conflict.qa.ts:68:1 › C2 the 7b6935d race: Cancel pressed again while the order fetched after a conflict is still on its way 
+  2 passed (31.4s)

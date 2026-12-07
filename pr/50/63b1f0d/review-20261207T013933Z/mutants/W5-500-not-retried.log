@@ -1,0 +1,24 @@
+# mutant W5-500-not-retried at 63b1f0d4f1a1e4106835acf2994b9c2680ed6f09, 2026-12-07T01:15:50Z
+diff --git a/apps/web/src/features/orders/OrderPlacedPage.tsx b/apps/web/src/features/orders/OrderPlacedPage.tsx
+index 3dc2dd7a..582b6081 100644
+--- a/apps/web/src/features/orders/OrderPlacedPage.tsx
++++ b/apps/web/src/features/orders/OrderPlacedPage.tsx
+@@ -17,7 +17,7 @@ export function viewerOf(session: SessionState): string {
+ }
+ 
+ export const retryOnlyServerErrors = (failures: number, error: unknown) =>
+-  failures < 3 && !(error instanceof ApiError && error.status < 500);
++  failures < 3 && !(error instanceof ApiError && error.status <= 500);
+ 
+ export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, orderId: string) =>
+   queryOptions({
+$ npx --no-install vitest run --root apps/web
+     × retries a page only after a server error or a lost answer, as the order page does 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/OrdersPage.test.tsx > the order history > retries a page only after a server error or a lost answer, as the order page does
+AssertionError: expected [ false, true, true, false, …(2) ] to deeply equal [ Array(6) ]
+- Expected
++ Received
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 219 passed (220)
+unit exit 1

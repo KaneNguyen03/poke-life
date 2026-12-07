@@ -1,0 +1,68 @@
+
+Running 9 tests using 1 worker
+
+[WebServer] (node:664078) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/ordering.spec.ts:49:5 › ordering › the plan scenario: a card order paid, then a cash order, both PLACED in the admin list (4.3s)
+  ✓  2 [chromium] › e2e/ordering.spec.ts:124:5 › ordering › checkout starts a demo and keeps the cart, and a declined card leads to a new order (2.3s)
+  ✓  3 [chromium] › e2e/ordering.spec.ts:162:5 › ordering › a 5xx after the order was written keeps the key, and a lost Pay answer still empties the cart (2.1s)
+  ✓  4 [chromium] › e2e/ordering.spec.ts:228:5 › ordering › a customer who signs in on the same checkout sees none of the previous customer's confirmation (4.6s)
+  ✓  5 [chromium] › e2e/ordering.spec.ts:269:5 › ordering › "Place order" stays disabled while the order is in flight, even after a side is added in another tab (3.4s)
+  ✓  6 [chromium] › e2e/ordering.spec.ts:303:5 › ordering › a changed price is confirmed under the same key (1.9s)
+  ✓  7 [chromium] › e2e/orders.spec.ts:40:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (4.4s)
+  ✓  8 [chromium] › e2e/orders.spec.ts:112:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load (3.1s)
+  ✘  9 [chromium] › e2e/orders.spec.ts:159:5 › orders › an order the kitchen started meanwhile can no longer be cancelled (12.6s)
+
+
+  1) [chromium] › e2e/orders.spec.ts:159:5 › orders › an order the kitchen started meanwhile can no longer be cancelled 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('cancel-notice')
+    Expected: "This order can no longer be cancelled."
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('cancel-notice') with timeout 10000ms
+      - waiting for getByTestId('cancel-notice')
+
+
+      180 |       await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+      181 |       expect((await refused).status()).toBe(409);
+    > 182 |       await expect(page.getByTestId('cancel-notice')).toHaveText(
+          |                                                       ^
+      183 |         'This order can no longer be cancelled.',
+      184 |       );
+      185 |       await expect(order).toHaveAttribute('data-status', 'PREPARING');
+        at /tmp/tmp.Ua3wcltSDp/clone/e2e/orders.spec.ts:182:55
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/orders-orders-an-order-the-12835--can-no-longer-be-cancelled-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/orders.spec.ts:159:5 › orders › an order the kitchen started meanwhile can no longer be cancelled 
+  8 passed (43.3s)
