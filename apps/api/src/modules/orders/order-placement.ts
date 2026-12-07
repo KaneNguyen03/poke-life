@@ -11,6 +11,7 @@ import { initialOrderStatus } from '@poke-life/domain';
 import { Prisma } from '@prisma/client';
 import type { Actor } from '../../common/actor.js';
 import { AppError } from '../../common/app-error.js';
+import { OrderEvents, type OrderStatusChanged } from '../../common/order-events.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { priceOrder, type PricedLine } from './order-pricing.js';
@@ -50,6 +51,7 @@ export class OrderPlacement {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(OrderEvents) private readonly events: OrderEvents,
   ) {}
 
   async place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
@@ -67,9 +69,10 @@ export class OrderPlacement {
 
     const draft = { userId: actor.userId, idempotencyKey, hash, body, lines, totals };
     try {
-      const orderId = await this.prisma.$transaction((tx) => this.write(tx, draft));
+      const placed = await this.prisma.$transaction((tx) => this.write(tx, draft));
+      this.events.publish({ ...placed, userId: actor.userId, from: null });
       const row = await this.prisma.order.findUniqueOrThrow({
-        where: { id: orderId },
+        where: { id: placed.orderId },
         include: orderInclude,
       });
       return { order: toOrderView(row), created: true };
@@ -111,7 +114,10 @@ export class OrderPlacement {
     return new Map(found.flatMap((product) => (product ? [[product.id, product] as const] : [])));
   }
 
-  private async write(tx: Prisma.TransactionClient, draft: OrderDraft): Promise<string> {
+  private async write(
+    tx: Prisma.TransactionClient,
+    draft: OrderDraft,
+  ): Promise<Pick<OrderStatusChanged, 'orderId' | 'sandboxId' | 'to' | 'at'>> {
     const { body, totals } = draft;
     const user = await tx.user.findUnique({
       where: { id: draft.userId },
@@ -145,8 +151,9 @@ export class OrderPlacement {
         ingredients.map((ingredient) => ({ orderLineId: id, ...ingredient })),
       ),
     });
-    await tx.orderEvent.create({
+    const recorded = await tx.orderEvent.create({
       data: { id: randomUUIDv7(), orderId, from: null, to: status, actorId: null },
+      select: { createdAt: true },
     });
     await tx.payment.create({
       data: {
@@ -157,6 +164,6 @@ export class OrderPlacement {
         amountVnd: totals.totalVnd,
       },
     });
-    return orderId;
+    return { orderId, sandboxId: user.sandboxId, to: status, at: recorded.createdAt };
   }
 }

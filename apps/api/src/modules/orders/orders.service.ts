@@ -16,6 +16,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { Actor } from '../../common/actor.js';
 import { AppError } from '../../common/app-error.js';
+import { OrderEvents } from '../../common/order-events.js';
 import { scopeFor } from '../demo/scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderPlacement, type PlacedOrder } from './order-placement.js';
@@ -48,6 +49,7 @@ export class OrdersService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(OrderPlacement) private readonly placement: OrderPlacement,
+    @Inject(OrderEvents) private readonly events: OrderEvents,
   ) {}
 
   place(actor: Actor, idempotencyKey: string, body: PlaceOrderBody): Promise<PlacedOrder> {
@@ -99,7 +101,8 @@ export class OrdersService {
   /**
    * The one place an order's status changes after it is placed (design §5.4): checks the
    * transition, then updates the order only if nobody moved it meanwhile, records the event and
-   * moves the payment (design §5.5), in one transaction. 404 outside `where`, 409
+   * moves the payment (design §5.5), in one transaction, and publishes the change once it has
+   * committed. 404 outside `where`, 409
    * `ORDER_INVALID_TRANSITION` for a pair the actor may not make, 400 when a required reason is
    * missing, 409 `ORDER_CONFLICT` on a lost race, 500 when the payment would break design §5.3.
    */
@@ -110,6 +113,8 @@ export class OrdersService {
         select: {
           status: true,
           version: true,
+          userId: true,
+          sandboxId: true,
           payment: { select: { method: true, status: true } },
         },
       }),
@@ -137,14 +142,14 @@ export class OrdersService {
       cardOutcome: event.cardOutcome,
     });
 
-    return this.prisma
+    const committed = await this.prisma
       .$transaction(async (tx) => {
         const { count } = await tx.order.updateMany({
           where: { id: event.orderId, status: order.status, version: order.version },
           data: { status: event.to, version: { increment: 1 } },
         });
         if (count === 0) throw conflict();
-        await tx.orderEvent.create({
+        const recorded = await tx.orderEvent.create({
           data: {
             id: randomUUIDv7(),
             orderId: event.orderId,
@@ -153,19 +158,30 @@ export class OrdersService {
             actorId: event.actorId,
             reason: reason === '' ? null : reason,
           },
+          select: { createdAt: true },
         });
         const paid = await tx.payment.updateMany({
           where: { orderId: event.orderId, status: payment.status },
           data: { status: paymentStatus },
         });
         if (paid.count === 0) throw conflict();
-        return toOrderView(
+        const view = toOrderView(
           await tx.order.findUniqueOrThrow({ where: { id: event.orderId }, include: orderInclude }),
         );
+        return { view, at: recorded.createdAt };
       })
       .catch((error: unknown) => {
         throw isExpiredTransaction(error) ? conflict() : error;
       });
+    this.events.publish({
+      orderId: event.orderId,
+      userId: order.userId,
+      sandboxId: order.sandboxId,
+      from: order.status,
+      to: event.to,
+      at: committed.at,
+    });
+    return committed.view;
   }
 
   private snapshot<T>(read: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
