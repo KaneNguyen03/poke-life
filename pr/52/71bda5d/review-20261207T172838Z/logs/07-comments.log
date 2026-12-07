@@ -1,0 +1,66 @@
+apps/api/src/common/actor.ts:28: /**
+apps/api/src/common/actor.ts:29:  * Checks an access token for the realtime handshake. Bound to the auth module's `AccessTokens`, the
+apps/api/src/common/actor.ts:30:  * verifier the HTTP side uses, so a socket and a request accept exactly the same tokens.
+apps/api/src/common/actor.ts:31:  */
+apps/api/src/common/actor.ts:36: /** Injection token of the `TokenVerifier`. */
+apps/api/src/common/order-events.ts:5: /** A committed status change of an order, the design's `order.status_changed` (§6.6). */
+apps/api/src/common/order-events.ts:15: /** The in-process bus: `orders` publishes after each commit, `realtime` listens. */
+apps/api/src/common/order-watch.ts:3: /** The admin scope that covers every order: a real admin's (design §6.5). */
+apps/api/src/common/order-watch.ts:6: /** Who may follow which order over the socket. Implemented by `orders`, which owns the rule. */
+apps/api/src/common/order-watch.ts:8:   /** The sandboxes an admin reads, or `REAL_SCOPE`: `scopeFor(actor, 'read')` as room keys. */
+apps/api/src/common/order-watch.ts:10:   /** Its owner, or an admin whose read scope covers it; false alike for others and unknown ids. */
+apps/api/src/common/order-watch.ts:14: /** Injection token of the `OrderWatchPolicy`. */
+apps/api/src/modules/auth/access-tokens.module.ts:8:  * Binds the policy guard's `ACTOR_RESOLVER` and the realtime handshake's `TOKEN_VERIFIER` to
+apps/api/src/modules/auth/access-tokens.module.ts:9:  * access-token verification. Global, because neither the HTTP module nor `realtime` may import
+apps/api/src/modules/auth/access-tokens.module.ts:10:  * `auth` (design §6.6).
+apps/api/src/modules/auth/access-tokens.ts:56:   /** As `verify`, with the moment the token expires. */
+apps/api/src/modules/http/policy.guard.ts:7: /**
+apps/api/src/modules/http/policy.guard.ts:8:  * Applies the route's policy (design §6.3). Ownership itself is checked inside the query. Socket
+apps/api/src/modules/http/policy.guard.ts:9:  * events pass: the realtime handshake authenticates the socket once, and the gateway's own table
+apps/api/src/modules/http/policy.guard.ts:10:  * (`SOCKET_EVENT_POLICIES`) says who may send each event.
+apps/api/src/modules/http/policy.guard.ts:11:  */
+apps/api/src/modules/orders/order-watch-scope.ts:24: /** Global, because `realtime` may not import `orders` (design §6.6). */
+apps/api/src/modules/orders/orders.service.ts:104:    * moves the payment (design §5.5), in one transaction, and publishes the change once it has
+apps/api/src/modules/orders/orders.service.ts:105:    * committed. 404 outside `where`, 409
+apps/api/src/modules/realtime/realtime.gateway.int.test.ts:35: const ORIGIN = 'http://localhost:5173';
+apps/api/src/modules/realtime/realtime.gateway.ts:53: // Nest runs global pipes on a message body param (https://docs.nestjs.com/websockets/pipes), and
+apps/api/src/modules/realtime/realtime.gateway.ts:54: // the HTTP body pipe refuses one without a zodDto; a custom param reaches the handler as sent.
+apps/api/src/modules/realtime/realtime.gateway.ts:59: /** The `/rt` namespace (design §8): handshake auth, rooms checked for ownership and scope. */
+apps/api/src/modules/realtime/socket-events.ts:3: /**
+apps/api/src/modules/realtime/socket-events.ts:4:  * Who may send each client-to-server event: the socket's own boot check and authorization matrix
+apps/api/src/modules/realtime/socket-events.ts:5:  * (design §6.3), since both of the HTTP side walk controllers only. Every socket is signed in;
+apps/api/src/modules/realtime/socket-events.ts:6:  * `owner or admin in scope` is checked again per order by `OrderWatchPolicy.canWatch`.
+apps/api/src/modules/realtime/socket-events.ts:7:  */
+apps/web/src/features/orders/order-live.ts:8: /**
+apps/web/src/features/orders/order-live.ts:9:  * Keeps the shown order current (design §8): `order.updated` for it, and every (re)connection, mark
+apps/web/src/features/orders/order-live.ts:10:  * the order and the history stale, and the page's own query fetches again. The event's data never
+apps/web/src/features/orders/order-live.ts:11:  * goes into the cache.
+apps/web/src/features/orders/order-live.ts:12:  */
+apps/web/src/shared/api/client.ts:57:   /**
+apps/web/src/shared/api/client.ts:58:    * The slot's access token for its socket; given the token the server `rejected` or expired, a
+apps/web/src/shared/api/client.ts:59:    * newer one through the same refresh as requests.
+apps/web/src/shared/api/client.ts:60:    */
+apps/web/src/shared/realtime/realtime.ts:11:   /** Runs on every connection, the first included, so the subscriber fetches what it missed. */
+apps/web/src/shared/realtime/realtime.ts:101: /**
+apps/web/src/shared/realtime/realtime.ts:102:  * Listens to one server event on the slot's socket (design §8). A tab has one socket per slot,
+apps/web/src/shared/realtime/realtime.ts:103:  * shared by every subscriber, open while the slot is signed in and something subscribes. A
+apps/web/src/shared/realtime/realtime.ts:104:  * session change closes it before the new session's socket opens, so no event of the old
+apps/web/src/shared/realtime/realtime.ts:105:  * session reaches the new one.
+apps/web/src/shared/realtime/realtime.ts:106:  */
+apps/web/vite.config.ts:10: // In development and preview Vite proxies /api to the API, the realtime socket's WebSocket upgrade
+apps/web/vite.config.ts:11: // included (ws), so the browser sees one origin. `vite preview` uses server.proxy when preview.proxy
+apps/web/vite.config.ts:12: // is unset (https://vite.dev/config/preview-options#preview-proxy). Both ports are per
+apps/web/vite.config.ts:41:       proxy: { '/api': { target: `http://localhost:${process.env.PORT ?? 3000}`, ws: true } },
+e2e/fixtures.ts:64: /**
+e2e/fixtures.ts:65:  * Opens an order page with `open`, then waits until its socket has joined /rt and the order
+e2e/fixtures.ts:66:  * fetches that follow (the page's own and the one on connect) have finished.
+e2e/fixtures.ts:67:  */
+packages/contracts/src/socket.ts:4: /** The Socket.IO namespace of the API's gateway (design §8). */
+packages/contracts/src/socket.ts:7: /** The Engine.IO path: under the API prefix, so the rule that routes `/api` routes the socket too. */
+packages/contracts/src/socket.ts:14: /** The handshake's `auth`: the access token of the tab's own slot (design §6.2). */
+packages/contracts/src/socket.ts:17: /**
+packages/contracts/src/socket.ts:18:  * Why the server refused a connection: `UNAUTHENTICATED` (no token, a bad or an expired one)
+packages/contracts/src/socket.ts:19:  * means refresh and retry; `FORBIDDEN` (an origin outside `WEB_ORIGINS`) means stop.
+packages/contracts/src/socket.ts:20:  */
+packages/contracts/src/socket.ts:24: /** Tells a page to fetch the order again; it never carries totals, the address or the user. */
+packages/contracts/src/socket.ts:35: /** The answer to a watch: `NOT_FOUND` alike for an order that is not the caller's and one that does not exist. */

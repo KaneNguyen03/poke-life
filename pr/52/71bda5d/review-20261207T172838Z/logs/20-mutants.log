@@ -1,0 +1,462 @@
+
+## M1: Origin check accepts a handshake with no Origin header
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..44acf131 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -133,7 +133,7 @@ export class RealtimeGateway
+   }
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+-    if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
++    const o = socket.handshake.headers.origin; if (o !== undefined && !this.origins.has(o)) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 2.87]
+exit 1
+       × refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token 46ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token
+AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
+## M2: a refresh cookie is accepted in place of the handshake token
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..8558ff91 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -136,6 +136,7 @@ export class RealtimeGateway
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
++    if (!verified && socket.handshake.headers.cookie?.includes('poke_rt_')) { socket.data = { actor: { userId: '00000000-0000-4000-8000-000000000000', role: 'CUSTOMER', sandboxId: null }, expiresAt: new Date(Date.now() + 60_000) }; return undefined; }
+     if (!verified) return refusal('UNAUTHENTICATED');
+     socket.data = verified;
+     return undefined;
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 3.44]
+exit 1
+       × authenticates with the handshake token only: a refresh cookie or a bearer header alone is refused 222ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > authenticates with the handshake token only: a refresh cookie or a bearer header alone is refused
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
+## M3: events no longer go to the real admin's room
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..6fb53830 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -144,5 +144,5 @@ export class RealtimeGateway
+ 
+ function roomsOf(change: OrderStatusChanged): string[] {
+   const sandbox = change.sandboxId === null ? [] : [adminRoom(change.sandboxId)];
+-  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox];
++  return [orderRoom(change.orderId), userRoom(change.userId), ...sandbox];
+ }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 3.88]
+exit 1
+       × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 378ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get
+AssertionError: expected [] to deeply equal [ Array(1) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
+## M4: order.unwatch joins the named order room instead of leaving it
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..c34fca9a 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -124,7 +124,7 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    await socket.leave(orderRoom(parsed.data.orderId));
++    await socket.join(orderRoom(parsed.data.orderId));
+     return { ok: true };
+   }
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 4.13]
+exit 0
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+
+## M4b: order.unwatch never leaves the room
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..8795a05b 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -124,7 +124,7 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    await socket.leave(orderRoom(parsed.data.orderId));
++    void parsed;
+     return { ok: true };
+   }
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 5.08]
+exit 0
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+
+## M8: a handler added to the gateway but not to SOCKET_EVENT_POLICIES
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..adec355a 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -128,6 +128,11 @@ export class RealtimeGateway
+     return { ok: true };
+   }
+ 
++  @SubscribeMessage('order.ping')
++  ping(): WatchAck {
++    return { ok: true };
++  }
++
+   onModuleDestroy(): void {
+     this.changes?.unsubscribe();
+   }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 4.67]
+exit 1
+       × lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks
+AssertionError: expected [ 'order.ping', 'order.unwatch', …(1) ] to deeply equal [ 'order.unwatch', 'order.watch' ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
+## M12: the expiry timer is never cleared when the socket leaves first
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..57c8518e 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -99,9 +99,7 @@ export class RealtimeGateway
+     const expiry = setTimeout(() => {
+       socket.disconnect(true);
+     }, expiresAt.getTime() - this.clock.now().getTime());
+-    socket.once('disconnect', () => {
+-      clearTimeout(expiry);
+-    });
++    void expiry;
+   }
+ 
+   @SubscribeMessage(ORDER_WATCH)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 4.46]
+exit 0
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+
+## M13: an admin may watch only orders of its write scope
+diff --git a/apps/api/src/modules/orders/order-watch-scope.ts b/apps/api/src/modules/orders/order-watch-scope.ts
+index 8931477f..00660f56 100644
+--- a/apps/api/src/modules/orders/order-watch-scope.ts
++++ b/apps/api/src/modules/orders/order-watch-scope.ts
+@@ -16,7 +16,7 @@ export class OrderWatchScope implements OrderWatchPolicy {
+   }
+ 
+   async canWatch(actor: Actor, orderId: string): Promise<boolean> {
+-    const scope = actor.role === 'ADMIN' ? scopeFor(actor, 'read') : { userId: actor.userId };
++    const scope = actor.role === 'ADMIN' ? scopeFor(actor, 'write') : { userId: actor.userId };
+     return (await this.prisma.order.count({ where: { id: orderId, ...scope } })) > 0;
+   }
+ }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 4.18]
+exit 1
+       × answers every event as its row says, for anonymous, customers A and B, and the three admins 111ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(33) ] to deeply equal [ [ …(3) ], [ …(3) ], [ …(3) ], …(33) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
+## M14: the handshake also takes a token from the query string
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..305f636e 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -134,7 +134,7 @@ export class RealtimeGateway
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+-    const auth = socketAuthSchema.safeParse(socket.handshake.auth);
++    const auth = socketAuthSchema.safeParse(socket.handshake.auth.token ? socket.handshake.auth : { token: socket.handshake.query.token });
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+     socket.data = verified;
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 3.99]
+exit 0
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+
+## M15: the expiry timer fires 60 s after the token expires
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..861d2972 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -98,7 +98,7 @@ export class RealtimeGateway
+     void socket.join([userRoom(actor.userId), ...admins]);
+     const expiry = setTimeout(() => {
+       socket.disconnect(true);
+-    }, expiresAt.getTime() - this.clock.now().getTime());
++    }, expiresAt.getTime() - this.clock.now().getTime() + 60_000);
+     socket.once('disconnect', () => {
+       clearTimeout(expiry);
+     });
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 3.99]
+exit 1
+       × disconnects the socket when its token expires 20018ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > disconnects the socket when its token expires
+TestTimeoutError: Test timed out in 20000ms.
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+
+## D1: departure 7.1: the guard without its ws branch (is the change needed?)
+diff --git a/apps/api/src/modules/http/policy.guard.ts b/apps/api/src/modules/http/policy.guard.ts
+index 46f66b7a..dfe3e05f 100644
+--- a/apps/api/src/modules/http/policy.guard.ts
++++ b/apps/api/src/modules/http/policy.guard.ts
+@@ -17,7 +17,6 @@ export class PolicyGuard implements CanActivate {
+   ) {}
+ 
+   async canActivate(context: ExecutionContext): Promise<boolean> {
+-    if (context.getType() === 'ws') return true;
+     const policy = this.reflector.getAllAndOverride<RoutePolicy | undefined>(POLICY_METADATA, [
+       context.getHandler(),
+       context.getClass(),
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 3.10]
+exit 1
+[Nest] 3735270  - 12/07/2026, 5:01:19 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: The route declares no policy.
+[Nest] 3735270  - 12/07/2026, 5:01:40 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: The route declares no policy.
+[Nest] 3735270  - 12/07/2026, 5:02:00 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: The route declares no policy.
+[Nest] 3735270  - 12/07/2026, 5:02:20 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: The route declares no policy.
+       × customer B cannot join A’s order room, and gets the same answer as for an order that does not exist 20008ms
+       × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 20003ms
+       × sends order.updated with exactly the order id, its new status and the time, once per socket 20003ms
+       × answers every event as its row says, for anonymous, customers A and B, and the three admins 20010ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > customer B cannot join A’s order room, and gets the same answer as for an order that does not exist
+TestTimeoutError: Test timed out in 20000ms.
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+TestTimeoutError: Test timed out in 20000ms.
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sends order.updated with exactly the order id, its new status and the time, once per socket
+
+## D2: departure 7.2: @MessageBody() instead of the raw param (is the Zod pipe claim true?)
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 4c07e3d7..c819cb89 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -6,6 +6,7 @@ import {
+ } from '@nestjs/common';
+ import {
+   ConnectedSocket,
++  MessageBody,
+   SubscribeMessage,
+   WebSocketGateway,
+   type OnGatewayConnection,
+@@ -107,7 +108,7 @@ export class RealtimeGateway
+   @SubscribeMessage(ORDER_WATCH)
+   async watch(
+     @ConnectedSocket() socket: RealtimeSocket,
+-    @Unparsed() body: unknown,
++    @MessageBody() body: unknown,
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.74]
+exit 1
+[Nest] 3737347  - 12/07/2026, 5:02:45 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: @Body() needs a zodDto type.
+[Nest] 3737347  - 12/07/2026, 5:03:05 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: @Body() needs a zodDto type.
+[Nest] 3737347  - 12/07/2026, 5:03:25 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: @Body() needs a zodDto type.
+[Nest] 3737347  - 12/07/2026, 5:03:45 PM   ERROR [WsExceptionsHandler] AppError: INTERNAL: @Body() needs a zodDto type.
+       × customer B cannot join A’s order room, and gets the same answer as for an order that does not exist 20006ms
+       × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 20002ms
+       × sends order.updated with exactly the order id, its new status and the time, once per socket 20003ms
+       × answers every event as its row says, for anonymous, customers A and B, and the three admins 20012ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > customer B cannot join A’s order room, and gets the same answer as for an order that does not exist
+TestTimeoutError: Test timed out in 20000ms.
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+TestTimeoutError: Test timed out in 20000ms.
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sends order.updated with exactly the order id, its new status and the time, once per socket
+
+## M5: the web hands an event over without parsing it
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..6eb160bc 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -113,8 +113,7 @@ export function subscribe<T>(
+   const listener: Listener = {
+     event,
+     deliver: (payload) => {
+-      const parsed = schema.safeParse(payload);
+-      if (parsed.success) subscriber.onEvent(parsed.data);
++      subscriber.onEvent(payload as T);
+     },
+     onConnect: () => {
+       subscriber.onConnect();
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 0.94]
+exit 1
+     × hands over only events of the subscribed name that parse 10ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > hands over only events of the subscribed name that parse
+AssertionError: expected [ { …(4) }, …(2) ] to deeply equal [ { …(3) } ]
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+
+## M6: on a session change the new socket opens before the old one closes
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..55df84ef 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,8 +89,10 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
+-    if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
++    const old = hub.live;
++    if (old && old.userId === userId) return;
++    hub.live = userId !== null ? connect(hub, client, userId) : null;
++    old?.socket.disconnect();
+   };
+   hub.stop = client.subscribe(follow);
+   hubs.set(client, hub);
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 1.11]
+exit 0
+ Test Files  7 passed (7)
+      Tests  62 passed (62)
+
+## M7: the payment expiry job's applyEvent does not publish
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 411cf97a..3df081a0 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -173,7 +173,7 @@ export class OrdersService {
+       .catch((error: unknown) => {
+         throw isExpiredTransaction(error) ? conflict() : error;
+       });
+-    this.events.publish({
++    if (!(event.actor === 'system' && event.cardOutcome === undefined)) this.events.publish({
+       orderId: event.orderId,
+       userId: order.userId,
+       sandboxId: order.sandboxId,
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.10]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × the payment expiry job publishes one event per order it cancels 60ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > the payment expiry job publishes one event per order it cancels
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+
+## M9: the guard's ws branch widened to every context
+diff --git a/apps/api/src/modules/http/policy.guard.ts b/apps/api/src/modules/http/policy.guard.ts
+index 46f66b7a..a7e2fd80 100644
+--- a/apps/api/src/modules/http/policy.guard.ts
++++ b/apps/api/src/modules/http/policy.guard.ts
+@@ -17,7 +17,7 @@ export class PolicyGuard implements CanActivate {
+   ) {}
+ 
+   async canActivate(context: ExecutionContext): Promise<boolean> {
+-    if (context.getType() === 'ws') return true;
++    if (context.getType() === 'ws' || context.getType() === 'http') return true;
+     const policy = this.reflector.getAllAndOverride<RoutePolicy | undefined>(POLICY_METADATA, [
+       context.getHandler(),
+       context.getClass(),
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/authz src/modules/http)   [load 1.09]
+exit 1
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+TypeError: Cannot read properties of null (reading 'userId')
+$ (cd <clone>/apps/api && npx --no-install vitest run --project unit src/modules/http src/modules/auth)   [load 1.40]
+exit 1
+AppError: INTERNAL: @Param() needs a zodDto type.
+Error: password=hunter2 host=db.internal
+TypeError: Cannot read properties of null (reading 'userId')
+     × answers unknown routes and policy failures with problem+json [v1:M3] 34ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > answers unknown routes and policy failures with problem+json [v1:M3]
+AssertionError: expected { …(6) } to match object { Object (status, code) }
+ Test Files  1 failed | 5 passed (6)
+      Tests  1 failed | 33 passed (34)
+
+## M10: the hub sends a token that arrives after its session ended
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..9ea327f2 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -54,7 +54,6 @@ function connect(hub: Hub, client: ApiClient, userId: string): Live {
+     auth: (send) => {
+       client.accessToken(rejected).then(
+         (token) => {
+-          if (hub.live?.socket !== socket || signedInUser(client) !== userId) return;
+           sent = token;
+           rejected = undefined;
+           send({ token });
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 2.12]
+exit 1
+     × never sends a token that arrives after its session ended 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > never sends a token that arrives after its session ended
+AssertionError: expected true to be false // Object.is equality
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+
+## M10b: the hub checks only that the socket is current, not the session
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..fcffbbea 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -54,7 +54,7 @@ function connect(hub: Hub, client: ApiClient, userId: string): Live {
+     auth: (send) => {
+       client.accessToken(rejected).then(
+         (token) => {
+-          if (hub.live?.socket !== socket || signedInUser(client) !== userId) return;
++          if (hub.live?.socket !== socket) return;
+           sent = token;
+           rejected = undefined;
+           send({ token });
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 2.34]
+exit 0
+ Test Files  7 passed (7)
+      Tests  62 passed (62)
+
+## M11: the page fetches on the first connection only, not on reconnects
+diff --git a/apps/web/src/features/orders/order-live.ts b/apps/web/src/features/orders/order-live.ts
+index ed1d1ce7..517a7d6e 100644
+--- a/apps/web/src/features/orders/order-live.ts
++++ b/apps/web/src/features/orders/order-live.ts
+@@ -25,6 +25,6 @@ export function followOrder(
+     onEvent: (update) => {
+       if (update.id === orderId) fetchAgain();
+     },
+-    onConnect: fetchAgain,
++    onConnect: (() => { let first = true; return () => { if (first) { first = false; fetchAgain(); } }; })(),
+   });
+ }
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 2.39]
+exit 1
+     × fetches again on every connection, whether or not an event was seen 1114ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/order-live.test.ts > following the shown order > fetches again on every connection, whether or not an event was seen
+AssertionError: expected [ 2, +0 ] to deeply equal [ 3, +0 ]
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)

@@ -1,0 +1,29 @@
+real admin socket: connected
+new cash order (from null to PLACED) | 1 | 1 | ok
+  replay status | 200
+idempotent replay of the same POST /orders | 0 | 0 | ok
+  same key, other body status | 422
+same key with another body | 0 | 0 | ok
+  customer cancel status | 200
+customer cancel | 1 | 1 | ok
+  second cancel status | 409 | ORDER_INVALID_TRANSITION
+refused second cancel | 0 | 0 | ok
+new order 2 | 1 | 1 | ok
+  admin transition status | 200
+admin transition PLACED to PREPARING | 1 | 1 | ok
+  illegal admin transition status | 409 | ORDER_INVALID_TRANSITION
+refused admin transition PREPARING to DELIVERED | 0 | 0 | ok
+  OUT_FOR_DELIVERY then cancel without reason | 200 | 400 | VALIDATION_FAILED
+out for delivery (1) and cancel without reason (0) | 1 | 1 | ok
+new card order (AWAITING_PAYMENT) | 1 | 1 | ok
+  simulated pay status | 200
+simulated payment succeed | 1 | 1 | ok
+  second simulate status | 409 | ORDER_INVALID_TRANSITION
+refused second simulate | 0 | 0 | ok
+  simulated decline status | 200
+new card order + simulated decline | 2 | 2 | ok
+new card order for the expiry job | 1 | 1 | ok
+  expiry job event after (s) | 47 | CANCELLED
+payment expiry job | 1 | 1 | ok
+every stored OrderEvent was published once with its at and to | true | 11 events stored, 11 published
+payload keys of every event | at,id,status

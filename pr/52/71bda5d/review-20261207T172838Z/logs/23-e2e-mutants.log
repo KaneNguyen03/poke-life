@@ -1,0 +1,115 @@
+
+## E1 (author B10a, departure 7.6): fetch again only after ORDER_INVALID_TRANSITION
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index aa098b4a..b7034f88 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -18,7 +18,7 @@ export const CANCEL_IDLE: CancelState = { step: 'idle', refused: false, notice:
+ export function orderMovedUnderneath(failure: unknown): boolean {
+   return (
+     failure instanceof ApiError &&
+-    (failure.code === 'ORDER_INVALID_TRANSITION' || failure.code === 'ORDER_CONFLICT')
++    failure.code === 'ORDER_INVALID_TRANSITION'
+   );
+ }
+ 
+web build exit 0
+$ npx --no-install playwright test e2e/tracking.spec.ts -g 'ORDER_CONFLICT'   [load 1.94]
+exit 1
+  ✘  1 [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it (14.7s)
+  1) [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 1
+    Received: 0
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/test-failed-1.png
+  1 failed
+    [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+
+## E2 (author B10b, departure 7.6): afterRefetch bypasses the newer-request guard
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index 17c96260..353f763d 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -224,7 +224,7 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+       if (!orderMovedUnderneath(failure)) return;
+       const fetched = await order.refetch();
+       if (fetched.isSuccess)
+-        setCancel((current) => afterRefetch(current, refusal, fetched.data.status));
++        setCancel(afterRefetch(refusal, refusal, fetched.data.status));
+     }
+   };
+ 
+web build exit 0
+$ npx --no-install playwright test e2e/tracking.spec.ts -g 'ORDER_CONFLICT'   [load 2.78]
+exit 1
+  ✘  1 [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it (14.8s)
+  1) [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "Cancelling…"
+    Error: element(s) not found
+      178 |       expect((await refetched).status()).toBe(200);
+    > 179 |       await expect(confirm).toHaveText('Cancelling…');
+      182 |       await expect(order).toHaveAttribute('data-status', 'CANCELLED');
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/test-failed-1.png
+  1 failed
+    [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+
+## E3 (departure 7.7): no fetch after ORDER_INVALID_TRANSITION (only after ORDER_CONFLICT)
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index aa098b4a..af12fae5 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -18,7 +18,7 @@ export const CANCEL_IDLE: CancelState = { step: 'idle', refused: false, notice:
+ export function orderMovedUnderneath(failure: unknown): boolean {
+   return (
+     failure instanceof ApiError &&
+-    (failure.code === 'ORDER_INVALID_TRANSITION' || failure.code === 'ORDER_CONFLICT')
++    failure.code === 'ORDER_CONFLICT'
+   );
+ }
+ 
+web build exit 0
+$ npx --no-install playwright test e2e/orders.spec.ts e2e/tracking.spec.ts   [load 3.56]
+exit 0
+  ✓  1 [chromium] › e2e/orders.spec.ts:24:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (5.6s)
+  ✓  2 [chromium] › e2e/orders.spec.ts:96:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load (4.4s)
+  ✓  3 [chromium] › e2e/orders.spec.ts:143:5 › orders › an order the kitchen starts while its cancel is on the way can no longer be cancelled (3.2s)
+  ✓  4 [chromium] › e2e/tracking.spec.ts:45:5 › live order tracking › the order page shows Preparing within 2 s of the admin tab moving the order, with no reload or navigation, and Cancel goes away (4.2s)
+  ✓  5 [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order (7.6s)
+  ✓  6 [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it (2.7s)
+  6 passed (32.0s)
+$ cd apps/web && npx --no-install vitest run src/features/orders   [load 3.48]
+exit 1
+ ❯ src/features/orders/OrderPage.test.tsx (12 tests | 1 failed) 160ms
+     × after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ true, false, false, false ] to deeply equal [ true, true, false, false ]
+- Expected
++ Received
+    162|     expect([
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 30 passed (31)
+
+## M6 under e2e: on a session change the new socket opens before the old one closes
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..55df84ef 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,8 +89,10 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
+-    if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
++    const old = hub.live;
++    if (old && old.userId === userId) return;
++    hub.live = userId !== null ? connect(hub, client, userId) : null;
++    old?.socket.disconnect();
+   };
+   hub.stop = client.subscribe(follow);
+   hubs.set(client, hub);
+web build exit 0
+$ npx --no-install playwright test e2e/tracking.spec.ts -g 'next visitor'   [load 3.92]
+exit 0
+  ✓  1 [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order (6.1s)
+  1 passed (12.8s)

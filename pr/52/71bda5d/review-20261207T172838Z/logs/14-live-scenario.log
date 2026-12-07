@@ -1,0 +1,19 @@
+load 1.02 1.96 2.86
+2026-12-07T16:27:02.096Z 1. open the menu and start a demo
+2026-12-07T16:27:02.486Z    POST /api/v1/demo/sandboxes 201
+2026-12-07T16:27:02.486Z 2. build a bowl, add it to the cart, check out with cash
+2026-12-07T16:27:03.116Z    order placed 01a25154-8411-7974-a1c1-83e996836ed1
+2026-12-07T16:27:03.118Z 3. open /orders/:id and keep it open
+2026-12-07T16:27:04.278Z    status shown: Placed | /rt sockets: [{"joined":true,"closed":null}]
+2026-12-07T16:27:04.278Z 4. "Open admin view" (from the menu in a second customer tab; /orders/:id stays open in the first)
+2026-12-07T16:27:04.792Z    admin tab at /admin | current user: Signed in as Demo adminadmin-c9a1d897b4238353@sandbox.invalid
+2026-12-07T16:27:04.795Z 5. in the admin tab, move the order to Preparing with the API call
+2026-12-07T16:27:04.841Z    POST /api/v1/admin/orders/:id/transition 200
+2026-12-07T16:27:04.872Z    customer tab shows "Preparing" 75 ms after the admin call
+2026-12-07T16:27:04.874Z    navigations: [] | same URL: true | same document: yes
+2026-12-07T16:27:04.883Z    Cancel buttons left: 0 | timeline: ["Placed","Preparing"]
+2026-12-07T16:27:04.884Z    frame received on /rt: 42/rt,["order.updated",{"id":"01a25154-8411-7974-a1c1-83e996836ed1","status":"PREPARING","at":"2026-12-07T16:27:04.822Z"}]
+2026-12-07T16:27:04.884Z 6. a /rt connection without a token is refused (Node socket.io-client)
+2026-12-07T16:27:04.903Z    API directly: refused:UNAUTHENTICATED
+2026-12-07T16:27:04.910Z    through the web proxy: refused:UNAUTHENTICATED
+2026-12-07T16:27:04.910Z PASS: yes

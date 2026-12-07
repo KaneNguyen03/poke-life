@@ -1,0 +1,19 @@
+(A) ten order.updated in ~100 ms (plus the real one) after a real transition 200 : GET /orders/:id requests 11 | final status PREPARING | error/empty/loading states seen []
+(B) 11 events that do not parse or name another order: GET /orders/:id requests 0 | status PLACED | bad states [] | page errors none above
+<anonymous_script>:1
+,["order.updated",{"id":"01a2516b-b3a2-71be-9749-f5f11bfb23e2","status":"OUT_FOR_DELIVERY","at":"2026-12-07T16:52:23.627Z"}]
+^
+
+SyntaxError: Unexpected token ',', ",["order.u"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at file:///tmp/tmp.C5lCrMve4m/probes/probe-events.mjs:80:121
+    at Array.map (<anonymous>)
+    at file:///tmp/tmp.C5lCrMve4m/probes/probe-events.mjs:80:105
+
+Node.js v26.13.1
+(C) two transitions 10 ms apart 200 200 ; events delivered newest first: ["OUT_FOR_DELIVERY","PREPARING"] | GET requests 2 | final status OUT_FOR_DELIVERY
+(E) admin moved the order while the cancel was on its way: 200 ; answering the cancel 409 ORDER_CONFLICT
+(E) page fetches again after the 409 (held): true ; now the event arrives
+(E) final: status PREPARING | cancel notice We could not confirm that the order was cancelled. Try again. | Cancel button 0 | GETs after the 409 2 | bad states []
+(E2) same, with no event delivered (the page’s own fetch after the 409 only): status PREPARING | cancel notice This order can no longer be cancelled.
+(D) server answers UNAUTHENTICATED to every handshake: over 60 s after the page loaded, refresh requests 0 (plus 3 at page load) | sockets opened 2 ( 2 at load)
