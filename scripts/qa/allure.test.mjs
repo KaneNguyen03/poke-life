@@ -1263,7 +1263,13 @@ test('S4: one recording result per feature, with no status, its own historyId an
       assert.equal(x.name, 'Recording attached; the scenario is not judged here');
       assert.equal(x.labels.find((l) => l.name === 'story').value, 'Live scenario recording');
       assert.equal(x.labels.find((l) => l.name === 'suite').value, 'Live scenario recordings');
-      assert.ok(x.start >= began && x.stop >= x.start && x.stop <= Date.now(), 'the run time');
+      const now = Date.now();
+      assert.ok(
+        x.start >= began,
+        `the run time: start ${x.start} is before the test began ${began}`,
+      );
+      assert.ok(x.stop >= x.start, `the run time: stop ${x.stop} is before start ${x.start}`);
+      assert.ok(x.stop <= now, `the run time: stop ${x.stop} is after now ${now}`);
       for (const a of x.attachments) assert.ok(existsSync(join(sent, a.source)));
     }
     assert.deepEqual(
