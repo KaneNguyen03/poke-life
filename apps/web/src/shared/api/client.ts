@@ -54,6 +54,11 @@ export interface ApiClient {
   register(body: RegisterBody): Promise<MeResponse>;
   logout(): Promise<void>;
   request<T>(path: string, parser: Parser<T>, init?: RequestInit): Promise<T>;
+  /**
+   * The slot's access token for its socket; given the token the server `rejected` or expired, a
+   * newer one through the same refresh as requests.
+   */
+  accessToken(rejected?: string): Promise<string>;
   publicGet<T>(path: string, parser: Parser<T>): Promise<T>;
   startDemo(): Promise<MeResponse>;
   openDemoAdminSession(): Promise<void>;
@@ -230,6 +235,11 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
     async request(path, parser, init = {}) {
       const response = await authorized(path, init);
       return parser.parse(await response.json());
+    },
+    async accessToken(rejected) {
+      const token = rejected === undefined ? await currentToken() : await refresh(rejected);
+      if (!token) throw ApiError.unauthenticated();
+      return token.accessToken;
     },
     async publicGet(path, parser) {
       const response = await deps.fetch(`${baseUrl}${path}`, { credentials: 'omit' });

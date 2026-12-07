@@ -1,6 +1,6 @@
 import { orderSchema, type OrderEventView, type OrderView } from '@poke-life/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { clientFor } from '../../shared/api/browser.js';
 import { formatDateTime, formatKcal, formatVnd } from '../../shared/i18n/format.js';
@@ -16,6 +16,7 @@ import {
   ownerCanCancel,
   type CancelState,
 } from './order-cancel.js';
+import { followOrder } from './order-live.js';
 import { isOrderMissing, OrderPending, orderQuery, viewerOf } from './OrderPlacedPage.js';
 import { SignInFirst } from './SignInFirst.js';
 
@@ -201,6 +202,10 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
   const order = useQuery(query);
   const queryClient = useQueryClient();
   const [cancel, setCancel] = useState(CANCEL_IDLE);
+  useEffect(
+    () => followOrder(customer, queryClient, viewer, orderId),
+    [customer, queryClient, viewer, orderId],
+  );
 
   const confirm = async () => {
     setCancel({ ...CANCEL_IDLE, step: 'sending' });
