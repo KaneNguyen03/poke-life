@@ -1,0 +1,72 @@
+mutant: TERM leaving the suite running
+head: aec187365da3c2dfd44aabf533b586269eaa452a, in a scratch clone
+ran: 2026-12-07T00:46:26.569698Z, 00:46:20 up 10 days, 15:06,  2 users,  load average: 1.49, 1.63, 1.82
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 7a0efef8..e8a2a8d6 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -84,7 +84,7 @@ armed=0
+ started=0
+ run=""
+ stop_children() {
+-  if [ -n "$child" ]; then
++  if false; then
+     kill -TERM -- "-$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null || true
+     local i
+     for i in $(seq 1 100); do
+
+command: (cd <scratch clone> && systemd-run --user --scope --quiet -p CPUQuota=25% node --test --test-reporter=spec --test-name-pattern 'S2: TERM' scripts/qa/allure.test.mjs)
+exit code: 1
+
+result lines:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (2209.658848ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (2896.321537ms)
+ℹ pass 0
+ℹ fail 2
+✖ failing tests:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (2209.658848ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (2896.321537ms)
+
+failing output:
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1142:1
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (2209.658848ms)
+  AssertionError [ERR_ASSERTION]: db:reset is stopped before db:destroy
+  + actual - expected
+  
+  + 'hanging-reset'
+  - ''
+  
+      at TestContext.<anonymous> (file://<scratch clone>/scripts/qa/allure.test.mjs:1151:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'hanging-reset',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/qa/allure.test.mjs:1163:1
+✖ S2: TERM to the script alone stops the running suite before the database is removed (2896.321537ms)
+  AssertionError [ERR_ASSERTION]: the suite is stopped before db:destroy
+  
+  'hanging-web' !== ''
+  
+      at TestContext.<anonymous> (file://<scratch clone>/scripts/qa/allure.test.mjs:1172:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'hanging-web',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+left behind by this mutant, as expected (the script no longer stops them): pids 448255 (db:reset stub) and 448494 (web stub); stopped by their exact pids with TERM after the run

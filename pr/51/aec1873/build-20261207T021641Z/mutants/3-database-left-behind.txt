@@ -1,0 +1,79 @@
+mutant: the database left behind
+head: aec187365da3c2dfd44aabf533b586269eaa452a, in a scratch clone
+ran: 2026-12-07T00:47:03.623626Z, 00:46:49 up 10 days, 15:07,  2 users,  load average: 0.98, 1.50, 1.78
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 7a0efef8..14650e81 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -110,7 +110,6 @@ cleanup() {
+   local code=$?
+   trap '' INT TERM HUP
+   stop_children
+-  if [ "$armed" = 1 ]; then destroy || code=1; fi
+   if [ "$started" = 0 ] && [ -n "$run" ]; then rm -rf -- "$run"; fi
+   exit "$code"
+ }
+
+command: (cd <scratch clone> && systemd-run --user --scope --quiet -p CPUQuota=25% node --test --test-reporter=spec --test-name-pattern 'S2: an interrupt at the load gate' --test-name-pattern 'S2: TERM' scripts/qa/allure.test.mjs)
+exit code: 1
+
+result lines:
+✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (8003.606178ms)
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (2305.637246ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (2792.28392ms)
+ℹ pass 1
+ℹ fail 2
+✖ failing tests:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (2305.637246ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (2792.28392ms)
+
+failing output:
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1142:1
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (2305.637246ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'reset',
+  -   'destroy'
+    ]
+  
+      at TestContext.<anonymous> (file://<scratch clone>/scripts/qa/allure.test.mjs:1153:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'reset' ],
+    expected: [ 'reset', 'destroy' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/qa/allure.test.mjs:1163:1
+✖ S2: TERM to the script alone stops the running suite before the database is removed (2792.28392ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'reset',
+      'api',
+      'web',
+  -   'destroy'
+    ]
+  
+      at TestContext.<anonymous> (file://<scratch clone>/scripts/qa/allure.test.mjs:1174:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'reset', 'api', 'web' ],
+    expected: [ 'reset', 'api', 'web', 'destroy' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,48 @@
+verify on a fresh clone of aec187365da3c2dfd44aabf533b586269eaa452a (scripts/qa/scratch.sh new <full SHA>), base origin/main 6cf541eaf8fe7d71ea75ccb49ea02bf80bdcc5f7
+started 2026-12-07T02:08:05Z
+uptime:  02:08:05 up 10 days, 16:28,  2 users,  load average: 1.22, 2.03, 2.66
+
+== node --test scripts/qa/allure.test.mjs
+exit 0
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0
+ℹ duration_ms 92455.639494
+
+== GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+uptime:  02:09:49 up 10 days, 16:30,  2 users,  load average: 1.32, 1.93, 2.56
+exit 0
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   Allure guard and video self-test
+qa scripts self-test: 214/214 passed
+ok   a passing test file prints its one ok line, and nothing else
+
+
+== npx prettier@3.10.1 --check --ignore-unknown on the changed files (qa.test.sh has no Prettier parser)
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+
+== GH_REPO=KaneNguyen03/poke-life node scripts/guards/plan-scope.mjs --title <pr-title.txt> --body-file <pr-body.md> --base origin/main
+Route: none needed (no product path changed).
+exit 0
+
+== gitleaks git --redact over origin/main..HEAD
+INF Unknown SCM platform. Use --platform to include links in findings. host=
+INF 1 commits scanned.
+INF scanned ~3560 bytes (3.56 KB) in 263ms
+INF no leaks found
+exit 0
+
+== comment grep: git diff origin/main... | grep -E '^\+.*(//|/\*|#)'
+exit 1 (1 = no line)
+
+files changed against origin/main:
+ scripts/qa/allure.test.mjs | 51 ++++++++++++++++++++++++++++++++++++----------
+ scripts/qa/qa.test.sh      | 20 ++++++++++++------
+ 2 files changed, 54 insertions(+), 17 deletions(-)
+finished 2026-12-07T02:14:37Z
+scratch.sh clean /tmp/tmp.juFtrUlrBC: done 2026-12-07T02:14:53Z

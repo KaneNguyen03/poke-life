@@ -1,0 +1,57 @@
+mutant: the trap armed before the load wait
+head: aec187365da3c2dfd44aabf533b586269eaa452a, in a scratch clone
+ran: 2026-12-07T00:46:02.569763Z, 00:46:00 up 10 days, 15:06,  2 users,  load average: 1.64, 1.68, 1.84
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 7a0efef8..01f84155 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -168,6 +168,7 @@ for i in "${!videos[@]}"; do
+ done
+ [ "$total" -lt 146800640 ] || fail "the videos together must be under 140 MiB, to leave room for the results under the 150 MiB upload cap; nothing ran or uploaded"
+ 
++armed=1
+ wait_for_host
+ db_check
+ echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
+
+command: (cd <scratch clone> && systemd-run --user --scope --quiet -p CPUQuota=25% node --test --test-reporter=spec --test-name-pattern 'S2: an interrupt at the load gate' scripts/qa/allure.test.mjs)
+exit code: 1
+
+result lines:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (1309.327753ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (1309.327753ms)
+
+failing output:
+✖ failing tests:
+
+test at scripts/qa/allure.test.mjs:1118:1
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (1309.327753ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     credentials: false,
+  +     dir: null,
+  +     pid: 447678,
+  +     step: 'destroy'
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<scratch clone>/scripts/qa/allure.test.mjs:1130:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { step: 'destroy', dir: null, credentials: false, pid: 447678 } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
