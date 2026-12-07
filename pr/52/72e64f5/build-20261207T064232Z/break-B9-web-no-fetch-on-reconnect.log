@@ -1,0 +1,55 @@
+$ cd apps/web && npx vitest run src/features/orders/order-live
+# mutation
+diff --git a/apps/web/src/features/orders/order-live.ts b/apps/web/src/features/orders/order-live.ts
+index ed1d1ce7..db8032eb 100644
+--- a/apps/web/src/features/orders/order-live.ts
++++ b/apps/web/src/features/orders/order-live.ts
+@@ -25,6 +25,6 @@ export function followOrder(
+     onEvent: (update) => {
+       if (update.id === orderId) fetchAgain();
+     },
+-    onConnect: fetchAgain,
++    onConnect: () => undefined,
+   });
+ }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/web
+
+ ❯ src/features/orders/order-live.test.ts (7 tests | 1 failed) 1748ms
+   ❯ following the shown order (7)
+     × fetches again on every connection, whether or not an event was seen 1066ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  05:11:17
+   Duration  2.89s (tests 66%, import 19%, transform 14%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/order-live.test.ts > following the shown order > fetches again on every connection, whether or not an event was seen
+AssertionError: expected [ 1, +0 ] to deeply equal [ 2, +0 ]
+
+- Expected
++ Received
+
+  [
+-   2,
++   1,
+    0,
+  ]
+
+ ❯ src/features/orders/order-live.test.ts:66:58
+     64|   const fetchedTimes = (count: number) =>
+     65|     vi.waitFor(() => {
+     66|       expect([orderFetches(), queryClient.isFetching()]).toEqual([coun…
+       |                                                          ^
+     67|     });
+     68|   const historyKey = historyQuery(client, VIEWER).queryKey;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

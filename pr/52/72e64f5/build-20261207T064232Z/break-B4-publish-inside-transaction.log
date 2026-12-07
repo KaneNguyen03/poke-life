@@ -1,0 +1,108 @@
+$ cd apps/api && sed -i '0,/^    this.events.publish({$/s//    void ({/' src/modules/orders/orders.service.ts && grep -c 'this.events.publish' src/modules/orders/orders.service.ts && npx vitest run --project int test/orders/order-events -t 'rolls back'; s=$?; git checkout -- src/modules/orders/orders.service.ts; exit $s
+# mutation
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 411cf97a..611e3b00 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -168,6 +168,14 @@ export class OrdersService {
+         const view = toOrderView(
+           await tx.order.findUniqueOrThrow({ where: { id: event.orderId }, include: orderInclude }),
+         );
++        this.events.publish({
++          orderId: event.orderId,
++          userId: order.userId,
++          sandboxId: order.sandboxId,
++          from: order.status,
++          to: event.to,
++          at: recorded.createdAt,
++        });
+         return { view, at: recorded.createdAt };
+       })
+       .catch((error: unknown) => {
+
+# output
+1
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (6 tests | 1 failed | 5 skipped) 2519ms
+   ❯ order status events (6)
+     × a transition whose transaction rolls back at commit publishes nothing 522ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  05:10:38
+   Duration  4.49s (tests 61%, import 25%, transform 14%)
+
+(node:1453559) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 1453559  - 12/07/2026, 5:10:42 AM   ERROR [ProblemFilter] traceId=dd21aed3-5387-4f4f-abc3-cad4aaf9c480
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.iRqDwyoENi/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a transition whose transaction rolls back at commit publishes nothing
+AssertionError: expected [ { change: { …(6) }, …(1) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "change": {
++       "at": 2026-12-07T05:10:42.354Z,
++       "from": "PLACED",
++       "orderId": "01a24ee9-4cb2-7ca9-b6c9-e8522d93256f",
++       "sandboxId": null,
++       "to": "PREPARING",
++       "userId": "01e2b740-3f6d-43e0-9b24-9633242771d1",
++     },
++     "stored": {
++       "catch": [Function catch],
++       "events": [Function anonymous],
++       "finally": [Function finally],
++       "lines": [Function anonymous],
++       "payment": [Function anonymous],
++       "requestTransaction": [Function requestTransaction],
++       "sandbox": [Function anonymous],
++       "spec": {
++         "action": "findUniqueOrThrow",
++         "args": {
++           "select": {
++             "status": true,
++           },
++           "where": {
++             "id": "01a24ee9-4cb2-7ca9-b6c9-e8522d93256f",
++           },
++         },
++         "model": "Order",
++       },
++       "then": [Function then],
++       "user": [Function anonymous],
++     },
++   },
++ ]
+
+ ❯ test/orders/order-events.int.test.ts:155:25
+    153|         'PLACED',
+    154|       );
+    155|       expect(published).toEqual([]);
+       |                         ^
+    156|     } finally {
+    157|       await schema.prisma.$executeRawUnsafe('DROP TRIGGER refuse_at_co…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

@@ -1,0 +1,81 @@
+$ cd apps/api && npx vitest run --project int src/modules/realtime -t 'cannot join'
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 841d97b9..cf9af0dd 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -110,8 +110,7 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    if (!(await this.watching.canWatch(socket.data.actor, parsed.data.orderId)))
+-      return { ok: false, code: 'NOT_FOUND' };
++
+     await socket.join(orderRoom(parsed.data.orderId));
+     return { ok: true };
+   }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (11 tests | 2 failed | 9 skipped) 2553ms
+   ❯ the /rt socket (11)
+     ❯ rooms (4)
+       × customer B cannot join A’s order room, and gets the same answer as for an order that does not exist 108ms
+       × a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order 55ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 skipped (11)
+   Start at  05:08:07
+   Duration  5.04s (tests 54%, import 36%, transform 10%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > customer B cannot join A’s order room, and gets the same answer as for an order that does not exist
+AssertionError: expected { ok: true } to deeply equal { ok: false, code: 'NOT_FOUND' }
+
+- Expected
++ Received
+
+  {
+-   "code": "NOT_FOUND",
+-   "ok": false,
++   "ok": true,
+  }
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:194:61
+    192|       const seenByA = updates(a);
+    193|       const seenByB = updates(b);
+    194|       expect(await b.emitWithAck(ORDER_WATCH, { orderId })).toEqual(NO…
+       |                                                             ^
+    195|       expect(await b.emitWithAck(ORDER_WATCH, { orderId: randomUUID() …
+    196|       await prepare(actors.realAdmin, orderId);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+AssertionError: expected { ok: true } to deeply equal { ok: false, code: 'NOT_FOUND' }
+
+- Expected
++ Received
+
+  {
+-   "code": "NOT_FOUND",
+-   "ok": false,
++   "ok": true,
+  }
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:218:81
+    216|       const socket = await connected(actors.sandbox2Admin);
+    217|       const seen = updates(socket);
+    218|       expect(await socket.emitWithAck(ORDER_WATCH, { orderId: sandbox1…
+       |                                                                                 ^
+    219|       await prepare(actors.realAdmin, seedOrder);
+    220|       await prepare(actors.sandbox1Admin, sandbox1Order);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+# exit 1

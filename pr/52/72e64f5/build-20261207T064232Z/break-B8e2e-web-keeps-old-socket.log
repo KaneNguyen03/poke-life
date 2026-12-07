@@ -1,0 +1,80 @@
+$ cd . && sed -i '/    if (hub.live \&\& hub.live.userId !== userId) close(hub);/d' apps/web/src/shared/realtime/realtime.ts && git diff --stat && npm run build -w @poke-life/web >/dev/null 2>&1 && npx playwright test e2e/tracking.spec.ts -g 'next visitor'; s=$?; git checkout -- apps/web/src/shared/realtime/realtime.ts; npm run build -w @poke-life/web >/dev/null 2>&1; exit $s
+# mutation
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..8ff550d1 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -126,7 +126,6 @@ export function subscribe<T>(
+     hub.listeners.delete(listener);
+     if (hub.listeners.size > 0) return;
+     hub.stop();
+-    close(hub);
+     hubs.delete(client);
+   };
+ }
+
+# output
+ apps/web/src/shared/realtime/realtime.ts | 2 --
+ 1 file changed, 2 deletions(-)
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order (18.5s)
+
+
+  1) [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   true,
+    +   false,
+      ]
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      101 |       const banner = page.getByRole('banner');
+      102 |       await banner.getByRole('button', { name: 'Sign out' }).click();
+    > 103 |       await expect.poll(() => sockets.map((socket) => socket.closed)).toEqual([true]);
+          |                                                                       ^
+      104 |       await expect(page.getByRole('button', { name: 'Try the demo' })).toBeVisible();
+      105 |       await banner.getByRole('link', { name: 'Poke Life' }).click();
+      106 |       await shop.startDemo();
+        at /tmp/tmp.iRqDwyoENi/clone/e2e/tracking.spec.ts:103:71
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order 
+[WebServer] (node:1473992) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+
+# exit 1

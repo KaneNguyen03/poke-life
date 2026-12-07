@@ -1,0 +1,70 @@
+$ cd . && npm run build -w @poke-life/web >/dev/null 2>&1 && npx playwright test e2e/tracking.spec.ts -g 'ORDER_CONFLICT'; s=$?; npm run build -w @poke-life/web >/dev/null 2>&1; exit $s
+# mutation
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index 17c96260..353f763d 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -224,7 +224,7 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
+       if (!orderMovedUnderneath(failure)) return;
+       const fetched = await order.refetch();
+       if (fetched.isSuccess)
+-        setCancel((current) => afterRefetch(current, refusal, fetched.data.status));
++        setCancel(afterRefetch(refusal, refusal, fetched.data.status));
+     }
+   };
+ 
+
+# output
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it (16.4s)
+
+
+  1) [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('[data-action="confirm-cancel"]')
+    Expected: "Cancelling…"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('[data-action="confirm-cancel"]') with timeout 10000ms
+      - waiting for locator('[data-action="confirm-cancel"]')
+
+
+      177 |       heldFetch.release();
+      178 |       expect((await refetched).status()).toBe(200);
+    > 179 |       await expect(confirm).toHaveText('Cancelling…');
+          |                             ^
+      180 |       secondCancel.resolve(undefined);
+      181 |
+      182 |       await expect(order).toHaveAttribute('data-status', 'CANCELLED');
+        at /tmp/tmp.iRqDwyoENi/clone/e2e/tracking.spec.ts:179:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/tracking.spec.ts:124:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+[WebServer] (node:1462100) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+
+# exit 1

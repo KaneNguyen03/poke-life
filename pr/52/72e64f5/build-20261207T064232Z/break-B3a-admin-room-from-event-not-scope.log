@@ -1,0 +1,65 @@
+$ cd apps/api && sed -i "s/this.watching.adminScopes(actor).map(adminRoom)/['admins:any']/" src/modules/realtime/realtime.gateway.ts && git diff --stat && npx vitest run --project int src/modules/realtime -t 'sandbox 2’s admin'; s=$?; git checkout -- src/modules/realtime/realtime.gateway.ts; exit $s
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 841d97b9..72d03534 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -143,5 +143,8 @@ export class RealtimeGateway
+ 
+ function roomsOf(change: OrderStatusChanged): string[] {
+   const sandbox = change.sandboxId === null ? [] : [adminRoom(change.sandboxId)];
+-  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox];
++  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox, 'admins:any'];
++}
++export function unusedScope(): string[] {
++  return [REAL_SCOPE];
+ }
+
+# output
+ apps/api/src/modules/realtime/realtime.gateway.ts | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (11 tests | 1 failed | 10 skipped) 2878ms
+   ❯ the /rt socket (11)
+     ❯ rooms (4)
+       × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 607ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+   Start at  05:09:05
+   Duration  5.27s (tests 60%, import 29%, transform 11%)
+
+(node:1419955) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get
+AssertionError: expected [ { …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "at": "2026-12-07T05:09:10.175Z",
++     "id": "28abc828-8581-4a02-a666-106c4c3f4bd6",
++     "status": "PREPARING",
++   },
++ ]
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:209:21
+    207|       await settle(() => own.length);
+    208|       expect(real.map((update) => update.id)).toEqual([orderId]);
+    209|       expect(other).toEqual([]);
+       |                     ^
+    210|     });
+    211|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

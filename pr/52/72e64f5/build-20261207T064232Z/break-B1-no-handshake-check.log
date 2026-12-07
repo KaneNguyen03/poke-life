@@ -1,0 +1,62 @@
+$ cd apps/api && npx vitest run --project int src/modules/realtime -t 'without a token'
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 841d97b9..e0d28c2f 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -135,7 +135,7 @@ export class RealtimeGateway
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+-    if (!verified) return refusal('UNAUTHENTICATED');
++    if (!verified) return undefined;
+     socket.data = verified;
+     return undefined;
+   }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (11 tests | 1 failed | 10 skipped) 2957ms
+   ❯ the /rt socket (11)
+     ❯ handshake (5)
+       × rejects a handshake without a token 84ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+   Start at  05:07:54
+   Duration  9.02s (transform 39%, tests 34%, import 27%)
+
+[Nest] 1396462  - 12/07/2026, 5:08:03 AM   ERROR [WsExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'role')
+    at RealtimeGateway.handleConnection (/tmp/tmp.iRqDwyoENi/clone/apps/api/src/modules/realtime/realtime.gateway.ts:96:26)
+    at file:///tmp/tmp.iRqDwyoENi/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:406:37
+    at Object.next (file:///tmp/tmp.iRqDwyoENi/clone/node_modules/@nestjs/websockets/web-sockets-controller.js:170:38)
+    at ConsumerObserver.next (/tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:113:33)
+    at Subscriber._next (/tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:80:26)
+    at Subscriber.next (/tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/operators/distinctUntilChanged.js:18:28
+    at OperatorSubscriber._this._next (/tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/operators/OperatorSubscriber.js:33:21)
+    at Subscriber.next (/tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/Subscriber.js:51:18)
+    at /tmp/tmp.iRqDwyoENi/clone/node_modules/rxjs/dist/cjs/internal/Subject.js:69:34
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > rejects a handshake without a token
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+
+Expected: "UNAUTHENTICATED"
+Received: "connected"
+
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:143:51
+    141|   describe('handshake', () => {
+    142|     it('rejects a handshake without a token', async () => {
+    143|       expect(await handshake(connect(undefined))).toBe('UNAUTHENTICATE…
+       |                                                   ^
+    144|     });
+    145|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

@@ -1,0 +1,74 @@
+$ cd apps/web && npx vitest run src/shared/realtime
+# mutation
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..e11f6cf5 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,7 +89,6 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
+     if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
+   };
+   hub.stop = client.subscribe(follow);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (9 tests | 2 failed) 37ms
+   ❯ the slot socket (9)
+     × closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 10ms
+     × closes the socket on sign-out, and opens a new one for the next visitor 6ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 passed (9)
+   Start at  05:11:15
+   Duration  739ms (transform 59%, import 32%, tests 7%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/shared/realtime/realtime.test.ts:247:28
+    245|
+    246|     session.become(VISITOR_B);
+    247|     expect(oldClosedFirst).toBe(true);
+       |                            ^
+    248|     old?.serverSends('order.updated', UPDATE);
+    249|     old?.fire('connect');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > closes the socket on sign-out, and opens a new one for the next visitor
+AssertionError: expected [ false ] to deeply equal [ true ]
+
+- Expected
++ Received
+
+  [
+-   true,
++   false,
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:259:57
+    257|     follow(session.client);
+    258|     session.become(null);
+    259|     expect(fake.sockets.map((socket) => socket.closed)).toEqual([true]…
+       |                                                         ^
+    260|     session.become(VISITOR_B);
+    261|     expect(fake.sockets.map((socket) => socket.closed)).toEqual([true,…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+# exit 1

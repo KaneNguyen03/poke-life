@@ -1,0 +1,62 @@
+$ cd apps/api && npx vitest run --project int test/orders/order-events -t 'a new order'
+# mutation
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index cfb2dca8..dee4d405 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -70,7 +70,6 @@ export class OrderPlacement {
+     const draft = { userId: actor.userId, idempotencyKey, hash, body, lines, totals };
+     try {
+       const placed = await this.prisma.$transaction((tx) => this.write(tx, draft));
+-      this.events.publish({ ...placed, userId: actor.userId, from: null });
+       const row = await this.prisma.order.findUniqueOrThrow({
+         where: { id: placed.orderId },
+         include: orderInclude,
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (6 tests | 1 failed | 5 skipped) 2999ms
+   ❯ order status events (6)
+     × a new order publishes one event from null, after its commit; its idempotent replay publishes none 362ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  05:10:44
+   Duration  5.53s (tests 60%, import 30%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a new order publishes one event from null, after its commit; its idempotent replay publishes none
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "at": true,
+-     "from": null,
+-     "orderId": "01a24ee9-6b33-71d1-8b62-c3df1f811bfe",
+-     "sandboxId": "d5faf10f-ad5f-437a-b0c5-b6150a58a9f3",
+-     "to": "PLACED",
+-     "userId": "cb0bbd88-2cd7-4255-9b1c-d76a7f43d04b",
+-   },
+- ]
++ []
+
+ ❯ exactlyOne test/orders/order-events.int.test.ts:82:91
+     80|     owner: Actor = customer,
+     81|   ): Promise<void> {
+     82|     expect(published.map(({ change }) => ({ ...change, at: change.at i…
+       |                                                                                           ^
+     83|       { orderId, userId: owner.userId, sandboxId: owner.sandboxId, fro…
+     84|     ]);
+ ❯ test/orders/order-events.int.test.ts:100:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

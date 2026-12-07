@@ -1,0 +1,48 @@
+$ cd apps/api && npx vitest run --project int src/modules/realtime -t 'token expires'
+# mutation
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 841d97b9..2673dd89 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -96,7 +96,7 @@ export class RealtimeGateway
+     const admins = actor.role === 'ADMIN' ? this.watching.adminScopes(actor).map(adminRoom) : [];
+     void socket.join([userRoom(actor.userId), ...admins]);
+     const expiry = setTimeout(() => {
+-      socket.disconnect(true);
++      void socket;
+     }, expiresAt.getTime() - this.clock.now().getTime());
+     socket.once('disconnect', () => {
+       clearTimeout(expiry);
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.iRqDwyoENi/clone/apps/api
+
+ ❯ |int| src/modules/realtime/realtime.gateway.int.test.ts (11 tests | 1 failed | 10 skipped) 22421ms
+   ❯ the /rt socket (11)
+     ❯ handshake (5)
+       × disconnects the socket when its token expires 20039ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+   Start at  05:09:22
+   Duration  24.04s (tests 94%, import 4%, transform 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > disconnects the socket when its token expires
+TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/realtime/realtime.gateway.int.test.ts:174:5
+    172|     });
+    173|
+    174|     it('disconnects the socket when its token expires', async () => {
+       |     ^
+    175|       clock.ms = Math.floor(Date.now() / 1000) * 1000;
+    176|       const token = client.token(actors.customerA);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1
