@@ -16,18 +16,23 @@ export function viewerOf(session: SessionState): string {
   return session.status === 'signed-in' ? session.user.id : session.status;
 }
 
+export const retryOnlyServerErrors = (failures: number, error: unknown) =>
+  failures < 3 && !(error instanceof ApiError && error.status < 500);
+
 export const orderQuery = (client: Pick<ApiClient, 'request'>, viewer: string, orderId: string) =>
   queryOptions({
     queryKey: ['order', viewer, orderId],
     queryFn: () => client.request(`/orders/${encodeURIComponent(orderId)}`, orderSchema),
     enabled: viewer !== 'unknown',
-    retry: (failures, error) => failures < 3 && !(error instanceof ApiError && error.status < 500),
+    retry: retryOnlyServerErrors,
   });
 
+export function isOrderMissing(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED');
+}
+
 function orderErrorKey(error: unknown): MessageKey {
-  if (error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED'))
-    return 'order.notFound';
-  return errorMessageKey(error);
+  return isOrderMissing(error) ? 'order.notFound' : errorMessageKey(error);
 }
 
 export function OrderPending({ error }: { error: unknown }) {
@@ -76,6 +81,9 @@ export function OrderPlacedView({ order }: { order: OrderView }) {
           </dl>
         </>
       )}
+      <Link className="font-semibold text-brand-strong underline" to={`/orders/${order.id}`}>
+        {t('orderPlaced.toOrder')}
+      </Link>
     </section>
   );
 }
