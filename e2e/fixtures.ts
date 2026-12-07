@@ -16,9 +16,11 @@ export type PaymentMethod = 'cash' | 'card';
 export interface AdminView {
   adminPage: Page;
   adminGet: ApiGet;
+  adminPost: ApiPost;
 }
 
 export type ApiGet = (path: string) => Promise<{ status: number; body: unknown }>;
+export type ApiPost = (path: string, body: unknown) => Promise<{ status: number; body: unknown }>;
 
 export interface Shop {
   startDemo: () => Promise<void>;
@@ -64,6 +66,21 @@ const getWithToken =
         return { status: response.status, body: (await response.json()) as unknown };
       },
       { path, accessToken },
+    );
+
+const postWithToken =
+  (page: Page, accessToken: string): ApiPost =>
+  (path, body) =>
+    page.evaluate(
+      async ({ path, accessToken, body }) => {
+        const response = await fetch(path, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        return { status: response.status, body: (await response.json()) as unknown };
+      },
+      { path, accessToken, body },
     );
 
 function shopFor(page: Page, context: BrowserContext): Shop {
@@ -138,7 +155,11 @@ function shopFor(page: Page, context: BrowserContext): Shop {
       const accessToken = await token;
       await adminPage.waitForURL('**/admin');
       await expect(adminPage.getByTestId('current-user')).toContainText('Demo admin');
-      return { adminPage, adminGet: getWithToken(adminPage, accessToken) };
+      return {
+        adminPage,
+        adminGet: getWithToken(adminPage, accessToken),
+        adminPost: postWithToken(adminPage, accessToken),
+      };
     },
   };
 }

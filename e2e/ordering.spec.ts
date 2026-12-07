@@ -266,6 +266,40 @@ test.describe(
       ]);
     });
 
+    test('"Place order" stays disabled while the order is in flight, even after a side is added in another tab', async ({
+      page,
+      context,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      await shop.buildBowl(SAUCE_BOWL);
+      await shop.addToCart();
+      await page.getByRole('link', { name: 'Checkout', exact: true }).click();
+
+      const held = Promise.withResolvers<undefined>();
+      await page.route('**/api/v1/orders', async (route) => {
+        if (route.request().method() === 'POST') await held.promise;
+        await route.fallback();
+      });
+      const placeOrder = page.locator('[data-action="place-order"]');
+      await page.getByLabel('Cash on delivery').check();
+      await placeOrder.click();
+      await expect(placeOrder).toBeDisabled();
+
+      const otherTab = await context.newPage();
+      await otherTab.goto('/');
+      await otherTab.locator('[data-slug="miso-soup"] [data-action="add-to-cart"]').click();
+      await expect(page.getByTestId('cart-count')).toHaveText('2');
+      await expect(placeOrder).toHaveText('Placing your order…');
+      await expect(placeOrder).toBeDisabled();
+
+      held.resolve(undefined);
+      await page.waitForURL('**/order-placed/*');
+      const orders = await shop.customerGet('/api/v1/orders');
+      expect((orders.body as unknown[]).length).toBe(1);
+    });
+
     test('a changed price is confirmed under the same key', async ({ page, shop }) => {
       await showShoyuCheaper(page);
       await page.goto('/');

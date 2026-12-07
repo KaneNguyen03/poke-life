@@ -7,7 +7,9 @@ import { CartPage } from '../features/cart/CartPage.js';
 import { CheckoutPage } from '../features/checkout/CheckoutPage.js';
 import { PayPage } from '../features/checkout/PayPage.js';
 import { MenuPage } from '../features/menu/MenuPage.js';
+import { OrderPage } from '../features/orders/OrderPage.js';
 import { OrderPlacedPage } from '../features/orders/OrderPlacedPage.js';
+import { OrdersPage } from '../features/orders/OrdersPage.js';
 import { NotFoundPage, RouteErrorPage, SessionLoading } from './pages.js';
 import { Shell } from './Shell.js';
 
@@ -30,6 +32,8 @@ export const routes: RouteObject[] = [
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'pay/:orderId', element: <PayPage /> },
       { path: 'order-placed/:orderId', element: <OrderPlacedPage /> },
+      { path: 'orders', element: <OrdersPage /> },
+      { path: 'orders/:orderId', element: <OrderPage /> },
       { path: 'login', element: <SignInPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'admin/login', element: <SignInPage /> },
