@@ -16,8 +16,9 @@ export function followOrder(
   viewer: string,
   orderId: string,
 ): () => void {
+  const order = { queryKey: orderQuery(client, viewer, orderId).queryKey };
   const fetchAgain = () => {
-    void queryClient.invalidateQueries({ queryKey: orderQuery(client, viewer, orderId).queryKey });
+    void queryClient.cancelQueries(order).then(() => queryClient.invalidateQueries(order));
     void queryClient.invalidateQueries({ queryKey: historyQuery(client, viewer).queryKey });
   };
   return subscribe(client, ORDER_UPDATED, orderUpdatedSchema, {

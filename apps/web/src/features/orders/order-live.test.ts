@@ -61,9 +61,9 @@ describe('following the shown order', () => {
     return only;
   };
   const orderFetches = () => paths.filter((path) => path === `/orders/${ORDER_ID}`).length;
-  const settled = () =>
+  const fetchedTimes = (count: number) =>
     vi.waitFor(() => {
-      expect(queryClient.isFetching()).toBe(0);
+      expect([orderFetches(), queryClient.isFetching()]).toEqual([count, 0]);
     });
   const historyKey = historyQuery(client, VIEWER).queryKey;
   const observe = () => new QueryObserver(queryClient, orderQuery(client, VIEWER, ORDER_ID));
@@ -77,7 +77,7 @@ describe('following the shown order', () => {
     observer = observe();
     stopObserving = observer.subscribe(() => undefined);
     stopFollowing = followOrder(client, queryClient, VIEWER, ORDER_ID);
-    await settled();
+    await fetchedTimes(1);
   });
 
   afterEach(() => {
@@ -95,8 +95,7 @@ describe('following the shown order', () => {
   it('fetches the order again through the page’s own query on an order.updated for it, and marks the history stale', async () => {
     answers.push(Promise.resolve(PREPARING));
     subscription().subscriber.onEvent(updated(ORDER_ID));
-    await settled();
-    expect(orderFetches()).toBe(2);
+    await fetchedTimes(2);
     expect(observer.getCurrentResult().data).toEqual(PREPARING);
     expect(queryClient.getQueryState(historyKey)?.isInvalidated).toBe(true);
     expect(
@@ -109,8 +108,8 @@ describe('following the shown order', () => {
 
   it('changes nothing for an order.updated of another order', async () => {
     subscription().subscriber.onEvent(updated(OTHER_ORDER));
-    await settled();
-    expect(orderFetches()).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await fetchedTimes(1);
     expect(observer.getCurrentResult().data).toEqual(PLACED);
     expect(queryClient.getQueryState(historyKey)?.isInvalidated).toBe(false);
   });
@@ -118,10 +117,9 @@ describe('following the shown order', () => {
   it('fetches again on every connection, whether or not an event was seen', async () => {
     answers.push(Promise.resolve(PLACED), Promise.resolve(PREPARING));
     subscription().subscriber.onConnect();
-    await settled();
+    await fetchedTimes(2);
     subscription().subscriber.onConnect();
-    await settled();
-    expect(orderFetches()).toBe(3);
+    await fetchedTimes(3);
     expect(observer.getCurrentResult().data).toEqual(PREPARING);
   });
 
@@ -151,8 +149,29 @@ describe('following the shown order', () => {
         await Promise.resolve();
         newer.resolve(PREPARING);
       }
-      await settled();
+      await fetchedTimes(3);
       expect(observer.getCurrentResult().data).toEqual(PREPARING);
     },
   );
+
+  it('ends on the server’s newest state when the event arrives before the page’s first answer', async () => {
+    const viewer = '00000000-0000-4000-8000-0000000000b1';
+    const older = Promise.withResolvers<OrderView>();
+    answers.push(older.promise, Promise.resolve(PREPARING));
+    const first = new QueryObserver(queryClient, orderQuery(client, viewer, ORDER_ID));
+    const stopFirst = first.subscribe(() => undefined);
+    const stopFollowingFirst = followOrder(client, queryClient, viewer, ORDER_ID);
+    await vi.waitFor(() => {
+      expect(orderFetches()).toBe(2);
+    });
+    realtime.subscriptions[1]?.subscriber.onEvent(updated(ORDER_ID));
+    await vi.waitFor(() => {
+      expect(orderFetches()).toBe(3);
+    });
+    older.resolve(PLACED);
+    await fetchedTimes(3);
+    expect(first.getCurrentResult().data).toEqual(PREPARING);
+    stopFollowingFirst();
+    stopFirst();
+  });
 });
