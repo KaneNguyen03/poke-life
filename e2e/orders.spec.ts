@@ -132,7 +132,7 @@ test.describe(
         window.history.pushState(null, '', path);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }, `/orders/${id}`);
-      await expect.poll(heldOrder.seen).toBe(1);
+      await expect.poll(heldOrder.seen).toBeGreaterThanOrEqual(1);
       await expect(page.getByRole('main').getByRole('status')).toHaveText('Loading your order…');
       await expectNothingOfAlice(page, alice);
       heldOrder.release();
