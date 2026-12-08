@@ -460,4 +460,28 @@ describe('API client', () => {
       ['/api/v1/products', null, 'omit'],
     ]);
   });
+
+  it('gives the socket the held access token, and after the server refused it one newer token through one refresh shared by both tabs', async () => {
+    const first = openTab('customer');
+    const second = openTab('customer');
+    await signIn(first);
+    expect(await settle(first.accessToken())).toBe('access-customer-1');
+    expect(api.refreshes('customer')).toBe(0);
+
+    const both = Promise.all([
+      first.accessToken('access-customer-1'),
+      second.accessToken('access-customer-1'),
+    ]);
+    expect(await settle(both)).toEqual(['access-customer-2', 'access-customer-2']);
+    expect(api.refreshes('customer')).toBe(1);
+  });
+
+  it('refuses a socket token once the refresh says the slot is signed out', async () => {
+    const customer = openTab('customer');
+    await signIn(customer);
+    api.refreshAnswers.push('UNAUTHENTICATED');
+    const refused = customer.accessToken('access-customer-1').catch((error: unknown) => error);
+    expect(await settle(refused)).toMatchObject({ code: 'UNAUTHENTICATED' });
+    expect(customer.getState()).toEqual({ status: 'signed-out' });
+  });
 });

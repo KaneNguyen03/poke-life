@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test, visitorAddress } from './fixtures';
+import { expect, holdRequests, openLiveOrder, test, visitorAddress } from './fixtures';
 
 const SAUCE_BOWL = ['rice', 'salmon', 'edamame', 'shoyu'];
 
@@ -9,22 +9,6 @@ const ALICE = {
   address: '11 Alpha Lane, District 3',
   note: 'alpha-note',
 };
-
-async function holdRequests(page: Page, matches: (url: URL) => boolean) {
-  const gate = Promise.withResolvers<undefined>();
-  let seen = 0;
-  await page.route(matches, async (route) => {
-    seen += 1;
-    await gate.promise;
-    await route.fallback();
-  });
-  return {
-    seen: () => seen,
-    release: () => {
-      gate.resolve(undefined);
-    },
-  };
-}
 
 async function expectNothingOfAlice(page: Page, order: { id: string; number: number }) {
   const main = page.getByRole('main');
@@ -148,7 +132,7 @@ test.describe(
         window.history.pushState(null, '', path);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }, `/orders/${id}`);
-      await expect.poll(heldOrder.seen).toBe(1);
+      await expect.poll(heldOrder.seen).toBeGreaterThanOrEqual(1);
       await expect(page.getByRole('main').getByRole('status')).toHaveText('Loading your order…');
       await expectNothingOfAlice(page, alice);
       heldOrder.release();
@@ -156,7 +140,7 @@ test.describe(
       await expectNothingOfAlice(page, alice);
     });
 
-    test('an order the kitchen started meanwhile can no longer be cancelled', async ({
+    test('an order the kitchen starts while its cancel is on the way can no longer be cancelled', async ({
       page,
       shop,
     }) => {
@@ -166,18 +150,28 @@ test.describe(
       await shop.addToCart();
       const id = await shop.checkOut('cash');
       const { adminPost } = await shop.openAdminView();
-      await page.getByRole('link', { name: 'See this order' }).click();
+      await openLiveOrder(page, id, () =>
+        page.getByRole('link', { name: 'See this order' }).click(),
+      );
       const order = page.getByTestId('order');
       await expect(order).toHaveAttribute('data-status', 'PLACED');
 
+      const heldCancel = await holdRequests(
+        page,
+        (url) => url.pathname === `/api/v1/orders/${id}/cancel`,
+      );
+      await page.getByRole('button', { name: 'Cancel order' }).click();
+      await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+      await expect.poll(heldCancel.seen).toBe(1);
+
       const moved = await adminPost(`/api/v1/admin/orders/${id}/transition`, { to: 'PREPARING' });
       expect(moved.status).toBe(200);
+      await expect(order).toHaveAttribute('data-status', 'PREPARING');
 
-      await page.getByRole('button', { name: 'Cancel order' }).click();
       const refused = page.waitForResponse((response) =>
         response.url().endsWith(`/api/v1/orders/${id}/cancel`),
       );
-      await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+      heldCancel.release();
       expect((await refused).status()).toBe(409);
       await expect(page.getByTestId('cancel-notice')).toHaveText(
         'This order can no longer be cancelled.',

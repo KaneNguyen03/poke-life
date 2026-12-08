@@ -119,3 +119,21 @@ export {
   type SimulatePaymentBody,
   type SimulatePaymentParams,
 } from './payments.js';
+export {
+  ORDER_UNWATCH,
+  ORDER_UPDATED,
+  ORDER_WATCH,
+  orderUpdatedSchema,
+  SOCKET_NAMESPACE,
+  SOCKET_PATH,
+  SOCKET_REFUSALS,
+  socketAuthSchema,
+  watchAckSchema,
+  watchOrderSchema,
+  type ClientToServerEvents,
+  type OrderUpdated,
+  type ServerToClientEvents,
+  type SocketRefusal,
+  type WatchAck,
+  type WatchOrder,
+} from './socket.js';

@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import { Inject, Injectable } from '@nestjs/common';
 import { roleSchema } from '@poke-life/contracts';
 import { z } from 'zod';
-import type { Actor, ActorResolver } from '../../common/actor.js';
+import type { Actor, ActorResolver, TokenVerifier, VerifiedToken } from '../../common/actor.js';
 import { AppConfig } from '../config/app-config.js';
 import { Clock } from './clock.js';
 
@@ -25,7 +25,7 @@ const claimsSchema = z.strictObject({
  * naming any other algorithm (`none`, RS256) fails the signature comparison.
  */
 @Injectable()
-export class AccessTokens {
+export class AccessTokens implements TokenVerifier {
   private readonly secret: string;
 
   constructor(
@@ -50,6 +50,11 @@ export class AccessTokens {
 
   /** The actor a valid, unexpired token names; null for anything else. */
   verify(token: string): Actor | null {
+    return this.verifyToken(token)?.actor ?? null;
+  }
+
+  /** As `verify`, with the moment the token expires. */
+  verifyToken(token: string): VerifiedToken | null {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
     const [header, payload, signature] = parts as [string, string, string];
@@ -66,7 +71,10 @@ export class AccessTokens {
     const claims = claimsSchema.safeParse(json);
     if (!claims.success) return null;
     if (claims.data.exp <= this.clock.now().getTime() / 1000) return null;
-    return { userId: claims.data.sub, role: claims.data.role, sandboxId: claims.data.sbx };
+    return {
+      actor: { userId: claims.data.sub, role: claims.data.role, sandboxId: claims.data.sbx },
+      expiresAt: new Date(claims.data.exp * 1000),
+    };
   }
 
   private signature(body: string): string {

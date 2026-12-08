@@ -4,7 +4,11 @@ import { ACTOR_RESOLVER, setActor, type ActorResolver } from '../../common/actor
 import { AppError } from '../../common/app-error.js';
 import { POLICY_METADATA, type RoutePolicy } from '../../common/policy.js';
 
-/** Applies the route's policy (design §6.3). Ownership itself is checked inside the query. */
+/**
+ * Applies the route's policy (design §6.3). Ownership itself is checked inside the query. Socket
+ * events pass: the realtime handshake authenticates the socket once, and the gateway's own table
+ * (`SOCKET_EVENT_POLICIES`) says who may send each event.
+ */
 @Injectable()
 export class PolicyGuard implements CanActivate {
   constructor(
@@ -13,6 +17,7 @@ export class PolicyGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() === 'ws') return true;
     const policy = this.reflector.getAllAndOverride<RoutePolicy | undefined>(POLICY_METADATA, [
       context.getHandler(),
       context.getClass(),

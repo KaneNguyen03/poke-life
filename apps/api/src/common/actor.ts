@@ -20,6 +20,22 @@ export interface ActorResolver {
 /** Injection token of the `ActorResolver`. */
 export const ACTOR_RESOLVER = Symbol('ACTOR_RESOLVER');
 
+export interface VerifiedToken {
+  actor: Actor;
+  expiresAt: Date;
+}
+
+/**
+ * Checks an access token for the realtime handshake. Bound to the auth module's `AccessTokens`, the
+ * verifier the HTTP side uses, so a socket and a request accept exactly the same tokens.
+ */
+export interface TokenVerifier {
+  verifyToken(token: string): VerifiedToken | null;
+}
+
+/** Injection token of the `TokenVerifier`. */
+export const TOKEN_VERIFIER = Symbol('TOKEN_VERIFIER');
+
 const actors = new WeakMap<object, Actor | null>();
 
 /** Set by the policy guard once per request. */

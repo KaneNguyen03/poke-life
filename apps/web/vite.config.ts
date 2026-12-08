@@ -7,7 +7,9 @@ import { allureReporters } from '@poke-life/config/allure';
 import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-// In development Vite proxies /api to the API, so the browser sees one origin. Both ports are per
+// In development and preview Vite proxies /api to the API, the realtime socket's WebSocket upgrade
+// included (ws), so the browser sees one origin. `vite preview` uses server.proxy when preview.proxy
+// is unset (https://vite.dev/config/preview-options#preview-proxy). Both ports are per
 // checkout: scripts/dev-env.mjs checks them (a taken port stops here, naming the variable) and
 // writes them to the root .env. 3000 and 5173 apply only to builds and tests.
 // The source condition makes workspace packages resolve to src/, so dev, build and tests need no
@@ -36,7 +38,7 @@ export default defineConfig(({ command }) => {
     server: {
       port: Number(process.env.POKE_WEB_PORT ?? 5173),
       strictPort: true,
-      proxy: { '/api': `http://localhost:${process.env.PORT ?? 3000}` },
+      proxy: { '/api': { target: `http://localhost:${process.env.PORT ?? 3000}`, ws: true } },
     },
   };
 });

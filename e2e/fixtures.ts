@@ -5,8 +5,10 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type Request,
   type Response,
   type TestInfo,
+  type WebSocket,
 } from '@playwright/test';
 
 export { expect };
@@ -38,6 +40,68 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
 };
 
 const ORDER_PAGE = /\/(?:pay|order-placed)\/([0-9a-f-]{36})$/;
+
+export const SOCKET_PATH = '/api/v1/socket.io/';
+
+export const isSocket = (socket: WebSocket) => new URL(socket.url()).pathname === SOCKET_PATH;
+
+export async function holdRequests(page: Page, matches: (url: URL) => boolean) {
+  const gate = Promise.withResolvers<undefined>();
+  let seen = 0;
+  await page.route(matches, async (route) => {
+    seen += 1;
+    await gate.promise;
+    await route.fallback();
+  });
+  return {
+    seen: () => seen,
+    release: () => {
+      gate.resolve(undefined);
+    },
+  };
+}
+
+/**
+ * Opens an order page with `open`, then waits until its socket has joined /rt and the order
+ * fetches that follow (the page's own and the one on connect) have finished.
+ */
+export async function openLiveOrder(
+  page: Page,
+  orderId: string,
+  open: () => Promise<unknown>,
+): Promise<WebSocket> {
+  const isOrder = (request: Request) =>
+    request.method() === 'GET' && new URL(request.url()).pathname === `/api/v1/orders/${orderId}`;
+  let started = 0;
+  const pending = new Set<Request>();
+  const onRequest = (request: Request) => {
+    if (!isOrder(request)) return;
+    started += 1;
+    pending.add(request);
+  };
+  const onDone = (request: Request) => {
+    pending.delete(request);
+  };
+  page.on('request', onRequest);
+  page.on('requestfinished', onDone);
+  page.on('requestfailed', onDone);
+  const joined = Promise.withResolvers<WebSocket>();
+  const onSocket = (socket: WebSocket) => {
+    if (!isSocket(socket)) return;
+    socket.on('framereceived', (frame) => {
+      if (String(frame.payload).startsWith('40/rt,')) joined.resolve(socket);
+    });
+  };
+  page.on('websocket', onSocket);
+  await open();
+  const socket = await joined.promise;
+  page.off('websocket', onSocket);
+  await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
+  page.off('request', onRequest);
+  page.off('requestfinished', onDone);
+  page.off('requestfailed', onDone);
+  return socket;
+}
 
 export function visitorAddress(info: Pick<TestInfo, 'testId' | 'repeatEachIndex' | 'retry'>) {
   const digest = createHash('sha256')
