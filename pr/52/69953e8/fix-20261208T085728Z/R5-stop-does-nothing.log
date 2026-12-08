@@ -1,0 +1,88 @@
+load at start 1.0
+$ cd apps/api && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..9b037539 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -49,7 +49,6 @@ export class OrderEvents {
+   subscribe(handler: OrderEventHandler): () => void {
+     this.handlers.add(handler);
+     return () => {
+-      this.handlers.delete(handler);
+     };
+   }
+ }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.QhxwSZOAlp/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (9 tests | 1 failed) 1808ms
+   ❯ order status events (9)
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 115ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  08:51:53
+   Duration  2.82s (tests 68%, import 23%, transform 8%)
+
+(node:2576084) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 2576084  - 12/08/2026, 8:51:56 AM   ERROR [ProblemFilter] traceId=c56b096d-a653-459e-8869-e8f004de6c5f
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 2576084  - 12/08/2026, 8:51:56 AM   ERROR [ProblemFilter] traceId=b7f3618c-860f-4c1c-9490-dd0e442e455d
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected [ …(2) ] to deeply equal [ [ 'PLACED', 'CANCELLED' ], …(1) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,10 @@
+  [
+    [
+      "PLACED",
+      "CANCELLED",
++     "PLACED",
+    ],
+    [
+      "PLACED",
+      "CANCELLED",
+      "PLACED",
+
+ ❯ test/orders/order-events.int.test.ts:256:32
+    254|       expect((await client.place(customer, cashOrder([soup], SOUP_TOTA…
+    255|       await new Promise((resolve) => setTimeout(resolve, 50));
+    256|       expect([reached, after]).toEqual([
+       |                                ^
+    257|         ['PLACED', 'CANCELLED'],
+    258|         ['PLACED', 'CANCELLED', 'PLACED'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+# exit 1

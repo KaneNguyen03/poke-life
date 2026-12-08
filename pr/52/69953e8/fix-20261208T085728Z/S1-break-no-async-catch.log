@@ -1,0 +1,100 @@
+load at start 1.0
+$ cd apps/api && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..ef37f649 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -34,8 +34,7 @@ export class OrderEvents {
+     };
+     for (const handler of this.handlers) {
+       try {
+-        const result = handler(change);
+-        if (result instanceof Promise) result.catch(failed);
++        void handler(change);
+       } catch (error) {
+         failed(error);
+       }
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.QhxwSZOAlp/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (9 tests | 1 failed) 2718ms
+   ❯ order status events (9)
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 1026ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+     Errors  1 error
+   Start at  08:51:44
+   Duration  3.76s (tests 75%, import 18%, transform 6%)
+
+(node:2575443) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 2575443  - 12/08/2026, 8:51:46 AM   ERROR [ProblemFilter] traceId=35216811-d27e-42da-b3d2-9933ef1ac382
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 2575443  - 12/08/2026, 8:51:46 AM   ERROR [ProblemFilter] traceId=bdcee117-c495-4c79-a417-9768b883a6e3
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ test/orders/order-events.int.test.ts:240:24
+    238|       );
+    239|       await vi.waitFor(() => {
+    240|         expect(logged).toHaveBeenCalledWith(
+       |                        ^
+    241|           `order.status_changed handler failed for order ${id}`,
+    242|           expect.stringContaining('injected async subscriber failure'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: injected async subscriber failure
+ ❯ test/orders/order-events.int.test.ts:226:13
+    224|       if (!rejectNext) return;
+    225|       rejectNext = false;
+    226|       throw new Error('injected async subscriber failure');
+       |             ^
+    227|     });
+    228|     const stopAfter = events.subscribe((change) => {
+ ❯ process.processTicksAndRejections node:internal/process/task_queues:104:5
+
+This error originated in "test/orders/order-events.int.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+# exit 1

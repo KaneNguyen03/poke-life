@@ -1,0 +1,82 @@
+head 43fd571 code with the new test, load:  08:37:06 up 11 days, 22:57,  2 users,  load average: 3.63, 3.33, 2.99
+$ npx vitest run --project int test/orders/order-events
+
+ RUN  v5.1.2 /tmp/tmp.BjTcW1VNEi/clone/apps/api
+
+(node:2546473) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 2546473  - 12/08/2026, 8:37:15 AM   ERROR [ProblemFilter] traceId=75685c37-c642-4d06-a8e7-95c2c6e272a9
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 2546473  - 12/08/2026, 8:37:15 AM   ERROR [ProblemFilter] traceId=d300556d-5e9d-475c-94b2-eed3518b7883
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.BjTcW1VNEi/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+ ❯ |int| test/orders/order-events.int.test.ts (9 tests | 1 failed) 5718ms
+   ❯ order status events (9)
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 1045ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ test/orders/order-events.int.test.ts:240:24
+    238|       );
+    239|       await vi.waitFor(() => {
+    240|         expect(logged).toHaveBeenCalledWith(
+       |                        ^
+    241|           `order.status_changed handler failed for order ${id}`,
+    242|           expect.stringContaining('injected async subscriber failure'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: injected async subscriber failure
+ ❯ test/orders/order-events.int.test.ts:226:13
+    224|       if (!rejectNext) return;
+    225|       rejectNext = false;
+    226|       throw new Error('injected async subscriber failure');
+       |             ^
+    227|     });
+    228|     const stopAfter = events.subscribe((change) => {
+ ❯ process.processTicksAndRejections node:internal/process/task_queues:104:5
+
+This error originated in "test/orders/order-events.int.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+     Errors  1 error
+   Start at  08:37:07
+   Duration  8.67s (tests 68%, transform 18%, import 13%)
+
+exit=1

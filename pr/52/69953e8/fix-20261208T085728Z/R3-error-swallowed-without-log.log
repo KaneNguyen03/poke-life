@@ -1,0 +1,91 @@
+load at start 1.08
+$ cd apps/api && npx vitest run --project int test/orders/order-events
+# mutation
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..b04eac07 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -27,6 +27,7 @@ export class OrderEvents {
+    */
+   publish(change: OrderStatusChanged): void {
+     const failed = (error: unknown) => {
++      if (error !== null) return;
+       this.logger.error(
+         `order.status_changed handler failed for order ${change.orderId}`,
+         error instanceof Error ? error.stack : String(error),
+
+# output
+
+ RUN  v5.1.2 /tmp/tmp.QhxwSZOAlp/clone/apps/api
+
+ ❯ |int| test/orders/order-events.int.test.ts (9 tests | 2 failed) 2695ms
+   ❯ order status events (9)
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 38ms
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 1029ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 passed (9)
+   Start at  08:51:57
+   Duration  3.73s (tests 75%, import 17%, transform 7%)
+
+(node:2576384) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 2576384  - 12/08/2026, 8:51:59 AM   ERROR [ProblemFilter] traceId=6fb33d5d-9605-4cf7-8cc2-cb92e13c71f0
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+[Nest] 2576384  - 12/08/2026, 8:51:59 AM   ERROR [ProblemFilter] traceId=176fab02-54c2-4447-ad7b-5b5e3d57fa46
+DriverAdapterError: injected failure at commit
+    at PgTransaction.onError (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PgTransaction.performIO (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgTransaction.executeRaw (file:///tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:634:13)
+    at async n (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96280)
+    at async #f (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96978)
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:93207
+    at async /tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95906
+    at async #m (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:96015)
+    at async #d (/tmp/tmp.QhxwSZOAlp/clone/node_modules/@prisma/client/runtime/client.js:11:95854)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ test/orders/order-events.int.test.ts:199:22
+    197|         'PLACED',
+    198|       );
+    199|       expect(logged).toHaveBeenCalledWith(
+       |                      ^
+    200|         `order.status_changed handler failed for order ${id}`,
+    201|         expect.stringContaining('injected subscriber failure'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+
+Number of calls: 0
+
+ ❯ test/orders/order-events.int.test.ts:240:24
+    238|       );
+    239|       await vi.waitFor(() => {
+    240|         expect(logged).toHaveBeenCalledWith(
+       |                        ^
+    241|           `order.status_changed handler failed for order ${id}`,
+    242|           expect.stringContaining('injected async subscriber failure'),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+# exit 1
