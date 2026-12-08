@@ -45,7 +45,7 @@ const git = (...args) =>
 const leaks = [tailnet, link, ['allure', 'docker', 'service'].join('-'), ['ts', 'net'].join('.')];
 
 const NPM = `#!/usr/bin/env node
-const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+const { appendFileSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const state = process.env.STUB_STATE;
@@ -68,6 +68,16 @@ if (step === 'reset') {
   writeFileSync(join(state, 'volumes'), 'stub_pgdata\\n');
 }
 if (step === 'destroy') {
+  const running = readdirSync(state).filter((f) => {
+    if (!f.startsWith('hanging-')) return false;
+    try {
+      const text = readFileSync('/proc/' + readFileSync(join(state, f), 'utf8') + '/stat', 'utf8');
+      return !'ZX'.includes(text[text.lastIndexOf(') ') + 2]);
+    } catch {
+      return false;
+    }
+  });
+  writeFileSync(join(state, 'running-at-destroy'), running.join(' '));
   writeFileSync(join(state, 'containers'), '');
   writeFileSync(join(state, 'volumes'), '');
 }
@@ -212,26 +222,72 @@ function setup({
     child.stdout.on('data', (d) => (p.out += d));
     child.stderr.on('data', (d) => (p.out += d));
     p.done = new Promise((res) => child.on('exit', (code, signal) => res({ code, signal })));
+    runs.push(p);
     return p;
   };
+  const runs = [];
   const runDir = (out) => /allure-run: results (\S+) \(outside/.exec(out)?.[1];
-  const cleanup = () => rmSync(home, { recursive: true, force: true });
+  const cleanup = () => {
+    for (const p of runs) stopGroup(p.child);
+    for (const f of existsSync(state) ? readdirSync(state) : [])
+      if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npm'));
+    rmSync(home, { recursive: true, force: true });
+  };
   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
 }
 
-const until = async (check, ms = 20000) => {
+const until = async (check, what, ms = 60000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
     if (check()) return;
-  throw new Error('timed out');
+  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
 };
-const alive = (pid) => {
+const within = (promise, what, ms = 60000) =>
+  Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(
+        () => reject(new Error(`timed out after ${ms} ms waiting for ${what}`)),
+        ms,
+      ).unref(),
+    ),
+  ]);
+const stat = (pid) => {
   try {
-    process.kill(pid, 0);
-    return true;
+    const text = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const [state, ppid, pgrp] = text.slice(text.lastIndexOf(') ') + 2).split(' ');
+    return { state, ppid: Number(ppid), pgrp: Number(pgrp) };
   } catch {
-    return false;
+    return null;
   }
 };
+const running = (pid) => !['Z', 'X', undefined].includes(stat(pid)?.state);
+const children = (pid) =>
+  readdirSync('/proc')
+    .filter((d) => /^\d+$/.test(d) && stat(d)?.ppid === pid)
+    .map((d) => ({ pid: Number(d), argv: cmdline(d) }));
+const cmdline = (pid) => {
+  try {
+    return readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
+  } catch {
+    return [];
+  }
+};
+const members = (pgid) =>
+  readdirSync('/proc').filter((d) => /^\d+$/.test(d) && stat(d)?.pgrp === pgid && running(d));
+const stopGroup = (child) => {
+  if ((child.exitCode !== null || child.signalCode !== null) && !members(child.pid).length) return;
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error;
+  }
+};
+const stopStub = (pid, npm) => {
+  if (pid > 0 && running(pid) && cmdline(pid).includes(npm)) process.kill(pid, 'SIGKILL');
+};
+const napping = (pid) =>
+  stat(pid)?.state === 'S' &&
+  children(pid).some((c) => c.argv[0]?.endsWith('sleep') && c.argv[1] === '20');
 const results = (dir) =>
   readdirSync(dir)
     .filter((f) => f.endsWith('-result.json'))
@@ -1090,67 +1146,142 @@ test('S2: an existing database of this checkout, in any state, is refused and le
   }
 });
 
-test('S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate', async () => {
-  const s = setup();
-  try {
-    s.write(join(s.state, 'load'), '4.01');
-    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-      const p = s.start();
-      await until(() => p.out.includes('host busy'));
-      process.kill(-p.child.pid, signal);
-      const end = await p.done;
-      assert.notEqual(end.code, 0);
-      assert.deepEqual(s.calls(), []);
-      assert.deepEqual(readdirSync(s.parent), []);
+const signalCase = { timeout: 120000 };
+
+test(
+  'S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate',
+  signalCase,
+  async () => {
+    const s = setup();
+    try {
+      s.write(join(s.state, 'load'), '4.01');
+      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+        const p = s.start();
+        await until(
+          () => p.out.includes('host busy') && napping(p.child.pid),
+          `the load wait's sleep 20, before ${signal}`,
+        );
+        const nap = children(p.child.pid).map((c) => c.pid);
+        process.kill(-p.child.pid, signal);
+        const end = await within(p.done, `the script to exit after ${signal}`);
+        assert.notEqual(end.code, 0);
+        assert.deepEqual(nap.filter(running), [], 'the load wait is stopped');
+        assert.deepEqual(s.calls(), []);
+        assert.deepEqual(readdirSync(s.parent), []);
+      }
+      s.write(join(s.state, 'load'), '4.00');
+      const r = s.run();
+      assert.equal(r.status, 0, r.out);
+      assert.doesNotMatch(r.out, /host busy/);
+    } finally {
+      s.cleanup();
     }
-    s.write(join(s.state, 'load'), '4.00');
-    const r = s.run();
-    assert.equal(r.status, 0, r.out);
-    assert.doesNotMatch(r.out, /host busy/);
-  } finally {
-    s.cleanup();
-  }
-});
+  },
+);
 
-test('S2: TERM during db:reset stops it, then leaves no container and no volume', async () => {
-  const s = setup({ plan: { reset: { hang: true } } });
-  try {
-    const p = s.start();
-    await until(() => s.read('hanging-reset'));
-    const pid = Number(s.read('hanging-reset'));
-    process.kill(p.child.pid, 'SIGTERM');
-    const end = await p.done;
-    assert.equal(end.code, 143);
-    assert.equal(alive(pid), false);
-    assert.deepEqual(
-      s.calls().map((c) => c.step),
-      ['reset', 'destroy'],
-    );
-    assert.equal(s.read('containers') + s.read('volumes'), '');
-  } finally {
-    s.cleanup();
-  }
-});
+test(
+  'S2: TERM during db:reset stops it, then leaves no container and no volume',
+  signalCase,
+  async () => {
+    const s = setup({ plan: { reset: { hang: true } } });
+    try {
+      const p = s.start();
+      await until(
+        () => s.read('hanging-reset') && p.out.includes('stub reset'),
+        'db:reset to hang, relayed by the script',
+      );
+      const pid = Number(s.read('hanging-reset'));
+      process.kill(p.child.pid, 'SIGTERM');
+      const end = await within(p.done, 'the script to exit after TERM');
+      assert.equal(end.code, 143);
+      assert.equal(s.read('running-at-destroy'), '', 'db:reset is stopped before db:destroy');
+      assert.equal(running(pid), false);
+      assert.deepEqual(
+        s.calls().map((c) => c.step),
+        ['reset', 'destroy'],
+      );
+      assert.equal(s.read('containers') + s.read('volumes'), '');
+    } finally {
+      s.cleanup();
+    }
+  },
+);
 
-test('S2: TERM to the script alone stops the running suite before the database is removed', async () => {
-  const s = setup({ plan: { web: { hang: true } } });
-  try {
-    const p = s.start();
-    await until(() => s.read('hanging-web'));
-    const pid = Number(s.read('hanging-web'));
-    process.kill(p.child.pid, 'SIGTERM');
-    const end = await p.done;
-    assert.equal(end.code, 143);
-    assert.equal(alive(pid), false);
-    assert.deepEqual(
-      s.calls().map((c) => c.step),
-      ['reset', 'api', 'web', 'destroy'],
-    );
-    assert.equal(existsSync(join(s.state, 'sender-args')), false);
-  } finally {
-    s.cleanup();
-  }
-});
+test(
+  'S2: TERM to the script alone stops the running suite before the database is removed',
+  signalCase,
+  async () => {
+    const s = setup({ plan: { web: { hang: true } } });
+    try {
+      const p = s.start();
+      await until(
+        () => s.read('hanging-web') && p.out.includes('stub web'),
+        'the web suite to hang, relayed by the script',
+      );
+      const pid = Number(s.read('hanging-web'));
+      process.kill(p.child.pid, 'SIGTERM');
+      const end = await within(p.done, 'the script to exit after TERM');
+      assert.equal(end.code, 143);
+      assert.equal(s.read('running-at-destroy'), '', 'the suite is stopped before db:destroy');
+      assert.equal(running(pid), false);
+      assert.deepEqual(
+        s.calls().map((c) => c.step),
+        ['reset', 'api', 'web', 'destroy'],
+      );
+      assert.equal(existsSync(join(s.state, 'sender-args')), false);
+    } finally {
+      s.cleanup();
+    }
+  },
+);
+
+test(
+  'S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally',
+  signalCase,
+  async () => {
+    const guard = mkdtempSync(join(tmpdir(), 'allure-guard-path-'));
+    const seen = [];
+    try {
+      for (const tool of ['uptime', 'docker', 'npm'])
+        writeFileSync(join(guard, tool), `#!/bin/sh\necho "${tool} $*" >> "${guard}/calls"\n`, {
+          mode: 0o700,
+        });
+      for (const [plan, load, ready, what] of [
+        [{}, '4.01', (s, p) => napping(p.child.pid), "the load wait's sleep 20"],
+        [
+          { reset: { hang: true } },
+          '0.50',
+          (s, p) => s.read('hanging-reset') && p.out.includes('stub reset'),
+          'db:reset to hang, relayed by the script',
+        ],
+      ]) {
+        const s = setup({ plan });
+        try {
+          s.write(join(s.state, 'load'), load);
+          const p = s.start([], { PATH: `${s.bin}:${guard}:${process.env.PATH}` });
+          await until(() => ready(s, p), what);
+          seen.push(p.child.pid, ...children(p.child.pid).map((c) => c.pid));
+          if (s.read('hanging-reset')) seen.push(Number(s.read('hanging-reset')));
+          await assert.rejects(
+            until(() => false, 'a wait that cannot end', 200),
+            /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
+          );
+        } finally {
+          s.cleanup();
+        }
+        await until(() => !seen.some(running), `every process of the run to stop: ${seen}`, 10000);
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+      assert.equal(
+        existsSync(join(guard, 'calls')) ? readFileSync(join(guard, 'calls'), 'utf8') : '',
+        '',
+      );
+    } finally {
+      for (const pid of seen.filter(running)) process.kill(pid, 'SIGKILL');
+      rmSync(guard, { recursive: true, force: true });
+    }
+  },
+);
 
 test('S4 and N4: videos need a known feature, and are checked and copied before any suite runs', () => {
   const s = setup();
@@ -1197,6 +1328,24 @@ test('S4 and N4: videos need a known feature, and are checked and copied before 
   }
 });
 
+test('S4: the recording time comes from the run, not from the date command', () => {
+  const s = setup();
+  try {
+    s.write(join(s.bin, 'date'), '#!/usr/bin/env bash\necho 9999999999999\n', 0o700);
+    const video = join(s.home, 'a.webm');
+    writeFileSync(video, Buffer.from(video));
+    const began = Date.now();
+    const r = s.run(['--selftest', '--feature', realFeatures[0], '--video', video]);
+    assert.equal(r.status, 0, r.out);
+    const [x] = results(join(s.state, 'sent')).filter((y) => y.attachments?.length);
+    const now = Date.now();
+    assert.ok(x.start >= began, `start ${x.start} is before the test began ${began}`);
+    assert.ok(x.stop >= x.start, `stop ${x.stop} is before start ${x.start}`);
+    assert.ok(x.stop <= now, `stop ${x.stop} is after now ${now}`);
+  } finally {
+    s.cleanup();
+  }
+});
 test('S4: one recording result per feature, with no status, its own historyId and the given feature', () => {
   const s = setup({ plan: { web: { code: 1, results: [{ name: 'w', status: 'failed' }] } } });
   try {
@@ -1234,7 +1383,13 @@ test('S4: one recording result per feature, with no status, its own historyId an
       assert.equal(x.name, 'Recording attached; the scenario is not judged here');
       assert.equal(x.labels.find((l) => l.name === 'story').value, 'Live scenario recording');
       assert.equal(x.labels.find((l) => l.name === 'suite').value, 'Live scenario recordings');
-      assert.ok(x.start >= began && x.stop >= x.start && x.stop <= Date.now(), 'the run time');
+      const now = Date.now();
+      assert.ok(
+        x.start >= began,
+        `the run time: start ${x.start} is before the test began ${began}`,
+      );
+      assert.ok(x.stop >= x.start, `the run time: stop ${x.stop} is before start ${x.start}`);
+      assert.ok(x.stop <= now, `the run time: stop ${x.stop} is after now ${now}`);
       for (const a of x.attachments) assert.ok(existsSync(join(sent, a.source)));
     }
     assert.deepEqual(

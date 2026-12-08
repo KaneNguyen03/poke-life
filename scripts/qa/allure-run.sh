@@ -173,7 +173,7 @@ db_check
 echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
 started=1
 armed=1
-began="$(date +%s%3N)"
+began="$(node -e 'process.stdout.write(String(Date.now()))')"
 run_child "$run/db-reset.log" npm run db:reset || fail "npm run db:reset failed (output above); nothing uploaded"
 suites=(api web domain contracts integration)
 failed=()
