@@ -185,7 +185,9 @@ describe('order status events', () => {
       throwNext = false;
       throw new Error('injected subscriber failure');
     });
-    const stopAfter = events.subscribe((change) => after.push(change.to));
+    const stopAfter = events.subscribe((change) => {
+      after.push(change.to);
+    });
     const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     try {
       const placed = await client.place(customer, cashOrder([soup], SOUP_TOTAL_VND));
@@ -206,6 +208,57 @@ describe('order status events', () => {
       expect(published.map(({ change }) => change.to)).toEqual(['PLACED', 'CANCELLED']);
     } finally {
       stopThrowing();
+      stopAfter();
+      logged.mockRestore();
+    }
+  });
+
+  it('a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more', async () => {
+    const events = client.app.get(OrderEvents);
+    const reached: string[] = [];
+    const after: string[] = [];
+    let rejectNext = true;
+    const stopRejecting = events.subscribe(async (change) => {
+      await Promise.resolve();
+      reached.push(change.to);
+      if (!rejectNext) return;
+      rejectNext = false;
+      throw new Error('injected async subscriber failure');
+    });
+    const stopAfter = events.subscribe((change) => {
+      after.push(change.to);
+    });
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      const placed = await client.place(customer, cashOrder([soup], SOUP_TOTAL_VND));
+      expect(placed.status).toBe(201);
+      const id = orderOf(placed).id;
+      expect((await schema.prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe(
+        'PLACED',
+      );
+      await vi.waitFor(() => {
+        expect(logged).toHaveBeenCalledWith(
+          `order.status_changed handler failed for order ${id}`,
+          expect.stringContaining('injected async subscriber failure'),
+        );
+      });
+      expect((await client.cancel(customer, id)).status).toBe(200);
+      await vi.waitFor(() => {
+        expect([reached, after]).toEqual([
+          ['PLACED', 'CANCELLED'],
+          ['PLACED', 'CANCELLED'],
+        ]);
+      });
+
+      stopRejecting();
+      expect((await client.place(customer, cashOrder([soup], SOUP_TOTAL_VND))).status).toBe(201);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect([reached, after]).toEqual([
+        ['PLACED', 'CANCELLED'],
+        ['PLACED', 'CANCELLED', 'PLACED'],
+      ]);
+    } finally {
+      stopRejecting();
       stopAfter();
       logged.mockRestore();
     }

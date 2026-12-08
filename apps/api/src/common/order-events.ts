@@ -11,31 +11,42 @@ export interface OrderStatusChanged {
   at: Date;
 }
 
+/** A bus handler. An async one is awaited by nobody: its rejection is caught and logged. */
+export type OrderEventHandler = (change: OrderStatusChanged) => void | Promise<void>;
+
 /** The in-process bus: `orders` publishes after each commit, `realtime` listens. */
 @Injectable()
 export class OrderEvents {
   private readonly logger = new Logger(OrderEvents.name);
-  private readonly handlers = new Set<(change: OrderStatusChanged) => void>();
+  private readonly handlers = new Set<OrderEventHandler>();
 
   /**
-   * Hands the change to every handler. A handler that throws is logged and skipped, so the
-   * request whose change committed still answers, and the others and the next change still run.
+   * Calls every handler now, without waiting for any. A handler that throws, or whose promise
+   * rejects, is logged: the request whose change committed still answers, and the other handlers
+   * and later changes still run, the failed handler included.
    */
   publish(change: OrderStatusChanged): void {
+    const failed = (error: unknown) => {
+      this.logger.error(
+        `order.status_changed handler failed for order ${change.orderId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    };
     for (const handler of this.handlers) {
       try {
-        handler(change);
+        const result = handler(change);
+        if (result instanceof Promise) result.catch(failed);
       } catch (error) {
-        this.logger.error(
-          `order.status_changed handler failed for order ${change.orderId}`,
-          error instanceof Error ? error.stack : String(error),
-        );
+        failed(error);
       }
     }
   }
 
-  /** Returns the function that stops the handler. */
-  subscribe(handler: (change: OrderStatusChanged) => void): () => void {
+  /**
+   * Returns the function that stops the handler. A handler added during a publish runs in that
+   * publish; the same function subscribed twice runs once, and either stop function removes it.
+   */
+  subscribe(handler: OrderEventHandler): () => void {
     this.handlers.add(handler);
     return () => {
       this.handlers.delete(handler);
