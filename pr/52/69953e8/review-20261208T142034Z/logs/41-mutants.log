@@ -1,0 +1,199 @@
+
+## T1: the promise catch removed; the synchronous catch stays
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..8b53544e 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -35,7 +35,7 @@ export class OrderEvents {
+     for (const handler of this.handlers) {
+       try {
+         const result = handler(change);
+-        if (result instanceof Promise) result.catch(failed);
++        void result;
+       } catch (error) {
+         failed(error);
+       }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 0.37]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 1032ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+Error: injected async subscriber failure
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+
+## T2: a rejected promise swallowed without a log
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..757e958f 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -35,7 +35,7 @@ export class OrderEvents {
+     for (const handler of this.handlers) {
+       try {
+         const result = handler(change);
+-        if (result instanceof Promise) result.catch(failed);
++        if (result instanceof Promise) result.catch(() => undefined);
+       } catch (error) {
+         failed(error);
+       }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 0.82]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 1027ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+
+## T3: the loop ends at the first handler that throws
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..155b8f05 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -38,6 +38,7 @@ export class OrderEvents {
+         if (result instanceof Promise) result.catch(failed);
+       } catch (error) {
+         failed(error);
++        break;
+       }
+     }
+   }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.00]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 48ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected [ [ 'PLACED', 'CANCELLED' ], …(1) ] to deeply equal [ [ 'PLACED', 'CANCELLED' ], …(1) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+
+## T4: the synchronous catch removed; the promise catch stays
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..29200f71 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -33,12 +33,8 @@ export class OrderEvents {
+       );
+     };
+     for (const handler of this.handlers) {
+-      try {
+-        const result = handler(change);
+-        if (result instanceof Promise) result.catch(failed);
+-      } catch (error) {
+-        failed(error);
+-      }
++      const result = handler(change);
++      if (result instanceof Promise) result.catch(failed);
+     }
+   }
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.48]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 27ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected 500 to be 201 // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+
+## T5: handlers awaited one after another, so a slow one delays the rest
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..a2492a08 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -32,14 +32,15 @@ export class OrderEvents {
+         error instanceof Error ? error.stack : String(error),
+       );
+     };
+-    for (const handler of this.handlers) {
+-      try {
+-        const result = handler(change);
+-        if (result instanceof Promise) result.catch(failed);
+-      } catch (error) {
+-        failed(error);
++    void (async () => {
++      for (const handler of this.handlers) {
++        try {
++          await handler(change);
++        } catch (error) {
++          failed(error);
++        }
+       }
+-    }
++    })();
+   }
+ 
+   /**
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.48]
+exit 0
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.60]
+exit 0
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+
+## R5: the stop function returned by subscribe does nothing
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 491d1496..0964026e 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -49,7 +49,7 @@ export class OrderEvents {
+   subscribe(handler: OrderEventHandler): () => void {
+     this.handlers.add(handler);
+     return () => {
+-      this.handlers.delete(handler);
++      void handler;
+     };
+   }
+ }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.58]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more 114ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more
+AssertionError: expected [ …(2) ] to deeply equal [ [ 'PLACED', 'CANCELLED' ], …(1) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.58]
+exit 0
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+
+## R6: the gateway drops its stop function, so it never unsubscribes at shutdown
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..bff25a48 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -88,7 +88,7 @@ export class RealtimeGateway
+     namespace.use((socket, next) => {
+       next(this.admit(socket));
+     });
+-    this.stopListening = this.events.subscribe((change) => {
++    this.events.subscribe((change) => {
+       namespace.to(roomsOf(change)).emit(ORDER_UPDATED, {
+         id: change.orderId,
+         status: change.to,
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.41]
+exit 0
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.30]
+exit 0
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
