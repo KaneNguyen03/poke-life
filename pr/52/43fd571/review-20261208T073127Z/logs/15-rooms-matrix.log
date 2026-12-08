@@ -1,0 +1,19 @@
+customer B moved into sandbox 1: true
+customerA claims {"role":"CUSTOMER","sbx":"sandbox1"}
+customerB claims {"role":"CUSTOMER","sbx":"sandbox1"}
+realAdmin claims {"role":"ADMIN","sbx":null}
+sandbox1Admin claims {"role":"ADMIN","sbx":"sandbox1"}
+sandbox2Admin claims {"role":"ADMIN","sbx":"other"}
+handshake anonymous refused:UNAUTHENTICATED
+handshake customerA connected
+handshake customerB connected
+handshake realAdmin connected
+handshake sandbox1Admin connected
+handshake sandbox2Admin connected
+orders: X (A, sandbox 1), S (seed), R (real) placed; seed order found: true
+new-order events by socket {"customerA":["X:PLACED:at,id,status"],"customerB":[],"realAdmin":["X:PLACED:at,id,status","R:PLACED:at,id,status","S:PLACED:at,id,status"],"sandbox1Admin":["X:PLACED:at,id,status","S:PLACED:at,id,status"],"sandbox2Admin":["S:PLACED:at,id,status"]}
+watch answers {"customerA":{"X":{"ok":true},"S":{"ok":false,"code":"NOT_FOUND"},"R":{"ok":false,"code":"NOT_FOUND"},"unknown":{"ok":false,"code":"NOT_FOUND"},"malformed":{"ok":false,"code":"VALIDATION_FAILED"},"extraKey":{"ok":false,"code":"VALIDATION_FAILED"},"unwatchNeverJoined":{"ok":true},"rawRoomName":{"ok":false,"code":"VALIDATION_FAILED"},"noAck":"sent without ack","unknownEvent":"error:operation has timed out"},"customerB":{"X":{"ok":false,"code":"NOT_FOUND"},"S":{"ok":false,"code":"NOT_FOUND"},"R":{"ok":false,"code":"NOT_FOUND"},"unknown":{"ok":false,"code":"NOT_FOUND"},"malformed":{"ok":false,"code":"VALIDATION_FAILED"},"extraKey":{"ok":false,"code":"VALIDATION_FAILED"},"unwatchNeverJoined":{"ok":true},"rawRoomName":{"ok":false,"code":"VALIDATION_FAILED"},"noAck":"sent without ack","unknownEvent":"error:operation has timed out"},"realAdmin":{"X":{"ok":true},"S":{"ok":true},"R":{"ok":true},"unknown":{"ok":false,"code":"NOT_FOUND"},"malformed":{"ok":false,"code":"VALIDATION_FAILED"},"extraKey":{"ok":false,"code":"VALIDATION_FAILED"},"unwatchNeverJoined":{"ok":true},"rawRoomName":{"ok":false,"code":"VALIDATION_FAILED"},"noAck":"sent without ack","unknownEvent":"error:operation has timed out"},"sandbox1Admin":{"X":{"ok":true},"S":{"ok":true},"R":{"ok":false,"code":"NOT_FOUND"},"unknown":{"ok":false,"code":"NOT_FOUND"},"malformed":{"ok":false,"code":"VALIDATION_FAILED"},"extraKey":{"ok":false,"code":"VALIDATION_FAILED"},"unwatchNeverJoined":{"ok":true},"rawRoomName":{"ok":false,"code":"VALIDATION_FAILED"},"noAck":"sent without ack","unknownEvent":"error:operation has timed out"},"sandbox2Admin":{"X":{"ok":false,"code":"NOT_FOUND"},"S":{"ok":true},"R":{"ok":false,"code":"NOT_FOUND"},"unknown":{"ok":false,"code":"NOT_FOUND"},"malformed":{"ok":false,"code":"VALIDATION_FAILED"},"extraKey":{"ok":false,"code":"VALIDATION_FAILED"},"unwatchNeverJoined":{"ok":true},"rawRoomName":{"ok":false,"code":"VALIDATION_FAILED"},"noAck":"sent without ack","unknownEvent":"error:operation has timed out"}}
+transitions [200,200,200]
+received after transitions {"customerA":["order.updated:X:PREPARING:at,id,status"],"customerB":[],"realAdmin":["order.updated:X:PREPARING:at,id,status","order.updated:S:PREPARING:at,id,status","order.updated:R:PREPARING:at,id,status"],"sandbox1Admin":["order.updated:X:PREPARING:at,id,status","order.updated:S:PREPARING:at,id,status"],"sandbox2Admin":["order.updated:S:PREPARING:at,id,status"]}
+unwatch own {"ok":true} unwatch of another customer’s order by B {"ok":true}
+after A unwatched X, next X transition reaches {"customerA":["X:OUT_FOR_DELIVERY"],"customerB":[],"realAdmin":["X:OUT_FOR_DELIVERY"],"sandbox1Admin":["X:OUT_FOR_DELIVERY"],"sandbox2Admin":[]}

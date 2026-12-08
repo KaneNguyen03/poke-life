@@ -1,0 +1,21 @@
+publish 1 (first adds "late" and removes "third" while running): ["first","second","late"]
+publish 2 (same function subscribed twice): ["twice"]
+publish 3 (after stopping one of the two subscriptions): []
+exit 0
+---
+publish returned normally
+process exit code 1; later handler saw ["1"]
+file:///tmp/tmp.pPG2WtV1Mp/probes/probe-bus.mjs:35
+  bus.subscribe(async (c) => { if (c.orderId.endsWith('1')) throw new Error('async handler failure'); });
+                                                                  ^
+
+Error: async handler failure
+    at file:///tmp/tmp.pPG2WtV1Mp/probes/probe-bus.mjs:35:67
+    at OrderEvents.publish (file:///tmp/tmp.pPG2WtV1Mp/clone/apps/api/src/common/order-events.ts:24:17)
+    at file:///tmp/tmp.pPG2WtV1Mp/probes/probe-bus.mjs:38:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.13.1
+exit 1

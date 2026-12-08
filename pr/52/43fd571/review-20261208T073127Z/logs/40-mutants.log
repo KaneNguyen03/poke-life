@@ -1,0 +1,556 @@
+
+## M1: Origin check accepts a handshake with no Origin header
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..8f4c82b2 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -138,7 +138,7 @@ export class RealtimeGateway
+   }
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+-    if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
++    const o = socket.handshake.headers.origin; if (o !== undefined && !this.origins.has(o)) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 0.79]
+exit 1
+       × refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token 20ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token
+AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M2: a refresh cookie is accepted in place of the handshake token
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..b56ae60b 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -141,6 +141,7 @@ export class RealtimeGateway
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+     const auth = socketAuthSchema.safeParse(socket.handshake.auth);
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
++    if (!verified && socket.handshake.headers.cookie?.includes('poke_rt_')) { socket.data = { actor: { userId: '00000000-0000-4000-8000-000000000000', role: 'CUSTOMER', sandboxId: null }, expiresAt: new Date(Date.now() + 60_000) }; return undefined; }
+     if (!verified) return refusal('UNAUTHENTICATED');
+     socket.data = verified;
+     return undefined;
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 0.73]
+exit 1
+       × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 125ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M3: events no longer go to the real admin's room
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..5171e917 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -149,5 +149,5 @@ export class RealtimeGateway
+ 
+ function roomsOf(change: OrderStatusChanged): string[] {
+   const sandbox = change.sandboxId === null ? [] : [adminRoom(change.sandboxId)];
+-  return [orderRoom(change.orderId), userRoom(change.userId), adminRoom(REAL_SCOPE), ...sandbox];
++  return [orderRoom(change.orderId), userRoom(change.userId), ...sandbox];
+ }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 0.76]
+exit 1
+       × sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get 351ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > rooms > sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get
+AssertionError: expected [] to deeply equal [ Array(1) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M4: order.unwatch joins the named order room instead of leaving it
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..616a3ad0 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -129,7 +129,7 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    await socket.leave(orderRoom(parsed.data.orderId));
++    await socket.join(orderRoom(parsed.data.orderId));
+     return { ok: true };
+   }
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 0.86]
+exit 1
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 97ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M4b: order.unwatch never leaves the room
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..d72c78a8 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -129,7 +129,7 @@ export class RealtimeGateway
+   ): Promise<WatchAck> {
+     const parsed = watchOrderSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+-    await socket.leave(orderRoom(parsed.data.orderId));
++    void parsed;
+     return { ok: true };
+   }
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 0.80]
+exit 1
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 96ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M5: the web hands an event over without parsing it
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..6eb160bc 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -113,8 +113,7 @@ export function subscribe<T>(
+   const listener: Listener = {
+     event,
+     deliver: (payload) => {
+-      const parsed = schema.safeParse(payload);
+-      if (parsed.success) subscriber.onEvent(parsed.data);
++      subscriber.onEvent(payload as T);
+     },
+     onConnect: () => {
+       subscriber.onConnect();
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 0.82]
+exit 1
+     × hands over only events of the subscribed name that parse 10ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > hands over only events of the subscribed name that parse
+AssertionError: expected [ { …(4) }, …(2) ] to deeply equal [ { …(3) } ]
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+
+## M6: on a session change the new socket opens before the old one closes
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..55df84ef 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -89,8 +89,10 @@ function start(client: ApiClient): Hub {
+   const hub: Hub = { listeners: new Set(), live: null, stop: () => undefined };
+   const follow = () => {
+     const userId = signedInUser(client);
+-    if (hub.live && hub.live.userId !== userId) close(hub);
+-    if (!hub.live && userId !== null) hub.live = connect(hub, client, userId);
++    const old = hub.live;
++    if (old && old.userId === userId) return;
++    hub.live = userId !== null ? connect(hub, client, userId) : null;
++    old?.socket.disconnect();
+   };
+   hub.stop = client.subscribe(follow);
+   hubs.set(client, hub);
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 0.83]
+exit 1
+     × closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 10ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it
+AssertionError: expected [ [ true, false ], [ false, true ] ] to deeply equal [ [ true, false ], [ false, false ] ]
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+
+## M7: the payment expiry job's applyEvent does not publish
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 411cf97a..3df081a0 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -173,7 +173,7 @@ export class OrdersService {
+       .catch((error: unknown) => {
+         throw isExpiredTransaction(error) ? conflict() : error;
+       });
+-    this.events.publish({
++    if (!(event.actor === 'system' && event.cardOutcome === undefined)) this.events.publish({
+       orderId: event.orderId,
+       userId: order.userId,
+       sandboxId: order.sandboxId,
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 0.85]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × the payment expiry job publishes one event per order it cancels 67ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > the payment expiry job publishes one event per order it cancels
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+
+## M8: a handler added to the gateway but not to SOCKET_EVENT_POLICIES
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..2e6f4d2e 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -133,6 +133,11 @@ export class RealtimeGateway
+     return { ok: true };
+   }
+ 
++  @SubscribeMessage('order.ping')
++  ping(): WatchAck {
++    return { ok: true };
++  }
++
+   onModuleDestroy(): void {
+     this.stopListening?.();
+   }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 0.86]
+exit 1
+       × lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks
+AssertionError: expected [ 'order.ping', 'order.unwatch', …(1) ] to deeply equal [ 'order.unwatch', 'order.watch' ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M10: the hub sends a token that arrives after its session ended
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 605d4c72..9ea327f2 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -54,7 +54,6 @@ function connect(hub: Hub, client: ApiClient, userId: string): Live {
+     auth: (send) => {
+       client.accessToken(rejected).then(
+         (token) => {
+-          if (hub.live?.socket !== socket || signedInUser(client) !== userId) return;
+           sent = token;
+           rejected = undefined;
+           send({ token });
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 1.71]
+exit 1
+     × never sends a token that arrives after its session ended 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > never sends a token that arrives after its session ended
+AssertionError: expected true to be false // Object.is equality
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+
+## M11: the page fetches on the first connection only, not on reconnects
+diff --git a/apps/web/src/features/orders/order-live.ts b/apps/web/src/features/orders/order-live.ts
+index ed1d1ce7..517a7d6e 100644
+--- a/apps/web/src/features/orders/order-live.ts
++++ b/apps/web/src/features/orders/order-live.ts
+@@ -25,6 +25,6 @@ export function followOrder(
+     onEvent: (update) => {
+       if (update.id === orderId) fetchAgain();
+     },
+-    onConnect: fetchAgain,
++    onConnect: (() => { let first = true; return () => { if (first) { first = false; fetchAgain(); } }; })(),
+   });
+ }
+$ (cd <clone>/apps/web && npx --no-install vitest run src/shared/realtime src/features/orders src/shared/api)   [load 1.81]
+exit 1
+     × fetches again on every connection, whether or not an event was seen 1111ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/features/orders/order-live.test.ts > following the shown order > fetches again on every connection, whether or not an event was seen
+AssertionError: expected [ 2, +0 ] to deeply equal [ 3, +0 ]
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 61 passed (62)
+
+## M12: the expiry timer is never cleared when the socket leaves first
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..24fd5aa8 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -104,9 +104,7 @@ export class RealtimeGateway
+     const expiry = setTimeout(() => {
+       socket.disconnect(true);
+     }, expiresAt.getTime() - this.clock.now().getTime());
+-    socket.once('disconnect', () => {
+-      clearTimeout(expiry);
+-    });
++    void expiry;
+   }
+ 
+   @SubscribeMessage(ORDER_WATCH)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.75]
+exit 1
+       × drops the expiry timer of a socket that leaves before its token expires 1539ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > drops the expiry timer of a socket that leaves before its token expires
+AssertionError: expected "disconnect" to not be called at all, but actually been called 1 times
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M13: an admin may watch only orders of its write scope
+diff --git a/apps/api/src/modules/orders/order-watch-scope.ts b/apps/api/src/modules/orders/order-watch-scope.ts
+index 8931477f..00660f56 100644
+--- a/apps/api/src/modules/orders/order-watch-scope.ts
++++ b/apps/api/src/modules/orders/order-watch-scope.ts
+@@ -16,7 +16,7 @@ export class OrderWatchScope implements OrderWatchPolicy {
+   }
+ 
+   async canWatch(actor: Actor, orderId: string): Promise<boolean> {
+-    const scope = actor.role === 'ADMIN' ? scopeFor(actor, 'read') : { userId: actor.userId };
++    const scope = actor.role === 'ADMIN' ? scopeFor(actor, 'write') : { userId: actor.userId };
+     return (await this.prisma.order.count({ where: { id: orderId, ...scope } })) > 0;
+   }
+ }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.77]
+exit 1
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 92ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M14: the handshake also takes a token from the query string
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..87a9f24b 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -139,7 +139,7 @@ export class RealtimeGateway
+ 
+   private admit(socket: RealtimeSocket): Error | undefined {
+     if (!this.origins.has(socket.handshake.headers.origin ?? '')) return refusal('FORBIDDEN');
+-    const auth = socketAuthSchema.safeParse(socket.handshake.auth);
++    const auth = socketAuthSchema.safeParse(socket.handshake.auth.token ? socket.handshake.auth : { token: socket.handshake.query.token });
+     const verified = auth.success ? this.tokens.verifyToken(auth.data.token) : null;
+     if (!verified) return refusal('UNAUTHENTICATED');
+     socket.data = verified;
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.57]
+exit 1
+       × authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused 136ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused
+AssertionError: expected 'connected' to be 'UNAUTHENTICATED' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## M15: the expiry timer fires 60 s after the token expires
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..d755c992 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -103,7 +103,7 @@ export class RealtimeGateway
+     void socket.join([userRoom(actor.userId), ...admins]);
+     const expiry = setTimeout(() => {
+       socket.disconnect(true);
+-    }, expiresAt.getTime() - this.clock.now().getTime());
++    }, expiresAt.getTime() - this.clock.now().getTime() + 60_000);
+     socket.once('disconnect', () => {
+       clearTimeout(expiry);
+     });
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.52]
+exit 1
+       × disconnects the socket when its token expires 20005ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > disconnects the socket when its token expires
+TestTimeoutError: Test timed out in 20000ms.
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## R1: the / middleware lets a handshake with a token through
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..c61e1412 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -49,7 +49,8 @@ const userRoom = (userId: string) => `user:${userId}`;
+ const adminRoom = (scope: string) => `admins:${scope}`;
+ const orderRoom = (orderId: string) => `order:${orderId}`;
+ const refusal = (code: SocketRefusal) => new Error(code);
+-const refuseEveryHandshake = (_socket: Socket, next: (error: Error) => void) => {
++const refuseEveryHandshake = (_socket: Socket, next: (error?: Error) => void) => {
++  if (typeof _socket.handshake.auth.token === 'string') { next(); return; }
+   next(refusal('FORBIDDEN'));
+ };
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.17]
+exit 1
+       × refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it 18ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it
+AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## R2: the catch moved outside the loop: one throw skips the handlers after it
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 8126194f..5fdf8d96 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -22,10 +22,12 @@ export class OrderEvents {
+    * request whose change committed still answers, and the others and the next change still run.
+    */
+   publish(change: OrderStatusChanged): void {
+-    for (const handler of this.handlers) {
+-      try {
++    try {
++      for (const handler of this.handlers) {
+         handler(change);
+-      } catch (error) {
++      }
++    } catch (error) {
++      {
+         this.logger.error(
+           `order.status_changed handler failed for order ${change.orderId}`,
+           error instanceof Error ? error.stack : String(error),
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.16]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 55ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected [ [ 'PLACED', 'CANCELLED' ], …(1) ] to deeply equal [ [ 'PLACED', 'CANCELLED' ], …(1) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+
+## R3: a handler error swallowed without a log
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 8126194f..53027a25 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -26,10 +26,7 @@ export class OrderEvents {
+       try {
+         handler(change);
+       } catch (error) {
+-        this.logger.error(
+-          `order.status_changed handler failed for order ${change.orderId}`,
+-          error instanceof Error ? error.stack : String(error),
+-        );
++        void error;
+       }
+     }
+   }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.30]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 35ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected "Mock" to be called with arguments: [ …(2) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+
+## R4: order.watch joins a room under another name than the one events go to
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..3e5223d0 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -118,7 +118,7 @@ export class RealtimeGateway
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+     if (!(await this.watching.canWatch(socket.data.actor, parsed.data.orderId)))
+       return { ok: false, code: 'NOT_FOUND' };
+-    await socket.join(orderRoom(parsed.data.orderId));
++    await socket.join(`watch:${parsed.data.orderId}`);
+     return { ok: true };
+   }
+ 
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.44]
+exit 1
+       × answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins 195ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+AssertionError: expected [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(33) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## R5: the stop function returned by subscribe does nothing
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 8126194f..987938d2 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -38,7 +38,7 @@ export class OrderEvents {
+   subscribe(handler: (change: OrderStatusChanged) => void): () => void {
+     this.handlers.add(handler);
+     return () => {
+-      this.handlers.delete(handler);
++      void handler;
+     };
+   }
+ }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.88]
+exit 0
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 2.05]
+exit 0
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+
+## R6: the gateway drops its stop function, so it never unsubscribes at shutdown
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..bff25a48 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -88,7 +88,7 @@ export class RealtimeGateway
+     namespace.use((socket, next) => {
+       next(this.admit(socket));
+     });
+-    this.stopListening = this.events.subscribe((change) => {
++    this.events.subscribe((change) => {
+       namespace.to(roomsOf(change)).emit(ORDER_UPDATED, {
+         id: change.orderId,
+         status: change.to,
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 2.05]
+exit 0
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.97]
+exit 0
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+
+## R7: the refusal registered on another namespace than /
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 5eeb926f..d8972fa7 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -84,7 +84,7 @@ export class RealtimeGateway
+   }
+ 
+   afterInit(namespace: RealtimeNamespace): void {
+-    namespace.server.of('/').use(refuseEveryHandshake);
++    namespace.server.of('/root').use(refuseEveryHandshake);
+     namespace.use((socket, next) => {
+       next(this.admit(socket));
+     });
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int src/modules/realtime)   [load 1.89]
+exit 1
+       × refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it 38ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| src/modules/realtime/realtime.gateway.int.test.ts > the /rt socket > handshake > refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it
+AssertionError: expected 'connected' to be 'FORBIDDEN' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+
+## R8: publish logs the first handler error and stops there
+diff --git a/apps/api/src/common/order-events.ts b/apps/api/src/common/order-events.ts
+index 8126194f..bd299236 100644
+--- a/apps/api/src/common/order-events.ts
++++ b/apps/api/src/common/order-events.ts
+@@ -30,6 +30,7 @@ export class OrderEvents {
+           `order.status_changed handler failed for order ${change.orderId}`,
+           error instanceof Error ? error.stack : String(error),
+         );
++        break;
+       }
+     }
+   }
+$ (cd <clone>/apps/api && npx --no-install vitest run --project int test/orders/order-events)   [load 1.74]
+exit 1
+DriverAdapterError: injected failure at commit
+DriverAdapterError: injected failure at commit
+     × a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event 46ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |int| test/orders/order-events.int.test.ts > order status events > a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event
+AssertionError: expected [ [ 'PLACED', 'CANCELLED' ], …(1) ] to deeply equal [ [ 'PLACED', 'CANCELLED' ], …(1) ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)

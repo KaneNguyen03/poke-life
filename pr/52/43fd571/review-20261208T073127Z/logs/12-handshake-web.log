@@ -1,0 +1,35 @@
+via web proxy
+valid token, allowed Origin                                connected
+no token                                                   refused:UNAUTHENTICATED
+empty token                                                refused:UNAUTHENTICATED
+token of wrong type                                        refused:UNAUTHENTICATED
+bad signature                                              refused:UNAUTHENTICATED
+same claims signed with another key                        refused:UNAUTHENTICATED
+alg none, no signature                                     refused:UNAUTHENTICATED
+payload swapped to admin, signature kept                   refused:UNAUTHENTICATED
+only the refresh cookie                                    refused:UNAUTHENTICATED
+only an Authorization header                               refused:UNAUTHENTICATED
+token in the query string                                  refused:UNAUTHENTICATED
+token in query and cookie together                         refused:UNAUTHENTICATED
+Origin outside WEB_ORIGINS                                 refused:FORBIDDEN
+no Origin header                                           refused:FORBIDDEN
+Origin: null                                               refused:FORBIDDEN
+Origin with a trailing slash                               refused:FORBIDDEN
+Origin of the API itself                                   refused:FORBIDDEN
+main namespace "/", no token                               refused:FORBIDDEN
+main namespace "/", valid token                            refused:FORBIDDEN
+main namespace "/", valid token, other Origin              refused:FORBIDDEN
+namespace /foo, no token                                   refused:Invalid namespace
+namespace /foo, valid token                                refused:Invalid namespace
+namespace /rt/, valid token                                refused:Invalid namespace
+namespace /RT, valid token                                 refused:Invalid namespace
+polling transport only, valid token                        refused:xhr poll error
+default path /socket.io, valid token                       timeout
+HTTP long-polling on the Engine.IO path                    400 {"code":0,"message":"Transport unknown"}
+HTTP long-polling on /socket.io                            200 <!doctype html> <html lang="en"> <head> <meta charset="UTF-8" /> <meta
+HTTP long-polling, EIO=3                                   400 {"code":0,"message":"Transport unknown"}
+Engine.IO path, websocket transport over plain GET         400 {"code":3,"message":"Bad request"}
+logout status                                              204
+HTTP GET /me with the signed-out session’s access token    200
+handshake with the signed-out session’s access token       connected
+held token seconds past its exp                            -870
