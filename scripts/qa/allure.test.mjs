@@ -282,9 +282,16 @@ const stopGroup = (child) => {
     if (error.code !== 'ESRCH') throw error;
   }
 };
-const stopStub = (pid, npm) => {
-  if (pid > 0 && running(pid) && cmdline(pid).includes(npm)) process.kill(pid, 'SIGKILL');
+const stopIf = (pid, check) => {
+  if (!(pid > 0 && running(pid) && check(cmdline(pid)))) return;
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error;
+  }
 };
+const stopStub = (pid, npm) => stopIf(pid, (argv) => argv.includes(npm));
+const recorded = (pid) => ({ pid, argv: cmdline(pid).join('\0') });
 const napping = (pid) =>
   stat(pid)?.state === 'S' &&
   children(pid).some((c) => c.argv[0]?.endsWith('sleep') && c.argv[1] === '20');
@@ -1260,8 +1267,10 @@ test(
           s.write(join(s.state, 'load'), load);
           const p = s.start([], { PATH: `${s.bin}:${guard}:${process.env.PATH}` });
           await until(() => ready(s, p), what);
-          seen.push(p.child.pid, ...children(p.child.pid).map((c) => c.pid));
-          if (s.read('hanging-reset')) seen.push(Number(s.read('hanging-reset')));
+          for (const pid of [p.child.pid, ...children(p.child.pid).map((c) => c.pid)])
+            seen.push(recorded(pid));
+          const stub = Number(s.read('hanging-reset'));
+          if (stub && !seen.some((r) => r.pid === stub)) seen.push(recorded(stub));
           await assert.rejects(
             until(() => false, 'a wait that cannot end', 200),
             /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
@@ -1269,7 +1278,15 @@ test(
         } finally {
           s.cleanup();
         }
-        await until(() => !seen.some(running), `every process of the run to stop: ${seen}`, 10000);
+        await until(
+          () => !seen.some((r) => running(r.pid)),
+          'every process of the run to stop',
+          10000,
+        ).catch((error) => {
+          throw new Error(
+            `${error.message}; still running: ${seen.filter((r) => running(r.pid)).map((r) => r.pid)}`,
+          );
+        });
       }
       await new Promise((r) => setTimeout(r, 1000));
       assert.equal(
@@ -1277,8 +1294,40 @@ test(
         '',
       );
     } finally {
-      for (const pid of seen.filter(running)) process.kill(pid, 'SIGKILL');
+      for (const r of seen) stopIf(r.pid, (argv) => argv.join('\0') === r.argv);
       rmSync(guard, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  'cleanup still removes the temp home when a stub exits between its check and its kill',
+  signalCase,
+  async () => {
+    const s = setup({ plan: { reset: { hang: true } } });
+    const kill = process.kill;
+    let stub;
+    try {
+      const p = s.start();
+      await until(
+        () => s.read('hanging-reset') && p.out.includes('stub reset'),
+        'db:reset to hang, relayed by the script',
+      );
+      stub = recorded(Number(s.read('hanging-reset')));
+      process.kill = (pid, signal) => {
+        if (pid !== stub.pid) return kill.call(process, pid, signal);
+        kill.call(process, pid, 'SIGKILL');
+        throw Object.assign(new Error(`kill ESRCH`), { code: 'ESRCH' });
+      };
+      assert.doesNotThrow(() => s.cleanup());
+      process.kill = kill;
+      assert.equal(existsSync(s.home), false);
+      await until(() => !running(stub.pid), 'the stub to stop after cleanup', 10000);
+      await within(p.done, 'the script to exit after cleanup');
+    } finally {
+      process.kill = kill;
+      s.cleanup();
+      if (stub) stopIf(stub.pid, (argv) => argv.join('\0') === stub.argv);
     }
   },
 );
