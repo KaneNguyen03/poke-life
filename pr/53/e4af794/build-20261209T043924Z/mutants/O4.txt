@@ -1,0 +1,30 @@
+mutant O4: ran prints its file on a pass
+head: 26c140877d0edbede3ed40b643d237a1d71a72af, in a scratch clone (qa.test.sh at the final head bbf89e9 differs from it only in where the ts.net mask may start; M3, the mutant of that line, was re-run at bbf89e9)
+ran: 2026-12-08T17:14:48.629553+00:00, 17:11:33 up 12 days,  7:32,  2 users,  load average: 3.26, 3.50, 2.70
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index a4dc7f3d..743cd329 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -37,7 +37,7 @@ const mask = (line) =>
+     line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
+   );
+ const out = [mask(head)];
+-if (rc !== "0") {
++if (true) {
+   if (!existsSync(file)) out.push("     | (no output file)");
+   else {
+     const text = readFileSync(file, "utf8").replace(/\n$/, "");
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a passing test file prints its one ok line, and nothing else (got ok   stub test file
+FAIL a label holding the run's last line goes through the guard too (got ok <line held back by the log guard: allure-report-url>
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/     | (no output file)/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+
+qa scripts self-test: 238/241 passed
+
+processes of the run left after it: none

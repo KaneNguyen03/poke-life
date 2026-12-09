@@ -1,0 +1,101 @@
+break B4-scratch: one real case of scripts/qa/scratch.test.sh broken, at head bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, in a scratch clone (the final head bbf89e9 differs only in where the ts.net mask may start)
+ran: 2026-12-08T18:41:54.772650+00:00, 18:38:56 up 12 days,  8:59,  2 users,  load average: 2.28, 2.51, 2.69
+
+change:
+diff --git a/scripts/qa/scratch.test.sh b/scripts/qa/scratch.test.sh
+index a827ee75..e87b65f5 100755
+--- a/scripts/qa/scratch.test.sh
++++ b/scripts/qa/scratch.test.sh
+@@ -50,7 +50,7 @@ run_status() { run "$@"; rc=$?; echo "$rc"; }
+ field() { sed -n "s/^$1 //p" "$t/out" | head -1; }
+ listing() { (cd "$TMPDIR" && find . | sort); }
+ 
+-run new feature; ok "$?" 0 "new <branch> makes a folder and a clone"
++run new feature; ok "$?" 1 "new <branch> makes a folder and a clone"
+ s1="$(field folder)"
+ ok "$(dirname "$s1")" "$TMPDIR" "the folder is made by mktemp -d in TMPDIR"
+ ok "$(git -C "$s1/clone" log --format=%s -1 HEAD^2 2>/dev/null)" main "origin/main is merged into the clone by default"
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+qa scripts self-test: 240/241 passed
+
+gitleaks dir <the whole qa.test.sh output> -c .gitleaks.toml: exit 0; no leaks found
+gitleaks dir <the whole qa.test.sh output> -c scripts/qa/gitleaks-logs.toml: exit 0; no leaks found
+save-log.sh <the whole qa.test.sh output> to a scratch bare remote (QA_LOGS_REMOTE): exit 0; saved: pr/0/bcb6028/review-20261208T000003Z
+
+what qa.test.sh printed for the failing file (its FAIL line and the printed output, first 400 lines):
+FAIL scratch.sh self-test (scratch.sh self-test: 71/72 passed) (got 1, want 0)
+     | FAIL new <branch> makes a folder and a clone (got 0, want 1)
+     | ok   the folder is made by mktemp -d in TMPDIR
+     | ok   origin/main is merged into the clone by default
+     | ok   new <branch> --no-merge
+     | ok   --no-merge checks out the bare head
+     | ok   foreign: a folder without the marker is refused
+     | ok   foreign: a folder holding another folder's marker is refused
+     | ok   foreign: and the refused folder is untouched
+     | ok   foreign: a pattern is refused
+     | ok   foreign: a relative path is refused
+     | ok   foreign: and no scratch folder was removed
+     | ok   clean removes a folder it made
+     | ok   db:destroy: runs in the clone, while the folder still exists
+     | ok   db:destroy is not run through an external symlink
+     | ok   db:destroy: then the folder is gone
+     | ok   outside: every other entry in TMPDIR is still there
+     | ok   outside: files behind symlinks, in a sibling tmp.* and in a foreign folder are kept
+     | ok   a failing db:destroy stops the clean-up
+     | ok   and the folder is kept
+     | ok   the next clean removes it
+     | ok   new on a head without db:destroy
+     | ok   clean of a clone without db:destroy
+     | ok   npm is not called there
+     | ok   and the clean says so
+     | ok   new without a ref makes a folder only
+     | ok   holding only the marker
+     | ok   and clean removes it
+     | ok   conflict: a head that does not merge with origin/main stops
+     | ok   conflict: and says the author must merge main first
+     | ok   conflict: and leaves nothing behind
+     | ok   a short SHA known only to this repository is fetched from it
+     | ok   and checked out
+     | ok   and cleaned
+     | ok   new from a local repo with a pushed branch and local-only commit succeeds
+     | ok   the local-only commit is checked out before origin/main is merged
+     | ok   the cloned tree contains the local-only change
+     | ok   and cleaned
+     | ok   new another clone for the lingering-resource check
+     | ok   clean refuses to remove a folder while resources remain after two destroys
+     | ok   the error names the remaining container
+     | ok   the error names the remaining volume
+     | ok   the folder is kept as a handle for the database
+     | ok   db:destroy is retried once
+     | ok   the error identifies the clone project
+     | ok   the marker remains after refusing cleanup
+     | ok   clean removes the folder after the resources disappear
+     | ok   the recovered cleanup removes its folder
+     | ok   an unknown ref stops
+     | ok   and leaves nothing behind
+     | ok   N5 a volume left without a container keeps the folder
+     | ok   N5 and names the volume
+     | ok   N5 the folder is kept
+     | ok   N5 once the volume is gone, clean removes it
+     | ok   N6 another project's resources are not this clone's
+     | ok   N6 and the folder is removed
+     | ok   N4 a Docker error while checking keeps the folder
+     | ok   N4 and says it could not verify
+     | ok   N4 the next clean removes it
+     | ok   N10 a failing dev-env.mjs --get keeps the folder
+     | ok   N10 and says so
+     | ok   N10 and db:destroy is not run without its project
+     | ok   N10 the next clean removes it
+     | ok   N9 new from a local ref while the caller's main is behind the remote's
+     | ok   N9 the clone's origin is the real remote, not the caller repository
+     | ok   N9 it merges the remote's main, not the caller's stale local main
+     | ok   N9 so the remote's newer commit is in the tested tree
+     | ok   M1 a symlink to a scratch folder is refused
+     | ok   M3 a path that is not the one new printed (/tmp/tmp.Xot2bD3K4T/tmp/tmp.J2xICgzvMi/.) is refused
+     | ok   M9 / is refused
+     | ok   M1 M3 and the folder is still there
+     | ok   M11 a marker that is a symlink is refused
+     | ok   M11 and the folder is kept
+     | scratch.sh self-test: 71/72 passed

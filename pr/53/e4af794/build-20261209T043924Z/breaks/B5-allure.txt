@@ -1,0 +1,100 @@
+break B5-allure: one real case of scripts/qa/allure.test.mjs broken, at head bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, in a scratch clone (the final head bbf89e9 differs only in where the ts.net mask may start)
+ran: 2026-12-08T18:44:55.470161+00:00, 18:41:54 up 12 days,  9:02,  2 users,  load average: 1.62, 2.24, 2.57
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..d531c5b8 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -525,7 +525,7 @@ test('a clean run: every suite in order, each into its own folder, all of it sen
+       /every suite passed and the report was uploaded; the sender's output, with the report link, is in \S+upload.txt, which is private$/,
+     );
+     noLeak(r.out);
+-    assert.equal(readFileSync(join(run, 'upload.txt'), 'utf8'), `sent files\n${link}\n`);
++    assert.equal(readFileSync(join(run, 'upload.txt'), 'utf8'), `sent files\n${link}\nX`);
+     assert.equal(statSync(join(run, 'upload.txt')).mode & 0o777, 0o600);
+   } finally {
+     s.cleanup();
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+qa scripts self-test: 240/241 passed
+
+gitleaks dir <the whole qa.test.sh output> -c .gitleaks.toml: exit 0; no leaks found
+gitleaks dir <the whole qa.test.sh output> -c scripts/qa/gitleaks-logs.toml: exit 0; no leaks found
+save-log.sh <the whole qa.test.sh output> to a scratch bare remote (QA_LOGS_REMOTE): exit 0; saved: pr/0/bcb6028/review-20261208T000004Z
+
+what qa.test.sh printed for the failing file (its FAIL line and the printed output, first 400 lines):
+FAIL Allure guard and video self-test (got 1, want 0)
+     | ✔ missing credentials or sender stops before npm, without reading credentials (28.062454ms)
+     | ✔ check-results: no case, a missing label, a suite that wrote nothing (195.397982ms)
+     | ✔ video.mjs refuses a file that is not .webm or .mp4, and writes nothing (44.38016ms)
+     | ✔ features are read from the map file as text, and an unknown one names the map (147.025466ms)
+     | ✔ the results folder is always outside the checkout, and an absolute one (1588.308118ms)
+     | ✖ a clean run: every suite in order, each into its own folder, all of it sent, then the database removed (2394.967744ms)
+     | ✔ run identity: default name, --pr, environment.properties and the execution link (4720.705312ms)
+     | ✔ --selftest sends to the throwaway project, and only the report number is printed (6554.181486ms)
+     | ✔ the variables the sender requires are checked by name, as the sender script names them (6329.313529ms)
+     | ✔ results that share a historyId are named in one warning, and the run goes on (2110.572922ms)
+     | ✔ B1: poke-life takes only a clean checkout on origin/main; anything else needs --selftest (4342.616413ms)
+     | ✔ B1 with real git: only a clean checkout of the remote main reaches poke-life (4460.321946ms)
+     | ✔ the sender only ever gets poke-life or poke-life-selftest (4250.368136ms)
+     | ✔ S1: the broken result opens with the lines that name the failure (227.025194ms)
+     | ✔ a sender failure names its exit code and step, and says when the project does not exist (4277.647311ms)
+     | ✔ B2: the report link stays in the private file, on success and on a failed upload (2119.996313ms)
+     | ✔ B3: an assertion fails: every suite that exited non-zero has its own broken result, and the run exits 1 (2148.449646ms)
+     | ✔ B3: a beforeAll throws: every suite that exited non-zero has its own broken result, and the run exits 1 (2174.339263ms)
+     | ✔ B3: a test file throws at import: every suite that exited non-zero has its own broken result, and the run exits 1 (2135.726218ms)
+     | ✔ B3: an unhandled rejection in a passing test: every suite that exited non-zero has its own broken result, and the run exits 1 (2181.177136ms)
+     | ✔ B3: a coverage threshold fails: every suite that exited non-zero has its own broken result, and the run exits 1 (2137.928616ms)
+     | ✔ B3: an assertion failure and an import error in one suite: every suite that exited non-zero has its own broken result, and the run exits 1 (2194.639484ms)
+     | ✔ B3: two suites fail, one writes nothing: every suite that exited non-zero has its own broken result, and the run exits 1 (2190.624887ms)
+     | ✔ a suite that exits 0 with no results stops the run before the upload; the database is still removed (2012.32549ms)
+     | ✔ a result without both labels stops before the upload (2091.281897ms)
+     | ✔ N5: a file name written by two suites stops the run before the upload (2104.543086ms)
+     | ✔ S3: no credential value reaches the output, under bash -x, with a space or a ; in a value (4288.777139ms)
+     | ✔ S2: an exported database variable is refused, by name, before anything runs (2212.144067ms)
+     | ✔ S2: an existing database of this checkout, in any state, is refused and left as it was (898.801542ms)
+     | ✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (2965.537381ms)
+     | ✔ S2: TERM during db:reset stops it, then leaves no container and no volume (670.08119ms)
+     | ✔ S2: TERM to the script alone stops the running suite before the database is removed (1269.912525ms)
+     | ✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2372.228801ms)
+     | ✔ cleanup still removes the temp home when a stub exits between its check and its kill (568.759202ms)
+     | ✔ S4 and N4: videos need a known feature, and are checked and copied before any suite runs (444.218756ms)
+     | ✔ S4: the recording time comes from the run, not from the date command (2220.636099ms)
+     | ✔ S4: one recording result per feature, with no status, its own historyId and the given feature (2261.567782ms)
+     | ℹ tests 37
+     | ℹ suites 0
+     | ℹ pass 36
+     | ℹ fail 1
+     | ℹ cancelled 0
+     | ℹ skipped 0
+     | ℹ todo 0
+     | ℹ duration_ms 85431.207047
+     | 
+     | ✖ failing tests:
+     | 
+     | test at scripts/qa/allure.test.mjs:489:1
+     | ✖ a clean run: every suite in order, each into its own folder, all of it sent, then the database removed (2394.967744ms)
+     |   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+     |   + actual - expected
+     |   
+     |     'sent files\n' +
+     |   +   '<report server 1>/projects/poke-life/reports/7/index.html\n'
+     |   -   '<report server 1>/projects/poke-life/reports/7/index.html\n' +
+     |   -   'X'
+     |   
+     |       at TestContext.<anonymous> (file://<clone>/scripts/qa/allure.test.mjs:528:12)
+     |       at Test.runInAsyncScope (node:async_hooks:226:14)
+     |       at Test.run (node:internal/test_runner/test:1402:25)
+     |       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+     |       at Test.postRun (node:internal/test_runner/test:1542:19)
+     |       at Test.run (node:internal/test_runner/test:1467:12)
+     |       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+     |     generatedMessage: true,
+     |     code: 'ERR_ASSERTION',
+     |     actual: 'sent files\n<report server 1>/projects/poke-life/reports/7/index.html\n',
+     |     expected: 'sent files\n<report server 1>/projects/poke-life/reports/7/index.html\nX',
+     |     operator: 'strictEqual',
+     |     diff: 'simple'
+     |   }

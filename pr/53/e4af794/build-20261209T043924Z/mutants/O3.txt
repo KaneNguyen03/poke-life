@@ -1,0 +1,33 @@
+mutant O3: until made a fixed 1 s sleep
+head: bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, in a scratch clone (allure.test.mjs and allure-run.sh are the same at the final head bbf89e9)
+ran: 2026-12-08T18:11:23.726015+00:00, 18:11:07 up 12 days,  8:31,  2 users,  load average: 1.34, 2.69, 5.70
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..e3462ec5 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -237,9 +237,7 @@ function setup({
+ }
+ 
+ const until = async (check, what, ms = 60000) => {
+-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+-    if (check()) return;
+-  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
++  await new Promise((r) => setTimeout(r, 1000));
+ };
+ const within = (promise, what, ms = 60000) =>
+   Promise.race([
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: an interrupt|S2: TERM|S2: a signal case|cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2015.559914ms)
+AssertionError [ERR_ASSERTION]: Missing expected rejection.
+expected: /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
+
+ℹ pass 7
+ℹ fail 1
+
+processes of the run left after it: none

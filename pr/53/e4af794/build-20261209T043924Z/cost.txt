@@ -1,0 +1,13 @@
+the filter's cost: ran on a failing 200,000-line output, at head bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, run on this machine (aarch64, 2 cores, shared)
+uptime:  18:17:02 up 12 days,  8:37,  2 users,  load average: 0.75, 1.36, 4.14
+plain run 1: 3341 ms, printed 200001 lines, held back 0
+plain run 2: 3395 ms, printed 200001 lines, held back 0
+plain run 3: 3539 ms, printed 200001 lines, held back 0
+flagged run 1: 2200 ms, printed 200001 lines, held back 10
+flagged run 2: 2240 ms, printed 200001 lines, held back 10
+flagged run 3: 2526 ms, printed 200001 lines, held back 10
+a pass (the label only): 943 ms
+for scale, fb72dab-era sed prefixing alone: 34 ms
+
+plain: 200,000 lines of ordinary text, none flagged. flagged: 200,000 lines with 10 base64 report links, so one extra gitleaks round.
+masked on two 40,000-character runs of host characters (the review's backtracking case): 2718 ms at bcb6028 (the ts.net mask started at every label); 41 ms at bbf89e9110b95632e3a4e6bd44b112500e5eff76, whose mask starts only where no host character precedes

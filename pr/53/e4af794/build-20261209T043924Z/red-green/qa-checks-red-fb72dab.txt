@@ -1,0 +1,36 @@
+red: this PR's new qa.test.sh checks (S3, N6, N7, N10, N12, the IPv6 rule) put into fb72dab's qa.test.sh, which keeps fb72dab's shown/ran and gitleaks-logs.toml
+uptime:  16:48:40 up 12 days,  7:09,  2 users,  load average: 1.59, 1.16, 0.95
+command: GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+exit code: 1
+
+the new checks' result lines:
+ok   a passing test file prints its one ok line, and nothing else
+ok   a failing link check's printed output names each of its 12 failing cases
+ok   and shows each case's mismatch
+ok   and masks every raw address, host and link in place, so no line is held back
+ok   and holds no tailnet address, tailnet host or report-server link
+ok   and save-log.sh keeps it
+FAIL and a placeholder replaces only the server, so the rest of the line stays (got 1, want 0)
+FAIL and an escaped newline before a link is kept (got 1, want 0)
+FAIL and before a link with no scheme (got 1, want 0)
+FAIL and two different servers get two different placeholders (got 0, want 2)
+ok   and ends with a whole line, so the next line of the log starts on its own
+ok   and ends with a newline
+ok   a failing check on encoded and case-folded links still names each of its 7 cases
+FAIL and holds back each line the guard refuses, naming the rule (got , want held back by the log guard: allure-report-url held back by the log guard: tailnet-address )
+FAIL and what it prints passes the log guard (got 1, want 0)
+FAIL and save-log.sh keeps it (got 3, want 0)
+FAIL a label holding the run's last line goes through the guard too (got ok   a label with the run's last line (<a base64 report link, removed from this file>), want ok <line held back by the log guard: allure-report-url>)
+FAIL a NUL byte in the output is not printed (got 1, want 0)
+FAIL and shows as <NUL> (got 1, want 0)
+ok   and save-log.sh keeps the printed output as text
+FAIL when gitleaks exits 2 without a report, ran prints neither the label nor the output (got FAIL stub guard down (got 1, want 0)
+FAIL when gitleaks exits 1 without a report, ran prints neither the label nor the output (got FAIL stub guard down (got 1, want 0)
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/FAIL stub empty (got 1, want 0)/     | /FAIL stub CR (got 1, want 0)/     | a~     | /     | b~     | c/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+FAIL save-log.sh refuses a tailnet-range IPv6 address (got 0, want 3)
+ok   and keeps documentation, NAT64 and near-miss IPv6 addresses
+FAIL and ran masks it in place (got      | peer [<the sample tailnet IPv6 address, removed from this file>]:4050 up, want      | peer [<tailnet address 1>]:4050 up)
+ok   and save-log.sh keeps what ran prints
+ok   every node --test or unit file run through a temp file goes through ran
+qa scripts self-test: 225/241 passed
+note: two FAIL lines printed the fixtures themselves (the base64 report link the label check builds, and the sample tailnet IPv6 address); both values are replaced in this file so it passes the log guard

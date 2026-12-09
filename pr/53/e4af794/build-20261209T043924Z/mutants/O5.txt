@@ -1,0 +1,31 @@
+mutant O5: ran always passes
+head: 26c140877d0edbede3ed40b643d237a1d71a72af, in a scratch clone (qa.test.sh at the final head bbf89e9 differs from it only in where the ts.net mask may start; M3, the mutant of that line, was re-run at bbf89e9)
+ran: 2026-12-08T17:18:07.691770+00:00, 17:14:48 up 12 days,  7:35,  2 users,  load average: 3.37, 3.60, 2.91
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index a4dc7f3d..aed6f3e2 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -83,7 +83,7 @@ guarded() {
+ }
+ ran() {
+   local head
+-  if [ "$1" = 0 ]; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
++  if true; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
+   guarded "$head" "$1" "$3"
+ }
+ save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a failing test file run through a temp file gets its FAIL line (got ok   stub test file, want FAIL stub test file (got 1, want 0))
+FAIL when gitleaks exits 2 without a report, ran prints neither the label nor the output (got ok <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>, want FAIL <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>)
+FAIL when gitleaks exits 1 without a report, ran prints neither the label nor the output (got ok <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>, want FAIL <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>)
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/ok   stub empty/     | (no output)/ok   stub CR/     | a/     | b<CR>c/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+
+qa scripts self-test: 237/241 passed
+
+processes of the run left after it: none

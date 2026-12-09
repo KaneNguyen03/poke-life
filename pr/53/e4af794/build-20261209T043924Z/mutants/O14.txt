@@ -1,0 +1,43 @@
+mutant O14: the load gate waits for host busy only, with K4
+head: bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, in a scratch clone (allure.test.mjs and allure-run.sh are the same at the final head bbf89e9)
+ran: 2026-12-08T18:11:33.632423+00:00, 18:11:23 up 12 days,  8:31,  2 users,  load average: 1.04, 2.56, 5.61
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..f84a6748 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -118,7 +118,7 @@ trap cleanup EXIT
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ trap 'exit 129' HUP
+-nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
++nap() { sleep "$1" & wait "$!"; child=""; }
+ run_child() {
+   local log="$1" code=0
+   shift
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..09b18bfc 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -1165,7 +1165,7 @@ test(
+       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+         const p = s.start();
+         await until(
+-          () => p.out.includes('host busy') && napping(p.child.pid),
++          () => p.out.includes('host busy'),
+           `the load wait's sleep 20, before ${signal}`,
+         );
+         const nap = children(p.child.pid).map((c) => c.pid);
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: an interrupt|S2: TERM|S2: a signal case|cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (278.268094ms)
+AssertionError [ERR_ASSERTION]: the load wait is stopped
+
+ℹ pass 7
+ℹ fail 1
+
+processes of the run left after it: none

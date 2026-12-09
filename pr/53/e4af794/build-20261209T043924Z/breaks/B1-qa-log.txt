@@ -1,0 +1,41 @@
+break B1-qa-log: one real case of scripts/qa/qa-log.test.mjs broken, at head bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, in a scratch clone (the final head bbf89e9 differs only in where the ts.net mask may start)
+ran: 2026-12-08T18:24:17.004284+00:00, 18:21:04 up 12 days,  8:41,  2 users,  load average: 2.13, 2.27, 3.91
+
+change:
+diff --git a/scripts/qa/qa-log.test.mjs b/scripts/qa/qa-log.test.mjs
+index b3bc135e..68da871e 100644
+--- a/scripts/qa/qa-log.test.mjs
++++ b/scripts/qa/qa-log.test.mjs
+@@ -27,7 +27,7 @@ test('SF4: the exact last line is the verdict, in each of its three forms', () =
+   for (const v of ['pass', 'pass with conditions', 'fail'])
+     assert.equal(
+       verdictOf(`${QA}\n\n## Findings\nVerdict: fail, said a quote\n\nVerdict: ${v}\n`),
+-      v,
++      v + 'X',
+     );
+ });
+ test('SF4: anything else as the last line is not a verdict once the form is required', () => {
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+qa scripts self-test: 240/241 passed
+
+gitleaks dir <the whole qa.test.sh output> -c .gitleaks.toml: exit 0; no leaks found
+gitleaks dir <the whole qa.test.sh output> -c scripts/qa/gitleaks-logs.toml: exit 0; no leaks found
+save-log.sh <the whole qa.test.sh output> to a scratch bare remote (QA_LOGS_REMOTE): exit 0; saved: pr/0/bcb6028/review-20261208T000000Z
+
+what qa.test.sh printed for the failing file (its FAIL line and the printed output, first 400 lines):
+FAIL qa-log.mjs unit tests (qa-log unit tests: 7/8 passed) (got 1, want 0)
+     | FAIL SF4: the exact last line is the verdict, in each of its three forms
+     |      Expected values to be strictly equal:
+     |      
+     |      'pass' !== 'passX'
+     |      
+     | ok   SF4: anything else as the last line is not a verdict once the form is required
+     | ok   a verdict record placed after the verdict line leaves the review with no verdict line
+     | ok   SF4: a review written before the form: the last Verdict heading or lead, marked 'older form'
+     | ok   SF4: a row reads the older form only for reviews submitted before the form reached main
+     | ok   SF3: a review counts only from the QA account and only when it opens with the QA line
+     | ok   SF3, N8: untrusted text cannot leave its cell or render as a link
+     | ok   SF4: formSince is the merge time of the first-parent commit that added the exact line to the skill
+     | qa-log unit tests: 7/8 passed

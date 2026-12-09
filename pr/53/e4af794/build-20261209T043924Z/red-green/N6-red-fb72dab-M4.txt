@@ -1,0 +1,20 @@
+N6 red: the review's M4 (shown() without its final newline) on fb72dab's qa.test.sh: its checks do not catch it
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 552e09a8..3d458ae4 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -24,7 +24,7 @@ process.stdout.write(
+     .replace(/(?:https?:\/\/)?[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, "<report server>")
+     .replace(new RegExp(`(^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), "$1<tailnet address>")
+     .replace(/\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, "<tailnet host>")
+-    .replace(/^/gm, "     | ") + "\n",
++    .replace(/^/gm, "     | "),
+ );
+ ' "$1"
+ }
+uptime:  16:54:23 up 12 days,  7:14,  2 users,  load average: 0.45, 1.07, 1.03
+command: GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+exit code: 0
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+ok   and ends with a whole line, so the next line of the log starts on its own
+qa scripts self-test: 222/222 passed

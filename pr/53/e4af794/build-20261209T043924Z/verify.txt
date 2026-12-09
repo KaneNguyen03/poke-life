@@ -1,0 +1,60 @@
+verify on a fresh clone of fc43fbec8463cab0be94401fa97013a9ce910cb0 (scripts/qa/scratch.sh new <full SHA>, from the local branch since it is not pushed); origin/main fb72daba29523b523996b7223ecc5c17b5293e05
+started 2026-12-09T04:21:59Z
+
+== node --test scripts/qa/allure.test.mjs
+uptime:  04:21:59 up 12 days, 18:42,  2 users,  load average: 1.36, 2.93, 2.48
+exit code: 0
+ℹ tests 37
+ℹ pass 37
+ℹ fail 0
+ℹ duration_ms 91972.035806
+
+== GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+uptime:  04:23:31 up 12 days, 18:43,  2 users,  load average: 2.27, 2.75, 2.45
+exit code: 0
+FAIL lines: 0
+qa scripts self-test: 241/241 passed
+
+== npx --yes prettier@3.10.1 --check scripts/qa/allure.test.mjs (the .sh and .toml files have no Prettier parser)
+Checking formatting...
+All matched files use Prettier code style!
+exit code: 0
+
+== gitleaks git --redact over origin/main..HEAD, with .gitleaks.toml
+INF 7 commits scanned.
+INF scanned ~12316 bytes (12.32 KB) in 234ms
+INF no leaks found
+exit code: 0
+
+== gitleaks git --redact over origin/main..HEAD, with scripts/qa/gitleaks-logs.toml
+INF 7 commits scanned.
+INF scanned ~12316 bytes (12.32 KB) in 231ms
+WRN leaks found: 1
+exit code: 1 (the one finding: tailnet-address-v6 scripts/qa/qa.test.sh:630 in commit 14c7a50, the IPv6 fixture's printf format, which matches this PR's own new rule; fc43fbe builds it at run time, so the tree at the head is clean with this config, but the history keeps 14c7a50; the repository's secret-scan uses .gitleaks.toml, which finds nothing)
+
+== comment grep: git diff origin/main... | grep -E '^\+.*(//|/\*|#)'
++{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
++const link = `http://box.example:${port}/${svc}/projects/x/reports/5/index.html`;
++printf 'before the link\n%s\n' "$(printf '%s' "http://box.example:$port/$svc/projects/x" | base64 | tr -d "\n")" > "$t/label-run"
++  printf '#!/bin/sh\nexit %s\n' "$code" > "$t/badgl/gitleaks"; chmod 700 "$t/badgl/gitleaks"
+exit code: 0 (no comment: three are http:// in links built at run time from variables, one is a shebang inside a string that writes a stub)
+
+== GH_REPO=KaneNguyen03/poke-life node scripts/guards/plan-scope.mjs --title <pr-title.txt> --body-file <pr-body.md> --base origin/main (no PR number yet)
+Route: none needed (no product path changed).
+exit code: 0
+
+files changed against origin/main:
+ scripts/qa/allure.test.mjs    |  61 ++++++++++++++++--
+ scripts/qa/gitleaks-logs.toml |   7 +++
+ scripts/qa/qa.test.sh         | 142 ++++++++++++++++++++++++++++++++++++------
+ 3 files changed, 186 insertions(+), 24 deletions(-)
+commits:
+fc43fbec test(qa): build the IPv6 fixture at run time, and describe the rule without an address
+bbf89e91 fix(qa): the host mask starts only where a host can start, so a long run is scanned once
+bcb60288 test(qa): the cleanup case waits for its stub to stop instead of reading its state once
+79f16039 test(qa): the cleanup case checks its stub is stopped and stops it itself, and recorded pids are listed once
+26c14087 test(qa): build the label check's base64 without GNU base64's -w
+e4f83523 fix(qa): cleanup survives a stub that exits before its kill, and recorded kills check identity
+14c7a50c fix(qa): ran prints only what the log guard clears
+finished 2026-12-09T04:26:39Z
+scratch.sh clean of the verify clone: done 2026-12-09T04:27:14Z

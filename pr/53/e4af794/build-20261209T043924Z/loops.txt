@@ -1,0 +1,39 @@
+loop start 2026-12-09T03:50:44Z head bcb60288e0ce008d7b7eaffbbcdd2c5ec918a90a, 30 runs, one at a time, each under systemd-run --user --scope -p CPUQuota=25%, each started at a 1-minute load of 4 or less; pattern: S2: an interrupt|S2: TERM|S2: a signal case|cleanup still
+run 1 exit 0 secs 22 load 0.66 passed 5 failed 0
+run 2 exit 0 secs 21 load 0.99 passed 5 failed 0
+run 3 exit 0 secs 22 load 1.29 passed 5 failed 0
+run 4 exit 0 secs 21 load 0.98 passed 5 failed 0
+run 5 exit 0 secs 22 load 0.98 passed 5 failed 0
+run 6 exit 0 secs 22 load 1.67 passed 5 failed 0
+run 7 exit 0 secs 22 load 2.30 passed 5 failed 0
+run 8 exit 0 secs 22 load 2.92 passed 5 failed 0
+run 9 exit 0 secs 21 load 2.25 passed 5 failed 0
+run 10 exit 0 secs 21 load 2.38 passed 5 failed 0
+run 11 exit 0 secs 22 load 1.77 passed 5 failed 0
+run 12 exit 0 secs 23 load 1.65 passed 5 failed 0
+run 13 exit 0 secs 24 load 1.53 passed 5 failed 0
+run 14 exit 0 secs 24 load 1.53 passed 5 failed 0
+run 15 exit 0 secs 23 load 2.28 passed 5 failed 0
+run 16 exit 0 secs 22 load 2.25 passed 5 failed 0
+run 17 exit 0 secs 23 load 1.87 passed 5 failed 0
+run 18 exit 0 secs 23 load 1.66 passed 5 failed 0
+run 19 exit 0 secs 22 load 1.45 passed 5 failed 0
+run 20 exit 0 secs 22 load 1.19 passed 5 failed 0
+run 21 exit 0 secs 22 load 2.46 passed 5 failed 0
+run 22 exit 0 secs 21 load 1.90 passed 5 failed 0
+run 23 exit 0 secs 22 load 1.38 passed 5 failed 0
+run 24 exit 0 secs 22 load 1.35 passed 5 failed 0
+run 25 exit 0 secs 21 load 1.32 passed 5 failed 0
+run 26 exit 0 secs 22 load 2.30 passed 5 failed 0
+run 27 exit 0 secs 23 load 2.00 passed 5 failed 0
+run 28 exit 0 secs 22 load 1.67 passed 5 failed 0
+run 29 exit 0 secs 21 load 1.77 passed 5 failed 0
+run 30 exit 0 secs 22 load 1.41 passed 5 failed 0
+loop end 2026-12-09T04:01:47Z runs 30 failed runs 0
+per case, over all runs:
+     30 ✔ S2: TERM during db:reset stops it, then leaves no container and no volume
+     30 ✔ S2: TERM to the script alone stops the running suite before the database is removed
+     30 ✔ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally
+     30 ✔ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate
+     30 ✔ cleanup still removes the temp home when a stub exits between its check and its kill
+note: the loop ran at bcb6028; allure.test.mjs and allure-run.sh are the same at the final head bbf89e9

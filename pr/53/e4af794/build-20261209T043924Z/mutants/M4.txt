@@ -1,0 +1,29 @@
+mutant M4: the printer without its final newline
+head: 26c140877d0edbede3ed40b643d237a1d71a72af, in a scratch clone (qa.test.sh at the final head bbf89e9 differs from it only in where the ts.net mask may start; M3, the mutant of that line, was re-run at bbf89e9)
+ran: 2026-12-08T17:54:26.973651+00:00, 17:48:38 up 12 days,  8:09,  2 users,  load average: 3.97, 10.30, 8.15
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index a4dc7f3d..59b6eed9 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -45,7 +45,7 @@ if (rc !== "0") {
+     else for (const line of text.split("\n")) out.push(`     | ${mask(line)}`);
+   }
+ }
+-process.stdout.write(out.join("\n") + "\n");
++process.stdout.write(out.join("\n"));
+ ' "$@"
+ }
+ held() {
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and ends with a newline (got 0, want 1)
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   xFAIL stub empty (got 1, want 0)/     | (no output)FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+
+
+
+processes of the run left after it: none

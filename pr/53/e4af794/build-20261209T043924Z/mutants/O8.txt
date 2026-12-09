@@ -1,0 +1,27 @@
+mutant O8: the Allure call site back to ok $? 0
+head: 26c140877d0edbede3ed40b643d237a1d71a72af, in a scratch clone (qa.test.sh at the final head bbf89e9 differs from it only in where the ts.net mask may start; M3, the mutant of that line, was re-run at bbf89e9)
+ran: 2026-12-08T17:24:22.262139+00:00, 17:21:01 up 12 days,  7:41,  2 users,  load average: 3.25, 3.27, 3.03
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index a4dc7f3d..c67aa890 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -637,6 +637,6 @@ ok "$(sed -n 2p "$t/v6-shown/out.txt")" "     | peer [<tailnet address 1>]:$port
+ ok "$(save "$t/v6-shown" "pr/51/abcdef0/review-20261207T000006Z")" 0 "and save-log.sh keeps what ran prints"
+ total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh")"
+ ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
+-node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
++node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ok $? 0 "Allure guard and video self-test"
+ echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+ [ "$fail" -eq 0 ]
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL every node --test or unit file run through a temp file goes through ran (got 1 1, want 1 0)
+
+qa scripts self-test: 240/241 passed
+
+processes of the run left after it: none
