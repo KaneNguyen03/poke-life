@@ -22,16 +22,20 @@ const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
 const rules = [
   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
-  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,5}(?![0-9a-f:])/gi, ""],
+  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6}(?![0-9a-f:])/gi, ""],
   ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
 ];
 const seen = new Map();
+const count = new Map();
 const mask = (line) =>
   rules.reduce(
     (text, [name, rule]) =>
       text.replace(rule, (found) => {
         const key = `${name} ${found}`;
-        if (!seen.has(key)) seen.set(key, [...seen.keys()].filter((k) => k.startsWith(`${name} `)).length + 1);
+        if (!seen.has(key)) {
+          count.set(name, (count.get(name) ?? 0) + 1);
+          seen.set(key, count.get(name));
+        }
         return `<${name} ${seen.get(key)}>`;
       }),
     line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
@@ -78,13 +82,14 @@ guarded() {
     fi
     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
   done
-  echo "${1%% *} <held back: the log guard could not clear this output (gitleaks exit $code, round $round)>"
+  echo "FAIL <held back: the log guard could not clear this output (gitleaks exit $code, round $round)>"
   rm -rf -- "$d" "$d.json"
+  return 1
 }
 ran() {
   local head
   if [ "$1" = 0 ]; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
-  guarded "$head" "$1" "$3"
+  guarded "$head" "$1" "$3" || { [ "$1" != 0 ] || { pass=$((pass - 1)); fail=$((fail + 1)); }; }
 }
 save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
 fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
@@ -624,6 +629,8 @@ for code in 2 1; do
   printf '#!/bin/sh\nexit %s\n' "$code" > "$t/badgl/gitleaks"; chmod 700 "$t/badgl/gitleaks"
   (PATH="$t/badgl:$PATH"; ran 1 "stub guard down" "$t/badgl-run") > "$t/badgl-shown"
   ok "$(cat "$t/badgl-shown")" "FAIL <held back: the log guard could not clear this output (gitleaks exit $code, round 1)>" "when gitleaks exits $code without a report, ran prints neither the label nor the output"
+  (PATH="$t/badgl:$PATH"; pass=0; fail=0; ran 0 "stub guard down" "$t/badgl-run"; echo "pass=$pass fail=$fail") > "$t/badgl-shown"
+  ok "$(tr '\n' '/' < "$t/badgl-shown")" "FAIL <held back: the log guard could not clear this output (gitleaks exit $code, round 1)>/pass=0 fail=1/" "and on a passing run it prints FAIL and counts a failure, when gitleaks exits $code"
 done
 (ran 0 "x" "$t/missing-run"; ran 1 "stub empty" /dev/null; printf 'a\r\nb\rc\n' > "$t/cr-run"; ran 1 "stub CR" "$t/cr-run") > "$t/edges-shown"
 ok "$(tr '\r' '~' < "$t/edges-shown" | tr '\n' '/')" "ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/" "an empty output prints that it is empty, and a CR gets no second prefix"
@@ -635,6 +642,20 @@ ok "$(save "$t/v6ok" "pr/51/abcdef0/review-20261207T000005Z")" 0 "and keeps docu
 mkdir -p "$t/v6-shown"; (ran 1 "stub v6" "$t/v6/out.txt") > "$t/v6-shown/out.txt"
 ok "$(sed -n 2p "$t/v6-shown/out.txt")" "     | peer [<tailnet address 1>]:$port up" "and ran masks it in place"
 ok "$(save "$t/v6-shown" "pr/51/abcdef0/review-20261207T000006Z")" 0 "and save-log.sh keeps what ran prints"
+v6z="$(printf 'fd%s:%s:%s:%s:%s:%s:%s::' 7a 115c a1e0 1 2 3 "$((2 * 2))")"
+v6x="${v6z%::}:0"
+n6=0
+for form in "$v6z" "$v6x"; do
+  n6=$((n6 + 1))
+  rm -rf "$t/v6f"; mkdir -p "$t/v6f"; printf 'peer %s up\n' "$form" > "$t/v6f/out.txt"
+  ok "$(save "$t/v6f" "pr/51/abcdef0/review-20261207T00002${n6}Z")" 3 "save-log.sh refuses tailnet IPv6 form $n6 of 2 (ending in ::, then its expanded twin)"
+  (ran 1 "stub v6 form" "$t/v6f/out.txt") > "$t/v6f-shown"
+  ok "$(sed -n 2p "$t/v6f-shown")" "     | peer <tailnet address 1> up" "and ran masks that form whole"
+done
+hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; done)"
+printf '%s\n' "$hosts" > "$t/num-run"
+(ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"
+ok "$(sed -n '2,5p' "$t/num-shown" | tr '\n' '/')" "     | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/" "distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number"
 total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh")"
 ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
