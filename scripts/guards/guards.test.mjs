@@ -35,7 +35,7 @@ const S = (n) => scope.sections[n].title;
 test('every PR in the plan table has a section with the same title, and no extra ones', () => {
   const plan = readFileSync(join(root, 'docs/v2-plan.md'), 'utf8');
   const rows = [...plan.matchAll(/^\| (\w+) \| `([^`]+)`/gm)].map((m) => [m[1], m[2]]);
-  assert.equal(rows.length, 26);
+  assert.equal(rows.length, 30);
   for (const [id, title] of rows) assert.equal(scope.sections[id]?.title, title, `section ${id}`);
   assert.deepEqual(Object.keys(scope.sections).sort(), rows.map(([id]) => id).sort());
 });

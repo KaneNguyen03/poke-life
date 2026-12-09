@@ -43,11 +43,15 @@ says what they enforce and where. Do not repeat their steps in a brief.
 | 11 | `feat(web): checkout, payment page and the e2e harness` | 8, 10 |
 | 12 | `feat(web): order history, detail and cancel` | 11 |
 | 13 | `feat(realtime): authenticated socket and live order tracking` | 12 |
-| 14 | `feat(admin): orders board` | 13 |
-| 15 | `feat(admin): catalog management` | 9b |
-| 16 | `feat(admin): statistics` | 7, 9b |
+| 13a | `feat(web): design system: tokens, fonts and base components` | 13 |
+| 13b | `feat(catalog): product photos and ingredient drawings` | 13a |
+| 13c | `feat(web): restyle the menu, the bowl builder and the cart` | 13b |
+| 13d | `feat(web): restyle checkout, payment, orders, tracking and sign-in` | 13b |
+| 14 | `feat(admin): orders board` | 13c, 13d |
+| 15 | `feat(admin): catalog management` | 13c, 13d |
+| 16 | `feat(admin): statistics` | 13c, 13d |
 | 17 | `feat(chat): chat API and socket events` | 13 |
-| 18 | `feat(chat): customer drawer and admin inbox` | 17 |
+| 18 | `feat(chat): customer drawer and admin inbox` | 17, 13c, 13d |
 | 19 | `feat(ai): bowl suggestions API` | 6; merges after 18 (AI is the last phase) |
 | 20 | `feat(web): AI suggestions in the builder` | 10, 19 |
 | 21a | `chore(deploy): release image, production compose with tunnel, deploy with rollback` | 18 |
@@ -60,13 +64,18 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 0 ─ 1 ─┬─ 2 ─────────────────┐
        └─ 3 ─ 4a ─ 4b ─┬─ 5 ─┴─ 6 ─┬─ 7 ─ 8 ─────────────────┐
                        │           │                          │
-                       └─ 9a ──────┴─ 9b ─┬─ 10 ─────────────┴─ 11 ─ 12 ─ 13 ─┬─ 14
-                                          ├─ 15                                └─ 17 ─ 18 ─ 19 ─ 20
-                                          └─ 16 (also needs 7)                              │
+                       └─ 9a ──────┴─ 9b ─── 10 ─────────────┴─ 11 ─ 12 ─ 13 ─┬─ 13a ─ 13b ─┬─ 13c ─┬─ 14, 15, 16
+                                                                              │             └─ 13d ─┘
+                                                                              └─ 17 ─ 18 (also needs 13c and 13d) ─ 19 ─ 20
                                                                      18 ─ 21a ─ 21b ─ [Kane deploys] ─ 22
 ```
 
-**Changed from the previous revision:**
+**Changed in the revision of 2026-12-09:**
+
+- The visual design track, PRs 13a to 13d (design §7.4), lands after 13 and before 14, as Kane decided (decisions 14 to 16). That makes 29 PRs.
+- 14, 15, 16 and 18 now wait for 13c and 13d, so every admin and chat screen is built on the design system instead of being restyled later.
+
+**Changed in the revision of 2026-11-29:**
 
 - PR 4 is split into 4a and 4b, PR 9 into 9a and 9b, and PR 21 into 21a and 21b. That makes 25 PRs.
 - PR 6 now depends on 5. The real-admin policy for catalog writes ships with the catalog routes in PR 6 (SF-F).
@@ -77,6 +86,8 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - 2 with 3, 4a and 4b.
 - 9a with 5 and 6.
 - 7 and 8 with 9b and 10.
+- 13c with 13d.
+- 17 with 13a to 13d (17 has no screen).
 - 14, 15 and 16 once their inputs merge.
 - 19 can be written while 14–18 are in review, but it merges last.
 - 21a can be written alongside 19 and 20.
@@ -365,9 +376,122 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - A `wscat` connection to `/rt` without a token must be refused.
     - Pass when both hold.
 
+## PR 13a — `feat(web): design system: tokens, fonts and base components`
+
+- **Depends on:** 13. PRs 13a to 13d are the visual design track (design §7.4); the reference is `docs/design/market-table/`.
+- **May touch:** `apps/web/src/app/{theme.css,theme.test.ts,Shell.tsx,Header.tsx}`, `apps/web/src/shared/ui/**`, `apps/web/public/fonts/**`, `apps/web/index.html`, locale files.
+- **Change:**
+  - `theme.css`: the colour tokens of §7.4.2 (light in `@theme`, dark in the existing media block), the type, space, shape, shadow and motion tokens of §7.4.4 and §7.4.5, the `@font-face` rules, and base styles: body in Be Vietnam Pro on `canvas`, headings in Fraunces, the focus ring, and motion only under `prefers-reduced-motion: no-preference`.
+  - `apps/web/public/fonts/`: the ten WOFF2 files named in the reference README (§2) and the two `OFL.txt` files. The coordinator supplies the files; the PR adds no font package and no download tooling. `index.html` preloads the Latin files of Fraunces and of Be Vietnam Pro 400.
+  - `apps/web/src/shared/ui/`: the buttons (`buttonClass` keeps its name and its `primary` and `quiet` variants, and gains `brand-quiet`, `danger-quiet` and `text`), card, panel, pills and badges, price, form field with its error state, choice card, and the icons, each as §7.4.6 describes. `Field` and `buttonClass` keep their exports, so no feature file changes.
+  - The header and the shell in the new look (§7.4.6 Header, Cart pill, Language switch, Session).
+  - Every page keeps working and keeps its flows. Pages that 13c and 13d restyle look half-way until then. The stepper (13c) and the status timeline (13d) arrive with their first users.
+  - The PR adds no package (§7.4.10). The font files do not count toward the 600 lines.
+- **Must not change:** any route; the header's `banner` landmark; the link names "Poke Life", "Build a bowl" and "Orders"; the cart link's name starting with "Cart" and its `cart-count` test id; `current-user`; the "Language" group with `aria-pressed` and `lang` on each button; "Sign in" and "Sign out".
+- **Visible result:** every page in Fraunces and Be Vietnam Pro on cream paper, with the new header, in light and dark.
+- **Comparing with the reference** (13a to 13d): capture each named page full-page with Playwright's Chromium at 390 × 844 and 1440 × 900, with the colour scheme light and dark and the language English and Vietnamese, and keep the captures with the live log. Put each beside its reference in `docs/design/market-table/screenshots/`, and list every difference in the PR body as *content* (data, names, times, cart contents), *later* (a part a later design PR restyles) or *defect* (anything else that departs from design §7.4). A capture with no reference (dark or Vietnamese beyond the menu's first screen, and the pages without one) is checked against §7.4 itself. Pass when no difference is a defect.
+- **Verification:**
+  - Unit:
+    - `theme.test.ts` reads `theme.css` and checks every pair of the §7.4.3 table, in light and in dark, against its minimum, and that each of the 19 colour tokens of §7.4.2 has a light and a dark value. Setting light `--color-muted` to `#8c7b6f` (3.74:1 on `canvas`) must make it fail.
+    - The same test fails on any `url(` in `theme.css` outside `/fonts/`.
+    - The existing header, route and feature tests pass with no change to their assertions.
+  - E2E: no change to `e2e/`; every spec passes.
+  - Live: `npm run db:reset`, then `npm run dev`.
+    - Open `/` and `/build` signed out, and `/orders` after "Try the demo", at both widths, in both schemes and both languages.
+    - Every font request goes to the web app's own origin under `/fonts/`. DevTools (`CSS.getPlatformFontsForNode`) reports Fraunces for the `h1` and Be Vietnam Pro for body text, on the Vietnamese pages too, and no other family.
+    - Compare the header with `menu-390.png`, `menu-1440.png` and `menu-390-dark-first-screen.png` as above.
+    - Tab from the top of `/` through the header: each control shows the focus ring. At 390, each header control measures at least 44 × 44.
+    - A cash order still goes through: build rice + salmon + edamame, check out, and the order page shows Placed.
+    - Pass when all hold.
+
+## PR 13b — `feat(catalog): product photos and ingredient drawings`
+
+- **Depends on:** 13a.
+- **May touch:**
+  - `apps/web/public/images/products/**`;
+  - `apps/api/prisma/seed/**` and `apps/api/prisma/seed.ts` (each product's `imageUrl` only);
+  - `apps/web/src/shared/ui/ProductPhoto*`, `apps/web/src/shared/ui/IngredientDrawing*`;
+  - `apps/web/src/app/theme.css` (the `--color-food-*` tokens) and `apps/web/src/app/Shell.tsx` (the footer);
+  - `apps/web/src/features/menu/ProductCard.tsx` and `apps/web/src/features/bowl-builder/BowlBuilderPage.tsx` (placing the photo and the drawing only);
+  - locale files, and `README.md` (a "Credits" section).
+- **Change:**
+  - The forty WebP files of design §7.4.7 (ten photos at 192, 384, 768 and 1024 px). The coordinator supplies them, made from the ten AI-generated originals; the PR adds no image tooling and no package.
+  - The seed sets each of the ten products' `imageUrl` to `/images/products/<slug>-1024.webp`. No other seed value changes.
+  - `ProductPhoto`: the circle crop with the photo's bowl ratio, `srcset` and `sizes`, `width`, `height`, `decoding` and loading, the alt text in English and Vietnamese, and the fallbacks for another URL and for none (§7.4.7).
+  - `IngredientDrawing`: the twenty drawings of §7.4.8 keyed by slug, the fallback drawing, and the food tokens in `theme.css`.
+  - The photo on each menu card and the drawing on each builder ingredient. Laying out those pages is 13c's.
+  - The footer with the credits line in both languages, and a "Credits" section in `README.md`: the dish photos are AI-generated.
+  - The images do not count toward the 600 lines. If the twenty drawings take the PR past 600, the PR body says so.
+- **Must not change:** the product card's `product-card` test id, `data-slug`, `data-field` and `data-action="add-to-cart"` attributes and its "Add … to cart" names; the builder's test ids, `data-field`s, `data-action`s and labels; any seed id, price, kcal or recipe (the figures PRs 6 to 12 test).
+- **Visible result:** every product shows its own photo, and every ingredient its drawing.
+- **Verification:**
+  - Unit:
+    - For each of the ten photos, the four files exist in `apps/web/public/images/products/`, and none is over 200 KB.
+    - `ProductPhoto` with a seeded URL lists the four widths in `srcset`, sets `sizes` from the circle's diameter and the photo's ratio, and sets `--bowl`. With an `https` URL it renders that one source with a ratio of 1; with none, the empty circle with `alt=""`.
+    - The alt text is "Classic Salmon poke bowl, from above" in English and "Bát Cá hồi truyền thống, nhìn từ trên xuống" in Vietnamese, "Miso soup, from above" for a side, and `alt=""` where the caller marks the photo decorative.
+    - `IngredientDrawing` renders a drawing for each of the twenty seed slugs, with `aria-hidden`, and the fallback for an unknown slug.
+    - The seed's integration test: every product has an `imageUrl` of the form above.
+  - E2E: no change to `e2e/`; every spec passes.
+  - Live: `npm run db:reset`, then `npm run dev`.
+    - `GET /api/v1/products` lists ten products, each with its own `imageUrl` of the form above.
+    - Open `/` and `/build` at both widths, in both schemes and both languages. Every menu card shows its own dish in a circle with no grey table inside it and no rim cut off; every builder ingredient shows its drawing.
+    - The network log of `/` at 1440 shows only `.webp` photo requests, one width per photo (the one `srcset` picks for its `sizes`), and no `.png`.
+    - The accessibility tree gives each card photo its alt text in the page's language.
+    - The footer reads "Dish photos are AI-generated." in English and "Ảnh món ăn được tạo bằng AI." in Vietnamese, and `README.md` says it under "Credits".
+    - Compare `/` with `menu-390.png` and `menu-1440.png` as in 13a. The side cards now show their own photos and no placeholder caption: a *content* difference.
+    - Pass when all hold.
+
+## PR 13c — `feat(web): restyle the menu, the bowl builder and the cart`
+
+- **Depends on:** 13b. It can be built alongside 13d.
+- **May touch:** `apps/web/src/features/{menu,demo,bowl-builder,cart}/**`, `apps/web/src/shared/ui/Stepper*`, locale files.
+- **Change:**
+  - Menu (`/`) as in the reference: the hero with Classic Salmon's photo and the mango shape, the demo entry panel, the build-your-own banner with ingredient drawings and its brand-quiet "Build a bowl", the bowl cards with their photos overlapping the card tops, and the side cards.
+  - Builder (`/build`): the "Start from a signature bowl" buttons with 28 px photos; numbered steps; ingredient cards in their default, selected, maxed and unavailable states, with diet tags and the "Max" pill; the summary as a sticky card from 1024 px and as a bottom bar on phones, with `scroll-padding-bottom`.
+  - The stepper moves from `features/bowl-builder/controls.tsx` to `shared/ui/Stepper.tsx` in the §7.4.6 look, with its `data-action`s and labels unchanged, and the cart uses it too.
+  - Cart (`/cart`): each line with a 48 px photo (a product) or the bowl's drawings (a custom bowl), the stepper, Remove, the totals, and "Checkout" as the page's main action.
+  - Built from 13a's components and 13b's photo and drawings, and no package.
+- **Must not change:** the routes `/`, `/build` and `/cart` and their flows; every `data-testid`, `data-field`, `data-action` and `data-slug` on these pages, among them `product-card`, `demo-panel`, `bowl-summary`, `cart-count`, `add-to-cart`, `add`, `start-from`, `decrement`, `increment` and `remove`; the names the tests query, among them "Try the demo", "Open admin view", "Build a bowl", "Add to cart" and "Checkout"; the English and Vietnamese strings.
+- **Visible result:** the menu, the builder and the cart look like the reference.
+- **Verification:**
+  - Unit: the existing menu, demo, builder and cart tests pass with no change to their assertions. The stepper disables − at 1 and + at its maximum, and the builder shows "Max 3" at Cucumber's maximum.
+  - E2E: no change to `e2e/`; every spec passes.
+  - Live: `npm run db:reset`, then `npm run dev`, signed out.
+    - In `/build`, make the reference bowl: brown rice, salmon 2, edamame, avocado, cucumber 3, spicy mayo and crispy onion. The summary must show 924 kcal and 186,000 ₫, and Cucumber's + must be disabled with "Max 3". Add it to the cart, then add Classic Salmon from the menu.
+    - Capture `/`, `/build` (with the bowl in progress) and `/cart` at both widths, in both schemes and both languages, and compare with `menu-*`, `builder-*` and the contact sheet as in 13a. The cart has no reference: check it against §7.4.6.
+    - Tab through `/build` at 390: no focused control is hidden under the bottom bar. Every control on the three pages measures at least 44 × 44 at 390.
+    - Each page has exactly one solid `brand` button: "Try the demo", "Add to cart" and "Checkout".
+    - With reduced motion emulated, a card and a button have a computed `transition-duration` of `0s`.
+    - Pass when all hold.
+
+## PR 13d — `feat(web): restyle checkout, payment, orders, tracking and sign-in`
+
+- **Depends on:** 13b. It can be built alongside 13c.
+- **May touch:** `apps/web/src/features/{checkout,orders,auth}/**`, `apps/web/src/shared/ui/StatusTimeline*`, locale files.
+- **Change:**
+  - Order detail (`/orders/:id`) as in the reference: the title with its status badge, "Cancel order" as danger-quiet, the status timeline of §7.4.6 with the highlight for the event that just arrived, the items with 48 px photos and the totals, and the details panel.
+  - Orders list (`/orders`): one card per order with its number, date, status badge and total.
+  - Checkout (`/checkout`): the form fields and the payment-method choice cards of §7.4.6, the `CART_STALE` confirmation as a `highlight` panel, the totals, and "Place order" as the main action.
+  - Pay (`/pay/:orderId`) with "Pay" as the main action and "Decline" as a quiet button, and order placed (`/order-placed/:orderId`).
+  - Sign-in (`/login`, `/admin/login`) and register (`/register`): one card, the fields and one main action.
+  - `StatusTimeline` in `shared/ui`. Built from 13a's components and 13b's photo, and no package.
+- **Must not change:** the routes and the flows (checkout, the `CART_STALE` confirmation, pay or decline, cancel and its confirmation, live tracking); every `data-testid`, `data-field` and `data-action` on these pages, among them `checkout-form`, `checkout-total`, `cart-stale`, `order-error`, `pay`, `pay-amount`, `order-placed`, `orders`, `orders-empty`, `order`, `cancel-notice`, `status`, `total`, `new-total`, `number`, `event-status`, `place-order`, `cancel` and `confirm-cancel`; the labels and names the tests query: "Name", "Phone", "Delivery address", "Note for the restaurant (optional)", "Cash on delivery", "Card (simulated)", "Place order", "Confirm and place order", "Pay", "Decline", "Cancel order", "Yes, cancel it", "See this order", "Try again" and "Sign out"; the `status` and `alert` roles.
+- **Visible result:** ordering, paying and tracking look like the reference.
+- **Verification:**
+  - Unit: the existing checkout, orders and auth tests pass with no change to their assertions. The timeline marks the event that just arrived and moves the mark on the next update. The status badge shows its word and icon for each of the six statuses.
+  - E2E: no change to `e2e/`; `ordering.spec.ts`, `orders.spec.ts` and `tracking.spec.ts` pass.
+  - Live: `npm run db:reset`, then `npm run dev`.
+    - "Try the demo", then order Classic Salmon, the bowl of 13c (924 kcal) and two Miso soups, cash on delivery. The order page must show 410,000 ₫ with 15,000 ₫ delivery, and Placed.
+    - "Open admin view", and move the order to Preparing with the API call. Within 2 s the customer tab shows Preparing on `highlight`, which fades after about 3 s; with reduced motion emulated it stays. "Cancel order" is gone.
+    - Place a second order by simulated card, capture the pay page, then decline.
+    - Capture `/checkout` (with a cart), `/pay/:orderId`, `/order-placed/:orderId`, `/orders`, `/orders/:id` (before and after the update), `/login` and `/register` at both widths, in both schemes and both languages. Compare `/orders/:id` with `order-390.png` and `order-1440.png` as in 13a; check the others against §7.4.6.
+    - Every control on these pages measures at least 44 × 44 at 390, and Tab shows the focus ring on each.
+    - Pass when all hold.
+
 ## PR 14 — `feat(admin): orders board`
 
-- **Depends on:** 13.
+- **Depends on:** 13c and 13d (the design track), and so on 13.
+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/web/src/features/admin/orders/**`, admin routes, locale files, `e2e/**`.
 - **Change:** `/admin/orders`: status columns, live arrivals, buttons for legal next statuses only, and a reason dialog for cancelling from Out for delivery (§7.3).
 - **Visible result:** the kitchen board.
@@ -381,7 +505,8 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 ## PR 15 — `feat(admin): catalog management`
 
-- **Depends on:** 9b.
+- **Depends on:** 13c and 13d (the design track), and so on 9b.
+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/web/src/features/admin/catalog/**`, admin routes, locale files.
 - **Change:** the ingredient table (create, edit, availability, archive) and the product list with a recipe editor showing computed kcal. Read-only with a banner for sandbox admins.
 - **Visible result:** a real admin edits the menu in the browser.
@@ -394,7 +519,8 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 ## PR 16 — `feat(admin): statistics`
 
-- **Depends on:** 7, 9b.
+- **Depends on:** 13c and 13d (the design track), and so on 7 and 9b.
+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/api/src/modules/stats/**`, `packages/contracts/src/stats.ts`, `apps/web/src/features/admin/stats/**`, `apps/api/test/**`, the seed (60 days of fictional orders in the seed sandbox).
 - **Change:**
   - `GET /admin/stats?from&to` with the §7.3 metrics: one SQL query per metric, `Asia/Ho_Chi_Minh` day buckets, and `scopeFor`.
@@ -415,6 +541,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 17 — `feat(chat): chat API and socket events`
 
 - **Depends on:** 13 (and so on 5).
+- **Design:** it adds no screen. PR 18 builds the chat screens from the design system of design §7.4.
 - **May touch:** `apps/api/src/modules/chat/**`, `apps/api/src/modules/realtime/**` (chat events), the Prisma schema and a new migration (`ChatThread`, `ChatMessage` with its CHECK; the sender FK is **Cascade**, §5.2), `packages/contracts/src/chat.ts`, `apps/api/test/**`.
 - **Change:** threads and messages, `GET /chat/thread(/messages)`, the admin thread endpoints through `scopeFor`, `chat.send` with ack, validation and rate limit, and read markers.
 - **Visible result:** a chat round trip with socket clients.
@@ -433,7 +560,8 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 ## PR 18 — `feat(chat): customer drawer and admin inbox`
 
-- **Depends on:** 17.
+- **Depends on:** 17, 13c and 13d (the design track).
+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/web/src/features/chat/**`, `apps/web/src/features/admin/chat/**`, locale files, `e2e/**`.
 - **Change:** the chat drawer for customers, and the admin inbox with unread markers (§7.2 step 7, §7.3).
 - **Visible result:** two-way chat in the browser.
@@ -474,6 +602,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 20 — `feat(web): AI suggestions in the builder`
 
 - **Depends on:** 10, 19.
+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/web/src/features/ai-suggest/**`, `apps/web/src/features/bowl-builder/**` (one entry point), locale files, `e2e/**`.
 - **Change:** a "Suggest bowls for my target" panel with a kcal slider and diet chips. Cards show name, reason, kcal and price, with "Use this bowl", a fallback badge, and a rate-limit message.
 - **Visible result:** a suggestion one click away from the cart.
@@ -536,7 +665,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - the design §12 before and after table, with every "after" value measured on `main` and on the live site;
   - how to run it locally;
   - how it was built with coding agents;
-  - credits to the v1 team by GitHub handle, with a link to `v1-2024`.
+  - credits to the v1 team by GitHub handle, with a link to `v1-2024`, and the statement from PR 13b that the dish photos are AI-generated.
 - **Visible result:** the case-study page.
 - **Verification:**
   - Unit: a link check passes over the README and docs.

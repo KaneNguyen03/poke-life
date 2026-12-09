@@ -18,6 +18,9 @@ what was decided.
 | 9 | 2026-11-29 | The old Render service no longer exists. | [plan](v2-plan.md) PR 1 (its auto-deploy step is moot) |
 | 10 | 2026-11-29 | Agents never deploy. Kane runs every deploy. | [plan](v2-plan.md) PRs 21a and 21b, [agent pipeline](process/agent-pipeline.md) |
 | 13 | 2026-12-02 | Kane decided (Vietnam time) that v1 defect M1, test files whose only check is "should be defined", is proven gone by a small guard in CI, not by the unit job plus the coverage gate. | [CI guards](../scripts/guards/README.md), [v1 defect register](quality/v1-defects.md) |
+| 14 | 2026-12-09 | Kane decided on 8 and 9 December that the visual design pass comes right after plan PR 13 and before the admin pages (PR 14). | [plan](v2-plan.md) PRs 13a to 13d |
+| 15 | 2026-12-09 | The visual direction is Direction 1, "Market Table": warm and photo-led, cream paper, white rounded cards, one terracotta main action, bowls cut out as circles, Fraunces and Be Vietnam Pro (SIL OFL, self-hosted). | [v2 design](v2-design.md) §7.4 |
+| 16 | 2026-12-09 | Dish photos are AI-generated in one style (overhead, light grey stone table, speckled off-white bowl), every product has one, and the repository says plainly that they are AI-generated. | [v2 design](v2-design.md) §7.4.7 |
 
 ## Open
 
