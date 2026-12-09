@@ -1,0 +1,135 @@
+
+######## undefined findings 15
+- [should-fix] 13a live step builds a bowl with no sauce, so it cannot be checked out
+    @ <clone>/docs/v2-plan.md:404
+    ev: Plan line 404, added by this PR (git diff origin/main...HEAD, +line 86), says: 'A cash order still goes through: build rice + salmon + edamame, check out'. The rule at packages/domain/src/bowl.ts:43 is SAUCE { min: 1, max: 2 }, and the seed puts edamame in TOPPING (apps/api/prisma/seed/catalog.ts:72). So quoteBowl returns TOO_FEW SAUCE, and BowlBuilderPage.tsx:173 keeps 'Add to cart' disabled (`disabled={!quote.ok || !room}`). e2e/ordering.spec.ts:4 uses SAUCE_BOWL = ['rice','salmon','edamame','shoyu'] for this reason.
+    why: The scenario ends with 'Pass when all hold'. The builder and QA cannot pass this step as written, so they will improvise different bowls. Adding shoyu (705 kcal, the plan's own seed figure) fixes it.
+- [should-fix] Order lines have no imageUrl, kind or slug, but 13d must show 48 px photos on them
+    @ <clone>/packages/contracts/src/orders.ts:113
+    ev: orderLineSchema (orders.ts:113-131) has id, kind PRODUCT|CUSTOM_BOWL, productId, names, prices, quantity, and ingredients[] with ingredientId only. It has no imageUrl, no product slug and no ingredient slug. Plan 13d line 472 asks for 'the items with 48 px photos'. OrderPage.tsx imports no catalog query (only orderQuery, line 20). packages/contracts/src/orders.ts and apps/api/src/modules/orders/** are outside 13d's globs (plan-scope.json 13d).
+    why: The 13d builder has two choices, and neither the plan nor §7.4 names one. It can fetch /products and /ingredients and join by productId and ingredientId (an archived product then falls back to the empty circle, against the order's snapshot rule), or change the contract and API outside its scope. The
+- [should-fix] 13c's demo button, built as in the reference, breaks two tests that only 13d may edit
+    @ <clone>/apps/web/src/features/checkout/CheckoutPage.test.tsx:96
+    ev: CheckoutPage.test.tsx:96 and OrdersPage.test.tsx:169 both assert `toContain('>Try the demo</button>')` on DemoPanel output (DemoPanel is in features/demo, owned by 13c). The reference markup is `<button class="btn btn-primary">Try the demo<svg ... href="#i-arrow"/></svg></button>` (<reference>/direction-1/menu.html:49), which puts the icon after the text. DemoPanel.test.tsx:35-36 extracts names with `/<button[^>]*>([^<]*)<\/button>/`, so any child element breaks it too. Plan 13c line 447 globs cover features/{menu,demo,bowl-builder,cart}/** only, and 13c must keep 'existing ... tests' passing with no change to their assertions.
+    why: If 13c follows the reference, CI goes red on test files outside its scope, which it may not change. The plan should say where icons sit relative to the text, or name these test files in 13c's scope.
+- [should-fix] Sign-in-first screens get two brand buttons, and neither 13c nor 13d can fix it alone
+    @ <clone>/apps/web/src/features/orders/SignInFirst.tsx:7
+    ev: SignInFirst.tsx imports DemoPanel (13c's) and AuthForm (13d's). CheckoutPage.test.tsx:93-100 shows a signed-out /checkout offering both 'Try the demo' and a sign-in form. DemoPanel.tsx:95 makes 'Try the demo' buttonClass() (primary), and so does AuthForm.tsx:47 for its submit. §7.4.1 (v2-design.md:321) says 'Exactly one solid terracotta (brand) button per view', and §7.4.6 (line 470) makes 'Try the demo' the menu's main action.
+    why: Signed-out /checkout and /orders will show two solid brand buttons. The fix needs a variant prop on DemoPanel (13c's globs) plus its use in checkout and orders (13d's globs), and the plan assigns it to neither.
+- [should-fix] The sources of the drawings, icons and bowl mark are not in the repository, and no one is named to supply them
+    @ <clone>/docs/design/market-table/README.md:13
+    ev: README:13 says 'Not in the repository: the mockup HTML and `ui.css`, the fonts, the photos'. The plan has the coordinator supply only the fonts (v2-plan.md:385) and the photos (v2-plan.md:418). The 20 ingredient drawings (147 SVG elements, about 16.6k characters in <reference>/direction-1/builder.html), the 17 icons, the wordmark's bowl mark and the hero's mango shape exist only in that mockup HTML. The mockup's symbol ids also differ from 7 seed slugs: ing-greens, ing-chicken, ing-seaweed, ing-ginger, ing-mayo, ing-onion and ing-tempura, against mixed-greens, teriyaki-chicken, seaweed-salad, pickled-ginger, spicy-mayo, crispy-onion and tempura-flakes (seed/catalog.ts:
+    why: Without the sources, 13b must redraw 20 drawings and 13a must redraw the icons from PNG screenshots, and a reviewer cannot check them against anything. If the coordinator hands over the mockup, copying its ids gives 7 fallback drawings.
+- [should-fix] 13a puts the status badge in shared/ui/**, but 13d tests it and cannot touch it
+    @ <clone>/docs/v2-plan.md:481
+    ev: 13a (line 386) builds 'pills and badges ... and the icons' in apps/web/src/shared/ui/**. The 13d unit test (line 481) is 'The status badge shows its word and icon for each of the six statuses'. 13d's globs (line 470, plan-scope.json 13d) cover only shared/ui/StatusTimeline*. A badge test beside a 13a badge file (for example shared/ui/StatusBadge.test.tsx) is outside 13d's scope, because the 'beside' rule needs the tested file listed (plan-scope.mjs:98-103). The same applies to fixes in Field's error state, ChoiceCard or a missing icon (card, info) that 13d needs.
+    why: 13d either tests a component it cannot fix or must explain out-of-scope paths in its PR body. The plan should list the badge, field, choice-card and icon files under 13d (and the Max pill under 13c), or move the badge test to 13a.
+- [should-fix] The bowl mark has no shared home, but both the 13a header and the 13b photo fallback need it
+    @ <clone>/docs/v2-design.md:499
+    ev: §7.4.6 Header (line 466) has 'a drawn bowl mark' in the wordmark (13a, Header.tsx). §7.4.7 (line 499) says a product without imageUrl 'shows a surface-muted circle with the bowl mark' (13b, ProductPhoto). The icon list in §7.4.6 (bag, plus, minus, x, check, lock, leaf, sprout, fish, drumstick, flame, clock, pan, bike, card, info, arrow-right) has no bowl. 13b's globs (plan-scope.json 13b) cover shared/ui/ProductPhoto* and IngredientDrawing*, but not Header.tsx or a shared icon file.
+    why: If 13a draws the mark inside Header.tsx, which is natural, 13b cannot reuse it without leaving its scope or copying the SVG.
+- [should-fix] Line estimates: 13a, 13b and 13d will very likely pass 600 changed lines, and only 13b says so
+    @ <clone>/docs/v2-plan.md:379
+    ev: wc -l, with estimates from the reference sizes:
+- 13a: Header.tsx 111, Shell.tsx 21, Field.tsx 37, theme.css 31. The new theme.css is about tokens.css 249 lines minus 44 food lines plus about 35 base-style lines, so about 240. theme.test.ts with 33 pairs × 2 modes is about 100-120. Components (5 button variants, card, panel, 3 pills, 2 badges, price, field with error, choice card) are about 300. The 17 icons (2.4k characters in the mockup) are about 80-110 lines. The header rewrite is about 150-200. Total about 850-1050.
+- 13b: 147 drawing elements (16.6k characters, about 113 characters each, above prettier's printWidth 100) come to about 500-800 lines alone. With 44 food tokens, ProductPho
+    why: The plan's rule targets 600 lines or fewer (v2-plan.md:3). 13a has no acknowledgement and no split, so a reviewer has no basis to accept roughly 1000 lines. Splitting 13a (tokens, fonts and test, then components and header) or stating the expected size would avoid a dispute at review.
+- [note] The capture instruction, read literally, puts files in docs/design, which no 13x glob covers
+    @ <clone>/docs/v2-plan.md:392
+    ev: Line 392 says 'Put each beside its reference in `docs/design/market-table/screenshots/`' and, in the same sentence, 'keep the captures with the live log'. No 13a-13d section lists docs/design/** (plan-scope.json). plan-scope.mjs:244-250 judges every changed file, docs included.
+    why: A builder who commits the captures next to the references fails the plan-scope check and adds many MB to the repository. The plan should say 'compare side by side' and keep the captures only in qa-logs.
+- [note] The 'Try the demo' rate limit (5 per hour, in memory) can block repeating the 13a and 13d capture matrix
+    @ <clone>/apps/api/src/modules/http/rate-limiter.ts:13
+    ev: `sandboxCreate: { limit: 5, windowMs: 3_600_000, by: 'ip' }`. 13a (line 400) captures /orders 'after Try the demo' at 2 widths × 2 schemes × 2 languages, and 13d captures 7 pages across the same 8 combinations. `npm run db:reset` does not reset the in-memory limiter while the API keeps running.
+    why: A capture script that opens a fresh browser context per combination (Playwright's usual way to set colorScheme) calls 'Try the demo' 8 times and gets 429 after 5. A rerun within the hour on the same API process fails too. The scenarios should say to reuse one demo session and switch scheme with emul
+- [note] Several globs reach logic modules that a restyle should not touch, and 13a's shared/ui/** covers later PRs' components
+    @ <clone>/docs/process/plan-scope.json:217
+    ev: - 13a 'apps/web/src/shared/ui/**' matches ProductPhoto* and IngredientDrawing* (13b), Stepper* (13c) and StatusTimeline* (13d).
+- @locales expands to 'apps/web/src/shared/i18n/**', which includes format.ts (formatVnd, formatKcal) and i18n.tsx (provider, html lang), for all four PRs.
+- 13c 'features/cart/**' includes cart-store.ts (185 lines, also used by Header.tsx and checkout), and 'features/bowl-builder/**' includes draft.ts and violations.ts.
+- 13d 'features/auth/**' includes session.ts (used by Header and the admin guard), 'features/orders/**' includes order-live.ts and order-cancel.ts (PR 13's realtime logic), and 'features/checkout/**' includes attempts.ts, order-body.ts and pay-state
+    why: plan-scope cannot flag a logic change hidden in a restyle PR, so only the prose 'Must not change' lists guard these files. Narrower globs (for example 13a: shared/ui with the four later components excluded, and the view files only for 13c and 13d) would let CI enforce what the prose says.
+- [note] The admin layout and pages.tsx headers and buttons are in no 13x glob, and the admin layout is in no later section either
+    @ <clone>/apps/web/src/features/admin/layout/AdminLayout.tsx:30
+    ev: AdminLayout.tsx:29-34 renders the admin h1 and admin-user header row, and AdminHomePage renders SessionCheck. pages.tsx:15 and 27-29 render NotFound and RouteErrorPage, each with an h1 and a quiet button. RouteErrorPage has its own `mx-auto max-w-5xl px-4 py-10` container because it renders outside Shell as the root errorElement (routes.tsx:27). 13a lists only app/{theme.css,theme.test.ts,Shell.tsx,Header.tsx}, not @routes. features/admin/layout/** appears only in section 9b (plan-scope.json), not in 14, 15, 16 or 18.
+    why: These screens pick up the fonts and buttonClass automatically. But the error page keeps the old container width and has no footer (the AI-photo credit is promised 'on every page', design §7.4.7). Any admin nav or layout restyle that PRs 14-16 need is outside every section.
+- [note] scroll-padding-bottom has to go on <html>, but 13c's natural place for it, theme.css, is outside its globs
+    @ <clone>/docs/design/market-table/README.md:181
+    ev: In the reference, `html:has(.summary)` sets `scroll-padding-bottom: 104px` (README:181). Plan 13c line 450 asks for `scroll-padding-bottom`. The page scrolls on the document (Shell.tsx:16 main is not a scroll container), so the rule must target html, which a Tailwind utility on a descendant cannot do. 13c's globs exclude apps/web/src/app/theme.css.
+    why: It is workable inside the globs (a CSS file under features/bowl-builder imported by the page, or an effect), but the plan does not say so. A builder who reaches for theme.css leaves scope.
+- [note] 13b's food tokens could break 13a's theme test, which 13b may not edit
+    @ <clone>/scripts/guards/plan-scope.mjs:59
+    ev: testedFile maps x.test.ts to x.ts (plan-scope.mjs:35, 59-60), so theme.test.ts does not count as 'beside' theme.css. 13b's globs list theme.css but not theme.test.ts. Design line 350 says dark mode redefines only --color-food-plate, so 13b adds about 43 light-only --color-* tokens.
+    why: If 13a's test checks that 'every --color-* has a dark value' instead of the 19 named tokens, 13b goes red and cannot fix the test in scope. 13a's test should name the 19 tokens explicitly, as plan line 397 implies.
+- [note] '@font-face at the top of theme.css' conflicts with the @import that must come first
+    @ <clone>/docs/v2-design.md:399
+    ev: Design line 399 says 'The `@font-face` rules sit at the top of `theme.css`, outside `@theme`'. apps/web/src/app/theme.css:1 is `@import 'tailwindcss';`. CSS requires @import to precede every rule except @charset and @layer, and the reference tokens.css starts with @font-face only because it has no @import.
+    why: A literal reading invalidates the Tailwind import, or at best produces a build warning. Wording it as 'right after the @import' removes the ambiguity.
+  fine: 14
+
+######## undefined findings 16
+- [should-fix] The design says an unavailable ingredient card has no Add button, but the unchanged builder test needs a disabled one
+    @ <clone>/docs/v2-design.md:455
+    ev: v2-design.md:455 Ingredient card, Disabled column: "Unavailable: 60 % opacity, the word "Unavailable", no Add". apps/web/src/features/bowl-builder/BowlBuilderPage.test.tsx:132 runs `expect(/<button[^>]*data-action="add"[^>]*>/.exec(row)?.[0]).toContain('disabled=""')` on the edamame row. With no Add button, exec returns null and the assertion throws. Today's code renders a disabled Add (BowlBuilderPage.tsx:90-100, `disabled={!ingredient.isAvailable}`). 13c (v2-plan.md:457) requires that the builder tests "pass with no change to their assertions".
+    why: A 13c builder who follows §7.4.6 fails a unit test that the plan forbids changing. One of the two documents has to give way.
+- [should-fix] Inline SVG icons that the design puts inside buttons break unit-test regexes that expect buttons to hold only text
+    @ <clone>/apps/web/src/features/orders/OrderPage.test.tsx:87
+    ev: OrderPage.test.tsx:87 `/<button([^>]*)>([^<]*)<\/button>/g` only matches a button whose content is text alone, while §7.4.6 (v2-design.md:451) and plan 13d (v2-plan.md:472) make "Cancel order" danger-quiet with an x icon, and order-1440.png draws the x before the text. With the icon, buttons() returns [] and the assertions at :97-106, :117-119, :175 and :190-191 fail. Same pattern elsewhere: DemoPanel.test.tsx:35-36 (the same regex) plus CheckoutPage.test.tsx:96 and OrdersPage.test.tsx:169 (`'>Try the demo</button>'`), while menu-1440.png shows "Try the demo" with an arrow icon. PayPage.test.tsx:45-46 has the same text-only regex for Pay and Decline, while the primary button has an "optional
+    why: The Must-not-change lists protect only accessible names, and an aria-hidden icon does not change a name, so a builder will think the icon is safe. CI then fails on assertions the plan says must not change. The plan should say where the icons go, or allow these regexes to be updated.
+- [should-fix] An element with a data-field must hold only its text, but the badge and kcal-pill icons go inside it
+    @ <clone>/apps/web/src/features/orders/OrdersPage.test.tsx:42
+    ev: OrdersPage.test.tsx:42-47 reads every <a|time|span> in an order row as `([^<]*)` and expects exactly ['#43 → …', time, 'Placed', '115,000 ₫', 'Not paid yet'] (:85-101). OrderPage.test.tsx:83 field('status') expects 'Placed'/'Cancelled' (:218-246). The status badge is a "Pill with an icon and the status word" (design:459, and order-1440.png puts a clock before "Placed"). If the icon goes inside the span, the regex captures '', and a wrapper span adds an extra '' entry. The kcal pill has a flame icon (design:456), but `data-field="kcal"[^>]*>([^<]*)<` is matched in ProductCard.test.tsx:29, BowlBuilderPage.test.tsx:44-45 and CartPage.test.tsx:59.
+    why: A workaround exists (the data-field on an inner text-only span, and a badge wrapper that is not a span), but no Must-not-change list or design line says so. The obvious build breaks 13c and 13d unit tests.
+- [should-fix] Tests pin class="text-muted" on the error and loading lines that 13c restyles, while the design colours error text danger
+    @ <clone>/apps/web/src/features/cart/CartPage.test.tsx:256
+    ev: CartPage.test.tsx:256 `'role="alert" class="text-muted">Something went wrong. Try again.<'`, CartPage.test.tsx:237 `'role="status" class="text-muted">Loading prices…<'`, BowlBuilderPage.test.tsx:203 `'role="alert" class="text-muted">Something went wrong. Try again.<'`. v2-design.md:346 makes `danger` the colour for "error text". 13c (v2-plan.md:457) says these tests pass "with no change to their assertions".
+    why: Changing these lines to the design's error colour, or adding any class or attribute after role, fails the tests. 13c does not mention that these class strings are frozen.
+- [should-fix] The cart test pins the exact markup from the subtotal to the Checkout link
+    @ <clone>/apps/web/src/features/cart/CartPage.test.tsx:247
+    ev: CartPage.test.tsx:246-248 `/data-testid="cart-subtotal">[^<]*<\/span><\/p><a [^>]*href="\/checkout"[^>]*>Checkout<\/a>/`. 13c (v2-plan.md:452) restyles "the totals, and "Checkout" as the page's main action", and a primary button may carry an icon (design:448). e2e/fixtures.ts:189 also queries Checkout by role link: `getByRole('link', { name: 'Checkout', exact: true })`.
+    why: Any wrapper, extra totals row, or icon in Checkout fails this test, and so does a <button> in place of the link (which also fails the e2e). The Must-not-change list protects only the name "Checkout".
+- [should-fix] No list protects the data-status, data-order-id and data-state attributes that the e2e and unit tests read
+    @ <clone>/docs/v2-plan.md:478
+    ev: 13d protects only `data-testid`, `data-field` and `data-action` (v2-plan.md:478). Tests read data-status at e2e/fixtures.ts:202, ordering.spec.ts:100,330, orders.spec.ts:49,65,157,169,179 and tracking.spec.ts:131,182. They read data-order-id at ordering.spec.ts:72,99,158, orders.spec.ts:43-44,48 and OrdersPage.test.tsx:121, and data-state on `pay` at ordering.spec.ts:146,217. OrderPlacedPage.test.tsx:31 also pins their order: `'data-testid="order-placed" data-order-id="…" data-status="PLACED"'`.
+    why: A 13d builder who removes or reorders these attributes while restyling breaks the e2e and unit tests that the plan says must not change. Nothing in the section warns them.
+- [should-fix] No list protects the data-available, data-category and data-violation attributes on 13c's pages
+    @ <clone>/docs/v2-plan.md:454
+    ev: 13b (v2-plan.md:425) and 13c (v2-plan.md:454) list data-testid, data-field, data-action and data-slug only. Tests read `data-available` at MenuPage.test.tsx:117 (with the order pinned: 'data-slug="matcha-mochi" data-available="false"'), ProductCard.test.tsx:68 and BowlBuilderPage.test.tsx:130. They read `data-category` and `data-violation` at BowlBuilderPage.test.tsx:49-50.
+    why: Restyling the cards' unavailable state, for example with a class in place of the `data-[available=false]` variant, or regrouping the builder's steps can drop these attributes and fail unit tests the plan freezes.
+- [should-fix] 13c does not protect the status and alert roles, and no list protects the main landmark
+    @ <clone>/docs/v2-plan.md:454
+    ev: 13c's list has no roles, but role="alert" and role="status" are used by MenuPage.test.tsx:85-86 (first match in the page, so a demo-panel status line placed before the menu would be read instead), DemoPanel.test.tsx:129, BowlBuilderPage.test.tsx:193,203 and CartPage.test.tsx:230,237,256. Only 13d (v2-plan.md:478) lists the roles. The e2e use `main` at orders.spec.ts:14,92,125,136 and tracking.spec.ts:163,186, and orders.spec.ts:125,136 need exactly one status inside main while loading. Shell.tsx:16 renders `<main id="main">`, and both 13a (v2-plan.md:382) and 13b (v2-plan.md:414, the footer) edit Shell.tsx, yet 13a's list (v2-plan.md:390) names only `banner`.
+    why: These are role-based queries the suite depends on, and the sections that edit Shell and the 13c pages do not protect them.
+- [should-fix] 13d's names list leaves out names and strings its tests check, and unlike 13c it does not protect the English and Vietnamese strings
+    @ <clone>/docs/v2-plan.md:478
+    ev: Names not listed: "See your order" (PayPage.test.tsx:94), "Pay now" (OrderPlacedPage.test.tsx:55, OrderPage.test.tsx:195, OrdersPage.test.tsx:99), "Keep it" (OrderPage.test.tsx:127,131), "See the menu" (OrdersPage.test.tsx:157). Text the e2e asserts: 'Cancelling…' (orders.spec.ts:61, tracking.spec.ts:160), 'Placing your order…' (ordering.spec.ts:294), 'We cannot find this order.' (orders.spec.ts:89,139), 'You have no orders yet.' (:128), 'Loading your orders…' and 'Loading your order…' (:125,136), 'This order can no longer be cancelled.' (:177), 'We could not confirm that the order was cancelled. Try again.' (tracking.spec.ts:153), 'The card was declined, and the order is cancelled.' (orderi
+    why: 13d's list reads as complete (it has no "among them"), so a builder may reword copy while restyling and break e2e text assertions.
+- [should-fix] No list protects the demo panel that the e2e uses on 13d's pages
+    @ <clone>/docs/v2-plan.md:478
+    ev: The e2e click "Try the demo" on /checkout (ordering.spec.ts:132) and on /orders/:id (orders.spec.ts:88). They click "Open admin view" on /order-placed through e2e/fixtures.ts:217, called from ordering.spec.ts:76, orders.spec.ts:152 and tracking.spec.ts:50,91. 13d's own files place the panel: CheckoutPage.tsx:284, OrderPlacedPage.tsx:99 and SignInFirst.tsx:15. 13c protects these names only on "these pages" (/, /build, /cart; v2-plan.md:454), and 13d's list names neither the two buttons nor `demo-panel`.
+    why: A 13d builder who recomposes order placed or checkout "from the components" can drop or move the DemoPanel, and most e2e specs fail at openAdminView.
+- [should-fix] Wrong name in 13b's list: the card button's name is "Add to cart: {name}", not "Add … to cart"
+    @ <clone>/docs/v2-plan.md:425
+    ev: v2-plan.md:425 protects "its "Add … to cart" names". The code uses aria-label `t('cart.addNamed', …)` (ProductCard.tsx:100), and en.json:62 is `"cart.addNamed": "Add to cart: {name}"`. ProductCard.test.tsx:62 expects 'Thêm vào giỏ: Cá hồi truyền thống'.
+    why: A builder or reviewer who checks against the list will expect, or even "fix" to, a name that does not exist.
+- [note] Element types and markup shapes the tests depend on are not stated anywhere
+    @ <clone>/e2e/fixtures.ts:176
+    ev: Each item below is a markup shape a test depends on. (1) Ingredient cards must stay <li> with data-slug as the first attribute (fixtures.ts:176 `li[data-slug=…]`; BowlBuilderPage.test.tsx:118,128,168 `<li data-slug=`), with no nested </li> before the stepper (the lazy `.*?</li>` at :118). (2) Each order must be one <li> with no nested li (orders.spec.ts:40, OrdersPage.test.tsx:42). (3) Checkout must have exactly four text-only <dd> (CheckoutPage.test.tsx:131) and `<fieldset disabled=""` (:207). (4) Input names contactName, phone, address, email and password are matched (CheckoutPage.test.tsx:85,97; OrdersPage.test.tsx:170-171). (5) Cart bowl ingredients must be bare text <li> (CartPage.test.
+    why: Each is an ordinary restyle choice that fails a frozen test. Listing them in 13c and 13d's Must not change, or loosening the regexes, would save a review round.
+- [note] The builder summary must come after the ingredient list in the DOM, be a single element, and contain no plain <li> or name field
+    @ <clone>/apps/web/src/features/bowl-builder/BowlBuilderPage.test.tsx:43
+    ev: Line :43 takes the summary as everything from `data-testid="bowl-summary"` to the end of the HTML. Line :57 counts every bare `<li>` in that slice as a violation (expected [] at :71), and :59 counts every data-field="name" in the page (expected exactly four at :80). e2e/fixtures.ts:177 uses `getByTestId('bowl-summary')` in strict mode. 13c (v2-plan.md:450) makes the summary a sticky card from 1024 px and a bottom bar on phones.
+    why: Two summary elements, a summary rendered before the list, or a summary that lists the chosen ingredients as <li> or with data-field="name" all fail tests that must not change.
+- [note] The header test needs data-testid as the cart count's last attribute and "Orders" as the link's first child
+    @ <clone>/apps/web/src/app/Header.test.tsx:52
+    ev: Header.test.tsx:52 `/data-testid="cart-count">([^<]*)</`, and Header.test.tsx:74 `/href="\/orders"[^>]*>([^<]*)</`. The Cart pill's count bubble needs a fill (design:467), so `<span data-testid="cart-count" className=…>` would fail, while className placed before data-testid passes.
+    why: This constraint is hidden from the 13a list, which protects only the test id.
+- [note] The order title and the order-placed page constrain where a badge and new fields can go
+    @ <clone>/apps/web/src/features/orders/OrderPlacedPage.test.tsx:21
+    ev: OrderPage.test.tsx:232 `'>Order #42</h1>'` means 13d's "title with its status badge" (v2-plan.md:472) must keep the badge outside the h1. OrderPlacedPage.test.tsx:21-38 expects the page's data-fields to be exactly {number,total,kcal,payment}, and none on the awaiting or cancelled pages (:57). ordering.spec.ts:73,101-103 query `[data-field="total"|"kcal"|"payment"]` across the whole page.
+    why: Adding a status badge or item lines with their own data-field on /order-placed breaks both the unit test and the e2e (strict mode).
+- [note] Signed out, checkout and the orders pages show two solid brand buttons, against §7.4.1's one per view
+    @ <clone>/docs/v2-design.md:328
+    ev: §7.4.1 allows exactly one solid brand button per view. Signed out, CheckoutPage.tsx:284-290 and SignInFirst.tsx:15-33 render DemoPanel's "Try the demo", which is the menu's primary (design:470), next to AuthForm's primary submit (AuthForm.tsx:47). 13d's tests require both (CheckoutPage.test.tsx:96-100, OrdersPage.test.tsx:169-171).
+    why: A reviewer who checks 13d against §7.4.1 will flag this, and the design does not say which of the two becomes quiet.
+  fine: 7

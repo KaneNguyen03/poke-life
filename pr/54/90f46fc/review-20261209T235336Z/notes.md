@@ -1,0 +1,40 @@
+# PR54 review notes (scratch <scratch>)
+- head 90f46fc86162307b2dd49dbef4c84f43148eab25, main fb72dab; merge = fast-forward (tree = head)
+- step0 done: clone made
+- tokens.css vs reference: only diffs = removed header comment, light line-strong #9a8571 -> #947f6c. No comment in PR tokens.css.
+- my contrast matrix: work/contrast-mine-matrix.txt (formula self-checked 21.00, 4.478)
+- light line-strong: canvas 3.51 surface 3.81 surface-muted 3.20 brand-soft 3.13 accent-soft 3.21 highlight 3.38 danger-soft 3.11 ; dark line-strong: canvas 4.53 surface 4.08 surface-muted 3.67 brand-soft 3.24 accent-soft 3.04 highlight 2.73(!) danger-soft 3.56
+- dark on-brand on brand 6.83; light on-brand/brand 4.92; light brand on surface-muted 4.13 (<4.5!), brand on brand-soft 4.04 (<4.5!), brand on accent-soft 4.15
+- dark brand on highlight 4.11 (<4.5)
+- light danger on danger-soft 5.34 ok
+- step1 local: doc-links.test 0 (15/15), doc-links 0, guards.test 0 (75/75), plan-scope --pr 54 0 "Route: none needed", pr-title 0, defect-register.test 0 (17/17), defect-register 0 (31 entries, 0 problems), v1-checks 0 (8/8), harness-change lists plan-scope.json + guards.test.mjs, gitleaks 0 (2 commits, ~75KB, binaries not scanned). log logs/01-verification.log
+- CI: all 22 checks pass on 90f46fc (logs/02-ci-checks.txt). pr-guards ran twice on 90f46fc (48380639908, 48382510009), both success.
+- mockup pairs (from ui.css colour rules, before reading 7.4 table) -> work/ui-colour-rules.txt. Text pairs: ink/{canvas,surface,surface-muted,brand-soft,highlight,accent-soft?}; muted/{canvas,surface,surface-muted,brand-soft(ing-meta selected),highlight(tl-time on is-new)}; on-brand/{brand, brand-strong(hover)}; on-accent/accent (max-pill, status-preparing); accent-strong/accent-soft (tag); brand-strong/{surface (btn-brand-quiet), canvas (hover + accent-words)}; danger/{surface, danger-soft hover}.
+  Non-text: line-strong border on surface (btn-quiet, cart, chip, step-btn) adjacent to surface and to card bg (surface, brand-soft when ing selected); brand border on surface (brand-quiet) & on brand-soft (selected ing-card 2px); brand icon on surface-muted (kcal) & surface; focus ring on every bg; tl-marker brand vs highlight; ing-check brand w/ brand-soft border.
+- contracts: packages/contracts/src/catalog.ts:24 write imageUrl = z.url(protocol http/https) -> relative /images/products/... is NOT valid for admin create/update (PR 15). Read contract line 70 is z.string().
+- buttonClass lives in shared/ui/Field.tsx (13a glob ok). Used in app/pages.tsx (not in 13a glob; 13a uses @routes? no—13a lists only theme.css,theme.test.ts,Shell.tsx,Header.tsx + shared/ui/**). AdminLayout (features/admin/layout) in no 13x glob.
+- READ 7.4 now (after own calc). Candidates: pairs used by 7.4.6 but not in 7.4.3: brand/surface-muted (Try the demo in demo panel; pressed lang on track), brand/highlight (CART_STALE panel primary; tl-marker on highlight), line-strong/highlight (dark 2.73 FAIL if quiet btn in CART_STALE highlight panel), focus/highlight, on-brand/danger (Cancelled marker x), danger/surface-muted (demo panel error?), ink/danger-soft (error panel body), radio dot colour unspecified.
+- "Unavailable" 60% opacity on product/ingredient card: the word itself at 60%? compute.
+- Button text: 7.4 says muted text 600 (mockup .btn-text = ink). brand-quiet hover: 7.4 brand-soft, mockup canvas.
+- 7.4.2 table = tokens.css 19/19; 7.4.3 33/33 ratios identical to mine (logs/03). No pair below AA in the table.
+- line-strong reason TRUE: old #9a8571 oat 2.95, brand-soft 2.89 (also accent-soft 2.97, danger-soft 2.87). New holds on every light surface >=3.11. Dark (unchanged) line-strong on highlight 2.73 (<3), accent-soft 3.04.
+- rendered mockup pairs (logs/06): missing from table: brand on surface-muted (pressed EN/VI on track, Try the demo in demo panel) L4.13 D5.53. Plus from code/spec: brand-strong on surface-muted (DemoPanel status link, demo panel = Panel surface-muted) L5.58 D7.42; brand on highlight (CART_STALE highlight panel primary, 13d) L4.37 D4.11; focus on highlight L6.08 D5.34; on-brand on danger (Cancelled tl marker x) L6.53 D8.57. All pass AA but 7.4.3 says not used until added -> spec inconsistency.
+- 60% opacity unavailable card: ink text 4.36 light (<4.5), muted 2.71. 
+- 13a mutation #8c7b6f = 3.74 on canvas TRUE.
+- theme.css today: 11 tokens oklch (keep 11 + add 8 TRUE).
+- PHOTOS: asset teriyaki-chicken.png (md5 89ee4e16a7b3, 15:18) != mockup copy (27d8cd64eced). Doc 0.71 from mockup copy. New photo: bowl x 0.20-0.795, y 0.20-0.80 on 5% grid -> ratio ~0.59-0.60, centred. Crop at 0.71 shows grey table + shadow ring (work/crops.png). Other 9 crops fine at doc values.
+- automatic fit noisy (logs/07) - rely on visual crops + grid (work/crops.png, work/grid-teriyaki-new.png)
+- sizes (logs/08): 1440 DPR1 -> hero classic 768, cards 384 (duo 768), sides 384; Chromium reuses cached 768 for classic card -> one width per photo holds. 390 DPR3 -> 6 bowls 1024w, 4 sides 768w (10 files, <=2MB at cap). Worked: Spicy Tuna card 232*1.03/0.66=362px*3=1086 -> 1024w.
+- fonts (logs/09): all VI strings + ₫ render in custom faces, no fallback, all 4 BVP weights + Fraunces 600/650; only → falls back (matches doc). 500/600 report family "Be Vietnam Pro Medium/SemiBold" (README says so). 10 files total ~291KB.
+- licence (logs/10): nameID 14 https://scripts.sil.org/OFL in all 10 files; copyright Fraunces/BVP Project Authors. OFL.txt NOT in reference fonts dir (README links to them).
+- README §6 contrast table stale (line-strong 3.25/3.52 old value, rounded) - note. README §3 placeholder 6.57 stale (flagged as not applying).
+- guards breaks (logs/11): B1 drop row ->1, B2 drop json section ->1, B3 json title ->1, B4 table title ->1, B5 heading-only title change -> 0 (pre-existing gap, headings all match: 0 mismatches), B6 count 26 ->1, B7 31st row in both ->1. Count line is the smallest change.
+- plan-scope in/out (logs/12): 13a theme.css 0, shared/ui/Button.tsx 0, features/menu ->1; 13b webp 0, seed.ts 0, MenuPage ->1; 13c Stepper 0, CheckoutPage ->1; 13d StatusTimeline 0, CartPage ->1.
+- hygiene (logs/13): 10 PNGs = 6,190,370 B, all real PNG, no tEXt/iTXt/eXIf chunks, demo data only (order: Demo guest, sandbox.invalid). commit text: no machine path/IP. author identity = owner's account.
+- seed: 13c bowl 924 kcal 186,000 TRUE; 13d 410,000 incl 15,000 TRUE; product kind exists for alt; seed int test at apps/api/prisma/seed/seed.int.test.ts (covered).
+- UNAVAILABLE: ProductCard.tsx:45 & BowlBuilderPage.tsx:84 render "Unavailable" text-muted; 7.4.6 says card 60% opacity -> muted 2.71 light / 3.87 dark; ink 4.36 light. SHOULD-FIX.
+- one-main-action: pressed EN/VI = brand fill button on every page -> 13c "exactly one solid brand button" literally fails (mockup too). 
+- decisions: 15 drops "friendly", "over the card tops"; 16 adds "speckled off-white bowl", "every product has one", "repository says plainly" (not in Kane's words); 14 adds "on 8 and 9 December" (date of decision, unverifiable).
+- components (logs/14): deltas ref vs 7.4: ing-card r lg vs md; demo/details panel r xl vs lg; side card r lg vs xl; kcal/status 14px vs xs 13; btn-text ink vs muted; stepper count 650 vs 600; brand-quiet hover canvas vs brand-soft. 1.5px borders compute as 1px at DPR1 in Chromium.
+- sizing (logs/15): 13a 200 lines/26 cls; 13c 851/78; 13d 1428/122. PR12 was 1129 insertions. Note.
+- no_comments: pass (logs/16 only hex/globs). prettier 0. body 37 lines.

@@ -1,0 +1,138 @@
+
+######## audit:spec findings 26
+- [should-fix] The 'exactly one solid brand button per view' rule is broken on every page by the pressed language button
+    @ docs/v2-design.md:321
+    ev: v2-design.md:321 says 'Exactly one solid terracotta (`brand`) button per view'. v2-design.md:468 (Language switch) says 'Pressed: `brand` fill, `on-brand` text, 700, `aria-pressed="true"`', and Header.tsx:14-23 renders EN/VI as <button> elements. So the header has a solid brand <button> on every page. Plan 13c, v2-plan.md:463, checks that 'Each page has exactly one solid `brand` button: "Try the demo", "Add to cart" and "Checkout"'.
+    why: Read literally, every page fails the rule and 13c's live check fails. Reviewers will have to guess whether the language switch counts, or whether only the main content counts.
+- [should-fix] Many existing page states have zero or several solid buttons, and 7.4.1 names no main action for order placed, the orders list or order detail
+    @ docs/v2-design.md:475
+    ev: v2-design.md:475 says pages without a reference have 'its one main action (§7.4.1)', but 7.4.1 (line 321) names none for order placed, orders list or order detail. On main: OrdersPage.tsx:85-89 shows one solid 'Pay now' per AWAITING_PAYMENT order (N buttons), and OrdersPage.tsx:55 shows a solid 'See the menu' in the empty state. OrderPage.tsx:130 shows a solid 'Pay now' and OrderPage.tsx:57 a solid 'Yes, cancel it', so an awaiting-payment order has two while cancelling (the owner may cancel AWAITING_PAYMENT, domain order-status.ts:27). OrderPlacedPage.tsx:65 has one solid button only in AWAITING_PAYMENT and none otherwise. The 404 and route e
+    why: 13d's builder and reviewer cannot tell pass from fail for /orders, /orders/:id, /order-placed and the 404 page. 'Exactly one' cannot hold for the orders list.
+- [should-fix] The demo entry is specified as a menu panel, but it also renders on checkout, orders and order placed next to a solid 'Sign in'
+    @ docs/v2-design.md:470
+    ev: v2-design.md:470: 'Demo entry: A panel on the menu ... "Try the demo" (the menu's main action)'. On main, DemoPanel also renders in CheckoutPage.tsx:284 and SignInFirst.tsx:15 (used by /orders and /orders/:id), each followed by AuthForm, whose submit 'Sign in' is solid (AuthForm.tsx:47). It also renders in OrderPlacedPage.tsx:99. 7.4.1 (line 321) makes 'Sign in' the main action on sign-in pages.
+    why: Signed out, /checkout and /orders show two solid buttons ('Try the demo' and 'Sign in'). The spec does not say which one becomes quiet there.
+- [should-fix] 7.4.6 says an unavailable ingredient card has 'no Add', but an existing builder test 13c may not change requires a disabled Add button
+    @ docs/v2-design.md:455
+    ev: v2-design.md:455 (Ingredient card, Disabled): 'Unavailable: 60 % opacity, the word "Unavailable", no Add'. BowlBuilderPage.test.tsx:132: `expect(/<button[^>]*data-action="add"[^>]*>/.exec(row)?.[0]).toContain('disabled=""')`. Main renders a disabled Add (BowlBuilderPage.tsx:90-96, `disabled={!ingredient.isAvailable}`). Plan 13c, v2-plan.md:457: 'the existing menu, demo, builder and cart tests pass with no change to their assertions'.
+    why: A 13c builder who follows the spec fails a test they are not allowed to change. One of the two texts has to give.
+- [should-fix] 7.4.9 requires aria-pressed on a selected ingredient, but the selected card has no toggle element
+    @ docs/v2-design.md:526
+    ev: v2-design.md:526: 'a selected ingredient has its check badge and `aria-pressed`'. v2-design.md:444 says selected state is exposed 'with `aria-pressed`, `aria-current` or `checked`'. v2-design.md:455 and main (BowlBuilderPage.tsx:89-104) replace the Add button with a stepper and Remove once the ingredient is selected, so no button stays pressed.
+    why: A builder must invent an element to carry aria-pressed (and may break the `add`/`decrement` test ids), and a reviewer cannot check the rule.
+- [should-fix] Layout between phone width and 1024 px is undefined, and the 1024-1199 px header rule is never verified
+    @ docs/v2-design.md:466
+    ev: Header (v2-design.md:466) defines 'Phones' (two rows), 'One row from 1200 px' and '1024 to 1199 px'. 'Phones' has no width. Touch targets use 'below 640 px' (line 441). Gutter (423), photo sizes (502-508: 'Phone' vs 'From 1024 px') and the builder summary (plan 13c:450, 'from 1024 px ... on phones') do not say what applies at 640-1023 px. 1200 is not a Tailwind default breakpoint, and tokens.css has no breakpoint token. Every capture is at 390 and 1440 only (plan v2-plan.md:392), so the signed-in 1024-1199 row is never checked.
+    why: Tablets and small laptops get an unspecified layout, and the one rule that does exist for 1024-1199 is never checked.
+- [should-fix] Plan 13d uses `highlight` for the CART_STALE panel; 7.4.2 gives that token one role, the timeline event
+    @ docs/v2-plan.md:474
+    ev: v2-design.md:345: `highlight` = 'the timeline event that just arrived'. The 7.4.3 pairs for it (lines 377-378) cover only that event. v2-plan.md:474: 'the `CART_STALE` confirmation as a `highlight` panel'. On main that panel is a danger-soft alert with a danger border (CheckoutPage.tsx:227-230), and it holds a button.
+    why: Token roles disagree, and the panel needs pairs that 7.4.3 does not list (its button and focus ring on highlight). The PR description doesn't say whether the role list or the plan wins.
+- [should-fix] The highlight timing disagrees: hold 1 s then fade over 2 s, versus 'fades after about 3 s'
+    @ docs/v2-plan.md:485
+    ev: v2-design.md:465 and tokens.css:211-212: hold `--duration-highlight-hold` (1000ms), then fade over `--duration-highlight` (2000ms), so the fade starts at 1 s and ends at 3 s. v2-plan.md:485: 'Preparing on `highlight`, which fades after about 3 s'.
+    why: 'After about 3 s' reads as the fade starting at 3 s, and 'about' has no tolerance. The live check cannot be decided pass or fail.
+- [should-fix] The order page's h1 has two different sizes in 7.4.4
+    @ docs/v2-design.md:411
+    ev: v2-design.md:411: `--text-3xl` (2.25rem) 'the order title'. Line 412: `--text-4xl` 'page titles (h1) on wide screens'. Line 414: `--text-h1-mobile` (2.5rem) 'page titles (h1) on phones'. On /orders/:id the order title is the page's h1 (OrderPage.tsx:123-125).
+    why: A builder must pick 3xl or 4xl/h1-mobile for the same element, and a reviewer can flag either choice.
+- [note] Heading sizes and fonts conflict: h2 is --text-2xl but panel titles (also h2) are --text-xl; 13a says all headings are Fraunces
+    @ docs/v2-design.md:409
+    ev: v2-design.md:409 gives `--text-xl` to 'panel titles' and line 410 gives `--text-2xl` to 'section titles (h2)'. Existing panel titles are h2: CheckoutPage.tsx:113 ('Order summary' in the aside card) and OrderPage.tsx:92,139 ('Timeline', 'Items'). 7.4.4 (line 396) puts only h1, h2 and the listed items in Fraunces and 'everything else' in Be Vietnam Pro (line 397). Plan 13a (v2-plan.md:384) says 'headings in Fraunces', which includes h3-h6.
+    why: The same element gets two sizes, and the plan and the design name different fonts for non-product h3+.
+- [should-fix] Two OFL.txt files cannot sit 'beside' the font files in one flat folder
+    @ docs/v2-plan.md:385
+    ev: v2-design.md:398: 'Their `OFL.txt` files ship beside the font files.' v2-plan.md:385: '`apps/web/public/fonts/`: the ten WOFF2 files ... and the two `OFL.txt` files'. README:86-112 names all ten fonts flat in `fonts/`, so two files named OFL.txt would collide.
+    why: The 13a builder must invent names or subfolders, and the reviewer has no rule to check them against.
+- [should-fix] The tokens make `font-display` ambiguous in Tailwind 4: it resolves to the Fraunces family, so weight 650 has no utility
+    @ docs/design/market-table/tokens.css:177
+    ev: tokens.css:149 `--font-display: 'Fraunces', ...` and tokens.css:177 `--font-weight-display: 650`. v2-design.md:396 names '650 (`--font-weight-display`)'. In the installed Tailwind 4.3.5 (node_modules/tailwindcss/dist/lib.js, `functional("font",...)`), the utility resolves `--font` first and returns font-family, and only then checks `--font-weight`. So `font-display` never sets weight 650.
+    why: A builder who writes `font-display` for the 650 weight gets the family only, and headings render at the wrong weight. The spec should name the class, for example `font-(--font-weight-display)`, or rename the token.
+- [should-fix] In dark mode the selected-ingredient check badge on the food plate is 2.20:1, below 3:1, and the pair is not in 7.4.3
+    @ docs/v2-design.md:455
+    ev: v2-design.md:455: 'a `brand` check badge on the drawing'. v2-design.md:518: each drawing sits on `--color-food-plate`. Dark brand #f2805c (tokens.css:228) on dark food-plate #f4eadb (tokens.css:241), computed with the WCAG formula (agents/spec-74 script): 2.20:1. Light: 4.92:1. 7.4.9 (line 526) makes the badge the non-colour cue for 'selected', so SC 1.4.11's 3:1 applies. 7.4.3 (line 354) forbids pairs that are not in its table.
+    why: The required selected-state indicator fails non-text contrast in dark mode. This pair is not among the already-known missing pairs.
+- [should-fix] The diet tag rule does not handle ingredients with several tags or unknown tags
+    @ docs/v2-design.md:457
+    ev: v2-design.md:457 maps four tags to icons ('leaf Vegan, sprout Vegetarian, fish Seafood, drumstick Meat'). In the seed every vegan ingredient carries both tags: apps/api/prisma/seed/catalog.ts:35 `const VEGAN = ['vegan', 'vegetarian']`, used on 13 of 20 ingredients (lines 62-92). Tags are free strings, up to 20 per ingredient (packages/contracts/src/catalog.ts:107).
+    why: 13c cannot tell whether a vegan ingredient shows one pill or two, or what to do with an admin's tag such as 'spicy'. A reviewer cannot judge the builder cards against the reference.
+- [should-fix] 7.4.6 says the cart count 'keeps' aria-live, but today aria-live is on the whole cart link
+    @ docs/v2-design.md:467
+    ev: v2-design.md:467: 'the count keeps `aria-live="polite"`'. Header.tsx:79-80: `<Link to="/cart" aria-live="polite" aria-atomic="true" ...>{t('nav.cart')} (<span data-testid="cart-count">{count}</span>)</Link>`. The live region is the link, which announces 'Cart (3)', not the count span.
+    why: Following the text literally moves the live region to the bubble, so screen readers announce a bare number. The 'as today' claim is wrong.
+- [should-fix] Plan 13d's orders-list card drops fields and the Pay link that exist today and are protected
+    @ docs/v2-plan.md:473
+    ev: v2-plan.md:473: 'one card per order with its number, date, status badge and total'. Main also shows `data-field="payment-status"` (OrdersPage.tsx:82-84) and a solid 'Pay now' link for AWAITING_PAYMENT (OrdersPage.tsx:85-89). v2-plan.md:478 forbids changing 'every `data-testid`, `data-field` and `data-action` on these pages'. 7.4.6:453 lets 'a card that is a whole target' lift, but a whole-link card cannot contain the Pay link.
+    why: The builder must choose between the card list and the must-not-change list, and the Pay link's look is unspecified.
+- [should-fix] Vague words a reviewer cannot score pass or fail
+    @ docs/v2-design.md:322
+    ev: Line 320: 'larger than any text around it' (by which measure?). Line 322: 'Warm, not loud', 'No grey chrome', 'no square corners' (the full-width header at line 466 and the bar at plan 13c:450, which has rounded top corners only, have square corners). Line 408: '--text-lg large buttons' (which buttons?). Lines 412-414: 'on wide screens' and 'on phones' (no width). Line 424: when `--spacing-section-lg` applies (no width). Line 427: `--shadow-sm` 'resting controls', yet no button row in 7.4.6 has a shadow. Line 452: text button 'an icon' (which?). Line 453: 'a card that is a whole target' (README:177 says bowl cards lift; ProductCard.tsx is not
+    why: Plan v2-plan.md:392 classes anything that departs from §7.4 as a defect, so each vague word becomes an unscoreable criterion or a new string with no source.
+- [note] Numbers with an unclear unit or condition
+    @ docs/v2-design.md:473
+    ev: Line 473: '2 px round strokes' on 'a 24 grid' rendered 'at 20 or 24 px' (viewBox units or CSS px? At 20 px a 2-unit stroke is 1.67 px). Line 516: '1.5 px outline' on a '40 × 40 grid', but no rendered size of a drawing is given except the 56 px builder disc (line 518). The menu banner and cart drawings have no size. Line 498: 'no file over 200 KB' (1000 or 1024 bytes?). Plan v2-plan.md:438: 'one width per photo (the one `srcset` picks)' depends on device pixel ratio and lazy loading, and neither is fixed. Pill: Max weight is not in 7.4.4 or 7.4.6 (README:96 says 600).
+    why: These are boundary cases where builder and reviewer can measure differently.
+- [note] The reference README and 7.4.6 disagree on brand-quiet text colour and on which cards lift
+    @ docs/design/market-table/README.md:172
+    ev: README:172: brand-quiet is 'white, coral border and text'. v2-design.md:450: '`brand` border and `brand-strong` text'. README:177: Bowl card 'Lifts 2 px with `--shadow-lg` on hover'. v2-design.md:453: only 'A card that is a whole target lifts'.
+    why: §7.4 wins by line 316, but 13c compares against these references, so a reviewer will see differences without a category.
+- [note] '@font-face rules sit at the top of theme.css' conflicts with theme.css starting with @import
+    @ docs/v2-design.md:399
+    ev: v2-design.md:399 (and README:155): 'The `@font-face` rules sit at the top of `theme.css`, outside `@theme`'. apps/web/src/app/theme.css:1 is `@import 'tailwindcss';`. CSS requires @import before every other rule except @charset and @layer.
+    why: Taken literally, the @import ends up after other rules and may be dropped or produce a warning, depending on the toolchain. The rule should say 'after the @import, before @theme'.
+- [note] 'Replace Tailwind's default scales' is not what the reference tokens do
+    @ docs/v2-design.md:434
+    ev: v2-design.md:434: 'These tokens replace Tailwind's default type, radius and shadow scales'. tokens.css has no `--text-*: initial` or `--radius-*: initial` reset, so defaults such as rounded-2xl, shadow-xl and text-6xl survive. Main uses `rounded-2xl` (features/auth/AuthForm.tsx:33).
+    why: A builder who resets the namespaces changes untouched pages. One who does not leaves off-scale classes, and a reviewer cannot tell which was meant.
+- [note] 7.4.9 structure rules are already broken on pages outside the plan's restyle lists
+    @ docs/v2-design.md:528
+    ev: v2-design.md:528: 'one `h1` per page ... landmarks `banner`, `main` and `contentinfo`'. Signed out, /orders renders h1 (OrdersPage.tsx:144) plus AuthForm's h1 (AuthForm.tsx:34, via SignInFirst). /checkout renders h1 (CheckoutPage.tsx:392) plus AuthForm's h1 (line 285). RouteErrorPage is the root errorElement (routes.tsx:27) and renders outside Shell (pages.tsx:27), with no banner, main or contentinfo. pages.tsx is in no 13a-13d scope.
+    why: A 13d reviewer applying 7.4.9 will find failures that no plan section says to fix.
+- [note] Timeline marker for the latest event on first load is undefined
+    @ docs/v2-design.md:465
+    ev: v2-design.md:465: 'a check for a past event, a ring for the event that just arrived'. Nothing says whether the current status, loaded with the page and not live, gets a check or a ring. The timeline shows `event-reason` today (OrderPage.tsx:100-102), but the event content list ('the status word (700), who did it, and the time') leaves the reason out.
+    why: The before-update capture compared with order-390.png and order-1440.png can be built either way.
+- [note] Rules that name English strings are checked in Vietnamese too
+    @ docs/v2-design.md:467
+    ev: v2-design.md:467: 'accessible name starts with "Cart"'. Line 468: 'a group named "Language"'. In vi.json:7 and :10 these are 'Ngôn ngữ' and 'Giỏ hàng'. Plan 13a captures both languages (v2-plan.md:392). Line 469 says 'Signed in: the name', but today the text is 'Signed in as {name}' (Header.tsx:48, en.json:15). The spec doesn't say whether the prefix stays.
+    why: These checks need to be scoped to English, or written in terms of the message keys.
+- [note] Order detail item photos need data the order view does not carry, and custom-bowl lines are unspecified
+    @ docs/v2-plan.md:472
+    ev: v2-plan.md:472: 'the items with 48 px photos'. orderLineSchema (packages/contracts/src/orders.ts:114-131) has productId (nullable) but no imageUrl or slug, so 13d must join with GET /products. For custom-bowl lines, 13c's cart uses drawings (v2-plan.md:452), but 13d says nothing.
+    why: The builder has to invent the lookup and the custom-bowl look, and the reviewer has no rule to check against.
+- [note] Smaller mismatches with the reference and the plan
+    @ docs/v2-design.md:491
+    ev: Miso soup ratio 0.50 (v2-design.md:491) is outside README:148 'Bowls between 0.55 and 0.75 of the frame all work'. v2-design.md:316 says every later screen of 'PRs 14 to 18 and 20' is built from 7.4, but PR 17 'adds no screen' (v2-plan.md:544). 13d verifies 'the status badge ... for each of the six statuses' (v2-plan.md:481) and uses the choice card and field error state, but these are 13a components in shared/ui/**, which is outside 13d's paths (plan-scope.json 13d), so 13d cannot fix them.
+    why: These are small inconsistencies, but each one will raise a question during build or review.
+  fine: All 19 light and dark hex values in 7.4.2 match docs/design/market-table/tokens.css (script compare). || All 33 ratios in the 7.4.3 table match a recomputation with the WCAG 2.2 formula, truncated to two decimals (script <scratch>/agents/spec-74/contrast.mjs). #8c7b6f on canvas is 3.74:1, as plan 13a says. || 'The eleven that theme.css already has': apps/web/src/app/theme.css:4-14 has exactly canvas, surface, surface-muted, line, ink, muted, brand, brand-strong, on-brand, danger and danger-soft. The eight added make 19. || 'The existing @media (prefers-color-scheme: dark) { :root { ... } } block' and 'dark mode follows the system setting, as today' are true (theme.css:17-31). || Language switch as today: role=group named by nav.language, lang and aria-pressed on each button (Header.tsx:12-18). || Demo panel as today: role=status (DemoPanel.tsx:99), role=alert (DemoPanel.tsx:111), button disabled while busy (DemoPanel.tsx:95). || <html lang> follows the chosen language as today (shared/i18n/i18n.tsx:51). || Stepper disabled look is consistent across 7.4.6:461, the general Disabled rule (line 443), README:180 and plan 13c:457. Main already disables − at 1 and + at max (bowl-builder/controls.tsx:27,40). || Pay page: 'Pay' is solid and 'Decline' quiet (PayPage.tsx:52,63), as 7.4.1 and plan 13d:475 say. Each pay state has one solid action. || Checkout: 'Confirm and place order' replaces 'Place order', so only one solid button shows at a time (CheckoutPage.tsx:226-256). |
+
+######## audit:plan-graph findings 7
+- [should-fix] Decision 16 records choices Kane did not make: grey stone, a speckled off-white bowl, 'every product has one' and a disclosure promise
+    @ docs/decisions.md:23
+    ev: Entry 16: "Dish photos are AI-generated in one style (overhead, light grey stone table, speckled off-white bowl), every product has one, and the repository says plainly that they are AI-generated." Kane decided only "Ảnh do AI tạo" in style "A: chụp từ trên, nền đá sáng" (overhead, light stone table). 'grey', 'speckled off-white bowl', 'every product has one' and 'the repository says plainly' come from the design text (docs/v2-design.md:479-481). The log's header (docs/decisions.md:3-4) says "every entry so far is Kane's. An entry is never edited after it is recorded".
+    why: The decision log presents these additions as Kane's binding choices, and once the PR merges they can only be superseded, not corrected. 'Every product has one' is also wider than the design, which supports a product with no photo and an admin's https
+- [should-fix] §7.4.6 has no dialog, table or drawer, yet PRs 14, 15 and 18 must build them 'from the design system', and the contrast rule bans new pairs
+    @ docs/v2-plan.md:496
+    ev: 14 Change (v2-plan.md:496): "a reason dialog for cancelling from Out for delivery". 15 (511): "the ingredient table ... recipe editor". 18 (566): "the chat drawer for customers, and the admin inbox". Each section's new Design line (494, 509, 523, 564) says "it builds its screens from the design system of design §7.4 ... the components in apps/web/src/shared/ui/". The §7.4.6 component table (docs/v2-design.md:436-476) has Button, Card, Panel, Ingredient card, Pills, Badges, Stepper, Price, Form field, Choice card, Status timeline, Header, Cart pill, Language switch, Session, Demo entry and Footer. It has no dialog, scrim, table, drawer or mess
+    why: The builders of 14, 15 and 18 will need components and possibly colour pairs that §7.4 does not define, and their sections let them touch neither the place to add a component nor the place to add a pair. They will improvise or have to explain the out
+- [note] PR 18 mounts a drawer on every page but cannot touch Shell, Header or routes, and §7.4.6 Header has no chat entry
+    @ docs/v2-plan.md:565
+    ev: PR 18 May touch: `apps/web/src/features/chat/**`, `apps/web/src/features/admin/chat/**`, locale files, `e2e/**` (plan-scope.json section 18 has no @routes). Design §7.2 step 7 (v2-design.md:305): "a drawer on every page for signed-in customers". Routes are registered in apps/web/src/app/routes.tsx, and pages render inside apps/web/src/app/Shell.tsx. 13a and 13b change Shell.tsx and Header.tsx. The §7.4.6 Header row (v2-design.md:466) lists every header element and none of them is a chat entry. This gap existed before the PR, but the PR rewrote section 18's Depends and Design lines and did not close it.
+    why: The PR 18 builder has to edit Shell.tsx or Header.tsx, the files 13a and 13b restyle, and also add an admin inbox route. Neither is listed, and the header spec says nothing about a chat button. This confirms that 18 should wait for the design track, 
+- [note] No PR restyles or extends the admin layout that frames every page of PRs 14, 15, 16 and 18
+    @ apps/web/src/features/admin/layout/AdminLayout.tsx:28
+    ev: AdminLayout.tsx:28-36 renders the admin heading and user line around <Outlet/>. No 13a-13d May touch includes apps/web/src/features/admin/**. PRs 14, 15, 16 and 18 list only their own subfolders (admin/orders, admin/catalog, admin/stats, admin/chat), so none can add navigation between board, catalog, stats and inbox to the layout. §7.4.6 does not specify an admin frame.
+    why: The new plan note says that by waiting, "every admin and chat screen is built on the design system". The frame and navigation around those screens have no owner. 13a's tokens and base heading font will reach the frame, but any change to its layout is
+- [note] Decision 14 and §7.4 add a decision date ('8 and 9 December') that is not part of Kane's recorded decision
+    @ docs/decisions.md:21
+    ev: Entry 14: "Kane decided on 8 and 9 December that the visual design pass comes right after plan PR 13 and before the admin pages (PR 14)." docs/v2-design.md:316: "(Kane, 8 and 9 December 2026, decisions 14 to 16)". Kane's decision as given is "Ngay sau PR theo dõi đơn" with no date. The entry's Date column already says 2026-12-09, and entry 13 states the timezone ('Vietnam time') while this entry does not. The substance (right after PR 13, before the admin pages) matches.
+    why: The date claim cannot be checked against what Kane decided, and entries cannot be edited after merge. Confirm the two days with Kane, or drop them and keep the Date column.
+- [note] Decision 15 leaves out 'friendly' and 'over the card tops' from Kane's Market Table decision
+    @ docs/decisions.md:22
+    ev: Entry 15: "warm and photo-led, cream paper, white rounded cards, one terracotta main action, bowls cut out as circles, Fraunces and Be Vietnam Pro (SIL OFL, self-hosted)". Kane: "warm, photo-led, friendly; ... bowls cut out as circles over the card tops". The design (v2-design.md:316) keeps 'friendly', and plan 13c keeps the photos overlapping the card tops (v2-plan.md 13c Change).
+    why: These are small omissions, but the entry is the permanent record of Kane's look decision. The overlap of the card tops is a visible trait he chose.
+- [note] The PR is about 983 changed text lines, over the plan's 600-line target
+    @ docs/v2-plan.md:3
+    ev: `git diff --stat origin/main...HEAD`: 18 files changed, 968 insertions(+), 15 deletions(-), plus 10 binary PNGs. The largest parts are docs/design/market-table/README.md +300, tokens.css +249, v2-design.md +220 and v2-plan.md +155.
+    why: The plan's rule targets 600 or fewer changed lines per PR. If the PR body does not already say why it goes over (a reference bundle plus a spec), a reviewer will ask.
+  fine: (1) PR table vs Depends on lines, PRs 13 to 22: 13a←13, 13b←13a, 13c←13b, 13d←13b, 14/15/16←13c,13d (sections add 'and so on 13 / 9b / 7 and 9b', all transitive), 17←13, 18←17,13c,13d, 19←6 merging after 18, 20←10,19, 21a←18, 21b←21a, 22←21b plus deploy. Table rows (v2-plan.md:46-60) and section lines (381-660) agree, and there is no cycle. || ASCII graph (v2-plan.md:63-69): the new joints line up (┬ at column 78 after 13, ┬ at 92 after 13b matching └ at 92, ┬ at 100 after 13c matching ┘ at 100). It shows 13a→13b→{13c,13d}→14,15,16 and 17→18 (also needs 13c, 13d). The one-column misalignment at columns 61/62 for 8→11 was already on main. || 'Changed in the revision of 2026-12-09' matches the table: the track lands after 13 and before 14; 14, 15, 16 and 18 wait for 13c and 13d; '29 PRs' = 25 + 4. The relabel 'revision of 2026-11-29' is correct (commit aa6b81e2, 2026-11-29, introduced 'That makes 25 PRs'). || 'Can run in parallel': '13c with 13d' (both depend only on 13b) and '17 with 13a to 13d' (17 depends only on 13) agree with the Depends on lines. || (2) 14: @routes = apps/web/src/app/** (plan-scope.json:10-12) includes theme.css, Shell.tsx and Header.tsx, which 13a and 13b change; its live scenario watches the customer order page that 13d restyles. Waiting is right. || (2) 15: @routes overlap as for 14; its recipe editor would naturally use Stepper (13c, shared/ui/Stepper*), IngredientDrawing and ProductPhoto (13b); its live scenario reloads /build (13c). Waiting is right

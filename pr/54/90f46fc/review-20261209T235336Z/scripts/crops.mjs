@@ -1,0 +1,16 @@
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const [clone, out] = process.argv.slice(2);
+const { chromium } = createRequire(`${clone}/package.json`)('@playwright/test');
+const A = '<originals>';
+const doc = [['classic-salmon',0.73],['spicy-tuna',0.66],['tropical-shrimp',0.68],['garden-tofu',0.68],['teriyaki-chicken',0.71],['salmon-tuna-duo',0.58],['miso-soup',0.5],['salted-edamame',0.7],['gyoza',0.64],['matcha-mochi',0.55]];
+const list = [...doc.map(([p, b]) => [`${A}/${p}.png`, p, b]), [`${out}/old/teriyaki-chicken.png`, 'teriyaki (mockup copy)', 0.71]];
+let html = '<body style="margin:8px;background:#fbf5ec;display:flex;flex-wrap:wrap;gap:14px;font:14px sans-serif">';
+for (const [src, name, b] of list) html += `<figure style="margin:0;text-align:center"><div style="width:300px;height:300px;border-radius:50%;overflow:hidden"><img src="file://${src}" style="width:100%;height:100%;object-fit:cover;transform:scale(calc(1.03 / ${b}))"></div><figcaption>${name} --bowl ${b}</figcaption></figure>`;
+writeFileSync(`${out}/crops.html`, html);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+await page.goto(`file://${out}/crops.html`);
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/crops.png`, fullPage: true });
+await browser.close();

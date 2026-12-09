@@ -1,0 +1,69 @@
+## aria-live
+          {t('nav.orders')}
+        </Link>
+      ) : null}
+      <Link to="/cart" aria-live="polite" aria-atomic="true" className="hover:text-brand-strong">
+        {t('nav.cart')} (<span data-testid="cart-count">{count}</span>)
+      </Link>
+    </nav>
+  );
+}
+| **Cart pill** | Quiet pill: bag icon, the word "Cart", a count bubble (`brand` with `on-brand` above 0, `surface-muted` at 0). The link's accessible name starts with "Cart"; the count keeps `aria-live="polite"`. | `surface-muted` fill | none | none |
+## decisions header
+# Decisions
+
+Kane's decisions for poke-life v2, newest last. Each entry is dated; every entry so far is Kane's. An
+entry is never edited after it is recorded: a later entry supersedes it and names the one it
+replaces. Design-level reasoning stays in `docs/v2-design.md`; this file is the short record of
+what was decided.
+## rate limit
+13:  sandboxCreate: { limit: 5, windowMs: 3_600_000, by: 'ip' },
+## tests pin text-only buttons / markup
+    expect(html).toContain('>Try the demo</button>');
+    expect(html).toContain('>Try the demo</button>');
+const buttons = (html: string) =>
+  [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
+  [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(
+      'role="alert" class="text-muted">Something went wrong. Try again.<',
+  [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(([, row = '']) =>
+    [...row.matchAll(/<(?:a|time|span)([^>]*)>([^<]*)</g)].map(([, attributes = '', text = '']) => {
+      const href = /href="([^"]*)"/.exec(attributes)?.[1];
+      return href ? `${text} → ${href}` : text;
+    }),
+  );
+  const field = (name: string) => new RegExp(`data-field="${name}"[^>]*>([^<]*)<`).exec(html)?.[1];
+## mockup icon in Try the demo / Cancel order
+<button type="button" class="btn btn-primary">Try the demo<svg class="i" aria-hidden="true" focusable="false">
+<button type="button" class="btn btn-quiet btn-danger"><svg class="i i-16" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Cancel order</button>
+## symbol ids vs slugs
+avocado brown-rice chicken cucumber edamame ginger greens mango mayo onion ponzu rice salmon seaweed sesame shoyu shrimp tempura tofu tuna 
+avocado brown-rice crispy-onion cucumber edamame mango mixed-greens pickled-ginger ponzu rice salmon seaweed-salad sesame shoyu shrimp teriyaki-chicken tofu tuna 
+
+- Each ingredient is a flat drawing on a 40 × 40 grid.
+  - It is defined once as an SVG `<symbol id="ing-<slug>">` in the hidden sprite at the top of the body,
+    and placed with `<use href="#ing-<slug>">`.
+  - Shapes take their fill from `.f-<food>` classes (`fill: var(--color-food-<food>)`) and their outline
+## aria-pressed in builder
+apps/web/src/features/bowl-builder/BowlBuilderPage.tsx:0
+<reference>/direction-1/builder.html:2
+<li class="ing-card is-selected">
+aria-pressed="true">EN
+aria-pressed="false">VI
+## e2e data-status etc
+e2e/fixtures.ts:202:      await expect(page.getByTestId('order-placed')).toHaveAttribute('data-status', 'PLACED');
+e2e/orders.spec.ts:43:      await expect(rows.nth(0)).toHaveAttribute('data-order-id', secondId);
+e2e/orders.spec.ts:44:      await expect(rows.nth(1)).toHaveAttribute('data-order-id', firstId);
+e2e/orders.spec.ts:48:      await expect(order).toHaveAttribute('data-order-id', firstId);
+e2e/orders.spec.ts:49:      await expect(order).toHaveAttribute('data-status', 'PLACED');
+e2e/orders.spec.ts:65:      await expect(order).toHaveAttribute('data-status', 'CANCELLED');
+apps/web/src/features/orders/OrderPage.test.tsx:127:      'Keep it',
+dark brand on food-plate 2.19 | light brand on food-plate 4.92 | dark brand-soft ring on food-plate 10.74 | dark brand vs brand-soft ring 4.88
+  --font-display: Fraunces, serif;
+  --font-weight-bold: 700;
+.font-display {
+  font-family: var(--font-display);
+.font-bold {
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+@property --tw-font-weight {
+      --tw-font-weight: initial;

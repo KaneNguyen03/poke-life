@@ -1,0 +1,65 @@
+## binary files
+321117 PNG image data, 1440 x 2637, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/builder-1440.png
+79973 PNG image data, 390 x 844, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/builder-390-first-screen.png
+320563 PNG image data, 390 x 3814, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/builder-390.png
+2158241 PNG image data, 2400 x 3292, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/contact-sheet.png
+1490078 PNG image data, 1440 x 2864, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/menu-1440.png
+177615 PNG image data, 390 x 844, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/menu-390-dark-first-screen.png
+183902 PNG image data, 390 x 844, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/menu-390-vi-first-screen.png
+1190799 PNG image data, 390 x 5411, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/menu-390.png
+139418 PNG image data, 1440 x 1307, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/order-1440.png
+128664 PNG image data, 390 x 1981, 8-bit/color RGB, non-interlaced docs/design/market-table/screenshots/order-390.png
+6190370	total
+## PNG chunks (non-critical) per file
+builder-1440.png (none)
+builder-390-first-screen.png (none)
+builder-390.png (none)
+contact-sheet.png (none)
+menu-1440.png (none)
+menu-390-dark-first-screen.png (none)
+menu-390-vi-first-screen.png (none)
+menu-390.png (none)
+order-1440.png (none)
+order-390.png (none)
+## text scan of every commit's diff (paths, IPs, hosts, emails)
+commit 90f46fc86162307b2dd49dbef4c84f43148eab25
+author Kanenguyen03 <<author email>> | committer Kanenguyen03 <<author email>>
+commit 8736806dfb00b42edb4226b3d448109121b3704a
+author Kanenguyen03 <<author email>> | committer Kanenguyen03 <<author email>>
+2:9:+| [Visual design](v2-design.md#74-visual-design) | How the web app looks (§7.4): tokens and contrast, fonts, components and states, photos, drawings, accessibility |
+3:10:+| [Market Table reference](design/market-table/README.md) | The visual reference for plan PRs 13a to 13d: `tokens.css`, the direction's notes and its screenshots |
+20:47:+- [`tokens.css`](tokens.css): every token and the `@font-face` rules of the mockup.
+35:62:+   from this `tokens.css` and adds seven pairs the table lacked.
+36:63:+4. The comment at the top of `tokens.css` was removed (the repository's no-comments rule).
+63:90:+Files: `tokens.css` (every token and the `@font-face` rules), `ui.css` (all component styles, colours only
+162:189:+### Tokens to `apps/web/src/app/theme.css`
+166:193:+- Everything in the first `:root` block of `tokens.css` goes **inside `@theme`**. The names already follow
+169:196:+  - `--duration-*` and the `--color-food-*` tokens are custom.
+212:239:+  1. Add `--color-food-<name>` to `tokens.css` (and a dark value only if needed).
+278:305:+Output of `node _tools/contrast.mjs direction-1/tokens.css --md`:
+310:341:+++ b/docs/design/market-table/tokens.css
+562:601:+      "title": "feat(web): design system: tokens, fonts and base components",
+614:663:+The web app's look is **Direction 1, "Market Table"** (Kane, 8 and 9 December 2026, decisions 14 to 16): warm, photo-led and friendly. This section is the specification that plan PRs 13a to 1
+622:671:+#### 7.4.2 Colour tokens
+624:673:+Each token is a `--color-*` variable in the `@theme` block of `apps/web/src/app/theme.css`, so Tailwind 4 makes it a utility (`bg-canvas`, `text-muted`). The dark values go in the existing `@
+626:675:+| Token | Light | Dark | Role |
+648:697:+The `--color-food-*` tokens of the reference `tokens.css` colour the ingredient drawings only (§7.4.8) and are never used for text or controls. Dark mode redefines only `--color-food-plate` 
+654:703:+The ratios are computed with the WCAG 2.2 relative-luminance formula from the hex values in [`tokens.css`](design/market-table/tokens.css), and truncated (never rounded up) to two decimals. P
+701:750:+| Token | Size | Line height | Use |
+716:765:+#### 7.4.5 Space, shape, shadow and motion tokens
+718:767:+| Token | Value | Use |
+732:781:+The exact values are those of the reference `tokens.css`. These tokens replace Tailwind's default type, radius and shadow scales, so PR 13a changes the look of every page at once; pages that 
+814:863:+- One flat drawing per ingredient (20 today): 2 to 4 shapes on a 40 × 40 grid, filled from the `--color-food-*` tokens, with a 1.5 px outline in `--color-food-outline` and round joins. The c
+818:867:+- A new ingredient gets its food token, its drawing and its tint in the same pull request that adds it to the seed.
+833:895:+| 13a | `feat(web): design system: tokens, fonts and base components` | 13 |
+852:944:+## PR 13a — `feat(web): design system: tokens, fonts and base components`
+857:949:+  - `theme.css`: the colour tokens of §7.4.2 (light in `@theme`, dark in the existing media block), the type, space, shape, shadow and motion tokens of §7.4.4 and §7.4.5, the `@font-face` 
+868:960:+    - `theme.test.ts` reads `theme.css` and checks every pair of the §7.4.3 table, in light and in dark, against its minimum, and that each of the 19 colour tokens of §7.4.2 has a light and
+887:979:+  - `apps/web/src/app/theme.css` (the `--color-food-*` tokens) and `apps/web/src/app/Shell.tsx` (the footer);
+894:986:+  - `IngredientDrawing`: the twenty drawings of §7.4.8 keyed by slug, the fallback drawing, and the food tokens in `theme.css`.
+965:1060:+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredien
+967:1070:+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredien
+969:1080:+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredien
+972:1098:+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredien
+973:1106:+- **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredien
+## strings in PNGs
