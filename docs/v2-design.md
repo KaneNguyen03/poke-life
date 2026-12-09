@@ -524,7 +524,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 - **Focus visible** on every interactive element (§7.4.6). A sticky bar never hides the focused control: the builder sets `scroll-padding-bottom` to the bar's height (WCAG 2.4.11).
 - **44 px touch targets** on phones (§7.4.6).
 - **Nothing by colour alone:** a selected ingredient has its check badge and `aria-pressed`; a status has its word and icon; an error has its text, icon and `aria-invalid`; a diet tag has its word; the current page has its bar and `aria-current`; the cart shows its number.
-- **Reduced motion:** every transition and transform sits inside `@media (prefers-reduced-motion: no-preference)`: colour, border and shadow transitions (`--duration-base`, `--ease-out`), the 2 px card lift and the 0.98 press. Under `reduce` nothing moves, and the arrived event's highlight stays static until the next update.
+- **Reduced motion:** every transition and every transform that moves sits inside `@media (prefers-reduced-motion: no-preference)`: colour, border and shadow transitions (`--duration-base`, `--ease-out`), the 2 px card lift and the 0.98 press. Under `reduce` nothing moves, and the arrived event's highlight stays static until the next update. A static transform is not motion and applies in both modes: the photo crop's `scale` (§7.4.7) stays outside the guard, or every reduced-motion visitor would see the grey table around each bowl.
 - **Structure:** one `h1` per page, no skipped heading level, and the landmarks `banner`, `main` and `contentinfo`. `<html lang>` follows the chosen language.
 
 #### 7.4.10 Dependencies
