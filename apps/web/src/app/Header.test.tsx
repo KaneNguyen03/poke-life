@@ -79,4 +79,14 @@ describe('the header', () => {
     const html = renderHeader('/admin');
     expect([html.includes('cart-count'), html.includes('href="/build"')]).toEqual([false, false]);
   });
+
+  it('keeps the wordmark link text only, and the cart count as the cart link’s one element', () => {
+    const html = renderHeader('/');
+    const contentOf = (href: string) =>
+      new RegExp(`<a [^>]*href="${href}"[^>]*>(.*?)</a>`).exec(html)?.[1];
+    expect([
+      contentOf('/'),
+      contentOf('/cart')?.replace(/<span [^>]*data-testid="cart-count">/, '<count>'),
+    ]).toEqual(['Poke Life', 'Cart<count>3</span>']);
+  });
 });

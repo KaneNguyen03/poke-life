@@ -92,14 +92,12 @@ function CustomerLinks() {
         className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:ml-2 lg:pl-3.5 lg:text-base`}
       >
         {t('nav.cart')}
-        <span className="sr-only"> (</span>
         <span
-          className={`inline-grid h-6.5 min-w-6.5 place-items-center rounded-full px-1.75 text-xs font-bold tabular-nums ${count > 0 ? 'bg-brand text-on-brand' : 'bg-surface-muted text-ink'}`}
+          className={`inline-block h-6.5 min-w-6.5 rounded-full px-1.75 text-center text-xs leading-6.5 font-bold tabular-nums before:text-[0px] before:content-['_('] after:text-[0px] after:content-[')'] ${count > 0 ? 'bg-brand text-on-brand' : 'bg-surface-muted text-ink'}`}
           data-testid="cart-count"
         >
           {count}
         </span>
-        <span className="sr-only">)</span>
       </Link>
     </nav>
   );
@@ -112,13 +110,15 @@ export function Header() {
     <header className="border-b border-line bg-surface">
       <div className="relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5 xl:flex-nowrap">
         <div className="flex min-h-17.5 basis-full flex-col items-start justify-center lg:min-h-0 lg:basis-auto lg:flex-row lg:items-center lg:gap-3.5">
-          <Link
-            to={homePathFor(client.slot)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-sm font-display text-[1.5rem] font-[650] tracking-snug lg:text-[1.625rem]"
-          >
+          <div className="relative inline-flex items-center gap-2">
             <BowlMark className="size-8 lg:size-9" />
-            {t('app.name')}
-          </Link>
+            <Link
+              to={homePathFor(client.slot)}
+              className="inline-flex min-h-11 items-center rounded-sm font-display text-[1.5rem] font-[650] tracking-snug after:absolute after:inset-0 lg:text-[1.625rem]"
+            >
+              {t('app.name')}
+            </Link>
+          </div>
           <span className={`${slotBadgeClass} -mt-1 ml-10 lg:m-0 lg:px-2.75 lg:py-0.75`}>
             {t(client.slot === 'admin' ? 'slot.admin' : 'slot.customer')}
           </span>
