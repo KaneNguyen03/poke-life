@@ -481,7 +481,12 @@ Rules for every interactive element:
 | **Demo entry** | A panel on the menu: one sentence on what the demo gives, "Try the demo" (the menu's main action), and a `muted` line with the session state; once a sandbox runs, "Open admin view" as a quiet button. Its status and error lines keep `role="status"` and `role="alert"`. | as its buttons | While busy: the button disabled | none |
 | **Footer** | `muted` `--text-xs` on `canvas`: the credits (§7.4.7). A `contentinfo` landmark. | Links: `brand-strong` | none | none |
 
-Icons are inline SVG on a 24 grid, 2 px round strokes in `currentColor`, at 20 or 24 px: bag, plus, minus, x, check, lock, leaf, sprout, fish, drumstick, flame, clock, pan, bike, card, info and arrow-right. An icon beside a word has `aria-hidden="true"`; a button that shows only an icon has an `aria-label`. A new icon is drawn the same way.
+Icons are SVG drawn in this repository on a 24 grid, 2 px round strokes in `currentColor`, at 20 or 24 px: bag, plus, minus, x, check, lock, leaf, sprout, fish, drumstick, flame, clock, pan, bike, card, info and arrow-right. An icon beside a word is hidden from assistive technology; a button that shows only an icon has an `aria-label`. A new icon is drawn the same way.
+
+**Markup the tests read.** The web unit tests read the rendered HTML with regular expressions, and the restyling PRs keep their assertions as they are. So:
+
+- An icon on a button, a link, or an element with `data-field`, `data-testid` or `role` is drawn by CSS on the element itself: a `::before` or `::after` whose `mask-image` is the icon's SVG, filled with `currentColor`. Such an element keeps its text as its only content, with no child element before or inside it. An `<svg aria-hidden="true">` element is used only where no test reads that markup.
+- Decoration is added with classes on the existing elements, or with a wrapper `<div>` where no nesting is pinned. The attributes, classes and nesting that tests pin stay as they are; plan PRs 13a, 13c and 13d list them, file and line.
 
 Each page follows its reference screenshot where one exists (menu, builder, order detail). A page without one (cart, checkout, pay, order placed, orders list, sign-in, register) is composed from the components above, with its one main action (§7.4.1).
 

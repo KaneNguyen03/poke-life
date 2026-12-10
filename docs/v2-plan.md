@@ -396,7 +396,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - Unit:
     - `theme.test.ts` reads `theme.css` and checks every pair of the §7.4.3 table, in light and in dark, against its minimum, and that each of the 19 colour tokens of §7.4.2 has a light and a dark value. Setting light `--color-muted` to `#8c7b6f` (3.74:1 on `canvas`) must make it fail.
     - The same test fails on any `url(` in `theme.css` outside `/fonts/`.
-    - The existing header, route and feature tests pass with no change to their assertions.
+    - The existing header, route and feature tests pass with no change to their assertions. `Header.test.tsx` reads the cart count as `data-testid="cart-count">` (line 52, so that attribute stays last on its element) and the Orders link's text (line 74, so the link holds only its text).
   - E2E: no change to `e2e/`; every spec passes.
   - Live: `npm run db:reset`, then `npm run dev`.
     - Open `/` and `/build` signed out, and `/orders` after "Try the demo", at both widths, in both schemes and both languages.
@@ -456,7 +456,11 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Must not change:** the routes `/`, `/build` and `/cart` and their flows; every `data-testid`, `data-field`, `data-action` and `data-slug` on these pages, among them `product-card`, `demo-panel`, `bowl-summary`, `cart-count`, `add-to-cart`, `add`, `start-from`, `decrement`, `increment` and `remove`; the names the tests query, among them "Try the demo", "Open admin view", "Build a bowl", "Add to cart" and "Checkout"; the English and Vietnamese strings.
 - **Visible result:** the menu, the builder and the cart look like the reference.
 - **Verification:**
-  - Unit: the existing menu, demo, builder and cart tests pass with no change to their assertions. The stepper disables − at 1 and + at its maximum, and the builder shows "Max 3" at Cucumber's maximum.
+  - Unit: the existing menu, demo, builder and cart tests pass with no change to their assertions. They read the markup design §7.4.6 protects; on these pages (line numbers at `fb72dab`):
+    - text-only buttons and links: `DemoPanel.test.tsx:36`, `ProductCard.test.tsx:51`, `CartPage.test.tsx:247`;
+    - first-text readers of `data-field`, `data-testid`, `data-violation` and `role`: `ProductCard.test.tsx:29`, `CartPage.test.tsx:59` and `:73`, `BowlBuilderPage.test.tsx:45`, `:50` and `:59`, `DemoPanel.test.tsx:129`, `MenuPage.test.tsx:85` and `:86`; bare `<li>` items: `CartPage.test.tsx:67`, `BowlBuilderPage.test.tsx:57`;
+    - pinned classes and nesting: `class="text-muted"` right after the role on the cart's and builder's status and error lines (`CartPage.test.tsx:237` and `:256`, `BowlBuilderPage.test.tsx:203`); the menu's `<h2>` directly followed by its `<ul>` (`MenuPage.test.tsx:79`); the subtotal's `</span></p>` directly followed by the Checkout link, and `data-testid="cart-subtotal"` last on its element (`CartPage.test.tsx:73` and `:247`); an unavailable ingredient's Add present and disabled (`BowlBuilderPage.test.tsx:132`).
+  - The stepper disables − at 1 and + at its maximum, and the builder shows "Max 3" at Cucumber's maximum.
   - E2E: no change to `e2e/`; every spec passes.
   - Live: `npm run db:reset`, then `npm run dev`, signed out.
     - In `/build`, make the reference bowl: brown rice, salmon 2, edamame, avocado, cucumber 3, spicy mayo and crispy onion. The summary must show 924 kcal and 186,000 ₫, and Cucumber's + must be disabled with "Max 3". Add it to the cart, then add Classic Salmon from the menu.
@@ -480,7 +484,11 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Must not change:** the routes and the flows (checkout, the `CART_STALE` confirmation, pay or decline, cancel and its confirmation, live tracking); every `data-testid`, `data-field` and `data-action` on these pages, among them `checkout-form`, `checkout-total`, `cart-stale`, `order-error`, `pay`, `pay-amount`, `order-placed`, `orders`, `orders-empty`, `order`, `cancel-notice`, `status`, `total`, `new-total`, `number`, `event-status`, `place-order`, `cancel` and `confirm-cancel`; the labels and names the tests query: "Name", "Phone", "Delivery address", "Note for the restaurant (optional)", "Cash on delivery", "Card (simulated)", "Place order", "Confirm and place order", "Pay", "Decline", "Cancel order", "Yes, cancel it", "See this order", "Try again" and "Sign out"; the `status` and `alert` roles.
 - **Visible result:** ordering, paying and tracking look like the reference.
 - **Verification:**
-  - Unit: the existing checkout, orders and auth tests pass with no change to their assertions. The timeline marks the event that just arrived and moves the mark on the next update. The status badge shows its word and icon for each of the six statuses.
+  - Unit: the existing checkout, orders and auth tests pass with no change to their assertions. They read the markup design §7.4.6 protects; on these pages (line numbers at `fb72dab`):
+    - text-only buttons, links and headings: `CheckoutPage.test.tsx:90` and `:96`, `OrdersPage.test.tsx:169`, `PayPage.test.tsx:46` and `:48`, `OrderPage.test.tsx:87`, `:188` and `:232`, `OrderPlacedPage.test.tsx:33` and `:56`;
+    - first-text readers of `data-field`, `data-testid` and `role`: `CheckoutPage.test.tsx:88`, `PayPage.test.tsx:73` and `:163`, `OrderPage.test.tsx:83`, `:85` and `:91`, `OrderPlacedPage.test.tsx:21` and `:95`, `OrdersPage.test.tsx:120` and `:154`; `<dd>` values: `CheckoutPage.test.tsx:131`;
+    - pinned nesting: each `/orders` row lists every `<a>`, `<time>` and `<span>` inside it (`OrdersPage.test.tsx:43`), so a row gains none, and its status badge's icon is CSS; the cart-problem text directly followed by its `/cart` link (`CheckoutPage.test.tsx:204`).
+  - The timeline marks the event that just arrived and moves the mark on the next update. The status badge shows its word and icon for each of the six statuses.
   - E2E: no change to `e2e/`; `ordering.spec.ts`, `orders.spec.ts` and `tracking.spec.ts` pass.
   - Live: `npm run db:reset`, then `npm run dev`.
     - "Try the demo", then order Classic Salmon, the bowl of 13c (924 kcal) and two Miso soups, cash on delivery. The order page must show 410,000 ₫ with 15,000 ₫ delivery, and Placed.
