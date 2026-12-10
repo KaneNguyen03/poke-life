@@ -676,7 +676,7 @@ ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <ta
 node -e '
 const [a, b, c] = ["7a", "115c", "a1e0"];
 const pre = `fd${a}:${b}:${c}`;
-const addr = { full: `${pre}:ab12:4843:cd96:6200:a`, compressed: `${pre}:ab12:4843::10`, "ending in ::": `${pre}:1:2:3:4::` };
+const addr = { full: `${pre}:ab12:4843:cd96:6200:a`, compressed: `${pre}:ab12:4843::10`, "ending in ::": `${pre}:1:2:3:4::`, "seven-group": `${pre}:ab12:4843:cd96:6200` };
 const rows = [];
 for (const [kind, x] of Object.entries(addr))
   for (const [how, f] of [
@@ -685,6 +685,9 @@ for (const [kind, x] of Object.entries(addr))
     ["then : at the end of the line", `${x}:`],
     ["then a five-digit port", `${x}:40001`],
     ["then a four-digit port", `${x}:4050`],
+    ["then a two-digit port", `${x}:42`],
+    ["then a one-digit port", `${x}:7`],
+    ["then a /64 length", `${x}/64`],
     ["then a port, then : and text", `${x}:40001: refused`],
     ["then six digits", `${x}:123456`],
     ["then a hex word", `${x}:beef`],
