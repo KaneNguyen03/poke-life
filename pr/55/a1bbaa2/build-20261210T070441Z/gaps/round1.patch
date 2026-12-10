@@ -1,0 +1,57 @@
+diff --git a/apps/api/src/health/health.module.ts b/apps/api/src/health/health.module.ts
+index 841d19f3..d91a5821 100644
+--- a/apps/api/src/health/health.module.ts
++++ b/apps/api/src/health/health.module.ts
+@@ -1,6 +1,7 @@
+ import { Module } from '@nestjs/common';
++import { OrdersModule } from '../modules/orders/orders.module.js';
+ import { PrismaModule } from '../modules/prisma/prisma.module.js';
+ import { HealthController } from './health.controller.js';
+ 
+-@Module({ imports: [PrismaModule], controllers: [HealthController] })
++@Module({ imports: [PrismaModule, OrdersModule], controllers: [HealthController] })
+ export class HealthModule {}
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index feb2f8f8..e12b3d14 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -32,6 +32,10 @@ export class PaymentsService {
+     if (!payment) throw new AppError('NOT_FOUND', 'No such order.');
+     if (payment.method !== 'SIMULATED_CARD' || payment.status !== 'PENDING')
+       throw new AppError('ORDER_INVALID_TRANSITION', 'This order has no card payment to make.');
++    await this.prisma.order.updateMany({
++      where: { id: orderId, userId: actor.userId },
++      data: { updatedAt: new Date() },
++    });
+     return this.orders.applyEvent({
+       orderId,
+       ...OUTCOMES[outcome],
+diff --git a/apps/web/src/features/orders/order-live.ts b/apps/web/src/features/orders/order-live.ts
+index ed1d1ce7..aef2b920 100644
+--- a/apps/web/src/features/orders/order-live.ts
++++ b/apps/web/src/features/orders/order-live.ts
+@@ -23,7 +23,11 @@ export function followOrder(
+   };
+   return subscribe(client, ORDER_UPDATED, orderUpdatedSchema, {
+     onEvent: (update) => {
+-      if (update.id === orderId) fetchAgain();
++      if (update.id !== orderId) return;
++      queryClient.setQueryData(order.queryKey, (old) =>
++        old ? { ...old, status: update.status } : old,
++      );
++      fetchAgain();
+     },
+     onConnect: fetchAgain,
+   });
+diff --git a/packages/domain/src/bowl.ts b/packages/domain/src/bowl.ts
+index 99fe8fc6..b9ac47a2 100644
+--- a/packages/domain/src/bowl.ts
++++ b/packages/domain/src/bowl.ts
+@@ -1,3 +1,7 @@
++import type { Type } from '@nestjs/common';
++
++export type BowlRuleClass = Type<unknown>;
++
+ /** Ingredient categories, as in the `IngredientCategory` enum of the schema. */
+ export const INGREDIENT_CATEGORIES = ['BASE', 'PROTEIN', 'TOPPING', 'SAUCE', 'CRUNCH'] as const;
+ export type IngredientCategory = (typeof INGREDIENT_CATEGORIES)[number];

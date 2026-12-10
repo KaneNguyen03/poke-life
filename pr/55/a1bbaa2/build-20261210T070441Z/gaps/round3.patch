@@ -1,0 +1,41 @@
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..84861e46 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -1,4 +1,5 @@
+ import { Inject, Injectable } from '@nestjs/common';
++import type { OrdersService } from '../orders/orders.service.js';
+ import type {
+   BowlQuoteView,
+   CatalogPageQuery,
+@@ -52,3 +53,5 @@ export class CatalogService {
+     return quoteBowl(await this.ingredients(), body.selection);
+   }
+ }
++
++export type CatalogOrders = OrdersService;
+diff --git a/packages/config/eslint/index.js b/packages/config/eslint/index.js
+index 4ad4ba06..b4c7dace 100644
+--- a/packages/config/eslint/index.js
++++ b/packages/config/eslint/index.js
+@@ -5,7 +5,6 @@ import prettier from 'eslint-config-prettier';
+ import reactHooks from 'eslint-plugin-react-hooks';
+ import globals from 'globals';
+ import tseslint from 'typescript-eslint';
+-import { moduleBoundaries } from './module-boundaries.js';
+ 
+ /**
+  * @param {{ tsconfigRootDir: string, env?: 'node' | 'browser', react?: boolean }} options
+@@ -29,12 +28,6 @@ export function defineConfig({ tsconfigRootDir, env = 'node', react = false }) {
+         '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+       },
+     },
+-    {
+-      // API module boundaries (design §6.6). Matches nothing outside src/modules and src/common.
+-      files: ['src/modules/**/*.ts', 'src/common/**/*.ts'],
+-      plugins: { poke: { rules: { 'module-boundaries': moduleBoundaries } } },
+-      rules: { 'poke/module-boundaries': 'error' },
+-    },
+     react ? reactHooks.configs.flat['recommended-latest'] : {},
+     {
+       files: ['**/*.js', '**/*.mjs'],

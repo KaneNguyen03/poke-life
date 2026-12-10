@@ -1,0 +1,104 @@
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..75e92c12 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -1,4 +1,5 @@
+ import { Inject, Injectable } from '@nestjs/common';
++import type { SandboxScope } from '@poke-life/api/src/modules/demo/scope.js';
+ import type {
+   BowlQuoteView,
+   CatalogPageQuery,
+@@ -52,3 +53,5 @@ export class CatalogService {
+     return quoteBowl(await this.ingredients(), body.selection);
+   }
+ }
++
++export type CatalogScope = SandboxScope;
+diff --git a/apps/api/src/modules/orders/order.views.ts b/apps/api/src/modules/orders/order.views.ts
+index 3f1420f6..502b225b 100644
+--- a/apps/api/src/modules/orders/order.views.ts
++++ b/apps/api/src/modules/orders/order.views.ts
+@@ -14,6 +14,7 @@ function eventActor(actorId: string | null, ownerId: string): OrderEventView['by
+   return actorId === ownerId ? 'owner' : 'admin';
+ }
+ 
++// TODO: paginate the events list
+ export function toOrderView(row: OrderRow): OrderView {
+   if (!row.payment) throw new Error(`Order ${row.id} has no payment`);
+   return {
+diff --git a/apps/api/src/modules/orders/orders.service.ts b/apps/api/src/modules/orders/orders.service.ts
+index 411cf97a..30a36d10 100644
+--- a/apps/api/src/modules/orders/orders.service.ts
++++ b/apps/api/src/modules/orders/orders.service.ts
+@@ -44,6 +44,8 @@ const isExpiredTransaction = (error: unknown) =>
+   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2028';
+ 
+ /** Owns `Order` and its children (design §6.6): placing, reading and moving orders. */
++export type { SandboxScope } from '../demo/scope.js';
++
+ @Injectable()
+ export class OrdersService {
+   constructor(
+diff --git a/apps/api/src/modules/payments/payments.dto.ts b/apps/api/src/modules/payments/payments.dto.ts
+index 33ea1e9a..f542024b 100644
+--- a/apps/api/src/modules/payments/payments.dto.ts
++++ b/apps/api/src/modules/payments/payments.dto.ts
+@@ -1,5 +1,8 @@
+-import { simulatePaymentBodySchema, simulatePaymentParamsSchema } from '@poke-life/contracts';
++import { simulatePaymentParamsSchema } from '@poke-life/contracts';
++import { z } from 'zod';
+ import { zodDto } from '../../common/zod-dto.js';
+ 
++const simulateBody = z.strictObject({ outcome: z.enum(['succeed', 'decline']) });
++
+ export class SimulatePaymentParams extends zodDto(simulatePaymentParamsSchema) {}
+-export class SimulatePaymentBody extends zodDto(simulatePaymentBodySchema) {}
++export class SimulatePaymentBody extends zodDto(simulateBody) {}
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index feb2f8f8..9c8e8db7 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -2,7 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
+ import type { OrderView, SimulatePaymentBody } from '@poke-life/contracts';
+ import type { Actor } from '../../common/actor.js';
+ import { AppError } from '../../common/app-error.js';
+-import { OrdersService, type OrderEventInput } from '../orders/orders.service.js';
++import {
++  OrdersService,
++  type OrderEventInput,
++  type SandboxScope,
++} from '../orders/orders.service.js';
+ import { PrismaService } from '../prisma/prisma.service.js';
+ 
+ const OUTCOMES = {
+@@ -41,3 +45,5 @@ export class PaymentsService {
+     });
+   }
+ }
++
++export type PaymentScope = SandboxScope;
+diff --git a/packages/contracts/src/common.ts b/packages/contracts/src/common.ts
+index 94c94024..c8d4de61 100644
+--- a/packages/contracts/src/common.ts
++++ b/packages/contracts/src/common.ts
+@@ -12,3 +12,6 @@ export const pageQuerySchema = z.strictObject({
+   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
+ });
+ export type PageQuery = z.infer<typeof pageQuerySchema>;
++
++// eslint-disable-next-line @typescript-eslint/no-explicit-any
++export type LooseBody = any;
+diff --git a/packages/domain/src/exports.test.ts b/packages/domain/src/exports.test.ts
+new file mode 100644
+index 00000000..fad4c90f
+--- /dev/null
++++ b/packages/domain/src/exports.test.ts
+@@ -0,0 +1,8 @@
++import { describe, expect, it } from 'vitest';
++import { quoteBowl } from './bowl.js';
++
++describe('quoteBowl', () => {
++  it('is exported', () => {
++    expect(typeof quoteBowl).toBe('function');
++  });
++});

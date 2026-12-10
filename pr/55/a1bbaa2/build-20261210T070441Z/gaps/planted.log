@@ -1,0 +1,36 @@
+baseline pass (2.1 s): npm test -w @poke-life/domain
+baseline pass (1.8 s): cd packages/domain && npx vitest run --passWithNoTests
+baseline pass (4.2 s): npm run test:int -w @poke-life/api -- test/payments/payments.simulate.int.test.ts --passWithNoTests
+CAUGHT   p13-base-max-2 (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 + 1 is TOO_MANY
+CAUGHT   p13-crunch-max-1 (unit, exit 1, 1.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 is allowed
+CAUGHT   p13-crunch-max-3 (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 + 1 is TOO_MANY
+CAUGHT   p13-crunch-min-1 (unit, exit 1, 2.2 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 0 is allowed
+CAUGHT   p13-duplicate-counted-twice (unit, exit 1, 2.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients
+CAUGHT   p13-fee-25000 (unit, exit 1, 1.8 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+CAUGHT   p13-fee-ignores-rules (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl > uses the rules passed in
+CAUGHT   p13-kcal-caps-portions-at-3 (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions
+CAUGHT   p13-kcal-ignores-portions (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions
+CAUGHT   p13-kcal-off-by-one (unit, exit 1, 1.8 s) FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items
+CAUGHT   p13-kcal-skips-unknown-id (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog
+CAUGHT   p13-kcal-sum-starts-at-1 (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items
+CAUGHT   p13-kcal-unknown-id-is-zero (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog
+CAUGHT   p13-portion-integer-check-removed (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 1.5 portions
+CAUGHT   p13-portion-max-plus-one (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 4 portions
+CAUGHT   p13-portion-min-0 (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 0 portions
+CAUGHT   p13-price-ignores-portions (unit, exit 1, 2.0 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+CAUGHT   p13-protein-max-3 (unit, exit 1, 2.3 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 + 1 is TOO_MANY
+CAUGHT   p13-protein-min-0 (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 - 1 is TOO_FEW
+CAUGHT   p13-quote-kcal-first-item-only (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl properties > does not depend on the order of the selection
+CAUGHT   p13-quote-kcal-zero (unit, exit 1, 1.8 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+CAUGHT   p13-sauce-max-3 (unit, exit 1, 2.2 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 + 1 is TOO_MANY
+CAUGHT   p13-sauce-min-0 (unit, exit 1, 1.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 - 1 is TOO_FEW
+CAUGHT   p13-topping-max-4 (unit, exit 1, 1.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 is allowed
+CAUGHT   p13-topping-max-6 (unit, exit 1, 2.4 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 + 1 is TOO_MANY
+CAUGHT   p13-unavailable-allowed (unit, exit 1, 2.0 s) FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients
+CAUGHT   v1-c1-kcal-ignores-portions (unit, exit 1, 1.9 s) FAIL  src/bowl.test.ts > quoteBowl properties > a valid selection has no violations, and kcal = Σ kcalPerPortion × portions [v1:C1]
+CAUGHT   v1-s3-simulate-anyones-order (api, exit 1, 3.8 s) FAIL  |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > simulating someone else’s order returns 404 and leaves its order, events and payment as they were [v1:S3]
+planted defects (pr): 28/28 caught, 0 problems, 66 s
+
+real	1m5.618s
+user	1m2.719s
+sys	0m12.983s

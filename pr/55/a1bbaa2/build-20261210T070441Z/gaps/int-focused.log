@@ -1,0 +1,72 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int --reporter=verbose authz payments
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+(node:3703736) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ |int| test/authz/authz-matrix.int.test.ts > authorization matrix > every route answers every caller as its policy says 2639ms
+ ✓ |int| test/authz/authz-matrix.int.test.ts > authorization matrix > gives every route that changes state the writes limit, apart from the named exceptions 4ms
+(node:3704236) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > places a card order of one miso-soup as AWAITING_PAYMENT with a PENDING payment of 40,000 147ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > pays on succeed: 200, PLACED, SUCCEEDED, and the event AWAITING_PAYMENT → PLACED by system 73ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > gives CANCELLED and FAILED on a decline, with the event by system 46ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > simulating someone else’s order returns 404 and leaves its order, events and payment as they were [v1:S3] 52ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a second succeed with 409 ORDER_INVALID_TRANSITION 46ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a succeed after a decline with 409 ORDER_INVALID_TRANSITION 52ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a decline after a decline with 409 ORDER_INVALID_TRANSITION 50ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a decline after a succeed with 409 ORDER_INVALID_TRANSITION 39ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses the caller’s cash order with 409 ORDER_INVALID_TRANSITION 28ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses a card order its owner cancelled (CANCELLED, VOIDED) with 409 ORDER_INVALID_TRANSITION 43ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > lets one of two concurrent succeeds win: one 200, one 409, one PLACED event 53ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses an outcome of "refund" with 400 VALIDATION_FAILED 24ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses an unknown key with 400 VALIDATION_FAILED 26ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses no outcome with 400 VALIDATION_FAILED 27ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > refuses an id that is not a UUID with 400 VALIDATION_FAILED 24ms
+ ✓ |int| test/payments/payments.simulate.int.test.ts > POST /payments/:orderId/simulate > is listed in /api/docs with a 200 response and the policy owner(order) 17ms
+(node:3704417) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > keeps a paid card order SUCCEEDED through PREPARING, OUT_FOR_DELIVERY and DELIVERED 229ms
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from PLACED, by its owner 60ms
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from PREPARING, by the admin 79ms
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refunds a paid card order cancelled from OUT_FOR_DELIVERY, by the admin with a reason 92ms
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > voids a cash order its owner cancels, and marks one the admin delivers SUCCEEDED 110ms
+[Nest] 3704417  - 12/10/2026, 4:31:45 AM   ERROR [ProblemFilter] traceId=52687a05-ce7e-46fb-9d09-86c60162c84c
+Error: Order 684dcfd6-ad85-447b-bb99-e7cfbacc9c8c: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING by admin (no payment event).
+    at paymentStatusAfter (<scratch>/clone/apps/api/src/modules/orders/payment-step.ts:58:11)
+    at OrdersService.applyEvent (<scratch>/clone/apps/api/src/modules/orders/orders.service.ts:135:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 3704417  - 12/10/2026, 4:31:45 AM   ERROR [ProblemFilter] traceId=2234454e-8a61-49d3-bf72-50ccf72ddf99
+Error: Order b1ee9a5b-def9-444f-af7f-83e127193c7a has no payment.
+    at OrdersService.applyEvent (<scratch>/clone/apps/api/src/modules/orders/orders.service.ts:134:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AdminOrdersController.transition (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refuses to move a card order in PLACED whose payment is PENDING with 500 INTERNAL and writes nothing 45ms
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refuses to move an order with no payment with 500 INTERNAL and writes nothing 30ms
+[Nest] 3704417  - 12/10/2026, 4:31:45 AM   ERROR [ProblemFilter] traceId=f525badf-bf86-42a0-ad68-879afc3b6d77
+Error: Order 3e4b3592-0a69-47f2-83c1-3da943299b60: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED by owner (ORDER_CANCELLED).
+    at paymentStatusAfter (<scratch>/clone/apps/api/src/modules/orders/payment-step.ts:58:11)
+    at OrdersService.applyEvent (<scratch>/clone/apps/api/src/modules/orders/orders.service.ts:135:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async OrdersController.cancel (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ✓ |int| test/payments/payments.consistency.int.test.ts > payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel > refuses to move a card order whose payment already FAILED with 500 INTERNAL and writes nothing 43ms
+(node:3704625) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires an order placed 16 minutes before the fake clock: CANCELLED, VOIDED, by system 202ms
+ ✓ |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone 136ms
+ ✓ |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > goes on past a candidate whose update fails, and logs its order id 77ms
+ ✓ |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > counts a cancel that committed even when its order is deleted as it commits 28ms
+ ✓ |int| test/payments/payments.expiry.int.test.ts > payment expiry: card orders unpaid for more than 15 minutes are cancelled > cancels each order once when two runs overlap, and their counts add up 69ms
+
+ Test Files  4 passed (4)
+      Tests  31 passed (31)
+   Start at  04:31:36
+   Duration  11.93s (tests 78%, import 20%, transform 1%)
+
