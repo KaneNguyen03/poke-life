@@ -359,7 +359,7 @@ Each token is a `--color-*` variable in the `@theme` block of `apps/web/src/app/
 | `on-accent` | `#2a1f1a` | `#1c1613` | text on `accent` |
 | `accent-soft` | `#e8efd5` | `#2f3a1f` | diet tags, the Delivered badge |
 | `accent-strong` | `#44611c` | `#b9d88a` | text and icon on `accent-soft` |
-| `highlight` | `#fff1c9` | `#4a3c14` | the timeline event that just arrived, and the `CART_STALE` confirmation panel at checkout; only text, links and the main action sit on it (§7.4.3) |
+| `highlight` | `#fff1c9` | `#4a3c14` | the timeline event that just arrived, and the `CART_STALE` confirmation panel at checkout; only text, links, the main action and the timeline marker sit on it (§7.4.3) |
 | `danger` | `#b3261e` | `#ff978c` | error text, "Cancel order" |
 | `danger-soft` | `#fbe3e0` | `#4a1e1a` | error panels, the Cancelled badge |
 | `focus` | `#1f5aa6` | `#8cb8ff` | the focus ring |
@@ -408,6 +408,7 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `brand` on `surface-muted` | main action on an oat panel, the pressed language on its track | 3:1 | 4.13 | 5.53 |
 | `brand` on `highlight` | main action on the `CART_STALE` panel, the arrived event's marker | 3:1 | 4.37 | 4.11 |
 | `on-brand` on `danger` | the x on the Cancelled marker | 3:1 | 6.53 | 8.57 |
+| `danger` on `highlight` | the Cancelled marker when that event just arrived | 3:1 | 5.81 | 5.16 |
 | `focus` on `canvas` | focus ring | 3:1 | 6.30 | 8.87 |
 | `focus` on `surface` | focus ring on cards | 3:1 | 6.83 | 7.99 |
 | `focus` on `surface-muted` | focus ring on oat panels | 3:1 | 5.74 | 7.18 |
@@ -416,7 +417,7 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 
 Two limits follow from pairs that fail, so they are not used:
 
-- **Nothing but text, links and the main action on `highlight`.** A quiet button's, stepper's or input's `line-strong` border measures 2.73:1 on dark `highlight`.
+- **Nothing but text, links, the main action and the timeline marker on `highlight`.** A quiet button's, stepper's or input's `line-strong` border measures 2.73:1 on dark `highlight`.
 - **The check badge keeps its ring.** A bare `brand` badge on the drawing's plate measures 2.19:1 in dark mode (`brand` on `--color-food-plate`), so the badge is always drawn with its 2 px `brand-soft` ring (§7.4.6), and is judged against that ring.
 
 #### 7.4.4 Type

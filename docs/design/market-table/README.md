@@ -24,7 +24,7 @@ Where this copy departs from the mockup, following Kane's decisions and the desi
    border needs; `#947f6c` gives 3.20:1 and 3.13:1. The screenshots were rendered with the old
    value.
 3. **Contrast:** the table in §6 came from the design agent's tool. §7.4.3 recomputes every pair
-   from this `tokens.css` and adds thirteen pairs the table lacked; §6 below still shows the
+   from this `tokens.css` and adds fourteen pairs the table lacked; §6 below still shows the
    mockup's `line-strong` rows (3.25 and 3.52 in light).
 4. The comment at the top of `tokens.css` was removed (the repository's no-comments rule).
 5. **The Teriyaki Chicken photo was replaced** after these screenshots were made. The shipping
