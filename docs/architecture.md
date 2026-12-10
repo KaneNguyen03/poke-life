@@ -16,16 +16,17 @@ module table is checked against the lint rule on every pull request, the rest is
 | Cart | `apps/web/src/features/cart/cart-store.ts` | A Zustand store persisted to `localStorage`: product ids, bowl selections and quantities, never prices |
 | API modules | `apps/api/src/modules/*` | One NestJS module per area, each owning its tables and routes: `auth` (refresh tokens, slot sessions), `users`, `demo` (sandboxes, `scopeFor`, cleanup), `catalog`, `orders` (orders, lines, events, and the payment rows), `payments` (simulate route, expiry job), `realtime` (the socket gateway), and the infrastructure `config`, `prisma`, `http` (validation pipe, problem filter, policy guard and boot check, client IP, rate limits) |
 | API common | `apps/api/src/common/` | What crosses modules without an edge: the `Actor` and `ACTOR_RESOLVER`/`TOKEN_VERIFIER` ports, `SESSION_ISSUER`, `ORDER_WATCH_POLICY`, the `OrderEvents` bus, `Clock`, `AppError`, the `Policy` decorators, `zodDto` |
-| API outside modules | `apps/api/src/health/`, `openapi/`, `app.module.ts`, `app.setup.ts`, `main.ts` | `/healthz` and `/readyz`, the OpenAPI document at `/api/docs`, wiring, the `/api/v1` prefix and CORS |
+| API outside modules | `apps/api/src/health/`, `openapi/`, `app.module.ts`, `app.setup.ts`, `main.ts` | `/api/v1/healthz` and `/api/v1/readyz`, the OpenAPI document at `/api/docs` (outside the prefix), wiring, the `/api/v1` prefix and CORS |
 | Contracts | `packages/contracts` | Every request, response, error code and socket event as a Zod schema; depends on `zod` only |
 | Domain | `packages/domain` | Pure rules shared by both sides: `quoteBowl` and the bowl rules, the order and payment state machines (`canTransition`, `nextPaymentStatus`); no dependencies, 95 % line-coverage gate |
 | Config | `packages/config` | Shared tsconfig files, the ESLint flat config with the module-boundary rule, the Allure reporter map |
-| Database | `apps/api/prisma/` | Postgres 17, one schema; Prisma 7 models and migrations, with the row rules of design §5.3 as hand-written `CHECK` constraints at the end of each migration |
+| Database | `apps/api/prisma/` | Postgres 17, one schema; Prisma 7 models and migrations, with the row rules of design §5.3 as hand-written `CHECK` constraints at the end of the migration that creates each table (today only `20261129114534_init` has any) |
 | Socket gateway | `apps/api/src/modules/realtime/` | Socket.IO namespace `/rt` on the API process, authenticated by the handshake token ([ADR 0006](adr/0006-socket-authenticated-by-handshake-token.md)) |
 | Harness | `e2e/`, `scripts/`, `evals/`, `.github/workflows/`, `.claude/skills/` | Playwright specs on built apps; one database and port set per checkout (`scripts/dev-env.mjs`); the CI guards; the QA scripts that keep logs on `qa-logs` and send reports to the private report server; planted defects that CI must catch; the agents' skills |
 
-Not built yet, though named in the design or in `EDGES`: the `chat`, `stats` and `ai` modules and
-their web features, the `logger` module, and `infra/` beyond `compose.dev.yml` (plan PRs 14 to 21b).
+Not built yet: the `chat`, `stats` and `ai` modules and their web features, and `infra/` beyond
+`compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
+rule's infrastructure list, but no plan PR builds it.
 
 ## Layers and allowed directions
 
@@ -55,7 +56,8 @@ flowchart TB
   modules --> db[("Postgres 17")]
 ```
 
-An arrow is an allowed import (solid) or a call over the network (dotted). Nothing points into
+A solid arrow is an allowed import (or, for Postgres, the modules' queries through `prisma`); a
+dotted one is a call over the network. Nothing points into
 `apps/`: the packages import no app code, and the web and the API never import each other.
 
 | Layer | May import | Enforced by |
@@ -128,11 +130,13 @@ import shows it.
    inside the query, then calls `OrdersService.applyEvent` as the `system` actor; it never writes
    the order itself ([ADR 0005](adr/0005-simulated-payments.md)).
 7. **`applyEvent`** (`orders.service.ts`) reads the order in one snapshot, asks the domain's
-   `canTransition(from, to, actor)` (else 409 `ORDER_INVALID_TRANSITION`), updates it only where
-   status and version are unchanged (else 409 `ORDER_CONFLICT`), moves the payment with
-   `nextPaymentStatus`, writes an `OrderEvent`, and publishes on the bus after the commit.
-8. **Expiry** (`payments/payment-expiry.scheduler.ts`): every 60 seconds, card orders unpaid for
-   15 minutes go to `CANCELLED` through the same `applyEvent`.
+   `canTransition(from, to, actor)` (else 409 `ORDER_INVALID_TRANSITION`) and works out the
+   payment's next status with `nextPaymentStatus` (through `payment-step.ts`). Then, in one
+   transaction, it updates the order only where status and version are unchanged, writes an
+   `OrderEvent` and moves the payment, any miss being 409 `ORDER_CONFLICT`; it publishes on the bus
+   after the commit.
+8. **Expiry** (`payments/payment-expiry.scheduler.ts` runs `payment-expiry.ts`): every 60 seconds,
+   card orders unpaid for 15 minutes go to `CANCELLED` through the same `applyEvent`.
 
 ### Flow 2: following an order live
 
@@ -162,8 +166,9 @@ import shows it.
    **customer**-slot session through the `SESSION_ISSUER` port: an access token in the body, and the
    `poke_rt_customer` cookie (`httpOnly`, `Secure`, `SameSite=Lax`, path `/api/v1/auth`).
 3. **"Open admin view"** calls `POST /demo/sandboxes/current/admin-session` from the customer tab.
-   The service accepts only a sandbox customer with a live sandbox and sets `poke_rt_admin` for
-   that sandbox's admin; the web then opens `/admin` in a new tab.
+   The service accepts only a sandbox customer with a live sandbox and returns that sandbox's
+   admin; the controller issues an admin-slot session for them through `SESSION_ISSUER`, which sets
+   `poke_rt_admin` (204, no body). The web then opens `/admin` in a new tab.
 4. **Slots** (`apps/web/src/shared/api/slot.ts`, `client.ts`): `/admin` and below use the `admin`
    slot, everything else `customer`. Each slot has its own client, Web Lock and `BroadcastChannel`
    (`poke-refresh:<slot>`), and sends `X-Poke-Slot`; the server touches only that slot's cookie and
