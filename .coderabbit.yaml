@@ -1,0 +1,64 @@
+language: en-GB
+reviews:
+  high_level_summary_in_walkthrough: true
+  auto_approvals:
+    allow_author_approval: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - '!**/package-lock.json'
+    - '!docs/**/screenshots/**'
+    - '!docs/design/**/*.{css,svg}'
+    - '!docs/quality/v1-defects.md'
+  path_instructions:
+    - path: 'apps/api/src/modules/**'
+      instructions: |
+        Module boundaries (docs/v2-design.md §6.6; EDGES in packages/config/eslint/module-boundaries.js; the table under "API module edges" in docs/architecture.md).
+        - A file in modules/<m>/ imports another module only along <m>'s row. config, prisma, logger and http are open to every module and import only config. The lint rule reads only `.ts` files and relative specifiers; flag what it misses (docs/architecture.md, "Rules enforced by nothing today"): an edge reached through another module's re-export, a path into another module that does not start with ".", an `import()` whose path is a template literal, and a `.mts`, `.cts` or `.tsx` file.
+        - What has to cross a missing edge goes through a port (an injection token and its interface) in src/common/ or the OrderEvents bus. Suggest that instead of a new edge.
+        - A module writes only the models its row of §6.6 owns, and orders also writes `Payment` (§5.5). Outside tests, flag create, update, upsert or delete on another module's model, for example `prisma.order` or `tx.order` outside modules/orders, or `tx.user` in orders.
+        - An owner read or write scopes its Prisma query by the caller (`where: { id, userId }`), so another user's resource is a 404 (§6.3). Admin reads and writes go through `scopeFor(actor, 'read' | 'write')` (§6.5).
+    - path: 'apps/api/src/**'
+      instructions: |
+        The module-boundary lint rule reads only src/modules/ and src/common/ (gap 1 in docs/architecture.md, "Rules enforced by nothing today"). Outside those two folders, app.module.ts may import each module's Nest module to wire it; in any other file (health/, openapi/, main.ts, app.setup.ts, or a new folder), flag an import of a product module's files. health needs only prisma.
+    - path: 'apps/api/src/common/**'
+      instructions: |
+        src/common holds what crosses modules: ports and their tokens, the event bus, Actor, AppError, the Policy decorators (docs/architecture.md, "The pieces"). It imports no module and not @poke-life/domain. Flag logic that belongs to one module; it stays in that module behind a port.
+    - path: 'apps/api/src/**/*.controller.ts'
+      instructions: |
+        - Every route declares exactly one policy from src/common/policy.ts (Policy.public, authenticated, owner or admin), on the handler or the controller (design §6.3). Check it is the right one for the route in the design §6.4 table; catalog writes use `Policy.admin({ real: true })` (§6.5).
+        - A new route adds its rows to the authorization matrix (apps/api/test/authz/authz-matrix.int.test.ts and the module's matrix-rows.ts).
+        - A controller parses with a zodDto built from @poke-life/contracts, calls one service method, passing the caller (`@CurrentActor()`) when the route has one, and maps the result (§6.6). It holds no query of its own.
+    - path: 'apps/api/prisma/migrations/**/migration.sql'
+      instructions: |
+        CI's `migrate-diff` checks the generated part against apps/api/prisma/schema.prisma; it does not see `CHECK` constraints, and no other check reads them (docs/architecture.md, "What is enforced automatically today"). Read the hand-written block at the end: every row rule of design §5.3 ("SQL `CHECK` constraints") for the tables this migration creates has its `CHECK`. A `CHECK` that is dropped, widened or renamed is a deliberate change, and the pull request says so with its reason.
+    - path: 'packages/domain/{src/**,package.json}'
+      instructions: |
+        Pure business rules shared by the web and the API (AGENTS.md, "Layout"; design §5.3 to §5.5). In a source file, flag any import from outside this package (Nest, React, Prisma, socket.io, zod, node: modules) and any I/O (fetch, timers, storage, Date.now, Math.random); a test file (`*.test.ts`) may import vitest and fast-check. In package.json, flag a new entry under `dependencies`. Nothing but review enforces this (docs/architecture.md, "Rules enforced by nothing today").
+    - path: 'packages/contracts/**'
+      instructions: |
+        The wire contracts (design §3, §6.1): every request, response, error code and socket event is defined here once, as a Zod schema. The API validates with them and the web parses every response and event with them. Flag a removed or renamed field or a narrowed type unless both apps change in the same pull request, an error code added outside the closed list in errors.ts, and, in a source file, an import from outside this package other than zod (a test may import vitest).
+    - path: 'apps/web/src/**'
+      instructions: |
+        - Server state lives in TanStack Query; the Zustand cart holds ids, selections and quantities, never prices (design §7.1).
+        - A socket event only notifies (design §8; features/orders/order-live.ts): the page invalidates its queries and fetches again over HTTP. Flag setQueryData, setQueriesData or any cache write whose data comes from a socket payload.
+        - Flag a request or response typed by hand instead of parsed with a schema from @poke-life/contracts (design §3).
+    - path: '{apps,packages,e2e}/**/*.{test,spec}.{ts,tsx,js}'
+      instructions: |
+        Tests assert behaviour (design §12, "Tests that run and assert behaviour"; §10 for each layer's tool). Flag a test whose only checks are "exists" (v1 defect M1, scripts/guards/README.md), expected values read from the code under test (scripts/guards/README.md, `harness-change`), and a skipped or todo test with no reason (docs/architecture.md, gap 14).
+    - path: '**/*.{ts,tsx,js,mjs,cjs,sh,yml,yaml,css,prisma,html,toml,sql}'
+      instructions: |
+        No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.
+  pre_merge_checks:
+    custom_checks:
+      - name: Technical debt is declared
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          The rule is in docs/architecture.md, "Technical-debt register". Find what this change adds that a later change must pay for: a shortcut with a known limit, a TODO, a skipped, removed or weakened test or check, a design rule broken on purpose, or a difference from docs/v2-design.md left in place. Pass when the change adds none, or when the pull request body names each one with where it is. Fail and list each one the body does not name.
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - files: docs/architecture.md
+        applyTo: '**'

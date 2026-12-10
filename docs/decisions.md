@@ -27,3 +27,9 @@ what was decided.
 
 Questions that wait for Kane are listed in [v2 design](v2-design.md) §13 ("Still open"). When one is
 answered, it is added here as a new entry.
+
+## Architecture decision records
+
+Records in [`adr/`](adr/README.md) explain architectural decisions of this log and link back to
+their rows; [the index](adr/README.md#records) lists which. This log stays the record of what was
+decided; a record never changes an entry here.
