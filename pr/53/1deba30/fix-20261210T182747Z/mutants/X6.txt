@@ -1,0 +1,29 @@
+mutant X6: the mask leaves a NUL byte in place (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T14:04:19.231747+00:00, 14:00:58 up 14 days,  4:21,  3 users,  load average: 1.86, 2.43, 3.38
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..cb40ee54 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -38,7 +38,7 @@ const mask = (line) =>
+         }
+         return `<${name} ${seen.get(key)}>`;
+       }),
+-    line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
++    line.replace(/\r$/, "").replaceAll("\r", "<CR>"),
+   );
+ const out = [mask(head)];
+ if (rc !== "0") {
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a NUL byte in the output is not printed (got 1, want 0)
+FAIL and shows as <NUL> (got 1, want 0)
+
+qa scripts self-test: 267/269 passed
+
+test processes left after it: none

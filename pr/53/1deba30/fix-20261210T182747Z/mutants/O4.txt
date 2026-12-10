@@ -1,0 +1,30 @@
+mutant O4: ran prints its file on a pass (from #51 review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:17:07.201731+00:00, 13:12:23 up 14 days,  3:32,  3 users,  load average: 3.53, 4.71, 5.26
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..46acebaf 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -41,7 +41,7 @@ const mask = (line) =>
+     line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
+   );
+ const out = [mask(head)];
+-if (rc !== "0") {
++if (true) {
+   if (!existsSync(file)) out.push("     | (no output file)");
+   else {
+     const text = readFileSync(file, "utf8").replace(/\n$/, "");
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a passing test file prints its one ok line, and nothing else (got ok   stub test file
+FAIL a label holding the run's last line goes through the guard too (got ok <line held back by the log guard: allure-report-url>
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/     | (no output file)/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+
+qa scripts self-test: 266/269 passed
+
+test processes left after it: none

@@ -1,0 +1,33 @@
+mutant M8: until's error without its description (from #51 re-review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:08:29.261166+00:00, 13:08:07 up 14 days,  3:28,  3 users,  load average: 4.27, 5.12, 5.49
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..69cbd63d 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -239,7 +239,7 @@ function setup({
+ const until = async (check, what, ms = 60000) => {
+   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+     if (check()) return;
+-  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
++  throw new Error('timed out');
+ };
+ const within = (promise, what, ms = 60000) =>
+   Promise.race([
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (569.726165ms)
+'Error: timed out'
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Error: timed out after 200 ms waiting for a wait that cannot end$/. Input:
+actual: Error: timed out
+expected: /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
+
+ℹ pass 9
+ℹ fail 1
+
+test processes left after it: none

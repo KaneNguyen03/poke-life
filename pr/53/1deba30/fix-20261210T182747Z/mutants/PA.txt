@@ -1,0 +1,29 @@
+mutant PA: cleanup() without the group stop (from #51 re-review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:09:36.882607+00:00, 13:09:08 up 14 days,  3:29,  3 users,  load average: 4.83, 5.24, 5.52
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..a4e7d95e 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -228,7 +228,6 @@ function setup({
+   const runs = [];
+   const runDir = (out) => /allure-run: results (\S+) \(outside/.exec(out)?.[1];
+   const cleanup = () => {
+-    for (const p of runs) stopGroup(p.child);
+     for (const f of existsSync(state) ? readdirSync(state) : [])
+       if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npm'));
+     rmSync(home, { recursive: true, force: true });
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (10582.515694ms)
+Error: timed out after 10000 ms waiting for every process of the run to stop; still running: 1581323,1581429
+
+ℹ pass 9
+ℹ fail 1
+
+test processes left after it: none

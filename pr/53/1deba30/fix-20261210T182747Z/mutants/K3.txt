@@ -1,0 +1,30 @@
+mutant K3: the database left behind (from #51 review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:06:01.086356+00:00, 13:05:42 up 14 days,  3:26,  3 users,  load average: 4.83, 5.27, 5.58
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..b4c61710 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -110,7 +110,6 @@ cleanup() {
+   local code=$?
+   trap '' INT TERM HUP
+   stop_children
+-  if [ "$armed" = 1 ]; then destroy || code=1; fi
+   if [ "$started" = 0 ] && [ -n "$run" ]; then rm -rf -- "$run"; fi
+   exit "$code"
+ }
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (904.305966ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1568.963492ms)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+
+ℹ pass 8
+ℹ fail 2
+
+test processes left after it: none

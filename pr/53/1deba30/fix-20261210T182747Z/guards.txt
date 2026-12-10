@@ -1,0 +1,58 @@
+guards at head 1deba30a24b638de2ae9301a1da0b76f77f1a920, run in the worktree (clean, the same commit)
+uptime:  18:19:21 up 14 days,  8:39,  3 users,  load average: 0.62, 2.33, 4.77
+
+== node scripts/guards/guards.test.mjs
+exit code: 0
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 75/75 passed
+
+== node scripts/guards/doc-links.test.mjs
+exit code: 0
+doc-links self-test: 15/15 passed
+
+== node scripts/guards/doc-links.mjs
+exit code: 0
+doc-links: 22 Markdown files, 94 relative links checked, 29 external links not fetched, 17 reachable from the hub
+
+== node scripts/guards/doc-links.mjs --list
+exit code: 0
+124 lines; docs/quality/README.md listed: 7
+
+== node scripts/guards/pr-title.mjs --title <the title of #53>
+title: fix(qa): print only what the log guard clears, and close #51's notes
+PR title ok: fix(qa): print only what the log guard clears, and close #51's notes
+exit code: 0
+
+== GH_REPO=KaneNguyen03/poke-life node scripts/guards/plan-scope.mjs --pr 53
+(#53's head on GitHub is 24f75b58e6649dd2869ddd1eb91ff54271373cca: the new commits are not pushed)
+Route: none needed (no product path changed).
+exit code: 0
+
+== local: plan-scope with #53's title and current body, against this head's files, base origin/main
+Route: none needed (no product path changed).
+exit code: 0
+
+== npx --yes prettier@3.10.1 --check scripts/qa/allure.test.mjs
+All matched files use Prettier code style!
+exit code: 0
+
+== gitleaks git --redact over origin/main..HEAD with .gitleaks.toml
+6:19PM INF 11 commits scanned.
+6:19PM INF no leaks found
+exit code: 0
+
+== gitleaks git --redact over origin/main..HEAD with scripts/qa/gitleaks-logs.toml
+6:19PM INF 11 commits scanned.
+6:19PM INF no leaks found
+exit code: 0
+
+== comment grep: git diff origin/main... -- scripts docs/quality | grep -E '^\+.*(//|/\*|#)'
++{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
++const link = `http://box.example:${port}/${svc}/projects/x/reports/5/index.html`;
++printf 'before the link\n%s\n' "$(printf '%s' "http://box.example:$port/$svc/projects/x" | base64 | tr -d "\n")" > "$t/label-run"
++  printf '#!/bin/sh\nexit %s\n' "$code" > "$t/badgl/gitleaks"; chmod 700 "$t/badgl/gitleaks"
++mkdir -p "$t/slowgl"; printf '#!/bin/sh\nexec sleep 30\n' > "$t/slowgl/gitleaks"; chmod 700 "$t/slowgl/gitleaks"
++mkdir -p "$t/stickygl"; printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nprintf %%s "[{\\"RuleID\\":\\"stub-rule\\",\\"StartLine\\":1,\\"EndLine\\":1}]" > "$r"\nexit 1\n' > "$t/stickygl/gitleaks"; chmod 700 "$t/stickygl/gitleaks"
++  out.push(words[i].replace(/^"\$here\//, "").replace(/^.*\/scripts\/qa\//, "").replace(/"$/, ""));
+exit code: 0
+(no comment: three are http:// in links built at run time, three are shebangs inside strings that write stub scripts, one is an escaped / in a regex)

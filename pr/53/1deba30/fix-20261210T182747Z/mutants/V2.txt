@@ -1,0 +1,34 @@
+mutant V2: the IPv6 mask's run stops at the first colon (the B1 shape broken) (from this round)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T16:54:17.689010+00:00, 16:50:32 up 14 days,  7:11,  4 users,  load average: 3.71, 6.24, 7.31
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..73107848 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -22,7 +22,7 @@ const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
+ const rules = [
+   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
+   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
+-  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f:]*)/gi, ""],
++  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]*)/gi, ""],
+   ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
+ ];
+ const seen = new Map();
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and ran masks it in place (got      | peer [<tailnet address 1>:4843::10]:4050 up, want      | peer [<tailnet address 1>]:4050 up)
+FAIL and ran masks that form whole (got      | peer <tailnet address 1>:2:3:4:: up, want      | peer <tailnet address 1> up)
+FAIL and ran masks that form whole (got      | peer <tailnet address 1>:2:3:4:0 up, want      | peer <tailnet address 1> up)
+FAIL and ran masks the address with its port (got      | Error: connect ECONNREFUSED <tailnet address 1>:4843::10:40001, want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks the address with its port (got      | Error: connect ECONNREFUSED <tailnet address 1>:4843:cd96:6200:a:40002, want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks the address with its port (got      | Error: connect ECONNREFUSED <tailnet address 1>:2:3:4:::40003, want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks the full address with its port (got      | Error: connect ECONNREFUSED <tailnet address 1>:4843:cd96:6200:a:4050, want      | Error: connect ECONNREFUSED <tailnet address 1>)
+
+qa scripts self-test: 262/269 passed
+
+test processes left after it: none

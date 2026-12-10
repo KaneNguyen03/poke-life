@@ -1,0 +1,31 @@
+mutant PD: the group stop skipped only in the hung db:reset run (from #51 re-review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:11:23.150994+00:00, 13:10:58 up 14 days,  3:31,  3 users,  load average: 4.95, 5.05, 5.41
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..af91e847 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -228,7 +228,8 @@ function setup({
+   const runs = [];
+   const runDir = (out) => /allure-run: results (\S+) \(outside/.exec(out)?.[1];
+   const cleanup = () => {
+-    for (const p of runs) stopGroup(p.child);
++    for (const p of runs)
++      if (!(existsSync(state) && readdirSync(state).includes('hanging-reset'))) stopGroup(p.child);
+     for (const f of existsSync(state) ? readdirSync(state) : [])
+       if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npm'));
+     rmSync(home, { recursive: true, force: true });
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (3298.068183ms)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+ℹ pass 9
+ℹ fail 1
+
+test processes left after it: none

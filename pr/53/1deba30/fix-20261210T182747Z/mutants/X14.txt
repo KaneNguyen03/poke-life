@@ -1,0 +1,31 @@
+mutant X14: the guard-failure line keeps the run's ok or FAIL word (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T14:19:03.459618+00:00, 14:14:01 up 14 days,  4:34,  3 users,  load average: 1.98, 2.40, 2.82
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..2222e313 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -89,7 +89,7 @@ guarded() {
+     124) why="gitleaks did not finish in $guard_limit s" ;;
+     *) why="gitleaks exit $code, round $round" ;;
+   esac
+-  echo "FAIL <held back: the log guard could not clear this output ($why)>"
++  echo "${1%% *} <held back: the log guard could not clear this output ($why)>"
+   rm -rf -- "$d" "$d.json"
+   return 1
+ }
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2 (got ok <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/)
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 1 (got ok <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>/pass=0 fail=1/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>/pass=0 fail=1/)
+FAIL a gitleaks that does not finish is stopped at the limit, and ran says so (got ok <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>, want FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>)
+FAIL an output the guard still flags after its last round is held back, and ran says so (got ok <held back: the log guard could not clear this output (still flagged after round 4)>, want FAIL <held back: the log guard could not clear this output (still flagged after round 4)>)
+
+qa scripts self-test: 265/269 passed
+
+test processes left after it: none

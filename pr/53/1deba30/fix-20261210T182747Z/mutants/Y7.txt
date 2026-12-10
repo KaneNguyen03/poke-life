@@ -1,0 +1,28 @@
+mutant Y7: the time-limit message keyed on exit 125, not 124 (from #53 re-review of 24f75b5)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T16:25:08.087860+00:00, 16:19:53 up 14 days,  6:40,  4 users,  load average: 4.79, 5.29, 7.12
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..36e4dbdd 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -86,7 +86,7 @@ guarded() {
+   done
+   case "$code" in
+     0) why="still flagged after round $round" ;;
+-    124) why="gitleaks did not finish in $guard_limit s" ;;
++    125) why="gitleaks did not finish in $guard_limit s" ;;
+     *) why="gitleaks exit $code, round $round" ;;
+   esac
+   echo "FAIL <held back: the log guard could not clear this output ($why)>"
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a gitleaks that does not finish is stopped at the limit, and ran says so (got FAIL <held back: the log guard could not clear this output (gitleaks exit 124, round 1)>, want FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>)
+
+qa scripts self-test: 268/269 passed
+
+test processes left after it: none

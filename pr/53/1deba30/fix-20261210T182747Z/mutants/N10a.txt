@@ -1,0 +1,29 @@
+mutant N10a: a six-case link stub (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T14:51:08.557204+00:00, 14:47:04 up 14 days,  5:07,  3 users,  load average: 5.24, 9.14, 9.02
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..523d289f 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -588,7 +588,7 @@ grep -q "^     | .*stub failure line" "$t/stubshown"; ok $? 0 "and the failing l
+ printf "import { test } from 'node:test';\ntest('stub case that passes', () => {});\n" > "$t/stub-pass.test.mjs"
+ node --test "$t/stub-pass.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
+ ok "$(cat "$t/stubshown")" "ok   stub test file" "a passing test file prints its one ok line, and nothing else"
+-{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
++{ cat "$t"/tail{1,2,3,4}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
+ printf "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nfor (const [i, line] of readFileSync(process.env.LINKS, 'utf8').trim().split('\\\\n').entries())\n  test('stub link check ' + (i + 1), () => assert.equal(line, line + ' changed'));\n" > "$t/stub-link.test.mjs"
+ mkdir -p "$t/links-shown"
+ LINKS="$t/links.txt" node --test "$t/stub-link.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub link checks" "$t/stubrun") > "$t/links-shown/out.txt"
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a failing link check's printed output names each of its 12 failing cases (got 6, want 12)
+FAIL and shows each case's mismatch (got 6, want 12)
+
+qa scripts self-test: 267/269 passed
+
+test processes left after it: none

@@ -1,0 +1,28 @@
+mutant N10b: a new direct ok $? line, temp file named with letters (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T14:56:48.280424+00:00, 14:51:08 up 14 days,  5:11,  3 users,  load average: 3.83, 6.67, 8.07
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..d16d9b47 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -767,6 +767,7 @@ process.stdout.write(out.join(" "));
+ ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
+ total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
+ ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
++node "$here/extra.test.mjs" > "$t/extra" 2>&1; ok $? 0 "extra"
+ node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
+ echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+ [ "$fail" -eq 0 ]
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL every node --test or unit file run through a temp file goes through ran (got 1 1, want 1 0)
+FAIL extra (got 1, want 0)
+
+qa scripts self-test: 268/270 passed
+
+test processes left after it: none

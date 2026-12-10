@@ -1,0 +1,29 @@
+mutant V4: the IPv6 rule without its left bound (from this round)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T17:01:13.737832+00:00, 16:58:02 up 14 days,  7:18,  4 users,  load average: 5.03, 4.99, 6.27
+
+change:
+diff --git a/scripts/qa/gitleaks-logs.toml b/scripts/qa/gitleaks-logs.toml
+index 76643384..899b66d0 100644
+--- a/scripts/qa/gitleaks-logs.toml
++++ b/scripts/qa/gitleaks-logs.toml
+@@ -18,7 +18,7 @@ keywords = ["100."]
+ [[rules]]
+ id = "tailnet-address-v6"
+ description = "A tailnet-range IPv6 address: first three groups fd7a, 115c and a1e0"
+-regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f:]*))'''
++regex = '''(?i)(fd7a:115c:a1e0(?::[0-9a-f:]*))'''
+ secretGroup = 1
+ keywords = ["fd7a:115c:a1e0"]
+ 
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses (got the prefix inside a longer hex string; the prefix after a colon, inside another address, want none)
+FAIL and the rule and the mask agree on every form (got the prefix inside a longer hex string; the prefix after a colon, inside another address, want none)
+
+qa scripts self-test: 267/269 passed
+
+test processes left after it: none

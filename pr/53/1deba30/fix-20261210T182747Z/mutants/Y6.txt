@@ -1,0 +1,28 @@
+mutant Y6: no stop when the scan folder cannot be made (from #53 re-review of 24f75b5)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T16:19:53.804269+00:00, 16:15:18 up 14 days,  6:35,  4 users,  load average: 5.24, 5.39, 7.73
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..0e7166b5 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -74,7 +74,7 @@ guard_limit=120
+ guarded() {
+   local d code=0 round why
+   command -v gitleaks > /dev/null 2>&1 || { echo "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>"; return 1; }
+-  d="$(mktemp -d "$t/guard.XXXXXX" 2> /dev/null)" && [ -n "$d" ] && [ -d "$d" ] || { echo "FAIL <held back: ran could not make a folder to scan this output in>"; return 1; }
++  d="$(mktemp -d "$t/guard.XXXXXX" 2> /dev/null)" || true
+   masked "$@" > "$d/out.txt" || code=$?
+   for round in 1 2 3 4; do
+     [ "$code" = 0 ] || break
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL when ran cannot make its scan folder, it says so and writes nothing (got FAIL <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>
+
+qa scripts self-test: 268/269 passed
+
+test processes left after it: none

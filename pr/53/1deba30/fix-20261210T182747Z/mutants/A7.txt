@@ -1,0 +1,34 @@
+mutant A7: cleanup stops stubs after removing the home (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:12:23.366545+00:00, 13:11:46 up 14 days,  3:32,  3 users,  load average: 5.38, 5.14, 5.42
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..f4880354 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -229,9 +229,9 @@ function setup({
+   const runDir = (out) => /allure-run: results (\S+) \(outside/.exec(out)?.[1];
+   const cleanup = () => {
+     for (const p of runs) stopGroup(p.child);
++    rmSync(home, { recursive: true, force: true });
+     for (const f of existsSync(state) ? readdirSync(state) : [])
+       if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npm'));
+-    rmSync(home, { recursive: true, force: true });
+   };
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+ }
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (11250.510852ms)
+✖ cleanup still removes the temp home when a stub exits between its check and its kill (10616.538338ms)
+Error: timed out after 10000 ms waiting for every process of the run to stop; still running: 1604340
+Error: timed out after 10000 ms waiting for the stub to stop after cleanup
+
+ℹ pass 8
+ℹ fail 2
+
+test processes left after it: none

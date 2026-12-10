@@ -1,0 +1,27 @@
+mutant Y8: the round limit reported as gitleaks exit 0 again (from #53 re-review of 24f75b5)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T16:36:32.778291+00:00, 16:31:08 up 14 days,  6:51,  4 users,  load average: 4.97, 7.32, 7.38
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..3fd36e02 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -85,7 +85,6 @@ guarded() {
+     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
+   done
+   case "$code" in
+-    0) why="still flagged after round $round" ;;
+     124) why="gitleaks did not finish in $guard_limit s" ;;
+     *) why="gitleaks exit $code, round $round" ;;
+   esac
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL an output the guard still flags after its last round is held back, and ran says so (got FAIL <held back: the log guard could not clear this output (gitleaks exit 0, round 4)>, want FAIL <held back: the log guard could not clear this output (still flagged after round 4)>)
+
+qa scripts self-test: 268/269 passed
+
+test processes left after it: none

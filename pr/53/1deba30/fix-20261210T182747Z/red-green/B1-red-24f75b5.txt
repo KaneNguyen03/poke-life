@@ -1,0 +1,11 @@
+B1 red: the new IPv6 checks (the forms matrix, the rule-and-mask check, the review's end-to-end case) added to 24f75b5's qa.test.sh; its rule and mask unchanged. The forms are built at run time and named here only in words.
+uptime:  12:12:19 up 14 days,  2:32,  3 users,  load average: 4.13, 6.01, 5.30
+command: GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+exit code: 1
+
+the new checks' lines:
+FAIL the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses (got full address then : and text; full address then : at the end of the line; full address then a port, then : and text; full address then six digits; full address then a hex word; compressed address then : and text; compressed address then : at the end of the line; compressed address then a port, then : and text; compressed address then six digits; ending in :: address then : and text; ending in :: address then : at the end of the line; ending in :: address then a port, then : and text; ending in :: address then six digits; ending in :: address then a hex word, want none)
+FAIL and ran masks exactly the same forms, leaving no tailnet prefix in what it prints (got full address then : and text; full address then : at the end of the line; full address then a port, then : and text; full address then six digits; full address then a hex word; compressed address then : and text; compressed address then : at the end of the line; compressed address then a port, then : and text; compressed address then six digits; ending in :: address then : and text; ending in :: address then : at the end of the line; ending in :: address then a port, then : and text; ending in :: address then six digits; ending in :: address then a hex word, want none)
+ok   and the rule and the mask agree on every form
+FAIL a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it (got 2 0, want 0 0)
+qa scripts self-test: 264/267 passed

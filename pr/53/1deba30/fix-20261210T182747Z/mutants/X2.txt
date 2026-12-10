@@ -1,0 +1,30 @@
+mutant X2: a gitleaks exit other than 1 counts as clean (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:54:20.371645+00:00, 13:51:10 up 14 days,  4:11,  3 users,  load average: 1.09, 2.73, 4.16
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..ad9e541c 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -79,7 +79,7 @@ guarded() {
+   for round in 1 2 3 4; do
+     [ "$code" = 0 ] || break
+     timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+-    if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
++    if [ "$code" != 1 ] || [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
+       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
+     fi
+     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL when gitleaks exits 2 without a report, ran prints neither the label nor the output (got FAIL stub guard down (got 1, want 0)
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2 (got ok   stub guard down/pass=1 fail=0/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/)
+FAIL a gitleaks that does not finish is stopped at the limit, and ran says so (got ok   stub, want FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>)
+
+qa scripts self-test: 266/269 passed
+
+test processes left after it: none

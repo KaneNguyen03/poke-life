@@ -1,0 +1,30 @@
+mutant V1: the IPv6 rule's run stops at the first colon (the B1 shape broken) (from this round)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T16:50:32.130731+00:00, 16:46:19 up 14 days,  7:06,  4 users,  load average: 5.49, 8.16, 7.98
+
+change:
+diff --git a/scripts/qa/gitleaks-logs.toml b/scripts/qa/gitleaks-logs.toml
+index 76643384..c74e7e94 100644
+--- a/scripts/qa/gitleaks-logs.toml
++++ b/scripts/qa/gitleaks-logs.toml
+@@ -18,7 +18,7 @@ keywords = ["100."]
+ [[rules]]
+ id = "tailnet-address-v6"
+ description = "A tailnet-range IPv6 address: first three groups fd7a, 115c and a1e0"
+-regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f:]*))'''
++regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f]*))'''
+ secretGroup = 1
+ keywords = ["fd7a:115c:a1e0"]
+ 
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 0
+
+catching lines:
+(none: the mutant survives)
+
+qa scripts self-test: 269/269 passed
+
+test processes left after it: none
+
+note: V1 survives, and is an equivalent mutant for what the rule does. The guard refuses a file when any part of it matches, so a run that stops at the first colon still matches every tailnet form: every form that must be refused is still refused (the forms check passes), and nothing that must be kept matches. Only gitleaks' reported secret is shorter, and nothing reads it: ran holds back by line number, and save-log.sh refuses by exit code. The mask's twin, V2, is caught, because the mask must cover the whole address and its port.

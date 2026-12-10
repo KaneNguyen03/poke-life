@@ -1,0 +1,10 @@
+long hostile inputs against the new IPv6 shape, each under timeout 120, at head 7781141b9b4518e4858e1af1fce716bf892b963b; the inputs are built at run time and not kept
+uptime:  12:20:52 up 14 days,  2:41,  3 users,  load average: 5.35, 5.80, 5.54
+one prefix, a colon, then 1,000,000 hex digits and colons: gitleaks exit 1 in 699 ms, 1 findings; mask exit 0 in 65 ms, 1 placeholders, prefix left in the printed text: 0
+200,000 prefixes with no colon after, each after a space: gitleaks exit 0 in 1079 ms, 0 findings; mask exit 0 in 144 ms, 0 placeholders, prefix left in the printed text: 0
+200,000 prefixes each glued to a hex digit before it: gitleaks exit 1 in 764 ms, 7 findings; mask exit 0 in 259 ms, 0 placeholders, prefix left in the printed text: 200000
+200,000 full prefix-and-run addresses separated by spaces: gitleaks exit 1 in 73773 ms, 199904 findings; mask exit 0 in 1311 ms, 200000 placeholders, prefix left in the printed text: 0
+
+notes:
+- every run ended well inside its limit, so neither the rule nor the mask backtracks: one start per left boundary and one linear run. The last input, 200,000 matches on one line, is the slowest, at 74 s of gitleaks, mostly writing 199,904 findings.
+- the third input is one line on which every prefix follows a hex digit, so no prefix has the left boundary: the mask matches none, as the shape intends. gitleaks reports 7 there, and 199,904 instead of 200,000 on the fourth: its chunk cuts (every 100,000 to 125,000 bytes on a line with no blank line) start a chunk inside the line, where the rule's start-of-text alternative matches, and a match across a cut is lost. That is gitleaks' chunking, which the README records, not the shape. Through ran, the guard would hold back such a line; the mask alone is shown here.

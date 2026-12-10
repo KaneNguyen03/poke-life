@@ -1,0 +1,28 @@
+mutant X10: ran's flags without --ignore-gitleaks-allow (from #53 fix round (S3))
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T15:47:22.101512+00:00, 15:36:56 up 14 days,  5:57,  4 users,  load average: 5.92, 9.44, 10.13
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..8b6e0ec2 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -69,7 +69,7 @@ for (const [n, ids] of flagged)
+ writeFileSync(file, lines.join("\n") + "\n");
+ ' "$@"
+ }
+-guard_flags=(--no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml")
++guard_flags=(--no-banner --redact --log-level error -c "$here/gitleaks-logs.toml")
+ guard_limit=120
+ guarded() {
+   local d code=0 round why
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL ran scans with the same gitleaks flags as save-log.sh, apart from the output format (got --no-banner --redact --log-level error --ignore-gitleaks-allow -c gitleaks-logs.toml, want --no-banner --redact --log-level error -c gitleaks-logs.toml)
+
+qa scripts self-test: 268/269 passed
+
+test processes left after it: none

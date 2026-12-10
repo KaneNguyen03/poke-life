@@ -1,0 +1,34 @@
+mutant X9: the IPv6 rule back to e4af794's five groups (from #53 review of 7783fb7)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T14:10:47.600636+00:00, 14:07:31 up 14 days,  4:27,  3 users,  load average: 1.59, 2.12, 2.94
+
+change:
+diff --git a/scripts/qa/gitleaks-logs.toml b/scripts/qa/gitleaks-logs.toml
+index 76643384..cf8eea2c 100644
+--- a/scripts/qa/gitleaks-logs.toml
++++ b/scripts/qa/gitleaks-logs.toml
+@@ -18,7 +18,7 @@ keywords = ["100."]
+ [[rules]]
+ id = "tailnet-address-v6"
+ description = "A tailnet-range IPv6 address: first three groups fd7a, 115c and a1e0"
+-regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f:]*))'''
++regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,5})(?:[^0-9a-f:]|$)'''
+ secretGroup = 1
+ keywords = ["fd7a:115c:a1e0"]
+ 
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL save-log.sh refuses tailnet IPv6 form 1 of 2 (ending in ::, then its expanded twin) (got 0, want 3)
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 1 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 2 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 3 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+FAIL save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port (got 0, want 3)
+FAIL the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses (got full address then : and text; full address then : at the end of the line; full address then a five-digit port; full address then a four-digit port; full address then a two-digit port; full address then a one-digit port; full address then a port, then : and text; full address then six digits; full address then a hex word; compressed address then a five-digit port; compressed address then a port, then : and text; compressed address then six digits; ending in :: address alone; ending in :: address then : and text; ending in :: address then : at the end of the line; ending in :: address then a five-digit port; ending in :: address then a four-digit port; ending in :: address then a two-digit port; ending in :: address then a one-digit port; ending in :: address then a /64 length; ending in :: address then a port, then : and text; ending in :: address then six digits; ending in :: address then a hex word; ending in :: address in brackets with a port; ending in :: address in upper case; ending in :: address with a zone id; seven-group address then a five-digit port; seven-group address then a port, then : and text; seven-group address then six digits, want none)
+FAIL and the rule and the mask agree on every form (got full address then : and text; full address then : at the end of the line; full address then a five-digit port; full address then a four-digit port; full address then a two-digit port; full address then a one-digit port; full address then a port, then : and text; full address then six digits; full address then a hex word; compressed address then a five-digit port; compressed address then a port, then : and text; compressed address then six digits; ending in :: address alone; ending in :: address then : and text; ending in :: address then : at the end of the line; ending in :: address then a five-digit port; ending in :: address then a four-digit port; ending in :: address then a two-digit port; ending in :: address then a one-digit port; ending in :: address then a /64 length; ending in :: address then a port, then : and text; ending in :: address then six digits; ending in :: address then a hex word; ending in :: address in brackets with a port; ending in :: address in upper case; ending in :: address with a zone id; seven-group address then a five-digit port; seven-group address then a port, then : and text; seven-group address then six digits, want none)
+
+qa scripts self-test: 262/269 passed
+
+test processes left after it: none

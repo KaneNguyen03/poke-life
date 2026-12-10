@@ -1,0 +1,49 @@
+mutant O6: ran prints no output (from #51 review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:24:55.140205+00:00, 13:21:41 up 14 days,  3:42,  3 users,  load average: 2.86, 5.54, 5.70
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..c3b62c87 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -41,7 +41,7 @@ const mask = (line) =>
+     line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
+   );
+ const out = [mask(head)];
+-if (rc !== "0") {
++if (false) {
+   if (!existsSync(file)) out.push("     | (no output file)");
+   else {
+     const text = readFileSync(file, "utf8").replace(/\n$/, "");
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and its output, which names the failing case (got 1, want 0)
+FAIL and the failing line (got 1, want 0)
+FAIL a failing link check's printed output names each of its 12 failing cases (got 0, want 12)
+FAIL and shows each case's mismatch (got 0, want 12)
+FAIL and a placeholder replaces only the server, so the rest of the line stays (got 1, want 0)
+FAIL and an escaped newline before a link is kept (got 1, want 0)
+FAIL and before a link with no scheme (got 1, want 0)
+FAIL and two different servers get two different placeholders (got 0, want 2)
+FAIL a failing check on encoded and case-folded links still names each of its 7 cases (got 0, want 7)
+FAIL and holds back each line the guard refuses, naming the rule (got , want held back by the log guard: allure-report-url held back by the log guard: tailnet-address )
+FAIL and shows as <NUL> (got 1, want 0)
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/FAIL stub empty (got 1, want 0)/FAIL stub CR (got 1, want 0)/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+FAIL and ran masks it in place (got , want      | peer [<tailnet address 1>]:4050 up)
+FAIL and ran masks that form whole (got , want      | peer <tailnet address 1> up)
+FAIL and ran masks that form whole (got , want      | peer <tailnet address 1> up)
+FAIL and ran masks the address with its port (got , want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks the address with its port (got , want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks the address with its port (got , want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks the full address with its port (got , want      | Error: connect ECONNREFUSED <tailnet address 1>)
+FAIL and ran masks exactly the same forms, leaving no tailnet prefix in what it prints (got full address alone; full address then : and text; full address then : at the end of the line; full address then a five-digit port; full address then a four-digit port; full address then a two-digit port; full address then a one-digit port; full address then a /64 length; full address then a port, then : and text; full address then six digits; full address then a hex word; full address in brackets with a port; full address in upper case; full address with a zone id; compressed address alone; compressed address then : and text; compressed address then : at the end of the line; compressed address then a five-digit port; compressed address then a four-digit port; compressed address then a two-digit port; compressed address then a one-digit port; compressed address then a /64 length; compressed address then a port, then : and text; compressed address then six digits; compressed address then a hex word; compressed address in brackets with a port; compressed address in upper case; compressed address with a zone id; ending in :: address alone; ending in :: address then : and text; ending in :: address then : at the end of the line; ending in :: address then a five-digit port; ending in :: address then a four-digit port; ending in :: address then a two-digit port; ending in :: address then a one-digit port; ending in :: address then a /64 length; ending in :: address then a port, then : and text; ending in :: address then six digits; ending in :: address then a hex word; ending in :: address in brackets with a port; ending in :: address in upper case; ending in :: address with a zone id; seven-group address alone; seven-group address then : and text; seven-group address then : at the end of the line; seven-group address then a five-digit port; seven-group address then a four-digit port; seven-group address then a two-digit port; seven-group address then a one-digit port; seven-group address then a /64 length; seven-group address then a port, then : and text; seven-group address then six digits; seven-group address then a hex word; seven-group address in brackets with a port; seven-group address in upper case; seven-group address with a zone id, want none)
+FAIL and the rule and the mask agree on every form (got full address alone; full address then : and text; full address then : at the end of the line; full address then a five-digit port; full address then a four-digit port; full address then a two-digit port; full address then a one-digit port; full address then a /64 length; full address then a port, then : and text; full address then six digits; full address then a hex word; full address in brackets with a port; full address in upper case; full address with a zone id; compressed address alone; compressed address then : and text; compressed address then : at the end of the line; compressed address then a five-digit port; compressed address then a four-digit port; compressed address then a two-digit port; compressed address then a one-digit port; compressed address then a /64 length; compressed address then a port, then : and text; compressed address then six digits; compressed address then a hex word; compressed address in brackets with a port; compressed address in upper case; compressed address with a zone id; ending in :: address alone; ending in :: address then : and text; ending in :: address then : at the end of the line; ending in :: address then a five-digit port; ending in :: address then a four-digit port; ending in :: address then a two-digit port; ending in :: address then a one-digit port; ending in :: address then a /64 length; ending in :: address then a port, then : and text; ending in :: address then six digits; ending in :: address then a hex word; ending in :: address in brackets with a port; ending in :: address in upper case; ending in :: address with a zone id; seven-group address alone; seven-group address then : and text; seven-group address then : at the end of the line; seven-group address then a five-digit port; seven-group address then a four-digit port; seven-group address then a two-digit port; seven-group address then a one-digit port; seven-group address then a /64 length; seven-group address then a port, then : and text; seven-group address then six digits; seven-group address then a hex word; seven-group address in brackets with a port; seven-group address in upper case; seven-group address with a zone id, want none)
+FAIL distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number (got , want      | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/)
+
+qa scripts self-test: 247/269 passed
+
+test processes left after it: none

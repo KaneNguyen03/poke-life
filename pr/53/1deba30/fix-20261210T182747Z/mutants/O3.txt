@@ -1,0 +1,36 @@
+mutant O3: until made a fixed 1 s sleep (from #51 review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:07:13.545269+00:00, 13:06:40 up 14 days,  3:27,  3 users,  load average: 5.69, 5.35, 5.58
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..e3462ec5 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -237,9 +237,7 @@ function setup({
+ }
+ 
+ const until = async (check, what, ms = 60000) => {
+-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+-    if (check()) return;
+-  throw new Error(`timed out after ${ms} ms waiting for ${what}`);
++  await new Promise((r) => setTimeout(r, 1000));
+ };
+ const within = (promise, what, ms = 60000) =>
+   Promise.race([
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (1117.838388ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1050.519204ms)
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (2062.44536ms)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+AssertionError [ERR_ASSERTION]: Missing expected rejection.
+expected: /^Error: timed out after 200 ms waiting for a wait that cannot end$/,
+
+ℹ pass 7
+ℹ fail 3
+
+test processes left after it: none

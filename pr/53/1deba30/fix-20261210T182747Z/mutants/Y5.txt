@@ -1,0 +1,27 @@
+mutant Y5: no check that gitleaks is installed (from #53 re-review of 24f75b5)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T16:14:18.504370+00:00, 16:10:18 up 14 days,  6:30,  4 users,  load average: 1.50, 4.91, 8.60
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..9be2bda1 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -73,7 +73,6 @@ guard_flags=(--no-banner --redact --log-level error --ignore-gitleaks-allow -c "
+ guard_limit=120
+ guarded() {
+   local d code=0 round why
+-  command -v gitleaks > /dev/null 2>&1 || { echo "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>"; return 1; }
+   d="$(mktemp -d "$t/guard.XXXXXX" 2> /dev/null)" && [ -n "$d" ] && [ -d "$d" ] || { echo "FAIL <held back: ran could not make a folder to scan this output in>"; return 1; }
+   masked "$@" > "$d/out.txt" || code=$?
+   for round in 1 2 3 4; do
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL without gitleaks, ran says it is not installed, and prints nothing else (got FAIL <held back: ran could not make a folder to scan this output in>, want FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>)
+
+qa scripts self-test: 268/269 passed
+
+test processes left after it: none

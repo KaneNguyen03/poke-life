@@ -1,0 +1,30 @@
+mutant K1: the database armed before the load wait (from #51 review)
+head: 1deba30a24b638de2ae9301a1da0b76f77f1a920, in a scratch clone
+ran: 2026-12-10T13:04:48.387220+00:00, 13:04:25 up 14 days,  3:24,  3 users,  load average: 5.97, 5.35, 5.62
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..0072b879 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -168,6 +168,7 @@ for i in "${!videos[@]}"; do
+ done
+ [ "$total" -lt 146800640 ] || fail "the videos together must be under 140 MiB, to leave room for the results under the 150 MiB upload cap; nothing ran or uploaded"
+ 
++armed=1
+ wait_for_host
+ db_check
+ echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: an existing database of this checkout, in any state, is refused and left as it was (1277.848736ms)
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (406.205022ms)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+
+ℹ pass 8
+ℹ fail 2
+
+test processes left after it: none

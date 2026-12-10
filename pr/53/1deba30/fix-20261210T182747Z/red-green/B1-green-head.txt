@@ -1,0 +1,19 @@
+B1 green: head 6359206d1654b896745f113ad483fd13df4778b6, in a scratch clone
+uptime:  12:38:19 up 14 days,  2:58,  3 users,  load average: 5.48, 7.89, 7.99
+command: GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+exit code: 0
+
+the new checks' lines:
+ok   and ran masks the address with its port
+ok   and ran masks the address with its port
+ok   and ran masks the address with its port
+ok   and ran masks the full address with its port
+ok   the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses
+ok   and ran masks exactly the same forms, leaving no tailnet prefix in what it prints
+ok   and the rule and the mask agree on every form
+ok   a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it
+ok   ran's gitleaks call adds only the report format and path to guard_flags
+ok   an output the guard still flags after its last round is held back, and ran says so
+qa scripts self-test: 269/269 passed
+
+the review's end-to-end case is the check 'a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it': it counts the lines holding the prefix in what ran printed (0) and saves that output alone with save-log.sh to the test's scratch remote (exit 0)
