@@ -3,8 +3,9 @@
 poke-life v2 as it is built on `main`, for a reader with ten minutes. The intent is in the
 [v2 design](v2-design.md); the decisions behind it, one per record, are in [`adr/`](adr/README.md).
 Where the code and the design differ, this page follows the code and says so
-([below](#where-main-differs-from-the-design)). It was written against `main` at `fb72dab`; the
-module table is checked against the lint rule on every pull request, the rest is kept by review.
+([below](#where-main-differs-from-the-design)). It was written against `main` at `fb72dab`, and
+still holds at `ad4f252`, where #54 changed documents only. The module table is checked against
+the lint rule on every pull request; the rest is kept by review.
 
 ## The pieces
 
@@ -24,8 +25,10 @@ module table is checked against the lint rule on every pull request, the rest is
 | Socket gateway | `apps/api/src/modules/realtime/` | Socket.IO namespace `/rt` on the API process, authenticated by the handshake token ([ADR 0006](adr/0006-socket-authenticated-by-handshake-token.md)) |
 | Harness | `e2e/`, `scripts/`, `evals/`, `.github/workflows/`, `.claude/skills/` | Playwright specs on built apps; one database and port set per checkout (`scripts/dev-env.mjs`); the CI guards; the QA scripts that keep logs on `qa-logs` and send reports to the private report server; planted defects that CI must catch; the agents' skills |
 
-Not built yet: the `chat`, `stats` and `ai` modules and their web features, and `infra/` beyond
-`compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
+Not built yet: the "Market Table" look of design §7.4, with its tokens, self-hosted fonts, product
+photos and ingredient drawings (plan PRs 13a to 13d,
+[ADR 0010](adr/0010-market-table-direction-and-ai-dish-photos.md)); the `chat`, `stats` and `ai`
+modules and their web features; and `infra/` beyond `compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
 rule's infrastructure list, but no plan PR builds it.
 
 ## Layers and allowed directions
@@ -261,6 +264,9 @@ The code is right about what runs; these are the places a reader of the design w
 - The web router is a data router (`createBrowserRouter`), not library mode; forms read `FormData`
   and parse with the contracts, without react-hook-form; web tests do not use Testing Library
   (§7.1, §10).
+- The web does not look as §7.4 specifies yet: `apps/web/src/app/theme.css` holds the eleven
+  earlier `oklch` colour tokens, and there are no self-hosted fonts, photos or drawings. Plan PRs
+  13a to 13d build it.
 - The web's entry chunk, which every page loads, is 569.5 kB, 173.6 kB gzip (measured with
   `vite build` on `fb72dab`; only the 1.1 kB admin layout is split off), above the 150 kB gzip
   target for the menu page (§12).
@@ -276,7 +282,7 @@ A pull request that adds debt says so in its body, with where it is; CodeRabbit'
 "Technical debt is declared" ([`.coderabbit.yaml`](../.coderabbit.yaml)) warns when it does not.
 Debt that outlives its pull request gets a row here. The rows below start from what the reviews of
 #47 to #53 left open (QA reviews, CodeRabbit, and each body's Tradeoffs); what was fixed before its
-merge is left out. "On main" is as of `fb72dab`.
+merge is left out. "On main" is as of `fb72dab`; #54 changed no code since.
 
 **Web: checkout, orders and the session client**
 
