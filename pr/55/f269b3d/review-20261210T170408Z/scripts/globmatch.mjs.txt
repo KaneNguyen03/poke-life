@@ -1,0 +1,10 @@
+import { execFileSync } from 'node:child_process';
+import { minimatch } from '~/orca/workspaces/poke-life/qa-pr55/node_modules/minimatch/dist/esm/index.js';
+
+const [repo, ...patterns] = process.argv.slice(2);
+const files = execFileSync('git', ['-C', repo, 'ls-files'], { encoding: 'utf8' }).trim().split('\n');
+for (const pattern of patterns) {
+  const hits = files.filter((f) => minimatch(f, pattern, { nocase: true, dot: true }));
+  console.log(`## ${pattern}: ${hits.length} tracked files`);
+  for (const f of hits) console.log(f);
+}

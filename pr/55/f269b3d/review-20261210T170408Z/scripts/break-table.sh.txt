@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -uo pipefail
+M=<mutant-scratch>
+src=<head-clone>/clone
+reset() {
+  rm -rf -- "$M/tree"
+  mkdir "$M/tree"
+  git -C "$src" archive f269b3d4dfd063a86198ccbea5a16a46d6b75c4a | tar -x -C "$M/tree"
+}
+run() {
+  echo "### $1"
+  (cd "$M/tree" && node scripts/guards/module-table.mjs) > "$M/out.txt" 2>&1
+  local code=$?
+  head -3 "$M/out.txt"
+  echo "exit $code"
+  (cd "$M/tree" && node scripts/guards/module-table.test.mjs) > "$M/test.txt" 2>&1
+  echo "self-test exit $? ($(grep -E '^ℹ (pass|fail) ' "$M/test.txt" | tr '\n' ' '))"
+  echo
+}
+R=packages/config/eslint/module-boundaries.js
+D=docs/architecture.md
+
+reset; run "B0 unchanged"
+reset; sed -i "s/  stats: \['demo'\],/  stats: ['demo', 'orders'],/" "$M/tree/$R"; run "B1 edge stats->orders added only to EDGES"
+reset; sed -i 's/^| `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo` | no |$/| `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `orders` | no |/' "$M/tree/$D"; run "B2 edge stats->orders added only to the page"
+reset; sed -i "s/  realtime: \[\],/  live: [],/" "$M/tree/$R"; run "B3 module realtime renamed live in EDGES only"
+reset; sed -i 's/^| `realtime` |/| `live` |/' "$M/tree/$D"; run "B4 module realtime renamed live on the page only"
+reset; sed -i '/^| `chat` | product/d' "$M/tree/$D"; run "B5 row chat deleted from the page"
+reset; sed -i 's/^### API module edges$/### API module boundaries/' "$M/tree/$D"; run "B6 table heading renamed"
+reset; sed -i 's/^## Layers and allowed directions$/## Layers/; s/^### API module edges$/## API module edges/' "$M/tree/$D"; run "B6b heading level changed to h2"
+reset; mv "$M/tree/$R" "$M/tree/packages/config/eslint/boundaries.js"; run "B7 rule file moved"
+reset; sed -i 's/| May import @poke-life\/domain |/| Domain |/' "$M/tree/$D"; run "B8 header cell renamed"
+reset; sed -i "s/const DOMAIN_USERS = \['catalog', 'orders', 'ai'\];/const DOMAIN_USERS = ['catalog', 'orders', 'ai', 'stats'];/" "$M/tree/$R"; run "B9 stats added to DOMAIN_USERS only"
+reset; sed -i "s/if (from === to) return true;/if (from === to) return true;\n  if (to === 'users') return true;/" "$M/tree/$R"; run "B10 rule logic: users open to all, EDGES untouched"
+reset; sed -i "s/const INFRA = \['config', 'prisma', 'logger', 'http'\];/const INFRA = ['config', 'prisma', 'logger', 'http', 'mail'];/" "$M/tree/$R"; run "B11 new infra module mail in rule only"
+reset; awk '/^\| `src\/common` \|/{print "| `ops` | product | no | `config`, `prisma`, `logger`, `http` | no |"} {print}' "$M/tree/$D" > "$M/d.tmp" && mv "$M/d.tmp" "$M/tree/$D"; run "B12 extra row ops only on the page"
+reset; sed -i 's/^| `orders` | product | yes | `config`, `prisma`, `logger`, `http`, `demo`, `catalog` | yes |$/| `orders` | product | yes | `config`, `prisma`, `logger`, `http`, `catalog`, `demo` | yes |/' "$M/tree/$D"; run "B13 same edges, listed in another order on the page"
+reset; sed -i 's/^| `orders` | product | yes |/| `orders` | product | no |/' "$M/tree/$D"; run "B14 Built on main yes->no on the page"
+reset; sed -i "s/if (!specifier.startsWith('.')) return;/if (!specifier.startsWith('.')) return;\n      if (specifier.includes('orders')) return;/" "$M/tree/$R"; run "B15 rule logic: ignores any specifier naming orders"
+reset; printf '\n### API module edges\n\n| Module | Kind |\n| --- | --- |\n| `x` | y |\n' >> "$M/tree/$D"; run "B16 a second table under a duplicate heading at the end"
+reset; awk '/^\| `src\/common` \|/{print; print "<!-- -->"; next} {print}' "$M/tree/$D" > "$M/d.tmp" && mv "$M/d.tmp" "$M/tree/$D"; run "B17 comment line after last row"

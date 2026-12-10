@@ -1,0 +1,101 @@
+### reviews {"default": {}, "type": "object", "additionalProperties": false, "description": "Settings related to reviews."}
+   - profile default= "chill" | Set the review profile: quiet for only the most important feedback, chill for balanced feedback, assertive for more feedback (which may feel nitpicky).
+   - auto_approvals default= {} | Automatic approvals | Control automatic approval, optional risk limits, and overrides for teams or paths. Limits and disabled overrides apply to approve and resolve commands too. Missing, failed, disa
+   - merge_risk_instructions default= null | Merge Risk Instructions | Describe what makes a pull request more or less risky to merge in this codebase. CodeRabbit uses this when rating merge risk, which `auto_approvals.max_merge_risk` can limit 
+   - security_risk_instructions default= null | Security Risk Instructions | Describe facts about your system that affect security risk, such as which services are internet-facing, where tenant isolation is enforced, or which controls protect a pat
+   - request_changes_workflow default= null | Legacy alias for reviews.auto_approvals.enabled.
+   - allow_author_approval default= null | Legacy alias for reviews.auto_approvals.allow_author_approval.
+   - high_level_summary default= true | Generate a high-level summary of the changes in the PR description or walkthrough.
+   - high_level_summary_instructions default= "" | By default, CodeRabbit generates release notes in the description. Use this to customize the summary content and format. Example: 'Create concise release notes as a bullet-point list, followed by a Ma
+   - high_level_summary_placeholder default= "@coderabbitai summary" | Placeholder in the PR description that CodeRabbit replaces with the high-level summary. If `high_level_summary` is false, the summary is still generated when this placeholder is present.
+   - high_level_summary_in_walkthrough default= false | Include the high-level summary in the walkthrough comment.
+   - auto_title_placeholder default= "@coderabbitai" | Add this keyword to the PR title to auto-generate a title.
+   - auto_title_instructions default= "" | Auto Title Instructions | Customize how CodeRabbit generates the PR title.
+   - review_status default= true | Post review status messages (e.g., when a review is skipped) in the walkthrough summary comment.
+   - review_info default= true | Post review information such as the configuration used, reviewed commits, and skipped files.
+   - review_details default= false | Post review details (ignored files, extra context used, suppressed comments, etc.).
+   - review_progress default= true | On GitHub with CodeRabbit Cloud, report each review as a check run named `CodeRabbit` that shows the review's progress and outcome. When disabled, CodeRabbit posts the `CodeRabbit` commit status inste
+   - commit_status default= true | Post a commit status named `CodeRabbit` on the pull request's latest commit. It is pending while CodeRabbit reviews and turns successful when the review ends, including when it is skipped or rate limi
+   - fail_commit_status default= false | Report a review that stops because of an error as failed, so a required `CodeRabbit` check blocks merging. When disabled, the GitHub check run ends as neutral and the commit status ends as successful,
+   - collapse_walkthrough default= true | Wrap the walkthrough in a Markdown collapsible section.
+   - changed_files_summary default= true | Include a summary of the changed files in the walkthrough.
+   - sequence_diagrams default= true | Include sequence diagrams in the walkthrough.
+   - estimate_code_review_effort default= true | Include an estimated code review effort in the walkthrough.
+   - assess_linked_issues default= true | Include an assessment of how well the changes address linked issues in the walkthrough.
+   - related_issues default= true | Include potentially related issues in the walkthrough.
+   - related_prs default= true | Related PRs | Include potentially related PRs in the walkthrough.
+   - suggested_labels default= true | Suggest labels based on the changes, and include them in the walkthrough.
+   - labeling_instructions default= [] | Labeling Instructions | Define allowed labels and when to suggest them. When provided, CodeRabbit suggests only from this list (still informed by prior PRs); when empty, suggestions rely entirely on p
+   - mutually_exclusive_groups default= {} | Mutually Exclusive Groups | Define labels that should not coexist. Example: `{ risk: ['critical', 'high', 'medium', 'low'] }`.
+   - auto_apply_labels default= false | Automatically apply suggested labels to the PR.
+   - suggested_reviewers default= true | Suggest reviewers based on the changes, and include them in the walkthrough.
+   - auto_assign_reviewers default= false | Automatically assign the suggested reviewers to the PR.
+   - auto_assign_reviewers_on_drafts default= true | Assign suggested reviewers on draft pull requests. When false, reviewers are assigned once the pull request is marked ready. Requires `auto_assign_reviewers: true`.
+   - suggested_reviewers_instructions default= [] | Reviewer Instructions | Map reviewers (users or team) to PR scenarios where they should be assigned. When empty, suggestions rely on prior PRs. Team handles are supported only on GitHub.
+   - in_progress_fortune default= true | Post a fortune message while the review is running.
+   - poem default= false | Generate a poem in the walkthrough comment.
+   - enable_prompt_for_ai_agents default= true | Prompt for Coding Agents | Include the '🤖 Prompt for Coding Agents' section in inline review comments to provide codegen instructions for AI agents.
+   - path_filters default= [] | Specify file patterns to include or exclude in a review using glob patterns (e.g., `!dist/**`, `src/**`). These patterns also apply to 'git sparse-checkout', including specified patterns and ignoring 
+   - path_instructions default= [] | Path Instructions | Add path-specific guidance for code review.
+   - abort_on_close default= true | Abort the in-progress review if the PR is closed or merged.
+   - disable_cache default= false | Disable caching of code and dependencies; fetch them fresh on each run.
+   - slop_detection default= {} | Anti-Slop | Settings for detecting and managing spam or low-quality PRs on GitHub. Available for public repositories on all plans and private repositories on the Essentials plan and above.
+   - auto_review default= {} | 
+   - finishing_touches default= {} | 
+   - pre_merge_checks default= {} | 
+   - post_merge_actions default= [] | Custom Post-merge Actions | Define custom actions to run after merging. Each action needs a unique name (≤100 chars) and a deterministic prompt (≤10,000 chars).
+   - tools default= {} | Tools that provide additional context to code reviews.
+### reviews.auto_review {"default": {}, "type": "object", "additionalProperties": false}
+   - enabled default= true | Automatic Review | Review PRs automatically.
+   - description_keyword default= "" | Keyword in the PR description that triggers a review when automatic reviews are disabled. If `enabled` is false and this field is not empty, CodeRabbit reviews the PR only when this keyword is present
+   - auto_incremental_review default= true | Incremental Review | Re-run the review on each push.
+   - auto_pause_after_reviewed_commits default= 5 | Auto Pause After Reviewed Commits | Pause automatic reviews after this many reviewed commits since the last pause. Set to 0 to disable.
+   - ignore_title_keywords default= [] | Skip reviews when the PR title contains any of these keywords (case-insensitive).
+   - labels default= [] | Labels that control which PRs are reviewed. Labels starting with '!' are negative matches. Examples: ['bug', 'feature'] reviews PRs with either label. ['!wip'] reviews all PRs except those labeled 'wi
+   - drafts default= false | Include draft PRs.
+   - base_branches default= [] | Base branches (other than the default branch) to review. Accepts regex patterns. Use '.*' to match all branches.
+   - ignore_usernames default= [] | Skip reviews for PRs authored by these usernames (exact match; not email addresses).
+### reviews.pre_merge_checks {"default": {}, "type": "object", "additionalProperties": false}
+   - override_requested_reviewers_only default= false | Override Requested Reviewers Only | When enabled, the pull request author cannot override/ignore failing pre-merge checks. Eligible actors are individually requested reviewers and, on GitHub, members 
+   - docstrings default= {} | Docstring Coverage | Deprecated. This setting has no effect: the Docstring Coverage pre-merge check has been retired.
+   - title default= {} | Title Check | Validate the PR title against the requirements.
+   - description default= {} | Description Check | Check that the PR description follows best practices.
+   - issue_assessment default= {} | Linked Issue Assessment | Assess how well the PR addresses linked issues.
+   - custom_checks default= [] | Custom Pre-merge Checks | Define custom checks that must pass before merging. Each check needs a unique name (≤50 chars) and deterministic instructions (≤10,000 chars).
+### reviews.pre_merge_checks.docstrings {"description": "Docstring Coverage | Deprecated. This setting has no effect: the Docstring Coverage pre-merge check has been retired.", "deprecated": true, "x-undocumented": true, "default": {}, "type": "object", "additionalProperties": false}
+   - mode default= "warning" | Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR unti
+   - threshold default= 80 | Threshold | Minimum docstring coverage (%) required to pass.
+### reviews.pre_merge_checks.title {"description": "Title Check | Validate the PR title against the requirements.", "default": {}, "type": "object", "additionalProperties": false}
+   - mode default= "warning" | Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR unti
+   - requirements default= "" | Requirements | Describe title requirements. Example: 'Title should be concise and descriptive, ideally under 50 characters.'
+### reviews.pre_merge_checks.description {"description": "Description Check | Check that the PR description follows best practices.", "default": {}, "type": "object", "additionalProperties": false}
+   - mode default= "warning" | Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR unti
+### reviews.pre_merge_checks.issue_assessment {"description": "Linked Issue Assessment | Assess how well the PR addresses linked issues.", "default": {}, "type": "object", "additionalProperties": false}
+   - mode default= "warning" | Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR unti
+### reviews.pre_merge_checks.custom_checks {"default": [], "description": "Custom Pre-merge Checks | Define custom checks that must pass before merging. Each check needs a unique name (\u226450 chars) and deterministic instructions (\u226410,000 chars).", "maxItems": 50, "type": "array", "items": {"type": "object", "properties": {"mode": {"default": "warning", "description": "Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR until the check passes.", "type": "string", "enum": ["off", "warning", "error"]}, "name": {"default": "", "description": "Name | Display name (max 50 characters).", "type": "string", "minLength": 1, "maxLength": 50}, "instructions": {"default": "", "description": "Instructions | Deterministic pass/fail criteria (max 10,000 characters).", "type": "string", "minLength
+### knowledge_base.code_guidelines {"description": "Use your coding guideline documents (see File Patterns) as review criteria.", "default": {}, "type": "object", "additionalProperties": false}
+   - enabled default= true | Enabled | Apply your organization's coding standards during reviews.
+   - filePatterns default= [] | File Patterns | Patterns for your coding guideline documents. CodeRabbit scans these files to learn your standards and apply them during reviews. Multiple files supported; file names are case-sensitiv
+### reviews.finishing_touches {"default": {}, "type": "object", "additionalProperties": false}
+   - docstrings default= {} | Docstrings | Deprecated. This setting has no effect: docstring generation has been retired.
+   - unit_tests default= {} | Unit Tests | Configure unit test generation.
+   - simplify default= {} | Simplify | Configure code simplification.
+   - autofix default= {} | Fix comments | Configure the Fix comments finishing touch.
+   - fix_ci default= {} | Fix Failing CI | Configure the CI fixer.
+   - resolve_merge_conflict default= {} | Resolve Merge Conflicts | Configure the merge-conflict resolver.
+   - custom default= [] | Custom Recipes | Define custom finishing touch recipes up to your plan limit. Trigger a recipe with `@coderabbitai run <recipe name>`.
+### chat {"default": {}, "type": "object", "additionalProperties": false}
+   - art default= true | Generate art in chat responses (ASCII or emoji).
+   - allow_non_org_members default= true | Allow non-organization members to interact with CodeRabbit in comment chat. Set to false to restrict issue/review comment interactions to organization members on GitHub organization repositories. This
+   - auto_reply default= true | Let CodeRabbit reply automatically without requiring a mention/tag.
+   - integrations default= {} | 
+### auto_approvals {"default": {}, "description": "Automatic approvals | Control automatic approval, optional risk limits, and overrides for teams or paths. Limits and disabled overrides apply to approve and resolve commands too. Missing, failed, disabled or stale required assessments withhold approval.", "type": "object", "properties": {"enabled": {"default": false, "description": "Automatic approvals | Request changes for blocking findings. Automatically approve when required threads are resolved, the latest commit is reviewed, pre-merge checks pass, and configured risk limits are satisfied. In GitLab, required discussions must be resolved.", "type": "boolean"}, "min_blocking_severity": {"description": "Minimum blocking severity | Set the lowest finding severity that can block automatic approval. Lower-severity findings remain visible as advisory feedback. Enable automatic approvals to use this setting. Leave it unset to keep the default blocking behavior. Required pre-merge checks, provider discussion rules, and approval risk limits still apply. In Perforce, only published inline findings count toward this threshold.", "type": "string", "enum": ["major", "critical"]}, "approve_on_skipped_review": {"default": false, "description": "Approve skipped reviews | When automatic approvals are enabled, allow approval when the entire review is intentionally skipped, such as for a draft pull request or a file limit. Errors and cancelled reviews are excluded. Existing findings, pre-merge checks and configured risk limits still apply.", "type": "boolean"}, "max_merge_risk": {"description": "Maximum merge risk for approval | Highest inclusive merge risk that permits approval. Omitted limits can be inherited; merge risk is unrestricted only when no configuration source sets a limit. A configured limit requires an assessment covering the current commit.", "type": "string", "enum": ["minimal", "low", "moderate", "high", "critical"]}, "allow_author_approval": {"default": true, "description": "Allow author approval commands | Allow pull request authors to use top-level @coderabbitai approve and @coderabbitai resolve commands on their own pull requests. When disabled, another reviewer must run them. The pull request's branch configuration cannot re-enable this permission. Commands still honor approval risk limits. This does not require human review or change automatic approvals after normal review requirements pass.", "type": "boolean"}, "max_security_risk": {"description": "Maximum security
+
+### slop_detection {"description": "Anti-Slop | Settings for detecting and managing spam or low-quality PRs on GitHub. Available for public repositories on all plans and private repositories on the Essentials plan and above.", "default": {}, "type": "object", "properties": {"enabled": {"default": true, "description": "Enable or disable slop and low-quality PR detection.", "type": "boolean"}, "include_all_authors": {"default": false, "description": "Run slop detection for all PR authors, including collaborators, contributors, organization members, and repository owners.", "type": "boolean"}, "label": {"description": "Label to apply to the PR when it is classified as slop. Example: slop", "type": "string", "minLength": 1}}, "additionalProperties": false}
+
+### path_filters {"default": [], "description": "Specify file patterns to include or exclude in a review using glob patterns (e.g., `!dist/**`, `src/**`). These patterns also apply to 'git sparse-checkout', including specified patterns and ignoring excluded ones (starting with '!') when cloning the repository.", "type": "array", "items": {"type": "string"}}
+
+### path_instructions {"default": [], "description": "Path Instructions | Add path-specific guidance for code review.", "type": "array", "items": {"type": "object", "properties": {"path": {"type": "string", "description": "File path glob pattern. Example: `**/*.js`."}, "instructions": {"type": "string", "maxLength": 20000, "description": "Additional review guidance for matching paths."}}, "required": ["path", "instructions"], "additionalProperties": false}}
+
+### filePatterns {"default": [], "description": "File Patterns | Patterns for your coding guideline documents. CodeRabbit scans these files to learn your standards and apply them during reviews. Multiple files supported; file names are case-sensitive. An entry may also reference another repository the CodeRabbit installation can read, as repo:path or owner/repo:path (e.g. engineering-standards:frontend/react.md, globs supported); such files are read at that repository's default branch. A bare repo name uses the reviewed repository's owner. On GitHub.com, owner/repo:path may reference another organization when the CodeRabbit App is installed there with access to the source repository. Every cross-organization source requires author and review-actor read access under the existing identity rules, even when named by trusted target configuration. Other providers require the same organization. Defaults include: (**/.cursorrules, .github/copilot-instructions.md, .github/instructions/**/*.instructions.md, **/CLAUDE.md, **/.claude/rules/**/*.md, **/GEMINI.md, .gemini/styleguide.md, **/.cursor/rules/*, **/.cursor/BUGBOT.md, **/.windsurfrules, **/.clinerules/*, **/.rules/*, **/AGENT.md, **/AGENTS.md, **/REVIEW.md, **/.greptile/rules.md).", "type": "array", "items": {"anyOf": [{"type": "string"}, {"type": "object", "properties": {"files": {"type": "string", "description": "Files | Comma-separated glob patterns for guideline files (e.g., `**/AGENTS.md`). Multiple patterns supported. File names are case-se
+### top-level keys ['language', 'tone_instructions', 'early_access', 'enable_free_tier', 'inheritance', 'reviews', 'chat', 'knowledge_base', 'code_generation', 'issue_enrichment']

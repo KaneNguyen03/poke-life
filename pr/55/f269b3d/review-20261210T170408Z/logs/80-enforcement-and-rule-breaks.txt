@@ -1,0 +1,475 @@
+### Q2 rule 5 again: payments writes Order after applyEvent (named checks: lint, typecheck, unit, int)
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api && npm test -w @poke-life/api && npm run test:int
+exit 1 (188 s)
+--- diff
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index feb2f8f8..22ef8f6d 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -32,12 +32,17 @@ export class PaymentsService {
+     if (!payment) throw new AppError('NOT_FOUND', 'No such order.');
+     if (payment.method !== 'SIMULATED_CARD' || payment.status !== 'PENDING')
+       throw new AppError('ORDER_INVALID_TRANSITION', 'This order has no card payment to make.');
+-    return this.orders.applyEvent({
++    const view = await this.orders.applyEvent({
+       orderId,
+       ...OUTCOMES[outcome],
+       actor: 'system',
+       actorId: null,
+       where: { userId: actor.userId },
+     });
++    await this.prisma.order.updateMany({
++      where: { id: orderId, userId: actor.userId },
++      data: { updatedAt: new Date() },
++    });
++    return view;
+   }
+ }
+--- output (matching lines)
+   PrismaClientKnownRequestError: 
+   Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+       at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+       at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+   ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+    FAIL  |int| test/orders/orders.idempotency.int.test.ts > placing an order: idempotency, stale carts and bad input > places a simulated card as AWAITING_PAYMENT and replays its declined key as CANCELLED
+   AssertionError: expected { subtotalVnd: 25000, …(16) } to deeply equal { subtotalVnd: 25000, …(16) }
+   npm error Lifecycle script `test:int` failed with error:
+   npm error code 1
+   npm error path <scratch>/clone/apps/api
+   npm error workspace @poke-life/api@0.0.0
+   npm error location <scratch>/clone/apps/api
+   npm error command failed
+   npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int
+
+### E1 module edge catalog->orders, relative import (poke/module-boundaries must fail)
+$ npm run lint -w @poke-life/api
+exit 1 (41 s)
+--- diff
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..84861e46 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -1,4 +1,5 @@
+ import { Inject, Injectable } from '@nestjs/common';
++import type { OrdersService } from '../orders/orders.service.js';
+ import type {
+   BowlQuoteView,
+   CatalogPageQuery,
+@@ -52,3 +53,5 @@ export class CatalogService {
+     return quoteBowl(await this.ingredients(), body.selection);
+   }
+ }
++
++export type CatalogOrders = OrdersService;
+--- output (matching lines)
+     2:36  error  Module "catalog" may not import module "orders" (design §6.6)  poke/module-boundaries
+   ✖ 1 problem (1 error, 0 warnings)
+   npm error Lifecycle script `lint` failed with error:
+   npm error code 1
+   npm error path <scratch>/clone/apps/api
+   npm error workspace @poke-life/api@0.0.0
+   npm error location <scratch>/clone/apps/api
+   npm error command failed
+   npm error command sh -c eslint . --max-warnings 0
+
+### E2 static import of features/admin in the router (no-restricted-imports must fail)
+$ npm run lint -w @poke-life/web
+exit 1 (25 s)
+--- diff
+diff --git a/apps/web/src/app/routes.tsx b/apps/web/src/app/routes.tsx
+index 4f2f780d..e60a0041 100644
+--- a/apps/web/src/app/routes.tsx
++++ b/apps/web/src/app/routes.tsx
+@@ -15,7 +15,8 @@ import { Shell } from './Shell.js';
+ 
+ const queryClient = new QueryClient();
+ 
+-const adminLayout = () => import('../features/admin/layout/AdminLayout.js');
++import * as AdminLayoutModule from '../features/admin/layout/AdminLayout.js';
++const adminLayout = () => Promise.resolve(AdminLayoutModule);
+ 
+ export const routes: RouteObject[] = [
+   {
+--- output (matching lines)
+     18:1  error  '../features/admin/layout/AdminLayout.js' import is restricted from being used by a pattern. Admin routes are lazy chunks (design §7.1): load features/admin only through import() in the route table  @typescript-eslint/no-restricted-imports
+   ✖ 1 problem (1 error, 0 warnings)
+   npm error Lifecycle script `lint` failed with error:
+   npm error code 1
+   npm error path <scratch>/clone/apps/web
+   npm error workspace @poke-life/web@0.0.0
+   npm error location <scratch>/clone/apps/web
+   npm error command failed
+   npm error command sh -c eslint . --max-warnings 0
+
+### E3 a catalog route loses its policy (PolicyBootCheck / [v1:M3] must fail)
+$ npm test -w @poke-life/api
+exit 1 (30 s)
+--- diff
+diff --git a/apps/api/src/modules/catalog/catalog.controller.ts b/apps/api/src/modules/catalog/catalog.controller.ts
+index 806ec2bb..d6f32e76 100644
+--- a/apps/api/src/modules/catalog/catalog.controller.ts
++++ b/apps/api/src/modules/catalog/catalog.controller.ts
+@@ -10,7 +10,6 @@ export class CatalogController {
+   constructor(@Inject(CatalogService) private readonly catalog: CatalogService) {}
+ 
+   @Get('ingredients')
+-  @Policy.public()
+   ingredients(@Query() query: CatalogPageQuery): Promise<IngredientView[]> {
+     return this.catalog.ingredientPage(query);
+   }
+--- output (matching lines)
+   TypeError: Cannot read properties of undefined (reading 'close')
+    FAIL  |unit| src/openapi/openapi.test.ts > OpenAPI JSON through a public controller
+   TypeError: Cannot read properties of undefined (reading 'close')
+   ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+    FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler in the app > is registered in AppModule and runs PaymentExpiry a minute after boot, not before
+   RoutePolicyError: Every route must declare exactly one policy (design §6.3). Fix these routes:
+        25|     if (bad.length > 0) throw new RoutePolicyError(bad);
+   npm error Lifecycle script `test` failed with error:
+   npm error code 1
+   npm error path <scratch>/clone/apps/api
+   npm error workspace @poke-life/api@0.0.0
+   npm error location <scratch>/clone/apps/api
+   npm error command failed
+   npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+
+### E4 domain line coverage below 95 % (Vitest threshold must fail)
+$ npm test -w @poke-life/domain
+exit 1 (5 s)
+--- new file packages/domain/src/unused-rules.ts
+export function unusedRule0(n: number): number {
+  if (n > 0) return n - 0;
+  return n + 0;
+}
+export function unusedRule1(n: number): number {
+  if (n > 1) return n - 1;
+  return n + 1;
+}
+export function unusedRule2(n: number): number {
+  if (n > 2) return n - 2;
+  return n + 2;
+}
+export function unusedRule3(n: number): number {
+  if (n > 3) return n - 3;
+  return n + 3;
+}
+export function unusedRule4(n: number): number {
+  if (n > 4) return n - 4;
+  return n + 4;
+}
+export function unusedRule5(n: number): number {
+  if (n > 5) return n - 5;
+  return n + 5;
+}
+export function unusedRule6(n: number): number {
+  if (n > 6) return n - 6;
+  return n + 6;
+}
+export function unusedRule7(n: number): number {
+  if (n > 7) return n - 7;
+  return n + 7;
+}
+export function unusedRule8(n: number): number {
+  if (n > 8) return n - 8;
+  return n + 8;
+}
+export function unusedRule9(n: number): number {
+  if (n > 9) return n - 9;
+  return n + 9;
+}
+export function unusedRule10(n: number): number {
+  if (n > 10) return n - 10;
+  return n + 10;
+}
+export function unusedRule11(n: number): number {
+  if (n > 11) return n - 11;
+  return n + 11;
+}
+export function unusedRule12(n: number): number {
+  if (n > 12) return n - 12;
+  return n + 12;
+}
+export function unusedRule13(n: number): number {
+  if (n > 13) return n - 13;
+  return n + 13;
+}
+export function unusedRule14(n: number): number {
+  if (n > 14) return n - 14;
+  return n + 14;
+}
+export function unusedRule15(n: number): number {
+  if (n > 15) return n - 15;
+  return n + 15;
+}
+export function unusedRule16(n: number): number {
+  if (n > 16) return n - 16;
+  return n + 16;
+}
+export function unusedRule17(n: number): number {
+  if (n > 17) return n - 17;
+  return n + 17;
+}
+export function unusedRule18(n: number): number {
+  if (n > 18) return n - 18;
+  return n + 18;
+}
+export function unusedRule19(n: number): number {
+  if (n > 19) return n - 19;
+  return n + 19;
+}
+export function unusedRule20(n: number): number {
+  if (n > 20) return n - 20;
+  return n + 20;
+}
+export function unusedRule21(n: number): number {
+  if (n > 21) return n - 21;
+  return n + 21;
+}
+export function unusedRule22(n: number): number {
+  if (n > 22) return n - 22;
+  return n + 22;
+}
+export function unusedRule23(n: number): number {
+  if (n > 23) return n - 23;
+  return n + 23;
+}
+export function unusedRule24(n: number): number {
+  if (n > 24) return n - 24;
+  return n + 24;
+}
+export function unusedRule25(n: number): number {
+  if (n > 25) return n - 25;
+  return n + 25;
+}
+export function unusedRule26(n: number): number {
+  if (n > 26) return n - 26;
+  return n + 26;
+}
+export function unusedRule27(n: number): number {
+  if (n > 27) return n - 27;
+  return n + 27;
+}
+export function unusedRule28(n: number): number {
+  if (n > 28) return n - 28;
+  return n + 28;
+}
+export function unusedRule29(n: number): number {
+  if (n > 29) return n - 29;
+  return n + 29;
+}
+export function unusedRule30(n: number): number {
+  if (n > 30) return n - 30;
+  return n + 30;
+}
+export function unusedRule31(n: number): number {
+  if (n > 31) return n - 31;
+  return n + 31;
+}
+export function unusedRule32(n: number): number {
+  if (n > 32) return n - 32;
+  return n + 32;
+}
+export function unusedRule33(n: number): number {
+  if (n > 33) return n - 33;
+  return n + 33;
+}
+export function unusedRule34(n: number): number {
+  if (n > 34) return n - 34;
+  return n + 34;
+}
+export function unusedRule35(n: number): number {
+  if (n > 35) return n - 35;
+  return n + 35;
+}
+export function unusedRule36(n: number): number {
+  if (n > 36) return n - 36;
+  return n + 36;
+}
+export function unusedRule37(n: number): number {
+  if (n > 37) return n - 37;
+  return n + 37;
+}
+export function unusedRule38(n: number): number {
+  if (n > 38) return n - 38;
+  return n + 38;
+}
+export function unusedRule39(n: number): number {
+  if (n > 39) return n - 39;
+  return n + 39;
+}
+
+--- output (matching lines)
+    ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > REFUNDED → FAILED: allowed=false 0ms
+    ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > VOIDED → FAILED: allowed=false 0ms
+    ✓ src/payment-status.test.ts > payment status pairs [v1:D5] > leaves FAILED, VOIDED and REFUNDED terminal 0ms
+    ✓ src/order-status.test.ts > transitionRequiresReason > requires a reason only for the failed-delivery cancel 4ms
+    Test Files  4 passed (4)
+         Tests  191 passed (191)
+   ERROR: Coverage for lines (37%) does not meet global threshold (95%)
+   npm error Lifecycle script `test` failed with error:
+   npm error code 1
+   npm error path <scratch>/clone/packages/domain
+   npm error workspace @poke-life/domain@0.0.0
+   npm error location <scratch>/clone/packages/domain
+   npm error command failed
+   npm error command sh -c vitest run --coverage
+
+### E5 a broken relative link on the architecture page (doc-links must fail)
+$ node scripts/guards/doc-links.mjs
+exit 1 (0 s)
+--- diff
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 947b3cc3..73391af8 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -352,3 +352,5 @@ WebSockets, the conflict refetch has an e2e test (#52); the in-flight checkout h
+ (#50); the Allure self-test flake was fixed (#51). Not debt: CodeRabbit's note on #50 that a 409
+ followed by a still-cancellable refetch hides Cancel cannot happen, as
+ [#52 QA N6](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) showed.
++
++See [nowhere](no-such-page.md).
+--- output (matching lines)
+   1 problems:
+     docs/architecture.md: no-such-page.md (no such file)
+
+### L1 type query import() across a missing edge (catalog->demo)
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api
+exit 1 (22 s)
+--- diff
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..50bb08d7 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -52,3 +52,5 @@ export class CatalogService {
+     return quoteBowl(await this.ingredients(), body.selection);
+   }
+ }
++
++export type CatalogScope = import('../demo/scope.js').SandboxScope;
+--- output (matching lines)
+     56:28  error  `import()` type annotations are forbidden  @typescript-eslint/consistent-type-imports
+   ✖ 1 problem (1 error, 0 warnings)
+   npm error Lifecycle script `lint` failed with error:
+   npm error code 1
+   npm error path <scratch>/clone/apps/api
+   npm error workspace @poke-life/api@0.0.0
+   npm error location <scratch>/clone/apps/api
+   npm error command failed
+   npm error command sh -c eslint . --max-warnings 0
+
+### L2 an .mts file in modules/catalog imports orders
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api
+exit 0 (29 s)
+--- new file apps/api/src/modules/catalog/bridge.mts
+import type { OrdersService } from '../orders/orders.service.js';
+
+export type CatalogOrdersBridge = OrdersService;
+
+--- output (matching lines)
+
+### L3 a nested src/ folder in modules/catalog imports orders
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api
+exit 0 (33 s)
+--- new file apps/api/src/modules/catalog/src/bridge.ts
+import type { OrdersService } from '../../orders/orders.service.js';
+
+export type CatalogOrdersBridge = OrdersService;
+
+--- output (matching lines)
+
+### L4 import() with a template literal across a missing edge (catalog->orders)
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api
+exit 0 (29 s)
+--- diff
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..a5d2f6b4 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -52,3 +52,5 @@ export class CatalogService {
+     return quoteBowl(await this.ingredients(), body.selection);
+   }
+ }
++
++export const loadOrders = () => import(`../orders/orders.service.js`);
+--- output (matching lines)
+
+### L5 orders writes the users table inside the order transaction
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api && npm test -w @poke-life/api && npm run test:int
+exit 0 (182 s)
+--- diff
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index cfb2dca8..86be9bbd 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -124,6 +124,7 @@ export class OrderPlacement {
+       select: { sandboxId: true },
+     });
+     if (!user) throw new AppError('UNAUTHENTICATED', 'This account no longer exists.');
++    await tx.user.update({ where: { id: draft.userId }, data: { updatedAt: new Date() } });
+ 
+     const orderId = randomUUIDv7();
+     const status = initialOrderStatus(body.paymentMethod);
+--- output (matching lines)
+   Error: Order 7cfed27d-7a83-4299-8e48-b7de998001d2 has no payment.
+   [Nest] 3032010  - 12/10/2026, 4:21:39 PM   ERROR [ProblemFilter] traceId=7d7a61bd-0e75-48a2-a322-03f83b1926ef
+   Error: Order 0e26e1a0-6bae-4b89-bf97-bfcf9f221ea8: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED by owner (ORDER_CANCELLED).
+   [Nest] 3035241  - 12/10/2026, 4:22:05 PM   ERROR [ProblemFilter] traceId=2c30ecd0-f54c-4798-9413-bb2eb68db54a
+   DriverAdapterError: injected failure at commit
+       at PgTransaction.onError (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+   [Nest] 3035241  - 12/10/2026, 4:22:05 PM   ERROR [ProblemFilter] traceId=bbd5c202-75b3-466b-b584-b0881aaa1e64
+   DriverAdapterError: injected failure at commit
+       at PgTransaction.onError (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+   [Nest] 3037437  - 12/10/2026, 4:22:21 PM   ERROR [ProblemFilter] traceId=d0fa4901-8515-4a2a-93b1-8d2318dd964c
+   PrismaClientKnownRequestError: 
+   Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+       at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+       at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+
+### L6 a module imports API code outside modules (catalog->openapi)
+$ npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api
+exit 0 (58 s)
+--- diff
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..da63ab4c 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -1,4 +1,5 @@
+ import { Inject, Injectable } from '@nestjs/common';
++import type { OpenApiModule } from '../../openapi/openapi.module.js';
+ import type {
+   BowlQuoteView,
+   CatalogPageQuery,
+@@ -52,3 +53,5 @@ export class CatalogService {
+     return quoteBowl(await this.ingredients(), body.selection);
+   }
+ }
++
++export type CatalogDocs = OpenApiModule;
+--- output (matching lines)
+
+### C1 clean head: integration tests
+$ npm run test:int
+exit 0 (198 s)
+--- output (matching lines)
+   [Nest] 3079021  - 12/10/2026, 4:28:32 PM   ERROR [ProblemFilter] traceId=68b3746d-b090-40fc-9c06-8e125846b9d2
+   DriverAdapterError: injected failure at commit
+       at PgTransaction.onError (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+   [Nest] 3081135  - 12/10/2026, 4:28:47 PM   ERROR [ProblemFilter] traceId=b35e6ca1-8024-4c72-9b01-49bcd0abea99
+   Error: Order 59f7f59e-d80f-476a-89b6-f2cedac1ee7a: a SIMULATED_CARD payment in PENDING cannot follow PLACED → PREPARING by admin (no payment event).
+   [Nest] 3081135  - 12/10/2026, 4:28:47 PM   ERROR [ProblemFilter] traceId=2ab1ee35-f878-4c3e-b224-5a655d754509
+   Error: Order 699aea52-6ec0-444d-94dc-a455b3b46849 has no payment.
+   [Nest] 3081135  - 12/10/2026, 4:28:47 PM   ERROR [ProblemFilter] traceId=de50e7e7-8798-4d8f-9435-1c68ef3e21f1
+   Error: Order 0322a17a-4f3a-4271-9806-9039283251b4: a SIMULATED_CARD payment in FAILED cannot follow AWAITING_PAYMENT → CANCELLED by owner (ORDER_CANCELLED).
+   [Nest] 3083733  - 12/10/2026, 4:29:09 PM   ERROR [ProblemFilter] traceId=ed0f714a-813d-4a89-a3f7-03fc9317a7b3
+   PrismaClientKnownRequestError: 
+   Database error. Code: `P0001`. Message: `injected failure on insert into payments`
+       at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+       at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+
+### C2 clean head: end-to-end tests
+$ npm run test:e2e
+exit 0 (74 s)
+--- output (matching lines)
+   > npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+     12 passed (51.8s)
+

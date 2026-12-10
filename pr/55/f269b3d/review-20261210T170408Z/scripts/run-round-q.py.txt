@@ -1,0 +1,37 @@
+import os
+import pathlib
+import subprocess
+import time
+
+root = pathlib.Path('<scratch>')
+c = root / 'clone'
+body = root / 'work' / 'round-q-body.md'
+body.write_text('## Scope\n\n- `apps/api/src/modules/users/users.service.ts`\n- `apps/api/src/modules/payments/payment-expiry.ts`\n- `apps/web/src/features/orders/order-live.ts`\n- `apps/web/src/features/orders/order-cancel.ts`\n- `apps/web/src/features/orders/order-live.exists.test.ts`\n')
+ident = ['-c', 'user.name=qa-scratch', '-c', 'user.email=qa-scratch@invalid']
+steps = [
+    ('51-commit', ['git', *ident, 'commit', '-q', '-am', 'fix(api): five rule breaks for QA (never pushed)'], True),
+    ('52-lint', 'npm run lint', False),
+    ('53-typecheck', 'npm run typecheck', False),
+    ('54-unit', 'npm test', False),
+    ('55-build', 'npm run build', False),
+    ('56-pr-title', ['node', 'scripts/guards/pr-title.mjs', '--title', 'fix(api): five rule breaks for QA'], True),
+    ('57-plan-scope', ['node', 'scripts/guards/plan-scope.mjs', '--title', 'fix(api): five rule breaks for QA', '--body-file', str(body), '--base', 'f269b3d4dfd063a86198ccbea5a16a46d6b75c4a', '--head', 'HEAD'], True),
+    ('58-no-exists-only', 'node scripts/guards/no-exists-only-tests.mjs', False),
+    ('59-v1-checks', 'node scripts/guards/v1-checks.mjs', False),
+    ('60-gitleaks', 'gitleaks git . --no-banner --redact -c .gitleaks.toml --log-opts=f269b3d4dfd063a86198ccbea5a16a46d6b75c4a..HEAD', False),
+    ('61-db-reset', 'npm run db:reset', False),
+    ('62-test-int', 'npm run test:int', False),
+    ('63-migrate-diff', 'cd apps/api && npx --no-install prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code', False),
+    ('64-test-e2e', 'npm run test:e2e', False),
+]
+for name, cmd, argv in steps:
+    while os.getloadavg()[0] > 6:
+        time.sleep(20)
+    with (root / 'logs' / f'{name}.txt').open('w') as f:
+        print(subprocess.getoutput('uptime'), file=f, flush=True)
+        print('$ ' + (cmd if isinstance(cmd, str) else ' '.join(cmd)), file=f, flush=True)
+        if name == '51-commit':
+            subprocess.run(['git', 'add', '-A'], cwd=c)
+        p = subprocess.run(cmd, cwd=c, shell=not argv, stdout=f, stderr=subprocess.STDOUT)
+        print('EXIT', p.returncode, file=f, flush=True)
+    print(name, p.returncode, flush=True)

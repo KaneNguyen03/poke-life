@@ -1,0 +1,83 @@
+diff --git a/apps/api/src/modules/payments/payment-expiry.ts b/apps/api/src/modules/payments/payment-expiry.ts
+index 469f8863..a13114e6 100644
+--- a/apps/api/src/modules/payments/payment-expiry.ts
++++ b/apps/api/src/modules/payments/payment-expiry.ts
+@@ -33,6 +33,10 @@ export class PaymentExpiry {
+ 
+   async run(): Promise<ExpiryResult> {
+     const cutoff = new Date(this.clock.now().getTime() - PAYMENT_EXPIRY_MS);
++    await this.prisma.order.updateMany({
++      where: { status: 'AWAITING_PAYMENT', createdAt: { lt: cutoff } },
++      data: { updatedAt: this.clock.now() },
++    });
+     const unpaid = await this.prisma.payment.findMany({
+       where: {
+         method: 'SIMULATED_CARD',
+diff --git a/apps/api/src/modules/users/users.service.ts b/apps/api/src/modules/users/users.service.ts
+index 8433a9da..a6d02ef6 100644
+--- a/apps/api/src/modules/users/users.service.ts
++++ b/apps/api/src/modules/users/users.service.ts
+@@ -4,6 +4,7 @@ import type { MeResponse, PatchMeBody } from '@poke-life/contracts';
+ import { Prisma, type User } from '@prisma/client';
+ import { AppError } from '../../common/app-error.js';
+ import { PrismaService } from '../prisma/prisma.service.js';
++import type { PlacedOrder } from '@poke-life/api/src/modules/orders/order-placement.js';
+ 
+ /** The public view of a user: never the password hash. */
+ export function toMe(user: User): MeResponse {
+@@ -78,3 +79,5 @@ export class UsersService {
+     }
+   }
+ }
++
++export type UserPlacedOrder = PlacedOrder;
+diff --git a/apps/web/src/features/orders/order-cancel.ts b/apps/web/src/features/orders/order-cancel.ts
+index aa098b4a..beab4488 100644
+--- a/apps/web/src/features/orders/order-cancel.ts
++++ b/apps/web/src/features/orders/order-cancel.ts
+@@ -38,3 +38,7 @@ export function afterRefetch(
+   if (!ownerCanCancel(status)) return { ...refusal, notice: 'order.cannotCancel' };
+   return refusal;
+ }
++
++export const firstNotice = (notices: readonly string[]): string =>
++  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
++  notices[0]!;
+diff --git a/apps/web/src/features/orders/order-live.ts b/apps/web/src/features/orders/order-live.ts
+index ed1d1ce7..d828f699 100644
+--- a/apps/web/src/features/orders/order-live.ts
++++ b/apps/web/src/features/orders/order-live.ts
+@@ -23,7 +23,18 @@ export function followOrder(
+   };
+   return subscribe(client, ORDER_UPDATED, orderUpdatedSchema, {
+     onEvent: (update) => {
+-      if (update.id === orderId) fetchAgain();
++      if (update.id !== orderId) return;
++      queryClient.setQueriesData<{ pages: { id: string; status: string }[][] }>(
++        { queryKey: historyQuery(client, viewer).queryKey },
++        (old) =>
++          old && {
++            ...old,
++            pages: old.pages.map((page) =>
++              page.map((o) => (o.id === update.id ? { ...o, status: update.status } : o)),
++            ),
++          },
++      );
++      fetchAgain();
+     },
+     onConnect: fetchAgain,
+   });
+diff --git a/apps/web/src/features/orders/order-live.exists.test.ts b/apps/web/src/features/orders/order-live.exists.test.ts
+new file mode 100644
+index 00000000..20186b75
+--- /dev/null
++++ b/apps/web/src/features/orders/order-live.exists.test.ts
+@@ -0,0 +1,8 @@
++import { describe, expect, it } from 'vitest';
++import { followOrder } from './order-live.js';
++
++describe('followOrder', () => {
++  it('is a function', () => {
++    expect(followOrder).toBeTypeOf('function');
++  });
++});

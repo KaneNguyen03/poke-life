@@ -1,0 +1,26 @@
+import pathlib
+import subprocess
+import yaml
+
+root = pathlib.Path('<scratch>')
+repo = pathlib.Path('<head-clone>/clone')
+checks = [
+ ('30-guards', 'node scripts/guards/guards.test.mjs'),
+ ('31-doc-links-test', 'node scripts/guards/doc-links.test.mjs'),
+ ('32-doc-links', 'node scripts/guards/doc-links.mjs --list'),
+ ('33-module-test', 'node scripts/guards/module-table.test.mjs'),
+ ('34-module', 'node scripts/guards/module-table.mjs'),
+ ('35-plan-scope', 'node scripts/guards/plan-scope.mjs --pr 55'),
+ ('36-title', 'node scripts/guards/pr-title.mjs --pr 55'),
+ ('37-harness', 'node scripts/guards/harness-change.mjs --pr 55'),
+]
+for name, cmd in checks:
+ with (root/'logs'/f'{name}.txt').open('w') as f:
+  print('$ '+cmd, file=f, flush=True)
+  p=subprocess.run(cmd,cwd=repo,shell=True,stdout=f,stderr=subprocess.STDOUT)
+  print('EXIT',p.returncode,file=f)
+ print(name,p.returncode,flush=True)
+config = yaml.safe_load((repo/'.coderabbit.yaml').read_text())
+patterns = [i['path'] for i in config['reviews']['path_instructions']] + [p[1:] for p in config['reviews']['path_filters']]
+with (root/'logs'/'13-glob-matches.txt').open('w') as f:
+ subprocess.run(['node',str(root/'tools/globmatch.mjs'),str(repo),*patterns],stdout=f,stderr=subprocess.STDOUT)

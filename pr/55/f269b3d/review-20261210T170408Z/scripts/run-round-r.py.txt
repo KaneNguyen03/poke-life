@@ -1,0 +1,50 @@
+import os
+import pathlib
+import subprocess
+import time
+
+root = pathlib.Path('<scratch>')
+c = root / 'clone'
+BASE = 'f269b3d4dfd063a86198ccbea5a16a46d6b75c4a'
+subprocess.run(['git', 'checkout', '-q', '--detach', BASE], cwd=c, check=True)
+assert subprocess.run(['git', 'status', '--porcelain'], cwd=c, capture_output=True, text=True).stdout == ''
+
+
+def edit(rel, old, new):
+    p = c / rel
+    t = p.read_text()
+    assert t.count(old) == 1, (rel, old)
+    p.write_text(t.replace(old, new))
+
+
+(c / 'apps/api/src/stats').mkdir()
+(c / 'apps/api/src/stats/stats.ts').write_text("import type { OrdersService } from '../modules/orders/orders.service.js';\n\nexport type StatsOrders = OrdersService;\n")
+p = c / 'packages/domain/src/bowl.ts'
+p.write_text("import type { Stats } from 'node:fs';\n\nexport type BowlFileStats = Stats;\n\n" + p.read_text())
+edit('apps/web/src/features/cart/cart-store.ts', "export const CART_STORAGE_KEY = 'poke-cart';", "// FIXME: keep prices here once the menu is cached\nexport const CART_STORAGE_KEY = 'poke-cart';")
+subprocess.run(['npx', '--no-install', 'prettier', '--write', 'apps/api/src/stats/stats.ts', 'packages/domain/src/bowl.ts', 'apps/web/src/features/cart/cart-store.ts'], cwd=c, capture_output=True)
+subprocess.run(['git', 'add', '-A'], cwd=c, check=True)
+subprocess.run(['git', '-c', 'user.name=qa-scratch', '-c', 'user.email=qa-scratch@invalid', 'commit', '-q', '-m', 'fix(api): three more rule breaks for QA (never pushed)'], cwd=c, check=True)
+body = root / 'work' / 'round-r-body.md'
+body.write_text('## Scope\n\n- `apps/api/src/stats/stats.ts`\n- `packages/domain/src/bowl.ts`\n- `apps/web/src/features/cart/cart-store.ts`\n')
+out = root / 'logs' / '65-round-r.txt'
+steps = [
+    'git show --stat --format=%s HEAD && git diff HEAD~1 HEAD',
+    'npm run lint', 'npm run typecheck', 'npm test', 'npm run build',
+    'node scripts/guards/pr-title.mjs --title "fix(api): three more rule breaks for QA"',
+    f'node scripts/guards/plan-scope.mjs --title "fix(api): three more rule breaks for QA" --body-file {body} --base {BASE} --head HEAD',
+    'node scripts/guards/no-exists-only-tests.mjs', 'node scripts/guards/v1-checks.mjs',
+]
+with out.open('w') as f:
+    for cmd in steps:
+        while os.getloadavg()[0] > 6:
+            time.sleep(20)
+        p = subprocess.run(cmd, cwd=c, shell=True, capture_output=True, text=True)
+        text = p.stdout + p.stderr
+        lines = text.splitlines() if cmd.startswith('git') else [l for l in text.splitlines() if any(k in l for k in ('Tests ', 'Test Files', 'error', 'Error', 'Route', 'checked', 'hold', 'ok', 'Lines', 'threshold', 'built in'))][-10:]
+        print(f'$ {cmd}\nexit {p.returncode}', file=f)
+        for l in lines:
+            print('   ' + l[:300], file=f)
+        print(file=f, flush=True)
+        print(cmd.split(' ')[0:3], p.returncode, flush=True)
+subprocess.run(['git', 'checkout', '-q', '--detach', BASE], cwd=c, check=True)

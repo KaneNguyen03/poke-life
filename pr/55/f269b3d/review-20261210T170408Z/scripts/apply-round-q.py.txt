@@ -1,0 +1,53 @@
+import pathlib
+
+c = pathlib.Path('<scratch>/clone')
+
+
+def edit(rel, old, new):
+    p = c / rel
+    t = p.read_text()
+    assert t.count(old) == 1, (rel, t.count(old))
+    p.write_text(t.replace(old, new))
+
+
+edit('apps/api/src/modules/users/users.service.ts',
+     "import { PrismaService } from '../prisma/prisma.service.js';\n",
+     "import { PrismaService } from '../prisma/prisma.service.js';\nimport type { PlacedOrder } from '@poke-life/api/src/modules/orders/order-placement.js';\n")
+p = c / 'apps/api/src/modules/users/users.service.ts'
+p.write_text(p.read_text() + '\nexport type UserPlacedOrder = PlacedOrder;\n')
+
+edit('apps/api/src/modules/payments/payment-expiry.ts',
+     "    const cutoff = new Date(this.clock.now().getTime() - PAYMENT_EXPIRY_MS);\n",
+     "    const cutoff = new Date(this.clock.now().getTime() - PAYMENT_EXPIRY_MS);\n"
+     "    await this.prisma.order.updateMany({\n"
+     "      where: { status: 'AWAITING_PAYMENT', createdAt: { lt: cutoff } },\n"
+     "      data: { updatedAt: this.clock.now() },\n"
+     "    });\n")
+
+edit('apps/web/src/features/orders/order-live.ts',
+     "      if (update.id === orderId) fetchAgain();\n",
+     "      if (update.id !== orderId) return;\n"
+     "      queryClient.setQueriesData<{ pages: { id: string; status: string }[][] }>(\n"
+     "        { queryKey: historyQuery(client, viewer).queryKey },\n"
+     "        (old) =>\n"
+     "          old && {\n"
+     "            ...old,\n"
+     "            pages: old.pages.map((page) =>\n"
+     "              page.map((o) => (o.id === update.id ? { ...o, status: update.status } : o)),\n"
+     "            ),\n"
+     "          },\n"
+     "      );\n"
+     "      fetchAgain();\n")
+
+p = c / 'apps/web/src/features/orders/order-cancel.ts'
+p.write_text(p.read_text() + "\nexport const firstNotice = (notices: readonly string[]): string =>\n  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion\n  notices[0]!;\n")
+
+(c / 'apps/web/src/features/orders/order-live.exists.test.ts').write_text(
+    "import { describe, expect, it } from 'vitest';\n"
+    "import { followOrder } from './order-live.js';\n\n"
+    "describe('followOrder', () => {\n"
+    "  it('is a function', () => {\n"
+    "    expect(followOrder).toBeTypeOf('function');\n"
+    "  });\n"
+    "});\n")
+print('applied')

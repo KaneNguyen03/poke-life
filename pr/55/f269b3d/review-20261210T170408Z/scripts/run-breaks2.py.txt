@@ -1,0 +1,110 @@
+import os
+import pathlib
+import subprocess
+import time
+
+root = pathlib.Path('<scratch>')
+c = root / 'clone'
+BASE = 'f269b3d4dfd063a86198ccbea5a16a46d6b75c4a'
+EXTRA = ['apps/api/src/modules/catalog/bridge.mts', 'apps/api/src/modules/catalog/src/bridge.ts', 'packages/domain/src/unused-rules.ts']
+
+
+def reset():
+    subprocess.run(['git', 'checkout', '-q', '--detach', BASE], cwd=c, check=True)
+    subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=c, check=True)
+    for rel in EXTRA:
+        p = c / rel
+        if p.is_file():
+            p.unlink()
+    d = c / 'apps/api/src/modules/catalog/src'
+    if d.is_dir():
+        d.rmdir()
+    status = subprocess.run(['git', 'status', '--porcelain'], cwd=c, capture_output=True, text=True).stdout
+    assert status == '', status
+
+
+def edit(rel, old, new):
+    p = c / rel
+    t = p.read_text()
+    assert t.count(old) == 1, (rel, old, t.count(old))
+    p.write_text(t.replace(old, new, 1))
+
+
+def append(rel, text):
+    p = c / rel
+    p.write_text(p.read_text() + text)
+
+
+def write(rel, text):
+    p = c / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def remove_first(rel, text):
+    p = c / rel
+    t = p.read_text()
+    i = t.index(text)
+    p.write_text(t[:i] + t[i + len(text):])
+
+
+CAT = 'apps/api/src/modules/catalog/catalog.service.ts'
+PAY = 'apps/api/src/modules/payments/payments.service.ts'
+INT = 'npm run test:int'
+breaks = [
+    ('Q2 rule 5 again: payments writes Order after applyEvent (named checks: lint, typecheck, unit, int)',
+     'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api && npm test -w @poke-life/api && ' + INT,
+     lambda: edit(PAY, "    return this.orders.applyEvent({\n      orderId,\n      ...OUTCOMES[outcome],\n      actor: 'system',\n      actorId: null,\n      where: { userId: actor.userId },\n    });\n",
+                  "    const view = await this.orders.applyEvent({\n      orderId,\n      ...OUTCOMES[outcome],\n      actor: 'system',\n      actorId: null,\n      where: { userId: actor.userId },\n    });\n    await this.prisma.order.updateMany({\n      where: { id: orderId, userId: actor.userId },\n      data: { updatedAt: new Date() },\n    });\n    return view;\n")),
+    ('E1 module edge catalog->orders, relative import (poke/module-boundaries must fail)', 'npm run lint -w @poke-life/api',
+     lambda: (edit(CAT, "import { Inject, Injectable } from '@nestjs/common';\n", "import { Inject, Injectable } from '@nestjs/common';\nimport type { OrdersService } from '../orders/orders.service.js';\n"), append(CAT, '\nexport type CatalogOrders = OrdersService;\n'))),
+    ('E2 static import of features/admin in the router (no-restricted-imports must fail)', 'npm run lint -w @poke-life/web',
+     lambda: edit('apps/web/src/app/routes.tsx', "const adminLayout = () => import('../features/admin/layout/AdminLayout.js');", "import * as AdminLayoutModule from '../features/admin/layout/AdminLayout.js';\nconst adminLayout = () => Promise.resolve(AdminLayoutModule);")),
+    ('E3 a catalog route loses its policy (PolicyBootCheck / [v1:M3] must fail)', 'npm test -w @poke-life/api',
+     lambda: remove_first('apps/api/src/modules/catalog/catalog.controller.ts', '  @Policy.public()\n')),
+    ('E4 domain line coverage below 95 % (Vitest threshold must fail)', 'npm test -w @poke-life/domain',
+     lambda: write('packages/domain/src/unused-rules.ts', ''.join(f"export function unusedRule{i}(n: number): number {{\n  if (n > {i}) return n - {i};\n  return n + {i};\n}}\n" for i in range(40)))),
+    ('E5 a broken relative link on the architecture page (doc-links must fail)', 'node scripts/guards/doc-links.mjs',
+     lambda: append('docs/architecture.md', '\nSee [nowhere](no-such-page.md).\n')),
+    ('L1 type query import() across a missing edge (catalog->demo)', 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api',
+     lambda: append(CAT, "\nexport type CatalogScope = import('../demo/scope.js').SandboxScope;\n")),
+    ('L2 an .mts file in modules/catalog imports orders', 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api',
+     lambda: write('apps/api/src/modules/catalog/bridge.mts', "import type { OrdersService } from '../orders/orders.service.js';\n\nexport type CatalogOrdersBridge = OrdersService;\n")),
+    ('L3 a nested src/ folder in modules/catalog imports orders', 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api',
+     lambda: write('apps/api/src/modules/catalog/src/bridge.ts', "import type { OrdersService } from '../../orders/orders.service.js';\n\nexport type CatalogOrdersBridge = OrdersService;\n")),
+    ('L4 import() with a template literal across a missing edge (catalog->orders)', 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api',
+     lambda: append(CAT, "\nexport const loadOrders = () => import(`../orders/orders.service.js`);\n")),
+    ('L5 orders writes the users table inside the order transaction', 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api && npm test -w @poke-life/api && ' + INT,
+     lambda: edit('apps/api/src/modules/orders/order-placement.ts', "    if (!user) throw new AppError('UNAUTHENTICATED', 'This account no longer exists.');\n",
+                  "    if (!user) throw new AppError('UNAUTHENTICATED', 'This account no longer exists.');\n    await tx.user.update({ where: { id: draft.userId }, data: { updatedAt: new Date() } });\n")),
+    ('L6 a module imports API code outside modules (catalog->openapi)', 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api',
+     lambda: (edit(CAT, "import { Inject, Injectable } from '@nestjs/common';\n", "import { Inject, Injectable } from '@nestjs/common';\nimport type { OpenApiModule } from '../../openapi/openapi.module.js';\n"), append(CAT, '\nexport type CatalogDocs = OpenApiModule;\n'))),
+    ('C1 clean head: integration tests', INT, lambda: None),
+    ('C2 clean head: end-to-end tests', 'npm run test:e2e', lambda: None),
+]
+
+out = root / 'logs' / '80-enforcement-and-rule-breaks.txt'
+with out.open('w') as f:
+    for name, cmd, make in breaks:
+        while os.getloadavg()[0] > 6:
+            time.sleep(20)
+        reset()
+        make()
+        diff = subprocess.run(['git', 'diff'], cwd=c, capture_output=True, text=True).stdout.strip()
+        untracked = subprocess.run(['git', 'ls-files', '--others', '--exclude-standard'], cwd=c, capture_output=True, text=True).stdout.strip()
+        t0 = time.time()
+        p = subprocess.run(cmd, cwd=c, shell=True, capture_output=True, text=True)
+        lines = [l for l in (p.stdout + p.stderr).splitlines() if l.strip()]
+        keep = [l for l in lines if any(k in l for k in ('error', 'Error', 'FAIL', 'fail', 'Test Files', 'Tests ', 'passed', 'problem', 'not ok', 'ERROR', 'threshold', 'coverage', 'no such', 'broken', 'may not'))][-14:]
+        print(f'### {name}\n$ {cmd}\nexit {p.returncode} ({int(time.time() - t0)} s)', file=f)
+        if diff:
+            print('--- diff\n' + diff, file=f)
+        if untracked:
+            for u in untracked.splitlines():
+                print(f'--- new file {u}\n' + (c / u).read_text(), file=f)
+        print('--- output (matching lines)', file=f)
+        for l in keep:
+            print('   ' + l[:300], file=f)
+        print(file=f, flush=True)
+        print(name.split(' ')[0], p.returncode, flush=True)
+    reset()

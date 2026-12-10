@@ -1,0 +1,49 @@
+import pathlib
+import shutil
+import subprocess
+
+M = pathlib.Path('<mutant-scratch>')
+tree = M / 'tree'
+src = '<head-clone>/clone'
+G = 'scripts/guards/module-table.mjs'
+
+mutants = [
+    ('G1 header check removed', "  if (JSON.stringify(header) !== JSON.stringify(HEADER))\n    problems.push(`header is ${JSON.stringify(header)}, expected ${JSON.stringify(HEADER)}`);\n", ''),
+    ('G2 extra-row check removed', "  for (const name of have.keys())\n    if (!want.has(name)) problems.push(`${name}: in ${DOC}, not in the lint rule`);\n", ''),
+    ('G3 row-order check removed', "  if (!problems.length && rows.map((r) => r[0]).join() !== expected.map((r) => r[0]).join())", "  if (false)"),
+    ('G4 probe always allows', "  return reports.length === 0;", "  return reports.length >= 0;"),
+    ('G5 domain column always no', "      probe(rule, file, '@poke-life/domain') ? 'yes' : 'no',", "      'no',"),
+    ('G6 built-on-main always yes', "      existsSync(join(modulesDir, from)) ? 'yes' : 'no',", "      'yes',"),
+    ('G7 CLI exits 0 on mismatch', "    process.exit(1);", "    process.exit(0);"),
+    ('G8 self edge included', "names.filter((to) => to !== from && probe(", "names.filter((to) => probe("),
+    ('G9 common probed at wrong path', "probe(rule, common, `../modules/${to}/x.js`)", "probe(rule, common, `../${to}/x.js`)"),
+    ('G10 only first four cells compared', "else if (JSON.stringify(doc) !== JSON.stringify(row))", "else if (JSON.stringify(doc.slice(0, 4)) !== JSON.stringify(row.slice(0, 4)))"),
+    ('G11 table reading does not stop at prose', "    else if (table.length) break;\n", ''),
+    ('G12 common domain cell always no', "    probe(rule, common, '@poke-life/domain') ? 'yes' : 'no',\n  ]);", "    'no',\n  ]);"),
+    ('G13 missing-row check removed', "    if (!doc) problems.push(`${name}: in the lint rule, missing from ${DOC}`);\n    else if", "    if (!doc) continue;\n    else if"),
+    ('G14 probe ignores filename (always a module file)', "  const handlers = rule.create({ filename, report: (r) => reports.push(r) });", "  const handlers = rule.create({ filename: '/repo/apps/api/src/modules/auth/x.ts', report: (r) => reports.push(r) });"),
+]
+
+
+def reset():
+    if tree.exists():
+        shutil.rmtree(tree)
+    tree.mkdir()
+    archive = subprocess.run(['git', '-C', src, 'archive', 'f269b3d4dfd063a86198ccbea5a16a46d6b75c4a'], capture_output=True, check=True).stdout
+    subprocess.run(['tar', '-x', '-C', str(tree)], input=archive, check=True)
+
+
+for name, old, new in mutants:
+    reset()
+    path = tree / G
+    text = path.read_text()
+    assert text.count(old) == 1, f'{name}: anchor found {text.count(old)} times'
+    path.write_text(text.replace(old, new))
+    t = subprocess.run(['node', 'scripts/guards/module-table.test.mjs'], cwd=tree, capture_output=True, text=True)
+    g = subprocess.run(['node', 'scripts/guards/module-table.mjs'], cwd=tree, capture_output=True, text=True)
+    fails = [l for l in t.stdout.splitlines() if l.startswith('not ok')]
+    verdict = 'KILLED' if t.returncode else 'SURVIVED'
+    print(f'{name}: self-test exit {t.returncode} {verdict}; guard on the real page exit {g.returncode}')
+    for l in fails:
+        print('   ', l)
+reset()
