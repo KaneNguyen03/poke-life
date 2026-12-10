@@ -1,0 +1,15 @@
+# PR54 second re-review at b31efd55
+- head b31efd55, main fb72dab, 48492b7a ancestor; round diff: decisions.md, market-table/README.md, v2-design.md, v2-plan.md (21+/16-)
+- type table rewritten (xs..4xl rows + wordmark row none 1.5rem/1.625rem); Price row 2xl/4xl; border sentence; icon list 17 ids + bike/card by 13a; mask url(data:image/svg+xml,) in theme.css; 13a test regex words; 13b 200,000 bytes; 13d 13 English strings; README departure 7 (mockup scaffolding); decision 16 "three sample photos in two styles".
+- checks: doc-links.test 0, doc-links 0, guards 0 75/75, plan-scope 0 none, pr-title 0, defect-register 0, gitleaks 0 (24 commits)
+- S10 CLOSED: 253 text elements measured on menu/builder/order at 390+1440 (logs/23); 24 steps all map to the new rows (wordmark row none 1.5/1.625rem; nav/cart/sum-kcal sm->base; lede & byo p base->lg; byo h2 & section-title 2xl->3xl; hero h1m->5xl; page/order title ->4xl; sum-price 2xl->4xl; summary h2 sm BVP600->xl Fraunces); 24th = mock-body copy (README dep 7). 45 steady sizes fit (logs/24).
+- minor: mockup order total (dt/dd.is-total) Fraunces 650 22px vs 7.4.4 prices 600 (650 list excludes totals); order line amounts BVP 400 16px vs 7.4.4 "Fraunces: ... prices" -> Note.
+- type table 10 rows = tokens.css sizes+line heights (logs/25).
+- N10 CLOSED: url( rule cases (logs/26): /fonts/ allow, svg data allow, remote/protocol-relative/png-data refuse; edge: case-sensitive reading lets URL(https://) through; /fonts/../ passes (same origin) -> Note.
+- N9 CLOSED: 17 ids exist, bike/card -> 13a (plan:387), camera unused; drawings.svg unchanged.
+- N12 CLOSED: 13 strings all asserted at cited lines (multi-line expects); no other asserted string missing ("Cash on delivery" is a protected label).
+- N13 CLOSED: 200,000 bytes both places.
+- Border sentence TRUE: Chromium 159.0.8154.6, 1.5px -> computed 1px, drawn 1/2/3 device px at DPR 1/2/3 (logs/28).
+- Decision 16 matches correction; only line 16 changed vs 48492b7a; 0 removed vs main.
+- body 38 lines, 6 headings; author comment + fix logs clean.
+- Notes: summary h2 BVP 600 below 1024 vs "Fraunces: h1, h2"; order total Fraunces 650 vs prices 600; order line amounts BVP vs "prices in Fraunces".
