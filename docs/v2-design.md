@@ -505,7 +505,7 @@ Icons are SVG drawn in this repository on a 24 grid, 2 px round strokes in `curr
 
 **Markup the tests read.** The web unit tests read the rendered HTML with regular expressions, and the restyling PRs keep their assertions as they are. So:
 
-- An icon on a button, a link, or an element with `data-field`, `data-testid` or `role` is drawn by CSS on the element itself: a `::before` or `::after` whose `mask-image` is the icon's SVG, filled with `currentColor`. Such an element keeps its text as its only content, with no child element before or inside it. An `<svg aria-hidden="true">` element is used only where no test reads that markup.
+- An icon on a button, a link, or an element with `data-field`, `data-testid` or `role` is drawn by CSS on the element itself: a `::before` or `::after` whose `mask-image` is the icon's SVG, filled with `currentColor`. Such an element keeps its text as its only content, with no child element before or inside it. The one exception is the cart link: it keeps its `cart-count` span (the count bubble of the Cart pill), and its bag icon is drawn by CSS on the link. An `<svg aria-hidden="true">` element is used only where no test reads that markup.
 - Decoration is added with classes on the existing elements, or with a wrapper `<div>` where no nesting is pinned. The attributes, classes and nesting that tests pin stay as they are; plan PRs 13a, 13c and 13d list them, file and line.
 
 Each page follows its reference screenshot where one exists (menu, builder, order detail). A page without one (cart, checkout, pay, order placed, orders list, sign-in, register) is composed from the components above, with at most one main action, as §7.4.1 names for each state.
