@@ -74,6 +74,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 - The visual design track, PRs 13a to 13d (design §7.4), lands after 13 and before 14, as Kane decided (decisions 14 to 16). That makes 29 PRs.
 - 14, 15, 16 and 18 now wait for 13c and 13d, so every admin and chat screen is built on the design system instead of being restyled later.
+- The live bowls of PRs 10 and 11 gain shoyu: without a sauce the bowl rules (§5.3) keep "Add to cart" disabled. PR 11's figure becomes 525 kcal, the bowl its e2e spec already orders.
 
 **Changed in the revision of 2026-11-29:**
 
@@ -323,7 +324,8 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - Live: `npm run db:reset`.
     - Signed out, build rice 1 + salmon 1 + edamame 1. The summary must show 480 kcal and 30,000 ₫ plus the three ingredient prices.
     - Add salmon again: 660 kcal.
-    - Pass when the bowl is still in the cart after adding it and reloading.
+    - Add shoyu (the rules need a sauce before "Add to cart" is enabled): 705 kcal. Add the bowl to the cart and reload.
+    - Pass when the bowl is still in the cart.
 
 ## PR 11 — `feat(web): checkout, payment page and the e2e harness`
 
@@ -339,8 +341,8 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - Unit: VN phone validation. A `CART_STALE` response shows the new total and asks to confirm.
   - E2E (CI): `ordering.spec.ts` covers the live scenario below.
   - Live: `npm run db:reset`.
-    - "Try the demo", build rice + salmon + edamame (480 kcal), and check out by simulated card with Pay.
-    - Click "Open admin view". In the admin tab, the Placed list (or `GET /api/v1/admin/orders?status=PLACED` with that tab's token) must show the order with `totalKcal` 480 and the checkout total.
+    - "Try the demo", build rice + salmon + edamame + shoyu (525 kcal; the rules need a sauce), and check out by simulated card with Pay.
+    - Click "Open admin view". In the admin tab, the Placed list (or `GET /api/v1/admin/orders?status=PLACED` with that tab's token) must show the order with `totalKcal` 525 and the checkout total.
     - Repeat with cash on delivery: the order must be `PLACED` with no pay step.
     - Pass when both orders appear as described.
 
@@ -401,7 +403,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - Every font request goes to the web app's own origin under `/fonts/`. DevTools (`CSS.getPlatformFontsForNode`) reports Fraunces for the `h1` and Be Vietnam Pro for body text, on the Vietnamese pages too, and no other family.
     - Compare the header with `menu-390.png`, `menu-1440.png` and `menu-390-dark-first-screen.png` as above.
     - Tab from the top of `/` through the header: each control shows the focus ring. At 390, each header control measures at least 44 × 44.
-    - A cash order still goes through: build rice + salmon + edamame, check out, and the order page shows Placed.
+    - A cash order still goes through: build rice + salmon + edamame + shoyu (525 kcal), check out by cash on delivery, and the order page shows Placed.
     - Pass when all hold.
 
 ## PR 13b — `feat(catalog): product photos and ingredient drawings`
