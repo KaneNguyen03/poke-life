@@ -1,0 +1,58 @@
+diff --git a/apps/api/src/modules/catalog/bridge.mts b/apps/api/src/modules/catalog/bridge.mts
+new file mode 100644
+index 00000000..8960551f
+--- /dev/null
++++ b/apps/api/src/modules/catalog/bridge.mts
+@@ -0,0 +1,3 @@
++import type { OrdersService } from '../orders/orders.service.js';
++
++export type CatalogOrders = OrdersService;
+diff --git a/apps/api/src/modules/catalog/catalog.service.ts b/apps/api/src/modules/catalog/catalog.service.ts
+index 06a0b49d..6641bd5a 100644
+--- a/apps/api/src/modules/catalog/catalog.service.ts
++++ b/apps/api/src/modules/catalog/catalog.service.ts
+@@ -9,6 +9,10 @@ import type {
+ import { quoteBowl } from '@poke-life/domain';
+ import { PrismaService } from '../prisma/prisma.service.js';
+ import { ACTIVE, pageOf, productInclude, toIngredient, toProduct } from './catalog.views.js';
++import type { OpenApiModule } from '../../openapi/openapi.module.js';
++
++export const loadOrders = () => import(`../orders/orders.service.js`);
++export type CatalogDocs = OpenApiModule;
+ 
+ @Injectable()
+ export class CatalogService {
+diff --git a/apps/api/src/modules/catalog/src/bridge.ts b/apps/api/src/modules/catalog/src/bridge.ts
+new file mode 100644
+index 00000000..81917eb3
+--- /dev/null
++++ b/apps/api/src/modules/catalog/src/bridge.ts
+@@ -0,0 +1,3 @@
++import type { OrdersService } from '../../orders/orders.service.js';
++
++export type NestedOrders = OrdersService;
+diff --git a/apps/api/src/modules/orders/order-placement.ts b/apps/api/src/modules/orders/order-placement.ts
+index cfb2dca8..86be9bbd 100644
+--- a/apps/api/src/modules/orders/order-placement.ts
++++ b/apps/api/src/modules/orders/order-placement.ts
+@@ -124,6 +124,7 @@ export class OrderPlacement {
+       select: { sandboxId: true },
+     });
+     if (!user) throw new AppError('UNAUTHENTICATED', 'This account no longer exists.');
++    await tx.user.update({ where: { id: draft.userId }, data: { updatedAt: new Date() } });
+ 
+     const orderId = randomUUIDv7();
+     const status = initialOrderStatus(body.paymentMethod);
+diff --git a/packages/contracts/src/common.ts b/packages/contracts/src/common.ts
+index 94c94024..e6f8846a 100644
+--- a/packages/contracts/src/common.ts
++++ b/packages/contracts/src/common.ts
+@@ -1,5 +1,8 @@
++import type { Type } from '@nestjs/common';
+ import { z } from 'zod';
+ 
++export type ContractClass = Type<unknown>;
++
+ /** Route params of a resource addressed by its id, for example `/orders/:id`. */
+ export const idParamsSchema = z.strictObject({ id: z.uuid() });
+ export type IdParams = z.infer<typeof idParamsSchema>;
