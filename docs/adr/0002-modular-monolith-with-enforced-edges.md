@@ -1,0 +1,39 @@
+# 0002. One API process, split into modules whose edges a lint rule enforces
+
+- **Status:** Accepted, 2026-11-29 (design approved, [decision 7](../decisions.md)); the rule
+  landed with the first modules in plan PR 4a (#19)
+
+## Context
+
+v1's services reached into each other's tables freely; most of its authorization holes sat in
+CRUD endpoints for join tables (v1 inventory S3, S4). v2 runs on one small host with one Postgres
+(design §11), so separate services would add network calls and deployments without a reason, but
+the code still needs walls that a reviewer can check.
+
+## Decision
+
+The API is one NestJS process (a modular monolith). Each folder under `apps/api/src/modules/`
+owns its tables and exports services; a module may import another module only along an edge of
+`EDGES` in `packages/config/eslint/module-boundaries.js`, which follows design §6.6. Infrastructure
+modules (`config`, `prisma`, `logger`, `http`) are open to every module and import only `config`.
+What has to cross a missing edge goes through `apps/api/src/common/` (an injection token and its
+interface, such as `ORDER_WATCH_POLICY` or `SESSION_ISSUER`) or the in-process order event bus.
+`src/common/` imports no module. Only `catalog`, `orders` and `ai` may import `@poke-life/domain`.
+
+## Consequences
+
+- `npm run lint` fails on a forbidden import, and a new module folder fails lint until it has a
+  row in `EDGES`.
+- The rule reads only files under `src/modules/` and `src/common/`, and only import specifiers
+  that start with `.`; what it does not see is listed in
+  [Architecture: enforced by nothing](../architecture.md#rules-enforced-by-nothing-today).
+- The module table in [Architecture](../architecture.md#api-module-edges) is checked against the
+  rule in CI (`scripts/guards/module-table.mjs`), so the two cannot disagree.
+- Splitting a module into a service later means replacing its `common/` port with a client; the
+  ports are already the seams.
+
+## Links
+
+- [v2 design](../v2-design.md#66-module-boundaries-appsapisrcmodules) §6.6
+- [Architecture](../architecture.md#layers-and-allowed-directions)
+- Pull request #19 (plan PR 4a)

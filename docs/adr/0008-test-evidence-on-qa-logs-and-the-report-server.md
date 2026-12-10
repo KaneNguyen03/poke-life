@@ -1,0 +1,33 @@
+# 0008. Test evidence is kept on the `qa-logs` branch, and reports on a private Allure server
+
+- **Status:** Accepted, 2026-11-29 for `qa-logs` (#18); the report server since 2026-12-04 (#45)
+
+## Context
+
+Kane asked that the log of every test run be kept. GitHub deletes run logs and artifacts after 90
+days, and the evidence behind each verdict lived only in pull request comments
+([agent pipeline](../process/agent-pipeline.md#what-is-kept-and-for-how-long)).
+
+## Decision
+
+Every test result, review log, live-scenario log and evaluation run is kept, as text, on the
+orphan branch `qa-logs`, which is protected against force pushes and deletion. CI writes its
+reports there through the `test-logs` workflow; agents write theirs only through
+`scripts/qa/save-log.sh`, which keeps text and records every other file by name, size and sha256.
+The QA log on that branch is regenerated from GitHub on every merge. Readable reports with
+browser videos go to a private Allure server that only the owner's private network reaches,
+uploaded from this host by `scripts/qa/allure-run.sh` from a clean clone of `main`.
+
+## Consequences
+
+- A link to a folder at a commit on `qa-logs` stays valid for the life of the project.
+- Binary files (screenshots, traces, videos) stay CI artifacts for 90 days, with their record kept
+  forever.
+- The report server is not public and its address is not in the repository; the public evidence is
+  `qa-logs`.
+
+## Links
+
+- [Quality: logs and QA log](../quality/README.md)
+- [Quality: private Allure reports](../quality/README.md#private-allure-reports-from-codebox)
+- Pull requests #18, #31 and #45
