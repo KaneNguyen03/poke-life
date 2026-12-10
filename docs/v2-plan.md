@@ -395,7 +395,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Verification:**
   - Unit:
     - `theme.test.ts` reads `theme.css` and checks every pair of the §7.4.3 table, in light and in dark, against its minimum, and that each of the 19 colour tokens of §7.4.2 has a light and a dark value. Setting light `--color-muted` to `#8c7b6f` (3.74:1 on `canvas`) must make it fail.
-    - The same test fails on any `url(` in `theme.css` outside `/fonts/`.
+    - The same test fails on any `url(` in `theme.css` whose argument, after an optional quote, starts with neither `/fonts/` nor `data:image/svg+xml,` (the icon masks of §7.4.6).
     - The existing header, route and feature tests pass with no change to their assertions. `Header.test.tsx` reads the cart count as `data-testid="cart-count">` (line 52, so that attribute stays last on its element) and the Orders link's text (line 74, so the link holds only its text).
   - E2E: no change to `e2e/`; every spec passes.
   - Live: `npm run db:reset`, then `npm run dev`.
