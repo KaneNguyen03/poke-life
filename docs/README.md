@@ -15,6 +15,12 @@ every relative link in this file and in the documents below resolves (`node scri
 | [v2 build plan](v2-plan.md) | The 29 pull requests in landing order, each with its paths, change and verification |
 | [v1 route recount](tools/v1-routes.mjs) | The script behind the inventory's endpoint and S3 counts |
 
+## Architecture
+
+| Document | What it holds |
+| --- | --- |
+| [Architecture](architecture.md) | The system as built on `main`: pieces, layers and module edges (checked against the lint rule), three flows, what is enforced and what is not, the technical-debt register |
+
 ## Process
 
 | Document | What it holds |
@@ -43,6 +49,7 @@ The golden datasets are added by the harness PRs listed in the
 | --- | --- |
 | [Decisions](decisions.md) | Kane's decisions, dated, superseded rather than edited |
 | [Open questions](v2-design.md#13-decisions-and-open-questions) | What still waits for Kane |
+| [Architecture decision records](adr/README.md) | One record per architectural decision that holds, linked to its row in the decisions log where it has one (0008 and 0009 have none); what is left for plan PR 22 |
 
 ## Operations
 

@@ -69,6 +69,8 @@ the API and tests at the same time.
 | Review or QA a PR                                       | skill `review-pr`                                               |
 | Answer a review on your PR                              | skill `fix-review-findings`                                     |
 | Run a plan PR's live scenario                           | skill `run-live-scenario`                                       |
+| Build a change that fits the layers and module edges    | `docs/architecture.md`                                          |
+| Review a change against the architecture                | `docs/architecture.md`, "Rules enforced by nothing today"       |
 | What CI checks, and the routes for PRs outside the plan | `scripts/guards/README.md`                                      |
 | Where test, review and live logs are kept               | `docs/quality/README.md` (the `qa-logs` branch)                 |
 | Every document                                          | `docs/README.md`                                                |
