@@ -386,7 +386,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - `theme.css`: the colour tokens of §7.4.2 (light in `@theme`, dark in the existing media block), the type, space, shape, shadow and motion tokens of §7.4.4 and §7.4.5, the `@font-face` rules, and base styles: body in Be Vietnam Pro on `canvas`, headings in Fraunces, the focus ring, and motion only under `prefers-reduced-motion: no-preference`.
   - `apps/web/public/fonts/`: the ten WOFF2 files named in the reference README (§2) and the two `OFL.txt` files. The coordinator supplies the files; the PR adds no font package and no download tooling. `index.html` preloads the Latin files of Fraunces and of Be Vietnam Pro 400.
   - `apps/web/src/shared/ui/`: the buttons (`buttonClass` keeps its name and its `primary` and `quiet` variants, and gains `brand-quiet`, `danger-quiet` and `text`), card, panel, pills and badges, price, form field with its error state, choice card, and the icons, each as §7.4.6 describes. `Field` and `buttonClass` keep their exports, so no feature file changes.
-  - The header and the shell in the new look (§7.4.6 Header, Cart pill, Language switch, Session).
+  - The header and the shell in the new look (§7.4.6 Header, Cart pill, Language switch, Session). The header's "Sign in" becomes quiet (§7.4.1).
   - Every page keeps working and keeps its flows. Pages that 13c and 13d restyle look half-way until then. The stepper (13c) and the status timeline (13d) arrive with their first users.
   - The PR adds no package (§7.4.10). The font files do not count toward the 600 lines.
 - **Must not change:** any route; the header's `banner` landmark; the link names "Poke Life", "Build a bowl" and "Orders"; the cart link's name starting with "Cart" and its `cart-count` test id; `current-user`; the "Language" group with `aria-pressed` and `lang` on each button; "Sign in" and "Sign out".
@@ -448,7 +448,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Depends on:** 13b. It can be built alongside 13d.
 - **May touch:** `apps/web/src/features/{menu,demo,bowl-builder,cart}/**`, `apps/web/src/shared/ui/Stepper*`, locale files.
 - **Change:**
-  - Menu (`/`) as in the reference: the hero with Classic Salmon's photo and the mango shape, the demo entry panel, the build-your-own banner with ingredient drawings and its brand-quiet "Build a bowl", the bowl cards with their photos overlapping the card tops, and the side cards.
+  - Menu (`/`) as in the reference: the hero with Classic Salmon's photo and the mango shape, the demo entry panel ("Try the demo" solid without a session, "Open admin view" quiet once one runs, §7.4.1), the build-your-own banner with ingredient drawings and its brand-quiet "Build a bowl", the bowl cards with their photos overlapping the card tops, and the side cards.
   - Builder (`/build`): the "Start from a signature bowl" buttons with 28 px photos; numbered steps; ingredient cards in their default, selected, maxed and unavailable states, with diet tags and the "Max" pill; the summary as a sticky card from 1024 px and as a bottom bar on phones, with `scroll-padding-bottom`.
   - The stepper moves from `features/bowl-builder/controls.tsx` to `shared/ui/Stepper.tsx` in the §7.4.6 look, with its `data-action`s and labels unchanged, and the cart uses it too.
   - Cart (`/cart`): each line with a 48 px photo (a product) or the bowl's drawings (a custom bowl), the stepper, Remove, the totals, and "Checkout" as the page's main action.
@@ -466,7 +466,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - In `/build`, make the reference bowl: brown rice, salmon 2, edamame, avocado, cucumber 3, spicy mayo and crispy onion. The summary must show 924 kcal and 186,000 ₫, and Cucumber's + must be disabled with "Max 3". Add it to the cart, then add Classic Salmon from the menu.
     - Capture `/`, `/build` (with the bowl in progress) and `/cart` at both widths, in both schemes and both languages, and compare with `menu-*`, `builder-*` and the contact sheet as in 13a. The cart has no reference: check it against §7.4.6.
     - Tab through `/build` at 390: no focused control is hidden under the bottom bar. Every control on the three pages measures at least 44 × 44 at 390.
-    - Each page has exactly one solid `brand` button: "Try the demo", "Add to cart" and "Checkout".
+    - Each screen state has the main action design §7.4.1 names for it and no other solid `brand` button or link (the pressed language button is not counted): "Try the demo" on the menu without a session, "Add to cart" in the builder, "Checkout" in the cart.
     - With reduced motion emulated, a card and a button have a computed `transition-duration` of `0s`.
     - Pass when all hold.
 
@@ -480,6 +480,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - Checkout (`/checkout`): the form fields and the payment-method choice cards of §7.4.6, the `CART_STALE` confirmation as a `highlight` panel, the totals, and "Place order" as the main action.
   - Pay (`/pay/:orderId`) with "Pay" as the main action and "Decline" as a quiet button, and order placed (`/order-placed/:orderId`).
   - Sign-in (`/login`, `/admin/login`) and register (`/register`): one card, the fields and one main action.
+  - The main actions of §7.4.1 on these pages: the sign-in form's "Sign in" quiet where "Try the demo" shows beside it (signed out on `/checkout`, `/orders` and `/orders/:id`), each "Pay now" on `/orders` quiet, "Yes, cancel it" danger-quiet.
   - `StatusTimeline` in `shared/ui`. Built from 13a's components and 13b's photo, and no package.
 - **Must not change:** the routes and the flows (checkout, the `CART_STALE` confirmation, pay or decline, cancel and its confirmation, live tracking); every `data-testid`, `data-field` and `data-action` on these pages, among them `checkout-form`, `checkout-total`, `cart-stale`, `order-error`, `pay`, `pay-amount`, `order-placed`, `orders`, `orders-empty`, `order`, `cancel-notice`, `status`, `total`, `new-total`, `number`, `event-status`, `place-order`, `cancel` and `confirm-cancel`; the labels and names the tests query: "Name", "Phone", "Delivery address", "Note for the restaurant (optional)", "Cash on delivery", "Card (simulated)", "Place order", "Confirm and place order", "Pay", "Decline", "Cancel order", "Yes, cancel it", "See this order", "Try again" and "Sign out"; the `status` and `alert` roles.
 - **Visible result:** ordering, paying and tracking look like the reference.
@@ -496,6 +497,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - Place a second order by simulated card, capture the pay page, then decline.
     - Capture `/checkout` (with a cart), `/pay/:orderId`, `/order-placed/:orderId`, `/orders`, `/orders/:id` (before and after the update), `/login` and `/register` at both widths, in both schemes and both languages. Compare `/orders/:id` with `order-390.png` and `order-1440.png` as in 13a; check the others against §7.4.6.
     - Every control on these pages measures at least 44 × 44 at 390, and Tab shows the focus ring on each.
+    - Each screen state has the main action design §7.4.1 names for it and no other solid `brand` button or link (the pressed language button is not counted). Signed out, `/checkout`, `/orders` and `/orders/:id` show "Try the demo" solid and the sign-in form's "Sign in" quiet.
     - Pass when all hold.
 
 ## PR 14 — `feat(admin): orders board`

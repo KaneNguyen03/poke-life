@@ -318,7 +318,24 @@ The web app's look is **Direction 1, "Market Table"** (Kane, 8 and 9 December 20
 #### 7.4.1 Principles
 
 - **The photo leads.** A dish is shown by its photo, cut out as a circle at the bowl's rim, larger than any text around it. Ingredients are shown by flat drawings.
-- **One main action per screen.** Exactly one solid terracotta (`brand`) button per view: "Try the demo" on the menu, "Add to cart" in the builder, "Checkout" in the cart, "Place order" at checkout, "Pay" on the pay page, "Sign in" and "Create account" on those pages. Every other action is a quiet button or a link.
+- **One main action per screen.** At most one solid terracotta (`brand`) button or link per screen state: the main action in the table below, or none. Every other action is quiet, brand-quiet, danger-quiet, a text button or a link. The pressed language button shows a state, not an action, and is not counted. The header's "Sign in" is quiet on every page.
+
+| Page | State | Main action | Changed by |
+|---|---|---|---|
+| Menu `/` | no session | "Try the demo" | 13c |
+| Menu `/` | a demo or a session runs | none ("Open admin view" is quiet) | 13c |
+| Builder `/build` | any | "Add to cart" | 13c |
+| Cart `/cart` | with lines / empty | "Checkout" / "Build a bowl" | 13c |
+| Checkout `/checkout` | no session | "Try the demo"; the sign-in form's "Sign in" is quiet on this screen | 13d |
+| Checkout `/checkout` | signed in / the `CART_STALE` panel shows / empty cart | "Place order" / "Confirm and place order" / "Build a bowl" | 13d |
+| Pay `/pay/:orderId` | before paying / paid / declined | "Pay" ("Decline" is quiet) / "See your order" / "Try again" | 13d |
+| Order placed `/order-placed/:orderId` | awaiting payment / otherwise | "Pay now" / none | 13d |
+| Orders `/orders` | no session | "Try the demo"; "Sign in" is quiet | 13d |
+| Orders `/orders` | with orders / none yet | none (each order's "Pay now" is quiet) / "See the menu" | 13d |
+| Order detail `/orders/:id` | no session | "Try the demo"; "Sign in" is quiet | 13d |
+| Order detail `/orders/:id` | awaiting payment / otherwise | "Pay now" / none ("Cancel order" and "Yes, cancel it" are danger-quiet, "Keep it" is quiet) | 13d |
+| Sign in `/login`, `/admin/login` / Register `/register` | any | "Sign in" / "Create account" | 13d |
+| Not found, the error page | any | none | no change (already quiet) |
 - **Warm, not loud.** Cream paper, white rounded cards, warm brown shadows. No grey chrome, no square corners, no pure black, no emoji.
 
 #### 7.4.2 Colour tokens
