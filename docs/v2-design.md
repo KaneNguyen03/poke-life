@@ -547,6 +547,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 #### 7.4.8 Ingredient drawings
 
 - One flat drawing per ingredient (20 today): 2 to 4 shapes on a 40 × 40 grid, filled from the `--color-food-*` tokens, with a 1.5 px outline in `--color-food-outline` and round joins. The cube foods (salmon, tuna, tofu, mango) share one recipe: a base face, a `--color-food-shine` top and a `--color-food-shade` side.
+- Their sources, with the icons and the bowl mark (`mark-bowl`), are in the reference's [`drawings.svg`](design/market-table/drawings.svg). Seven symbol ids there are short forms of the seed slug (`greens`, `chicken`, `seaweed`, `ginger`, `mayo`, `onion`, `tempura` for `mixed-greens`, `teriyaki-chicken`, `seaweed-salad`, `pickled-ginger`, `spicy-mayo`, `crispy-onion`, `tempura-flakes`); the app keys drawings by the seed slug.
 - Inline SVG in one React component keyed by the ingredient slug, with a neutral fallback drawing for a slug it does not know (an ingredient an admin adds later). No icon package, no image file and no sprite fetched over the network.
 - Each drawing sits on a plate disc in `--color-food-plate`, so dark foods keep their shape on dark cards. In the builder the 56 px disc is tinted with the food's main colour at 24 %; near-white foods (sushi rice, tofu) use `surface-muted` instead.
 - A drawing is decorative (`aria-hidden="true"`): the ingredient's name is always beside it.

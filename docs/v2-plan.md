@@ -384,7 +384,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **May touch:** `apps/web/src/app/{theme.css,theme.test.ts,Shell.tsx,Header.tsx}`, `apps/web/src/shared/ui/**`, `apps/web/public/fonts/**`, `apps/web/index.html`, locale files.
 - **Change:**
   - `theme.css`: the colour tokens of §7.4.2 (light in `@theme`, dark in the existing media block), the type, space, shape, shadow and motion tokens of §7.4.4 and §7.4.5, the `@font-face` rules, and base styles: body in Be Vietnam Pro on `canvas`, headings in Fraunces, the focus ring, and motion only under `prefers-reduced-motion: no-preference`.
-  - `apps/web/public/fonts/`: the ten WOFF2 files named in the reference README (§2) and the two `OFL.txt` files. The coordinator supplies the files; the PR adds no font package and no download tooling. `index.html` preloads the Latin files of Fraunces and of Be Vietnam Pro 400.
+  - `apps/web/public/fonts/`: the ten WOFF2 files named in the reference README (§2) and the two `OFL.txt` files. The coordinator supplies the files; the PR adds no font package and no download tooling. `index.html` preloads the Latin files of Fraunces and of Be Vietnam Pro 400. The icons and the bowl mark come from the reference's `drawings.svg`; 13a adds the bowl mark, which 13b reuses for a product without a photo.
   - `apps/web/src/shared/ui/`: the buttons (`buttonClass` keeps its name and its `primary` and `quiet` variants, and gains `brand-quiet`, `danger-quiet` and `text`), card, panel, pills and badges, price, form field with its error state, choice card, and the icons, each as §7.4.6 describes. `Field` and `buttonClass` keep their exports, so no feature file changes.
   - The header and the shell in the new look (§7.4.6 Header, Cart pill, Language switch, Session). The header's "Sign in" becomes quiet (§7.4.1).
   - Every page keeps working and keeps its flows. Pages that 13c and 13d restyle look half-way until then. The stepper (13c) and the status timeline (13d) arrive with their first users.
@@ -420,7 +420,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - The forty WebP files of design §7.4.7 (ten photos at 192, 384, 768 and 1024 px). The coordinator supplies them, made from the ten AI-generated originals; the PR adds no image tooling and no package.
   - The seed sets each of the ten products' `imageUrl` to `/images/products/<slug>-1024.webp`. No other seed value changes.
   - `ProductPhoto`: the circle crop with the photo's bowl ratio, `srcset` and `sizes`, `width`, `height`, `decoding` and loading, the alt text in English and Vietnamese, and the fallbacks for another URL and for none (§7.4.7).
-  - `IngredientDrawing`: the twenty drawings of §7.4.8 keyed by slug, the fallback drawing, and the food tokens in `theme.css`.
+  - `IngredientDrawing`: the twenty drawings of §7.4.8 keyed by slug, taken from the reference's `drawings.svg`, the fallback drawing, and the food tokens in `theme.css`.
   - The photo on each menu card and the drawing on each builder ingredient. Laying out those pages is 13c's.
   - The footer with the credits line in both languages, and a "Credits" section in `README.md`: the dish photos are AI-generated.
   - The images do not count toward the 600 lines. If the twenty drawings take the PR past 600, the PR body says so.

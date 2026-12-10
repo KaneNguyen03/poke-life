@@ -9,6 +9,7 @@ This folder is the visual reference for plan PRs 13a to 13d. The specification i
 The text after the screenshot table is the design agent's note on the direction, unchanged.
 
 - [`tokens.css`](tokens.css): every token and the `@font-face` rules of the mockup.
+- [`drawings.svg`](drawings.svg): the mockup's 20 ingredient drawings, 18 icons and the bowl mark (`mark-bowl`), as SVG symbols with their fill rules.
 - [Screenshots](#screenshots), rendered in headless Chromium from the mockup pages.
 - Not in the repository: the mockup HTML and `ui.css`, the fonts, the photos and the tools named
   below. The fonts enter with plan PR 13a and the photos with plan PR 13b.
