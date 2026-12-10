@@ -70,19 +70,26 @@ writeFileSync(file, lines.join("\n") + "\n");
 ' "$@"
 }
 guard_flags=(--no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml")
+guard_limit=120
 guarded() {
-  local d code=0 round
-  d="$(mktemp -d "$t/guard.XXXXXX")"
+  local d code=0 round why
+  command -v gitleaks > /dev/null 2>&1 || { echo "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>"; return 1; }
+  d="$(mktemp -d "$t/guard.XXXXXX" 2> /dev/null)" && [ -n "$d" ] && [ -d "$d" ] || { echo "FAIL <held back: ran could not make a folder to scan this output in>"; return 1; }
   masked "$@" > "$d/out.txt" || code=$?
   for round in 1 2 3 4; do
     [ "$code" = 0 ] || break
-    gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
     if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
     fi
     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
   done
-  echo "FAIL <held back: the log guard could not clear this output (gitleaks exit $code, round $round)>"
+  case "$code" in
+    0) why="still flagged after round $round" ;;
+    124) why="gitleaks did not finish in $guard_limit s" ;;
+    *) why="gitleaks exit $code, round $round" ;;
+  esac
+  echo "FAIL <held back: the log guard could not clear this output ($why)>"
   rm -rf -- "$d" "$d.json"
   return 1
 }
@@ -666,6 +673,13 @@ hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; 
 printf '%s\n' "$hosts" > "$t/num-run"
 (ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"
 ok "$(sed -n '2,5p' "$t/num-shown" | tr '\n' '/')" "     | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/" "distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number"
+mkdir -p "$t/nogl"; for tool in node mktemp cat rm timeout; do ln -sf "$(command -v "$tool")" "$t/nogl/$tool"; done
+printf 'any output\n' > "$t/guard-run"
+ok "$(PATH="$t/nogl"; ran 0 "stub" "$t/guard-run")" "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>" "without gitleaks, ran says it is not installed, and prints nothing else"
+mkdir -p "$t/slowgl"; printf '#!/bin/sh\nexec sleep 30\n' > "$t/slowgl/gitleaks"; chmod 700 "$t/slowgl/gitleaks"
+ok "$(PATH="$t/slowgl:$PATH"; guard_limit=1; ran 0 "stub" "$t/guard-run")" "FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>" "a gitleaks that does not finish is stopped at the limit, and ran says so"
+ok "$(base="$t"; t="$base/no-such-dir"; ran 0 "stub" "$base/guard-run"; [ -e "$base/no-such-dir" ] || echo "nothing written")" "FAIL <held back: ran could not make a folder to scan this output in>
+nothing written" "when ran cannot make its scan folder, it says so and writes nothing"
 flags_of() {
   node -e '
 const [file, start, ...ours] = process.argv.slice(1);
@@ -683,8 +697,8 @@ process.stdout.write(out.join(" "));
 ' "$@"
 }
 ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
-total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh")"
-ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
+total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
+ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]
