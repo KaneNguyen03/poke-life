@@ -69,14 +69,14 @@ for (const [n, ids] of flagged)
 writeFileSync(file, lines.join("\n") + "\n");
 ' "$@"
 }
+guard_flags=(--no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml")
 guarded() {
   local d code=0 round
   d="$(mktemp -d "$t/guard.XXXXXX")"
   masked "$@" > "$d/out.txt" || code=$?
   for round in 1 2 3 4; do
     [ "$code" = 0 ] || break
-    gitleaks dir "$d" --no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml" \
-      --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+    gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
     if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
     fi
@@ -666,6 +666,23 @@ hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; 
 printf '%s\n' "$hosts" > "$t/num-run"
 (ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"
 ok "$(sed -n '2,5p' "$t/num-shown" | tr '\n' '/')" "     | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/" "distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number"
+flags_of() {
+  node -e '
+const [file, start, ...ours] = process.argv.slice(1);
+const text = file === "-" ? "" : require("node:fs").readFileSync(file, "utf8").replace(/\\\n\s*/g, " ");
+const line = text.split("\n").find((l) => l.includes(start));
+if (file !== "-" && !line) process.exit(1);
+const words = file === "-" ? ours : line.slice(line.indexOf(start) + start.length).split(/\s+(?:>|\|\|)/)[0].trim().split(/\s+/);
+const out = [];
+for (let i = 0; i < words.length; i++) {
+  if (["--verbose"].includes(words[i])) continue;
+  if (["--report-format", "--report-path"].includes(words[i])) { i++; continue; }
+  out.push(words[i].replace(/^"\$here\//, "").replace(/^.*\/scripts\/qa\//, "").replace(/"$/, ""));
+}
+process.stdout.write(out.join(" "));
+' "$@"
+}
+ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
 total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh")"
 ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
