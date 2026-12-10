@@ -37,6 +37,9 @@ Where this copy departs from the mockup:
    go right after `@import 'tailwindcss'` (§7.4.4). §3's "between 0.55 and 0.75" is the mockup's
    range; the shipping photos run from 0.50 to 0.73. §4's `ing-<slug>` ids include seven short
    forms, and its `IngredientSprite` is plan PR 13b's `IngredientDrawing` (§7.4.8).
+7. **Mockup scaffolding:** `order.html` ends with a second copy of the order after a live update,
+   introduced by a "Mockup:" note. It shows the update for the screenshots; the app has no such
+   section.
 
 ## Screenshots
 

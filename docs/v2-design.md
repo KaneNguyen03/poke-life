@@ -432,16 +432,17 @@ Two limits follow from pairs that fail, so they are not used:
 
 | Token | Size | Line height | Use |
 |---|---|---|---|
-| `--text-xs` | 0.8125rem | 1.25 | diet tags, the "Max" pill, the slot badge, detail labels, the cart count |
-| `--text-sm` | 0.875rem | 1.35 | secondary text, nav links, quiet buttons, the kcal pill, status badges, times |
-| `--text-base` | 1rem | 1.55 | body, ingredient names, the main action, inputs |
-| `--text-lg` | 1.125rem | 1.55 | large buttons, side names and prices |
-| `--text-xl` | 1.375rem | 1.3 | product names, prices, panel titles, the order total |
-| `--text-2xl` | 1.75rem | 1.2 | section titles (h2), the summary price |
-| `--text-3xl` | 2.25rem | 1.12 | the order title (its h1) below 1024 px |
-| `--text-4xl` | 3rem | 1.05 | page titles (h1), the order title included, from 1024 px |
+| `--text-xs` | 0.8125rem | 1.25 | diet tags, the "Max" pill, the slot badge, detail labels, the cart count, the signed-in email in the header |
+| `--text-sm` | 0.875rem | 1.35 | secondary text, quiet and text buttons, the language switch, the builder's "Start from" buttons, the signed-in name, the kcal pill, status badges, times; below 1024 px also nav links, the cart pill, the summary kcal and the builder bar's title (Be Vietnam Pro 600) |
+| `--text-base` | 1rem | 1.55 | body, ingredient names, step numbers, the main action, brand-quiet buttons, inputs; below 1024 px also the lede and the build-your-own banner's text; from 1024 px nav links, the cart pill and the summary kcal |
+| `--text-lg` | 1.125rem | 1.55 | large buttons, side names and prices; from 1024 px the lede and the build-your-own banner's text |
+| `--text-xl` | 1.375rem | 1.3 | product names, prices, panel titles (the builder's "Start from" title, and its summary title from 1024 px), the order total, the stepper count |
+| `--text-2xl` | 1.75rem | 1.2 | the builder's step titles (h2) at every width; below 1024 px the menu's section titles, the build-your-own banner's title and the summary price |
+| `--text-3xl` | 2.25rem | 1.12 | the order title (its h1) below 1024 px; from 1024 px the menu's section titles and the build-your-own banner's title |
+| `--text-4xl` | 3rem | 1.05 | from 1024 px: page titles (h1), the order title included, and the builder's summary price |
 | `--text-5xl` | 4.25rem | 1 | the menu's hero title from 1024 px |
 | `--text-h1-mobile` | 2.5rem | 1.08 | page titles (h1) and the hero title below 1024 px, except the order title |
+| none | 1.5rem; 1.625rem from 1024 px | inherited | the wordmark |
 
 Tracking: `--tracking-tight` (-0.02em) for display headings, `--tracking-snug` (-0.01em), `--tracking-normal`, `--tracking-wide` (0.02em) for small labels.
 
@@ -490,7 +491,7 @@ Rules for every interactive element:
 | **Badge: order status** | Pill at `--text-sm` with an icon and the status word: Awaiting payment and Placed on `surface-muted` (card, clock); Preparing on `accent` (pan); Out for delivery on `brand-soft` (bike); Delivered on `accent-soft` with `accent-strong` text (check); Cancelled on `danger-soft` with `danger` text (x) | none | none | none |
 | **Badge: slot** | "Customer view" or "Admin view": `surface-muted` pill, 1 px `line` hairline, 500. Not interactive. | none | none | none |
 | **Stepper** | Two round 44 px buttons, − and +, 1.5 px `line-strong` border on `surface`, the count between them in Fraunces 650 | `surface-muted` fill | At the minimum (−) or the maximum (+): dashed border, 45 % opacity | none |
-| **Price** | The app's formatted amount (`159,000 ₫`, `159.000 ₫` in Vietnamese) in Fraunces 600, `ink`, tabular figures, beside a kcal pill. Totals in Fraunces at `--text-xl`, the builder's summary price at `--text-2xl` and 650. A price is never coloured `brand`. | none | none | none |
+| **Price** | The app's formatted amount (`159,000 ₫`, `159.000 ₫` in Vietnamese) in Fraunces 600, `ink`, tabular figures, beside a kcal pill. Totals in Fraunces at `--text-xl`, the builder's summary price at `--text-2xl`, `--text-4xl` from 1024 px (§7.4.4), and 650. A price is never coloured `brand`. | none | none | none |
 | **Form field** | Label above (`--text-sm`, 500, `ink`); input `surface`, 1.5 px `line-strong`, radius sm, at least 44 px tall, `--text-base` (so a phone does not zoom); hint below in `--text-xs` `muted`, linked with `aria-describedby` | none | `surface-muted` fill, 60 % opacity | Error: 2 px `danger` border, `aria-invalid="true"`, and the message below with an icon, linked with `aria-describedby` |
 | **Choice card** (payment method) | A `<label>` card holding a radio, the method name and a one-line note | `line-strong` edge | 60 % opacity | Checked: `brand-soft` fill, 2 px `brand` border, the radio's own dot |
 | **Status timeline** | Ordered list. 32 px `brand` markers: a check for a past event, a ring for the event that just arrived, an x on `danger` for Cancelled; a `brand` line joins them. Each event: the status word (700), who did it, and the time in `muted` `--text-sm`. | none | none | The event that just arrived sits on `highlight`, radius md, for `--duration-highlight-hold`, then fades over `--duration-highlight`. Under reduced motion it stays until the next update. |
