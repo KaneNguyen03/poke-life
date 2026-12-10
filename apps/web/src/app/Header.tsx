@@ -52,7 +52,7 @@ function SessionBadge() {
     );
   return (
     <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:ml-auto xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
-      <span className="grid min-w-0 text-sm xl:text-right" data-testid="current-user">
+      <span className="grid min-w-0 grow basis-40 text-sm xl:text-right" data-testid="current-user">
         <span className="font-semibold">
           {t('session.signedInAs', { name: session.user.name })}
         </span>
