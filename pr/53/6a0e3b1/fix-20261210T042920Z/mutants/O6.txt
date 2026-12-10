@@ -1,0 +1,46 @@
+mutant O6: ran prints no output (from #51 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:40:50.397698+00:00, 02:37:19 up 13 days, 16:57,  3 users,  load average: 2.72, 2.57, 3.29
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..ed4166b3 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -41,7 +41,7 @@ const mask = (line) =>
+     line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
+   );
+ const out = [mask(head)];
+-if (rc !== "0") {
++if (false) {
+   if (!existsSync(file)) out.push("     | (no output file)");
+   else {
+     const text = readFileSync(file, "utf8").replace(/\n$/, "");
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and its output, which names the failing case (got 1, want 0)
+FAIL and the failing line (got 1, want 0)
+FAIL a failing link check's printed output names each of its 12 failing cases (got 0, want 12)
+FAIL and shows each case's mismatch (got 0, want 12)
+FAIL and a placeholder replaces only the server, so the rest of the line stays (got 1, want 0)
+FAIL and an escaped newline before a link is kept (got 1, want 0)
+FAIL and before a link with no scheme (got 1, want 0)
+FAIL and two different servers get two different placeholders (got 0, want 2)
+FAIL a failing check on encoded and case-folded links still names each of its 7 cases (got 0, want 7)
+FAIL and holds back each line the guard refuses, naming the rule (got , want held back by the log guard: allure-report-url held back by the log guard: tailnet-address )
+FAIL and shows as <NUL> (got 1, want 0)
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/FAIL stub empty (got 1, want 0)/FAIL stub CR (got 1, want 0)/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+FAIL and ran masks it in place (got , want      | peer [<tailnet address 1>]:4050 up)
+FAIL and ran masks that form whole (got , want      | peer <tailnet address 1> up)
+FAIL and ran masks that form whole (got , want      | peer <tailnet address 1> up)
+FAIL and ran masks the address and leaves the port visible (got , want      | Error: connect ECONNREFUSED <tailnet address 1>:40001)
+FAIL and ran masks the address and leaves the port visible (got , want      | Error: connect ECONNREFUSED <tailnet address 1>:40002)
+FAIL and ran masks the address and leaves the port visible (got , want      | Error: connect ECONNREFUSED <tailnet address 1>:40003)
+FAIL distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number (got , want      | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/)
+
+qa scripts self-test: 242/261 passed
+
+test processes left after it: none

@@ -1,0 +1,30 @@
+mutant M4: the printed output without its final newline (from #51 re-review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T03:00:33.933523+00:00, 02:56:51 up 13 days, 17:17,  2 users,  load average: 3.81, 4.07, 3.84
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..b4c1da9d 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -49,7 +49,7 @@ if (rc !== "0") {
+     else for (const line of text.split("\n")) out.push(`     | ${mask(line)}`);
+   }
+ }
+-process.stdout.write(out.join("\n") + "\n");
++process.stdout.write(out.join("\n"));
+ ' "$@"
+ }
+ held() {
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and ends with a newline (got 0, want 1)
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   xFAIL stub empty (got 1, want 0)/     | (no output)FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+FAIL distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number (got      | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>, want      | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/)
+
+
+
+test processes left after it: none

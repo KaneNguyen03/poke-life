@@ -1,0 +1,29 @@
+mutant X9: the IPv6 rule back to five groups (from #53 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T03:26:57.923653+00:00, 03:23:58 up 13 days, 17:44,  2 users,  load average: 0.84, 1.42, 2.62
+
+change:
+diff --git a/scripts/qa/gitleaks-logs.toml b/scripts/qa/gitleaks-logs.toml
+index b7fffdec..17047a74 100644
+--- a/scripts/qa/gitleaks-logs.toml
++++ b/scripts/qa/gitleaks-logs.toml
+@@ -18,7 +18,7 @@ keywords = ["100."]
+ [[rules]]
+ id = "tailnet-address-v6"
+ description = "A tailnet-range IPv6 address: first three groups fd7a, 115c and a1e0"
+-regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6})(?::[0-9]{1,5})?(?:[^0-9a-f:]|$)'''
++regex = '''(?i)(?:^|[^0-9a-f:])(fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,5})(?::[0-9]{1,5})?(?:[^0-9a-f:]|$)'''
+ secretGroup = 1
+ keywords = ["fd7a:115c:a1e0"]
+ 
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL save-log.sh refuses tailnet IPv6 form 1 of 2 (ending in ::, then its expanded twin) (got 0, want 3)
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 3 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+
+qa scripts self-test: 259/261 passed
+
+test processes left after it: none

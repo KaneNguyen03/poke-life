@@ -1,0 +1,33 @@
+mutant D1: destroy before stop_children (from #51 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:15:49.086136+00:00, 02:15:29 up 13 days, 16:35,  2 users,  load average: 3.37, 4.31, 3.85
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..a81d05a8 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -109,8 +109,8 @@ destroy() {
+ cleanup() {
+   local code=$?
+   trap '' INT TERM HUP
+-  stop_children
+   if [ "$armed" = 1 ]; then destroy || code=1; fi
++  stop_children
+   if [ "$started" = 0 ] && [ -n "$run" ]; then rm -rf -- "$run"; fi
+   exit "$code"
+ }
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: TERM during db:reset stops it, then leaves no container and no volume (877.948025ms)
+✖ S2: TERM to the script alone stops the running suite before the database is removed (1660.996746ms)
+AssertionError [ERR_ASSERTION]: db:reset is stopped before db:destroy
+AssertionError [ERR_ASSERTION]: the suite is stopped before db:destroy
+
+ℹ pass 8
+ℹ fail 2
+
+test processes left after it: none

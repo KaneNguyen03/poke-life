@@ -1,0 +1,30 @@
+mutant K4: an interrupt leaving the load wait running (from #51 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:15:09.702889+00:00, 02:14:52 up 13 days, 16:35,  2 users,  load average: 3.46, 4.44, 3.87
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..f84a6748 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -118,7 +118,7 @@ trap cleanup EXIT
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ trap 'exit 129' HUP
+-nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
++nap() { sleep "$1" & wait "$!"; child=""; }
+ run_child() {
+   local log="$1" code=0
+   shift
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: an interrupt at the load gate removes nothing; a load of exactly 4 passes the gate (352.312174ms)
+AssertionError [ERR_ASSERTION]: the load wait is stopped
+
+ℹ pass 9
+ℹ fail 1
+
+test processes left after it: none

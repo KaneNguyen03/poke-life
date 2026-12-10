@@ -1,0 +1,30 @@
+mutant X14: the guard-failure line keeps the run's ok or FAIL word (from #53 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T03:32:55.324048+00:00, 03:29:54 up 13 days, 17:50,  2 users,  load average: 1.00, 1.22, 2.16
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..1e197c05 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -89,7 +89,7 @@ guarded() {
+     124) why="gitleaks did not finish in $guard_limit s" ;;
+     *) why="gitleaks exit $code, round $round" ;;
+   esac
+-  echo "FAIL <held back: the log guard could not clear this output ($why)>"
++  echo "${1%% *} <held back: the log guard could not clear this output ($why)>"
+   rm -rf -- "$d" "$d.json"
+   return 1
+ }
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2 (got ok <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/)
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 1 (got ok <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>/pass=0 fail=1/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>/pass=0 fail=1/)
+FAIL a gitleaks that does not finish is stopped at the limit, and ran says so (got ok <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>, want FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>)
+
+qa scripts self-test: 258/261 passed
+
+test processes left after it: none

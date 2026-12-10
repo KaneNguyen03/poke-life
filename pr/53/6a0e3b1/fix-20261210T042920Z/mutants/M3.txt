@@ -1,0 +1,29 @@
+mutant M3: the mask without the ts.net rule (from #51 re-review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:56:51.499525+00:00, 02:53:10 up 13 days, 17:13,  2 users,  load average: 3.95, 4.01, 3.75
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..8523aa09 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -23,7 +23,7 @@ const rules = [
+   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
+   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
+   ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6}(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
+-  ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
++  ["tailnet host", /(?!)(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
+ ];
+ const seen = new Map();
+ const count = new Map();
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and shows each case's mismatch (got 11, want 12)
+FAIL and masks every raw address, host and link in place, so no line is held back (got 4, want 0)
+
+qa scripts self-test: 259/261 passed
+
+test processes left after it: none

@@ -1,0 +1,26 @@
+X11: ran decodes one level only (--max-decode-depth 1)
+at 7783fb781bf0b478ce20142d76f543e5f802fb19, in a scratch clone
+ran: 2026-12-10T01:36:12.487796+00:00, 01:33:15 up 13 days, 15:53,  2 users,  load average: 1.22, 1.01, 1.01
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 31ce6210..4a038d6d 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -75,7 +75,7 @@ guarded() {
+   masked "$@" > "$d/out.txt" || code=$?
+   for round in 1 2 3 4; do
+     [ "$code" = 0 ] || break
+-    gitleaks dir "$d" --no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml" \
++    gitleaks dir "$d" --no-banner --redact --log-level error --ignore-gitleaks-allow --max-decode-depth 1 -c "$here/gitleaks-logs.toml" \
+       --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+     if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
+       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 0
+
+FAIL lines:
+(none: the mutant survives)
+
+qa scripts self-test: 248/248 passed

@@ -1,0 +1,37 @@
+S2 red: the new IPv6 checks (Node's refused-connection line, three forms) added to 7783fb7's qa.test.sh; its rule and mask unchanged
+uptime:  01:12:48 up 13 days, 15:33,  2 users,  load average: 1.01, 1.19, 1.20
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 31ce6210..b1bf7057 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -652,6 +652,16 @@ for form in "$v6z" "$v6x"; do
+   (ran 1 "stub v6 form" "$t/v6f/out.txt") > "$t/v6f-shown"
+   ok "$(sed -n 2p "$t/v6f-shown")" "     | peer <tailnet address 1> up" "and ran masks that form whole"
+ done
++v6full="$(printf 'fd%s:%s:%s:%s:%s:%s:%s:%s' 7a 115c a1e0 ab12 4843 cd96 6200 a)"
++n6=0
++for form in "$v6" "$v6full" "$v6z"; do
++  n6=$((n6 + 1))
++  rm -rf "$t/v6n"; mkdir -p "$t/v6n"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$form" "$((40000 + n6))" > "$t/v6n/out.txt"
++  ok "$(save "$t/v6n" "pr/51/abcdef0/review-20261207T00003${n6}Z")" 3 "save-log.sh refuses Node's refused-connection line for tailnet IPv6 form $n6 of 3 (compressed, full, ending in ::) with a five-digit port"
++  rm -rf "$t/v6n-shown"; mkdir -p "$t/v6n-shown"; (ran 1 "stub v6 node" "$t/v6n/out.txt") > "$t/v6n-shown/out.txt"
++  ok "$(sed -n 2p "$t/v6n-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>:$((40000 + n6))" "and ran masks the address and leaves the port visible"
++  ok "$(save "$t/v6n-shown" "pr/51/abcdef0/review-20261207T00004${n6}Z")" 0 "and save-log.sh keeps what ran prints"
++done
+ hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; done)"
+ printf '%s\n' "$hosts" > "$t/num-run"
+ (ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"
+command: GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh
+exit code: 1
+
+the new checks' lines:
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 1 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+FAIL and ran masks the address and leaves the port visible (got      | Error: connect ECONNREFUSED <the sample tailnet IPv6 address, unmasked by 7783fb7; replaced in this file>:40001, want      | Error: connect ECONNREFUSED <tailnet address 1>:40001)
+ok   and save-log.sh keeps what ran prints
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 2 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+FAIL and ran masks the address and leaves the port visible (got      | Error: connect ECONNREFUSED <the sample tailnet IPv6 address, unmasked by 7783fb7; replaced in this file>:40002, want      | Error: connect ECONNREFUSED <tailnet address 1>:40002)
+ok   and save-log.sh keeps what ran prints
+FAIL save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 3 of 3 (compressed, full, ending in ::) with a five-digit port (got 0, want 3)
+FAIL and ran masks the address and leaves the port visible (got      | Error: connect ECONNREFUSED <the sample tailnet IPv6 address, unmasked by 7783fb7; replaced in this file>:40003, want      | Error: connect ECONNREFUSED <tailnet address 1>:40003)
+ok   and save-log.sh keeps what ran prints
+qa scripts self-test: 251/257 passed

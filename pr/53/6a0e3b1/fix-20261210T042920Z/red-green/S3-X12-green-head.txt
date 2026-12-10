@@ -1,0 +1,26 @@
+X12: save-log.sh decodes eight levels (--max-decode-depth 8), ran unchanged
+at 3c3cd4d90ea0a6afa221646eab19643dae99606e, in a scratch clone
+ran: 2026-12-10T01:48:05.050504+00:00, 01:45:05 up 13 days, 16:05,  2 users,  load average: 1.69, 1.54, 1.32
+
+change:
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index e1803f3e..314055bb 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -86,7 +86,7 @@ while IFS= read -r -d '' f; do
+   printf '%s\t%s\n' "$scan/$n/$name" "${f#"$stage"/}" >> "$tmp/map"
+ done < <(find "$stage" ! -type d -print0)
+ code=0
+-gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
++gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow --max-decode-depth 8 \
+   -c "$here/gitleaks-logs.toml" > "$tmp/found" 2>&1 || code=$?
+ awk -F'\t' 'FILENAME == ARGV[1] { map[$1] = $2; next }
+   /^(File|Fingerprint):/ { for (k in map) { i = index($0, k); if (i) $0 = substr($0, 1, i - 1) map[k] substr($0, i + length(k)) } }
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+FAIL lines:
+FAIL ran scans with the same gitleaks flags as save-log.sh, apart from the output format (got --no-banner --redact --log-level error --ignore-gitleaks-allow --max-decode-depth 8 -c gitleaks-logs.toml, want --no-banner --redact --log-level error --ignore-gitleaks-allow -c gitleaks-logs.toml)
+
+qa scripts self-test: 257/258 passed

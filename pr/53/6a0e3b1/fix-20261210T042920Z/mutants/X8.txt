@@ -1,0 +1,29 @@
+mutant X8: ran's IPv6 mask back to five groups (from #53 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T03:23:58.027120+00:00, 03:20:59 up 13 days, 17:41,  2 users,  load average: 1.19, 1.78, 2.97
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..42021a72 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -22,7 +22,7 @@ const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
+ const rules = [
+   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
+   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
+-  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6}(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
++  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,5}(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
+   ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
+ ];
+ const seen = new Map();
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL and ran masks that form whole (got      | <line held back by the log guard: tailnet-address-v6>, want      | peer <tailnet address 1> up)
+FAIL and ran masks the address and leaves the port visible (got      | <line held back by the log guard: tailnet-address-v6>, want      | Error: connect ECONNREFUSED <tailnet address 1>:40003)
+
+qa scripts self-test: 259/261 passed
+
+test processes left after it: none

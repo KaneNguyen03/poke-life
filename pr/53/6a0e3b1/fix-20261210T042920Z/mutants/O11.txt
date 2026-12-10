@@ -1,0 +1,30 @@
+mutant O11: the run start back to date +%s%3N (from #51 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:16:30.954702+00:00, 02:16:11 up 13 days, 16:36,  2 users,  load average: 3.18, 4.15, 3.81
+
+change:
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..7a0efef8 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -173,7 +173,7 @@ db_check
+ echo "allure-run: results $run (outside the checkout; remove it by this exact path when done)"
+ started=1
+ armed=1
+-began="$(node -e 'process.stdout.write(String(Date.now()))')"
++began="$(date +%s%3N)"
+ run_child "$run/db-reset.log" npm run db:reset || fail "npm run db:reset failed (output above); nothing uploaded"
+ suites=(api web domain contracts integration)
+ failed=()
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S4: the recording time comes from the run, not from the date command (2392.85845ms)
+AssertionError [ERR_ASSERTION]: stop 1796868988400 is before start 9999999999999
+
+ℹ pass 9
+ℹ fail 1
+
+test processes left after it: none

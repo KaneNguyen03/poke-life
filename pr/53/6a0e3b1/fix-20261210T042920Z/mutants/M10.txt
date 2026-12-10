@@ -1,0 +1,32 @@
+mutant M10: stopStub checks the wrong path (from #51 re-review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:17:38.676535+00:00, 02:17:01 up 13 days, 16:37,  2 users,  load average: 3.18, 4.00, 3.78
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..73b3d270 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -230,7 +230,7 @@ function setup({
+   const cleanup = () => {
+     for (const p of runs) stopGroup(p.child);
+     for (const f of existsSync(state) ? readdirSync(state) : [])
+-      if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npm'));
++      if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npx'));
+     rmSync(home, { recursive: true, force: true });
+   };
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ S2: a signal case whose wait times out leaves nothing of its run alive, and nothing runs after its finally (11425.466772ms)
+✖ cleanup still removes the temp home when a stub exits between its check and its kill (10760.977961ms)
+Error: timed out after 10000 ms waiting for every process of the run to stop; still running: 2684798
+Error: timed out after 10000 ms waiting for the stub to stop after cleanup
+
+ℹ pass 8
+ℹ fail 2
+
+test processes left after it: none

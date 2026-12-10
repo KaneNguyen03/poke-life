@@ -1,0 +1,32 @@
+mutant X13: the guard-failure line prints the label too (from #53 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T03:29:54.723059+00:00, 03:26:57 up 13 days, 17:47,  2 users,  load average: 0.95, 1.39, 2.41
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..2e19d875 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -89,7 +89,7 @@ guarded() {
+     124) why="gitleaks did not finish in $guard_limit s" ;;
+     *) why="gitleaks exit $code, round $round" ;;
+   esac
+-  echo "FAIL <held back: the log guard could not clear this output ($why)>"
++  echo "FAIL $1 <held back: the log guard could not clear this output ($why)>"
+   rm -rf -- "$d" "$d.json"
+   return 1
+ }
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL when gitleaks exits 2 without a report, ran prints neither the label nor the output (got FAIL FAIL stub guard down (got 1, want 0) <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>, want FAIL <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>)
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2 (got FAIL ok   stub guard down <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 2, round 1)>/pass=0 fail=1/)
+FAIL when gitleaks exits 1 without a report, ran prints neither the label nor the output (got FAIL FAIL stub guard down (got 1, want 0) <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>, want FAIL <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>)
+FAIL and on a passing run it prints FAIL and counts a failure, when gitleaks exits 1 (got FAIL ok   stub guard down <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>/pass=0 fail=1/, want FAIL <held back: the log guard could not clear this output (gitleaks exit 1, round 1)>/pass=0 fail=1/)
+FAIL a gitleaks that does not finish is stopped at the limit, and ran says so (got FAIL ok   stub <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>, want FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>)
+
+qa scripts self-test: 256/261 passed
+
+test processes left after it: none

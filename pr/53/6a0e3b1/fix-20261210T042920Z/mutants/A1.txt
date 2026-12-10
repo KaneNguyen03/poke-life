@@ -1,0 +1,34 @@
+mutant A1: stopIf without its ESRCH catch (from #53 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:30:28.020561+00:00, 02:30:12 up 13 days, 16:50,  3 users,  load average: 2.47, 3.94, 4.05
+
+change:
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..08982e8c 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -284,11 +284,7 @@ const stopGroup = (child) => {
+ };
+ const stopIf = (pid, check) => {
+   if (!(pid > 0 && running(pid) && check(cmdline(pid)))) return;
+-  try {
+-    process.kill(pid, 'SIGKILL');
+-  } catch (error) {
+-    if (error.code !== 'ESRCH') throw error;
+-  }
++  process.kill(pid, 'SIGKILL');
+ };
+ const stopStub = (pid, npm) => stopIf(pid, (argv) => argv.includes(npm));
+ const recorded = (pid) => ({ pid, argv: cmdline(pid).join('\0') });
+
+command: (cd <clone> && node --test --test-reporter=spec --test-name-pattern 'S2: |cleanup still|S4' scripts/qa/allure.test.mjs)
+exit code: 1
+
+catching lines:
+✖ cleanup still removes the temp home when a stub exits between its check and its kill (510.393872ms)
+AssertionError [ERR_ASSERTION]: Got unwanted exception.
+
+ℹ pass 9
+ℹ fail 1
+
+test processes left after it: none

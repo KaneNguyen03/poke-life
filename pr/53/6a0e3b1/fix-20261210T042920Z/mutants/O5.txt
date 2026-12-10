@@ -1,0 +1,29 @@
+mutant O5: ran always passes (from #51 review)
+head: 6a0e3b12992432cea8da520793deec7da11e2387, in a scratch clone
+ran: 2026-12-10T02:37:19.807771+00:00, 02:34:04 up 13 days, 16:54,  3 users,  load average: 1.41, 2.64, 3.49
+
+change:
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ceb93c95..9bd9c349 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -95,7 +95,7 @@ guarded() {
+ }
+ ran() {
+   local head
+-  if [ "$1" = 0 ]; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
++  if true; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
+   guarded "$head" "$1" "$3" || { [ "$1" != 0 ] || { pass=$((pass - 1)); fail=$((fail + 1)); }; }
+ }
+ save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
+
+command: (cd <clone> && GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh)
+exit code: 1
+
+catching lines:
+FAIL a failing test file run through a temp file gets its FAIL line (got ok   stub test file, want FAIL stub test file (got 1, want 0))
+FAIL an empty output prints that it is empty, and a CR gets no second prefix (got ok   x/ok   stub empty/     | (no output)/ok   stub CR/     | a/     | b<CR>c/, want ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/)
+
+qa scripts self-test: 259/261 passed
+
+test processes left after it: none
