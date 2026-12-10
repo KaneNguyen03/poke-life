@@ -1,0 +1,24 @@
+# PR54 re-review notes at 48492b7a (output folder for review.md/verdict.json)
+- head 48492b7a, main fb72dab, 90f46fc is ancestor (no force push)
+- contrast: 19 tokens = tokens.css; 40 rows all equal my calc, none below min (logs/03-contrast-table.txt). Two limits: nothing but text/links/main action/marker on highlight; check badge keeps its 2px brand-soft ring.
+- 7.4.1 now has a main-action table per page/state; pressed language excluded; header Sign in quiet; AuthForm submit quiet on signed-out screens (13d owns auth+checkout+orders).
+- 7.4.6 "Markup the tests read": icons via CSS ::before/::after mask-image on element; cart link keeps cart-count span. CHECK vs 13a theme.test "no url( outside /fonts/".
+- Unavailable: product = only photo dims, no add button; ingredient = drawing dims, Add disabled (matches test :132).
+- teriyaki 0.59 now; text says EVERY ratio confirmed on originals (authors say only teriyaki re-measured) -> crop all 10.
+- type table: 3xl order title <1024, 4xl h1 >=1024, h1-mobile <1024 except order title. Widths 640/768/1024/1200.
+- 13a keeps "theme.test fails on any url( in theme.css outside /fonts/" while 7.4.6 now draws icons by CSS mask-image (needs url()) -> where does icon CSS live? (Note/Should-fix?)
+- 13b verification still says "none is over 200 KB" while 7.4.7 says 200,000 bytes.
+- 13a live bowl now + shoyu (525 kcal): check domain (rice240+salmon180+edamame60+shoyu45=525) ok.
+- checks at 48492b7a: doc-links.test 0 15/15, doc-links 0, guards.test 0 75/75, plan-scope --pr 54 0 route none, pr-title 0, defect-register.test 0 17/17, defect-register 0, v1-checks 0, gitleaks 0 (17 commits), prettier 0, npm ci 0. B1-B7 same as before (B5 exit 0).
+- S8 CLOSED: entries 14-17 quote Kane's 4 picks exactly with dates 8,8,8,9 Dec; 0 removed lines vs main; 7.4 intro credits only those 4; plan line 75 cites decision 14 only. Entry 16 adds "in three styles" (coordinator said "from sample photos") - minor.
+- S1 CLOSED: crops of all 10 originals (teriyaki md5 89ee4e16a7b3) at 7.4.7 ratios (teriyaki 0.59): no table inside, rims kept (work/crops.png; logs/07-crops.txt).
+- S5/S7: all 51 cited test lines real (logs/20). Uncited pins (logs/21): BowlBuilderPage.test.tsx:118,:128,:145,:168 `<li data-slug=` first attr + lazy .*?</li>; ProductCard.test.tsx:59 aria-label after data-action; OrderPlacedPage :55 Pay now text-only (covered by general rule). Current markup already has data-slug first -> Note.
+- 13d list lacks "English and Vietnamese strings" (13c has it); e2e asserts 'Placing your order…', 'Cancelling…', 'We cannot find this order.', 'Loading your orders…', 'You have no orders yet.', 'Loading your order…' -> Note (e2e gate catches).
+- drawings.svg: well-formed, 39 symbols (20 ing viewBox 40, 18 icons viewBox 24, mark-bowl 40), elements circle/ellipse/path/rect/style/svg/symbol only, no script/use/href/url/comment/hex; colours var(--color-food-*), brand, accent. 38 symbols identical to mockup sprites; mark-bowl = mockup wordmark svg. 20 seed slugs covered (7 short ids mapped in 7.4.8). MISSING icons named in 7.4.6: bike, card (arrow-right is i-arrow). -> Note
+- 7 aligned values all match ui.css (btn-text ink + hover underline :297/:313, brand-quiet hover canvas :276, panel/demo/details xl, side lg, ing lg, kcal/status text-sm, stepper 650).
+- widths 640/768/1024/1200 = ui.css media queries (1425/1441/1464/1783); gutter-lg in 768 block (:1443).
+- TYPE FROM 1024 (new SF): ui.css 1024 block: .section-title 3xl (:1586) & .byo h2 3xl (:1552) vs 7.4.4 h2=2xl (design:440); .sum-price 4xl (:1709) vs 2xl (design:440, :493); .nav-link & .cart text-base (:1499,:1511) vs text-sm (design:436); .lede lg (:1535); .wordmark 1.625rem (:1479). Not in README departures.
+- S3 CLOSED: all pairs I derive from 7.4.6 + plans are listed (40 rows); limits cover line-strong/highlight and badge ring.
+- type sizes measured (logs/23): 390->1440: section-title 28->36, byo h2 28->36, sum-price 28->48, nav-link 14->16, cart 14->16, lede 16->18, wordmark 24->26, summary h2 14->22. hero 40->68, page-title 40->48, order-title 36->48 match spec.
+- CI: all pass on 48492b7 (CI, docs, planted-defects, defect-register, qa-scripts, pr-guards); review-verdict skipped. Author fix logs clean. Commits: 0 hits. Added bytes 6,244,633.
+- S2,S3,S4,S5,S6,S7,S8,S9 CLOSED; S1 CLOSED. New: S10 desktop type steps. Notes: bike/card icons missing; icon url() vs theme.test; uncited pins; 13d strings; 200 KB vs 200,000; left items.
