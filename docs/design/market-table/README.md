@@ -25,6 +25,12 @@ Where this copy departs from the mockup, following Kane's decisions and the desi
 3. **Contrast:** the table in §6 came from the design agent's tool. §7.4.3 recomputes every pair
    from this `tokens.css` and adds seven pairs the table lacked.
 4. The comment at the top of `tokens.css` was removed (the repository's no-comments rule).
+5. **The Teriyaki Chicken photo was replaced** after these screenshots were made. The shipping
+   photo is a different file with a smaller bowl (ratio 0.59, not 0.71; §7.4.7). The old photo
+   shows in `menu-390.png`, `menu-1440.png` and `contact-sheet.png` (the Teriyaki Chicken card,
+   and the Salted edamame card that borrowed it), and in `builder-390.png`, `builder-1440.png` and
+   `builder-390-first-screen.png` (the "Start from" thumbnail). The Vegetable gyoza photo was also
+   replaced, but no screenshot shows it.
 
 ## Screenshots
 

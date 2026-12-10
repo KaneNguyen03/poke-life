@@ -486,14 +486,14 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 | `spicy-tuna` | Spicy Tuna | 0.66 |
 | `tropical-shrimp` | Tropical Shrimp | 0.68 |
 | `garden-tofu` | Garden Tofu | 0.68 |
-| `teriyaki-chicken` | Teriyaki Chicken | 0.71 |
+| `teriyaki-chicken` | Teriyaki Chicken | 0.59 |
 | `salmon-tuna-duo` | Salmon & Tuna Duo | 0.58 |
 | `miso-soup` | Miso soup | 0.50 |
 | `salted-edamame` | Salted edamame | 0.70 |
 | `gyoza` | Vegetable gyoza | 0.64 |
 | `matcha-mochi` | Matcha mochi | 0.55 |
 
-- **Bowl ratio:** the diameter of the bowl's or plate's rim divided by the frame width, to two decimals. The six bowl values are the ones the reference mockup used; the four side values were measured on the 1024 px originals. PR 13b confirms each one on screen: no grey table shows inside a circle and no rim is cut.
+- **Bowl ratio:** the diameter of the bowl's or plate's rim divided by the frame width, to two decimals. Every ratio in the table was confirmed on the ten originals that ship (the files the WebP set is made from): each one, cut at its ratio with the rule below, shows no grey table inside the circle and keeps its rim. The Teriyaki Chicken photo was replaced after the reference mockup was made, so its ratio is 0.59, not the mockup's 0.71. PR 13b checks the same on screen.
 - **The circle crop:** a wrapper with `border-radius: 50%` and `overflow: hidden` carries the photo's ratio as `--bowl`; the `<img>` uses `object-fit: cover` and `transform: scale(calc(1.03 / var(--bowl)))`, so the bowl fills the circle at 103 % and the table disappears. `--shadow-photo` sits under the circle.
 - **Files:** `apps/web/public/images/products/<photo>-<w>.webp`, with `<w>` 192, 384, 768 and 1024 (four files per photo, forty in all). WebP only (every supported browser decodes it), sRGB, no metadata, and no file over 200 KB. The PNG originals are not in the repository.
 - **`imageUrl`:** the seed sets each product's `imageUrl` to `/images/products/<photo>-1024.webp`, a path the web app serves. The photo component builds `srcset` from that name with the four widths. Any other `imageUrl` (an admin's `https` URL) is shown as a single source with a ratio of 1. A product without one shows a `surface-muted` circle with the bowl mark and `alt=""`. The product write contract accepts only `http(s)` URLs, so an admin edit keeps a seeded `imageUrl` by not sending the field.
