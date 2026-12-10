@@ -174,8 +174,9 @@ import shows it.
    `poke_rt_admin` (204, no body). The web then opens `/admin` in a new tab.
 4. **Slots** (`apps/web/src/shared/api/slot.ts`, `client.ts`): `/admin` and below use the `admin`
    slot, everything else `customer`. Each slot has its own client, Web Lock and `BroadcastChannel`
-   (`poke-refresh:<slot>`), and sends `X-Poke-Slot`; the server touches only that slot's cookie and
-   refuses a role that does not match it.
+   (`poke-refresh:<slot>`). Its `/auth/login`, `/auth/refresh` and `/auth/logout` requests carry
+   `X-Poke-Slot` (requests with a bearer token do not); the server touches only that slot's cookie
+   and refuses a role that does not match it.
 5. **Refresh rotation** (`apps/api/src/modules/auth/auth.service.ts`): the token family is locked,
    the presented token judged: current, rotate; replaced under 10 seconds ago, 409 `REFRESH_RACE`
    and the client retries once after 200 ms; older or revoked, the family is revoked and the answer
