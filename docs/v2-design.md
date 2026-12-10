@@ -473,6 +473,7 @@ Rules for every interactive element:
 - **Touch target:** at least 44 × 44 px below 640 px of width. A link inside a sentence is exempt (WCAG 2.5.8).
 - **Hover:** changes colour, border or shadow, or lifts a card by 2 px. Hover never carries information.
 - **Disabled:** the `disabled` attribute (`aria-disabled="true"` on a link), 45 to 60 % opacity, `cursor: not-allowed`, no hover change.
+- **Border widths:** a 1.5 px border in this section is the value in the CSS. Chromium 159, the Playwright build the captures use, computes and draws it as 1 px at a device pixel ratio of 1, 2 or 3, so a reviewer checks the CSS, not the computed width of a capture.
 - **Selected or pressed:** shown by a shape or an icon as well as colour, and exposed with `aria-pressed`, `aria-current` or `checked`, or, for a selected ingredient, by its stepper and "Remove" replacing "Add" (§7.4.9).
 
 | Component | Looks like | Hover | Disabled | Selected, pressed or current |
