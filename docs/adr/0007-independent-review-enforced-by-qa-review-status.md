@@ -1,7 +1,7 @@
 # 0007. Every pull request needs an independent review, enforced by the `qa-review` status
 
 - **Status:** Accepted, 2026-11-29 ([decisions 3 and 8](../decisions.md)); the `qa-review`
-  status is cited as decision 11, which is drafted as row 11 in open pull request #16 and has no
+  status is cited as decision 11, which is drafted as row 11 in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16) and has no
   row on `main` yet
 
 ## Context
@@ -29,7 +29,7 @@ commit status, approve, request changes or merge.
   ([`.coderabbit.yaml`](../../.coderabbit.yaml) leaves approvals off).
 - The coordinator sets the status from another machine. That agents never set it rests on
   `AGENTS.md` and the skills today; the agent guard described in the
-  [agent pipeline](../process/agent-pipeline.md#what-holds-where) is in open pull request #16.
+  [agent pipeline](../process/agent-pipeline.md#what-holds-where) is in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16).
 
 ## Links
 

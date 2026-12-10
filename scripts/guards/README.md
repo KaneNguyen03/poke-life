@@ -189,3 +189,7 @@ or a change to how the rule decides, fails. `--print` prints the table to paste.
 not the ESLint config, so it does not notice the rule being unplugged from
 `packages/config/eslint/index.js` (gap 4 in `docs/architecture.md`). It is not a second boundary
 checker: it judges the document, not the code. Self-test: `node scripts/guards/module-table.test.mjs`.
+
+The rule source is imported through a `data:` URL: its current `node:path` import works, but a
+relative helper import would not resolve. A refactor that splits the rule into files must adapt
+the guard and its fixtures too; regenerating the table alone cannot fix that failure.
