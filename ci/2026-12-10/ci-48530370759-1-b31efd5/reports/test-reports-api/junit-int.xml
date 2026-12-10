@@ -1,0 +1,591 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="267" failures="0" errors="0" time="60.321822306">
+    <testsuite name="prisma/seed/seed.int.test.ts" timestamp="2026-12-10T10:58:22.048Z" hostname="runnervm5g69j" tests="4" failures="0" errors="0" skipped="0" time="1.994988161">
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, dev profile &gt; creates 20 ingredients, 6 signature bowls, 4 sides and the two development accounts" time="0.586159143">
+        </testcase>
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, dev profile &gt; keeps the figures the plan scenarios use" time="0.003066886">
+        </testcase>
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, dev profile &gt; is idempotent: a second run leaves ids, counts and password hashes unchanged" time="0.73404531">
+        </testcase>
+        <testcase classname="prisma/seed/seed.int.test.ts" name="seed, prod profile &gt; creates the catalog and the real admin, and no @dev.poke users" time="0.422324655">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app.setup.int.test.ts" timestamp="2026-12-10T10:58:22.050Z" hostname="runnervm5g69j" tests="8" failures="0" errors="0" skipped="0" time="0.87534411">
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; allows each configured web origin exactly, with credentials, the auth headers and the methods the web sends [v1:M4]" time="0.279513919">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin https://poke.example.test.evil.test" time="0.008204526">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin https://poke.example.tes" time="0.001553343">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin https://evil-poke.example.test" time="0.00192242">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin https://xpoke.example.test" time="0.002257355">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin http://poke.example.test" time="0.003232155">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin https://poke.example.test:8443" time="0.001045066">
+        </testcase>
+        <testcase classname="src/app.setup.int.test.ts" name="CORS &gt; refuses the look-alike origin http://localhost:51730" time="0.002302002">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/health/readyz.int.test.ts" timestamp="2026-12-10T10:58:22.051Z" hostname="runnervm5g69j" tests="1" failures="0" errors="0" skipped="0" time="0.342697602">
+        <testcase classname="src/health/readyz.int.test.ts" name="GET /readyz with a database &gt; returns 200 with status ok" time="0.106551108">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/auth/auth-races.int.test.ts" timestamp="2026-12-10T10:58:22.051Z" hostname="runnervm5g69j" tests="3" failures="0" errors="0" skipped="0" time="4.153964316">
+        <testcase classname="src/modules/auth/auth-races.int.test.ts" name="auth: revoking a family against concurrent refreshes &gt; logout racing a refresh leaves no live token" time="1.905161136">
+        </testcase>
+        <testcase classname="src/modules/auth/auth-races.int.test.ts" name="auth: revoking a family against concurrent refreshes &gt; reuse detection racing a refresh of the newest token leaves no live token" time="1.172906752">
+        </testcase>
+        <testcase classname="src/modules/auth/auth-races.int.test.ts" name="auth: revoking a family against concurrent refreshes &gt; a thief rotating in a loop is signed out by the victim’s reuse" time="0.530428429">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/auth/auth.int.test.ts" timestamp="2026-12-10T10:58:22.052Z" hostname="runnervm5g69j" tests="12" failures="0" errors="0" skipped="0" time="4.383995239">
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; sets the slot cookie with its flags and stores only the hash of the refresh token" time="0.275127838">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; two concurrent refreshes with one cookie give 200 and 409 REFRESH_RACE, and the family stays valid" time="0.226698003">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; the old token presented after 11 s gives 401 REFRESH_REUSED and revokes the family" time="0.226355781">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; logout revokes only the caller’s family in the caller’s slot (regression test for v1 S2) [v1:S2]" time="0.503173994">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; rotating the customer slot leaves the admin cookie unchanged" time="0.356036202">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; an ADMIN signing in to the customer slot gets 403 SLOT_ROLE_MISMATCH, and the reverse too" time="0.192474792">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; refresh checks the slot too: a cookie in the wrong slot, or a role changed since login, is 403" time="0.225498876">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; counts login and register under the sign-in limit: the 11th call in a minute from one IP is 429" time="1.102664616">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; rejects a wrong password, an unknown email and a missing slot" time="0.17916371">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; the cookie routes need the CSRF header and an allowlisted Origin" time="0.085411829">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; registers a customer with an argon2id hash, signs them in, and refuses a taken email" time="0.12672486">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.int.test.ts" name="auth: session slots and refresh rotation &gt; PATCH /me changes the caller’s own profile and nothing else" time="0.063565612">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/prisma/schema.int.test.ts" timestamp="2026-12-10T10:58:22.054Z" hostname="runnervm5g69j" tests="30" failures="0" errors="0" skipped="0" time="0.454026481">
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; the migrated database has exactly the CHECKs the design names" time="0.004431057">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; accepts the valid rows the rejection cases start from" time="0.032222473">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks users_email_lowercase" time="0.005161504">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_kcal_per_portion_nonneg" time="0.009855305">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_price_vnd_nonneg" time="0.008937118">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_portion_grams_positive" time="0.006527874">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_max_portions_range" time="0.00595907">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks ingredients_max_portions_range" time="0.006098409">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_price_vnd_nonneg" time="0.00638882">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_kcal_nonneg" time="0.007102115">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_kcal_only_for_sides" time="0.007677633">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks products_kcal_only_for_sides" time="0.006978619">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks product_ingredients_portions_range" time="0.006198599">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks product_ingredients_portions_range" time="0.00583207">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_subtotal_vnd_nonneg" time="0.006608755">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_delivery_fee_vnd_nonneg" time="0.005822516">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_total_kcal_nonneg" time="0.006494895">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks orders_total_is_subtotal_plus_fee" time="0.006714223">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_unit_price_vnd_nonneg" time="0.006288976">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_unit_kcal_nonneg" time="0.00636586">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_quantity_range" time="0.005398409">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_quantity_range" time="0.005420642">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_product_iff_product_kind" time="0.006039892">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_lines_product_iff_product_kind" time="0.006369065">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_portions_range" time="0.005255295">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_portions_range" time="0.005389756">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_kcal_per_portion_nonneg" time="0.005275174">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks order_line_ingredients_price_vnd_nonneg" time="0.005251269">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="CHECK constraints (design §5.3) &gt; rejects a row that breaks payments_amount_vnd_nonneg" time="0.00536859">
+        </testcase>
+        <testcase classname="src/modules/prisma/schema.int.test.ts" name="delete rules (design §5.2) &gt; rejects deleting an ingredient used in a recipe (Restrict)" time="0.033759588">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/realtime/realtime.gateway.int.test.ts" timestamp="2026-12-10T10:58:22.058Z" hostname="runnervm5g69j" tests="13" failures="0" errors="0" skipped="0" time="5.128022286">
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; rejects a handshake without a token" time="0.018915828">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; rejects a bad token, a tampered one and an expired one alike" time="0.012924316">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused" time="0.102577439">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it" time="0.063154822">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token" time="0.008521566">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; disconnects the socket when its token expires" time="1.005428095">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; handshake &gt; drops the expiry timer of a socket that leaves before its token expires" time="1.505637003">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; rooms &gt; customer B cannot join A’s order room, and gets the same answer as for an order that does not exist" time="0.38571796">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; rooms &gt; sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get" time="0.502690022">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; rooms &gt; a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order" time="0.381543779">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; rooms &gt; sends order.updated with exactly the order id, its new status and the time, once per socket" time="0.331525178">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; client-to-server events &gt; lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks" time="0.000434564">
+        </testcase>
+        <testcase classname="src/modules/realtime/realtime.gateway.int.test.ts" name="the /rt socket &gt; client-to-server events &gt; answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins" time="0.065596658">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/authz/authz-matrix.int.test.ts" timestamp="2026-12-10T10:58:22.060Z" hostname="runnervm5g69j" tests="2" failures="0" errors="0" skipped="0" time="2.486783787">
+        <testcase classname="test/authz/authz-matrix.int.test.ts" name="authorization matrix &gt; every route answers every caller as its policy says" time="2.082739693">
+        </testcase>
+        <testcase classname="test/authz/authz-matrix.int.test.ts" name="authorization matrix &gt; gives every route that changes state the writes limit, apart from the named exceptions" time="0.001012359">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/catalog/catalog-admin.int.test.ts" timestamp="2026-12-10T10:58:22.060Z" hostname="runnervm5g69j" tests="48" failures="0" errors="0" skipped="0" time="2.600488388">
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; an ingredient edit changes the kcal of every product that uses it" time="0.181466346">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; hides archived rows from public reads and keeps them in admin lists [v1:C9]" time="0.07219555">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; archives once: archiving again returns the row unchanged" time="0.011543962">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; creates rows with UUID v7 ids and answers 201" time="0.184572574">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; reads a bowl whose recipe holds an archived and an unavailable ingredient" time="0.039443989">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; replaces a recipe in one write and returns the new kcal" time="0.043051788">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; answers a taken slug with 409 SLUG_TAKEN" time="0.015731003">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; answers an unknown id with 404 NOT_FOUND" time="0.026577034">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; GET /products/:slug" time="0.004713386">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; PATCH /admin/ingredients/:id, on a seeded row" time="0.143863398">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; POST /admin/ingredients/:id/archive" time="0.02100511">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; PATCH /admin/products/:id" time="0.01629264">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; PATCH /admin/products/:id/recipe" time="0.013159253">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; POST /admin/products/:id/archive" time="0.009129657">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin catalog writes on the seeded catalog &gt; each parameterised route reaches its own handler [v1:C7] &gt; does not let /products/:slug capture another route" time="0.006891591">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient kcal below 0" time="0.011680792">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient kcal above int4" time="0.011695374">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient kcal not an integer" time="0.00540317">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient price below 0" time="0.003405135">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient price above int4" time="0.00316148">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient grams of 0" time="0.006740636">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient maxPortions 0" time="0.007361496">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient maxPortions 6" time="0.005083742">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient slug with capitals and spaces" time="0.007775117">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient PATCH grams of 0" time="0.004836071">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient PATCH maxPortions 6" time="0.001614029">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; ingredient PATCH kcal below 0" time="0.003583412">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; side without kcal" time="0.004150572">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; side with kcal below 0" time="0.003839466">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; side with a recipe" time="0.002133909">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; product price below 0" time="0.002219468">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl with kcal" time="0.002653267">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl without recipe" time="0.001731946">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl with an empty recipe" time="0.001380279">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl with 0 portions" time="0.001876163">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl with 6 portions" time="0.001279278">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl with an unknown ingredient" time="0.009753191">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; bowl with an archived ingredient" time="0.008522086">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; product PATCH kind" time="0.002789392">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; product PATCH price above int4" time="0.001559007">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; side PATCH kcal null" time="0.001328933">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; seeded bowl PATCH kcal 100" time="0.003109251">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; recipe with a duplicate ingredient" time="0.002180679">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; recipe with 21 ingredients" time="0.001504505">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; recipe with an archived ingredient" time="0.004080929">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; rejects kcal on a seeded bowl with a custom error at kcal" time="0.010633512">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; answers a recipe for a side with 400 BAD_REQUEST" time="0.002975661">
+        </testcase>
+        <testcase classname="test/catalog/catalog-admin.int.test.ts" name="admin bodies that break a catalog rule get 400, not a database error &gt; left every seeded product as it was" time="0.005127677">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/catalog/catalog-empty.int.test.ts" timestamp="2026-12-10T10:58:22.066Z" hostname="runnervm5g69j" tests="4" failures="0" errors="0" skipped="0" time="0.521847925">
+        <testcase classname="test/catalog/catalog-empty.int.test.ts" name="empty catalog &gt; /ingredients returns 200 [] [v1:C4]" time="0.154683313">
+        </testcase>
+        <testcase classname="test/catalog/catalog-empty.int.test.ts" name="empty catalog &gt; /products returns 200 [] [v1:C4]" time="0.011984868">
+        </testcase>
+        <testcase classname="test/catalog/catalog-empty.int.test.ts" name="empty catalog &gt; /admin/ingredients returns 200 [] [v1:C4]" time="0.004787409">
+        </testcase>
+        <testcase classname="test/catalog/catalog-empty.int.test.ts" name="empty catalog &gt; /admin/products returns 200 [] [v1:C4]" time="0.006038528">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/catalog/catalog-quote.int.test.ts" timestamp="2026-12-10T10:58:22.067Z" hostname="runnervm5g69j" tests="10" failures="0" errors="0" skipped="0" time="0.981397736">
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; serves no archived ingredient and keeps the unavailable one" time="0.001891353">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; a valid bowl: rice 1, salmon 2, edamame…" time="0.015808896">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; an archived ingredient" time="0.005286424">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; an unavailable ingredient" time="0.003806612">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; a duplicate ingredient" time="0.005300094">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; 0 portions" time="0.005087905">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; 6 portions" time="0.00458106">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; no base" time="0.004537584">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; two bases" time="0.005245542">
+        </testcase>
+        <testcase classname="test/catalog/catalog-quote.int.test.ts" name="POST /bowls/quote equals quoteBowl over the public ingredients &gt; rejects a selection that is not a list of ids and integers with 400" time="0.009005975">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/catalog/catalog-read.int.test.ts" timestamp="2026-12-10T10:58:22.068Z" hostname="runnervm5g69j" tests="13" failures="0" errors="0" skipped="0" time="1.128901451">
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; lists the 10 seeded products with kcal and integer prices" time="0.053131829">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; lists every seeded ingredient with its public fields and no timestamps" time="0.009541447">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; answers an unknown product slug with 404 NOT_FOUND problem+json [v1:C3]" time="0.009418587">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; returns the product a slug names" time="0.00756398">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; pages /products by slug with limit=2, returning every row once in order" time="0.047979447">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; pages /ingredients by slug with limit=2, returning every row once in order" time="0.052566636">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; pages /admin/products by slug with limit=2, returning every row once in order" time="0.053239897">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; pages /admin/ingredients by slug with limit=2, returning every row once in order" time="0.064122923">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; rejects the page query ?limit=0 with 400 VALIDATION_FAILED" time="0.003338747">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; rejects the page query ?limit=51 with 400 VALIDATION_FAILED" time="0.001472922">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; rejects the page query ?limit=two with 400 VALIDATION_FAILED" time="0.002475494">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; rejects the page query ?cursor= with 400 VALIDATION_FAILED" time="0.001302865">
+        </testcase>
+        <testcase classname="test/catalog/catalog-read.int.test.ts" name="public catalog reads on the seeded catalog &gt; rejects the page query ?page=2 with 400 VALIDATION_FAILED" time="0.001774867">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/demo/demo.int.test.ts" timestamp="2026-12-10T10:58:22.070Z" hostname="runnervm5g69j" tests="9" failures="0" errors="0" skipped="0" time="2.286749728">
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; creates a sandbox with a guest customer and a guest admin, and signs the customer in" time="0.084855504">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; admin-session sets only the admin cookie, for the admin of the caller’s own sandbox" time="0.541482171">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; admin-session refuses a real customer, a sandbox admin and a real admin with 403" time="0.033835951">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; the 6th sandbox in an hour from one client IP gets 429; another IP does not" time="0.376465951">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; refresh and admin-session are refused from the sandbox’s expiresAt on: 401 SANDBOX_EXPIRED" time="0.059178023">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; stops at 500 live sandboxes with 503 DEMO_FULL; expired and seed ones do not count" time="0.247209617">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; login refuses a guest from the sandbox’s expiresAt on: 401 SANDBOX_EXPIRED" time="0.296659383">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; the session issuer refuses a guest whose sandbox has expired, whoever calls it" time="0.040634139">
+        </testcase>
+        <testcase classname="test/demo/demo.int.test.ts" name="demo sandboxes &gt; sbx comes from the user row, never from a header or query the request carries" time="0.214162354">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/demo/sandbox-cleanup.int.test.ts" timestamp="2026-12-10T10:58:22.071Z" hostname="runnervm5g69j" tests="4" failures="0" errors="0" skipped="0" time="3.086308907">
+        <testcase classname="test/demo/sandbox-cleanup.int.test.ts" name="sandbox cleanup &gt; removes a sandbox expired 20 minutes ago in which every flow wrote rows, completely, and keeps one expired 10 minutes ago" time="0.565056018">
+        </testcase>
+        <testcase classname="test/demo/sandbox-cleanup.int.test.ts" name="sandbox cleanup &gt; leaves the seed sandbox, real users, their orders and the catalog alone, even when the seed sandbox looks expired" time="0.123003503">
+        </testcase>
+        <testcase classname="test/demo/sandbox-cleanup.int.test.ts" name="sandbox cleanup &gt; two overlapping runs both succeed and delete each sandbox once" time="0.256026553">
+        </testcase>
+        <testcase classname="test/demo/sandbox-cleanup.int.test.ts" name="sandbox cleanup &gt; waits while another run holds the cleanup lock, then deletes" time="1.711621843">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/demo/session-timing.int.test.ts" timestamp="2026-12-10T10:58:22.072Z" hostname="runnervm5g69j" tests="1" failures="0" errors="0" skipped="0" time="0.008290819">
+        <testcase classname="test/demo/session-timing.int.test.ts" name="access-token lifetime and sandbox cleanup delay &gt; no access token outlives the cleanup delay, so none names a deleted guest" time="0.006463931">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/demo/web-session-contract.int.test.ts" timestamp="2026-12-10T10:58:22.072Z" hostname="runnervm5g69j" tests="2" failures="0" errors="0" skipped="0" time="1.793213876">
+        <testcase classname="test/demo/web-session-contract.int.test.ts" name="real session responses parse with the schemas the web client uses &gt; a seeded real customer and admin sign in with sandboxId null" time="0.495860066">
+        </testcase>
+        <testcase classname="test/demo/web-session-contract.int.test.ts" name="real session responses parse with the schemas the web client uses &gt; a demo guest and its admin get sessions whose sandboxId is the sandbox id" time="0.379567115">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/order-events.int.test.ts" timestamp="2026-12-10T10:58:22.072Z" hostname="runnervm5g69j" tests="9" failures="0" errors="0" skipped="0" time="1.186078709">
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a new order publishes one event from null, after its commit; its idempotent replay publishes none" time="0.084010428">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a customer cancel publishes one event; the refused second cancel publishes none" time="0.049973719">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; an admin transition publishes one event" time="0.049781947">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a simulated payment publishes one event" time="0.031739984">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; the payment expiry job publishes one event per order it cancels" time="0.033036094">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a transition whose transaction rolls back at commit publishes nothing" time="0.169410976">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a new order whose transaction rolls back at commit publishes nothing" time="0.015297826">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a subscriber that throws is logged, fails neither the committed request nor the next event, and still gets that event" time="0.022952159">
+        </testcase>
+        <testcase classname="test/orders/order-events.int.test.ts" name="order status events &gt; a subscriber whose promise rejects is logged, fails neither the committed request nor the next event, and still gets that event; a stopped one gets nothing more" time="0.076800983">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/orders.atomic.int.test.ts" timestamp="2026-12-10T10:58:22.074Z" hostname="runnervm5g69j" tests="1" failures="0" errors="0" skipped="0" time="1.263756185">
+        <testcase classname="test/orders/orders.atomic.int.test.ts" name="placing an order is one transaction &gt; leaves no order, line, ingredient, event or payment when the payment insert fails, and the same request then succeeds [v1:D1]" time="0.202400868">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/orders.custom-bowl.int.test.ts" timestamp="2026-12-10T10:58:22.074Z" hostname="runnervm5g69j" tests="12" failures="0" errors="0" skipped="0" time="1.186192822">
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with UNKNOWN_INGREDIENT: 400 with that code at its line, and writes nothing" time="0.071830398">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with UNKNOWN_INGREDIENT: 400 with that code at its line, and writes nothing" time="0.011801855">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with DUPLICATE_INGREDIENT: 400 with that code at its line, and writes nothing" time="0.014714792">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with INVALID_PORTIONS: 400 with that code at its line, and writes nothing" time="0.013443404">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with INVALID_PORTIONS: 400 with that code at its line, and writes nothing" time="0.014009723">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with TOO_FEW: 400 with that code at its line, and writes nothing" time="0.013323695">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses a bowl with TOO_MANY: 400 with that code at its line, and writes nothing" time="0.013190622">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses an unavailable ingredient with 409 INGREDIENT_UNAVAILABLE" time="0.007907305">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses an unavailable side with 409 PRODUCT_UNAVAILABLE" time="0.014791111">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses an unknown product with 400 UNKNOWN_PRODUCT at its line" time="0.00677164">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; refuses an archived product with 400 UNKNOWN_PRODUCT at its line" time="0.005378452">
+        </testcase>
+        <testcase classname="test/orders/orders.custom-bowl.int.test.ts" name="orders.custom-bowl &gt; snapshots each bowl ingredient from the catalog, none for a product line, and takes uppercase ids and keys" time="0.057009344">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/orders.idempotency.int.test.ts" timestamp="2026-12-10T10:58:22.075Z" hostname="runnervm5g69j" tests="27" failures="0" errors="0" skipped="0" time="1.480968987">
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key and body with 201, then 200 and the same order, and writes one" time="0.096255905">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with another body with 422 IDEMPOTENCY_KEY_REUSED" time="0.033745292">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only contactName changed with 422, and the unchanged body with 200" time="0.079566065">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only phone changed with 422, and the unchanged body with 200" time="0.040727062">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only address changed with 422, and the unchanged body with 200" time="0.035096224">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only note changed with 422, and the unchanged body with 200" time="0.03466752">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only note, removed changed with 422, and the unchanged body with 200" time="0.036798588">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only expectedTotalVnd changed with 422, and the unchanged body with 200" time="0.019999574">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers the same key with only paymentMethod changed with 422, and the unchanged body with 200" time="0.020563341">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers two concurrent requests with one key with one 201 and one 200, and one order" time="0.073334186">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; replays an order after a price change, while a new key gets 409 CART_STALE with the new totals" time="0.026420132">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; answers a wrong expected total with 409 CART_STALE and its totals, writes nothing, then takes the right one" time="0.025088139">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses quantity 0 with 400 VALIDATION_FAILED and writes nothing" time="0.008471239">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses quantity 21 with 400 VALIDATION_FAILED and writes nothing" time="0.012404615">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses 21 lines with 400 VALIDATION_FAILED and writes nothing" time="0.00476607">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses no lines with 400 VALIDATION_FAILED and writes nothing" time="0.00644559">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses an unknown key with 400 VALIDATION_FAILED and writes nothing" time="0.005195826">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a blank name with 400 VALIDATION_FAILED and writes nothing" time="0.004966451">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a bad phone with 400 VALIDATION_FAILED and writes nothing" time="0.005435215">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a NUL in the name with 400 VALIDATION_FAILED and writes nothing" time="0.00612556">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a NUL in the address with 400 VALIDATION_FAILED and writes nothing" time="0.009853603">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a NUL in the note with 400 VALIDATION_FAILED and writes nothing" time="0.008699426">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a total above int4 with 400 VALIDATION_FAILED and writes nothing" time="0.006774664">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a missing Idempotency-Key with 400 at headers.idempotency-key" time="0.005866621">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; refuses a malformed Idempotency-Key with 400 at headers.idempotency-key" time="0.004965149">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; places a simulated card as AWAITING_PAYMENT and replays its declined key as CANCELLED" time="0.040560867">
+        </testcase>
+        <testcase classname="test/orders/orders.idempotency.int.test.ts" name="placing an order: idempotency, stale carts and bad input &gt; stores the trimmed contact details and the note" time="0.01198105">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/orders.totals.int.test.ts" timestamp="2026-12-10T10:58:22.079Z" hostname="runnervm5g69j" tests="2" failures="0" errors="0" skipped="0" time="1.070205504">
+        <testcase classname="test/orders/orders.totals.int.test.ts" name="orders.totals &gt; prices the plan’s bowl and miso soup in whole VND and kcal, with a payment of the total, and keeps the snapshots through a catalog edit [v1:D6]" time="0.239867406">
+        </testcase>
+        <testcase classname="test/orders/orders.totals.int.test.ts" name="orders.totals &gt; multiplies a line by its quantity: two of the plan’s bowls and the soup [v1:D6]" time="0.039293701">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/orders.transitions.int.test.ts" timestamp="2026-12-10T10:58:22.079Z" hostname="runnervm5g69j" tests="15" failures="0" errors="0" skipped="0" time="14.616393243">
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; lets the admin route make exactly the admin transitions of design §5.4, from every status" time="1.315573288">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; cancels a PLACED order for its owner: 200, an event by the owner, nothing deleted and the payment VOIDED [v1:D4]" time="0.06546858">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; refuses an owner cancel once the kitchen is PREPARING with 409" time="0.015303593">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; needs a reason to cancel OUT_FOR_DELIVERY, and stores it" time="0.038930995">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; keeps neither the status change, its event nor the payment change when the transition fails at COMMIT" time="0.194470683">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; keeps neither the status change nor its event when the payment write fails" time="0.030018639">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; answers 409 ORDER_CONFLICT, not 500, when another transition commits between reading the order and its payment" time="0.101868455">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; reads one order from one snapshot when cleanup deletes an order while the read waits on payments, then answers 404 for it" time="0.090300628">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; reads one order from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it" time="0.083304044">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on payments, then answers 404 for it" time="0.097581604">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; reads the owner’s list from one snapshot when cleanup deletes an order while the read waits on order_events, then answers 404 for it" time="0.092933841">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; answers 503 UNAVAILABLE, not 500, when an order read waits on a locked table past the 5 s transaction limit" time="5.591178329">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; answers 409 ORDER_CONFLICT, not 500, when a transition waits on a locked order past the 5 s transaction limit, and writes nothing" time="5.600348662">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; refuses DELIVERED → CANCELLED with 409, not 400, when no reason is given" time="0.067246121">
+        </testcase>
+        <testcase classname="test/orders/orders.transitions.int.test.ts" name="order transitions &gt; lets one of five concurrent PLACED → PREPARING win: one 200, four 409 ORDER_CONFLICT, one event, version + 1" time="0.124905166">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/orders/sandbox.scope.int.test.ts" timestamp="2026-12-10T10:58:22.081Z" hostname="runnervm5g69j" tests="7" failures="0" errors="0" skipped="0" time="1.375205526">
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; gives customer B 404 reading or cancelling customer A’s order, and leaves it out of B’s list" time="0.14274722">
+        </testcase>
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; shows a sandbox admin its own and the seed sandbox’s orders, never another sandbox’s; the real admin sees all" time="0.049170601">
+        </testcase>
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; refuses a sandbox admin a seed sandbox order with 403 DEMO_READ_ONLY and leaves it as it was" time="0.016849846">
+        </testcase>
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; files an order under the user row’s sandbox even when the token names none" time="0.014651746">
+        </testcase>
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; removes every row a demo visitor wrote through the order routes, custom bowl included, and leaves another sandbox and the seed sandbox alone" time="0.284267762">
+        </testcase>
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; removes every row of a demo visitor’s card orders, paid and refunded, declined, cancelled and expired, and leaves a neighbour’s" time="0.271655062">
+        </testcase>
+        <testcase classname="test/orders/sandbox.scope.int.test.ts" name="sandbox.scope and order ownership &gt; lists newest first, pages by number and filters the admin list by status" time="0.056239194">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/payments/payments.consistency.int.test.ts" timestamp="2026-12-10T10:58:22.082Z" hostname="runnervm5g69j" tests="8" failures="0" errors="0" skipped="0" time="1.932513319">
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; keeps a paid card order SUCCEEDED through PREPARING, OUT_FOR_DELIVERY and DELIVERED" time="0.281132371">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; refunds a paid card order cancelled from PLACED, by its owner" time="0.091987724">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; refunds a paid card order cancelled from PREPARING, by the admin" time="0.091570409">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; refunds a paid card order cancelled from OUT_FOR_DELIVERY, by the admin with a reason" time="0.115688024">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; voids a cash order its owner cancels, and marks one the admin delivers SUCCEEDED" time="0.323581506">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; refuses to move a card order in PLACED whose payment is PENDING with 500 INTERNAL and writes nothing" time="0.031603506">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; refuses to move an order with no payment with 500 INTERNAL and writes nothing" time="0.025266457">
+        </testcase>
+        <testcase classname="test/payments/payments.consistency.int.test.ts" name="payments.consistency: card order in PLACED or later ⇒ payment SUCCEEDED, or REFUNDED after a cancel &gt; refuses to move a card order whose payment already FAILED with 500 INTERNAL and writes nothing" time="0.020567083">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/payments/payments.expiry.int.test.ts" timestamp="2026-12-10T10:58:22.083Z" hostname="runnervm5g69j" tests="5" failures="0" errors="0" skipped="0" time="1.845999188">
+        <testcase classname="test/payments/payments.expiry.int.test.ts" name="payment expiry: card orders unpaid for more than 15 minutes are cancelled &gt; expires an order placed 16 minutes before the fake clock: CANCELLED, VOIDED, by system" time="0.131780645">
+        </testcase>
+        <testcase classname="test/payments/payments.expiry.int.test.ts" name="payment expiry: card orders unpaid for more than 15 minutes are cancelled &gt; expires at 16 minutes, keeps 14 and exactly 15, and leaves paid, declined, cancelled and cash orders alone" time="0.448724506">
+        </testcase>
+        <testcase classname="test/payments/payments.expiry.int.test.ts" name="payment expiry: card orders unpaid for more than 15 minutes are cancelled &gt; goes on past a candidate whose update fails, and logs its order id" time="0.21461125">
+        </testcase>
+        <testcase classname="test/payments/payments.expiry.int.test.ts" name="payment expiry: card orders unpaid for more than 15 minutes are cancelled &gt; counts a cancel that committed even when its order is deleted as it commits" time="0.029432258">
+        </testcase>
+        <testcase classname="test/payments/payments.expiry.int.test.ts" name="payment expiry: card orders unpaid for more than 15 minutes are cancelled &gt; cancels each order once when two runs overlap, and their counts add up" time="0.063206692">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/payments/payments.simulate.int.test.ts" timestamp="2026-12-10T10:58:22.084Z" hostname="runnervm5g69j" tests="16" failures="0" errors="0" skipped="0" time="2.036204312">
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; places a card order of one miso-soup as AWAITING_PAYMENT with a PENDING payment of 40,000" time="0.304672225">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; pays on succeed: 200, PLACED, SUCCEEDED, and the event AWAITING_PAYMENT → PLACED by system" time="0.182128896">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; gives CANCELLED and FAILED on a decline, with the event by system" time="0.035526289">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; simulating someone else’s order returns 404 and leaves its order, events and payment as they were [v1:S3]" time="0.050300848">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses a second succeed with 409 ORDER_INVALID_TRANSITION" time="0.056669135">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses a succeed after a decline with 409 ORDER_INVALID_TRANSITION" time="0.037493253">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses a decline after a decline with 409 ORDER_INVALID_TRANSITION" time="0.055205415">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses a decline after a succeed with 409 ORDER_INVALID_TRANSITION" time="0.047772856">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses the caller’s cash order with 409 ORDER_INVALID_TRANSITION" time="0.032141325">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses a card order its owner cancelled (CANCELLED, VOIDED) with 409 ORDER_INVALID_TRANSITION" time="0.03498042">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; lets one of two concurrent succeeds win: one 200, one 409, one PLACED event" time="0.047863599">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses an outcome of &quot;refund&quot; with 400 VALIDATION_FAILED" time="0.026012068">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses an unknown key with 400 VALIDATION_FAILED" time="0.039175531">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses no outcome with 400 VALIDATION_FAILED" time="0.050628449">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; refuses an id that is not a UUID with 400 VALIDATION_FAILED" time="0.017645181">
+        </testcase>
+        <testcase classname="test/payments/payments.simulate.int.test.ts" name="POST /payments/:orderId/simulate &gt; is listed in /api/docs with a 200 response and the policy owner(order)" time="0.014300791">
+        </testcase>
+    </testsuite>
+    <testsuite name="test/setup/test-schema.int.test.ts" timestamp="2026-12-10T10:58:22.086Z" hostname="runnervm5g69j" tests="1" failures="0" errors="0" skipped="0" time="0.101283699">
+        <testcase classname="test/setup/test-schema.int.test.ts" name="createTestSchema with a failing migration &gt; throws the migration&apos;s own error and drops the schema it created" time="0.094234385">
+        </testcase>
+    </testsuite>
+</testsuites>
