@@ -329,6 +329,7 @@ The web app's look is **Direction 1, "Market Table"**: warm, photo-led and frien
 | Checkout `/checkout` | no session | "Try the demo"; the sign-in form's "Sign in" is quiet on this screen | 13d |
 | Checkout `/checkout` | signed in / the `CART_STALE` panel shows / empty cart | "Place order" / "Confirm and place order" / "Build a bowl" | 13d |
 | Pay `/pay/:orderId` | before paying / paid / declined | "Pay" ("Decline" is quiet) / "See your order" / "Try again" | 13d |
+| Order placed `/order-placed/:orderId` | no session | "Try the demo" | 13d |
 | Order placed `/order-placed/:orderId` | awaiting payment / otherwise | "Pay now" / none | 13d |
 | Orders `/orders` | no session | "Try the demo"; "Sign in" is quiet | 13d |
 | Orders `/orders` | with orders / none yet | none (each order's "Pay now" is quiet) / "See the menu" | 13d |
@@ -475,7 +476,7 @@ Rules for every interactive element:
 
 | Component | Looks like | Hover | Disabled | Selected, pressed or current |
 |---|---|---|---|---|
-| **Button, primary** | Pill, `brand` fill, `on-brand` text 600, optional icon; at least 44 px tall (52 px in the builder's phone bar, 56 px in its desktop summary). One per view (§7.4.1). | `brand-strong` fill | 60 % opacity | Press scales to 0.98 |
+| **Button, primary** | Pill, `brand` fill, `on-brand` text 600, optional icon; at least 44 px tall (52 px in the builder's phone bar, 56 px in its desktop summary). At most one per screen state (§7.4.1). | `brand-strong` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, quiet** | Pill, `surface` fill, 1.5 px `line-strong` border, `ink` text | `surface-muted` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, brand-quiet** | Quiet, with a `brand` border and `brand-strong` text; for a second action on a `brand-soft` panel | `canvas` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, danger-quiet** | Quiet, with `danger` text and an x icon; "Cancel order" | `danger-soft` fill | 60 % opacity | Press scales to 0.98 |
@@ -507,7 +508,7 @@ Icons are SVG drawn in this repository on a 24 grid, 2 px round strokes in `curr
 - An icon on a button, a link, or an element with `data-field`, `data-testid` or `role` is drawn by CSS on the element itself: a `::before` or `::after` whose `mask-image` is the icon's SVG, filled with `currentColor`. Such an element keeps its text as its only content, with no child element before or inside it. An `<svg aria-hidden="true">` element is used only where no test reads that markup.
 - Decoration is added with classes on the existing elements, or with a wrapper `<div>` where no nesting is pinned. The attributes, classes and nesting that tests pin stay as they are; plan PRs 13a, 13c and 13d list them, file and line.
 
-Each page follows its reference screenshot where one exists (menu, builder, order detail). A page without one (cart, checkout, pay, order placed, orders list, sign-in, register) is composed from the components above, with its one main action (§7.4.1).
+Each page follows its reference screenshot where one exists (menu, builder, order detail). A page without one (cart, checkout, pay, order placed, orders list, sign-in, register) is composed from the components above, with at most one main action, as §7.4.1 names for each state.
 
 #### 7.4.7 Photos
 
