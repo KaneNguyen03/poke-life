@@ -469,7 +469,7 @@ Rules for every interactive element:
 - **Touch target:** at least 44 × 44 px below 640 px of width. A link inside a sentence is exempt (WCAG 2.5.8).
 - **Hover:** changes colour, border or shadow, or lifts a card by 2 px. Hover never carries information.
 - **Disabled:** the `disabled` attribute (`aria-disabled="true"` on a link), 45 to 60 % opacity, `cursor: not-allowed`, no hover change.
-- **Selected or pressed:** shown by a shape or an icon as well as colour, and exposed with `aria-pressed`, `aria-current` or `checked`.
+- **Selected or pressed:** shown by a shape or an icon as well as colour, and exposed with `aria-pressed`, `aria-current` or `checked`, or, for a selected ingredient, by its stepper and "Remove" replacing "Add" (§7.4.9).
 
 | Component | Looks like | Hover | Disabled | Selected, pressed or current |
 |---|---|---|---|---|
@@ -492,7 +492,7 @@ Rules for every interactive element:
 | **Choice card** (payment method) | A `<label>` card holding a radio, the method name and a one-line note | `line-strong` edge | 60 % opacity | Checked: `brand-soft` fill, 2 px `brand` border, the radio's own dot |
 | **Status timeline** | Ordered list. 32 px `brand` markers: a check for a past event, a ring for the event that just arrived, an x on `danger` for Cancelled; a `brand` line joins them. Each event: the status word (700), who did it, and the time in `muted` `--text-sm`. | none | none | The event that just arrived sits on `highlight`, radius md, for `--duration-highlight-hold`, then fades over `--duration-highlight`. Under reduced motion it stays until the next update. |
 | **Header** | `surface`, 1 px `line` bottom edge. The wordmark (a drawn bowl mark and "Poke Life" in Fraunces 650; the link's accessible name stays "Poke Life"), the slot badge, nav links (600), the cart pill, the language switch and the session. Phones: row 1 holds the wordmark with the badge under it and the cart on the right; row 2 the nav, the language switch and the session. One row from 1200 px; from 1024 to 1199 px a signed-in session takes its own row. | Nav links: `brand-strong` | none | Current page: `aria-current="page"` and a 2 px `brand` bar under the link |
-| **Cart pill** | Quiet pill: bag icon, the word "Cart", a count bubble (`brand` with `on-brand` above 0, `surface-muted` at 0). The link's accessible name starts with "Cart"; the count keeps `aria-live="polite"`. | `surface-muted` fill | none | none |
+| **Cart pill** | Quiet pill: bag icon, the word "Cart", a count bubble (`brand` with `on-brand` above 0, `surface-muted` at 0). The link's accessible name starts with "Cart", and the link itself keeps `aria-live="polite"` and `aria-atomic="true"`, as today, so a screen reader hears "Cart (3)", not a bare number. | `surface-muted` fill | none | none |
 | **Language switch** | EN and VI buttons in a `surface-muted` track, each with its `lang`; a group named "Language" | `ink` text | none | Pressed: `brand` fill, `on-brand` text, 700, `aria-pressed="true"` |
 | **Session** | Signed out: "Sign in" quiet pill. Signed in: the name (600) and the email (`muted`, `--text-xs`), then "Sign out" quiet pill. | as its button | none | none |
 | **Demo entry** | A panel on the menu: one sentence on what the demo gives, "Try the demo" (the menu's main action), and a `muted` line with the session state; once a sandbox runs, "Open admin view" as a quiet button. Its status and error lines keep `role="status"` and `role="alert"`. | as its buttons | While busy: the button disabled | none |
@@ -556,7 +556,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 
 - **Focus visible** on every interactive element (§7.4.6). A sticky bar never hides the focused control: the builder sets `scroll-padding-bottom` to the bar's height (WCAG 2.4.11).
 - **44 px touch targets** on phones (§7.4.6).
-- **Nothing by colour alone:** a selected ingredient has its check badge and `aria-pressed`; a status has its word and icon; an error has its text, icon and `aria-invalid`; a diet tag has its word; the current page has its bar and `aria-current`; the cart shows its number.
+- **Nothing by colour alone:** a selected ingredient has its check badge, and its stepper ("One more portion of {name}", "One less portion of {name}") and "Remove {name}" replace "Add {name}", which is how assistive technology hears that it is selected; a status has its word and icon; an error has its text, icon and `aria-invalid`; a diet tag has its word; the current page has its bar and `aria-current`; the cart shows its number.
 - **Reduced motion:** every transition and every transform that moves sits inside `@media (prefers-reduced-motion: no-preference)`: colour, border and shadow transitions (`--duration-base`, `--ease-out`), the 2 px card lift and the 0.98 press. Under `reduce` nothing moves, and the arrived event's highlight stays static until the next update. A static transform is not motion and applies in both modes: the photo crop's `scale` (§7.4.7) stays outside the guard, or every reduced-motion visitor would see the grey table around each bowl.
 - **Structure:** one `h1` per page, no skipped heading level, and the landmarks `banner`, `main` and `contentinfo`. `<html lang>` follows the chosen language.
 
