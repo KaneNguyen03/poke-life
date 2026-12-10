@@ -1,0 +1,61 @@
+language: en-GB
+reviews:
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - '!**/package-lock.json'
+    - '!apps/api/prisma/migrations/**/migration.sql'
+    - '!docs/**/screenshots/**'
+    - '!docs/design/**/*.css'
+    - '!docs/quality/v1-defects.md'
+    - '!**/reports/**'
+    - '!**/*.log'
+  path_instructions:
+    - path: 'apps/api/src/modules/**'
+      instructions: |
+        Module boundaries (docs/v2-design.md §6.6; EDGES in packages/config/eslint/module-boundaries.js; the table under "API module edges" in docs/architecture.md).
+        - A file in modules/<m>/ imports another module only along <m>'s row. config, prisma, logger and http are open to every module and import only config. Lint checks relative imports; flag what it misses: an edge reached through another module's re-export, and a path into another module that does not start with ".".
+        - What has to cross a missing edge goes through a port (an injection token and its interface) in src/common/ or the OrderEvents bus. Suggest that instead of a new edge.
+        - Only modules/orders writes Order (§6.6), and payments changes an order only through OrdersService.applyEvent (§5.5). Flag create, update, upsert or delete on prisma.order or tx.order anywhere else.
+        - A change to EDGES changes the table in docs/architecture.md in the same pull request.
+    - path: 'apps/api/src/{health,openapi}/**'
+      instructions: |
+        The module-boundary lint rule does not read these folders (docs/architecture.md, "Rules enforced by nothing today"). Flag an import of a product module's files from here; health needs only prisma.
+    - path: 'apps/api/src/common/**'
+      instructions: |
+        src/common holds what crosses modules: ports and their tokens, the event bus, Actor, AppError, the Policy decorators (docs/architecture.md, "The pieces"). It imports no module and not @poke-life/domain. Flag logic that belongs to one module; it stays in that module behind a port.
+    - path: 'apps/api/src/**/*.controller.ts'
+      instructions: |
+        - Every route declares exactly one policy from src/common/policy.ts (Policy.public, authenticated, owner or admin), on the handler or the controller (design §6.3). Check it is the right one for the route in the design §6.4 table.
+        - An owner route scopes its query by the caller (where: { id, userId }), so another user's resource is a 404; admin reads go through scopeFor(actor) (§6.5); catalog writes use admin({ real: true }).
+        - A new route adds its rows to the authorization matrix (apps/api/test/authz/authz-matrix.int.test.ts and the module's matrix-rows.ts).
+        - A controller parses with a zodDto built from @poke-life/contracts, calls one service method and maps the result (§6.6).
+    - path: 'packages/domain/**'
+      instructions: |
+        Pure business rules shared by the web and the API (AGENTS.md, "Layout"; design §5.3 to §5.5). Flag any import from outside this package (Nest, React, Prisma, socket.io, zod, node: modules), any I/O (fetch, timers, storage, Date.now, Math.random) and any new dependency in its package.json. Nothing but review enforces this (docs/architecture.md, "Rules enforced by nothing today").
+    - path: 'packages/contracts/**'
+      instructions: |
+        The wire contracts (design §3, §6.1): every request, response, error code and socket event is defined here once, as a Zod schema. The API validates with them and the web parses every response and event with them. Flag a removed or renamed field or a narrowed type unless both apps change in the same pull request, and an error code added outside the closed list in errors.ts.
+    - path: 'apps/web/src/**'
+      instructions: |
+        - Server state lives in TanStack Query; the Zustand cart holds ids, selections and quantities, never prices (design §7.1).
+        - A socket event only notifies (design §8; features/orders/order-live.ts): the page invalidates its queries and fetches again over HTTP. Flag setQueryData, setQueriesData or any cache write whose data comes from a socket payload.
+        - Flag a request or response typed by hand instead of parsed with a schema from @poke-life/contracts (design §3).
+    - path: '{apps,packages,e2e}/**/*.{test,spec}.{ts,tsx,js}'
+      instructions: |
+        Tests assert behaviour a user or a client can observe (design §10): an HTTP status and body, what the API reads back, what the page shows, an event received. Flag a test whose only checks are that a mock was called, private state, or "exists" (v1 defect M1, scripts/guards/README.md); expected values read from the code under test; a skipped or todo test with no reason.
+    - path: '**/*.{ts,tsx,js,mjs,cjs,sh,yml,yaml}'
+      instructions: |
+        No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.
+  pre_merge_checks:
+    custom_checks:
+      - name: Technical debt is declared
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          The rule is in docs/architecture.md, "Technical-debt register". Find what this change adds that a later change must pay for: a shortcut with a known limit, a TODO, a skipped, removed or weakened test or check, a design rule broken on purpose, or a difference from docs/v2-design.md left in place. Pass when the change adds none, or when the pull request body names each one with where it is. Fail and list each one the body does not name.
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - docs/architecture.md
