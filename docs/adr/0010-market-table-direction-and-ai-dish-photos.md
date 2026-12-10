@@ -26,7 +26,6 @@ after plan PR 13 and before the admin pages.
 
 ## Links
 
-- [v2 design](../v2-design.md#74-visual-design) §7.4
-- [Market Table reference](../design/market-table/README.md)
+- [v2 design](../v2-design.md) §7.4, and the reference in `docs/design/market-table/`, both added by
+  pull request #54
 - [v2 build plan](../v2-plan.md) PRs 13a to 13d
-- Pull request #54

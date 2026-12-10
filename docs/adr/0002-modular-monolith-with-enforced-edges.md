@@ -34,6 +34,6 @@ interface, such as `ORDER_WATCH_POLICY` or `SESSION_ISSUER`) or the in-process o
 
 ## Links
 
-- [v2 design](../v2-design.md#66-module-boundaries-appsapisrcmodules) §6.6
+- [v2 design](../v2-design.md) §6.6, "Module boundaries"
 - [Architecture](../architecture.md#layers-and-allowed-directions)
 - Pull request #19 (plan PR 4a)

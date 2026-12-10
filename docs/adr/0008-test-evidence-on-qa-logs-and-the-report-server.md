@@ -29,5 +29,6 @@ uploaded from this host by `scripts/qa/allure-run.sh` from a clean clone of `mai
 ## Links
 
 - [Quality: logs and QA log](../quality/README.md)
-- [Quality: private Allure reports](../quality/README.md#private-allure-reports-from-codebox)
+- [Quality: where logs live](../quality/README.md#where-logs-live), and its section on private
+  Allure reports
 - Pull requests #18, #31 and #45

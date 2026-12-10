@@ -177,3 +177,15 @@ folders of other agents; a skill makes and removes its scratch folders only thro
 code), and that `compose ... down` appears only in code; prose about these commands, `/tmp` or
 `mktemp` is not judged. Self-test:
 `node scripts/guards/doc-links.test.mjs`.
+
+## The architecture module table (`module-table`)
+
+`node scripts/guards/module-table.mjs` (workflow `docs`, job `docs-links`) fails when the table
+under "API module edges" in `docs/architecture.md` disagrees with the lint rule in
+`packages/config/eslint/module-boundaries.js`. It loads the rule's own source with `EDGES`, `INFRA`
+and `DOMAIN_USERS` exported, asks the rule about every pair of modules (and `src/common`, and
+`@poke-life/domain`), and compares each row cell by cell, so an edge added to one and not the other,
+or a change to how the rule decides, fails. `--print` prints the table to paste. It reads the rule,
+not the ESLint config, so it does not notice the rule being unplugged from
+`packages/config/eslint/index.js` (gap 4 in `docs/architecture.md`). It is not a second boundary
+checker: it judges the document, not the code. Self-test: `node scripts/guards/module-table.test.mjs`.

@@ -27,4 +27,4 @@ tunnel container's address (design §6.1).
 ## Links
 
 - [v2 design](../v2-design.md#113-recommendation-a) §11.3, §6.1, §6.2
-- [v2 build plan](../v2-plan.md#pr-21a--choredeploy-release-image-production-compose-with-tunnel-deploy-with-rollback) PR 21a
+- [v2 build plan](../v2-plan.md) PR 21a

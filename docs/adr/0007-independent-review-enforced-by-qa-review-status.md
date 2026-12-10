@@ -26,8 +26,9 @@ commit status, approve, request changes or merge.
   head that merges.
 - CodeRabbit's review is advice to the author; it neither approves nor blocks
   ([`.coderabbit.yaml`](../../.coderabbit.yaml) leaves approvals off).
-- The status is set from outside the repository's agent sessions, which the agent guard cannot
-  reach; see "What holds where" in the [agent pipeline](../process/agent-pipeline.md#what-holds-where).
+- The coordinator sets the status from another machine. That agents never set it rests on
+  `AGENTS.md` and the skills today; the agent guard described in the
+  [agent pipeline](../process/agent-pipeline.md#what-holds-where) is in open pull request #16.
 
 ## Links
 

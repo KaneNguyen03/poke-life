@@ -1,0 +1,50 @@
+# Architecture decision records
+
+One record per architectural decision that is made and still holds. Each has the same five parts:
+**Status**, **Context**, **Decision**, **Consequences**, **Links**. A record links to its sources
+(a design section, a row of the decisions log, the pull request that built it) instead of
+repeating them. Once accepted, only its status changes; a change of mind is a new record that
+names the one it supersedes.
+
+## How this folder relates to the decisions log
+
+[`docs/decisions.md`](../decisions.md) stays the dated log of what Kane decided, product and process
+included, and its entries are never edited. A record here explains one architectural decision:
+it links to its row in the log, or says it has none yet, and the log links back to this index.
+The design ([`v2-design.md`](../v2-design.md)) holds the full reasoning; the
+[architecture page](../architecture.md) shows the system as built.
+
+## Records
+
+| # | Decision | Status | Decisions log | Source |
+| --- | --- | --- | --- | --- |
+| [0001](0001-monorepo-in-the-same-repository.md) | Rebuild v2 in the same repository, as one npm-workspaces monorepo | Accepted, 2026-11-29 | 1 | Design §4 |
+| [0002](0002-modular-monolith-with-enforced-edges.md) | One API process, split into modules whose edges a lint rule enforces | Accepted, 2026-11-29 | 7 (design approved) | Design §6.6 |
+| [0003](0003-session-slots-and-refresh-rotation.md) | Two session slots per browser, and a refresh token that rotates on every use | Accepted, 2026-11-29 | 7 | Design §6.2 |
+| [0004](0004-demo-sandbox-per-visitor.md) | Each demo visitor gets a sandbox of their own | Accepted, 2026-11-29 | 7 | Design §6.5 |
+| [0005](0005-simulated-payments.md) | Payments are simulated, behind the state machine a real provider would drive | Accepted, 2026-11-29 | 7 | Design §3, §5.5 |
+| [0006](0006-socket-authenticated-by-handshake-token.md) | The socket is authenticated by the handshake's access token, and by nothing else | Accepted, 2026-11-29 | 7 | Design §8 |
+| [0007](0007-independent-review-enforced-by-qa-review-status.md) | Every pull request needs an independent review, enforced by the `qa-review` status | Accepted, 2026-11-29 | 3, 8; "decision 11" is cited but has no row | [Quality](../quality/README.md#the-verdict-record) |
+| [0008](0008-test-evidence-on-qa-logs-and-the-report-server.md) | Test evidence is kept on `qa-logs`, and reports on a private Allure server | Accepted, 2026-11-29 and 2026-12-04 | None | [Quality](../quality/README.md) |
+| [0009](0009-web-on-cloudflare-pages-api-behind-tunnel.md) | The web is served by Cloudflare Pages, and the API stays behind a Cloudflare Tunnel | Accepted, 2026-12-04; design change still to be made | None yet | Replaces the web half of design §11.3 |
+| [0010](0010-market-table-direction-and-ai-dish-photos.md) | The "Market Table" visual direction, with AI-generated dish photos | Accepted, 2026-12-08 and 09 | 14 to 16 | Design §7.4 |
+
+## Adding a record
+
+Take the next number, name the file `NNNN-short-name.md`, write the five parts, and add a row
+here. When Kane made the decision, put its row number in the record and add the record to the
+list at the end of the decisions log.
+
+## What plan PR 22 still owes
+
+Plan PR 22 is the last plan section that may touch this folder (`docs/adr/**`) and
+`docs/architecture.svg`. It owes:
+
+- `docs/architecture.svg`, the README's diagram, drawn from the diagram on the
+  [architecture page](../architecture.md#layers-and-allowed-directions) as it is built then;
+- a record for each architectural decision taken in plan PRs 13a to 21b that still holds by
+  then, among them the pull-based deploy with image rollback (plan PR 21a), the AI feature's
+  server-side checks and spend cap (decision 2, design §9, plan PRs 19 and 20), and the answers to
+  the questions still open in design §13;
+- the status of [0009](0009-web-on-cloudflare-pages-api-behind-tunnel.md) once design §11.3 and
+  plan PR 21a are changed, and the decisions log has its row.
