@@ -104,10 +104,69 @@ function colors(block: string): Map<string, string> {
   );
 }
 
-const schemes = {
-  light: colors(blockAfter(css, '@theme')),
-  dark: colors(blockAfter(blockAfter(css, '@media (prefers-color-scheme: dark)'), ':root')),
-};
+const themeBlock = blockAfter(css, '@theme');
+const darkMediaBlock = blockAfter(css, '@media (prefers-color-scheme: dark)');
+const darkBlock = blockAfter(darkMediaBlock, ':root');
+
+const schemes = { light: colors(themeBlock), dark: colors(darkBlock) };
+
+const reference = readFileSync(
+  new URL('../../../../docs/design/market-table/tokens.css', import.meta.url),
+  'utf8',
+);
+
+const NOT_IN_REFERENCE = ['--breakpoint-xl'];
+const SAME_AS_TAILWIND = [
+  '--spacing',
+  '--font-weight-normal',
+  '--font-weight-medium',
+  '--font-weight-semibold',
+  '--font-weight-bold',
+];
+
+function tokensOutsideFood(block: string, skipped: readonly string[]): Record<string, string> {
+  return Object.fromEntries(
+    [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
+      .map(([, name = '', value = '']): [string, string] => [
+        name,
+        value.replace(/\s+/g, ' ').trim(),
+      ])
+      .filter(([name]) => !name.startsWith('--color-food-') && !skipped.includes(name)),
+  );
+}
+
+function withoutBlocks(source: string, opening: string): string {
+  let rest = source;
+  for (let start = rest.indexOf(opening); start >= 0; start = rest.indexOf(opening)) {
+    const open = rest.indexOf('{', start);
+    rest =
+      rest.slice(0, start) + rest.slice(open + blockAfter(rest.slice(start), opening).length + 2);
+  }
+  return rest;
+}
+
+function topLevelRules(source: string): Map<string, string> {
+  const rules = new Map<string, string>();
+  let depth = 0;
+  let start = 0;
+  let open = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === ';' && depth === 0) start = index + 1;
+    if (character === '{' && depth++ === 0) open = index;
+    if (character === '}' && --depth === 0) {
+      rules.set(
+        source.slice(start, open).trim(),
+        source
+          .slice(open + 1, index)
+          .replace(/\s+/g, ' ')
+          .trim(),
+      );
+      start = index + 1;
+    }
+  }
+  return rules;
+}
 
 function luminance(hex: string): number {
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) => {
@@ -131,6 +190,49 @@ describe('theme.css', () => {
 
   it.each(COLOR_TOKENS)('gives --color-%s a light and a dark value', (token) => {
     expect([schemes.light.has(token), schemes.dark.has(token)]).toEqual([true, true]);
+  });
+
+  it('declares colour tokens nowhere but @theme and the dark block', () => {
+    const rest = css.replace(themeBlock, '').replace(darkMediaBlock, '');
+    expect(rest.match(/--color-[\w-]+\s*:/g) ?? []).toEqual([]);
+  });
+
+  it('sets every token of @theme and of the dark block to its value in the reference tokens.css', () => {
+    expect({
+      light: tokensOutsideFood(themeBlock, NOT_IN_REFERENCE),
+      dark: tokensOutsideFood(darkBlock, []),
+    }).toEqual({
+      light: tokensOutsideFood(blockAfter(reference, ':root'), SAME_AS_TAILWIND),
+      dark: tokensOutsideFood(
+        blockAfter(blockAfter(reference, '@media (prefers-color-scheme: dark)'), ':root'),
+        [],
+      ),
+    });
+  });
+
+  it('gives each @font-face the family and weight its file is named for', () => {
+    const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map(([, body = '']) => {
+      const family = /font-family:\s*'([^']+)'/.exec(body)?.[1];
+      const weight = /font-weight:\s*([\d ]+);/.exec(body)?.[1];
+      return `${/\/fonts\/([^']+)'/.exec(body)?.[1] ?? ''}: ${family ?? ''} ${weight ?? ''}`;
+    });
+    const named = FONT_FILES.map((file) => {
+      const [, family = '', weight = ''] =
+        /^(fraunces|be-vietnam-pro)-(?:latin|vietnamese)-([\d_]+)\.woff2$/.exec(file) ?? [];
+      return `${file}: ${family === 'fraunces' ? 'Fraunces' : 'Be Vietnam Pro'} ${weight.replace('_', ' ')}`;
+    });
+    expect(faces.sort()).toEqual(named);
+  });
+
+  it('draws the focus ring outside any layer: 3 px solid focus colour, offset 3 px', () => {
+    expect(topLevelRules(css).get(':focus-visible')).toBe(
+      'outline: 3px solid var(--color-focus); outline-offset: 3px;',
+    );
+  });
+
+  it('sets transition and transform only under prefers-reduced-motion: no-preference', () => {
+    const unguarded = withoutBlocks(css, '@media (prefers-reduced-motion: no-preference)');
+    expect(unguarded.match(/(?:^|[\s;{])(?:transition|transform)\s*:/g) ?? []).toEqual([]);
   });
 
   it('gives every colour token outside the food drawings a dark value', () => {
