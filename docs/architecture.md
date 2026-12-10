@@ -209,8 +209,8 @@ import shows it.
 
 ## Rules enforced by nothing today
 
-Each rule below is written in the design or in `AGENTS.md`, and the change next to it passes every
-check above. This list is the brief for the pull request that tightens the layering check.
+Each rule below is written where its row says (the design, `AGENTS.md`, an ADR or this page), and
+the change next to it passes every check above. This list is the brief for the pull request that tightens the layering check.
 
 | # | Rule, and where it is written | A change that slips through | Shown |
 | --- | --- | --- | --- |
@@ -246,8 +246,9 @@ The code is right about what runs; these are the places a reader of the design w
 - The module edges are enforced by the custom rule `poke/module-boundaries`, not by
   `no-restricted-imports` (§4, §6.6). Infrastructure modules may import `config` (§6.6 says they
   call nothing).
-- `orders` writes the `Payment` rows as well as `Order`, and there is no `PaymentProvider`
-  interface; `payments` owns the simulate route and the expiry job (§3, §6.6).
+- `orders` writes the `Payment` rows as well as `Order`, as §5.3 and §5.5 describe, so §6.6's
+  `payments` row (which owns `Payment` and a `PaymentProvider`) does not hold: there is no
+  `PaymentProvider` interface, and `payments` owns the simulate route and the expiry job (§3).
 - The `Policy` decorators live in `src/common/policy.ts` and the guard in `http`, not in `auth`
   (§6.6). There is no `logger` module and no pino; logging uses Nest's `Logger` (§6.1).
 - `scopeFor(actor, access)` returns `{}` for a real admin (§6.5 says `{ sandboxId: null }`) and
@@ -260,8 +261,9 @@ The code is right about what runs; these are the places a reader of the design w
 - The web router is a data router (`createBrowserRouter`), not library mode; forms read `FormData`
   and parse with the contracts, without react-hook-form; web tests do not use Testing Library
   (§7.1, §10).
-- The web build is one 569.5 kB chunk, 173.6 kB gzip (measured with `vite build` on `fb72dab`),
-  above the 150 kB gzip target for the menu page (§12).
+- The web's entry chunk, which every page loads, is 569.5 kB, 173.6 kB gzip (measured with
+  `vite build` on `fb72dab`; only the 1.1 kB admin layout is split off), above the 150 kB gzip
+  target for the menu page (§12).
 - The web is to be served by Cloudflare Pages, not Vercel
   ([ADR 0009](adr/0009-web-on-cloudflare-pages-api-behind-tunnel.md)); §11.2 and §11.3 still say
   Vercel.
@@ -288,11 +290,10 @@ merge is left out. "On main" is as of `fb72dab`.
 | A failure notice is lost when the cart changes while the order is sent | `checkout/CheckoutPage.tsx` | The customer is not told the press failed | [#47 QA re-review N4](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239) | Yes |
 | A signed-out visitor on `/pay/:id` is told the session ended, with no way on | `checkout/PayPage.tsx` | A misleading dead end | [#47 QA N9](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6192778225) | Yes |
 | An unconfirmed cancel keeps the old snapshot and "Pay now"; history is not updated | `orders/order-cancel.ts`, `orders/OrderPage.tsx` | A stale action on screen; the API still refuses payment | [#50 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6212635211) | Partly: the socket corrects it while connected |
-| A 409 followed by a still-cancellable refetch hides Cancel | `orders/order-cancel.ts` | Cancel is hidden until a reload | [#50 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/50#discussion_r4819476665) | Yes |
 | A cancel conflict followed by the order's event can end on a contradictory notice | `orders/order-live.ts` (`cancelQueries`) | A confusing notice; nothing lost | [#52 QA N1](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
 | The live socket goes silent when a token refresh fails on the network | `shared/realtime/realtime.ts` | About 45 s with no updates and no indicator | [#52 QA N3](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
 | Rules no test pins: cart comparison by identity, `cancelQueries` in Pay, which 5xx count as unknown, timeline tie order | `checkout/*`, `orders/OrderPage.tsx` | Mutants survive CI | [#47 QA re-review](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239), [#50 QA N4](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6213490559) | Yes for #47's; the timeline ones not re-run since #52 |
-| `socket.io-client` is imported statically | `shared/realtime/realtime.ts` | About 15 kB gzip more for every visitor, signed in or not | [#52 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes (one 173.6 kB gzip chunk) |
+| `socket.io-client` is imported statically | `shared/realtime/realtime.ts` | About 15 kB gzip more for every visitor, signed in or not | [#52 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes (in the 173.6 kB gzip entry chunk) |
 
 **API and realtime**
 
@@ -341,4 +342,6 @@ merge is left out. "On main" is as of `fb72dab`.
 
 Closed since their reviews: `e2e` became a required check after #47; the preview proxy carries
 WebSockets, the conflict refetch has an e2e test (#52); the in-flight checkout has its e2e test
-(#50); the Allure self-test flake was fixed (#51).
+(#50); the Allure self-test flake was fixed (#51). Not debt: CodeRabbit's note on #50 that a 409
+followed by a still-cancellable refetch hides Cancel cannot happen, as
+[#52 QA N6](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) showed.
