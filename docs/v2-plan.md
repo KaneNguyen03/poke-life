@@ -72,7 +72,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 **Changed in the revision of 2026-12-09:**
 
-- The visual design track, PRs 13a to 13d (design §7.4), lands after 13 and before 14, as Kane decided (decisions 14 to 16). That makes 29 PRs.
+- The visual design track, PRs 13a to 13d (design §7.4), lands after 13 and before 14, as Kane decided (decision 14). That makes 29 PRs.
 - 14, 15, 16 and 18 now wait for 13c and 13d, so every admin and chat screen is built on the design system instead of being restyled later.
 - The live bowls of PRs 10 and 11 gain shoyu: without a sauce the bowl rules (§5.3) keep "Add to cart" disabled. PR 11's figure becomes 525 kcal, the bowl its e2e spec already orders.
 

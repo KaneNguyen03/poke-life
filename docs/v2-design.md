@@ -313,7 +313,7 @@ Server state uses TanStack Query. The cart is a Zustand store persisted to `loca
 
 ### 7.4 Visual design
 
-The web app's look is **Direction 1, "Market Table"** (Kane, 8 and 9 December 2026, decisions 14 to 16): warm, photo-led and friendly. This section is the specification that plan PRs 13a to 13d build and that their reviewers check; every later screen (PRs 14 to 18 and 20) is built from it. The reference a reviewer compares against is in [`docs/design/market-table/`](design/market-table/README.md): its `tokens.css`, the direction's notes and the screenshots. Where the reference and this section differ, this section wins.
+The web app's look is **Direction 1, "Market Table"**: warm, photo-led and friendly. Kane picked the direction (decision 17), the timing right after plan PR 13 (decision 14), AI-generated dish photos (decision 15) and their style, shot from above on a light stone surface (decision 16). Everything else in this section comes from the design brief and the reference, among them the speckled off-white bowl and the grey of the table, the fonts, a photo for every product, and the statement that the photos are AI-generated. This section is the specification that plan PRs 13a to 13d build and that their reviewers check; every later screen (PRs 14 to 18 and 20) is built from it. The reference a reviewer compares against is in [`docs/design/market-table/`](design/market-table/README.md): its `tokens.css`, the direction's notes and the screenshots. Where the reference and this section differ, this section wins.
 
 #### 7.4.1 Principles
 
@@ -509,9 +509,9 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 
 #### 7.4.7 Photos
 
-- **The photos are AI-generated.** All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. The app says so in its footer on every page ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section.
-- **One style.** Square, 1024 × 1024 source, shot straight from above, one dish centred in a speckled off-white bowl or plate on a light grey stone table, nothing crossing the rim. A photo that does not match is not used.
-- **Every product has one.** The ten seeded products each have their own photo, named by the product slug.
+- **The photos are AI-generated** (decision 15). All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. As the design brief asks, the app says so in its footer on every page ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section.
+- **One style.** Shot straight from above on a light stone surface (decision 16); the design brief adds a square 1024 × 1024 source, one dish centred in a speckled off-white bowl or plate, a light grey table, and nothing crossing the rim. A photo that does not match is not used.
+- **Every product has one** (design brief). The ten seeded products each have their own photo, named by the product slug.
 
 | Photo | Product | Bowl ratio |
 |---|---|---|

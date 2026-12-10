@@ -15,7 +15,7 @@ The text after the screenshot table is the design agent's note on the direction,
 
 Where this copy departs from the mockup, following Kane's decisions and the design brief:
 
-1. **Every product has its own photo** (decision 16). The "Placeholders" paragraph of §3 and the
+1. **Every product has its own photo** (the design brief). The "Placeholders" paragraph of §3 and the
    `menu.placeholderPhoto` string of §4 no longer apply. The screenshots still show the side
    cards with a bowl photo and a "Placeholder photo" caption.
 2. **Light `--color-line-strong` is `#947f6c`**, not the mockup's `#9a8571`. The mockup value
