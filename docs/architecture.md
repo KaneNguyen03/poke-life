@@ -4,7 +4,8 @@ poke-life v2 as it is built on `main`, for a reader with ten minutes. The intent
 [v2 design](v2-design.md); the decisions behind it, one per record, are in [`adr/`](adr/README.md).
 Where the code and the design differ, this page follows the code and says so
 ([below](#where-main-differs-from-the-design)). It was written against `main` at `fb72dab`, and
-still holds at `ad4f252`, where #54 changed documents only. The module table is checked against
+still holds at `ad4f252`, where #54 changed no product code (documents, the plan's scope file and
+one count in the guards' self-test). The module table is checked against
 the lint rule on every pull request; the rest is kept by review.
 
 ## The pieces
@@ -65,9 +66,9 @@ dotted one is a call over the network. Nothing points into
 
 | Layer | May import | Enforced by |
 | --- | --- | --- |
-| `apps/web/src/app` | `features`, `shared`, packages | nothing |
+| `apps/web/src/app` | `features`, `shared`, packages; `features/admin` only through `import()` | the admin-chunk rule of the next row; the rest: nothing |
 | `apps/web/src/features/*` | `shared`, other features, `contracts`, `domain`; `features/admin` only through `import()` in the route table | the admin chunk: `@typescript-eslint/no-restricted-imports` in `apps/web/eslint.config.js`; the rest: nothing |
-| `apps/web/src/shared` | `contracts`, other `shared` folders (it imports no feature and not `app` today; no document makes that a rule) | nothing |
+| `apps/web/src/shared` | `contracts`, other `shared` folders (it imports no feature and not `app` today; no document makes that a rule) | the admin-chunk rule of the row above; the rest: nothing |
 | `apps/api/src/modules/<m>` | its own files, the modules of its row below, `contracts`, `domain` where the row says yes | `poke/module-boundaries` (`packages/config/eslint/module-boundaries.js`), in `npm run lint`: `.ts` files only, and imports whose path is a string starting with `.` into another module, or `@poke-life/domain`. Not the forms of gaps 2, 3 and 15 to 18 |
 | `apps/api/src/common` | `contracts` and frameworks, no module, not `domain` | `poke/module-boundaries`, with the same limits: not the forms of gaps 3, 15, 16 and 17 |
 | `apps/api/src/health`, `openapi/`, root files | anything | nothing: the rule does not read them ([gap 1](#rules-enforced-by-nothing-today)) |
@@ -104,8 +105,9 @@ fails CI (workflow `docs`, job `docs-links`) when it and `EDGES` disagree, and
 The edges in use on `main` are a subset: `auth → users`, `demo → users`, `orders → catalog`,
 `orders → demo` (the pure `scope.ts` only) and `payments → orders` (`OrdersService.applyEvent`
 only). `realtime` imports no product module; it reaches `auth` through `TOKEN_VERIFIER`, `orders`
-through `ORDER_WATCH_POLICY` and the bus. `demo` reaches `auth` through `SESSION_ISSUER`. These
-ports are bound in global Nest modules, so the dependency is real at run time even where no
+through `ORDER_WATCH_POLICY` and the bus. `demo` reaches `auth` through `SESSION_ISSUER`, and
+`demo`, `payments` and `realtime` get `Clock` from auth's global module. These ports are bound in
+global Nest modules, so the dependency is real at run time even where no
 import shows it.
 
 ## Three flows
@@ -150,14 +152,15 @@ import shows it.
    `WEB_ORIGINS` (else `FORBIDDEN`) and the token must verify (else `UNAUTHENTICATED`, and the
    client refreshes once and retries). The socket joins `user:{id}` and, for an admin, the
    `admins:{scope}` rooms from `ORDER_WATCH_POLICY`; a timer disconnects it when its token expires.
-   Joining `order:{id}` goes through `order.watch`, checked by the same port.
+   Joining `order:{id}` goes through `order.watch`, checked by the same port; no web code sends it
+   yet, and the order page hears its order through `user:{id}`.
 3. **Emit**: the gateway subscribes to `OrderEvents`; each change goes to `order:{id}`,
    `user:{owner}`, `admins:real` and, for a sandbox order, `admins:{sandboxId}`, as
    `order.updated { id, status, at }`.
 4. **React** (`apps/web/src/features/orders/order-live.ts`, used by `OrderPage.tsx`): the payload
-   is parsed with the contract's schema; if it names the shown order, the order query and the
-   history are invalidated, and TanStack Query fetches them again over HTTP. The same happens on
-   every (re)connection. The event's data never goes into the cache.
+   is parsed with the contract's schema; if it names the shown order, the order query is
+   invalidated and TanStack Query fetches it again over HTTP, and the history is marked stale, to
+   be fetched when `/orders` shows it next. The same happens on every (re)connection. The event's data never goes into the cache.
 
 ### Flow 3: a demo visitor's sandbox and its two session slots
 
@@ -174,13 +177,15 @@ import shows it.
    `poke_rt_admin` (204, no body). The web then opens `/admin` in a new tab.
 4. **Slots** (`apps/web/src/shared/api/slot.ts`, `client.ts`): `/admin` and below use the `admin`
    slot, everything else `customer`. Each slot has its own client, Web Lock and `BroadcastChannel`
-   (`poke-refresh:<slot>`). Its `/auth/login`, `/auth/refresh` and `/auth/logout` requests carry
-   `X-Poke-Slot` (requests with a bearer token do not); the server touches only that slot's cookie
-   and refuses a role that does not match it.
+   (`poke-refresh:<slot>`). Its requests to `/auth/register`, `/auth/login`, `/auth/refresh` and
+   `/auth/logout` carry `X-Poke-Slot`; a request with a bearer token carries it only if its caller
+   adds it. On login, refresh and logout the server touches only that slot's cookie and refuses a
+   role that does not match it; register always issues a customer session.
 5. **Refresh rotation** (`apps/api/src/modules/auth/auth.service.ts`): the token family is locked,
    the presented token judged: current, rotate; replaced under 10 seconds ago, 409 `REFRESH_RACE`
    and the client retries once after 200 ms; older or revoked, the family is revoked and the answer
-   is 401 `REFRESH_REUSED`. An expired sandbox's tokens are refused.
+   is 401 `REFRESH_REUSED`. An expired sandbox's refresh tokens are refused; an access token
+   already issued lives out its 15 minutes.
 6. **Scope** (`demo/scope.ts`, `scopeFor`): a sandbox admin reads their sandbox plus the seed
    sandbox and writes only their own; a real admin reads everything. Catalog writes need a real
    admin.
@@ -194,11 +199,11 @@ import shows it.
 | --- | --- | --- | --- |
 | Module edges (design §6.6) | `poke/module-boundaries`, and its RuleTester cases | `CI / lint`, `CI / unit` | Gaps 1 to 4 below |
 | The module table on this page matches the rule | `scripts/guards/module-table.mjs` and its self-test | `docs / docs-links` | Whether the rule is still wired into the lint config (gap 4) |
-| Admin pages load as a lazy chunk (§7.1) | `no-restricted-imports` in `apps/web/eslint.config.js` | `CI / lint` | Type-only imports, by design |
+| Admin pages load as a lazy chunk (§7.1) | `@typescript-eslint/no-restricted-imports` in `apps/web/eslint.config.js`, on every file of `src/` but `features/admin` | `CI / lint` | Type-only imports, by design |
 | Every route declares exactly one policy (§6.3) | `PolicyBootCheck` stops the boot; its `[v1:M3]` test and planted `v1-m3-*` cases | `CI / unit`, `planted-defects` | Whether it is the right policy |
 | Every route answers every kind of caller as its row says (§6.3, §10) | The authorization matrix in `apps/api/test/authz/`: 8 callers, and a route without rows fails | `CI / api` | Response contents, and how ownership is checked (gap 10) |
 | Bodies, queries and params are parsed (§6.1) | The global `ZodValidationPipe`; `[v1:S4]` tests, planted `v1-s4-*` cases | `CI / unit`, `planted-defects` | Where the schema comes from (gap 7) |
-| Strict TypeScript with `noUncheckedIndexedAccess` | `tsc` in every workspace and `e2e/` | `CI / typecheck`, `CI / build` | `as` casts |
+| Strict TypeScript with `noUncheckedIndexedAccess` | `tsc` in every workspace and `e2e/` | `CI / typecheck`; `CI / build` compiles contracts, domain and the API with `tsc` and the web with Vite | `as` casts |
 | typescript-eslint `strictTypeChecked`, Prettier, lint never fixes | ESLint with `--max-warnings 0`, `prettier --check`, `v1-checks.mjs` (M5) | `CI / lint`, `defect-register` | A used `eslint-disable` with no reason (gap 12) |
 | Domain line coverage of at least 95 % (§10) | The Vitest threshold in `packages/domain` | `CI / unit` | The other workspaces have no threshold |
 | Schema and migrations agree | `prisma migrate diff --exit-code` after `migrate deploy` | `CI / migrate-diff` | Hand-written `CHECK` constraints, which Prisma does not model; only CodeRabbit's migration instruction and the QA review read them |
@@ -293,7 +298,7 @@ A pull request that adds debt says so in its body, with where it is; CodeRabbit'
 "Technical debt is declared" ([`.coderabbit.yaml`](../.coderabbit.yaml)) warns when it does not.
 Debt that outlives its pull request gets a row here. The rows below start from what the reviews of
 #47 to #53 left open (QA reviews, CodeRabbit, and each body's Tradeoffs); what was fixed before its
-merge is left out. "On main" is as of `fb72dab`; #54 changed no code since.
+merge is left out. "On main" is as of `fb72dab`; #54 changed no product code since.
 
 **Web: checkout, orders and the session client**
 
@@ -306,10 +311,10 @@ merge is left out. "On main" is as of `fb72dab`; #54 changed no code since.
 | A resend after 422 replaces a corrected address or note with the committed one | `checkout/attempts.ts` | The order goes to the old address with no notice | [#47 QA re-review N5](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239) | Yes; it was assigned to plan PR 12, which merged without it |
 | A failure notice is lost when the cart changes while the order is sent | `checkout/CheckoutPage.tsx` | The customer is not told the press failed | [#47 QA re-review N4](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239) | Yes |
 | A signed-out visitor on `/pay/:id` is told the session ended, with no way on | `checkout/PayPage.tsx` | A misleading dead end | [#47 QA N9](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6192778225) | Yes |
-| An unconfirmed cancel keeps the old snapshot and "Pay now"; history is not updated | `orders/order-cancel.ts`, `orders/OrderPage.tsx` | A stale action on screen; the API still refuses payment | [#50 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6212635211) | Partly: the socket corrects it while connected |
+| An unconfirmed cancel keeps the old snapshot and "Pay now"; history is not updated | `orders/order-cancel.ts`, `orders/OrderPage.tsx` | A stale action on screen; the API still refuses payment | [#50 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6212635211), [and again](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6213927198) | Partly: the socket corrects it while connected |
 | A cancel conflict followed by the order's event can end on a contradictory notice | `orders/order-live.ts` (`cancelQueries`) | A confusing notice; nothing lost | [#52 QA N1](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
 | The live socket goes silent when a token refresh fails on the network | `shared/realtime/realtime.ts` | About 45 s with no updates and no indicator | [#52 QA N3](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
-| Rules no test pins: cart comparison by identity, `cancelQueries` in Pay, which 5xx count as unknown, timeline tie order | `checkout/*`, `orders/OrderPage.tsx` | Mutants survive CI | [#47 QA re-review](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239), [#50 QA N4](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6213490559) | Yes for #47's; the timeline ones not re-run since #52 |
+| Rules no test pins: cart comparison by identity, `cancelQueries` in Pay, which 5xx count as unknown, timeline tie order, the per-order remount key on `OrderFlow` | `checkout/*`, `orders/OrderPage.tsx` | Mutants survive CI | [#47 QA re-review](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239), [#47 QA final N2](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6202323218), [#50 QA N4](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6213490559) | Yes for #47's; the two of #50 not re-run since #52 |
 | `socket.io-client` is imported statically | `shared/realtime/realtime.ts` | About 15 kB gzip more for every visitor, signed in or not | [#52 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes (in the 173.6 kB gzip entry chunk) |
 
 **API and realtime**
@@ -333,19 +338,19 @@ merge is left out. "On main" is as of `fb72dab`; #54 changed no code since.
 | --- | --- | --- | --- | --- |
 | `npm run test:e2e` resets the checkout's database before Playwright checks its ports | root `package.json` | Local data lost even when no test runs | [#47 QA N13](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6192778225) | Yes, as designed |
 | A failed e2e run uploads traces holding throwaway session tokens, public for 90 days | `playwright.config.ts`, `ci.yml` | Low: the tokens come from the runner's own database | [#47 QA N11](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6192778225) | Yes, accepted |
-| The kitchen e2e no longer pins the fetch after `ORDER_INVALID_TRANSITION` | `e2e/orders.spec.ts` | Only the unit test would catch it | [#52 QA N7](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Not verified |
+| The kitchen e2e no longer pins the fetch after `ORDER_INVALID_TRANSITION` | `e2e/orders.spec.ts` | Only the unit test would catch it | [#52 QA N7](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes: in `orders.spec.ts` the page shows Preparing from the socket before the 409 arrives, so no assertion needs the fetch after it |
 | Realtime tests fall under general labels in the Allure feature map | `packages/config/allure/index.js` | No realtime feature in the reports | [#52 QA N10](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
 | The CI print filter prints encoded forms the log guard refuses; labels and NUL bytes bypass it; it over-masks and backtracks | `scripts/qa/qa.test.sh` | A failing run's evidence can leak into a public log, or be refused by `save-log.sh` | [#51 QA re-review S3, N7, N12](https://github.com/KaneNguyen03/poke-life/pull/51#pullrequestreview-6228142736) | Yes; #53 (open) addresses most |
 | Neither log guard has a rule for a private-network IPv6 address | `scripts/qa/gitleaks-logs.toml`, `.gitleaks.toml` | Such an address passes into `qa-logs` and through `secret-scan` | [#51 QA re-review N12](https://github.com/KaneNguyen03/poke-life/pull/51#pullrequestreview-6228142736) | Yes; #53 adds it to the log guard only |
 | `save-log.sh` scans once with gitleaks, which skips text across chunk cuts, behind binary signatures, without a rule keyword, and under a `node_modules/` path | `scripts/qa/save-log.sh` | A log can reach public `qa-logs` unscanned | [#53 QA N4, N8](https://github.com/KaneNguyen03/poke-life/pull/53#pullrequestreview-6271815437) | Yes (the `node_modules` case from QA's probe) |
-| One refused item drops a CI attempt's whole archive; refusals print original paths | `scripts/qa/archive-ci-run.sh`, `save-log.sh` | Evidence lost after 90 days | [#53 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/53#pullrequestreview-6254318005) | Yes |
-| Self-tests claim more than they check; kills do not check the process's identity; a late stub is never stopped; the recording start and a signal window are unpinned | `scripts/qa/qa.test.sh`, `scripts/qa/allure.test.mjs`, `scripts/qa/allure-run.sh` | Regressions pass; on the shared host a reused pid could be killed | [#51 QA re-review N6, N8 to N10, N12](https://github.com/KaneNguyen03/poke-life/pull/51#pullrequestreview-6228142736) | Yes; #53 (open) addresses some |
+| One refused item drops a CI attempt's whole archive; refusals print original paths | `scripts/qa/archive-ci-run.sh`, `save-log.sh` | Evidence lost after 90 days | [#53 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/53#pullrequestreview-6254318005), [on paths](https://github.com/KaneNguyen03/poke-life/pull/53#pullrequestreview-6255373689) | Yes |
+| Self-tests claim more than they check; kills do not check the process's identity, and a stub's kill can throw `ESRCH` and leave its temporary home; a late stub is never stopped; the recording start and a signal window are unpinned | `scripts/qa/qa.test.sh`, `scripts/qa/allure.test.mjs`, `scripts/qa/allure-run.sh` | Regressions pass; on the shared host a reused pid could be killed | [#51 QA re-review N6, N8 to N10, N12](https://github.com/KaneNguyen03/poke-life/pull/51#pullrequestreview-6228142736) | Yes; #53 (open) addresses some |
 | Failing `node --test` output carries absolute home paths into public logs | `scripts/qa/qa.test.sh` | Host user names in public logs | [#51 QA N4](https://github.com/KaneNguyen03/poke-life/pull/51#pullrequestreview-6217110668) | Yes |
 | The cause of the Allure self-test flake was never reproduced | `scripts/qa/allure-run.sh` | A required check could still flake on `main` | [#51 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/51) | Not verified: 2 green runs since |
 | A failed save of one eval tier leaves a run half-published; one refused file drops every tier, without naming the rule | `scripts/qa/archive-ci-run.sh`, `scripts/qa/eval-results.mjs` | Holes in the eval trend that a re-run cannot fill | [#48 QA](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200425071), [#48 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/48#discussion_r4804749073) | Yes |
-| The scorer runs on the runner's Node, not Node 26; scored files have no size cap; format rules are partly pinned; scores from pull-request runs are trusted | `.github/workflows/test-logs.yml`, `scripts/qa/eval-results.mjs` | A later trend can break or read untrusted scores | [#48 QA N1, N6](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200425071), [#48 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200589719) | Yes; the Node one partly, since it works today |
+| The scorer runs on the runner's Node, not Node 26; scored files have no size cap; format rules are partly pinned, and the writer rules do not say `ref` must be non-empty; scores from pull-request runs are trusted | `.github/workflows/test-logs.yml`, `scripts/qa/eval-results.mjs` | A later trend can break or read untrusted scores | [#48 QA N1, N6](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200425071), [#48 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200589719), [#48 QA re-review](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200939625) | Yes; the Node one partly, since it works today |
 | `review-verdict` is advisory: not required, judges a review only when submitted, its workflow comes from the PR, and nothing withdraws `qa-review` after a later failure | `.github/workflows/review-verdict.yml`, `docs/quality/README.md` | The coordinator's hand check is the real gate | [#49 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/49), [#49 QA N3](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6212216440) | Yes, by design |
-| The verdict contract is split between the schema and the code; a valid record need not list every finding; the CI archive keeps the conclusion, not the `ok` line; some invisible characters pass | `scripts/qa/review-verdict.*`, `scripts/qa/archive-ci-run.sh` | Eval scores and audits can undercount | [#49 QA N4](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6212216440), [#49 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6201790884), [#49 QA final](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6213775627) | Yes |
+| The verdict contract is split between the schema and the code; a valid record need not list every finding; the CI archive keeps the conclusion, not the `ok` line; the by-hand check's `ok` line is not tied to the review being read; some invisible characters pass | `scripts/qa/review-verdict.*`, `scripts/qa/archive-ci-run.sh` | Eval scores and audits can undercount | [#49 QA N4](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6212216440), [#49 CodeRabbit](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6201790884), [#49 QA final](https://github.com/KaneNguyen03/poke-life/pull/49#pullrequestreview-6213775627) | Yes |
 
 **Documents**
 
@@ -353,12 +358,13 @@ merge is left out. "On main" is as of `fb72dab`; #54 changed no code since.
 | --- | --- | --- | --- | --- |
 | The agent pipeline says CI keeps traces and videos of passing e2e tests; it keeps none | `docs/process/agent-pipeline.md` | A reviewer looks for evidence that does not exist | [#47 QA N7](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6192778225) | Yes |
 | The documents describe an agent guard and an `agent-guard` workflow that are in open pull request #16, not on `main` | `docs/process/agent-pipeline.md`, `docs/quality/README.md`, `.github/workflows/test-logs.yml` | A reader takes a guard for granted that does not run | This page | Yes |
-| Skills and the quality README cite "decision 11" (the `qa-review` status), which has no row in the decisions log | `.claude/skills/*`, `docs/quality/README.md`, `docs/decisions.md` | The rule's source cannot be found | This page | Yes |
+| Skills, the quality README and the QA log script cite "decision 11" (the `qa-review` status), which has no row in the decisions log on `main`; it and decision 12 (the protection of `qa-logs`) are drafted in open pull request #16 | `.claude/skills/*`, `docs/quality/README.md`, `scripts/qa/qa-log.mjs`, `docs/decisions.md` | A reader of `main` cannot find the rule's source | [#55 QA N4](https://github.com/KaneNguyen03/poke-life/pull/55#pullrequestreview-6284644280) | Yes, until #16 merges |
 | The defect register names the e2e spec as C2's proof; the proof is the `[v1:C2]` unit test | `docs/quality/v1-defects.json` | The register points at the wrong guard | [#47 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/47) | Yes |
 | A heading and a link in the quality README name the private development host | `docs/quality/README.md` | Privacy hygiene; nothing new disclosed | [#48 QA N3](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200425071) | Yes |
 
 Closed since their reviews: `e2e` became a required check after #47; the preview proxy carries
 WebSockets, the conflict refetch has an e2e test (#52); the in-flight checkout has its e2e test
-(#50); the Allure self-test flake was fixed (#51). Not debt: CodeRabbit's note on #50 that a 409
+(#50); #51 replaced the Allure self-test's `date` call, though the flake's cause was never
+reproduced (the row above). Not debt: CodeRabbit's note on #50 that a 409
 followed by a still-cancellable refetch hides Cancel cannot happen, as
 [#52 QA N6](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) showed.
