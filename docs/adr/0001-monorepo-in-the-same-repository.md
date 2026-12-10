@@ -23,7 +23,8 @@ both. v1 stays reachable at tag `v1-2024`, in the history, and in the
 - Workspace packages resolve to their sources in development through the `@poke-life/source`
   export condition, so lint, typecheck, tests and `npm run dev` need no build ([AGENTS.md](../../AGENTS.md),
   "Workspace packages"). The API build and production use each package's `dist/`.
-- The first v2 pull request deleted the v1 tree in the same commit that added the skeleton (#12).
+- The first plan pull request (plan PR 1, #12) deleted the v1 tree in the same commit that added
+  the skeleton.
 - The lockfile is one file for every workspace; the guards check where each entry comes from
   ([CI guards](../../scripts/guards/README.md#routes-for-a-product-change)).
 

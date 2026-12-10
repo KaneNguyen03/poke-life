@@ -1,7 +1,7 @@
 # 0002. One API process, split into modules whose edges a lint rule enforces
 
 - **Status:** Accepted, 2026-11-29 (design approved, [decision 7](../decisions.md)); the rule
-  landed with the first modules in plan PR 4a (#19)
+  landed in plan PR 4a (#19) with the `http` module, after `config` and `prisma` (plan PR 3, #14)
 
 ## Context
 
@@ -24,8 +24,9 @@ interface, such as `ORDER_WATCH_POLICY` or `SESSION_ISSUER`) or the in-process o
 
 - `npm run lint` fails on a forbidden import, and a new module folder fails lint until it has a
   row in `EDGES`.
-- The rule reads only files under `src/modules/` and `src/common/`, and only import specifiers
-  that start with `.`; what it does not see is listed in
+- The rule reads only files under `src/modules/` and `src/common/`. Of their imports it judges
+  `@poke-life/domain` against `DOMAIN_USERS`, and module-to-module imports only when the specifier
+  starts with `.`; what it does not see is listed in
   [Architecture: enforced by nothing](../architecture.md#rules-enforced-by-nothing-today).
 - The module table in [Architecture](../architecture.md#api-module-edges) is checked against the
   rule in CI (`scripts/guards/module-table.mjs`), so the two cannot disagree.

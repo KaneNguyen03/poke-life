@@ -5,9 +5,10 @@
 
 ## Context
 
-A portfolio demo cannot take real money, and v1's QR bank transfer and its transaction CRUD were
-a source of authorization holes (v1 inventory S4). The engineering worth showing is the payment
-state machine and its consistency with the order, not a provider's SDK.
+A portfolio demo cannot take real money, and v1's transaction routes were a source of
+authorization holes (v1 inventory S3): any signed-in user could read every payment, and any
+customer could mark an order's payment finished through `PATCH /order/:id`. The engineering worth
+showing is the payment state machine and its consistency with the order, not a provider's SDK.
 
 ## Decision
 

@@ -6,8 +6,9 @@
 ## Context
 
 The demo shows a customer view and an admin view side by side in one browser (design §6.5). One
-cookie per browser would let the second sign-in replace the first. v1 kept tokens where scripts
-could read them and its logout did not revoke anything (v1 inventory S2).
+cookie per browser would let the second sign-in replace the first. v1 kept both tokens in
+`localStorage` (v1 inventory S6), and its logout cleared every user's refresh token instead of the
+caller's (S2).
 
 ## Decision
 

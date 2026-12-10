@@ -21,12 +21,13 @@ cleanup job, and the cascade removes everything they created.
 
 ## Consequences
 
-- Every row a sandbox user writes must carry the sandbox's id, or cleanup leaves it behind (design
-  §5.3, `Order.sandboxId = User.sandboxId`).
+- Every order (and, from plan PR 17, every chat thread) must carry its user's sandbox id (design
+  §5.3, `Order.sandboxId = User.sandboxId`). A row that breaks this blocks that sandbox's cleanup,
+  because `Order` to `User` is `NoAction`; lines, events, payments and tokens go with the cascade.
 - On the public deploy registration is off, so every customer there is a sandbox guest.
 - Limits: 5 sandboxes per hour per client IP and 500 alive at once.
-- Seed orders keep the admin board and statistics from looking empty; plan PR 21b rebuilds them
-  nightly.
+- Seed orders, added by plan PR 16 (none on `main` yet), keep the admin board and statistics from
+  looking empty; plan PR 21b rebuilds them nightly.
 
 ## Links
 

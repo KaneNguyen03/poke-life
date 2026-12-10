@@ -255,8 +255,8 @@ The code is right about what runs; these are the places a reader of the design w
   narrows writes to the caller's own sandbox.
 - `POST /demo/sandboxes/current/admin-session` declares `authenticated`, and the service accepts
   only a sandbox customer (§6.4 says "sandbox customer").
-- The seed sandbox holds no orders on `main`; the cleanup job has no timer (§6.5, §11.3; plan PR
-  21b).
+- The seed sandbox holds no orders on `main` (plan PR 16 adds them), and the cleanup job has no
+  timer (plan PR 21b) (§6.5, §11.3).
 - The authorization matrix runs 8 callers: the 6 of §6.3 and two sandbox customers.
 - The web router is a data router (`createBrowserRouter`), not library mode; forms read `FormData`
   and parse with the contracts, without react-hook-form; web tests do not use Testing Library
