@@ -1,0 +1,124 @@
+M04: colour token renamed in light and dark: --color-surface-muted -> --color-surface-mute
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index d84077e7..3a54d698 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -105,7 +105,7 @@
+   --color-*: initial;
+   --color-canvas: #fbf5ec;
+   --color-surface: #ffffff;
+-  --color-surface-muted: #f4eadb;
++  --color-surface-mute: #f4eadb;
+   --color-line: #eadccb;
+   --color-line-strong: #947f6c;
+   --color-ink: #2a1f1a;
+@@ -195,7 +195,7 @@
+   :root {
+     --color-canvas: #1c1613;
+     --color-surface: #262019;
+-    --color-surface-muted: #30281f;
++    --color-surface-mute: #30281f;
+     --color-line: #3f342a;
+     --color-line-strong: #8f7d6c;
+     --color-ink: #f8f0e6;
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  13 failed | 330 passed (343)
+failing:
+brand on surface-muted in dark meets 3:1
+brand on surface-muted in light meets 3:1
+brand-strong on surface-muted in dark meets 4.5:1
+brand-strong on surface-muted in light meets 4.5:1
+focus on surface-muted in dark meets 3:1
+focus on surface-muted in light meets 3:1
+gives --color-surface-muted a light and a dark value
+ink on surface-muted in dark meets 4.5:1
+ink on surface-muted in light meets 4.5:1
+line-strong on surface-muted in dark meets 3:1
+line-strong on surface-muted in light meets 3:1
+muted on surface-muted in dark meets 4.5:1
+muted on surface-muted in light meets 4.5:1
+src/app/theme.test.ts > theme.css > brand on surface-muted in dark meets 3:1
+src/app/theme.test.ts > theme.css > brand on surface-muted in light meets 3:1
+src/app/theme.test.ts > theme.css > brand-strong on surface-muted in dark meets 4.5:1
+src/app/theme.test.ts > theme.css > brand-strong on surface-muted in light meets 4.5:1
+src/app/theme.test.ts > theme.css > focus on surface-muted in dark meets 3:1
+src/app/theme.test.ts > theme.css > focus on surface-muted in light meets 3:1
+src/app/theme.test.ts > theme.css > gives --color-surface-muted a light and a dark value
+src/app/theme.test.ts > theme.css > ink on surface-muted in dark meets 4.5:1
+src/app/theme.test.ts > theme.css > ink on surface-muted in light meets 4.5:1
+src/app/theme.test.ts > theme.css > line-strong on surface-muted in dark meets 3:1
+src/app/theme.test.ts > theme.css > line-strong on surface-muted in light meets 3:1
+src/app/theme.test.ts > theme.css > muted on surface-muted in dark meets 4.5:1
+src/app/theme.test.ts > theme.css > muted on surface-muted in light meets 4.5:1
+
+--- tail ---
+re the warning was created)
+(node:4038121) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4038128) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4038263) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > gives --color-surface-muted a light and a dark value
+AssertionError: expected [ false, false ] to deeply equal [ true, true ]
+
+- Expected
++ Received
+
+  [
+-   true,
+-   true,
++   false,
++   false,
+  ]
+
+ ❯ src/app/theme.test.ts:133:65
+    131|
+    132|   it.each(COLOR_TOKENS)('gives --color-%s a light and a dark value', (…
+    133|     expect([schemes.light.has(token), schemes.dark.has(token)]).toEqua…
+       |                                                                 ^
+    134|   });
+    135|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > ink on surface-muted in light meets 4.5:1
+ FAIL  src/app/theme.test.ts > theme.css > ink on surface-muted in dark meets 4.5:1
+ FAIL  src/app/theme.test.ts > theme.css > muted on surface-muted in light meets 4.5:1
+ FAIL  src/app/theme.test.ts > theme.css > muted on surface-muted in dark meets 4.5:1
+ FAIL  src/app/theme.test.ts > theme.css > brand-strong on surface-muted in light meets 4.5:1
+ FAIL  src/app/theme.test.ts > theme.css > brand-strong on surface-muted in dark meets 4.5:1
+AssertionError: expected NaN to be greater than or equal to 4.5
+ ❯ src/app/theme.test.ts:152:21
+    150|       const palette = schemes[scheme];
+    151|       const ratio = contrast(palette.get(foreground) ?? '', palette.ge…
+    152|       expect(ratio).toBeGreaterThanOrEqual(minimum);
+       |                     ^
+    153|     },
+    154|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > line-strong on surface-muted in light meets 3:1
+ FAIL  src/app/theme.test.ts > theme.css > line-strong on surface-muted in dark meets 3:1
+ FAIL  src/app/theme.test.ts > theme.css > brand on surface-muted in light meets 3:1
+ FAIL  src/app/theme.test.ts > theme.css > brand on surface-muted in dark meets 3:1
+ FAIL  src/app/theme.test.ts > theme.css > focus on surface-muted in light meets 3:1
+ FAIL  src/app/theme.test.ts > theme.css > focus on surface-muted in dark meets 3:1
+AssertionError: expected NaN to be greater than or equal to 3
+ ❯ src/app/theme.test.ts:152:21
+    150|       const palette = schemes[scheme];
+    151|       const ratio = contrast(palette.get(foreground) ?? '', palette.ge…
+    152|       expect(ratio).toBeGreaterThanOrEqual(minimum);
+       |                     ^
+    153|     },
+    154|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

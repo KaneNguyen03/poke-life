@@ -1,0 +1,80 @@
+M11: /fonts/../x added
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index d84077e7..c231be1b 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -232,6 +232,7 @@
+   body {
+     background-color: var(--color-canvas);
+     color: var(--color-ink);
++    background-image: url('/fonts/../x.png');
+     font-family: var(--font-sans);
+     font-size: var(--text-base);
+     line-height: var(--text-base--line-height);
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 342 passed (343)
+failing:
+loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+
+--- tail ---
+failed | 28 passed (29)
+      Tests  1 failed | 342 passed (343)
+   Start at  19:02:40
+   Duration  11.91s (import 65%, tests 29%, transform 3%, worker 2%)
+
+     Import  101 modules were evaluated 218 times · 5.12s total, 65% of tracked time
+             ~2.75s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:4044441) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044493) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044547) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044601) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044631) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044647) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044695) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044702) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044738) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4044901) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+AssertionError: expected [ '../x.png', …(10) ] to deeply equal [ …(10) ]
+
+- Expected
++ Received
+
+@@ -1,6 +1,7 @@
+  [
++   "../x.png",
+    "be-vietnam-pro-latin-400.woff2",
+    "be-vietnam-pro-latin-500.woff2",
+    "be-vietnam-pro-latin-600.woff2",
+    "be-vietnam-pro-latin-700.woff2",
+    "be-vietnam-pro-vietnamese-400.woff2",
+
+ ❯ src/app/theme.test.ts:168:7
+    166|         .map((target) => target.slice('/fonts/'.length))
+    167|         .sort(),
+    168|     ).toEqual(FONT_FILES);
+       |       ^
+    169|   });
+    170| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,101 @@
+M03: dark value deleted: dark --color-danger-soft
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index d84077e7..78d35112 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -210,7 +210,6 @@
+     --color-accent-strong: #b9d88a;
+     --color-highlight: #4a3c14;
+     --color-danger: #ff978c;
+-    --color-danger-soft: #4a1e1a;
+     --color-focus: #8cb8ff;
+ 
+     --shadow-sm: 0 1px 2px rgb(8 5 3 / 0.4), 0 2px 8px -2px rgb(8 5 3 / 0.35);
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  3 failed | 340 passed (343)
+failing:
+danger on danger-soft in dark meets 4.5:1
+gives --color-danger-soft a light and a dark value
+gives every colour token outside the food drawings a dark value
+src/app/theme.test.ts > theme.css > danger on danger-soft in dark meets 4.5:1
+src/app/theme.test.ts > theme.css > gives --color-danger-soft a light and a dark value
+src/app/theme.test.ts > theme.css > gives every colour token outside the food drawings a dark value
+
+--- tail ---
+Warning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037042) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037070) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037133) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037161) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037169) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037271) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4037413) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > gives --color-danger-soft a light and a dark value
+AssertionError: expected [ true, false ] to deeply equal [ true, true ]
+
+- Expected
++ Received
+
+  [
+    true,
+-   true,
++   false,
+  ]
+
+ ❯ src/app/theme.test.ts:133:65
+    131|
+    132|   it.each(COLOR_TOKENS)('gives --color-%s a light and a dark value', (…
+    133|     expect([schemes.light.has(token), schemes.dark.has(token)]).toEqua…
+       |                                                                 ^
+    134|   });
+    135|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > gives every colour token outside the food drawings a dark value
+AssertionError: expected [ 'danger-soft' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "danger-soft",
++ ]
+
+ ❯ src/app/theme.test.ts:140:24
+    138|       (token) => !token.startsWith('food-') && !schemes.dark.has(token…
+    139|     );
+    140|     expect(undarkened).toEqual([]);
+       |                        ^
+    141|   });
+    142|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > danger on danger-soft in dark meets 4.5:1
+AssertionError: expected NaN to be greater than or equal to 4.5
+ ❯ src/app/theme.test.ts:152:21
+    150|       const palette = schemes[scheme];
+    151|       const ratio = contrast(palette.get(foreground) ?? '', palette.ge…
+    152|       expect(ratio).toBeGreaterThanOrEqual(minimum);
+       |                     ^
+    153|     },
+    154|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

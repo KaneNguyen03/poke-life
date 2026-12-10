@@ -1,0 +1,81 @@
+M12: /fonts/../ path replacing a real font src
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index d84077e7..31f803d8 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -15,7 +15,7 @@
+   font-style: normal;
+   font-weight: 100 900;
+   font-display: swap;
+-  src: url('/fonts/fraunces-latin-100_900.woff2') format('woff2');
++  src: url('/fonts/../fonts/fraunces-latin-100_900.woff2') format('woff2');
+   unicode-range:
+     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 342 passed (343)
+failing:
+loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+
+--- tail ---
+14s total, 65% of tracked time
+             ~2.30s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:4045167) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045175) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045222) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045258) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045265) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045293) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045356) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045363) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045416) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4045537) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+AssertionError: expected [ …(10) ] to deeply equal [ …(10) ]
+
+- Expected
++ Received
+
+  [
++   "../fonts/fraunces-latin-100_900.woff2",
+    "be-vietnam-pro-latin-400.woff2",
+    "be-vietnam-pro-latin-500.woff2",
+    "be-vietnam-pro-latin-600.woff2",
+    "be-vietnam-pro-latin-700.woff2",
+    "be-vietnam-pro-vietnamese-400.woff2",
+    "be-vietnam-pro-vietnamese-500.woff2",
+    "be-vietnam-pro-vietnamese-600.woff2",
+    "be-vietnam-pro-vietnamese-700.woff2",
+-   "fraunces-latin-100_900.woff2",
+    "fraunces-vietnamese-100_900.woff2",
+  ]
+
+ ❯ src/app/theme.test.ts:168:7
+    166|         .map((target) => target.slice('/fonts/'.length))
+    167|         .sort(),
+    168|     ).toEqual(FONT_FILES);
+       |       ^
+    169|   });
+    170| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

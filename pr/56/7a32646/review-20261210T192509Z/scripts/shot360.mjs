@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+const [clone, WEB, OUT] = process.argv.slice(2);
+const require = createRequire(join(clone, 'package.json'));
+const { chromium } = require('playwright');
+const browser = await chromium.launch();
+const p = await browser.newPage({ viewport: { width: 360, height: 800 } });
+await p.goto(`${WEB}/`);
+await p.waitForLoadState('networkidle');
+await p.getByRole('banner').getByRole('button', { name: 'vi', exact: true }).click();
+await p.evaluate(() => document.fonts.ready.then(() => true));
+await p.screenshot({ path: join(OUT, 'header-360-vi-signed-out.png'), clip: { x: 0, y: 0, width: 360, height: 160 } });
+const r = await p.evaluate(() => { const b = (sel) => { const e = [...document.querySelectorAll('header a, header button')].find((x) => x.textContent.trim().startsWith(sel)); const r = e.getBoundingClientRect(); return `${sel}: ${Math.round(r.left)}..${Math.round(r.right)}`; }; return [b('Tự làm'), b('en'), b('vi')]; });
+console.log('360 vi signed out:', r.join(' | '));
+const hit = await p.evaluate(() => { const e = [...document.querySelectorAll('header a')].find((x) => x.textContent.trim().startsWith('Tự làm')); const r = e.getBoundingClientRect(); const x = r.right - 6, y = r.top + r.height / 2; const t = document.elementFromPoint(x, y); return `point ${Math.round(x)},${Math.round(y)} on the visible link text hits <${t.tagName.toLowerCase()}> "${t.textContent.trim()}"`; });
+console.log(hit);
+await browser.close();

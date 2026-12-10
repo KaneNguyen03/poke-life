@@ -1,0 +1,78 @@
+M25: Field error loses aria-invalid
+diff --git a/apps/web/src/shared/ui/Field.tsx b/apps/web/src/shared/ui/Field.tsx
+index 8d57b46b..21fcad7d 100644
+--- a/apps/web/src/shared/ui/Field.tsx
++++ b/apps/web/src/shared/ui/Field.tsx
+@@ -23,7 +23,7 @@ export function Field({ label, hint, error, ...input }: FieldProps) {
+       <input
+         id={id}
+         aria-describedby={describedBy || undefined}
+-        aria-invalid={error ? true : undefined}
++        
+         className={inputClass}
+         {...input}
+       />
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 342 passed (343)
+failing:
+marks an error with aria-invalid and links the hint and the message
+src/shared/ui/Field.test.tsx > Field > marks an error with aria-invalid and links the hint and the message
+
+--- tail ---
+form 4%, worker 2%)
+
+     Import  101 modules were evaluated 217 times · 6.10s total, 66% of tracked time
+             ~3.26s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:4056979) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4056988) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057051) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057099) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057155) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057162) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057199) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057248) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057281) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057450) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/Field.test.tsx > Field > marks an error with aria-invalid and links the hint and the message
+AssertionError: expected [ false, [ '10 digits', …(1) ] ] to deeply equal [ true, [ '10 digits', …(1) ] ]
+
+- Expected
++ Received
+
+  [
+-   true,
++   false,
+    [
+      "10 digits",
+      "Enter a phone number.",
+    ],
+  ]
+
+ ❯ src/shared/ui/Field.test.tsx:12:77
+     10|     const describedBy = /aria-describedby="([^"]*)"/.exec(html)?.[1]?.…
+     11|     const textOf = (id: string) => new RegExp(`id="${id}"[^>]*>([^<]*)…
+     12|     expect([html.includes('aria-invalid="true"'), describedBy.map(text…
+       |                                                                             ^
+     13|       true,
+     14|       ['10 digits', 'Enter a phone number.'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

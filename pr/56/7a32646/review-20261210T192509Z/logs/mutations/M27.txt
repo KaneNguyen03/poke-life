@@ -1,0 +1,70 @@
+M27: buttonClass's primary renamed to main everywhere in Field.tsx
+diff --git a/apps/web/src/shared/ui/Field.tsx b/apps/web/src/shared/ui/Field.tsx
+index 8d57b46b..93eea137 100644
+--- a/apps/web/src/shared/ui/Field.tsx
++++ b/apps/web/src/shared/ui/Field.tsx
+@@ -44,16 +44,16 @@ export function Field({ label, hint, error, ...input }: FieldProps) {
+   );
+ }
+ 
+-type ButtonVariant = 'primary' | 'quiet' | 'brand-quiet' | 'danger-quiet' | 'text';
++type ButtonVariant = 'main' | 'quiet' | 'brand-quiet' | 'danger-quiet' | 'text';
+ 
+ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+-  primary: 'border-transparent bg-brand px-6 text-base text-on-brand can-hover:bg-brand-strong',
++  main: 'border-transparent bg-brand px-6 text-base text-on-brand can-hover:bg-brand-strong',
+   quiet: 'border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted',
+   'brand-quiet': 'border-brand bg-surface px-5.5 text-base text-brand-strong can-hover:bg-canvas',
+   'danger-quiet': `${iconClass('x')} border-line-strong bg-surface px-5 text-sm text-danger can-hover:bg-danger-soft`,
+   text: `${iconClass('x')} border-transparent px-2.5 text-sm text-ink underline-offset-4 can-hover:underline`,
+ };
+ 
+-export function buttonClass(variant: ButtonVariant = 'primary'): string {
++export function buttonClass(variant: ButtonVariant = 'main'): string {
+   return `motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] leading-[1.2] font-semibold whitespace-nowrap no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${BUTTON_VARIANTS[variant]}`;
+ }
+
+$ (apps/web) npx vitest run
+exit=0
+Test Files  29 passed (29)
+Tests  343 passed (343)
+failing:
+
+$ (apps/web) npx tsc --noEmit -p tsconfig.json
+exit=0
+
+
+--- tail ---
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  29 passed (29)
+      Tests  343 passed (343)
+   Start at  19:05:43
+   Duration  12.16s (import 66%, tests 28%, transform 4%, worker 2%)
+
+     Import  101 modules were evaluated 203 times · 5.28s total, 66% of tracked time
+             ~2.65s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:4054440) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054497) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054506) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054544) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054591) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054598) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054605) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054639) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054688) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4054818) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)

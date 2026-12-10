@@ -1,0 +1,20 @@
+$ curl -sS localhost:$api/api/v1/readyz
+{"status":"ok"}
+http=200
+$ curl -sS -o /dev/null -w http=%{http_code} localhost:$web/fonts/OFL-Fraunces.txt
+http=200 type=text/plain
+OFL-BeVietnamPro http=200 type=text/plain
+$ curl -s localhost:$web/ | grep preload
+ rel="preload"
+ href="/fonts/fraunces-latin-100_900.woff2"
+ as="font"
+ type="font/woff2"
+ crossorigin
+ />
+--
+ rel="preload"
+ href="/fonts/be-vietnam-pro-latin-400.woff2"
+ as="font"
+ type="font/woff2"
+ crossorigin
+ />

@@ -1,0 +1,80 @@
+M07: remote url( lower case
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index d84077e7..f86fa4fe 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -232,6 +232,7 @@
+   body {
+     background-color: var(--color-canvas);
+     color: var(--color-ink);
++    background-image: url(https://example.com/paper.png);
+     font-family: var(--font-sans);
+     font-size: var(--text-base);
+     line-height: var(--text-base--line-height);
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 342 passed (343)
+failing:
+loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+
+--- tail ---
+heme.test.ts (102 tests | 1 failed) 39ms
+   ❯ theme.css (102)
+     × loads nothing by url( but the app’s own /fonts/ and inline SVG icons 11ms
+
+ Test Files  1 failed | 28 passed (29)
+      Tests  1 failed | 342 passed (343)
+   Start at  19:01:31
+   Duration  18.20s (import 65%, tests 26%, transform 6%, worker 2%)
+
+     Import  101 modules were evaluated 197 times · 8.01s total, 65% of tracked time
+             ~3.90s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:4040926) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4040993) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041049) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041083) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041115) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041122) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041178) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041219) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041278) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4041321) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons
+AssertionError: expected [ 'https://example.com/paper.png' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "https://example.com/paper.png",
++ ]
+
+ ❯ src/app/theme.test.ts:162:7
+    160|         (target) => !target.startsWith('/fonts/') && !target.startsWit…
+    161|       ),
+    162|     ).toEqual([]);
+       |       ^
+    163|     expect(
+    164|       targets
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

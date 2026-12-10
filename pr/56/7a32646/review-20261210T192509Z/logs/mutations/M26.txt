@@ -1,0 +1,76 @@
+M26: wordmark bowl mark put back inside the link
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index 31b3b4cd..34ca3bfe 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -111,11 +111,11 @@ export function Header() {
+       <div className="relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5 xl:flex-nowrap">
+         <div className="flex min-h-17.5 basis-full flex-col items-start justify-center lg:min-h-0 lg:basis-auto lg:flex-row lg:items-center lg:gap-3.5">
+           <div className="relative inline-flex items-center gap-2">
+-            <BowlMark className="size-8 lg:size-9" />
+             <Link
+               to={homePathFor(client.slot)}
+               className="inline-flex min-h-11 items-center rounded-sm font-display text-[1.5rem] font-[650] tracking-snug after:absolute after:inset-0 lg:text-[1.625rem]"
+             >
++              <BowlMark className="size-8 lg:size-9" />
+               {t('app.name')}
+             </Link>
+           </div>
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 342 passed (343)
+failing:
+keeps the wordmark link text only, and the cart count as the cart link’s one element
+src/app/Header.test.tsx > the header > keeps the wordmark link text only, and the cart count as the cart link’s one element
+
+--- tail ---
+ad of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:4057686) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057723) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057769) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057812) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057862) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057870) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057897) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057912) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4057961) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4058121) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > keeps the wordmark link text only, and the cart count as the cart link’s one element
+AssertionError: expected [ …(2) ] to deeply equal [ 'Poke Life', 'Cart<count>3</span>' ]
+
+- Expected
++ Received
+
+  [
+-   "Poke Life",
++   "<svg viewBox=\"0 0 40 40\" aria-hidden=\"true\" focusable=\"false\" class=\"size-8 lg:size-9\"><circle class=\"fill-accent\" cx=\"27.5\" cy=\"15.5\" r=\"5.5\"></circle><circle class=\"fill-food-greens-light\" cx=\"12.5\" cy=\"16\" r=\"5\"></circle><path class=\"fill-food-salmon\" d=\"M16 15.5l5-6 6.5 4-3 6.5z\"></path><path class=\"fill-brand\" d=\"M3.5 18.5h33c0 9.4-7.4 16-16.5 16s-16.5-6.6-16.5-16z\"></path></svg>Poke Life",
+    "Cart<count>3</span>",
+  ]
+
+ ❯ src/app/Header.test.tsx:90:8
+     88|       contentOf('/'),
+     89|       contentOf('/cart')?.replace(/<span [^>]*data-testid="cart-count"…
+     90|     ]).toEqual(['Poke Life', 'Cart<count>3</span>']);
+       |        ^
+     91|   });
+     92| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

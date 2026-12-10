@@ -1,0 +1,94 @@
+M19: cart link's aria-live/aria-atomic moved to its count (after data-testid)
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index 31b3b4cd..4188b4fd 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -87,14 +87,14 @@ function CustomerLinks() {
+       ) : null}
+       <Link
+         to="/cart"
+-        aria-live="polite"
+-        aria-atomic="true"
+         className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:ml-2 lg:pl-3.5 lg:text-base`}
+       >
+         {t('nav.cart')}
+         <span
+           className={`inline-block h-6.5 min-w-6.5 rounded-full px-1.75 text-center text-xs leading-6.5 font-bold tabular-nums before:text-[0px] before:content-['_('] after:text-[0px] after:content-[')'] ${count > 0 ? 'bg-brand text-on-brand' : 'bg-surface-muted text-ink'}`}
+           data-testid="cart-count"
++          aria-live="polite"
++          aria-atomic="true"
+         >
+           {count}
+         </span>
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  2 failed | 341 passed (343)
+failing:
+counts the sum of quantities in Cart (n) for a customer
+keeps the wordmark link text only, and the cart count as the cart link’s one element
+src/app/Header.test.tsx > the header > counts the sum of quantities in Cart (n) for a customer
+src/app/Header.test.tsx > the header > keeps the wordmark link text only, and the cart count as the cart link’s one element
+
+--- tail ---
+s not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051120) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051148) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051198) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051205) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051249) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051313) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051424) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > counts the sum of quantities in Cart (n) for a customer
+AssertionError: expected undefined to be '3' // Object.is equality
+
+- Expected:
+"3"
+
++ Received:
+undefined
+
+ ❯ src/app/Header.test.tsx:52:65
+     50|   it('counts the sum of quantities in Cart (n) for a customer', () => {
+     51|     const html = renderHeader('/');
+     52|     expect(/data-testid="cart-count">([^<]*)</.exec(html)?.[1]).toBe('…
+       |                                                                 ^
+     53|     expect(html).toContain('href="/build"');
+     54|     expect(html).toContain('href="/cart"');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/app/Header.test.tsx > the header > keeps the wordmark link text only, and the cart count as the cart link’s one element
+AssertionError: expected [ 'Poke Life', …(1) ] to deeply equal [ 'Poke Life', 'Cart<count>3</span>' ]
+
+- Expected
++ Received
+
+  [
+    "Poke Life",
+-   "Cart<count>3</span>",
++   "Cart<span class=\"inline-block h-6.5 min-w-6.5 rounded-full px-1.75 text-center text-xs leading-6.5 font-bold tabular-nums before:text-[0px] before:content-[&#x27;_(&#x27;] after:text-[0px] after:content-[&#x27;)&#x27;] bg-brand text-on-brand\" data-testid=\"cart-count\" aria-live=\"polite\" aria-atomic=\"true\">3</span>",
+  ]
+
+ ❯ src/app/Header.test.tsx:90:8
+     88|       contentOf('/'),
+     89|       contentOf('/cart')?.replace(/<span [^>]*data-testid="cart-count"…
+     90|     ]).toEqual(['Poke Life', 'Cart<count>3</span>']);
+       |        ^
+     91|   });
+     92| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
