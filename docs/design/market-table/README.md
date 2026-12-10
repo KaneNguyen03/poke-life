@@ -14,7 +14,7 @@ The text after the screenshot table is the design agent's note on the direction,
 - Not in the repository: the mockup HTML and `ui.css`, the fonts, the photos and the tools named
   below. The fonts enter with plan PR 13a and the photos with plan PR 13b.
 
-Where this copy departs from the mockup, following Kane's decisions and the design brief:
+Where this copy departs from the mockup:
 
 1. **Every product has its own photo** (the design brief). The "Placeholders" paragraph of §3 and the
    `menu.placeholderPhoto` string of §4 no longer apply. The screenshots still show the side
