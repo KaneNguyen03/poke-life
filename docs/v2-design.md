@@ -421,7 +421,7 @@ Two limits follow from pairs that fail, so they are not used:
 
 #### 7.4.4 Type
 
-- **Fraunces** (display, variable): h1, h2, product names, prices, the order title, the stepper count and the wordmark. Weight 600 for h2, names and prices; 650 (`--font-weight-display`) for h1, the summary price, the order title and the wordmark. Optical size automatic, `SOFT` 100 and `WONK` 0 through `--font-display--font-variation-settings`. Roman only: no italics anywhere.
+- **Fraunces** (display, variable): h1, h2, product names, prices, the order title, the stepper count and the wordmark. Weight 600 for h2, names and prices; 650 (`--font-weight-display`) for h1, the summary price, the order title, the stepper count and the wordmark. Optical size automatic, `SOFT` 100 and `WONK` 0 through `--font-display--font-variation-settings`. Roman only: no italics anywhere.
 - **Be Vietnam Pro** (text): everything else. 400 body and captions; 500 labels (kcal pill, diet tag, slot badge, detail labels); 600 buttons, links, the cart pill, ingredient names, status badges; 700 the pressed language, step numbers, the cart count and `<strong>`.
 - **Licence:** both families are under the SIL Open Font License 1.1. Their `OFL.txt` files ship beside the font files.
 - **Self-hosted:** WOFF2 files in `apps/web/public/fonts/` (Fraunces as one variable file per subset, Be Vietnam Pro as one file per weight and subset: ten files), each subset with its `unicode-range` and `font-display: swap`. The `@font-face` rules sit at the top of `theme.css`, outside `@theme`. No page requests a font from Google Fonts or any other host.
@@ -430,8 +430,8 @@ Two limits follow from pairs that fail, so they are not used:
 
 | Token | Size | Line height | Use |
 |---|---|---|---|
-| `--text-xs` | 0.8125rem | 1.25 | pills, tags, badges, detail labels, the cart count |
-| `--text-sm` | 0.875rem | 1.35 | secondary text, nav links, quiet buttons, times |
+| `--text-xs` | 0.8125rem | 1.25 | diet tags, the "Max" pill, the slot badge, detail labels, the cart count |
+| `--text-sm` | 0.875rem | 1.35 | secondary text, nav links, quiet buttons, the kcal pill, status badges, times |
 | `--text-base` | 1rem | 1.55 | body, ingredient names, the main action, inputs |
 | `--text-lg` | 1.125rem | 1.55 | large buttons, side names and prices |
 | `--text-xl` | 1.375rem | 1.3 | product names, prices, panel titles, the order total |
@@ -451,7 +451,7 @@ Tracking: `--tracking-tight` (-0.02em) for display headings, `--tracking-snug` (
 | `--spacing-gutter`, `--spacing-gutter-lg` | 1rem, 2rem | page side padding on phones, and from 1024 px |
 | `--spacing-section`, `--spacing-section-lg` | 4rem, 5.5rem | space between page sections |
 | `--container-page`, `--container-prose`, `--container-summary` | 77.5rem, 34rem, 23rem | page width, text measure, the builder's summary card |
-| `--radius-sm`, `-md`, `-lg`, `-xl`, `-full` | 10px, 16px, 24px, 32px, 9999px | inputs; ingredient cards and the highlight; panels; product cards and the summary; pills, buttons and photos |
+| `--radius-sm`, `-md`, `-lg`, `-xl`, `-full` | 10px, 16px, 24px, 32px, 9999px | inputs; the highlight; ingredient cards and side cards; bowl cards, panels and the summary; pills, buttons and photos |
 | `--shadow-sm`, `-md`, `-lg` | warm brown, three depths | resting controls; cards; a hovered card and the summary card |
 | `--shadow-photo` | warm brown under a circle | every photo circle; in dark mode it adds a 1 px `line` ring |
 | `--shadow-bar` | upward shadow | the builder's bottom bar on phones |
@@ -475,18 +475,18 @@ Rules for every interactive element:
 |---|---|---|---|---|
 | **Button, primary** | Pill, `brand` fill, `on-brand` text 600, optional icon; at least 44 px tall (52 px in the builder's phone bar, 56 px in its desktop summary). One per view (§7.4.1). | `brand-strong` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, quiet** | Pill, `surface` fill, 1.5 px `line-strong` border, `ink` text | `surface-muted` fill | 60 % opacity | Press scales to 0.98 |
-| **Button, brand-quiet** | Quiet, with a `brand` border and `brand-strong` text; for a second action on a `brand-soft` panel | `brand-soft` fill | 60 % opacity | Press scales to 0.98 |
+| **Button, brand-quiet** | Quiet, with a `brand` border and `brand-strong` text; for a second action on a `brand-soft` panel | `canvas` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, danger-quiet** | Quiet, with `danger` text and an x icon; "Cancel order" | `danger-soft` fill | 60 % opacity | Press scales to 0.98 |
-| **Button, text** | No border, `muted` text 600 and an icon; "Remove" | `ink` text | 60 % opacity | none |
-| **Card** | `surface`, radius xl, `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A card that is a whole target lifts 2 px with `shadow-lg` | Unavailable product: only the photo dims (60 % opacity) and there is no add button; the name, the price and the word "Unavailable" stay at full strength, so they keep their §7.4.3 ratios | none |
-| **Panel** | `surface-muted`, radius lg, no shadow; the demo entry, order details | none | none | none |
-| **Ingredient card** | `surface`, 1 px `line`, radius md; the drawing on its plate, the name, kcal and price, a diet tag, and "Add" (quiet) on the right | `line-strong` edge | Unavailable: only the drawing dims (60 % opacity) and "Add" stays but is disabled; the name, kcal, price and the word "Unavailable" stay at full strength | `brand-soft` fill, 2 px `brand` border, a check badge on the drawing (a `brand` disc with an `on-brand` check inside a 2 px `brand-soft` ring), and a second row with the stepper and Remove |
-| **Pill: kcal** | `surface-muted`, flame icon, `ink` text 500, tabular figures | none | none | none |
+| **Button, text** | No border, `ink` text 600 and an icon; "Remove" | underline | 60 % opacity | none |
+| **Card** | `surface`, radius xl (a side card radius lg), `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A card that is a whole target lifts 2 px with `shadow-lg` | Unavailable product: only the photo dims (60 % opacity) and there is no add button; the name, the price and the word "Unavailable" stay at full strength, so they keep their §7.4.3 ratios | none |
+| **Panel** | `surface-muted`, radius xl, no shadow; the demo entry, order details | none | none | none |
+| **Ingredient card** | `surface`, 1 px `line`, radius lg; the drawing on its plate, the name, kcal and price, a diet tag, and "Add" (quiet) on the right | `line-strong` edge | Unavailable: only the drawing dims (60 % opacity) and "Add" stays but is disabled; the name, kcal, price and the word "Unavailable" stay at full strength | `brand-soft` fill, 2 px `brand` border, a check badge on the drawing (a `brand` disc with an `on-brand` check inside a 2 px `brand-soft` ring), and a second row with the stepper and Remove |
+| **Pill: kcal** | `surface-muted`, flame icon, `ink` text 500 at `--text-sm`, tabular figures | none | none | none |
 | **Pill: diet tag** | `accent-soft`, `accent-strong` text and icon: leaf Vegan, sprout Vegetarian, fish Seafood, drumstick Meat. The word is always shown. | none | none | none |
 | **Pill: Max** | `accent`, `on-accent` text, lock icon: "Max 3" when a portion count reaches its limit | none | none | none |
-| **Badge: order status** | Pill with an icon and the status word: Awaiting payment and Placed on `surface-muted` (card, clock); Preparing on `accent` (pan); Out for delivery on `brand-soft` (bike); Delivered on `accent-soft` with `accent-strong` text (check); Cancelled on `danger-soft` with `danger` text (x) | none | none | none |
+| **Badge: order status** | Pill at `--text-sm` with an icon and the status word: Awaiting payment and Placed on `surface-muted` (card, clock); Preparing on `accent` (pan); Out for delivery on `brand-soft` (bike); Delivered on `accent-soft` with `accent-strong` text (check); Cancelled on `danger-soft` with `danger` text (x) | none | none | none |
 | **Badge: slot** | "Customer view" or "Admin view": `surface-muted` pill, 1 px `line` hairline, 500. Not interactive. | none | none | none |
-| **Stepper** | Two round 44 px buttons, − and +, 1.5 px `line-strong` border on `surface`, the count between them in Fraunces 600 | `surface-muted` fill | At the minimum (−) or the maximum (+): dashed border, 45 % opacity | none |
+| **Stepper** | Two round 44 px buttons, − and +, 1.5 px `line-strong` border on `surface`, the count between them in Fraunces 650 | `surface-muted` fill | At the minimum (−) or the maximum (+): dashed border, 45 % opacity | none |
 | **Price** | The app's formatted amount (`159,000 ₫`, `159.000 ₫` in Vietnamese) in Fraunces 600, `ink`, tabular figures, beside a kcal pill. Totals in Fraunces at `--text-xl`, the builder's summary price at `--text-2xl` and 650. A price is never coloured `brand`. | none | none | none |
 | **Form field** | Label above (`--text-sm`, 500, `ink`); input `surface`, 1.5 px `line-strong`, radius sm, at least 44 px tall, `--text-base` (so a phone does not zoom); hint below in `--text-xs` `muted`, linked with `aria-describedby` | none | `surface-muted` fill, 60 % opacity | Error: 2 px `danger` border, `aria-invalid="true"`, and the message below with an icon, linked with `aria-describedby` |
 | **Choice card** (payment method) | A `<label>` card holding a radio, the method name and a one-line note | `line-strong` edge | 60 % opacity | Checked: `brand-soft` fill, 2 px `brand` border, the radio's own dot |
