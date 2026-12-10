@@ -22,7 +22,7 @@ const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
 const rules = [
   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
-  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?:(?::[0-9a-f]{1,4}){5}|(?::[0-9a-f]{1,4}){0,5}::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,4})?|(?::[0-9a-f]{0,4}){1,4})(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
+  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f:]*)/gi, ""],
   ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
 ];
 const seen = new Map();
@@ -666,13 +666,71 @@ for form in "$v6" "$v6full" "$v6z"; do
   rm -rf "$t/v6n"; mkdir -p "$t/v6n"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$form" "$((40000 + n6))" > "$t/v6n/out.txt"
   ok "$(save "$t/v6n" "pr/51/abcdef0/review-20261207T00003${n6}Z")" 3 "save-log.sh refuses Node's refused-connection line for tailnet IPv6 form $n6 of 3 (compressed, full, ending in ::) with a five-digit port"
   rm -rf "$t/v6n-shown"; mkdir -p "$t/v6n-shown"; (ran 1 "stub v6 node" "$t/v6n/out.txt") > "$t/v6n-shown/out.txt"
-  ok "$(sed -n 2p "$t/v6n-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>:$((40000 + n6))" "and ran masks the address and leaves the port visible"
+  ok "$(sed -n 2p "$t/v6n-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>" "and ran masks the address with its port"
   ok "$(save "$t/v6n-shown" "pr/51/abcdef0/review-20261207T00004${n6}Z")" 0 "and save-log.sh keeps what ran prints"
 done
 rm -rf "$t/v6p"; mkdir -p "$t/v6p"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$v6full" "$port" > "$t/v6p/out.txt"
 ok "$(save "$t/v6p" "pr/51/abcdef0/review-20261207T000051Z")" 3 "save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port"
 rm -rf "$t/v6p-shown"; mkdir -p "$t/v6p-shown"; (ran 1 "stub v6 short port" "$t/v6p/out.txt") > "$t/v6p-shown/out.txt"
-ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>:$port" "and ran masks the eight groups and leaves the four-digit port visible"
+ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>" "and ran masks the full address with its port"
+node -e '
+const [a, b, c] = ["7a", "115c", "a1e0"];
+const pre = `fd${a}:${b}:${c}`;
+const addr = { full: `${pre}:ab12:4843:cd96:6200:a`, compressed: `${pre}:ab12:4843::10`, "ending in ::": `${pre}:1:2:3:4::` };
+const rows = [];
+for (const [kind, x] of Object.entries(addr))
+  for (const [how, f] of [
+    ["alone", x],
+    ["then : and text", `${x}: timed out`],
+    ["then : at the end of the line", `${x}:`],
+    ["then a five-digit port", `${x}:40001`],
+    ["then a four-digit port", `${x}:4050`],
+    ["then a port, then : and text", `${x}:40001: refused`],
+    ["then six digits", `${x}:123456`],
+    ["then a hex word", `${x}:beef`],
+    ["in brackets with a port", `[${x}]:4050`],
+    ["in upper case", x.toUpperCase()],
+    ["with a zone id", `${x}%eth0`],
+  ])
+    rows.push(["refuse", `${kind} address ${how}`, `peer ${f}`]);
+for (const [how, f] of [
+  ["the prefix inside a longer hex string", `0${addr.full}`],
+  ["the prefix after a colon, inside another address", `2001:db8:${addr.compressed}`],
+  ["a hash holding the prefix digits", `fd${a}${b}${c}ab124843cd966200`],
+  ["a MAC-like string", "fd:7a:11:5c:a1:e0"],
+  ["another unique-local range", `fd${a}:${b}:a1e1::10`],
+  ["the bare prefix with no group after it", `${pre} is the range`],
+])
+  rows.push(["keep", how, `peer ${f}`]);
+process.stdout.write(rows.map((r) => r.join("\t")).join("\n") + "\n");
+' > "$t/v6-forms.tsv"
+rm -rf "$t/v6-scan"; mkdir -p "$t/v6-scan"
+cut -f3 "$t/v6-forms.tsv" > "$t/v6-lines"
+n6=0; while IFS= read -r line; do n6=$((n6 + 1)); mkdir -p "$t/v6-scan/$n6"; printf '%s\n' "$line" > "$t/v6-scan/$n6/out.txt"; done < "$t/v6-lines"
+gitleaks dir "$t/v6-scan" "${guard_flags[@]}" --report-format json --report-path "$t/v6-scan.json" > /dev/null 2>&1
+(ran 1 "stub v6 forms" "$t/v6-lines") > "$t/v6-forms-shown"
+node -e '
+const fs = require("node:fs");
+const [tsv, report, shown, root] = process.argv.slice(1);
+const rows = fs.readFileSync(tsv, "utf8").trim().split("\n").map((l) => l.split("\t"));
+const refused = new Set(JSON.parse(fs.readFileSync(report, "utf8")).map((f) => Number(f.File.slice(root.length + 1).split("/")[0])));
+const printed = fs.readFileSync(shown, "utf8").split("\n").slice(1, rows.length + 1).map((l) => l.replace(/^     \| /, ""));
+const out = { rule: [], mask: [], together: [] };
+rows.forEach(([want, what, line], i) => {
+  const byRule = refused.has(i + 1);
+  const byMask = /<tailnet address [0-9]+>/.test(printed[i]) && !/fd7a:115c:a1e0/i.test(printed[i]);
+  if (byRule !== (want === "refuse")) out.rule.push(what);
+  if (byMask !== (want === "refuse")) out.mask.push(what);
+  if (byRule !== byMask) out.together.push(what);
+});
+for (const k of ["rule", "mask", "together"]) fs.writeFileSync(`${shown}.${k}`, out[k].join("; ") || "none");
+' "$t/v6-forms.tsv" "$t/v6-scan.json" "$t/v6-forms-shown" "$t/v6-scan"
+ok "$(cat "$t/v6-forms-shown.rule")" none "the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses"
+ok "$(cat "$t/v6-forms-shown.mask")" none "and ran masks exactly the same forms, leaving no tailnet prefix in what it prints"
+ok "$(cat "$t/v6-forms-shown.together")" none "and the rule and the mask agree on every form"
+printf 'connect to %s: timed out\nretry %s: timed out\n' "$v6full" "$v6full" > "$t/v6-e2e-run"
+rm -rf "$t/v6-e2e"; mkdir -p "$t/v6-e2e"; (ran 1 "stub v6 colon text" "$t/v6-e2e-run") > "$t/v6-e2e/out.txt"
+ok "$(grep -ci 'fd7a:115c:a1e0' "$t/v6-e2e/out.txt") $(save "$t/v6-e2e" "pr/51/abcdef0/review-20261207T000061Z")" "0 0" "a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it"
 hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; done)"
 printf '%s\n' "$hosts" > "$t/num-run"
 (ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"
