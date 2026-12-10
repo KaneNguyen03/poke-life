@@ -18,6 +18,10 @@ what was decided.
 | 9 | 2026-11-29 | The old Render service no longer exists. | [plan](v2-plan.md) PR 1 (its auto-deploy step is moot) |
 | 10 | 2026-11-29 | Agents never deploy. Kane runs every deploy. | [plan](v2-plan.md) PRs 21a and 21b, [agent pipeline](process/agent-pipeline.md) |
 | 13 | 2026-12-02 | Kane decided (Vietnam time) that v1 defect M1, test files whose only check is "should be defined", is proven gone by a small guard in CI, not by the unit job plus the coverage gate. | [CI guards](../scripts/guards/README.md), [v1 defect register](quality/v1-defects.md) |
+| 14 | 2026-12-08 | Asked when the visual design work is done, Kane picked "Ngay sau PR theo dõi đơn" (right after the order-tracking pull request, which is plan PR 13). | [plan](v2-plan.md) PRs 13a to 13d |
+| 15 | 2026-12-08 | Asked where the dish photos come from, Kane picked "Ảnh do AI tạo" (AI-generated photos). | [v2 design](v2-design.md) §7.4.7 |
+| 16 | 2026-12-08 | Shown three sample photos in two styles, Kane picked "A: chụp từ trên, nền đá sáng" (A: shot from above, light stone surface). | [v2 design](v2-design.md) §7.4.7 |
+| 17 | 2026-12-09 | Shown three visual directions as mockup sheets, Kane picked "Hướng 1: Market Table" (Direction 1: Market Table). The description beside that option was the coordinator's, not Kane's. | [v2 design](v2-design.md) §7.4, [Market Table reference](design/market-table/README.md) |
 
 ## Open
 
