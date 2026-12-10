@@ -1,0 +1,170 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
+
+const COLOR_TOKENS = [
+  'canvas',
+  'surface',
+  'surface-muted',
+  'line',
+  'line-strong',
+  'ink',
+  'muted',
+  'brand',
+  'brand-strong',
+  'on-brand',
+  'brand-soft',
+  'accent',
+  'on-accent',
+  'accent-soft',
+  'accent-strong',
+  'highlight',
+  'danger',
+  'danger-soft',
+  'focus',
+];
+
+const TEXT = 4.5;
+const NON_TEXT = 3;
+const PAIRS: [foreground: string, background: string, minimum: number][] = [
+  ['ink', 'canvas', TEXT],
+  ['ink', 'surface', TEXT],
+  ['ink', 'surface-muted', TEXT],
+  ['muted', 'canvas', TEXT],
+  ['muted', 'surface', TEXT],
+  ['muted', 'surface-muted', TEXT],
+  ['brand-strong', 'canvas', TEXT],
+  ['brand-strong', 'surface', TEXT],
+  ['brand-strong', 'surface-muted', TEXT],
+  ['brand-strong', 'highlight', TEXT],
+  ['on-brand', 'brand', TEXT],
+  ['on-brand', 'brand-strong', TEXT],
+  ['ink', 'brand-soft', TEXT],
+  ['muted', 'brand-soft', TEXT],
+  ['brand-strong', 'brand-soft', TEXT],
+  ['on-accent', 'accent', TEXT],
+  ['ink', 'accent-soft', TEXT],
+  ['accent-strong', 'accent-soft', TEXT],
+  ['accent-strong', 'surface', TEXT],
+  ['ink', 'highlight', TEXT],
+  ['muted', 'highlight', TEXT],
+  ['danger', 'canvas', TEXT],
+  ['danger', 'surface', TEXT],
+  ['danger', 'danger-soft', TEXT],
+  ['line-strong', 'canvas', NON_TEXT],
+  ['line-strong', 'surface', NON_TEXT],
+  ['line-strong', 'surface-muted', NON_TEXT],
+  ['line-strong', 'brand-soft', NON_TEXT],
+  ['brand', 'canvas', NON_TEXT],
+  ['brand', 'surface', NON_TEXT],
+  ['brand', 'brand-soft', NON_TEXT],
+  ['brand', 'surface-muted', NON_TEXT],
+  ['brand', 'highlight', NON_TEXT],
+  ['on-brand', 'danger', NON_TEXT],
+  ['danger', 'highlight', NON_TEXT],
+  ['focus', 'canvas', NON_TEXT],
+  ['focus', 'surface', NON_TEXT],
+  ['focus', 'surface-muted', NON_TEXT],
+  ['focus', 'brand-soft', NON_TEXT],
+  ['focus', 'highlight', NON_TEXT],
+];
+
+const FONT_FILES = [
+  'be-vietnam-pro-latin-400.woff2',
+  'be-vietnam-pro-latin-500.woff2',
+  'be-vietnam-pro-latin-600.woff2',
+  'be-vietnam-pro-latin-700.woff2',
+  'be-vietnam-pro-vietnamese-400.woff2',
+  'be-vietnam-pro-vietnamese-500.woff2',
+  'be-vietnam-pro-vietnamese-600.woff2',
+  'be-vietnam-pro-vietnamese-700.woff2',
+  'fraunces-latin-100_900.woff2',
+  'fraunces-vietnamese-100_900.woff2',
+];
+
+function blockAfter(source: string, opening: string): string {
+  const start = source.indexOf(opening);
+  if (start < 0) throw new Error(`theme.css has no ${opening}`);
+  let depth = 0;
+  for (let index = source.indexOf('{', start); index < source.length; index += 1) {
+    if (source[index] === '{') depth += 1;
+    if (source[index] === '}' && --depth === 0)
+      return source.slice(source.indexOf('{', start) + 1, index);
+  }
+  throw new Error(`${opening} is not closed`);
+}
+
+function colors(block: string): Map<string, string> {
+  return new Map(
+    [...block.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, name, hex]) => [
+      name ?? '',
+      hex ?? '',
+    ]),
+  );
+}
+
+const schemes = {
+  light: colors(blockAfter(css, '@theme')),
+  dark: colors(blockAfter(blockAfter(css, '@media (prefers-color-scheme: dark)'), ':root')),
+};
+
+function luminance(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) => {
+    const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(foreground: string, background: string): number {
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
+}
+
+describe('theme.css', () => {
+  it('measures contrast with the WCAG 2.2 formula', () => {
+    expect(
+      [contrast('#ffffff', '#000000'), contrast('#8c7b6f', '#fbf5ec')].map(Math.floor),
+    ).toEqual([21, 3]);
+  });
+
+  it.each(COLOR_TOKENS)('gives --color-%s a light and a dark value', (token) => {
+    expect([schemes.light.has(token), schemes.dark.has(token)]).toEqual([true, true]);
+  });
+
+  it('gives every colour token outside the food drawings a dark value', () => {
+    const undarkened = [...schemes.light.keys()].filter(
+      (token) => !token.startsWith('food-') && !schemes.dark.has(token),
+    );
+    expect(undarkened).toEqual([]);
+  });
+
+  it.each(
+    PAIRS.flatMap(([foreground, background, minimum]) =>
+      (['light', 'dark'] as const).map((scheme) => ({ foreground, background, minimum, scheme })),
+    ),
+  )(
+    '$foreground on $background in $scheme meets $minimum:1',
+    ({ foreground, background, minimum, scheme }) => {
+      const palette = schemes[scheme];
+      const ratio = contrast(palette.get(foreground) ?? '', palette.get(background) ?? '');
+      expect(ratio).toBeGreaterThanOrEqual(minimum);
+    },
+  );
+
+  it('loads nothing by url( but the app’s own /fonts/ and inline SVG icons', () => {
+    const targets = [...css.matchAll(/url\(\s*['"]?([^'")]*)/gi)].map(([, target]) => target ?? '');
+    expect(
+      targets.filter(
+        (target) => !target.startsWith('/fonts/') && !target.startsWith('data:image/svg+xml,'),
+      ),
+    ).toEqual([]);
+    expect(
+      targets
+        .filter((target) => target.startsWith('/fonts/'))
+        .map((target) => target.slice('/fonts/'.length))
+        .sort(),
+    ).toEqual(FONT_FILES);
+  });
+});
