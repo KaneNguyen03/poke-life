@@ -24,7 +24,8 @@ Where this copy departs from the mockup, following Kane's decisions and the desi
    border needs; `#947f6c` gives 3.20:1 and 3.13:1. The screenshots were rendered with the old
    value.
 3. **Contrast:** the table in §6 came from the design agent's tool. §7.4.3 recomputes every pair
-   from this `tokens.css` and adds seven pairs the table lacked.
+   from this `tokens.css` and adds thirteen pairs the table lacked; §6 below still shows the
+   mockup's `line-strong` rows (3.25 and 3.52 in light).
 4. The comment at the top of `tokens.css` was removed (the repository's no-comments rule).
 5. **The Teriyaki Chicken photo was replaced** after these screenshots were made. The shipping
    photo is a different file with a smaller bowl (ratio 0.59, not 0.71; §7.4.7). The old photo
@@ -32,6 +33,10 @@ Where this copy departs from the mockup, following Kane's decisions and the desi
    and the Salted edamame card that borrowed it), and in `builder-390.png`, `builder-1440.png` and
    `builder-390-first-screen.png` (the "Start from" thumbnail). The Vegetable gyoza photo was also
    replaced, but no screenshot shows it.
+6. **Other stale lines below:** §4 puts the `@font-face` rules "at the top of `theme.css`"; they
+   go right after `@import 'tailwindcss'` (§7.4.4). §3's "between 0.55 and 0.75" is the mockup's
+   range; the shipping photos run from 0.50 to 0.73. §4's `ing-<slug>` ids include seven short
+   forms, and its `IngredientSprite` is plan PR 13b's `IngredientDrawing` (§7.4.8).
 
 ## Screenshots
 

@@ -317,7 +317,7 @@ The web app's look is **Direction 1, "Market Table"**: warm, photo-led and frien
 
 #### 7.4.1 Principles
 
-- **The photo leads.** A dish is shown by its photo, cut out as a circle at the bowl's rim, larger than any text around it. Ingredients are shown by flat drawings.
+- **The photo leads.** A dish is shown by its photo, cut out as a circle at the bowl's rim, at the sizes §7.4.7 sets. Ingredients are shown by flat drawings.
 - **One main action per screen.** At most one solid terracotta (`brand`) button or link per screen state: the main action in the table below, or none. Every other action is quiet, brand-quiet, danger-quiet, a text button or a link. The pressed language button shows a state, not an action, and is not counted. The header's "Sign in" is quiet on every page.
 
 | Page | State | Main action | Changed by |
@@ -336,7 +336,7 @@ The web app's look is **Direction 1, "Market Table"**: warm, photo-led and frien
 | Order detail `/orders/:id` | awaiting payment / otherwise | "Pay now" / none ("Cancel order" and "Yes, cancel it" are danger-quiet, "Keep it" is quiet) | 13d |
 | Sign in `/login`, `/admin/login` / Register `/register` | any | "Sign in" / "Create account" | 13d |
 | Not found, the error page | any | none | no change (already quiet) |
-- **Warm, not loud.** Cream paper, white rounded cards, warm brown shadows. No grey chrome, no square corners, no pure black, no emoji.
+- **Warm, not loud.** Every colour comes from §7.4.2 (no neutral grey, no `#000`), every corner from the radius tokens of §7.4.5 (no square corner on a card, button, pill or input), shadows are the warm brown ones of §7.4.5, and there is no emoji.
 
 #### 7.4.2 Colour tokens
 
@@ -423,8 +423,8 @@ Two limits follow from pairs that fail, so they are not used:
 
 - **Fraunces** (display, variable): h1, h2, product names, prices, the order title, the stepper count and the wordmark. Weight 600 for h2, names and prices; 650 (`--font-weight-display`) for h1, the summary price, the order title, the stepper count and the wordmark. Optical size automatic, `SOFT` 100 and `WONK` 0 through `--font-display--font-variation-settings`. Roman only: no italics anywhere.
 - **Be Vietnam Pro** (text): everything else. 400 body and captions; 500 labels (kcal pill, diet tag, slot badge, detail labels); 600 buttons, links, the cart pill, ingredient names, status badges; 700 the pressed language, step numbers, the cart count and `<strong>`.
-- **Licence:** both families are under the SIL Open Font License 1.1. Their `OFL.txt` files ship beside the font files.
-- **Self-hosted:** WOFF2 files in `apps/web/public/fonts/` (Fraunces as one variable file per subset, Be Vietnam Pro as one file per weight and subset: ten files), each subset with its `unicode-range` and `font-display: swap`. The `@font-face` rules sit at the top of `theme.css`, outside `@theme`. No page requests a font from Google Fonts or any other host.
+- **Licence:** both families are under the SIL Open Font License 1.1. Their licence texts ship beside the font files as `OFL-Fraunces.txt` and `OFL-BeVietnamPro.txt` (the folder is flat).
+- **Self-hosted:** WOFF2 files in `apps/web/public/fonts/` (Fraunces as one variable file per subset, Be Vietnam Pro as one file per weight and subset: ten files), each subset with its `unicode-range` and `font-display: swap`. The `@font-face` rules sit in `theme.css` right after `@import 'tailwindcss'`, which stays first, and outside `@theme`. In Tailwind 4 the class `font-display` sets the family, so the 650 weight is applied as `font-[650]` or `font-weight: var(--font-weight-display)`; it has no class of its own. No page requests a font from Google Fonts or any other host.
 - **Vietnamese:** every Vietnamese letter and tone mark renders in these two families, with no fallback font: "Cá hồi truyền thống", "Đậu hũ vườn xanh" and "Gỏi rong biển" are the test strings. The `₫` sign (U+20AB) is in the vietnamese subset, so every page with a price loads it. Neither subset has `→` (U+2192): an arrow is an inline SVG icon.
 - **Figures:** prices, kcal and counts use tabular figures (`tabular-nums`).
 
@@ -436,10 +436,10 @@ Two limits follow from pairs that fail, so they are not used:
 | `--text-lg` | 1.125rem | 1.55 | large buttons, side names and prices |
 | `--text-xl` | 1.375rem | 1.3 | product names, prices, panel titles, the order total |
 | `--text-2xl` | 1.75rem | 1.2 | section titles (h2), the summary price |
-| `--text-3xl` | 2.25rem | 1.12 | the order title |
-| `--text-4xl` | 3rem | 1.05 | page titles (h1) on wide screens |
-| `--text-5xl` | 4.25rem | 1 | the menu's hero title on wide screens |
-| `--text-h1-mobile` | 2.5rem | 1.08 | page titles (h1) on phones |
+| `--text-3xl` | 2.25rem | 1.12 | the order title (its h1) below 1024 px |
+| `--text-4xl` | 3rem | 1.05 | page titles (h1), the order title included, from 1024 px |
+| `--text-5xl` | 4.25rem | 1 | the menu's hero title from 1024 px |
+| `--text-h1-mobile` | 2.5rem | 1.08 | page titles (h1) and the hero title below 1024 px, except the order title |
 
 Tracking: `--tracking-tight` (-0.02em) for display headings, `--tracking-snug` (-0.01em), `--tracking-normal`, `--tracking-wide` (0.02em) for small labels.
 
@@ -448,13 +448,14 @@ Tracking: `--tracking-tight` (-0.02em) for display headings, `--tracking-snug` (
 | Token | Value | Use |
 |---|---|---|
 | `--spacing` | 0.25rem | Tailwind's spacing unit (unchanged) |
-| `--spacing-gutter`, `--spacing-gutter-lg` | 1rem, 2rem | page side padding on phones, and from 1024 px |
+| `--spacing-gutter`, `--spacing-gutter-lg` | 1rem, 2rem | page side padding below 768 px, and from 768 px |
+| Widths | 640, 768, 1024, 1200 px | from 640 px the bowl grid, the ingredient grid and the order details have two columns; from 768 px the wider gutter; from 1024 px the desktop layout (hero beside its text, the builder's sticky summary card, the larger titles); from 1200 px the header on one row |
 | `--spacing-section`, `--spacing-section-lg` | 4rem, 5.5rem | space between page sections |
 | `--container-page`, `--container-prose`, `--container-summary` | 77.5rem, 34rem, 23rem | page width, text measure, the builder's summary card |
 | `--radius-sm`, `-md`, `-lg`, `-xl`, `-full` | 10px, 16px, 24px, 32px, 9999px | inputs; the highlight; ingredient cards and side cards; bowl cards, panels and the summary; pills, buttons and photos |
 | `--shadow-sm`, `-md`, `-lg` | warm brown, three depths | resting controls; cards; a hovered card and the summary card |
 | `--shadow-photo` | warm brown under a circle | every photo circle; in dark mode it adds a 1 px `line` ring |
-| `--shadow-bar` | upward shadow | the builder's bottom bar on phones |
+| `--shadow-bar` | upward shadow | the builder's bottom bar below 1024 px |
 | `--ease-out`, `--ease-in-out` | `cubic-bezier(0.22, 1, 0.36, 1)`, `cubic-bezier(0.65, 0, 0.35, 1)` | transitions |
 | `--duration-fast`, `--duration-base` | 120ms, 200ms | presses; colour, border and shadow transitions |
 | `--duration-highlight-hold`, `--duration-highlight` | 1000ms, 2000ms | the arrived event holds its highlight, then fades |
@@ -478,11 +479,11 @@ Rules for every interactive element:
 | **Button, brand-quiet** | Quiet, with a `brand` border and `brand-strong` text; for a second action on a `brand-soft` panel | `canvas` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, danger-quiet** | Quiet, with `danger` text and an x icon; "Cancel order" | `danger-soft` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, text** | No border, `ink` text 600 and an icon; "Remove" | underline | 60 % opacity | none |
-| **Card** | `surface`, radius xl (a side card radius lg), `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A card that is a whole target lifts 2 px with `shadow-lg` | Unavailable product: only the photo dims (60 % opacity) and there is no add button; the name, the price and the word "Unavailable" stay at full strength, so they keep their §7.4.3 ratios | none |
+| **Card** | `surface`, radius xl (a side card radius lg), `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A bowl card and a side card lift 2 px with `shadow-lg`; other cards do not move | Unavailable product: only the photo dims (60 % opacity) and there is no add button; the name, the price and the word "Unavailable" stay at full strength, so they keep their §7.4.3 ratios | none |
 | **Panel** | `surface-muted`, radius xl, no shadow; the demo entry, order details | none | none | none |
 | **Ingredient card** | `surface`, 1 px `line`, radius lg; the drawing on its plate, the name, kcal and price, a diet tag, and "Add" (quiet) on the right | `line-strong` edge | Unavailable: only the drawing dims (60 % opacity) and "Add" stays but is disabled; the name, kcal, price and the word "Unavailable" stay at full strength | `brand-soft` fill, 2 px `brand` border, a check badge on the drawing (a `brand` disc with an `on-brand` check inside a 2 px `brand-soft` ring), and a second row with the stepper and Remove |
 | **Pill: kcal** | `surface-muted`, flame icon, `ink` text 500 at `--text-sm`, tabular figures | none | none | none |
-| **Pill: diet tag** | `accent-soft`, `accent-strong` text and icon: leaf Vegan, sprout Vegetarian, fish Seafood, drumstick Meat. The word is always shown. | none | none | none |
+| **Pill: diet tag** | `accent-soft`, `accent-strong` text and icon: leaf Vegan, sprout Vegetarian, fish Seafood, drumstick Meat. The word is always shown. One tag per ingredient, the first of its tags in that order (a vegan ingredient, also tagged vegetarian, shows Vegan only), and none when it has none of the four. | none | none | none |
 | **Pill: Max** | `accent`, `on-accent` text, lock icon: "Max 3" when a portion count reaches its limit | none | none | none |
 | **Badge: order status** | Pill at `--text-sm` with an icon and the status word: Awaiting payment and Placed on `surface-muted` (card, clock); Preparing on `accent` (pan); Out for delivery on `brand-soft` (bike); Delivered on `accent-soft` with `accent-strong` text (check); Cancelled on `danger-soft` with `danger` text (x) | none | none | none |
 | **Badge: slot** | "Customer view" or "Admin view": `surface-muted` pill, 1 px `line` hairline, 500. Not interactive. | none | none | none |
@@ -509,7 +510,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 
 #### 7.4.7 Photos
 
-- **The photos are AI-generated** (decision 15). All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. As the design brief asks, the app says so in its footer on every page ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section.
+- **The photos are AI-generated** (decision 15). All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. As the design brief asks, the app says so in its footer on every page inside the app shell (the route error page is drawn outside it, with neither header nor footer) ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section.
 - **One style.** Shot straight from above on a light stone surface (decision 16); the design brief adds a square 1024 × 1024 source, one dish centred in a speckled off-white bowl or plate, a light grey table, and nothing crossing the rim. A photo that does not match is not used.
 - **Every product has one** (design brief). The ten seeded products each have their own photo, named by the product slug.
 
@@ -528,7 +529,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 
 - **Bowl ratio:** the diameter of the bowl's or plate's rim divided by the frame width, to two decimals. Every ratio in the table was confirmed on the ten originals that ship (the files the WebP set is made from): each one, cut at its ratio with the rule below, shows no grey table inside the circle and keeps its rim. The Teriyaki Chicken photo was replaced after the reference mockup was made, so its ratio is 0.59, not the mockup's 0.71. PR 13b checks the same on screen.
 - **The circle crop:** a wrapper with `border-radius: 50%` and `overflow: hidden` carries the photo's ratio as `--bowl`; the `<img>` uses `object-fit: cover` and `transform: scale(calc(1.03 / var(--bowl)))`, so the bowl fills the circle at 103 % and the table disappears. `--shadow-photo` sits under the circle.
-- **Files:** `apps/web/public/images/products/<photo>-<w>.webp`, with `<w>` 192, 384, 768 and 1024 (four files per photo, forty in all). WebP only (every supported browser decodes it), sRGB, no metadata, and no file over 200 KB. The PNG originals are not in the repository.
+- **Files:** `apps/web/public/images/products/<photo>-<w>.webp`, with `<w>` 192, 384, 768 and 1024 (four files per photo, forty in all). WebP only (every supported browser decodes it), sRGB, no metadata, and no file over 200,000 bytes. The PNG originals are not in the repository.
 - **`imageUrl`:** the seed sets each product's `imageUrl` to `/images/products/<photo>-1024.webp`, a path the web app serves. The photo component builds `srcset` from that name with the four widths. Any other `imageUrl` (an admin's `https` URL) is shown as a single source with a ratio of 1. A product without one shows a `surface-muted` circle with the bowl mark and `alt=""`. The product write contract accepts only `http(s)` URLs, so an admin edit keeps a seeded `imageUrl` by not sending the field.
 - **Sizes a page may request** (the circle's diameter in CSS px; `sizes` is the diameter × 1.03 ÷ the bowl ratio, because the image is wider than the circle):
 
@@ -537,7 +538,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 | Menu hero (Classic Salmon) | 264 | 500 | eager, `fetchpriority="high"` |
 | Bowl card | 232 | 240 | `loading="lazy"` |
 | Side card | 104 | 132 | `loading="lazy"` |
-| Cart and order line | 48 | 48 | `loading="lazy"` |
+| Cart line (the order page lists its items without photos, as the reference does) | 48 | 48 | `loading="lazy"` |
 | Builder "Start from" button | 28 | 28 | eager |
 
   Every `<img>` has `width="1024"`, `height="1024"` and `decoding="async"`.
