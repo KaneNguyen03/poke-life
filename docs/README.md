@@ -9,8 +9,10 @@ every relative link in this file and in the documents below resolves (`node scri
 | --- | --- |
 | [v1 inventory](v1-inventory.md) | What v1 was: endpoints, data model, flows, its defects (§5), secrets audit, measured baseline |
 | [v2 design](v2-design.md) | What v2 is: scope, schema rules, state machines, API, sandboxes, realtime, AI, testing, deployment |
+| [Visual design](v2-design.md#74-visual-design) | How the web app looks (§7.4): tokens and contrast, fonts, components and states, photos, drawings, accessibility |
+| [Market Table reference](design/market-table/README.md) | The visual reference for plan PRs 13a to 13d: `tokens.css`, the direction's notes and its screenshots |
 | [v2 schema](v2-schema.prisma) | The full Prisma schema with every relation and delete rule |
-| [v2 build plan](v2-plan.md) | The 25 pull requests in landing order, each with its paths, change and verification |
+| [v2 build plan](v2-plan.md) | The 29 pull requests in landing order, each with its paths, change and verification |
 | [v1 route recount](tools/v1-routes.mjs) | The script behind the inventory's endpoint and S3 counts |
 
 ## Process

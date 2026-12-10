@@ -311,6 +311,265 @@ Server state uses TanStack Query. The cart is a Zustand store persisted to `loca
 - **Statistics** for a date range (default 30 days), bucketed in `Asia/Ho_Chi_Minh`: revenue per day from DELIVERED orders, orders per status, average order value, top 5 products, top 5 ingredients in custom bowls, and average custom-bowl kcal.
 - **Support inbox:** threads by last message, with unread markers.
 
+### 7.4 Visual design
+
+The web app's look is **Direction 1, "Market Table"**: warm, photo-led and friendly. Kane picked the direction (decision 17), the timing right after plan PR 13 (decision 14), AI-generated dish photos (decision 15) and their style, shot from above on a light stone surface (decision 16). Everything else in this section comes from the design brief and the reference, among them the speckled off-white bowl and the grey of the table, the fonts, a photo for every product, and the statement that the photos are AI-generated. This section is the specification that plan PRs 13a to 13d build and that their reviewers check; every later screen (PRs 14 to 18 and 20) is built from it. The reference a reviewer compares against is in [`docs/design/market-table/`](design/market-table/README.md): its `tokens.css`, the direction's notes and the screenshots. Where the reference and this section differ, this section wins.
+
+#### 7.4.1 Principles
+
+- **The photo leads.** A dish is shown by its photo, cut out as a circle at the bowl's rim, at the sizes §7.4.7 sets. Ingredients are shown by flat drawings.
+- **One main action per screen.** At most one solid terracotta (`brand`) button or link per screen state: the main action in the table below, or none. Every other action is quiet, brand-quiet, danger-quiet, a text button or a link. The pressed language button shows a state, not an action, and is not counted. The header's "Sign in" is quiet on every page.
+
+| Page | State | Main action | Changed by |
+|---|---|---|---|
+| Menu `/` | no session | "Try the demo" | 13c |
+| Menu `/` | a demo or a session runs | none ("Open admin view" is quiet) | 13c |
+| Builder `/build` | any | "Add to cart" | 13c |
+| Cart `/cart` | with lines / empty | "Checkout" / "Build a bowl" | 13c |
+| Checkout `/checkout` | no session | "Try the demo"; the sign-in form's "Sign in" is quiet on this screen | 13d |
+| Checkout `/checkout` | signed in / the `CART_STALE` panel shows / empty cart | "Place order" / "Confirm and place order" / "Build a bowl" | 13d |
+| Pay `/pay/:orderId` | before paying / paid / declined | "Pay" ("Decline" is quiet) / "See your order" / "Try again" | 13d |
+| Order placed `/order-placed/:orderId` | no session | "Try the demo" | 13d |
+| Order placed `/order-placed/:orderId` | awaiting payment / otherwise | "Pay now" / none | 13d |
+| Orders `/orders` | no session | "Try the demo"; "Sign in" is quiet | 13d |
+| Orders `/orders` | with orders / none yet | none (each order's "Pay now" is quiet) / "See the menu" | 13d |
+| Order detail `/orders/:id` | no session | "Try the demo"; "Sign in" is quiet | 13d |
+| Order detail `/orders/:id` | awaiting payment / otherwise | "Pay now" / none ("Cancel order" and "Yes, cancel it" are danger-quiet, "Keep it" is quiet) | 13d |
+| Sign in `/login`, `/admin/login` / Register `/register` | any | "Sign in" / "Create account" | 13d |
+| Not found, the error page | any | none | no change (already quiet) |
+- **Warm, not loud.** Every colour comes from §7.4.2 (no neutral grey, no `#000`), every corner from the radius tokens of §7.4.5 (no square corner on a card, button, pill or input), shadows are the warm brown ones of §7.4.5, and there is no emoji.
+
+#### 7.4.2 Colour tokens
+
+Each token is a `--color-*` variable in the `@theme` block of `apps/web/src/app/theme.css`, so Tailwind 4 makes it a utility (`bg-canvas`, `text-muted`). The dark values go in the existing `@media (prefers-color-scheme: dark) { :root { … } }` block; dark mode follows the system setting, as today. The names keep the eleven that `theme.css` already has and add eight; the hex values replace today's `oklch` values.
+
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| `canvas` | `#fbf5ec` | `#1c1613` | page background, the cream paper |
+| `surface` | `#ffffff` | `#262019` | cards, inputs, quiet buttons, the header |
+| `surface-muted` | `#f4eadb` | `#30281f` | oat: panels, pills, badges, hover of a quiet button |
+| `line` | `#eadccb` | `#3f342a` | hairlines and card edges; never the only boundary of a control |
+| `line-strong` | `#947f6c` | `#8f7d6c` | border of a control: quiet button, stepper, input |
+| `ink` | `#2a1f1a` | `#f8f0e6` | text |
+| `muted` | `#6b5a4e` | `#c9b8a8` | secondary text |
+| `brand` | `#c4471f` | `#f2805c` | terracotta: the main action's fill, selected borders, timeline markers |
+| `brand-strong` | `#a3391a` | `#ffa284` | links, brand text, the main action on hover |
+| `on-brand` | `#ffffff` | `#1c1613` | text and icons on `brand` and `brand-strong` |
+| `brand-soft` | `#fde4d8` | `#4a2a1e` | a selected card, the build-your-own banner |
+| `accent` | `#f4b740` | `#f4b740` | mango: the "Max" pill, the Preparing badge, the shape behind the hero photo |
+| `on-accent` | `#2a1f1a` | `#1c1613` | text on `accent` |
+| `accent-soft` | `#e8efd5` | `#2f3a1f` | diet tags, the Delivered badge |
+| `accent-strong` | `#44611c` | `#b9d88a` | text and icon on `accent-soft` |
+| `highlight` | `#fff1c9` | `#4a3c14` | the timeline event that just arrived, and the `CART_STALE` confirmation panel at checkout; only text, links, the main action and the timeline marker sit on it (§7.4.3) |
+| `danger` | `#b3261e` | `#ff978c` | error text, "Cancel order" |
+| `danger-soft` | `#fbe3e0` | `#4a1e1a` | error panels, the Cancelled badge |
+| `focus` | `#1f5aa6` | `#8cb8ff` | the focus ring |
+
+The `--color-food-*` tokens of the reference `tokens.css` colour the ingredient drawings only (§7.4.8) and are never used for text or controls. Dark mode redefines only `--color-food-plate` among them.
+
+#### 7.4.3 Contrast
+
+Every pair below meets WCAG 2.2 AA: 4.5:1 for text (SC 1.4.3; no text here relies on the large-text 3:1), 3:1 for control boundaries, selected borders and the focus ring (SC 1.4.11). A disabled control is exempt, as SC 1.4.3 allows. A foreground and background that are not in this table are not used together until the pair is added here with its ratio.
+
+The ratios are computed with the WCAG 2.2 relative-luminance formula from the hex values in [`tokens.css`](design/market-table/tokens.css), and truncated (never rounded up) to two decimals. Plan PR 13a turns this table into a unit test over `theme.css`, so a pair that drops below its minimum fails CI.
+
+| Pair | Use | AA minimum | Light | Dark |
+|---|---|---|---|---|
+| `ink` on `canvas` | body text | 4.5:1 | 14.79 | 15.84 |
+| `ink` on `surface` | text on cards | 4.5:1 | 16.03 | 14.27 |
+| `ink` on `surface-muted` | text on oat panels, pills and badges | 4.5:1 | 13.47 | 12.83 |
+| `muted` on `canvas` | secondary text | 4.5:1 | 6.05 | 9.29 |
+| `muted` on `surface` | secondary text on cards | 4.5:1 | 6.56 | 8.36 |
+| `muted` on `surface-muted` | secondary text on oat panels | 4.5:1 | 5.51 | 7.52 |
+| `brand-strong` on `canvas` | links and brand text | 4.5:1 | 6.13 | 9.16 |
+| `brand-strong` on `surface` | links and brand text on cards | 4.5:1 | 6.65 | 8.25 |
+| `brand-strong` on `surface-muted` | links on oat panels (the demo panel's link) | 4.5:1 | 5.58 | 7.42 |
+| `brand-strong` on `highlight` | links on the `CART_STALE` panel | 4.5:1 | 5.91 | 5.52 |
+| `on-brand` on `brand` | main action label, cart count, pressed language | 4.5:1 | 4.92 | 6.83 |
+| `on-brand` on `brand-strong` | main action label on hover | 4.5:1 | 6.65 | 9.16 |
+| `ink` on `brand-soft` | text in a selected card or the banner | 4.5:1 | 13.18 | 11.33 |
+| `muted` on `brand-soft` | secondary text in a selected card | 4.5:1 | 5.39 | 6.64 |
+| `brand-strong` on `brand-soft` | brand text on the brand tint | 4.5:1 | 5.46 | 6.55 |
+| `on-accent` on `accent` | the "Max" pill, the Preparing badge | 4.5:1 | 8.93 | 9.96 |
+| `ink` on `accent-soft` | text on the accent tint | 4.5:1 | 13.54 | 10.65 |
+| `accent-strong` on `accent-soft` | diet tag, the Delivered badge | 4.5:1 | 5.96 | 7.59 |
+| `accent-strong` on `surface` | accent text on cards | 4.5:1 | 7.06 | 10.17 |
+| `ink` on `highlight` | the event that just arrived | 4.5:1 | 14.26 | 9.54 |
+| `muted` on `highlight` | its time | 4.5:1 | 5.84 | 5.59 |
+| `danger` on `canvas` | error text | 4.5:1 | 6.03 | 8.57 |
+| `danger` on `surface` | error text and "Cancel order" on cards | 4.5:1 | 6.53 | 7.71 |
+| `danger` on `danger-soft` | error panel, the Cancelled badge | 4.5:1 | 5.34 | 6.74 |
+| `line-strong` on `canvas` | control border | 3:1 | 3.51 | 4.53 |
+| `line-strong` on `surface` | control border on cards | 3:1 | 3.81 | 4.08 |
+| `line-strong` on `surface-muted` | control border on oat panels | 3:1 | 3.20 | 3.67 |
+| `line-strong` on `brand-soft` | stepper border in a selected card | 3:1 | 3.13 | 3.24 |
+| `brand` on `canvas` | main action shape, selected border | 3:1 | 4.53 | 6.83 |
+| `brand` on `surface` | main action shape on cards | 3:1 | 4.92 | 6.15 |
+| `brand` on `brand-soft` | selected card border, brand-quiet border on the banner, the check badge against its ring | 3:1 | 4.04 | 4.88 |
+| `brand` on `surface-muted` | main action on an oat panel, the pressed language on its track | 3:1 | 4.13 | 5.53 |
+| `brand` on `highlight` | main action on the `CART_STALE` panel, the arrived event's marker | 3:1 | 4.37 | 4.11 |
+| `on-brand` on `danger` | the x on the Cancelled marker | 3:1 | 6.53 | 8.57 |
+| `danger` on `highlight` | the Cancelled marker when that event just arrived | 3:1 | 5.81 | 5.16 |
+| `focus` on `canvas` | focus ring | 3:1 | 6.30 | 8.87 |
+| `focus` on `surface` | focus ring on cards | 3:1 | 6.83 | 7.99 |
+| `focus` on `surface-muted` | focus ring on oat panels | 3:1 | 5.74 | 7.18 |
+| `focus` on `brand-soft` | focus ring in a selected card | 3:1 | 5.62 | 6.34 |
+| `focus` on `highlight` | focus ring on the `CART_STALE` panel | 3:1 | 6.08 | 5.34 |
+
+Two limits follow from pairs that fail, so they are not used:
+
+- **Nothing but text, links, the main action and the timeline marker on `highlight`.** A quiet button's, stepper's or input's `line-strong` border measures 2.73:1 on dark `highlight`.
+- **The check badge keeps its ring.** A bare `brand` badge on the drawing's plate measures 2.19:1 in dark mode (`brand` on `--color-food-plate`), so the badge is always drawn with its 2 px `brand-soft` ring (§7.4.6), and is judged against that ring.
+
+#### 7.4.4 Type
+
+- **Fraunces** (display, variable): h1, h2, product names, prices, the order title, the stepper count and the wordmark. Weight 600 for h2, names and prices; 650 (`--font-weight-display`) for h1, the summary price, the order title, the stepper count and the wordmark. Optical size automatic, `SOFT` 100 and `WONK` 0 through `--font-display--font-variation-settings`. Roman only: no italics anywhere.
+- **Be Vietnam Pro** (text): everything else. 400 body and captions; 500 labels (kcal pill, diet tag, slot badge, detail labels); 600 buttons, links, the cart pill, ingredient names, status badges; 700 the pressed language, step numbers, the cart count and `<strong>`.
+- **Licence:** both families are under the SIL Open Font License 1.1. Their licence texts ship beside the font files as `OFL-Fraunces.txt` and `OFL-BeVietnamPro.txt` (the folder is flat).
+- **Self-hosted:** WOFF2 files in `apps/web/public/fonts/` (Fraunces as one variable file per subset, Be Vietnam Pro as one file per weight and subset: ten files), each subset with its `unicode-range` and `font-display: swap`. The `@font-face` rules sit in `theme.css` right after `@import 'tailwindcss'`, which stays first, and outside `@theme`. In Tailwind 4 the class `font-display` sets the family, so the 650 weight is applied as `font-[650]` or `font-weight: var(--font-weight-display)`; it has no class of its own. No page requests a font from Google Fonts or any other host.
+- **Vietnamese:** every Vietnamese letter and tone mark renders in these two families, with no fallback font: "Cá hồi truyền thống", "Đậu hũ vườn xanh" and "Gỏi rong biển" are the test strings. The `₫` sign (U+20AB) is in the vietnamese subset, so every page with a price loads it. Neither subset has `→` (U+2192): an arrow is an inline SVG icon.
+- **Figures:** prices, kcal and counts use tabular figures (`tabular-nums`).
+
+| Token | Size | Line height | Use |
+|---|---|---|---|
+| `--text-xs` | 0.8125rem | 1.25 | diet tags, the "Max" pill, the slot badge, detail labels, the cart count, the signed-in email in the header |
+| `--text-sm` | 0.875rem | 1.35 | secondary text, quiet and text buttons, the language switch, the builder's "Start from" buttons, the signed-in name, the kcal pill, status badges, times; below 1024 px also nav links, the cart pill, the summary kcal and the builder bar's title (Be Vietnam Pro 600) |
+| `--text-base` | 1rem | 1.55 | body, ingredient names, step numbers, the main action, brand-quiet buttons, inputs; below 1024 px also the lede and the build-your-own banner's text; from 1024 px nav links, the cart pill and the summary kcal |
+| `--text-lg` | 1.125rem | 1.55 | large buttons, side names and prices; from 1024 px the lede and the build-your-own banner's text |
+| `--text-xl` | 1.375rem | 1.3 | product names, prices, panel titles (the builder's "Start from" title, and its summary title from 1024 px), the order total, the stepper count |
+| `--text-2xl` | 1.75rem | 1.2 | the builder's step titles (h2) at every width; below 1024 px the menu's section titles, the build-your-own banner's title and the summary price |
+| `--text-3xl` | 2.25rem | 1.12 | the order title (its h1) below 1024 px; from 1024 px the menu's section titles and the build-your-own banner's title |
+| `--text-4xl` | 3rem | 1.05 | from 1024 px: page titles (h1), the order title included, and the builder's summary price |
+| `--text-5xl` | 4.25rem | 1 | the menu's hero title from 1024 px |
+| `--text-h1-mobile` | 2.5rem | 1.08 | page titles (h1) and the hero title below 1024 px, except the order title |
+| none | 1.5rem; 1.625rem from 1024 px | inherited | the wordmark |
+
+Tracking: `--tracking-tight` (-0.02em) for display headings, `--tracking-snug` (-0.01em), `--tracking-normal`, `--tracking-wide` (0.02em) for small labels.
+
+#### 7.4.5 Space, shape, shadow and motion tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `--spacing` | 0.25rem | Tailwind's spacing unit (unchanged) |
+| `--spacing-gutter`, `--spacing-gutter-lg` | 1rem, 2rem | page side padding below 768 px, and from 768 px |
+| Widths | 640, 768, 1024, 1200 px | from 640 px the bowl grid, the ingredient grid and the order details have two columns; from 768 px the wider gutter; from 1024 px the desktop layout (hero beside its text, the builder's sticky summary card, the larger titles); from 1200 px the header on one row |
+| `--spacing-section`, `--spacing-section-lg` | 4rem, 5.5rem | space between page sections |
+| `--container-page`, `--container-prose`, `--container-summary` | 77.5rem, 34rem, 23rem | page width, text measure, the builder's summary card |
+| `--radius-sm`, `-md`, `-lg`, `-xl`, `-full` | 10px, 16px, 24px, 32px, 9999px | inputs; the highlight; ingredient cards and side cards; bowl cards, panels and the summary; pills, buttons and photos |
+| `--shadow-sm`, `-md`, `-lg` | warm brown, three depths | resting controls; cards; a hovered card and the summary card |
+| `--shadow-photo` | warm brown under a circle | every photo circle; in dark mode it adds a 1 px `line` ring |
+| `--shadow-bar` | upward shadow | the builder's bottom bar below 1024 px |
+| `--ease-out`, `--ease-in-out` | `cubic-bezier(0.22, 1, 0.36, 1)`, `cubic-bezier(0.65, 0, 0.35, 1)` | transitions |
+| `--duration-fast`, `--duration-base` | 120ms, 200ms | presses; colour, border and shadow transitions |
+| `--duration-highlight-hold`, `--duration-highlight` | 1000ms, 2000ms | the arrived event holds its highlight, then fades |
+
+The exact values are those of the reference `tokens.css`. These tokens replace Tailwind's default type, radius and shadow scales, so PR 13a changes the look of every page at once; pages that 13c and 13d have not restyled yet look half-way until then.
+
+#### 7.4.6 Components and states
+
+Rules for every interactive element:
+
+- **Focus:** on `:focus-visible`, a 3 px solid `focus` outline with a 3 px offset. Never removed, never replaced by a change of fill alone.
+- **Touch target:** at least 44 × 44 px below 640 px of width. A link inside a sentence is exempt (WCAG 2.5.8).
+- **Hover:** changes colour, border or shadow, or lifts a card by 2 px. Hover never carries information.
+- **Disabled:** the `disabled` attribute (`aria-disabled="true"` on a link), 45 to 60 % opacity, `cursor: not-allowed`, no hover change.
+- **Border widths:** a 1.5 px border in this section is the value in the CSS. Chromium 159, the Playwright build the captures use, computes and draws it as 1 px at a device pixel ratio of 1, 2 or 3, so a reviewer checks the CSS, not the computed width of a capture.
+- **Selected or pressed:** shown by a shape or an icon as well as colour, and exposed with `aria-pressed`, `aria-current` or `checked`, or, for a selected ingredient, by its stepper and "Remove" replacing "Add" (§7.4.9).
+
+| Component | Looks like | Hover | Disabled | Selected, pressed or current |
+|---|---|---|---|---|
+| **Button, primary** | Pill, `brand` fill, `on-brand` text 600, optional icon; at least 44 px tall (52 px in the builder's phone bar, 56 px in its desktop summary). At most one per screen state (§7.4.1). | `brand-strong` fill | 60 % opacity | Press scales to 0.98 |
+| **Button, quiet** | Pill, `surface` fill, 1.5 px `line-strong` border, `ink` text | `surface-muted` fill | 60 % opacity | Press scales to 0.98 |
+| **Button, brand-quiet** | Quiet, with a `brand` border and `brand-strong` text; for a second action on a `brand-soft` panel | `canvas` fill | 60 % opacity | Press scales to 0.98 |
+| **Button, danger-quiet** | Quiet, with `danger` text and an x icon; "Cancel order" | `danger-soft` fill | 60 % opacity | Press scales to 0.98 |
+| **Button, text** | No border, `ink` text 600 and an icon; "Remove" | underline | 60 % opacity | none |
+| **Card** | `surface`, radius xl (a side card radius lg), `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A bowl card and a side card lift 2 px with `shadow-lg`; other cards do not move | Unavailable product: only the photo dims (60 % opacity) and there is no add button; the name, the price and the word "Unavailable" stay at full strength, so they keep their §7.4.3 ratios | none |
+| **Panel** | `surface-muted`, radius xl, no shadow; the demo entry, order details | none | none | none |
+| **Ingredient card** | `surface`, 1 px `line`, radius lg; the drawing on its plate, the name, kcal and price, a diet tag, and "Add" (quiet) on the right | `line-strong` edge | Unavailable: only the drawing dims (60 % opacity) and "Add" stays but is disabled; the name, kcal, price and the word "Unavailable" stay at full strength | `brand-soft` fill, 2 px `brand` border, a check badge on the drawing (a `brand` disc with an `on-brand` check inside a 2 px `brand-soft` ring), and a second row with the stepper and Remove |
+| **Pill: kcal** | `surface-muted`, flame icon, `ink` text 500 at `--text-sm`, tabular figures | none | none | none |
+| **Pill: diet tag** | `accent-soft`, `accent-strong` text and icon: leaf Vegan, sprout Vegetarian, fish Seafood, drumstick Meat. The word is always shown. One tag per ingredient, the first of its tags in that order (a vegan ingredient, also tagged vegetarian, shows Vegan only), and none when it has none of the four. | none | none | none |
+| **Pill: Max** | `accent`, `on-accent` text, lock icon: "Max 3" when a portion count reaches its limit | none | none | none |
+| **Badge: order status** | Pill at `--text-sm` with an icon and the status word: Awaiting payment and Placed on `surface-muted` (card, clock); Preparing on `accent` (pan); Out for delivery on `brand-soft` (bike); Delivered on `accent-soft` with `accent-strong` text (check); Cancelled on `danger-soft` with `danger` text (x) | none | none | none |
+| **Badge: slot** | "Customer view" or "Admin view": `surface-muted` pill, 1 px `line` hairline, 500. Not interactive. | none | none | none |
+| **Stepper** | Two round 44 px buttons, − and +, 1.5 px `line-strong` border on `surface`, the count between them in Fraunces 650 | `surface-muted` fill | At the minimum (−) or the maximum (+): dashed border, 45 % opacity | none |
+| **Price** | The app's formatted amount (`159,000 ₫`, `159.000 ₫` in Vietnamese) in Fraunces 600, `ink`, tabular figures, beside a kcal pill. Totals in Fraunces at `--text-xl`, the builder's summary price at `--text-2xl`, `--text-4xl` from 1024 px (§7.4.4), and 650. A price is never coloured `brand`. | none | none | none |
+| **Form field** | Label above (`--text-sm`, 500, `ink`); input `surface`, 1.5 px `line-strong`, radius sm, at least 44 px tall, `--text-base` (so a phone does not zoom); hint below in `--text-xs` `muted`, linked with `aria-describedby` | none | `surface-muted` fill, 60 % opacity | Error: 2 px `danger` border, `aria-invalid="true"`, and the message below with an icon, linked with `aria-describedby` |
+| **Choice card** (payment method) | A `<label>` card holding a radio, the method name and a one-line note | `line-strong` edge | 60 % opacity | Checked: `brand-soft` fill, 2 px `brand` border, the radio's own dot |
+| **Status timeline** | Ordered list. 32 px `brand` markers: a check for a past event, a ring for the event that just arrived, an x on `danger` for Cancelled; a `brand` line joins them. Each event: the status word (700), who did it, and the time in `muted` `--text-sm`. | none | none | The event that just arrived sits on `highlight`, radius md, for `--duration-highlight-hold`, then fades over `--duration-highlight`. Under reduced motion it stays until the next update. |
+| **Header** | `surface`, 1 px `line` bottom edge. The wordmark (a drawn bowl mark and "Poke Life" in Fraunces 650; the link's accessible name stays "Poke Life"), the slot badge, nav links (600), the cart pill, the language switch and the session. Phones: row 1 holds the wordmark with the badge under it and the cart on the right; row 2 the nav, the language switch and the session. One row from 1200 px; from 1024 to 1199 px a signed-in session takes its own row. | Nav links: `brand-strong` | none | Current page: `aria-current="page"` and a 2 px `brand` bar under the link |
+| **Cart pill** | Quiet pill: bag icon, the word "Cart", a count bubble (`brand` with `on-brand` above 0, `surface-muted` at 0). The link's accessible name starts with "Cart", and the link itself keeps `aria-live="polite"` and `aria-atomic="true"`, as today, so a screen reader hears "Cart (3)", not a bare number. | `surface-muted` fill | none | none |
+| **Language switch** | EN and VI buttons in a `surface-muted` track, each with its `lang`; a group named "Language" | `ink` text | none | Pressed: `brand` fill, `on-brand` text, 700, `aria-pressed="true"` |
+| **Session** | Signed out: "Sign in" quiet pill. Signed in: the name (600) and the email (`muted`, `--text-xs`), then "Sign out" quiet pill. | as its button | none | none |
+| **Demo entry** | A panel on the menu: one sentence on what the demo gives, "Try the demo" (the menu's main action), and a `muted` line with the session state; once a sandbox runs, "Open admin view" as a quiet button. Its status and error lines keep `role="status"` and `role="alert"`. | as its buttons | While busy: the button disabled | none |
+| **Footer** | `muted` `--text-xs` on `canvas`: the credits (§7.4.7). A `contentinfo` landmark. | Links: `brand-strong` | none | none |
+
+Icons are SVG drawn in this repository on a 24 grid, 2 px round strokes in `currentColor`, at 20 or 24 px. Seventeen are symbols `i-<name>` in the reference's [`drawings.svg`](design/market-table/drawings.svg): bag, bag-plus (the bowl card's add button, as in the reference), plus, minus, x, check, ring (the marker of the timeline event that just arrived), lock, leaf, sprout, fish, drumstick, flame, clock, pan, info and arrow. Two are not there, and plan PR 13a draws them the same way: bike and card. The file's `i-camera` belonged to the placeholder caption, which no longer applies, and is not used. An icon beside a word is hidden from assistive technology; a button that shows only an icon has an `aria-label`. A new icon is drawn the same way.
+
+**Markup the tests read.** The web unit tests read the rendered HTML with regular expressions, and the restyling PRs keep their assertions as they are. So:
+
+- An icon on a button, a link, or an element with `data-field`, `data-testid` or `role` is drawn by CSS on the element itself: a `::before` or `::after` whose `mask-image` is the icon's SVG as a `url("data:image/svg+xml,…")` in `theme.css` (the one `url(` form besides `/fonts/` that plan PR 13a's test allows), filled with `currentColor`. Such an element keeps its text as its only content, with no child element before or inside it. The one exception is the cart link: it keeps its `cart-count` span (the count bubble of the Cart pill), and its bag icon is drawn by CSS on the link. An `<svg aria-hidden="true">` element is used only where no test reads that markup.
+- Decoration is added with classes on the existing elements, or with a wrapper `<div>` where no nesting is pinned. The attributes, classes and nesting that tests pin stay as they are; plan PRs 13a, 13c and 13d list them, file and line.
+
+Each page follows its reference screenshot where one exists (menu, builder, order detail). A page without one (cart, checkout, pay, order placed, orders list, sign-in, register) is composed from the components above, with at most one main action, as §7.4.1 names for each state.
+
+#### 7.4.7 Photos
+
+- **The photos are AI-generated** (decision 15). All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. As the design brief asks, the app says so in its footer on every page inside the app shell (the route error page is drawn outside it, with neither header nor footer) ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section.
+- **One style.** Shot straight from above on a light stone surface (decision 16); the design brief adds a square 1024 × 1024 source, one dish centred in a speckled off-white bowl or plate, a light grey table, and nothing crossing the rim. A photo that does not match is not used.
+- **Every product has one** (design brief). The ten seeded products each have their own photo, named by the product slug.
+
+| Photo | Product | Bowl ratio |
+|---|---|---|
+| `classic-salmon` | Classic Salmon | 0.73 |
+| `spicy-tuna` | Spicy Tuna | 0.66 |
+| `tropical-shrimp` | Tropical Shrimp | 0.68 |
+| `garden-tofu` | Garden Tofu | 0.68 |
+| `teriyaki-chicken` | Teriyaki Chicken | 0.59 |
+| `salmon-tuna-duo` | Salmon & Tuna Duo | 0.58 |
+| `miso-soup` | Miso soup | 0.50 |
+| `salted-edamame` | Salted edamame | 0.70 |
+| `gyoza` | Vegetable gyoza | 0.64 |
+| `matcha-mochi` | Matcha mochi | 0.55 |
+
+- **Bowl ratio:** the diameter of the bowl's or plate's rim divided by the frame width, to two decimals. Every ratio in the table was confirmed on the ten originals that ship (the files the WebP set is made from): each one, cut at its ratio with the rule below, shows no grey table inside the circle and keeps its rim. The Teriyaki Chicken photo was replaced after the reference mockup was made, so its ratio is 0.59, not the mockup's 0.71. PR 13b checks the same on screen.
+- **The circle crop:** a wrapper with `border-radius: 50%` and `overflow: hidden` carries the photo's ratio as `--bowl`; the `<img>` uses `object-fit: cover` and `transform: scale(calc(1.03 / var(--bowl)))`, so the bowl fills the circle at 103 % and the table disappears. `--shadow-photo` sits under the circle.
+- **Files:** `apps/web/public/images/products/<photo>-<w>.webp`, with `<w>` 192, 384, 768 and 1024 (four files per photo, forty in all). WebP only (every supported browser decodes it), sRGB, no metadata, and no file over 200,000 bytes. The PNG originals are not in the repository.
+- **`imageUrl`:** the seed sets each product's `imageUrl` to `/images/products/<photo>-1024.webp`, a path the web app serves. The photo component builds `srcset` from that name with the four widths. Any other `imageUrl` (an admin's `https` URL) is shown as a single source with a ratio of 1. A product without one shows a `surface-muted` circle with the bowl mark and `alt=""`. The product write contract accepts only `http(s)` URLs, so an admin edit keeps a seeded `imageUrl` by not sending the field.
+- **Sizes a page may request** (the circle's diameter in CSS px; `sizes` is the diameter × 1.03 ÷ the bowl ratio, because the image is wider than the circle):
+
+| Place | Phone | From 1024 px | Loading |
+|---|---|---|---|
+| Menu hero (Classic Salmon) | 264 | 500 | eager, `fetchpriority="high"` |
+| Bowl card | 232 | 240 | `loading="lazy"` |
+| Side card | 104 | 132 | `loading="lazy"` |
+| Cart line (the order page lists its items without photos, as the reference does) | 48 | 48 | `loading="lazy"` |
+| Builder "Start from" button | 28 | 28 | eager |
+
+  Every `<img>` has `width="1024"`, `height="1024"` and `decoding="async"`.
+- **Alt text:** in the page's language, from the product's name in that language: a bowl is "`{name}` poke bowl, from above" (vi "Bát `{name}`, nhìn từ trên xuống"), a side is "`{name}`, from above" (vi "`{name}`, nhìn từ trên xuống"). A photo inside a control or a line whose own text names the product (a "Start from" button, a cart or order line) has `alt=""`.
+- **Dark mode:** the same photos; the circle gains its 1 px `line` ring from `--shadow-photo`.
+
+#### 7.4.8 Ingredient drawings
+
+- One flat drawing per ingredient (20 today): 2 to 4 shapes on a 40 × 40 grid, filled from the `--color-food-*` tokens, with a 1.5 px outline in `--color-food-outline` and round joins. The cube foods (salmon, tuna, tofu, mango) share one recipe: a base face, a `--color-food-shine` top and a `--color-food-shade` side.
+- Their sources, with the icons and the bowl mark (`mark-bowl`), are in the reference's [`drawings.svg`](design/market-table/drawings.svg). Seven symbol ids there are short forms of the seed slug (`greens`, `chicken`, `seaweed`, `ginger`, `mayo`, `onion`, `tempura` for `mixed-greens`, `teriyaki-chicken`, `seaweed-salad`, `pickled-ginger`, `spicy-mayo`, `crispy-onion`, `tempura-flakes`); the app keys drawings by the seed slug.
+- Inline SVG in one React component keyed by the ingredient slug, with a neutral fallback drawing for a slug it does not know (an ingredient an admin adds later). No icon package, no image file and no sprite fetched over the network.
+- Each drawing sits on a plate disc in `--color-food-plate`, so dark foods keep their shape on dark cards. In the builder the 56 px disc is tinted with the food's main colour at 24 %; near-white foods (sushi rice, tofu) use `surface-muted` instead.
+- A drawing is decorative (`aria-hidden="true"`): the ingredient's name is always beside it.
+- A new ingredient gets its food token, its drawing and its tint in the same pull request that adds it to the seed.
+
+#### 7.4.9 Accessibility and motion
+
+- **Focus visible** on every interactive element (§7.4.6). A sticky bar never hides the focused control: the builder sets `scroll-padding-bottom` to the bar's height (WCAG 2.4.11).
+- **44 px touch targets** on phones (§7.4.6).
+- **Nothing by colour alone:** a selected ingredient has its check badge, and its stepper ("One more portion of {name}", "One less portion of {name}") and "Remove {name}" replace "Add {name}", which is how assistive technology hears that it is selected; a status has its word and icon; an error has its text, icon and `aria-invalid`; a diet tag has its word; the current page has its bar and `aria-current`; the cart shows its number.
+- **Reduced motion:** every transition and every transform that moves sits inside `@media (prefers-reduced-motion: no-preference)`: colour, border and shadow transitions (`--duration-base`, `--ease-out`), the 2 px card lift and the 0.98 press. Under `reduce` nothing moves, and the arrived event's highlight stays static until the next update. A static transform is not motion and applies in both modes: the photo crop's `scale` (§7.4.7) stays outside the guard, or every reduced-motion visitor would see the grey table around each bowl.
+- **Structure:** one `h1` per page, no skipped heading level, and the landmarks `banner`, `main` and `contentinfo`. `<html lang>` follows the chosen language.
+
+#### 7.4.10 Dependencies
+
+The design adds **no runtime dependency**: no UI kit, icon set, font package, animation library or image library. It is Tailwind 4 (already installed), CSS, inline SVG and the files in `apps/web/public/`. PRs 13a to 13d add no package at all, runtime or development, and no image or font tooling. A PR that finds it needs a package stops and asks Kane, through the coordinator, before adding it.
+
 ## 8. Realtime
 
 - Socket.IO on the API server, namespace `/rt`, using the same CORS allowlist.
