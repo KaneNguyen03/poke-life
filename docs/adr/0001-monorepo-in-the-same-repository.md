@@ -1,7 +1,8 @@
 # 0001. Rebuild v2 in the same repository, as one npm-workspaces monorepo
 
 - **Status:** Accepted, 2026-11-29
-- **Decided by:** Kane, [decision 1](../decisions.md)
+- **Decided by:** Kane: rebuilding inside this repository is [decision 1](../decisions.md); the
+  npm-workspaces layout is design §4, approved with the design ([decision 7](../decisions.md))
 
 ## Context
 

@@ -1,6 +1,10 @@
 # 0008. Test evidence is kept on the `qa-logs` branch, and reports on a private Allure server
 
 - **Status:** Accepted, 2026-11-29 for `qa-logs` (#18); the report server since 2026-12-04 (#45)
+- **Decided by:** Kane asked that the log of every test be kept
+  ([agent pipeline](../process/agent-pipeline.md#what-is-kept-and-for-how-long)). No row in the
+  decisions log: the protection of `qa-logs` is drafted as row 12 in open pull request #16, and
+  the report server has none
 
 ## Context
 

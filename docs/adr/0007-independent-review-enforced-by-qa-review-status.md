@@ -1,7 +1,8 @@
 # 0007. Every pull request needs an independent review, enforced by the `qa-review` status
 
 - **Status:** Accepted, 2026-11-29 ([decisions 3 and 8](../decisions.md)); the `qa-review`
-  status is cited as decision 11, which has no row in the decisions log yet
+  status is cited as decision 11, which is drafted as row 11 in open pull request #16 and has no
+  row on `main` yet
 
 ## Context
 
