@@ -1,0 +1,22 @@
+import { writeFileSync } from 'node:fs';
+const P = ['fd' + '7a', '115c', 'a1e0'].join(':');
+const full = `${P}:ab12:4843:cd96:6200:a`, comp = `${P}::a`, zend = `${P}:1:2:3:4::`;
+const node = (a, p) => `Error: connect ECONNREFUSED ${a}:${p}`;
+const F = [];
+const add = (set, kind, text, port = '') => F.push([set, kind, text, String(port)]);
+for (const [name, a] of [['full', full], ['compressed', comp], ['ending in ::', zend]])
+  for (const p of [7, 80, 4050, 40001, 65535]) add('port', `${name}, then :${String(p).length}-digit port (Node message)`, node(a, p), p);
+add('port', 'compressed in brackets, then :4-digit port', `peer [${comp}]:4050 up`, 4050);
+add('port', 'full in brackets, then :2-digit port', `peer [${full}]:80 up`, 80);
+add('must', 'full, then ": " and text', `connect to ${full}: timed out`);
+add('must', 'full, then ":" at end of line', `peer ${full}:`);
+add('must', 'compressed, then ": " and text', `connect to ${comp}: timed out`);
+add('must', 'ending in ::, then ": " and text', `connect to ${zend}: timed out`);
+add('must', 'full, then ":" and a 6-digit number', `peer ${full}:123456 up`);
+add('must', 'full, then ":" and a hex word', `peer ${full}:deadbeef up`);
+add('must', 'compressed, then ":" and a hex word', `peer ${comp}:beef up`);
+add('must', 'full, then "/64"', `net ${full}/64`);
+add('must', '7 explicit groups, no ::', `peer ${P}:1:2:3:4 up`);
+add('must', 'full, upper case, then :5-digit port', node(full.toUpperCase(), 40001), 40001);
+writeFileSync(process.argv[2], JSON.stringify(F));
+console.log(F.length + ' forms');

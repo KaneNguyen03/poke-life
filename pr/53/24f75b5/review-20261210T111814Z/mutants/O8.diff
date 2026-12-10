@@ -1,0 +1,12 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ffa7cbdc..f0a241f3 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -703,6 +703,6 @@ process.stdout.write(out.join(" "));
+ ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
+ total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
+ ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
+-node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
++node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ok $? 0 "Allure guard and video self-test"
+ echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+ [ "$fail" -eq 0 ]

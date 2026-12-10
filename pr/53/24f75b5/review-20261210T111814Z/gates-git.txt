@@ -1,0 +1,27 @@
+$ git diff origin/main...HEAD --stat
+ docs/quality/README.md        |  24 ++++-
+ scripts/qa/allure.test.mjs    |  61 +++++++++++--
+ scripts/qa/gitleaks-logs.toml |   7 ++
+ scripts/qa/qa.test.sh         | 208 ++++++++++++++++++++++++++++++++++++++----
+ 4 files changed, 275 insertions(+), 25 deletions(-)
+$ git merge-base --is-ancestor 7783fb7 HEAD
+exit 0
+$ git log --oneline origin/main..HEAD
+24f75b58 fix(qa): a full IPv6 tailnet address keeps its port visible, and the README no longer promises the save-time scan refuses crafted text (#53)
+6a0e3b12 fix(qa): ran says when gitleaks is missing or slow, checks its scan folder, and the pin reads any spelling (QA N1, N2, N3 on #53)
+b044576d docs(quality): what the print filter keeps and what it cannot, and which config refuses IPv6 (QA S1, N7 on #53)
+3c3cd4d9 fix(qa): ran takes its gitleaks flags from one array, checked against save-log.sh (QA S3 on #53)
+5b28710a fix(qa): the IPv6 rule and mask take an address followed by :port (QA S2 on #53)
+7783fb78 fix(qa): the IPv6 rule takes a trailing ::, a guard failure prints FAIL, and placeholder numbers use a counter (#53)
+e4af7941 fix(qa): ran prints only what the log guard clears
+$ git merge-tree --write-tree origin/main HEAD; git rev-parse HEAD^{tree}
+91591c73d4ce0e677f300c913682a913674eb836
+91591c73d4ce0e677f300c913682a913674eb836
+$ gitleaks git . --log-opts=origin/main..HEAD --redact '(.gitleaks.toml)'
+7:18AM INF scanned ~20786 bytes (20.79 KB) in 465ms
+7:18AM INF no leaks found
+exit 0
+$ gitleaks git . --log-opts=origin/main..HEAD --redact -c scripts/qa/gitleaks-logs.toml
+7:18AM INF scanned ~20786 bytes (20.79 KB) in 427ms
+7:18AM INF no leaks found
+exit 0

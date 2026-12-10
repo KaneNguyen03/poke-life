@@ -1,0 +1,17 @@
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..08982e8c 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -284,11 +284,7 @@ const stopGroup = (child) => {
+ };
+ const stopIf = (pid, check) => {
+   if (!(pid > 0 && running(pid) && check(cmdline(pid)))) return;
+-  try {
+-    process.kill(pid, 'SIGKILL');
+-  } catch (error) {
+-    if (error.code !== 'ESRCH') throw error;
+-  }
++  process.kill(pid, 'SIGKILL');
+ };
+ const stopStub = (pid, npm) => stopIf(pid, (argv) => argv.includes(npm));
+ const recorded = (pid) => ({ pid, argv: cmdline(pid).join('\0') });

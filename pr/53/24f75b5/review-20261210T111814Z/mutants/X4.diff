@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index ffa7cbdc..451d447d 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -65,7 +65,7 @@ for (const f of found)
+       flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
+ if (!flagged.size) process.exit(1);
+ for (const [n, ids] of flagged)
+-  lines[n - 1] = `${n === 1 ? lines[0].split(" ")[0] : "     |"} <line held back by the log guard: ${ids.sort().join(", ")}>`;
++  lines[n - 1] = `${n === 1 ? lines[0] : "     |"} <line held back by the log guard: ${ids.sort().join(", ")}>`;
+ writeFileSync(file, lines.join("\n") + "\n");
+ ' "$@"
+ }

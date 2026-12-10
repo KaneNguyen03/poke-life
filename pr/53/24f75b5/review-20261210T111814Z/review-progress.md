@@ -1,0 +1,33 @@
+# PR 53 re-review at 24f75b5 (task_25a0cfa0ad2d) — progress
+- step0: scratch /tmp/tmp.1HiEPmFnYu (clone at 24f75b5 = merged with main fb72dab)
+- step1: read body (33 author lines), author reply 7575062798, diff 7783fb7..24f75b5 (README +20, toml regex, qa.test.sh guard_flags/timeout/mktemp/pin/v6 checks)
+  leads: (L1) full 8-group addr followed by ':' + text may now be missed (old {1,6} empty group caught it); (L2) S3 check reads only guard_flags array, an inline flag in ran's call may survive; (L3) timeout without -k vs TERM-ignoring gitleaks; (L4) exit0+garbage report now says 'still flagged'; (L5) README 'holds back the forms an accident produces' vs accidental cut straddle; (L6) README port sentence vs bracketed form; (L7) pin vs &>, '2>&1 ;', $(...) forms; (L8) timeout missing on a dev machine -> exit 127 message
+- step2a: v6 forms at 24f75b5 (logs/v6-rule/forms-24f75b5.tsv): full+': text', full+':' EOL, ::-end+': text', full+':6digits', full+':hexword' NOT refused NOT masked; port visible for ::-end short ports and bracketed (README port sentence false); compressed short port masked (stated limit true)
+- step2b: BLOCKER B1: full IPv6 + ':' (': text' or EOL) printed raw by ran and kept by save-log alone at 24f75b5; masked at 7783fb7 (logs/v6-rule/regression-full-colon.txt, forms-7783fb7.tsv)
+- step2c: 33 first-review forms OK at head; redos ok (logs/v6-rule/redos-24f75b5.txt)
+- step3: ten runs 10/10 exit 0 263/263, 185-254 s, no leftovers (logs/ten-runs/)
+- step4a: readme-tests.txt: kelvin held, sig file saved exit0 (README true), .gitleaks.toml v6 passes (README true), failure modes one line + fail count + hung pid gone; garbage exit0 -> 'still flagged' misreport
+- step4b: recheck-24f75b5.txt: (a) ordinary short-line output with base64 link across 125000 prints whole, alone exit 0 -> README 'accident' sentence overclaims (S candidate); (b) long-s as before; (d) round-4 says still flagged (fixed)
+- step4c: s3-check-breaks.txt: notices drop/add/reorder/=form/rename/config; ignores timeout wrap & verbose move
+- step5: qa-logs 1d57db9 9742 files: main/7783fb7/24f75b5/v6-only all 0 findings; prefix occurrences regex text only
+- step6a: mutants defined (X8b-X13b re-expressed, Y1-Y10 new); allure batch launching
+- step7: gates pass (gates-git, gates-guards, gates-guards-2); comments; author logs scanned
+- step8: n2-n3.txt: N3 closed; 120s limit ok pid gone; TERM-ignoring gitleaks hangs (no -k) Note; timeout missing -> 'gitleaks exit 127' Note; evidence comments clean, N5 corrected
+## Findings so far (07:35 UTC)
+- B1 regression: full 8-group tailnet IPv6 + ':' (': text' / EOL) neither refused nor masked at 24f75b5 (caught at 7783fb7); ran prints raw, save-log alone exit 0. Also missed at both heads: ::-ending + ': text', full + ':6digits', full + ':hexword'. README 'masks raw tailnet-range addresses' false. Evidence: logs/v6-rule/forms-24f75b5.tsv, forms-7783fb7.tsv, regression-full-colon.txt
+- S1 README 'holds back the forms an accident produces' overclaims: ordinary short-line output, base64 link across 125000 prints, saved alone exit 0 (recheck-24f75b5.txt (a))
+- S2 README port sentence false: ::-ending short ports and bracketed forms show the port (forms-24f75b5.tsv)
+- Notes: S3 check reads array not call (Y9 pending); timeout no -k (TERM-ignoring hangs), timeout missing -> 'gitleaks exit 127', garbage+exit0 -> 'still flagged', 'still flagged' unpinned (Y8 pending); body '37 ... and N10c-d caught now' wording; README gives chunk sizes (no offsets)
+- Closed: S3 (array + check; notices drop/add/reorder/rename/config), N1? (N10c/d pending), N2 mostly, N3, N5 (comment corrected), N7 (README sentence true: .gitleaks.toml passes v6)
+- step9: drafts out/review-top.md, out/review-earlier.md; allure batch nearly done
+- step10a: allure mutants at head: see logs/mutants/summary.txt
+- step10b: B1 fix suggestion verified (fix-suggestion-*.tsv; rule terminator without lookahead)
+- step11: refute workflow wf_e95e81f8-51a (task wfo8u41qo) launched; qa batch 2 chained (task bbu8vc6wf); batch 3 = Y1-Y10 next
+- step12: qa batch 1 done
+- step13: refuters: B1 holds (regression from 24f75b5 alone; ping example; full+port+': text' missed at all 3; README 44 & 46 false); S1/S2 hold; many draft corrections (see journal wf_e95e81f8-51a)
+- step14: drafts corrected per refuters (findings rewritten, earlier, top)
+- step15: drafts: review-top, review-earlier, review-findings, review-rest; tools mutant-table2.mjs, records2.mjs; waiting batch 2/3
+- step16: qa batch 2 done
+- step17: Y batch killed at 2h limit while gated before Y9; Y1-Y7 caught, Y8 survived; clone reset; rerunning Y9 Y10
+- step18: ytext drafted (Y9/Y10 pending)
+- step19: Y9 survived (N1), Y10 caught; assembling

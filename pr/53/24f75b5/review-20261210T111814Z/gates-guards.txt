@@ -1,0 +1,23 @@
+$ npx --no-install prettier --version
+3.10.1
+$ prettier --check --ignore-unknown docs/quality/README.md scripts/qa/qa.test.sh scripts/qa/allure.test.mjs scripts/qa/gitleaks-logs.toml
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   M1: every test file in this repository passes
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 75/75 passed
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs
+
+Node.js v26.13.1
+exit 1
+$ node scripts/guards/pr-title.mjs --title ""
+  - not `type(scope): subject` with type one of build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test
+Example: feat(api): catalog. The plan PR titles are in docs/v2-plan.md.
+exit 1

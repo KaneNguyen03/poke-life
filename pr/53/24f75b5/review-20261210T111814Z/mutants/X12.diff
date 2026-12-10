@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index e1803f3e..314055bb 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -86,7 +86,7 @@ while IFS= read -r -d '' f; do
+   printf '%s\t%s\n' "$scan/$n/$name" "${f#"$stage"/}" >> "$tmp/map"
+ done < <(find "$stage" ! -type d -print0)
+ code=0
+-gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
++gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow --max-decode-depth 8 \
+   -c "$here/gitleaks-logs.toml" > "$tmp/found" 2>&1 || code=$?
+ awk -F'\t' 'FILENAME == ARGV[1] { map[$1] = $2; next }
+   /^(File|Fingerprint):/ { for (k in map) { i = index($0, k); if (i) $0 = substr($0, 1, i - 1) map[k] substr($0, i + length(k)) } }
