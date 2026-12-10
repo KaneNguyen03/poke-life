@@ -428,7 +428,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Visible result:** every product shows its own photo, and every ingredient its drawing.
 - **Verification:**
   - Unit:
-    - For each of the ten photos, the four files exist in `apps/web/public/images/products/`, and none is over 200 KB.
+    - For each of the ten photos, the four files exist in `apps/web/public/images/products/`, and none is over 200,000 bytes (§7.4.7).
     - `ProductPhoto` with a seeded URL lists the four widths in `srcset`, sets `sizes` from the circle's diameter and the photo's ratio, and sets `--bowl`. With an `https` URL it renders that one source with a ratio of 1; with none, the empty circle with `alt=""`.
     - The alt text is "Classic Salmon poke bowl, from above" in English and "Bát Cá hồi truyền thống, nhìn từ trên xuống" in Vietnamese, "Miso soup, from above" for a side, and `alt=""` where the caller marks the photo decorative.
     - `IngredientDrawing` renders a drawing for each of the twenty seed slugs, with `aria-hidden`, and the fallback for an unknown slug.
