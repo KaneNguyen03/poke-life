@@ -237,7 +237,7 @@ guards on the fix route (`pr-title`, `plan-scope`, gitleaks, `no-exists-only-tes
 and every planted case whose patch touches a changed file (28 in round 1, 1 in round 2); round 1
 also `prisma migrate diff`. Round 3 (gap 4): lint of `packages/config` and `apps/api`, the
 config package's tests, the API typecheck, `harness-change` and `plan-scope`. The diffs and the
-logs are in the comments of the pull request that added this page.
+logs are in [a comment on #55](https://github.com/KaneNguyen03/poke-life/pull/55#issuecomment-7578065920), the pull request that added this page.
 
 ## Where main differs from the design
 
