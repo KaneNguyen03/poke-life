@@ -201,7 +201,7 @@ import shows it.
 | Strict TypeScript with `noUncheckedIndexedAccess` | `tsc` in every workspace and `e2e/` | `CI / typecheck`, `CI / build` | `as` casts |
 | typescript-eslint `strictTypeChecked`, Prettier, lint never fixes | ESLint with `--max-warnings 0`, `prettier --check`, `v1-checks.mjs` (M5) | `CI / lint`, `defect-register` | A used `eslint-disable` with no reason (gap 12) |
 | Domain line coverage of at least 95 % (§10) | The Vitest threshold in `packages/domain` | `CI / unit` | The other workspaces have no threshold |
-| Schema and migrations agree | `prisma migrate diff --exit-code` after `migrate deploy` | `CI / migrate-diff` | Hand-written `CHECK` constraints, which Prisma does not model |
+| Schema and migrations agree | `prisma migrate diff --exit-code` after `migrate deploy` | `CI / migrate-diff` | Hand-written `CHECK` constraints, which Prisma does not model; only CodeRabbit's migration instruction and the QA review read them |
 | No high or critical advisory in production dependencies | `npm audit --omit=dev --audit-level=high` | `CI / audit` | Dev dependencies |
 | The browser flows work end to end | Playwright on the built apps and a reset database | `CI / e2e` | Firefox and WebKit |
 | Known defects stay caught | Planted cases, each a patch its check must fail | `planted-defects` (tiers pr, v1, db) | Anything no case covers; no case covers a gap below |

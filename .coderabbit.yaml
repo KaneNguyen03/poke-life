@@ -1,12 +1,13 @@
 language: en-GB
 reviews:
   high_level_summary_in_walkthrough: true
+  auto_approvals:
+    allow_author_approval: false
   auto_review:
     enabled: true
     drafts: false
   path_filters:
     - '!**/package-lock.json'
-    - '!apps/api/prisma/migrations/**/migration.sql'
     - '!docs/**/screenshots/**'
     - '!docs/design/**/*.{css,svg}'
     - '!docs/quality/v1-defects.md'
@@ -14,28 +15,30 @@ reviews:
     - path: 'apps/api/src/modules/**'
       instructions: |
         Module boundaries (docs/v2-design.md §6.6; EDGES in packages/config/eslint/module-boundaries.js; the table under "API module edges" in docs/architecture.md).
-        - A file in modules/<m>/ imports another module only along <m>'s row. config, prisma, logger and http are open to every module and import only config. Lint checks relative imports; flag what it misses: an edge reached through another module's re-export, and a path into another module that does not start with ".".
+        - A file in modules/<m>/ imports another module only along <m>'s row. config, prisma, logger and http are open to every module and import only config. The lint rule reads only `.ts` files and relative specifiers; flag what it misses (docs/architecture.md, "Rules enforced by nothing today"): an edge reached through another module's re-export, a path into another module that does not start with ".", an `import()` whose path is a template literal, and a `.mts`, `.cts` or `.tsx` file.
         - What has to cross a missing edge goes through a port (an injection token and its interface) in src/common/ or the OrderEvents bus. Suggest that instead of a new edge.
-        - Only modules/orders writes Order (§6.6), and payments changes an order only through OrdersService.applyEvent (§5.5). Flag create, update, upsert or delete on prisma.order or tx.order anywhere else.
-        - A change to EDGES changes the table in docs/architecture.md in the same pull request.
-    - path: 'apps/api/src/{health,openapi}/**'
+        - A module writes only the models its row of §6.6 owns, and orders also writes `Payment` (§5.5). Outside tests, flag create, update, upsert or delete on another module's model, for example `prisma.order` or `tx.order` outside modules/orders, or `tx.user` in orders.
+        - An owner read or write scopes its Prisma query by the caller (`where: { id, userId }`), so another user's resource is a 404 (§6.3). Admin reads and writes go through `scopeFor(actor, 'read' | 'write')` (§6.5).
+    - path: 'apps/api/src/**'
       instructions: |
-        The module-boundary lint rule does not read these folders (docs/architecture.md, "Rules enforced by nothing today"). Flag an import of a product module's files from here; health needs only prisma.
+        The module-boundary lint rule reads only src/modules/ and src/common/ (gap 1 in docs/architecture.md, "Rules enforced by nothing today"). In any other file under apps/api/src (health/, openapi/, app.module.ts, main.ts, app.setup.ts, or a new folder), flag an import of a product module's files; health needs only prisma.
     - path: 'apps/api/src/common/**'
       instructions: |
         src/common holds what crosses modules: ports and their tokens, the event bus, Actor, AppError, the Policy decorators (docs/architecture.md, "The pieces"). It imports no module and not @poke-life/domain. Flag logic that belongs to one module; it stays in that module behind a port.
     - path: 'apps/api/src/**/*.controller.ts'
       instructions: |
-        - Every route declares exactly one policy from src/common/policy.ts (Policy.public, authenticated, owner or admin), on the handler or the controller (design §6.3). Check it is the right one for the route in the design §6.4 table.
-        - An owner route scopes its query by the caller (where: { id, userId }), so another user's resource is a 404; admin reads go through scopeFor(actor) (§6.5); catalog writes use admin({ real: true }).
+        - Every route declares exactly one policy from src/common/policy.ts (Policy.public, authenticated, owner or admin), on the handler or the controller (design §6.3). Check it is the right one for the route in the design §6.4 table; catalog writes use `Policy.admin({ real: true })` (§6.5).
         - A new route adds its rows to the authorization matrix (apps/api/test/authz/authz-matrix.int.test.ts and the module's matrix-rows.ts).
-        - A controller parses with a zodDto built from @poke-life/contracts, calls one service method and maps the result (§6.6).
-    - path: 'packages/domain/**'
+        - A controller parses with a zodDto built from @poke-life/contracts, calls one service method with the caller (`@CurrentActor()`) and maps the result (§6.6). It holds no query of its own.
+    - path: 'apps/api/prisma/migrations/**/migration.sql'
       instructions: |
-        Pure business rules shared by the web and the API (AGENTS.md, "Layout"; design §5.3 to §5.5). Flag any import from outside this package (Nest, React, Prisma, socket.io, zod, node: modules), any I/O (fetch, timers, storage, Date.now, Math.random) and any new dependency in its package.json. Nothing but review enforces this (docs/architecture.md, "Rules enforced by nothing today").
+        CI's `migrate-diff` checks the generated part against apps/api/prisma/schema.prisma; it does not see `CHECK` constraints, and no other check reads them (docs/architecture.md, "What is enforced automatically today"). Read the hand-written block at the end: every row rule of design §5.3 ("SQL `CHECK` constraints") for the tables this migration creates has its `CHECK`. A `CHECK` that is dropped, widened or renamed is a deliberate change, and the pull request says so with its reason.
+    - path: 'packages/domain/{src/**,package.json}'
+      instructions: |
+        Pure business rules shared by the web and the API (AGENTS.md, "Layout"; design §5.3 to §5.5). In a source file, flag any import from outside this package (Nest, React, Prisma, socket.io, zod, node: modules) and any I/O (fetch, timers, storage, Date.now, Math.random); a test file (`*.test.ts`) may import vitest and fast-check. In package.json, flag a new entry under `dependencies`. Nothing but review enforces this (docs/architecture.md, "Rules enforced by nothing today").
     - path: 'packages/contracts/**'
       instructions: |
-        The wire contracts (design §3, §6.1): every request, response, error code and socket event is defined here once, as a Zod schema. The API validates with them and the web parses every response and event with them. Flag a removed or renamed field or a narrowed type unless both apps change in the same pull request, and an error code added outside the closed list in errors.ts.
+        The wire contracts (design §3, §6.1): every request, response, error code and socket event is defined here once, as a Zod schema. The API validates with them and the web parses every response and event with them. Flag a removed or renamed field or a narrowed type unless both apps change in the same pull request, an error code added outside the closed list in errors.ts, and an import from outside this package other than zod.
     - path: 'apps/web/src/**'
       instructions: |
         - Server state lives in TanStack Query; the Zustand cart holds ids, selections and quantities, never prices (design §7.1).
@@ -43,10 +46,10 @@ reviews:
         - Flag a request or response typed by hand instead of parsed with a schema from @poke-life/contracts (design §3).
     - path: '{apps,packages,e2e}/**/*.{test,spec}.{ts,tsx,js}'
       instructions: |
-        Tests assert behaviour a user or a client can observe (design §10): an HTTP status and body, what the API reads back, what the page shows, an event received. Flag a test whose only checks are that a mock was called, private state, or "exists" (v1 defect M1, scripts/guards/README.md); expected values read from the code under test; a skipped or todo test with no reason.
-    - path: '**/*.{ts,tsx,js,mjs,cjs,sh,yml,yaml}'
+        Tests assert behaviour (design §12, "Tests that run and assert behaviour"; §10 for each layer's tool). Flag a test whose only checks are "exists" (v1 defect M1, scripts/guards/README.md), expected values read from the code under test (scripts/guards/README.md, `harness-change`), and a skipped or todo test with no reason (docs/architecture.md, gap 14).
+    - path: '**/*.{ts,tsx,js,mjs,cjs,sh,yml,yaml,css,prisma,html,toml,sql}'
       instructions: |
-        No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.
+        No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs. A comment a generator writes (Prisma's `-- CreateTable` in migration SQL) is not the author's.
   pre_merge_checks:
     custom_checks:
       - name: Technical debt is declared
