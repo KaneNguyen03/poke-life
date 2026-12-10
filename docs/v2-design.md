@@ -342,7 +342,7 @@ Each token is a `--color-*` variable in the `@theme` block of `apps/web/src/app/
 | `on-accent` | `#2a1f1a` | `#1c1613` | text on `accent` |
 | `accent-soft` | `#e8efd5` | `#2f3a1f` | diet tags, the Delivered badge |
 | `accent-strong` | `#44611c` | `#b9d88a` | text and icon on `accent-soft` |
-| `highlight` | `#fff1c9` | `#4a3c14` | the timeline event that just arrived |
+| `highlight` | `#fff1c9` | `#4a3c14` | the timeline event that just arrived, and the `CART_STALE` confirmation panel at checkout; only text, links and the main action sit on it (§7.4.3) |
 | `danger` | `#b3261e` | `#ff978c` | error text, "Cancel order" |
 | `danger-soft` | `#fbe3e0` | `#4a1e1a` | error panels, the Cancelled badge |
 | `focus` | `#1f5aa6` | `#8cb8ff` | the focus ring |
@@ -365,6 +365,8 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `muted` on `surface-muted` | secondary text on oat panels | 4.5:1 | 5.51 | 7.52 |
 | `brand-strong` on `canvas` | links and brand text | 4.5:1 | 6.13 | 9.16 |
 | `brand-strong` on `surface` | links and brand text on cards | 4.5:1 | 6.65 | 8.25 |
+| `brand-strong` on `surface-muted` | links on oat panels (the demo panel's link) | 4.5:1 | 5.58 | 7.42 |
+| `brand-strong` on `highlight` | links on the `CART_STALE` panel | 4.5:1 | 5.91 | 5.52 |
 | `on-brand` on `brand` | main action label, cart count, pressed language | 4.5:1 | 4.92 | 6.83 |
 | `on-brand` on `brand-strong` | main action label on hover | 4.5:1 | 6.65 | 9.16 |
 | `ink` on `brand-soft` | text in a selected card or the banner | 4.5:1 | 13.18 | 11.33 |
@@ -385,11 +387,20 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `line-strong` on `brand-soft` | stepper border in a selected card | 3:1 | 3.13 | 3.24 |
 | `brand` on `canvas` | main action shape, selected border | 3:1 | 4.53 | 6.83 |
 | `brand` on `surface` | main action shape on cards | 3:1 | 4.92 | 6.15 |
-| `brand` on `brand-soft` | selected card border, brand-quiet border on the banner | 3:1 | 4.04 | 4.88 |
+| `brand` on `brand-soft` | selected card border, brand-quiet border on the banner, the check badge against its ring | 3:1 | 4.04 | 4.88 |
+| `brand` on `surface-muted` | main action on an oat panel, the pressed language on its track | 3:1 | 4.13 | 5.53 |
+| `brand` on `highlight` | main action on the `CART_STALE` panel, the arrived event's marker | 3:1 | 4.37 | 4.11 |
+| `on-brand` on `danger` | the x on the Cancelled marker | 3:1 | 6.53 | 8.57 |
 | `focus` on `canvas` | focus ring | 3:1 | 6.30 | 8.87 |
 | `focus` on `surface` | focus ring on cards | 3:1 | 6.83 | 7.99 |
 | `focus` on `surface-muted` | focus ring on oat panels | 3:1 | 5.74 | 7.18 |
 | `focus` on `brand-soft` | focus ring in a selected card | 3:1 | 5.62 | 6.34 |
+| `focus` on `highlight` | focus ring on the `CART_STALE` panel | 3:1 | 6.08 | 5.34 |
+
+Two limits follow from pairs that fail, so they are not used:
+
+- **Nothing but text, links and the main action on `highlight`.** A quiet button's, stepper's or input's `line-strong` border measures 2.73:1 on dark `highlight`.
+- **The check badge keeps its ring.** A bare `brand` badge on the drawing's plate measures 2.19:1 in dark mode (`brand` on `--color-food-plate`), so the badge is always drawn with its 2 px `brand-soft` ring (§7.4.6), and is judged against that ring.
 
 #### 7.4.4 Type
 
@@ -450,9 +461,9 @@ Rules for every interactive element:
 | **Button, brand-quiet** | Quiet, with a `brand` border and `brand-strong` text; for a second action on a `brand-soft` panel | `brand-soft` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, danger-quiet** | Quiet, with `danger` text and an x icon; "Cancel order" | `danger-soft` fill | 60 % opacity | Press scales to 0.98 |
 | **Button, text** | No border, `muted` text 600 and an icon; "Remove" | `ink` text | 60 % opacity | none |
-| **Card** | `surface`, radius xl, `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A card that is a whole target lifts 2 px with `shadow-lg` | Unavailable product: 60 % opacity and the word "Unavailable" | none |
+| **Card** | `surface`, radius xl, `shadow-md`; a product card has its photo circle overlapping its top edge, so the card starts below the photo's centre line | A card that is a whole target lifts 2 px with `shadow-lg` | Unavailable product: only the photo dims (60 % opacity) and there is no add button; the name, the price and the word "Unavailable" stay at full strength, so they keep their §7.4.3 ratios | none |
 | **Panel** | `surface-muted`, radius lg, no shadow; the demo entry, order details | none | none | none |
-| **Ingredient card** | `surface`, 1 px `line`, radius md; the drawing on its plate, the name, kcal and price, a diet tag, and "Add" (quiet) on the right | `line-strong` edge | Unavailable: 60 % opacity, the word "Unavailable", no Add | `brand-soft` fill, 2 px `brand` border, a `brand` check badge on the drawing, and a second row with the stepper and Remove |
+| **Ingredient card** | `surface`, 1 px `line`, radius md; the drawing on its plate, the name, kcal and price, a diet tag, and "Add" (quiet) on the right | `line-strong` edge | Unavailable: only the drawing dims (60 % opacity) and "Add" stays but is disabled; the name, kcal, price and the word "Unavailable" stay at full strength | `brand-soft` fill, 2 px `brand` border, a check badge on the drawing (a `brand` disc with an `on-brand` check inside a 2 px `brand-soft` ring), and a second row with the stepper and Remove |
 | **Pill: kcal** | `surface-muted`, flame icon, `ink` text 500, tabular figures | none | none | none |
 | **Pill: diet tag** | `accent-soft`, `accent-strong` text and icon: leaf Vegan, sprout Vegetarian, fish Seafood, drumstick Meat. The word is always shown. | none | none | none |
 | **Pill: Max** | `accent`, `on-accent` text, lock icon: "Max 3" when a portion count reaches its limit | none | none | none |
