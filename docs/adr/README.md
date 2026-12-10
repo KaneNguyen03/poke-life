@@ -32,13 +32,15 @@ The design ([`v2-design.md`](../v2-design.md)) holds the full reasoning; the
 ## Adding a record
 
 Take the next number, name the file `NNNN-short-name.md`, write the five parts, and add a row
-here. When Kane made the decision, put its row number in the record and add the record to the
-list at the end of the decisions log.
+here. When Kane made the decision, put its row number in the record and in the row's
+"Decisions log" column; the log needs no edit, since its note points here.
 
-## What plan PR 22 still owes
+## Left for plan PR 22, not in the plan yet
 
 Plan PR 22 is the last plan section that may touch this folder (`docs/adr/**`) and
-`docs/architecture.svg`. It owes:
+`docs/architecture.svg`. Its section in the plan names the README's architecture diagram and the
+statement that the dish photos are AI-generated, and none of the items below; whoever briefs
+PR 22 adds them to its brief or to the plan:
 
 - `docs/architecture.svg`, the README's diagram, drawn from the diagram on the
   [architecture page](../architecture.md#layers-and-allowed-directions) as it is built then;
