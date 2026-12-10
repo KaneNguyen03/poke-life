@@ -89,4 +89,24 @@ describe('the header', () => {
       contentOf('/cart')?.replace(/<span [^>]*data-testid="cart-count">/, '<count>'),
     ]).toEqual(['Poke Life', 'Cart<count>3</span>']);
   });
+
+  it('keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button', () => {
+    const html = renderHeader('/');
+    const cartTag = /<a [^>]*href="\/cart"[^>]*>/.exec(html)?.[0] ?? '';
+    const languageButton = (code: string) =>
+      new RegExp(`<button [^>]*>${code}</button>`).exec(html)?.[0] ?? '';
+    expect({
+      cart: [cartTag.includes('aria-live="polite"'), cartTag.includes('aria-atomic="true"')],
+      languages: ['en', 'vi'].map((code) => [
+        languageButton(code).includes(`lang="${code}"`),
+        /aria-pressed="(true|false)"/.exec(languageButton(code))?.[1],
+      ]),
+    }).toEqual({
+      cart: [true, true],
+      languages: [
+        [true, 'true'],
+        [true, 'false'],
+      ],
+    });
+  });
 });
