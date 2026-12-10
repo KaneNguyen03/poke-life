@@ -22,7 +22,7 @@ const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
 const rules = [
   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
-  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6}(?![0-9a-f:])/gi, ""],
+  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6}(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
   ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
 ];
 const seen = new Map();
@@ -651,6 +651,16 @@ for form in "$v6z" "$v6x"; do
   ok "$(save "$t/v6f" "pr/51/abcdef0/review-20261207T00002${n6}Z")" 3 "save-log.sh refuses tailnet IPv6 form $n6 of 2 (ending in ::, then its expanded twin)"
   (ran 1 "stub v6 form" "$t/v6f/out.txt") > "$t/v6f-shown"
   ok "$(sed -n 2p "$t/v6f-shown")" "     | peer <tailnet address 1> up" "and ran masks that form whole"
+done
+v6full="$(printf 'fd%s:%s:%s:%s:%s:%s:%s:%s' 7a 115c a1e0 ab12 4843 cd96 6200 a)"
+n6=0
+for form in "$v6" "$v6full" "$v6z"; do
+  n6=$((n6 + 1))
+  rm -rf "$t/v6n"; mkdir -p "$t/v6n"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$form" "$((40000 + n6))" > "$t/v6n/out.txt"
+  ok "$(save "$t/v6n" "pr/51/abcdef0/review-20261207T00003${n6}Z")" 3 "save-log.sh refuses Node's refused-connection line for tailnet IPv6 form $n6 of 3 (compressed, full, ending in ::) with a five-digit port"
+  rm -rf "$t/v6n-shown"; mkdir -p "$t/v6n-shown"; (ran 1 "stub v6 node" "$t/v6n/out.txt") > "$t/v6n-shown/out.txt"
+  ok "$(sed -n 2p "$t/v6n-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>:$((40000 + n6))" "and ran masks the address and leaves the port visible"
+  ok "$(save "$t/v6n-shown" "pr/51/abcdef0/review-20261207T00004${n6}Z")" 0 "and save-log.sh keeps what ran prints"
 done
 hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; done)"
 printf '%s\n' "$hosts" > "$t/num-run"
