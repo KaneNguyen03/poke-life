@@ -51,7 +51,7 @@ function SessionBadge() {
       </Link>
     );
   return (
-    <div className="flex basis-full items-center justify-between gap-3 border-t border-line pt-2 xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
+    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
       <span className="grid min-w-0 text-sm xl:text-right" data-testid="current-user">
         <span className="font-semibold">
           {t('session.signedInAs', { name: session.user.name })}
@@ -76,7 +76,7 @@ function CustomerLinks() {
   const count = useCart((state) => cartCount(state.lines));
   const session = useSession(useSlotClient());
   return (
-    <nav className="flex min-w-0 flex-1 items-center gap-0.5 lg:justify-end lg:gap-1.5">
+    <nav className="flex flex-auto flex-wrap items-center gap-0.5 lg:justify-end lg:gap-1.5">
       <NavLink to="/build" className={navLinkClass}>
         {t('nav.build')}
       </NavLink>
@@ -89,7 +89,7 @@ function CustomerLinks() {
         to="/cart"
         aria-live="polite"
         aria-atomic="true"
-        className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:ml-2 lg:pl-3.5 lg:text-base`}
+        className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:pl-3.5 lg:text-base @max-[17.75rem]:static [:root:lang(vi)_&]:@max-[22.25rem]:static`}
       >
         {t('nav.cart')}
         <span
@@ -108,7 +108,7 @@ export function Header() {
   const client = useSlotClient();
   return (
     <header className="border-b border-line bg-surface">
-      <div className="relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5 xl:flex-nowrap">
+      <div className="@container relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5 xl:flex-nowrap">
         <div className="flex min-h-17.5 basis-full flex-col items-start justify-center lg:min-h-0 lg:basis-auto lg:flex-row lg:items-center lg:gap-3.5">
           <div className="relative inline-flex items-center gap-2">
             <BowlMark className="size-8 lg:size-9" />
@@ -119,7 +119,9 @@ export function Header() {
               {t('app.name')}
             </Link>
           </div>
-          <span className={`${slotBadgeClass} -mt-1 ml-10 lg:m-0 lg:px-2.75 lg:py-0.75`}>
+          <span
+            className={`${slotBadgeClass} pointer-events-none -mt-1 ml-10 lg:m-0 lg:px-2.75 lg:py-0.75`}
+          >
             {t(client.slot === 'admin' ? 'slot.admin' : 'slot.customer')}
           </span>
         </div>

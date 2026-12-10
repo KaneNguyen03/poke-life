@@ -28,7 +28,7 @@ export const kcalPillClass = `${PILL} ${iconClass('flame')} gap-1.5 bg-surface-m
 
 export const maxPillClass = `${PILL} ${iconClass('lock')} gap-1 bg-accent py-0.5 pr-2.5 pl-1.5 text-xs font-semibold text-on-accent`;
 
-export const slotBadgeClass = `${PILL} border border-line bg-surface-muted px-2.25 py-0.5 text-xs font-medium text-ink`;
+export const slotBadgeClass = `inline-flex items-center rounded-full border border-line bg-surface-muted px-2.25 py-0.5 text-xs font-medium text-ink`;
 
 const DIET_ICONS: Record<'vegan' | 'vegetarian' | 'seafood' | 'meat', IconName> = {
   vegan: 'leaf',
