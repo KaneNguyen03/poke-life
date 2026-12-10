@@ -1,0 +1,15 @@
+import json
+import sys
+
+import jsonschema
+import yaml
+
+schema_path, config_path = sys.argv[1], sys.argv[2]
+schema = json.load(open(schema_path))
+config = yaml.safe_load(open(config_path))
+validator = jsonschema.Draft202012Validator(schema)
+errors = sorted(validator.iter_errors(config), key=lambda e: list(e.path))
+for e in errors:
+    print("ERROR", "/".join(str(p) for p in e.path), "-", e.message[:300])
+print("VALID" if not errors else f"INVALID ({len(errors)} errors)")
+sys.exit(1 if errors else 0)

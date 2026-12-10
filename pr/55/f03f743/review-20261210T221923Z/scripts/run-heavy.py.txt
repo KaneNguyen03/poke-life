@@ -1,0 +1,25 @@
+import os
+import pathlib
+import subprocess
+import time
+
+root = pathlib.Path('<scratch>')
+commands = [
+    ('20-install', 'npm ci'),
+    ('21-lint', 'npm run lint'),
+    ('22-typecheck', 'npm run typecheck'),
+    ('23-unit', 'npm test'),
+    ('24-build', 'npm run build'),
+    ('25-lint-after-build', 'npm run lint'),
+]
+for name, command in commands:
+    while os.getloadavg()[0] > 6:
+        time.sleep(20)
+    with (root / 'logs' / f'{name}.txt').open('w') as f:
+        print(subprocess.getoutput('uptime'), file=f, flush=True)
+        print('$ ' + command, file=f, flush=True)
+        p = subprocess.run(command, cwd=root / 'clone', shell=True, stdout=f, stderr=subprocess.STDOUT)
+        print('EXIT', p.returncode, file=f, flush=True)
+    print(name, p.returncode, flush=True)
+    if name == '20-install' and p.returncode:
+        raise SystemExit(p.returncode)

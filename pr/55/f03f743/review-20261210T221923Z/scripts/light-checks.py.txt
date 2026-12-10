@@ -1,0 +1,66 @@
+import pathlib
+import shutil
+import subprocess
+import tempfile
+
+root = pathlib.Path('<scratch>')
+repo = root / 'clone'
+HEAD = 'f03f7435338ee733c809a8baf44eef4640f9bdc5'
+checks = [
+    ('30-guards', 'node scripts/guards/guards.test.mjs'),
+    ('31-doc-links-test', 'node scripts/guards/doc-links.test.mjs'),
+    ('32-doc-links', 'node scripts/guards/doc-links.mjs --list'),
+    ('33-module-test', 'node scripts/guards/module-table.test.mjs'),
+    ('34-module', 'node scripts/guards/module-table.mjs'),
+    ('35-plan-scope', 'node scripts/guards/plan-scope.mjs --pr 55'),
+    ('36-title', 'node scripts/guards/pr-title.mjs --pr 55'),
+    ('37-harness', 'node scripts/guards/harness-change.mjs --pr 55'),
+    ('38-gitleaks', 'gitleaks git . --no-banner --redact --log-opts=origin/main..HEAD'),
+    ('39-gitleaks-repo-config', 'gitleaks git . --no-banner --redact -c .gitleaks.toml --log-opts=origin/main..HEAD'),
+    ('40-prettier-changed', 'npx --no-install prettier --check $(git diff --name-only origin/main...HEAD)'),
+    ('41-added-comment-candidates', "git diff origin/main...HEAD -- . ':(exclude)*.md' | grep -nE '^\\+.*(//|/\\*|#)'; true"),
+]
+for name, cmd in checks:
+    with (root / 'logs' / f'{name}.txt').open('w') as f:
+        print('$ ' + cmd, file=f, flush=True)
+        p = subprocess.run(cmd, cwd=repo, shell=True, stdout=f, stderr=subprocess.STDOUT)
+        print('EXIT', p.returncode, file=f)
+    print(name, p.returncode, flush=True)
+
+work = pathlib.Path(tempfile.mkdtemp(dir=root / 'work'))
+tree = work / 'tree'
+R = 'packages/config/eslint/module-boundaries.js'
+D = 'docs/architecture.md'
+
+
+def reset():
+    if tree.exists():
+        shutil.rmtree(tree)
+    tree.mkdir()
+    data = subprocess.run(['git', '-C', str(repo), 'archive', HEAD], capture_output=True, check=True).stdout
+    subprocess.run(['tar', '-x', '-C', str(tree)], input=data, check=True)
+
+
+def sub(rel, old, new):
+    p = tree / rel
+    t = p.read_text()
+    assert t.count(old) == 1, (rel, old)
+    p.write_text(t.replace(old, new))
+
+
+breaks = [
+    ('B0 unchanged', lambda: None),
+    ('B1 stats -> orders in EDGES only', lambda: sub(R, "  stats: ['demo'],", "  stats: ['demo', 'orders'],")),
+    ('B2 stats -> orders on the page only', lambda: sub(D, '| `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo` | no |', '| `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `orders` | no |')),
+    ('B3 chat added to DOMAIN_USERS only', lambda: sub(R, "const DOMAIN_USERS = ['catalog', 'orders', 'ai'];", "const DOMAIN_USERS = ['catalog', 'orders', 'ai', 'chat'];")),
+    ('B4 src/common allowed to import modules in the rule only', lambda: sub(R, "        context.report({ node: source, messageId: 'common', data: { to: target.module } });", "        return;")),
+]
+with (root / 'logs' / '42-module-table-breaks.txt').open('w') as f:
+    for name, make in breaks:
+        reset()
+        make()
+        g = subprocess.run(['node', 'scripts/guards/module-table.mjs'], cwd=tree, capture_output=True, text=True)
+        t = subprocess.run(['node', 'scripts/guards/module-table.test.mjs'], cwd=tree, capture_output=True, text=True)
+        print(f'### {name}\nguard exit {g.returncode}: {(g.stdout.splitlines() or [""])[0][:300]}\nself-test exit {t.returncode}\n', file=f, flush=True)
+        print(name, g.returncode, flush=True)
+shutil.rmtree(work)

@@ -1,0 +1,20 @@
+### B0 unchanged
+guard exit 0: OK docs/architecture.md "### API module edges" matches packages/config/eslint/module-boundaries.js (15 rows)
+self-test exit 0
+
+### B1 stats -> orders in EDGES only
+guard exit 1: FAIL `stats`: docs/architecture.md says | `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo` | no |, the lint rule says | `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `orders` | no |
+self-test exit 0
+
+### B2 stats -> orders on the page only
+guard exit 1: FAIL `stats`: docs/architecture.md says | `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `orders` | no |, the lint rule says | `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo` | no |
+self-test exit 0
+
+### B3 chat added to DOMAIN_USERS only
+guard exit 1: FAIL `chat`: docs/architecture.md says | `chat` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | no |, the lint rule says | `chat` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | yes |
+self-test exit 1
+
+### B4 src/common allowed to import modules in the rule only
+guard exit 1: FAIL `src/common`: docs/architecture.md says | `src/common` | shared ports | yes | none | no |, the lint rule says | `src/common` | shared ports | yes | `config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai` | no |
+self-test exit 1
+

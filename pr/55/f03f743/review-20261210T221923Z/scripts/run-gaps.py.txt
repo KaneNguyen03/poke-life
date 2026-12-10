@@ -1,0 +1,68 @@
+import os
+import pathlib
+import subprocess
+import time
+
+root = pathlib.Path('<scratch>')
+c = root / 'clone'
+HEAD = 'f03f7435338ee733c809a8baf44eef4640f9bdc5'
+NEW = ['apps/api/src/modules/catalog/bridge.cts', 'apps/api/src/modules/catalog/bridge.tsx', 'apps/api/src/modules/catalog/bridge-control.ts', 'apps/api/src/common/docs-bridge.ts']
+
+
+def reset():
+    subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=c, check=True)
+    for rel in NEW:
+        p = c / rel
+        if p.exists():
+            p.unlink()
+    assert subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=c, capture_output=True, text=True).stdout.strip() == HEAD
+    assert subprocess.run(['git', 'status', '--porcelain'], cwd=c, capture_output=True, text=True).stdout == ''
+
+
+def write(rel, text):
+    (c / rel).write_text(text)
+
+
+def append(rel, text):
+    p = c / rel
+    p.write_text(p.read_text() + text)
+
+
+def prepend(rel, text):
+    p = c / rel
+    p.write_text(text + p.read_text())
+
+
+API = 'npm run lint -w @poke-life/api && npm run typecheck -w @poke-life/api'
+cases = [
+    ('R15a gap 15: a .cts file in modules/catalog imports orders', API,
+     lambda: write('apps/api/src/modules/catalog/bridge.cts', "import type { OrdersService } from '../orders/orders.service.js';\n\nexport type CatalogOrdersCts = OrdersService;\n")),
+    ('R15b gap 15: a .tsx file in modules/catalog imports orders', API,
+     lambda: write('apps/api/src/modules/catalog/bridge.tsx', "import type { OrdersService } from '../orders/orders.service.js';\n\nexport type CatalogOrdersTsx = OrdersService;\n")),
+    ('R15c control: the same import from a .ts file', API,
+     lambda: write('apps/api/src/modules/catalog/bridge-control.ts', "import type { OrdersService } from '../orders/orders.service.js';\n\nexport type CatalogOrdersTs = OrdersService;\n")),
+    ('R17a gap 17: payments loads demo with a template-literal import()', API,
+     lambda: append('apps/api/src/modules/payments/payments.service.ts', "\nexport const loadScope = () => import(`../demo/scope.js`);\n")),
+    ('R17b control: the same import() with a string path', API,
+     lambda: append('apps/api/src/modules/payments/payments.service.ts', "\nexport const loadScope = () => import('../demo/scope.js');\n")),
+    ('R19 gap 19: contracts imports a node: module', 'npm run lint -w @poke-life/contracts && npm run typecheck -w @poke-life/contracts && npm test -w @poke-life/contracts && npm run build -w @poke-life/contracts',
+     lambda: (prepend('packages/contracts/src/common.ts', "import type { Stats } from 'node:fs';\n"), append('packages/contracts/src/common.ts', '\nexport type ContractFileStats = Stats;\n'))),
+    ('R18c gap 18 from src/common: common imports openapi', API,
+     lambda: write('apps/api/src/common/docs-bridge.ts', "import { UNPREFIXED_ROUTES } from '../openapi/openapi.routes.js';\n\nexport const DOCS_ROUTES = UNPREFIXED_ROUTES;\n")),
+]
+out = root / 'logs' / '50-gap-reproductions.txt'
+with out.open('w') as f:
+    for name, cmd, make in cases:
+        while os.getloadavg()[0] > 6:
+            time.sleep(20)
+        reset()
+        make()
+        diff = subprocess.run('git diff; git ls-files --others --exclude-standard | while read -r n; do echo "--- new file $n"; cat "$n"; done', cwd=c, shell=True, capture_output=True, text=True).stdout
+        p = subprocess.run(cmd, cwd=c, shell=True, capture_output=True, text=True)
+        lines = [l for l in (p.stdout + p.stderr).splitlines() if any(k in l for k in ('error', 'Error', 'problem', 'Tests ', 'may not', 'TS'))][-8:]
+        print(f'### {name}\n$ {cmd}\nexit {p.returncode}\n{diff}--- output', file=f)
+        for l in lines:
+            print('   ' + l[:300], file=f)
+        print(file=f, flush=True)
+        print(name.split(' ')[0], p.returncode, flush=True)
+    reset()

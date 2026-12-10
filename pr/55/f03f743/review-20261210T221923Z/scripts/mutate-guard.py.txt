@@ -1,0 +1,47 @@
+import pathlib
+import shutil
+import subprocess
+import tempfile
+
+HEAD = 'f03f7435338ee733c809a8baf44eef4640f9bdc5'
+src = '<scratch>/clone'
+G = 'scripts/guards/module-table.mjs'
+work = pathlib.Path(tempfile.mkdtemp(dir='<scratch>/work'))
+tree = work / 'tree'
+
+mutants = [
+    ('G2 extra-row check removed', "  for (const name of have.keys())\n    if (!want.has(name)) problems.push(`${name}: in ${DOC}, not in the lint rule`);\n", ''),
+    ('G6 built-on-main always yes', "      existsSync(join(modulesDir, from)) ? 'yes' : 'no',", "      'yes',"),
+    ('G10 only first four cells compared', "else if (JSON.stringify(doc) !== JSON.stringify(row))", "else if (JSON.stringify(doc.slice(0, 4)) !== JSON.stringify(row.slice(0, 4)))"),
+    ('G12 common domain cell always no', "    probe(rule, common, '@poke-life/domain') ? 'yes' : 'no',\n  ]);", "    'no',\n  ]);"),
+    ('H1 common edge cell always none', "    list(names.filter((to) => probe(rule, common, `../modules/${to}/x.js`))),", "    'none',"),
+    ('H2 kind column always product', "      INFRA.includes(from) ? 'infrastructure' : 'product',", "      'product',"),
+    ('H3 infrastructure rows listed after product rows', "  const names = [...INFRA, ...Object.keys(EDGES)];", "  const names = [...Object.keys(EDGES), ...INFRA];"),
+    ('H4 common built-on-main always yes', "    existsSync(join(modulesDir, '..', 'common')) ? 'yes' : 'no',", "    'yes',"),
+    ('H5 module edges probed with an import of the module root only', "probe(rule, file, `../${to}/x.js`)", "probe(rule, file, `../${to}`)"),
+    ('H6 header row not compared when rows match', "  if (JSON.stringify(header) !== JSON.stringify(HEADER))", "  if (header.length !== HEADER.length)"),
+]
+
+
+def reset():
+    if tree.exists():
+        shutil.rmtree(tree)
+    tree.mkdir()
+    archive = subprocess.run(['git', '-C', src, 'archive', HEAD], capture_output=True, check=True).stdout
+    subprocess.run(['tar', '-x', '-C', str(tree)], input=archive, check=True)
+
+
+for name, old, new in mutants:
+    reset()
+    path = tree / G
+    text = path.read_text()
+    assert text.count(old) == 1, f'{name}: anchor found {text.count(old)} times'
+    path.write_text(text.replace(old, new))
+    t = subprocess.run(['node', 'scripts/guards/module-table.test.mjs'], cwd=tree, capture_output=True, text=True)
+    g = subprocess.run(['node', 'scripts/guards/module-table.mjs'], cwd=tree, capture_output=True, text=True)
+    fails = [l for l in t.stdout.splitlines() if l.startswith('not ok')]
+    verdict = 'KILLED' if t.returncode else 'SURVIVED'
+    print(f'{name}: self-test exit {t.returncode} {verdict}; guard on the real page exit {g.returncode}')
+    for l in fails:
+        print('   ', l)
+shutil.rmtree(work)
