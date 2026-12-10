@@ -30,11 +30,6 @@ answered, it is added here as a new entry.
 
 ## Architecture decision records
 
-The architectural decisions in this log are explained one per record in
-[`adr/`](adr/README.md), and each record links back to its row here: decision 1 in
-[0001](adr/0001-monorepo-in-the-same-repository.md); 3 and 8 in
-[0007](adr/0007-independent-review-enforced-by-qa-review-status.md); 7, the approval of the
-design, in [0002](adr/0002-modular-monolith-with-enforced-edges.md) to
-[0006](adr/0006-socket-authenticated-by-handshake-token.md); 14 to 17 in
-[0010](adr/0010-market-table-direction-and-ai-dish-photos.md). This log stays the record of what
-was decided; a record never changes an entry here.
+Records in [`adr/`](adr/README.md) explain architectural decisions of this log and link back to
+their rows; [the index](adr/README.md#records) lists which. This log stays the record of what was
+decided; a record never changes an entry here.
