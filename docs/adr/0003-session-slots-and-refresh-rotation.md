@@ -24,7 +24,8 @@ refreshes per slot with a Web Lock and hands the new token to the slot's other t
 
 ## Consequences
 
-- A role change or a revocation takes effect at the next refresh, at most 15 minutes later.
+- A role change or a revocation blocks the next refresh; an access token already issued stays
+  valid until it expires, at most 15 minutes later.
 - A lost rotate response signs that slot out after the grace window; the design accepts it.
 - The socket uses the access token of its own tab, so it follows the same slot
   ([0006](0006-socket-authenticated-by-handshake-token.md)).

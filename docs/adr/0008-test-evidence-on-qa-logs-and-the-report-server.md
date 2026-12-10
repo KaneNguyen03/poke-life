@@ -21,8 +21,9 @@ uploaded from this host by `scripts/qa/allure-run.sh` from a clean clone of `mai
 ## Consequences
 
 - A link to a folder at a commit on `qa-logs` stays valid for the life of the project.
-- Binary files (screenshots, traces, videos) stay CI artifacts for 90 days, with their record kept
-  forever.
+- A binary file (screenshot, trace, video) uploaded by CI stays a CI artifact for 90 days; one in a
+  folder saved by hand is not kept anywhere. Either way its record (name, size, sha256) is kept
+  forever on `qa-logs`.
 - The report server is not public and its address is not in the repository; the public evidence is
   `qa-logs`.
 

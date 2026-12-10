@@ -17,7 +17,8 @@ issues the admin of the caller's own sandbox into the admin slot
 ([0003](0003-session-slots-and-refresh-rotation.md)). Every admin query goes through
 `scopeFor(actor)`, which shows a sandbox admin their own sandbox plus the read-only seed sandbox.
 Catalog writes need a real admin (`admin({ real: true })`). Expired sandboxes are deleted by a
-cleanup job, and the cascade removes everything they created.
+cleanup job, and the cascade removes everything they created. On `main` the job runs only by hand
+(`npm run demo:cleanup -w @poke-life/api`); its hourly timer comes with plan PR 21b.
 
 ## Consequences
 
