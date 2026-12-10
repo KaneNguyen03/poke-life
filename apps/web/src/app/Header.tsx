@@ -51,7 +51,7 @@ function SessionBadge() {
       </Link>
     );
   return (
-    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
+    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:ml-auto xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
       <span className="grid min-w-0 text-sm xl:text-right" data-testid="current-user">
         <span className="font-semibold">
           {t('session.signedInAs', { name: session.user.name })}
@@ -108,7 +108,7 @@ export function Header() {
   const client = useSlotClient();
   return (
     <header className="border-b border-line bg-surface">
-      <div className="@container relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5 xl:flex-nowrap">
+      <div className="@container relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5">
         <div className="flex min-h-17.5 basis-full flex-col items-start justify-center lg:min-h-0 lg:basis-auto lg:flex-row lg:items-center lg:gap-3.5">
           <div className="relative inline-flex items-center gap-2">
             <BowlMark className="size-8 lg:size-9" />
