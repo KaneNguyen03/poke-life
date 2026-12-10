@@ -22,7 +22,7 @@ const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
 const rules = [
   ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
   ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
-  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f]{0,4}){1,6}(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
+  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?:(?::[0-9a-f]{1,4}){5}|(?::[0-9a-f]{1,4}){0,5}::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,4})?|(?::[0-9a-f]{0,4}){1,4})(?=(?::[0-9]{1,5})?(?![0-9a-f:]))/gi, ""],
   ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
 ];
 const seen = new Map();
@@ -669,6 +669,10 @@ for form in "$v6" "$v6full" "$v6z"; do
   ok "$(sed -n 2p "$t/v6n-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>:$((40000 + n6))" "and ran masks the address and leaves the port visible"
   ok "$(save "$t/v6n-shown" "pr/51/abcdef0/review-20261207T00004${n6}Z")" 0 "and save-log.sh keeps what ran prints"
 done
+rm -rf "$t/v6p"; mkdir -p "$t/v6p"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$v6full" "$port" > "$t/v6p/out.txt"
+ok "$(save "$t/v6p" "pr/51/abcdef0/review-20261207T000051Z")" 3 "save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port"
+rm -rf "$t/v6p-shown"; mkdir -p "$t/v6p-shown"; (ran 1 "stub v6 short port" "$t/v6p/out.txt") > "$t/v6p-shown/out.txt"
+ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>:$port" "and ran masks the eight groups and leaves the four-digit port visible"
 hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; done)"
 printf '%s\n' "$hosts" > "$t/num-run"
 (ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"

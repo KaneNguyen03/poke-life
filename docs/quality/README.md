@@ -54,8 +54,11 @@ what surrounds it, so output built around three of its mechanisms can print whol
 - it skips a file whose first chunk carries a binary file signature, some of them at fixed offsets;
 - it tries a rule only on a chunk that holds one of that rule's keywords.
 
-`save-log.sh` then refuses the saved log (exit 3), so `qa-logs` fails closed. The public CI log
-of `qa-scripts` is the place such text could stay.
+`save-log.sh` scans the saved log with the same scanner and rules, so it can miss the same
+crafted text: a log built around a signature at a fixed offset can pass it and reach `qa-logs`.
+So neither the public CI log of `qa-scripts` nor `qa-logs` is guaranteed to refuse such text. An
+IPv6 tailnet address followed by a port shows the port only when the address is written in full
+or the port has five digits; otherwise the port is masked with the address.
 
 ## Scratch folders and throwaway clones
 
