@@ -24,13 +24,71 @@ const doc = (rows) => `# Architecture\n\n${HEADING}\n\n${render(rows)}\n\nAfter 
 const withEdge = (src) =>
   src.replace("orders: ['catalog', 'demo']", "orders: ['catalog', 'demo', 'users']");
 
+const withDomainUser = (src) =>
+  src.replace(
+    "const DOMAIN_USERS = ['catalog', 'orders', 'ai'];",
+    "const DOMAIN_USERS = ['catalog', 'orders', 'ai', 'stats'];",
+  );
+const commonMayUseDomain = (src) =>
+  src.replace(
+    'if (from === undefined || !DOMAIN_USERS.includes(from))',
+    'if (from !== undefined && !DOMAIN_USERS.includes(from))',
+  );
+
+function fixtureModules(built) {
+  const dir = mkdtempSync(join(tmpdir(), 'module-table-modules-'));
+  for (const name of built) mkdirSync(join(dir, 'src/modules', name), { recursive: true });
+  mkdirSync(join(dir, 'src/common'), { recursive: true });
+  return { modulesDir: join(dir, 'src/modules'), remove: () => rmSync(dir, { recursive: true }) };
+}
+
 test('the rule as it is reads back as its own table', async () => {
   const rows = await expectedRows(source, modules);
   assert.deepEqual(compare(rows, documentedRows(doc(rows))), []);
   const orders = rows.find((r) => r[0] === '`orders`');
   assert.equal(orders?.[3], '`config`, `prisma`, `logger`, `http`, `demo`, `catalog`');
   assert.equal(orders?.[4], 'yes');
-  assert.equal(rows.at(-1)?.[3], 'none');
+});
+
+test('every column of a built row, an unbuilt row and src/common is pinned', async () => {
+  const fixture = fixtureModules(['orders']);
+  try {
+    const rows = await expectedRows(source, fixture.modulesDir);
+    const row = (name) => rows.find((r) => r[0] === name);
+    assert.deepEqual(row('`orders`'), [
+      '`orders`',
+      'product',
+      'yes',
+      '`config`, `prisma`, `logger`, `http`, `demo`, `catalog`',
+      'yes',
+    ]);
+    assert.deepEqual(row('`chat`'), [
+      '`chat`',
+      'product',
+      'no',
+      '`config`, `prisma`, `logger`, `http`, `demo`, `realtime`',
+      'no',
+    ]);
+    assert.deepEqual(rows.at(-1), ['`src/common`', 'shared ports', 'yes', 'none', 'no']);
+  } finally {
+    fixture.remove();
+  }
+});
+
+test('src/common allowed @poke-life/domain in the rule only fails on its row', async () => {
+  const documented = documentedRows(doc(await expectedRows(source, modules)));
+  assert.notEqual(commonMayUseDomain(source), source);
+  const problems = compare(await expectedRows(commonMayUseDomain(source), modules), documented);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0] ?? '', /^`src\/common`: .* the lint rule says .* \| none \| yes \|$/);
+});
+
+test('a module added to DOMAIN_USERS and not to the document fails on that row', async () => {
+  const documented = documentedRows(doc(await expectedRows(source, modules)));
+  assert.notEqual(withDomainUser(source), source);
+  const problems = compare(await expectedRows(withDomainUser(source), modules), documented);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0] ?? '', /^`stats`: .* \| no \|, the lint rule says .* \| yes \|$/);
 });
 
 test('an edge added to EDGES and not to the document fails on that row', async () => {
@@ -73,7 +131,7 @@ test('a missing row, an extra row, a wrong order, a wrong header or no section f
       rows,
       documentedRows(doc([...rows, ['`mystery`', 'product', 'no', 'none', 'no']])),
     )[0] ?? '',
-    /not in the lint rule/,
+    /^`mystery`: in docs\/architecture\.md, not in the lint rule$/,
   );
   assert.match(compare(rows, documentedRows(doc([...rows].reverse())))[0] ?? '', /order/);
   assert.match(
