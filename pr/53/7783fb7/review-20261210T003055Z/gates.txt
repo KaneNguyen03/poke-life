@@ -1,0 +1,21 @@
+$ npx --no-install prettier --version
+3.10.1
+$ npx --no-install prettier --check --ignore-unknown scripts/qa/qa.test.sh scripts/qa/allure.test.mjs scripts/qa/gitleaks-logs.toml
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ npx --no-install prettier --check scripts/qa
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ node scripts/guards/plan-scope.mjs --pr 53
+Route: none needed (no product path changed).
+exit 0
+$ git diff origin/main...HEAD --stat
+ scripts/qa/allure.test.mjs    |  61 ++++++++++++++--
+ scripts/qa/gitleaks-logs.toml |   7 ++
+ scripts/qa/qa.test.sh         | 163 +++++++++++++++++++++++++++++++++++++-----
+ 3 files changed, 207 insertions(+), 24 deletions(-)
+$ git merge-tree --write-tree origin/main HEAD; git rev-parse HEAD^{tree}
+d7d295a9837be186e573be0433686977bef5019f
+d7d295a9837be186e573be0433686977bef5019f

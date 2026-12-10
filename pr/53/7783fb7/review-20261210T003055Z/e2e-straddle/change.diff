@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/scratch.test.sh b/scripts/qa/scratch.test.sh
+index a827ee75..31e35d84 100755
+--- a/scripts/qa/scratch.test.sh
++++ b/scripts/qa/scratch.test.sh
+@@ -8,6 +8,8 @@ export GIT_AUTHOR_NAME=qa GIT_AUTHOR_EMAIL=qa@invalid GIT_COMMITTER_NAME=qa GIT_
+ mkdir -p "$TMPDIR" "$t/bin" "$t/outside"
+ pass=0; fail=0
+ ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
++node "/tmp/tmp.RxHMPPvMfH/tools/straddle-line.mjs" "FAIL scratch.sh self-test (scratch.sh self-test: 72/73 passed) (got 1, want 0)"
++ok 1 0 "e2e: a failing case whose output carries one long line"
+ cat > "$t/bin/npm" <<'NPM'
+ #!/usr/bin/env bash
+ dir="$PWD"; while [ "$dir" != / ] && [ ! -f "$dir/.poke-scratch" ]; do dir="$(dirname "$dir")"; done

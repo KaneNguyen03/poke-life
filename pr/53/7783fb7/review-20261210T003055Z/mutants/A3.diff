@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..855797a1 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -290,7 +290,7 @@ const stopIf = (pid, check) => {
+     if (error.code !== 'ESRCH') throw error;
+   }
+ };
+-const stopStub = (pid, npm) => stopIf(pid, (argv) => argv.includes(npm));
++const stopStub = (pid, npm) => stopIf(pid, () => true);
+ const recorded = (pid) => ({ pid, argv: cmdline(pid).join('\0') });
+ const napping = (pid) =>
+   stat(pid)?.state === 'S' &&

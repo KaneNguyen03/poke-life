@@ -1,0 +1,34 @@
+set	form	guard_raw	guard_rules	mask_changed	guard_after_mask
+must	full, lower case	1	tailnet-address-v6	yes	0
+must	full, upper case	1	tailnet-address-v6	yes	0
+must	compressed ::n	1	tailnet-address-v6	yes	0
+must	compressed in the middle	1	tailnet-address-v6	yes	0
+must	ending in ::	1	tailnet-address-v6	yes	0
+must	the expanded twin of ::	1	tailnet-address-v6	yes	0
+must	leading-zero groups	1	tailnet-address-v6	yes	0
+must	in brackets with a port	1	tailnet-address-v6	yes	0
+must	in a link	1	tailnet-address-v6	yes	0
+must	with a zone id	1	tailnet-address-v6	yes	0
+must	with a percent-encoded zone id	1	tailnet-address-v6,tailnet-address-v6(decoded)	yes	0
+must	embedded IPv4 tail	1	tailnet-address-v6	yes	0
+must	in a JSON string	1	tailnet-address-v6	yes	0
+must	after a full stop	1	tailnet-address-v6	yes	0
+must	glued to a word before it	1	tailnet-address-v6	yes	0
+must	followed by a letter g-z	1	tailnet-address-v6	yes	0
+must	percent-encoded colons	1	tailnet-address-v6(decoded)	no	1
+must	after %20	1	tailnet-address-v6(decoded)	no	1
+must	base64	1	tailnet-address-v6(decoded)	no	1
+must	hex	1	tailnet-address-v6(decoded)	no	1
+must	\u-escaped	1	tailnet-address-v6(decoded)	no	1
+must	full 8 groups then :5-digit port, no brackets	0	-	no	0
+must	the /48 range in CIDR notation	1	tailnet-address-v6	yes	0
+must-not	the prefix inside a longer hex run	0	-	no	0
+must-not	the prefix after a colon (later groups of another address)	0	-	no	0
+must-not	a hash holding the prefix digits	0	-	no	0
+must-not	MAC-like	0	-	no	0
+must-not	near range a1e1	0	-	no	0
+must-not	near range fd7b	0	-	no	0
+must-not	another unique-local range	0	-	no	0
+must-not	the prefix with a longer third group	0	-	no	0
+must-not	documentation range	0	-	no	0
+must-not	the prefix alone	0	-	no	0

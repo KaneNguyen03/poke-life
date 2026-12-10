@@ -1,0 +1,62 @@
+# PR 53 review progress (scratch /tmp/tmp.RxHMPPvMfH, clone ./clone at 7783fb7 == merged with main fb72dab)
+- step0: scratch created 18:47 UTC Dec 9
+- step1 read: body(50 lines incl coderabbit), comments, inline, pr51 reviews saved in out/
+- step2a: derived-guard.md written before reading ran
+- step1b: diff read. Leads to test: (L1) gitleaks chunking ~100KB+25KB peek: match straddling a chunk boundary is missed in ran's scan but boundaries shift when saved inside a bigger log; (L2) h2non/filetype magic at fixed offsets (tar 'ustar'@257, DICM@128, BOOKMOBI@60) makes gitleaks skip out.txt as binary; (L3) flags copied, not shared: no check pins ran's flags to save-log.sh's; (L4) recorded argv of 'sleep 20' children and of the script (bash + checkout path) is generic; empty argv recorded if pid gone; (L5) read() TOCTOU in cleanup unchanged.
+- step3a: allure.test.mjs at head: ℹ pass 37 ℹ fail 0  89.5s
+- step3b: qa.test.sh at head 248/248, 180.8s (load 1.2 start)
+- step3c: gates ok (prettier 3.10.1 clean, plan-scope none, stat 3 files, merge-tree = head tree d7d295a), gitleaks commits clean both configs, commit-scan: only regex/keywords/var-built links/doc v6; timeline: no force push; 2 commits
+- step3d: author logs clean (gitleaks both, file-scan 0); pre-squash shas absent on GitHub; comments: 4 grep hits, none a comment
+- step3e: CI all pass on 7783fb7 attempt 1 (qa-scripts 248/248 run 48245640800); review-verdict skipping
+- step4a: probe-gitleaks: DICM@128 and ustar@257 make gitleaks skip file (exit 0), +1 line before -> exit 1; long line: address across byte ~125000 missed
+- step4b: adversarial 55 inputs done (results-7783fb7.tsv): all pass save-log alone; 51-53 magic -> embedded save exit 3; long-s not flagged by gitleaks itself (keyword prefilter, ToLower keeps U+017F); 54 invalid (glued padding), redo straddle
+- step4c: straddle: 10/15 encoded links across byte 125000 printed whole by ran; embedded after 150 real ok lines -> save-log exit 3 (allure-report-url decoded); alone exit 0. => B1 candidate (context-dependent verdict: chunking, magic sniffing, keyword prefilter)
+- step4d: W1 qa-log break done: 247/248, named+reason, 0 held, gl 0/0, save 0
+- step4d: W2 review-verdict break: 247/248, named+reason, 0 held, gl 0/0, save 0
+- step4d: W3 eval-results break: 247/248, named+reason, 0 held, gl 0/0, save 0
+- step4d: W4 scratch break: 247/248
+- step4d: W5 allure break: 247/248, named + masked mismatch readable, 0 held; all 5 breaks pass gl both + save
+- step4e: gitleaks failure modes logged (gitleaks-failure-modes.txt): all fail closed w/ FAIL line + count failure; hang blocks forever (no timeout), leaves guard dir; mktemp failure -> d empty -> writes /out.txt, rm '' .json (Note)
+- step4f: gitleaks skips files under node_modules/ by absolute path (ran's $t under TMPDIR) - Note; README 356 says both configs refuse a tailnet address; .gitleaks.toml has no v6 rule (was already imprecise) - Note
+- step5a: v6 forms (logs/v6-rule/forms.tsv): all raw forms caught+masked, encoded held; MISS: address + ':' + 5-digit port unbracketed (neither rule nor mask) ; CIDR /48 refused (over-refusal note)
+- step5b: node ECONNREFUSED fd7a::a:40001 format -> not refused, not masked (S candidate); 4-digit port caught
+- step5c: redos: mask <=32ms, gitleaks <=2.3s on 1-1.5MB hostile; 50k case flagged by chunk boundary false-positive
+- step5d: qa-logs 98027be 9332 files: main/head/v6-only configs 0 findings; 4 raw prefix occurrences = regex text in author's mutant logs
+- step5e: numbering 10000 hosts: 7783fb7 0.3s vs e4af794 19.1s (50% quota), numbers 1..10000, repeat keeps 8
+- step5f: cleanup race 200/200 no throw at head; A1 mutant throws (see cleanup-race.txt)
+- step5g: identity probe: head leaves an exec'd pid alone, A2 kills it
+- step6a: base scratch for fb72dab created (see below)
+  base scratch: /tmp/tmp.XBf5icxtni
+## Findings so far (21:10 UTC)
+- B1 ran clears its output alone; gitleaks' verdict depends on surroundings (chunk cuts ~125KB w/o blank lines; file-type sniff at 128/257/32769). straddle 10/15 printed whole, embedded after 150 ok lines -> save exit 3; magic 51-53 printed, embedded -> exit 3; alone exit 0 (guard same blind spot). Fix: scan copy with blank-line prefix >=32,774 bytes and blank line after each line, hold lines >25KB, map line numbers; checks.
+- S1 v6 rule+mask miss node ECONNREFUSED addr:port with 5-digit port (v6-rule/node-format.tsv)
+- S2 flags copied (qa.test.sh:78 vs save-log.sh:89-90), check pending X10-X12
+- Notes: N10 pin gaps (pending N10c/d), hang no timeout, mktemp unchecked (/out.txt, rm .json), node_modules TMPDIR skip, long-s not refused (keyword prefilter) + body claim, N8 residue (A2 pending; sleep 20 argv generic; empty argv), README 356 configs differ on v6 + CIDR, pre-existing save-log.sh sniff blind spot.
+- step6b: flag drift X12 demo: ran prints b64x6, save-log(depth8) exit 3, pristine exit 0 (logs/flag-drift-x12.txt)
+- step6c: allure mutants: none pass; K1-K4 D1 O3 O11 O14 M8 M10 PA-PD A1 caught; A2 A3 A4 A5 survived; A6 A7 pending
+- step6d: PC mutant left pid 1331635 momentarily (gone later); all others none
+- step6e: allure batch done: A6 survived, A7 caught. Line refs: qa.test.sh masked 17, v6 mask 25, held 55, guarded 72, mktemp 74, gitleaks call 78-79, FAIL line 85, rm 86, ran 89; checks: 588 count, 598 newline, 614 encoded, 616 held set, 621 label, 628 badgl, 636 edges, 637 v6, 645 v6z, 655 numbering, 659-660 pin. comment hits 584 601 619 629. allure: read 201, cleanup stopStub 233, stopIf 285, stopStub 293, recorded 294, seen.push 1271/1273, message 1287, finally 1297, new case 1304, 1330. save-log flags 89-90.
+- step7a: sec-filter.md drafted (placeholders COST, INTERRUPT)
+- step7b: chained after-mutants job (task b67pdv43z) waits on pid 1371497: e2e straddle, base timing, head timing 2, interrupts TERM pid / INT group, steady (10 full + 30 quota). Draft sections: out/sec-filter.md sec-v6-kills.md sec-findings.md review.md(top)
+- step7c: sec-rest.md drafted; fixed line refs
+- step7d: qa mutants so far: M4 M1 M2 M3 M5 O4 O5 O6? O8 caught, X1 survived (N9: rescan unpinned), X2 caught
+- step7e: N9 added (X1 survived); assemble.mjs + records.mjs ready; fills.json pending
+- step7f: draft assembles & validates (review-verdict ok with TBD fills)
+- step7g: review.md top fixed (comment lines 584/601/619/629; rows for filter/v6/kills/mutants). Final location for review.md + verdict.json: <home path>
+- step7h: X5 survived -> N9 extended
+- step7i: sec-filter sentence fixed; waiting for X6+ (task blpgtiq6b)
+- step7j: X6 caught, X7 survived (per-name numbering unpinned, harmless), X8 caught
+- step7k: X9 caught, X10 survived (S2)
+- step7l: X11 survived, X12 survived (S2: no check notices drift)
+- step7m: X13 caught, X14 caught, N10a caught; refute workflow wf_a4b4a482-45c (task w6jkts13b) launched
+- step8a: qa mutant batch hit 2h limit during N10c (no result); stopped chain pids 1820170 1820159 1820158 (gate, e2e, after-mutants) to restart with fresh limits; clone reset
+- step8b: void e2e run stopped (pids 1837349 1837343 1821220 1821214), left temp home /tmp/tmp.RxHMPPvMfH/tmp/allure-run-test-6kj4of removed by exact path
+- step8c: job A started (task b4wfzaxye): e2e, base+head timing, interrupts, N10c N10d. Then job B steady full, job C steady quota (launch after A)
+- step8d: E2E CONFIRMED: whole qa.test.sh 247/248, 0 held, whole log gitleaks exit 1 allure-report-url(decoded) line 191, save-log exit 3 (logs/e2e-straddle/summary.txt). base fb72dab qa.test.sh 238.0s (load ~4-5)
+- step8e: job A done: base 238.0s/222 vs head2 261.9s/248 (similar load), head1 180.8s load1.2; TERM pid exit 143 nothing left; INT group exit 130 nothing left; N10c N10d survived
+- step8f: fills.json written (LOGS_URL, MUTANT_TABLE, STEADY pending); job B steady full running (task bj75ke1cy)
+- step9a: refuters done: B1 mechanism confirmed incl short lines; severity too high (literal reading passes; not regression; fails closed); CI consequence misdescribed; keyword mechanism evidence; S1 wider (::-ending any port); many corrections (see journal)
+- step9b: recheck.txt: (a) short-line straddle printed, alone 0, embedded 3; (b) long-s alone 0, +keyword line 3; (d) round-4 line says exit 0. node-format-2.tsv: ::-ending any port missed, compressed 10000/65535 missed. steady full done.
+- step9c: node-modules-skip.txt kept; flag-drift header added; DECISION: B1 -> Should fix S1 (literal reading passes, not a regression, fails closed, adversarial placement), verdict pass with conditions; renumber S1->S2, S2->S3
+- step9d: steady: full 10/10 37/37 mean 88.2 max 91 s; quota 30/30 210 cases 0 fail mean 32 max 36 s slowest case 8.9 s; no leftovers
+- step9e: fills STEADY + MUTANT_TABLE written; next: copy tools to logs, scan logs, save-log, fill LOGS_URL, assemble, validate, post

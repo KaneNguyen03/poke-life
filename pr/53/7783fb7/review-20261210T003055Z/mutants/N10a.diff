@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 31ce6210..eaeb7926 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -581,7 +581,7 @@ grep -q "^     | .*stub failure line" "$t/stubshown"; ok $? 0 "and the failing l
+ printf "import { test } from 'node:test';\ntest('stub case that passes', () => {});\n" > "$t/stub-pass.test.mjs"
+ node --test "$t/stub-pass.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
+ ok "$(cat "$t/stubshown")" "ok   stub test file" "a passing test file prints its one ok line, and nothing else"
+-{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
++{ cat "$t"/tail{1,2,3,4}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
+ printf "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nfor (const [i, line] of readFileSync(process.env.LINKS, 'utf8').trim().split('\\\\n').entries())\n  test('stub link check ' + (i + 1), () => assert.equal(line, line + ' changed'));\n" > "$t/stub-link.test.mjs"
+ mkdir -p "$t/links-shown"
+ LINKS="$t/links.txt" node --test "$t/stub-link.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub link checks" "$t/stubrun") > "$t/links-shown/out.txt"

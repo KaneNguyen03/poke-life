@@ -1,0 +1,12 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 31ce6210..df676e13 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -658,6 +658,7 @@ printf '%s\n' "$hosts" > "$t/num-run"
+ ok "$(sed -n '2,5p' "$t/num-shown" | tr '\n' '/')" "     | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/" "distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number"
+ total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh")"
+ ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"? [^;]*> "\$t/[a-z]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
++node "$here/review-verdict.test.mjs" >"$t/rvdirect" 2>&1; ok $? 0 "a direct line"
+ node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
+ echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+ [ "$fail" -eq 0 ]

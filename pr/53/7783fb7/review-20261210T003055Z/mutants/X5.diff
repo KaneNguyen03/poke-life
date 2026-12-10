@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 31ce6210..aa855b9b 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -60,7 +60,7 @@ const found = JSON.parse(readFileSync(report, "utf8"));
+ const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
+ const flagged = new Map();
+ for (const f of found)
+-  for (let n = f.StartLine; n <= Math.max(f.StartLine, f.EndLine); n++)
++  for (let n = f.StartLine; n <= f.StartLine; n++)
+     if (Number.isInteger(n) && n >= 1 && n <= lines.length)
+       flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
+ if (!flagged.size) process.exit(1);

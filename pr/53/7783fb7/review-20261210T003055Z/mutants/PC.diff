@@ -1,0 +1,16 @@
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..0bbba0a1 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -228,10 +228,10 @@ function setup({
+   const runs = [];
+   const runDir = (out) => /allure-run: results (\S+) \(outside/.exec(out)?.[1];
+   const cleanup = () => {
++    rmSync(home, { recursive: true, force: true });
+     for (const p of runs) stopGroup(p.child);
+     for (const f of existsSync(state) ? readdirSync(state) : [])
+       if (f.startsWith('hanging-')) stopStub(Number(read(f)), join(bin, 'npm'));
+-    rmSync(home, { recursive: true, force: true });
+   };
+   return { home, state, bin, parent, write, read, calls, run, start, runDir, cleanup };
+ }

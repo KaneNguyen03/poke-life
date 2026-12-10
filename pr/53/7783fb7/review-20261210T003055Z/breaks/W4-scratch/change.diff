@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/scratch.test.sh b/scripts/qa/scratch.test.sh
+index a827ee75..45abae04 100755
+--- a/scripts/qa/scratch.test.sh
++++ b/scripts/qa/scratch.test.sh
+@@ -62,7 +62,7 @@ mine="$t/foreign"; mkdir "$mine"; echo keep > "$mine/file"
+ ok "$(run_status clean "$mine")" 2 "foreign: a folder without the marker is refused"
+ cp "$s2/.poke-scratch" "$mine/.poke-scratch"
+ ok "$(run_status clean "$mine")" 2 "foreign: a folder holding another folder's marker is refused"
+-ok "$(cat "$mine/file" 2>/dev/null)" keep "foreign: and the refused folder is untouched"
++ok "$(cat "$mine/file" 2>/dev/null)" kept "foreign: and the refused folder is untouched"
+ ok "$(run_status clean "$TMPDIR/tmp.*")" 2 "foreign: a pattern is refused"
+ (cd "$TMPDIR" && run clean "$(basename "$s2")"); ok "$?" 2 "foreign: a relative path is refused"
+ ok "$([ -d "$s1" ] && [ -d "$s2" ] && echo both)" both "foreign: and no scratch folder was removed"
