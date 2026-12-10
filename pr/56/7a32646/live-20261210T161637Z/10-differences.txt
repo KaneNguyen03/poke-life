@@ -1,0 +1,37 @@
+Plan PR 13a, head 7a32646: differences from the Market Table reference, each classed as the plan asks
+(content, spec, later, defect). Header compared by eye on every capture and by 07-header-diff.txt:
+the header element with two items in the cart against the same region of menu-390.png, menu-1440.png
+and menu-390-dark-first-screen.png, a pixel counted when a channel differs by more than 40 of 255:
+1.24 %, 0.13 % and 1.21 % of pixels, all on glyph edges of the rows below. 7a32646 (the CodeRabbit
+fix: the bowl mark beside the wordmark link, the cart parentheses as pseudo-elements) gives the same
+figures as b28c83e. 08-names.txt: the links are named exactly "Poke Life" and "Cart (2)", and a
+click on the bowl mark goes to /.
+
+Header
+1. content: the cart count is 0 in the 24 page captures (empty cart); the reference shows 2.
+   06-header-cart.txt adds two items and shows the brand bubble (count 2, on brand, on-brand text).
+2. content: signed in at 390, the sandbox email (guest-<16 hex>@sandbox.invalid) is longer than the
+   mockup's guest-4f9a1c@sandbox.invalid and wraps after "guest-".
+3. spec: light --color-line-strong is #947f6c (design 7.4.2), not the mockup's #9a8571 (reference
+   README, departure 2): the cart pill and Sign in borders. Below the 40/255 threshold.
+4. spec: the nav links, the cart pill below 1024 px and the EN/VI buttons use --text-sm with its line
+   height 1.35 (design 7.4.4); the mockup sets only the font size and inherits 1.55. Their text sits
+   up to 1 px differently ("Build a bowl" and "Cart" at 390, EN and VI at both widths).
+5. spec (signed in, compared with order-390.png and order-1440.png): the current-page bar is 2 px
+   (design 7.4.6), the mockup's is 3 px.
+6. spec: the focus ring of the wordmark link surrounds "Poke Life" only; the bowl mark is beside the
+   link (design 7.4.6: a link keeps its text as its only content), still clickable.
+No defect.
+
+Pages
+7. later: the bodies of /, /build and /orders keep their pre-13a layout in the new tokens and fonts
+   (no photos, hero, drawings, numbered steps or bottom bar); 13b, 13c and 13d restyle them.
+8. later: pages the plan does not capture here: AuthForm's card (sign-in, register) uses rounded-2xl,
+   which the replaced radius scale no longer defines, so it is square until 13d restyles sign-in.
+9. Dark and Vietnamese captures beyond the menu's first screen were checked against design 7.4:
+   every colour from the 19 tokens, Fraunces on h1 and h2, Be Vietnam Pro elsewhere, the Vietnamese
+   tone marks rendered by the vietnamese subsets (05-summary.txt lists no other family).
+
+Not from 13a
+10. Three 401 responses to POST /api/v1/auth/refresh on the signed-out loads of / (the session probe
+    with no refresh cookie). 13a changes no auth code.
