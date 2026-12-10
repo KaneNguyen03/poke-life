@@ -742,6 +742,9 @@ mkdir -p "$t/slowgl"; printf '#!/bin/sh\nexec sleep 30\n' > "$t/slowgl/gitleaks"
 ok "$(PATH="$t/slowgl:$PATH"; guard_limit=1; ran 0 "stub" "$t/guard-run")" "FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>" "a gitleaks that does not finish is stopped at the limit, and ran says so"
 ok "$(base="$t"; t="$base/no-such-dir"; ran 0 "stub" "$base/guard-run"; [ -e "$base/no-such-dir" ] || echo "nothing written")" "FAIL <held back: ran could not make a folder to scan this output in>
 nothing written" "when ran cannot make its scan folder, it says so and writes nothing"
+ok "$(grep -cxF '    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?' "$here/qa.test.sh")" 1 "ran's gitleaks call adds only the report format and path to guard_flags"
+mkdir -p "$t/stickygl"; printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nprintf %%s "[{\\"RuleID\\":\\"stub-rule\\",\\"StartLine\\":1,\\"EndLine\\":1}]" > "$r"\nexit 1\n' > "$t/stickygl/gitleaks"; chmod 700 "$t/stickygl/gitleaks"
+ok "$(PATH="$t/stickygl:$PATH"; ran 0 "stub" "$t/guard-run")" "FAIL <held back: the log guard could not clear this output (still flagged after round 4)>" "an output the guard still flags after its last round is held back, and ran says so"
 flags_of() {
   node -e '
 const [file, start, ...ours] = process.argv.slice(1);
