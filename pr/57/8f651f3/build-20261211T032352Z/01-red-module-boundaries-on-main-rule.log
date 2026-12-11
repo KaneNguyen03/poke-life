@@ -1,0 +1,920 @@
+▶ module-boundaries
+  ▶ valid
+    ✔ an allowed edge: orders may call catalog (191.867556ms)
+    ✔ any product module may use an infrastructure module (6.985234ms)
+    ✔ a file may import its own module (11.76103ms)
+    ✔ catalog may import @poke-life/domain (8.577593ms)
+    ✔ API code outside the modules may use an infrastructure module and src/common (5.596635ms)
+    ✔ the composition root wires every module (9.921512ms)
+    ✔ a test in a module may use the test harness (5.110236ms)
+    ✔ a module may re-export src/common and its own files (22.534421ms)
+    ✔ an import() whose path is a template literal with no expression, along an allowed edge (13.575789ms)
+    ✔ a package import is not a module edge (3.138998ms)
+    ✔ files outside apps/api are not judged (4.433036ms)
+  ✔ valid (287.391874ms)
+  ▶ invalid
+    ✔ a forbidden edge through a relative path: catalog may not call orders (13.317869ms)
+    ✔ a forbidden edge through a deep path (5.733876ms)
+    ✔ a type-only import counts (5.108036ms)
+    ✔ a dynamic import counts (7.826113ms)
+    ✔ a re-export counts (4.359717ms)
+    ✔ an infrastructure module may use only config (4.971236ms)
+    ✔ a module with no row fails (9.729392ms)
+    ✔ src/common may import no module (3.698317ms)
+    ✔ a module that may not use @poke-life/domain (4.618236ms)
+    ✖ gap 1: health importing a product module (4.652636ms)
+    ✖ gap 1: a new folder under src (3.009797ms)
+    ✖ gap 1: a file placed directly in src/modules that re-exports a module (3.290477ms)
+    ✖ gap 1: API code outside the modules may not use @poke-life/domain (3.400357ms)
+    ✖ gap 3: a path into another module through the workspace package name (3.783357ms)
+    ✖ gap 3: an absolute path into another module (10.519831ms)
+    ✔ gap 15: a .mts file in a module (12.252629ms)
+    ✖ gap 16: a folder named src inside a module (6.915554ms)
+    ✖ gap 17: an import() whose path is a template literal (6.824354ms)
+    ✖ gap 17: an import() whose path is built at run time (17.269946ms)
+    ✖ gap 18: a module importing API code outside src/modules and src/common (5.060115ms)
+    ✖ gap 18: src/common importing API code outside src/modules and src/common (3.353077ms)
+    ✖ gap 18: the test harness from a file that is not a test (2.845318ms)
+    ✖ gap 2: a module re-exporting another module it may import (5.151315ms)
+    ✖ gap 2: a module passing on a binding it imported from another module (9.567712ms)
+    ✖ gap 2: a module re-exporting @poke-life/domain (5.348555ms)
+    ✖ import = require(), its exported form, require() and an import type count (17.361705ms)
+    ✖ an exported import = require() along an allowed edge is a re-export (28.095296ms)
+    ✖ a path that leaves apps/api, into a package or through the workspace link (3.173637ms)
+  ✖ invalid (216.050055ms)
+✖ module-boundaries (504.227088ms)
+▶ the lint config
+  ✔ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.ts (1250.999648ms)
+  ✔ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.ts (5.278756ms)
+  ✔ gaps 1 and 15: applies the boundary rule to src/common/x.ts (2.336718ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/health/x.ts (36.186129ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/x.ts (2.113719ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.mts (1.543079ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.mts (0.28888ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/common/x.mts (0.3014ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/health/x.mts (1.725158ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/x.mts (0.31216ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.cts (0.690119ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.cts (0.31972ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/common/x.cts (0.27024ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/health/x.cts (0.422159ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/x.cts (0.25296ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.tsx (0.44336ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.tsx (0.2722ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/common/x.tsx (0.23964ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/health/x.tsx (0.3192ms)
+  ✖ gaps 1 and 15: applies the boundary rule to src/x.tsx (0.249239ms)
+✖ the lint config (1306.90168ms)
+ℹ tests 59
+ℹ suites 4
+ℹ pass 24
+ℹ fail 35
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3797.056346
+
+✖ failing tests:
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 1: health importing a product module (4.652636ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[9] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 9
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 1: a new folder under src (3.009797ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[10] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 10
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 1: a file placed directly in src/modules that re-exports a module (3.290477ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[11] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 11
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 1: API code outside the modules may not use @poke-life/domain (3.400357ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[12] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 12
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 3: a path into another module through the workspace package name (3.783357ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[13] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 13
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 3: an absolute path into another module (10.519831ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[14] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 14
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 16: a folder named src inside a module (6.915554ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[16] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 16
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 17: an import() whose path is a template literal (6.824354ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[17] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 17
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 17: an import() whose path is built at run time (17.269946ms)
+  AssertionError [ERR_ASSERTION]: Should have 2 errors but had 0: []
+  
+  0 !== 2
+  
+      roughly at RuleTester.run.invalid[18] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 18
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 18: a module importing API code outside src/modules and src/common (5.060115ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[19] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 19
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 18: src/common importing API code outside src/modules and src/common (3.353077ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[20] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 20
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 18: the test harness from a file that is not a test (2.845318ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[21] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 21
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 2: a module re-exporting another module it may import (5.151315ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[22] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 22
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 2: a module passing on a binding it imported from another module (9.567712ms)
+  AssertionError [ERR_ASSERTION]: Should have 2 errors but had 0: []
+  
+  0 !== 2
+  
+      roughly at RuleTester.run.invalid[23] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 23
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ gap 2: a module re-exporting @poke-life/domain (5.348555ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[24] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 24
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ import = require(), its exported form, require() and an import type count (17.361705ms)
+  AssertionError [ERR_ASSERTION]: Should have 4 errors but had 0: []
+  
+  0 !== 4
+  
+      roughly at RuleTester.run.invalid[25] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 25
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ an exported import = require() along an allowed edge is a re-export (28.095296ms)
+  AssertionError [ERR_ASSERTION]: Should have 1 error but had 0: []
+  
+  0 !== 1
+  
+      roughly at RuleTester.run.invalid[26] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 26
+  }
+
+test at ../../node_modules/eslint/lib/rule-tester/rule-tester.js:1970:52
+✖ a path that leaves apps/api, into a package or through the workspace link (3.173637ms)
+  AssertionError [ERR_ASSERTION]: Should have 2 errors but had 0: []
+  
+  0 !== 2
+  
+      roughly at RuleTester.run.invalid[27] (unknown source)
+      roughly at RuleTester.run.invalid (unknown source)
+      at RuleTester.run (file://<repo>/packages/config/eslint/module-boundaries.test.js:28:12)
+      at testInvalidTemplate (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1493:12)
+      at TestContext.<anonymous> (<repo>/node_modules/eslint/lib/rule-tester/rule-tester.js:1981:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple',
+    scenarioType: 'invalid',
+    scenarioIndex: 27
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/health/x.ts (36.186129ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/x.ts (2.113719ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.mts (1.543079ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.mts (0.28888ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/common/x.mts (0.3014ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/health/x.mts (1.725158ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/x.mts (0.31216ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.cts (0.690119ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.cts (0.31972ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/common/x.cts (0.27024ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/health/x.cts (0.422159ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/x.cts (0.25296ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.tsx (0.44336ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.tsx (0.2722ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/common/x.tsx (0.23964ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/health/x.tsx (0.3192ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at eslint/module-boundaries.test.js:290:7
+✖ gaps 1 and 15: applies the boundary rule to src/x.tsx (0.249239ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - [
+  -   2
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/packages/config/eslint/module-boundaries.test.js:292:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ 2 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
