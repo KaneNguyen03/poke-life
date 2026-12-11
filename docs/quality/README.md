@@ -40,6 +40,29 @@ log. Only `qa-log.md` is ever replaced (`QA_LOGS_REPLACE=qa-log.md`). Two saves 
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
 
+**What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
+the raw forms of tailnet-range addresses, `.ts.net` host names and report-server links that its
+checks pin, then runs the log
+guard's own rules (`scripts/qa/gitleaks-logs.toml`, with `save-log.sh`'s flags) over the text and
+prints `<line held back by the log guard: <rule>>` in place of each line they flag. If gitleaks is
+missing, fails or does not finish, it prints one line saying so and none of the output. It holds
+back the raw forms and the percent, base64, hex and `\u` encodings that `qa.test.sh` pins, but in
+output longer than one of the scanner's chunks (about 125,000 bytes with no blank line) an encoded
+form that happens to fall across a cut prints whole, crafted or not. It is not a sanitizer:
+gitleaks' verdict on a text moves with what surrounds it, so output built around three of its
+mechanisms can print whole:
+
+- it reads a file in chunks of 100,000 bytes, extended to the next blank line or by at most
+  25,000 bytes, and does not see a match across a cut;
+- it skips a file whose first chunk carries a binary file signature, some of them at fixed offsets;
+- it tries a rule only on a chunk that holds one of that rule's keywords.
+
+`save-log.sh` scans the saved log with the same scanner and rules, so it can miss the same
+crafted text: a log built around a signature at a fixed offset can pass it and reach `qa-logs`.
+So neither the public CI log of `qa-scripts` nor `qa-logs` is guaranteed to refuse such text. A
+tailnet IPv6 address is matched as its prefix and every hex digit and colon after it, so a port
+directly after it is refused and masked with it, as one placeholder.
+
 ## Scratch folders and throwaway clones
 
 Agents share this host and its `/tmp`, so a review, a build's clean verification, a fix round's
@@ -354,7 +377,9 @@ play. The server keeps the latest 20 reports. Remove the run folder by the exact
 and emails). Keep videos, screenshots and `upload.txt` outside the repository, and never put report
 content, a report link or the server's address in a GitHub comment, a CI artifact or `qa-logs`
 (public). `.gitleaks.toml` (CI's `secret-scan`) and `scripts/qa/gitleaks-logs.toml` (`save-log.sh`)
-refuse a tailnet-range address, a link holding `/allure-docker-service` and a `.ts.net` host name.
+refuse a tailnet-range IPv4 address, a link holding `/allure-docker-service` and a `.ts.net` host
+name. Only `gitleaks-logs.toml` refuses a tailnet-range IPv6 address, so a committed one passes
+`secret-scan`.
 The script is tested without the server, with stub `npm`, `docker`, `uptime` and sender under a
 fake `HOME`, by `scripts/qa/allure.test.mjs`, and the gitleaks rules by `scripts/qa/qa.test.sh`
 (job `qa-scripts`); the label map by `packages/config/allure/index.test.js` (`npm test`).

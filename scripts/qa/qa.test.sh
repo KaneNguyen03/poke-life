@@ -14,21 +14,90 @@ export QA_LOGS_REMOTE="$t/remote.git" GIT_AUTHOR_NAME=qa GIT_AUTHOR_EMAIL=qa@inv
 unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
 pass=0; fail=0
 ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
-shown() {
+masked() {
   node -e '
-const text = require("node:fs").readFileSync(process.argv[1], "utf8");
+const { existsSync, readFileSync } = require("node:fs");
+const [head, rc, file] = process.argv.slice(1);
 const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
-process.stdout.write(
-  text
-    .replace(/\n$/, "")
-    .replace(/(?:https?:\/\/)?[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, "<report server>")
-    .replace(new RegExp(`(^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), "$1<tailnet address>")
-    .replace(/\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, "<tailnet host>")
-    .replace(/^/gm, "     | ") + "\n",
-);
-' "$1"
+const rules = [
+  ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
+  ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
+  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f:]*)/gi, ""],
+  ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
+];
+const seen = new Map();
+const count = new Map();
+const mask = (line) =>
+  rules.reduce(
+    (text, [name, rule]) =>
+      text.replace(rule, (found) => {
+        const key = `${name} ${found}`;
+        if (!seen.has(key)) {
+          count.set(name, (count.get(name) ?? 0) + 1);
+          seen.set(key, count.get(name));
+        }
+        return `<${name} ${seen.get(key)}>`;
+      }),
+    line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
+  );
+const out = [mask(head)];
+if (rc !== "0") {
+  if (!existsSync(file)) out.push("     | (no output file)");
+  else {
+    const text = readFileSync(file, "utf8").replace(/\n$/, "");
+    if (text === "") out.push("     | (no output)");
+    else for (const line of text.split("\n")) out.push(`     | ${mask(line)}`);
+  }
 }
-ran() { ok "$1" 0 "$2"; [ "$1" = 0 ] || shown "$3"; }
+process.stdout.write(out.join("\n") + "\n");
+' "$@"
+}
+held() {
+  node -e '
+const { readFileSync, writeFileSync } = require("node:fs");
+const [report, file] = process.argv.slice(1);
+const found = JSON.parse(readFileSync(report, "utf8"));
+const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
+const flagged = new Map();
+for (const f of found)
+  for (let n = f.StartLine; n <= Math.max(f.StartLine, f.EndLine); n++)
+    if (Number.isInteger(n) && n >= 1 && n <= lines.length)
+      flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
+if (!flagged.size) process.exit(1);
+for (const [n, ids] of flagged)
+  lines[n - 1] = `${n === 1 ? lines[0].split(" ")[0] : "     |"} <line held back by the log guard: ${ids.sort().join(", ")}>`;
+writeFileSync(file, lines.join("\n") + "\n");
+' "$@"
+}
+guard_flags=(--no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml")
+guard_limit=120
+guarded() {
+  local d code=0 round why
+  command -v gitleaks > /dev/null 2>&1 || { echo "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>"; return 1; }
+  d="$(mktemp -d "$t/guard.XXXXXX" 2> /dev/null)" && [ -n "$d" ] && [ -d "$d" ] || { echo "FAIL <held back: ran could not make a folder to scan this output in>"; return 1; }
+  masked "$@" > "$d/out.txt" || code=$?
+  for round in 1 2 3 4; do
+    [ "$code" = 0 ] || break
+    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+    if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
+      cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
+    fi
+    [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
+  done
+  case "$code" in
+    0) why="still flagged after round $round" ;;
+    124) why="gitleaks did not finish in $guard_limit s" ;;
+    *) why="gitleaks exit $code, round $round" ;;
+  esac
+  echo "FAIL <held back: the log guard could not clear this output ($why)>"
+  rm -rf -- "$d" "$d.json"
+  return 1
+}
+ran() {
+  local head
+  if [ "$1" = 0 ]; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
+  guarded "$head" "$1" "$3" || { [ "$1" != 0 ] || { pass=$((pass - 1)); fail=$((fail + 1)); }; }
+}
 save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
 fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
 mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
@@ -519,18 +588,185 @@ grep -q "^     | .*stub failure line" "$t/stubshown"; ok $? 0 "and the failing l
 printf "import { test } from 'node:test';\ntest('stub case that passes', () => {});\n" > "$t/stub-pass.test.mjs"
 node --test "$t/stub-pass.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub test file" "$t/stubrun") > "$t/stubshown"
 ok "$(cat "$t/stubshown")" "ok   stub test file" "a passing test file prints its one ok line, and nothing else"
-{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html"; } > "$t/links.txt"
+{ cat "$t"/tail{1,2,3,4,5,6,7,8,9,10}/out.txt; printf 'sent files\\n%s\n' "http://$ip:$port/$svc/projects/x/reports/3/index.html" "box:$port/$svc/projects/x/reports/4/index.html"; } > "$t/links.txt"
 printf "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nfor (const [i, line] of readFileSync(process.env.LINKS, 'utf8').trim().split('\\\\n').entries())\n  test('stub link check ' + (i + 1), () => assert.equal(line, line + ' changed'));\n" > "$t/stub-link.test.mjs"
 mkdir -p "$t/links-shown"
 LINKS="$t/links.txt" node --test "$t/stub-link.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub link checks" "$t/stubrun") > "$t/links-shown/out.txt"
-ok "$(grep -c '^     | .*stub link check' "$t/links-shown/out.txt" | awk '$1 >= 11 {print "named"}')" named "a failing link check's printed output names each failing case"
-ok "$(grep -c "^     | .* changed" "$t/links-shown/out.txt" | awk '$1 >= 11 {print "shown"}')" shown "and still shows each mismatch"
+ok "$(grep -oE 'stub link check [0-9]+ ' "$t/links-shown/out.txt" | sort -u | wc -l | tr -d ' ')" 12 "a failing link check's printed output names each of its 12 failing cases"
+ok "$(grep -E "^     \|     expected: '.* changed',$" "$t/links-shown/out.txt" | sort -u | wc -l | tr -d ' ')" 12 "and shows each case's mismatch"
+ok "$(grep -c 'held back' "$t/links-shown/out.txt")" 0 "and masks every raw address, host and link in place, so no line is held back"
 gitleaks dir "$t/links-shown" --no-banner --redact -c "$repo/scripts/qa/gitleaks-logs.toml" > "$t/gl" 2>&1; ok $? 0 "and holds no tailnet address, tailnet host or report-server link"
 ok "$(save "$t/links-shown" "pr/51/abcdef0/review-20261207T000001Z")" 0 "and save-log.sh keeps it"
-grep -qF "'report: <report server>/projects/x/reports/3/index.html changed'" "$t/links-shown/out.txt"; ok $? 0 "and a placeholder replaces only the server, so the rest of the line stays"
-grep -qF 'sent files\\n<report server>/projects' "$t/links-shown/out.txt"; ok $? 0 "and an escaped newline before the link is kept"
+grep -qE "'report: <report server [0-9]+>/projects/x/reports/3/index.html changed'" "$t/links-shown/out.txt"; ok $? 0 "and a placeholder replaces only the server, so the rest of the line stays"
+grep -qE 'sent files\\\\n<report server [0-9]+>/projects/x/reports/3/' "$t/links-shown/out.txt"; ok $? 0 "and an escaped newline before a link is kept"
+grep -qE 'sent files\\\\n<report server [0-9]+>/projects/x/reports/4/' "$t/links-shown/out.txt"; ok $? 0 "and before a link with no scheme"
+ok "$(grep -oE 'sent files\\\\n<report server [0-9]+>/projects/x/reports/[34]/' "$t/links-shown/out.txt" | sort -u | sed -E 's/.*server ([0-9]+).*/\1/' | sort -u | wc -l | tr -d ' ')" 2 "and two different servers get two different placeholders"
 ok "$(tail -n 1 "$t/links-shown/out.txt" | grep -c '^     | $')" 0 "and ends with a whole line, so the next line of the log starts on its own"
-ok "$(grep -cE '2>&1; ran \$\? ' "$here/qa.test.sh")" 5 "every node --test or unit file run through a temp file goes through ran"
+ok "$(tail -c 1 "$t/links-shown/out.txt" | wc -l | tr -d ' ')" 1 "and ends with a newline"
+node -e '
+const [ip, port, svc] = process.argv.slice(1);
+const link = `http://box.example:${port}/${svc}/projects/x/reports/5/index.html`;
+const fold = (from, to) => link.replace(from, to);
+process.stdout.write([
+  [...link].map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""),
+  Buffer.from(link).toString("base64"),
+  Buffer.from(link).toString("hex"),
+  [...link].map((c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")).join(""),
+  `after a space%20${ip} here`,
+  fold("-service", "-ſervice"),
+  fold("docker", "docKer"),
+].join("\n") + "\n");
+' "$ip" "$port" "$svc" > "$t/encoded.txt"
+mkdir -p "$t/encoded-shown"
+LINKS="$t/encoded.txt" node --test "$t/stub-link.test.mjs" > "$t/stubrun" 2>&1; (ran $? "stub encoded link checks" "$t/stubrun") > "$t/encoded-shown/out.txt"
+ok "$(grep -oE 'stub link check [0-9]+ ' "$t/encoded-shown/out.txt" | sort -u | wc -l | tr -d ' ')" 7 "a failing check on encoded and case-folded links still names each of its 7 cases"
+ok "$(grep -oE 'held back by the log guard: [a-z, -]+' "$t/encoded-shown/out.txt" | sort -u | tr '\n' ' ')" "held back by the log guard: allure-report-url held back by the log guard: tailnet-address " "and holds back each line the guard refuses, naming the rule"
+gitleaks dir "$t/encoded-shown" --no-banner --redact -c "$repo/scripts/qa/gitleaks-logs.toml" > "$t/gl" 2>&1; ok $? 0 "and what it prints passes the log guard"
+ok "$(save "$t/encoded-shown" "pr/51/abcdef0/review-20261207T000002Z")" 0 "and save-log.sh keeps it"
+printf 'before the link\n%s\n' "$(printf '%s' "http://box.example:$port/$svc/projects/x" | base64 | tr -d "\n")" > "$t/label-run"
+mkdir -p "$t/label-shown"; (ran 0 "a label with the run's last line ($(tail -1 "$t/label-run"))" "$t/label-run") > "$t/label-shown/out.txt"
+ok "$(cat "$t/label-shown/out.txt")" "ok <line held back by the log guard: allure-report-url>" "a label holding the run's last line goes through the guard too"
+printf 'a line with a NUL \000 byte\n' > "$t/nul-run"
+mkdir -p "$t/nul-shown"; (ran 1 "stub NUL" "$t/nul-run") > "$t/nul-shown/out.txt"
+ok "$(tr -d '\000' < "$t/nul-shown/out.txt" | cmp -s - "$t/nul-shown/out.txt"; echo $?)" 0 "a NUL byte in the output is not printed"
+grep -qF '     | a line with a NUL <NUL> byte' "$t/nul-shown/out.txt"; ok $? 0 "and shows as <NUL>"
+ok "$(save "$t/nul-shown" "pr/51/abcdef0/review-20261207T000003Z")" 0 "and save-log.sh keeps the printed output as text"
+mkdir -p "$t/badgl"; printf 'marker line the guard never cleared\n' > "$t/badgl-run"
+for code in 2 1; do
+  printf '#!/bin/sh\nexit %s\n' "$code" > "$t/badgl/gitleaks"; chmod 700 "$t/badgl/gitleaks"
+  (PATH="$t/badgl:$PATH"; ran 1 "stub guard down" "$t/badgl-run") > "$t/badgl-shown"
+  ok "$(cat "$t/badgl-shown")" "FAIL <held back: the log guard could not clear this output (gitleaks exit $code, round 1)>" "when gitleaks exits $code without a report, ran prints neither the label nor the output"
+  (PATH="$t/badgl:$PATH"; pass=0; fail=0; ran 0 "stub guard down" "$t/badgl-run"; echo "pass=$pass fail=$fail") > "$t/badgl-shown"
+  ok "$(tr '\n' '/' < "$t/badgl-shown")" "FAIL <held back: the log guard could not clear this output (gitleaks exit $code, round 1)>/pass=0 fail=1/" "and on a passing run it prints FAIL and counts a failure, when gitleaks exits $code"
+done
+(ran 0 "x" "$t/missing-run"; ran 1 "stub empty" /dev/null; printf 'a\r\nb\rc\n' > "$t/cr-run"; ran 1 "stub CR" "$t/cr-run") > "$t/edges-shown"
+ok "$(tr '\r' '~' < "$t/edges-shown" | tr '\n' '/')" "ok   x/FAIL stub empty (got 1, want 0)/     | (no output)/FAIL stub CR (got 1, want 0)/     | a/     | b<CR>c/" "an empty output prints that it is empty, and a CR gets no second prefix"
+v6="$(printf 'fd%s:%s:%s:%s:%s::%s' 7a 115c a1e0 "ab$((6 * 2))" "$((4800 + 43))" "$((2 * 5))")"
+mkdir -p "$t/v6"; printf 'peer [%s]:%s up\n' "$v6" "$port" > "$t/v6/out.txt"
+ok "$(save "$t/v6" "pr/51/abcdef0/review-20261207T000004Z")" 3 "save-log.sh refuses a tailnet-range IPv6 address"
+mkdir -p "$t/v6ok"; printf 'doc %s, %s, near %s\n' "2001:db8::1" "64:ff9b::198" "fd7a:115c:a1e1::$((2 * 5))" > "$t/v6ok/out.txt"
+ok "$(save "$t/v6ok" "pr/51/abcdef0/review-20261207T000005Z")" 0 "and keeps documentation, NAT64 and near-miss IPv6 addresses"
+mkdir -p "$t/v6-shown"; (ran 1 "stub v6" "$t/v6/out.txt") > "$t/v6-shown/out.txt"
+ok "$(sed -n 2p "$t/v6-shown/out.txt")" "     | peer [<tailnet address 1>]:$port up" "and ran masks it in place"
+ok "$(save "$t/v6-shown" "pr/51/abcdef0/review-20261207T000006Z")" 0 "and save-log.sh keeps what ran prints"
+v6z="$(printf 'fd%s:%s:%s:%s:%s:%s:%s::' 7a 115c a1e0 1 2 3 "$((2 * 2))")"
+v6x="${v6z%::}:0"
+n6=0
+for form in "$v6z" "$v6x"; do
+  n6=$((n6 + 1))
+  rm -rf "$t/v6f"; mkdir -p "$t/v6f"; printf 'peer %s up\n' "$form" > "$t/v6f/out.txt"
+  ok "$(save "$t/v6f" "pr/51/abcdef0/review-20261207T00002${n6}Z")" 3 "save-log.sh refuses tailnet IPv6 form $n6 of 2 (ending in ::, then its expanded twin)"
+  (ran 1 "stub v6 form" "$t/v6f/out.txt") > "$t/v6f-shown"
+  ok "$(sed -n 2p "$t/v6f-shown")" "     | peer <tailnet address 1> up" "and ran masks that form whole"
+done
+v6full="$(printf 'fd%s:%s:%s:%s:%s:%s:%s:%s' 7a 115c a1e0 ab12 4843 cd96 6200 a)"
+n6=0
+for form in "$v6" "$v6full" "$v6z"; do
+  n6=$((n6 + 1))
+  rm -rf "$t/v6n"; mkdir -p "$t/v6n"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$form" "$((40000 + n6))" > "$t/v6n/out.txt"
+  ok "$(save "$t/v6n" "pr/51/abcdef0/review-20261207T00003${n6}Z")" 3 "save-log.sh refuses Node's refused-connection line for tailnet IPv6 form $n6 of 3 (compressed, full, ending in ::) with a five-digit port"
+  rm -rf "$t/v6n-shown"; mkdir -p "$t/v6n-shown"; (ran 1 "stub v6 node" "$t/v6n/out.txt") > "$t/v6n-shown/out.txt"
+  ok "$(sed -n 2p "$t/v6n-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>" "and ran masks the address with its port"
+  ok "$(save "$t/v6n-shown" "pr/51/abcdef0/review-20261207T00004${n6}Z")" 0 "and save-log.sh keeps what ran prints"
+done
+rm -rf "$t/v6p"; mkdir -p "$t/v6p"; printf 'Error: connect ECONNREFUSED %s:%s\n' "$v6full" "$port" > "$t/v6p/out.txt"
+ok "$(save "$t/v6p" "pr/51/abcdef0/review-20261207T000051Z")" 3 "save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port"
+rm -rf "$t/v6p-shown"; mkdir -p "$t/v6p-shown"; (ran 1 "stub v6 short port" "$t/v6p/out.txt") > "$t/v6p-shown/out.txt"
+ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>" "and ran masks the full address with its port"
+node -e '
+const [a, b, c] = ["7a", "115c", "a1e0"];
+const pre = `fd${a}:${b}:${c}`;
+const addr = { full: `${pre}:ab12:4843:cd96:6200:a`, compressed: `${pre}:ab12:4843::10`, "ending in ::": `${pre}:1:2:3:4::`, "seven-group": `${pre}:ab12:4843:cd96:6200` };
+const rows = [];
+for (const [kind, x] of Object.entries(addr))
+  for (const [how, f] of [
+    ["alone", x],
+    ["then : and text", `${x}: timed out`],
+    ["then : at the end of the line", `${x}:`],
+    ["then a five-digit port", `${x}:40001`],
+    ["then a four-digit port", `${x}:4050`],
+    ["then a two-digit port", `${x}:42`],
+    ["then a one-digit port", `${x}:7`],
+    ["then a /64 length", `${x}/64`],
+    ["then a port, then : and text", `${x}:40001: refused`],
+    ["then six digits", `${x}:123456`],
+    ["then a hex word", `${x}:beef`],
+    ["in brackets with a port", `[${x}]:4050`],
+    ["in upper case", x.toUpperCase()],
+    ["with a zone id", `${x}%eth0`],
+  ])
+    rows.push(["refuse", `${kind} address ${how}`, `peer ${f}`]);
+for (const [how, f] of [
+  ["the prefix inside a longer hex string", `0${addr.full}`],
+  ["the prefix after a colon, inside another address", `2001:db8:${addr.compressed}`],
+  ["a hash holding the prefix digits", `fd${a}${b}${c}ab124843cd966200`],
+  ["a MAC-like string", "fd:7a:11:5c:a1:e0"],
+  ["another unique-local range", `fd${a}:${b}:a1e1::10`],
+  ["the bare prefix with no group after it", `${pre} is the range`],
+])
+  rows.push(["keep", how, `peer ${f}`]);
+process.stdout.write(rows.map((r) => r.join("\t")).join("\n") + "\n");
+' > "$t/v6-forms.tsv"
+rm -rf "$t/v6-scan"; mkdir -p "$t/v6-scan"
+cut -f3 "$t/v6-forms.tsv" > "$t/v6-lines"
+n6=0; while IFS= read -r line; do n6=$((n6 + 1)); mkdir -p "$t/v6-scan/$n6"; printf '%s\n' "$line" > "$t/v6-scan/$n6/out.txt"; done < "$t/v6-lines"
+gitleaks dir "$t/v6-scan" "${guard_flags[@]}" --report-format json --report-path "$t/v6-scan.json" > /dev/null 2>&1
+(ran 1 "stub v6 forms" "$t/v6-lines") > "$t/v6-forms-shown"
+node -e '
+const fs = require("node:fs");
+const [tsv, report, shown, root] = process.argv.slice(1);
+const rows = fs.readFileSync(tsv, "utf8").trim().split("\n").map((l) => l.split("\t"));
+const refused = new Set(JSON.parse(fs.readFileSync(report, "utf8")).map((f) => Number(f.File.slice(root.length + 1).split("/")[0])));
+const printed = fs.readFileSync(shown, "utf8").split("\n").slice(1, rows.length + 1).map((l) => l.replace(/^     \| /, ""));
+const out = { rule: [], mask: [], together: [] };
+rows.forEach(([want, what, line], i) => {
+  const byRule = refused.has(i + 1);
+  const byMask = /<tailnet address [0-9]+>/.test(printed[i]) && !/fd7a:115c:a1e0/i.test(printed[i]);
+  if (byRule !== (want === "refuse")) out.rule.push(what);
+  if (byMask !== (want === "refuse")) out.mask.push(what);
+  if (byRule !== byMask) out.together.push(what);
+});
+for (const k of ["rule", "mask", "together"]) fs.writeFileSync(`${shown}.${k}`, out[k].join("; ") || "none");
+' "$t/v6-forms.tsv" "$t/v6-scan.json" "$t/v6-forms-shown" "$t/v6-scan"
+ok "$(cat "$t/v6-forms-shown.rule")" none "the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses"
+ok "$(cat "$t/v6-forms-shown.mask")" none "and ran masks exactly the same forms, leaving no tailnet prefix in what it prints"
+ok "$(cat "$t/v6-forms-shown.together")" none "and the rule and the mask agree on every form"
+printf 'connect to %s: timed out\nretry %s: timed out\n' "$v6full" "$v6full" > "$t/v6-e2e-run"
+rm -rf "$t/v6-e2e"; mkdir -p "$t/v6-e2e"; (ran 1 "stub v6 colon text" "$t/v6-e2e-run") > "$t/v6-e2e/out.txt"
+ok "$(grep -ci 'fd7a:115c:a1e0' "$t/v6-e2e/out.txt") $(save "$t/v6-e2e" "pr/51/abcdef0/review-20261207T000061Z")" "0 0" "a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it"
+hosts="$(for i in 1 2 3 2; do printf 'h%s.example:%s/%s\n' "$i" "$port" "$svc"; done)"
+printf '%s\n' "$hosts" > "$t/num-run"
+(ran 1 "stub numbering" "$t/num-run") > "$t/num-shown"
+ok "$(sed -n '2,5p' "$t/num-shown" | tr '\n' '/')" "     | <report server 1>/     | <report server 2>/     | <report server 3>/     | <report server 2>/" "distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number"
+mkdir -p "$t/nogl"; for tool in node mktemp cat rm timeout; do ln -sf "$(command -v "$tool")" "$t/nogl/$tool"; done
+printf 'any output\n' > "$t/guard-run"
+ok "$(PATH="$t/nogl"; ran 0 "stub" "$t/guard-run")" "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>" "without gitleaks, ran says it is not installed, and prints nothing else"
+mkdir -p "$t/slowgl"; printf '#!/bin/sh\nexec sleep 30\n' > "$t/slowgl/gitleaks"; chmod 700 "$t/slowgl/gitleaks"
+ok "$(PATH="$t/slowgl:$PATH"; guard_limit=1; ran 0 "stub" "$t/guard-run")" "FAIL <held back: the log guard could not clear this output (gitleaks did not finish in 1 s)>" "a gitleaks that does not finish is stopped at the limit, and ran says so"
+ok "$(base="$t"; t="$base/no-such-dir"; ran 0 "stub" "$base/guard-run"; [ -e "$base/no-such-dir" ] || echo "nothing written")" "FAIL <held back: ran could not make a folder to scan this output in>
+nothing written" "when ran cannot make its scan folder, it says so and writes nothing"
+ok "$(grep -cxF '    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?' "$here/qa.test.sh")" 1 "ran's gitleaks call adds only the report format and path to guard_flags"
+mkdir -p "$t/stickygl"; printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nprintf %%s "[{\\"RuleID\\":\\"stub-rule\\",\\"StartLine\\":1,\\"EndLine\\":1}]" > "$r"\nexit 1\n' > "$t/stickygl/gitleaks"; chmod 700 "$t/stickygl/gitleaks"
+ok "$(PATH="$t/stickygl:$PATH"; ran 0 "stub" "$t/guard-run")" "FAIL <held back: the log guard could not clear this output (still flagged after round 4)>" "an output the guard still flags after its last round is held back, and ran says so"
+flags_of() {
+  node -e '
+const [file, start, ...ours] = process.argv.slice(1);
+const text = file === "-" ? "" : require("node:fs").readFileSync(file, "utf8").replace(/\\\n\s*/g, " ");
+const line = text.split("\n").find((l) => l.includes(start));
+if (file !== "-" && !line) process.exit(1);
+const words = file === "-" ? ours : line.slice(line.indexOf(start) + start.length).split(/\s+(?:>|\|\|)/)[0].trim().split(/\s+/);
+const out = [];
+for (let i = 0; i < words.length; i++) {
+  if (["--verbose"].includes(words[i])) continue;
+  if (["--report-format", "--report-path"].includes(words[i])) { i++; continue; }
+  out.push(words[i].replace(/^"\$here\//, "").replace(/^.*\/scripts\/qa\//, "").replace(/"$/, ""));
+}
+process.stdout.write(out.join(" "));
+' "$@"
+}
+ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
+total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
+ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
 echo "qa scripts self-test: $pass/$((pass + fail)) passed"
 [ "$fail" -eq 0 ]
