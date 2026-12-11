@@ -26,7 +26,7 @@ The design ([`v2-design.md`](../v2-design.md)) holds the full reasoning; the
 | [0006](0006-socket-authenticated-by-handshake-token.md) | The socket is authenticated by the handshake's access token, and by nothing else | Accepted, 2026-11-29 | 7 | Design §8 |
 | [0007](0007-independent-review-enforced-by-qa-review-status.md) | Every pull request needs an independent review, enforced by the `qa-review` status | Accepted, 2026-11-29 | 3, 8; 11 is drafted in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16) | [Quality](../quality/README.md#the-verdict-record) |
 | [0008](0008-test-evidence-on-qa-logs-and-the-report-server.md) | Test evidence is kept on `qa-logs`, and reports on a private Allure server | Accepted, 2026-11-29 and 2026-12-04 | None; 12 (the protection of `qa-logs`) is drafted in #16 | [Quality](../quality/README.md) |
-| [0009](0009-web-on-cloudflare-pages-api-behind-tunnel.md) | The web is served by Cloudflare Pages, and the API stays behind a Cloudflare Tunnel | Accepted, 2026-12-04; design change still to be made | None yet | Kane's decision of 2026-12-04, as relayed by the coordinator; replaces the web half of design §11.3 |
+| [0009](0009-web-on-cloudflare-pages-api-behind-tunnel.md) | The web is served by Cloudflare Pages, and the API stays behind a Cloudflare Tunnel | Accepted, 2026-12-04 | 18 | [Design §11.3](../v2-design.md#113-recommendation-a); replaces its web half |
 | [0010](0010-market-table-direction-and-ai-dish-photos.md) | The "Market Table" visual direction, with AI-generated dish photos | Accepted, 2026-12-08 and 09; not built yet (plan PRs 13a to 13d) | 14 to 17 | [Design §7.4](../v2-design.md#74-visual-design) |
 
 ## Adding a record
@@ -49,6 +49,4 @@ PR 22 adds them to its brief or to the plan:
 - a record for each architectural decision taken in plan PRs 13a to 21b that still holds by
   then, among them the pull-based deploy with image rollback (plan PR 21a), the AI feature's
   server-side checks and spend cap (decision 2, design §9, plan PRs 19 and 20), and the answers to
-  the questions still open in design §13;
-- the status of [0009](0009-web-on-cloudflare-pages-api-behind-tunnel.md) once design §11.3 and
-  plan PR 21a are changed, and the decisions log has its row.
+  the questions still open in design §13.
