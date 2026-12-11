@@ -1,0 +1,23 @@
+### main: a mode-0444 clean log
+saved: pr/1/0000000/fix-20261211T910001Z
+exit 0
+### main: a.txt holds a token, b.txt starts with MZ
+File:        a.txt
+save-log: gitleaks found a secret in <scratch>/cr7/both; nothing was saved
+exit 3
+### head: a mode-0444 clean log
+exit 1
+### head: a.txt holds a token, b.txt starts with MZ
+File:        a.txt
+save-log: gitleaks found a secret in <scratch>/cr7/both; nothing was saved
+exit 3
+
+### this fix (0b8b6a7)
+### fixed: a mode-0444 clean log
+saved: pr/1/0000000/fix-20261211T930001Z
+exit 0
+### fixed: a.txt holds a token, b.txt starts with MZ
+File:        a.txt
+save-log: b.txt: the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved
+save-log: gitleaks found a secret in <scratch>/cr7/both; nothing was saved
+exit 3
