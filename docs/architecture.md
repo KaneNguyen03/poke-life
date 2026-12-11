@@ -197,8 +197,8 @@ import shows it.
 
 | Rule | Checked by | Runs in | Does not see |
 | --- | --- | --- | --- |
-| Module edges (design §6.6), for every file of `apps/api/src` and every import form: `import`, `import type`, `export … from`, `import()`, `require()`, `import x = require()`, `import('…')` types; a path through `@poke-life/api`, an absolute one or one that leaves `apps/api`; a module re-exporting another product module or `domain` | `poke/module-boundaries`, its RuleTester cases, and cases that check the API's lint config turns it on for `.ts`, `.mts`, `.cts` and `.tsx` files everywhere in `src/` | `CI / lint`, `CI / unit` | Gap 4 below; `apps/api/test/` and `prisma/` as importers; a declaration of a module's own that wraps or aliases what it imports (`export type OrderScope = SandboxScope`), which is that module's API; a path TypeScript resolves elsewhere than written, through a `package.json` or a symlink inside `src/`; `require` reached by another name, such as `module.require` or `createRequire` in a `.cts` file |
-| `packages/domain` imports no framework and no I/O, `packages/contracts` only `zod` | `poke/pure-imports`, its RuleTester cases, and cases that check both packages' lint configs turn it on | `CI / lint`, `CI / unit` | Their `*.test.ts` files; I/O through a Node global such as `fetch` or `process`, which their `tsconfig` types (`types: ["node"]`); the last two limits of the module edges |
+| Module edges (design §6.6), for every file of `apps/api/src` and every import form: `import`, `import type`, `export … from`, `import()`, `require()`, `import x = require()`, `import('…')` types; a path through `@poke-life/api`, an absolute one or one that leaves `apps/api`; a module re-exporting another product module or `domain` | `poke/module-boundaries`, its RuleTester cases, and cases that check the API's lint config turns it on for `.ts`, `.mts`, `.cts` and `.tsx` files everywhere in `src/` | `CI / lint`, `CI / unit` | Gap 4 below; `apps/api/test/` and `prisma/` as importers; a declaration of a module's own that wraps or aliases what it imports (`export type OrderScope = SandboxScope`), which is that module's API; a path TypeScript resolves elsewhere than written, through a `package.json` or a symlink inside `src/`; `require` reached by another name, such as `module.require` or `createRequire` in a `.cts` file; a path a test hands Vitest at run time (`vi.importActual`, `vi.mock`); a `declare module` that augments another module's path; `.js`, `.mjs` and `.cjs` files, which TypeScript does not import without `allowJs` and the build does not ship |
+| `packages/domain` imports no framework and no I/O, `packages/contracts` only `zod` | `poke/pure-imports`, its RuleTester cases, and cases that check both packages' lint configs turn it on | `CI / lint`, `CI / unit` | Their `*.test.ts` files; I/O through a Node global such as `fetch` or `process`, which their `tsconfig` types (`types: ["node"]`); a path resolved elsewhere than written, and `require` reached by another name, as for the module edges |
 | The module table on this page matches the rule | `scripts/guards/module-table.mjs` and its self-test | `docs / docs-links` | Whether the rule is still wired into the lint config (gap 4) |
 | Admin pages load as a lazy chunk (§7.1) | `@typescript-eslint/no-restricted-imports` in `apps/web/eslint.config.js`, on every file of `src/` but `features/admin` | `CI / lint` | Type-only imports, by design |
 | Every route declares exactly one policy (§6.3) | `PolicyBootCheck` stops the boot; its `[v1:M3]` test and planted `v1-m3-*` cases | `CI / unit`, `planted-defects` | Whether it is the right policy |
@@ -220,7 +220,8 @@ import shows it.
 ## Rules enforced by nothing today
 
 Each rule below is written where its row says (the design, `AGENTS.md`, an ADR or this page), and
-the change next to it passes every check above. This list is the brief for the pull request that tightens the layering check.
+the change next to it passes every check above. Gaps 1, 2, 3, 6 and 15 to 19, the holes in the import checks, were shown in
+rounds 1, 2 and 4 below and closed by #57; they are in the table above, and the other rows keep their numbers.
 
 | # | Rule, and where it is written | A change that slips through | Shown |
 | --- | --- | --- | --- |
@@ -236,7 +237,7 @@ the change next to it passes every check above. This list is the brief for the p
 | 14 | A change that adds debt says so ([below](#technical-debt-register)) | `it.skip` on a web test with no word in the body: `plan-scope` reads only `## Scope`, and an untagged skipped test fails nothing | No: read from the guards |
 
 **Shown** means the change was made on `fb72dab` in a scratch clone, never pushed, and these
-checks ran with exit 0. Rounds 1 (gaps 1, 5, 6, 8) and 2 (gaps 2, 3, 7, 11, 12, 13): `npm run lint`,
+checks ran with exit 0. Rounds 1 (gaps 5 and 8) and 2 (gaps 7, 11, 12 and 13): `npm run lint`,
 `npm run typecheck`, `npm test` (with the domain coverage gate), `npm run build`, `npm run test:e2e`
 (12 of 12), `npm run test:int` (27 files, 267 tests, the authorization matrix among them), the PR
 guards on the fix route (`pr-title`, `plan-scope`, gitleaks, `no-exists-only-tests`, `v1-checks`)
@@ -244,11 +245,10 @@ and every planted case whose patch touches a changed file (28 in round 1, 1 in r
 also `prisma migrate diff`. Round 3 (gap 4): lint of `packages/config` and `apps/api`, the
 config package's tests, the API typecheck, `harness-change` and `plan-scope`. The diffs and the
 logs are in [a comment on #55](https://github.com/KaneNguyen03/poke-life/pull/55#issuecomment-7578065920), the pull request that added this page.
-Round 4 (gaps 5's `User` write and 15 to 19, found by the review of #55) was made on `ad4f252`,
+Round 4 (gap 5's `User` write, found by the review of #55) was made on `ad4f252`,
 whose code is that of `fb72dab`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`,
 `npm run test:int` (27 files, 267 tests), and the fix-route guards (`pr-title`, `plan-scope`,
-gitleaks, `no-exists-only-tests`, `v1-checks`); the same imports from a plain `.ts` file, or with a
-string path, fail lint. Its diff and logs are in the pull request's answer to that review.
+gitleaks, `no-exists-only-tests`, `v1-checks`). Its diff and logs are in the pull request's answer to that review.
 
 ## Where main differs from the design
 
