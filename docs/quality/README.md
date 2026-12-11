@@ -30,7 +30,7 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; git would commit bytes other than the scanned ones; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
@@ -107,16 +107,17 @@ ends with a blank line and a read mark, `save-log-read-mark-` and 16 hex digits 
 save, which a rule of `gitleaks-logs.toml` matches (the rule matches neither its own id nor its
 regex text), and the save is refused (exit 3) when the report has no such mark on a copy's last
 line; a report that cannot be checked stops it with exit 1, to try again, and so does a copy that
-cannot be made or a gitleaks that does not finish in 120 s. The blank line keeps a chunk cut out of
-the mark. The refusal names each such file, or "the list of file names", says that the scan did not
-report it as read to its end, also beside a secret found in another file, and prints none of its
-content. That refuses what gitleaks skips by content, text whose first bytes carry a binary file
-signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it does not read to its
-end for any other reason. No file name is printed before the list of file names is read clean:
-until then a refusal says what failed without the name, and when the list was not read or holds a
-finding, the printed findings name each file by its scan copy (`2/file.txt`). gitleaks runs inside
-the scan folder, so neither the path of the temporary folder (a `TMPDIR` under `node_modules/` hid
-every file) nor a `.gitleaksignore` in the caller's folder hides a file or a finding.
+cannot be made, even beside a found secret, or a gitleaks that does not finish in 120 s or ends
+with an exit other than 0 or 1. The blank line keeps a chunk cut out of the mark. The refusal names
+each such file, or "the list of file names", says that the scan did not report it as read to its
+end, also beside a secret found in another file, and prints none of its content. That refuses what
+gitleaks skips by content, text whose first bytes carry a binary file signature (`%PDF`, `MZ`,
+`PK`, `ustar` at byte 257 and more), and a file it does not read to its end for any other reason.
+No file name is printed before the list of file names is read clean: until then a refusal says what
+failed without the name, and when the list was not read or holds a finding, the printed findings
+name each file by its scan copy (`2/file.txt`). gitleaks runs inside the scan folder, so neither
+the path of the temporary folder (a `TMPDIR` under `node_modules/` hid every file) nor a
+`.gitleaksignore` in the caller's folder hides a file or a finding.
 After `git add`, each committed file must be byte for byte its scanned file
 (`git hash-object --no-filters`), so a `.gitattributes`, a filter or an ignore rule that changes
 what git commits refuses the save (exit 3).

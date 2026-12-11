@@ -296,6 +296,11 @@ mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks
 start=$SECONDS
 ok "$(grep -c '^scan_limit=2$' "$t/qa-slow/save-log.sh") $(cd "$repo" && PATH="$t/hanggl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000022Z" >"$t/out" 2>&1; echo $?) $(grep -c 'gitleaks did not finish in 2 s' "$t/out") $((SECONDS - start < 30))" "1 1 1 1" "N6 a gitleaks that never returns ends the save at the time limit (exit 1), and says so"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000022Z" 2>/dev/null; ok $? 128 "N6 and nothing is on the branch"
+mkdir -p "$t/deafgl"; printf '#!/bin/sh\ntrap "" TERM\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nsep=; { printf "["; for f in */*; do printf "%%s{\\"RuleID\\":\\"save-log-read-mark\\",\\"File\\":\\"%%s\\",\\"StartLine\\":%%s}" "$sep" "$f" "$(grep -c "" "$f")"; sep=,; done; printf "]"; } > "$r"\nexec sleep 600\n' > "$t/deafgl/gitleaks"; chmod 700 "$t/deafgl/gitleaks"
+ok "$(cd "$repo" && PATH="$t/deafgl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000026Z" >"$t/out" 2>&1; echo $?) $(grep -c 'did not end normally (exit 137)' "$t/out")" "1 1" "N6 a gitleaks that writes a whole report, then ignores TERM, is killed and stops the save (exit 1)"
+mkdir -p "$t/onemkdir2" "$t/sig/copy2b" && for f in a b; do echo "token $(fake_token)" > "$t/sig/copy2b/$f.txt"; done
+sed "s#$t/onemkdir/failed#$t/onemkdir2/failed#g" "$t/onemkdir/mkdir" > "$t/onemkdir2/mkdir" && chmod 700 "$t/onemkdir2/mkdir"
+ok "$(PATH="$t/onemkdir2:$PATH" save "$t/sig/copy2b" "pr/3/abcdef0/fix-20261211T000027Z") $(grep -c "found a secret" "$t/out")" "1 1" "S2 a copy that cannot be made beside a found secret still ends with exit 1 (try again), not 3"
 grep -A3 '^id = "save-log-read-mark"$' "$here/gitleaks-logs.toml" | tr '\n' ' ' > "$t/quote-run"; echo >> "$t/quote-run"
 (ran 1 "stub quote of the read-mark rule" "$t/quote-run") > "$t/quote-shown"
 ok "$(grep -c 'held back' "$t/quote-shown") $(grep -cF "regex = '''save-log-read-mark-" "$t/quote-shown")" "0 1" "N3 a failing output that quotes the read-mark rule prints whole: the rule matches neither its id nor its own regex"

@@ -19,7 +19,8 @@
 # size and sha256; the save still exits 0 and prints "not kept: <n>".
 # Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
 # or fix the call (the folder exists already, a tool is missing, a file cannot be read or copied for
-# the scan, gitleaks does not finish in 120 s, its report cannot be checked, the push failed).
+# the scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the
+# push failed).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
 # message and its author, or does not report one of them as read to its end; git would commit bytes
 # other than the scanned ones; a file holds the value of a token from the environment; or a
@@ -117,7 +118,11 @@ done < <(find "$stage" ! -type d -print0)
 code=0
 (cd "$scan" && timeout -k 5 "$scan_limit" gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow \
   -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
-if [ "$code" = 124 ]; then echo "save-log: gitleaks did not finish in $scan_limit s; nothing was saved" >&2; exit 1; fi
+case "$code" in
+  0 | 1) ;;
+  124) echo "save-log: gitleaks did not finish in $scan_limit s; nothing was saved" >&2; exit 1 ;;
+  *) cat "$tmp/found"; echo "save-log: gitleaks did not end normally (exit $code); nothing was saved" >&2; exit 1 ;;
+esac
 rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan" "$((n + 1))")" || rc=$?
 if [ "$rc" != 0 ]; then
   cat "$tmp/found"
@@ -139,8 +144,9 @@ unread="$(sed -n 's/^unread //p' <<<"$check")"
 for i in $unread; do
   [[ " ${uncopied[*]} " == *" $i "* ]] || echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
 done
-if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
+if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; fi
 [ "${#uncopied[@]}" = 0 ] || exit 1
+if grep -q '^finding ' <<<"$check"; then exit 3; fi
 [ -z "$unread" ] || exit 3
 rm -rf "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
 scanned_blobs() {
