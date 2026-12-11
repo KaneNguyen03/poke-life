@@ -1,0 +1,555 @@
+[
+  {
+    "id": "K01",
+    "why": "a file extension dropped from the glob (.mts)",
+    "file": "packages/config/eslint/index.js",
+    "from": "files: ['src/**/*.{ts,mts,cts,tsx}'],",
+    "to": "files: ['src/**/*.{ts,cts,tsx}'],",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/common/x.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/health/x.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.mts"
+    ],
+    "failedCount": 5,
+    "extra": []
+  },
+  {
+    "id": "K02",
+    "why": "a file extension dropped from the glob (.tsx)",
+    "file": "packages/config/eslint/index.js",
+    "from": "files: ['src/**/*.{ts,mts,cts,tsx}'],",
+    "to": "files: ['src/**/*.{ts,mts,cts}'],",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.tsx",
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.tsx",
+      "✖ gaps 1 and 15: applies the boundary rule to src/common/x.tsx",
+      "✖ gaps 1 and 15: applies the boundary rule to src/health/x.tsx",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.tsx"
+    ],
+    "failedCount": 5,
+    "extra": []
+  },
+  {
+    "id": "K03",
+    "why": "the glob narrowed back to modules and common",
+    "file": "packages/config/eslint/index.js",
+    "from": "files: ['src/**/*.{ts,mts,cts,tsx}'],",
+    "to": "files: ['src/modules/**/*.{ts,mts,cts,tsx}', 'src/common/**/*.{ts,mts,cts,tsx}'],",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gaps 1 and 15: applies the boundary rule to src/health/x.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/health/x.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/health/x.cts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.cts"
+    ],
+    "failedCount": 10,
+    "extra": []
+  },
+  {
+    "id": "K04",
+    "why": "the wiring exception matches any file",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (!INFRA.includes(target.module) && !Object.hasOwn(WIRING, who))",
+    "to": "if (!INFRA.includes(target.module) && false)",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 1: health importing a product module",
+      "✖ gap 1: a new folder under src",
+      "✖ gap 1: a file placed directly in src/modules that re-exports a module",
+      "✖ gap 1: a module's folder imported as a directory"
+    ],
+    "failedCount": 4,
+    "extra": []
+  },
+  {
+    "id": "K05",
+    "why": "the wiring exception matches any file named app.module.ts",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "!Object.hasOwn(WIRING, who))",
+    "to": "!who.endsWith('app.module.ts'))",
+    "result": "SURVIVED",
+    "exit": 0,
+    "failed": [],
+    "failedCount": 0,
+    "extra": []
+  },
+  {
+    "id": "K06",
+    "why": "the test-only allowance applies to every file",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "OPEN_TO_TESTS.some((open) => target.path.startsWith(open)) && isTest(context.filename);",
+    "to": "OPEN_TO_TESTS.some((open) => target.path.startsWith(open));",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 18: the test harness from a file that is not a test"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K07",
+    "why": "the test-only allowance opens all of apps/api to tests",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "OPEN_TO_TESTS.some((open) => target.path.startsWith(open)) && isTest(context.filename);",
+    "to": "isTest(context.filename);",
+    "result": "SURVIVED",
+    "exit": 0,
+    "failed": [],
+    "failedCount": 0,
+    "extra": []
+  },
+  {
+    "id": "K08",
+    "why": "a computed path let through (module rule)",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "report('unknown');",
+    "to": "",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 17: an import() whose path is built at run time"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K09",
+    "why": "a template literal with expressions read as its first quasi",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (n?.type === 'TemplateLiteral' && n.expressions.length === 0)",
+    "to": "if (n?.type === 'TemplateLiteral')",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 17: an import() whose path is built at run time"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K10",
+    "why": "export … from skipped (named)",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (node.source) judge(node.source, pathOf(node.source), 'export');",
+    "to": "if (node.source) return;",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 2: a module re-exporting another module it may import",
+      "✖ gap 2: a module re-exporting @poke-life/domain"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K11",
+    "why": "export * from skipped",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "ExportAllDeclaration: (node) => {\n      judge(node.source, pathOf(node.source), 'export');",
+    "to": "ExportAllDeclaration: (node) => {\n      void node;",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ a re-export counts",
+      "✖ gap 1: a file placed directly in src/modules that re-exports a module",
+      "✖ gap 6: domain importing Node I/O, in every form"
+    ],
+    "failedCount": 3,
+    "extra": []
+  },
+  {
+    "id": "K12",
+    "why": "export … from judged as a plain import (no re-export check)",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (node.source) judge(node.source, pathOf(node.source), 'export');",
+    "to": "if (node.source) judge(node.source, pathOf(node.source), 'import');",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 2: a module re-exporting another module it may import",
+      "✖ gap 2: a module re-exporting @poke-life/domain"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K13",
+    "why": "the re-export check dropped",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "} else if (reexport && target.module !== from) {",
+    "to": "} else if (false) {",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 2: a module re-exporting another module it may import",
+      "✖ gap 2: a module passing on a binding it imported from another module",
+      "✖ an exported import = require() along an allowed edge is a re-export"
+    ],
+    "failedCount": 3,
+    "extra": []
+  },
+  {
+    "id": "K14",
+    "why": "the domain re-export check dropped",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "else if (reexport) report('reexport', { from, to: '@poke-life/domain' });",
+    "to": "",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 2: a module re-exporting @poke-life/domain"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K15",
+    "why": "an absolute path skipped (module rule)",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": ": specifier.startsWith('.') || isAbsolute(specifier)",
+    "to": ": specifier.startsWith('.')",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 3: an absolute path into another module"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K16",
+    "why": "the root option ignored (module rule)",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "const root = context.options?.[0]?.root ?? apiRoot(context.filename);",
+    "to": "const root = apiRoot(context.filename);",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ the API root the lint config gives wins over an enclosing apps/api/src"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K17",
+    "why": "the lint config passes no root to the module rule",
+    "file": "packages/config/eslint/index.js",
+    "from": "'poke/module-boundaries': ['error', { root: tsconfigRootDir }],",
+    "to": "'poke/module-boundaries': 'error',",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/src/bridge.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/common/x.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/health/x.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/modules/catalog/bridge.mts"
+    ],
+    "failedCount": 20,
+    "extra": []
+  },
+  {
+    "id": "K18",
+    "why": "the lint config passes no root to the pure rule",
+    "file": "packages/config/eslint/index.js",
+    "from": "'poke/pure-imports': ['error', { root: tsconfigRootDir }],",
+    "to": "'poke/pure-imports': 'error',",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gaps 6 and 19: applies the pure-package rule to packages/domain/src",
+      "✖ gaps 6 and 19: applies the pure-package rule to packages/contracts/src"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K19",
+    "why": "the root option ignored (pure rule: root from the parent of src)",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "const root = context.options?.[0]?.root;",
+    "to": "const root = context.filename.includes('/src/') ? context.filename.slice(0, context.filename.lastIndexOf('/src/')) : undefined;",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 6: a folder named packages/contracts/src inside domain is still domain"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K20",
+    "why": "the contracts list allows any package",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "? allow.some((p) => specifier === p || specifier.startsWith(`${p}/`))",
+    "to": "? allow.length > 0",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 19: contracts importing a framework",
+      "✖ gap 19: contracts importing another workspace package or a lookalike of zod"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K21",
+    "why": "the contracts list matches a prefix (zod lookalikes)",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "? allow.some((p) => specifier === p || specifier.startsWith(`${p}/`))",
+    "to": "? allow.some((p) => specifier.startsWith(p))",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 19: contracts importing another workspace package or a lookalike of zod"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K22",
+    "why": "a pure package may reach a sibling package by path",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": ": inside(root, path);",
+    "to": ": inside(dirname(root), path);",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 6: domain reaching another package by path"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K23",
+    "why": "a computed path let through (pure rule)",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "context.report({ node, messageId: 'unknown' });",
+    "to": "",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 6: an import whose path is built at run time"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K24",
+    "why": "an absolute path skipped (pure rule)",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "specifier.startsWith('.') || isAbsolute(specifier)",
+    "to": "specifier.startsWith('.')",
+    "result": "SURVIVED",
+    "exit": 0,
+    "failed": [],
+    "failedCount": 0,
+    "extra": []
+  },
+  {
+    "id": "K25",
+    "why": "pure rule judges tests too",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "if (root === undefined || !allow || isTest(context.filename)) return {};",
+    "to": "if (root === undefined || !allow) return {};",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ a test is not judged"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K26",
+    "why": "the domain package allowed zod",
+    "file": "packages/config/eslint/pure-packages.js",
+    "from": "export const PURE = { domain: [], contracts: ['zod'] };",
+    "to": "export const PURE = { domain: ['zod'], contracts: ['zod'] };",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 6: domain importing a framework",
+      "✖ gap 6: domain importing Node I/O, in every form",
+      "✖ gap 6: domain reaching another package by path",
+      "✖ gap 6: a .spec.ts file is built, so it is judged",
+      "✖ gap 6: a .test.mts file is built too",
+      "✖ gap 6: domain under a folder path that holds packages/contracts/src keeps its list"
+    ],
+    "failedCount": 7,
+    "extra": []
+  },
+  {
+    "id": "K27",
+    "why": "a non-test file may import a test file",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "} else if (isTest(path) && !isTest(context.filename)) {",
+    "to": "} else if (false) {",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ a test file imported without its extension, from a .cts file",
+      "✖ a file that is not a test importing a test file, which the build leaves out"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K28",
+    "why": "isTest unanchored",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "export const isTest = (path) => /\\.test(\\.[jt]s)?$/.test(path);",
+    "to": "export const isTest = (path) => /\\.test/.test(path);",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 6: a .test.mts file is built too"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K29",
+    "why": "a path that leaves apps/api allowed",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "report('escape', { specifier });",
+    "to": "",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ a path that leaves apps/api, into a package or through the workspace link"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K30",
+    "why": "require() not judged",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (node.callee.type === 'Identifier' && node.callee.name === 'require') {",
+    "to": "if (false) {",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ import = require(), its exported form, require() and an import type count"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K31",
+    "why": "import('…') types not judged",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "TSImportType: (node) => {\n      judge(node.source, pathOf(node.source), 'import');",
+    "to": "TSImportType: (node) => {\n      void node;",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ import = require(), its exported form, require() and an import type count",
+      "✖ gap 6: domain importing Node I/O, in every form"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K32",
+    "why": "an exported binding the file imported not judged",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (node?.type !== 'Identifier') return;",
+    "to": "return;",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 2: a module passing on a binding it imported from another module",
+      "✖ an exported import = require() along an allowed edge is a re-export"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K33",
+    "why": "src/common may import outside code",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "if (here.area !== 'outside' && !harness)",
+    "to": "if (here.area === 'module' && !harness)",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 18: src/common importing API code outside src/modules and src/common"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K34",
+    "why": "@poke-life/domain subpaths not judged",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "specifier === '@poke-life/domain' || specifier.startsWith('@poke-life/domain/');",
+    "to": "specifier === '@poke-life/domain';",
+    "result": "SURVIVED",
+    "exit": 0,
+    "failed": [],
+    "failedCount": 0,
+    "extra": []
+  },
+  {
+    "id": "K35",
+    "why": "@poke-life/api not judged (gap 3)",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "specifier === API_PACKAGE || specifier.startsWith(`${API_PACKAGE}/`)",
+    "to": "false",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gap 3: a path into another module through the workspace package name"
+    ],
+    "failedCount": 1,
+    "extra": []
+  },
+  {
+    "id": "K36",
+    "why": "an outside file may import any module",
+    "file": "packages/config/eslint/module-boundaries.js",
+    "from": "report('outside', { file: who, to: target.module });",
+    "to": "",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ eslint/module-boundaries.test.js",
+      "✖ eslint/pure-packages.test.js"
+    ],
+    "failedCount": 2,
+    "extra": []
+  },
+  {
+    "id": "K37",
+    "why": "the lint config turns the rules on only for files under src/ at depth one or more",
+    "file": "packages/config/eslint/index.js",
+    "from": "files: ['src/**/*.{ts,mts,cts,tsx}'],",
+    "to": "files: ['src/*/**/*.{ts,mts,cts,tsx}'],",
+    "result": "killed",
+    "exit": 1,
+    "failed": [
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.ts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.mts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.cts",
+      "✖ gaps 1 and 15: applies the boundary rule to src/x.tsx",
+      "✖ gaps 6 and 19: applies the pure-package rule to packages/domain/src",
+      "✖ gaps 6 and 19: applies the pure-package rule to packages/contracts/src"
+    ],
+    "failedCount": 6,
+    "extra": []
+  }
+]

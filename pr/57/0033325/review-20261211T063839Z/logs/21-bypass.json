@@ -1,0 +1,707 @@
+[
+  {
+    "id": "B01",
+    "what": "export * from another module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b01.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B02",
+    "what": "renamed re-export",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b02.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B02b",
+    "what": "export * as ns",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b02b.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B03",
+    "what": "side-effect import",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b03.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B04",
+    "what": "inline type specifier",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b04.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B05",
+    "what": "JSON import with an import attribute",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b05.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B06",
+    "what": "@poke-life/api/dist path from a module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b06.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"catalog\" may not import \"dist/modules/orders/orders.service.js\": of apps/api outside src/modules and src/common, only test/ is open to it, and only in a test."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B06b",
+    "what": "@poke-life/api/dist path from outside code (health)",
+    "expect": "fail",
+    "verdict": "refused-by-other",
+    "lintExit": 1,
+    "poke": [],
+    "fatal": [],
+    "other": [
+      {
+        "file": "apps/api/src/health/b06b.ts",
+        "line": 2,
+        "rule": "@typescript-eslint/no-unsafe-assignment",
+        "message": "Unsafe assignment of an error typed value."
+      }
+    ]
+  },
+  {
+    "id": "B06c",
+    "what": "outside code importing a module through ../dist",
+    "expect": "fail",
+    "verdict": "refused-by-other",
+    "lintExit": 1,
+    "poke": [],
+    "fatal": [],
+    "other": [
+      {
+        "file": "apps/api/src/health/b06c.ts",
+        "line": 2,
+        "rule": "@typescript-eslint/no-unsafe-assignment",
+        "message": "Unsafe assignment of an error typed value."
+      }
+    ]
+  },
+  {
+    "id": "B07",
+    "what": "import.meta.resolve then import()",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b07.ts",
+        "line": 2,
+        "rule": "poke/module-boundaries",
+        "message": "This import has no fixed path, so the module-boundary rule cannot check it; write the path as a string."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B08",
+    "what": "triple-slash reference path",
+    "expect": "fail",
+    "verdict": "refused-by-other",
+    "lintExit": 1,
+    "poke": [],
+    "fatal": [],
+    "other": [
+      {
+        "file": "apps/api/src/modules/catalog/b08.ts",
+        "line": 1,
+        "rule": "@typescript-eslint/triple-slash-reference",
+        "message": "Do not use a triple slash reference for ../orders/orders.service.ts, use `import` style instead."
+      }
+    ]
+  },
+  {
+    "id": "B09",
+    "what": "vi.importActual in a test",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B10",
+    "what": ".js file in a module",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B11",
+    "what": "dot folder inside a module, not imported",
+    "expect": "fail",
+    "verdict": "refused-by-other",
+    "lintExit": 1,
+    "poke": [],
+    "fatal": [
+      {
+        "file": "apps/api/src/modules/catalog/.x/b11.ts",
+        "rule": null,
+        "message": "Parsing error: <scratch>/clone/apps/api/src/modules/catalog/.x/b11.ts was not found by the project service. Consider either including it in the tsconfig.json or including it in allowDefaultProject."
+      }
+    ],
+    "other": []
+  },
+  {
+    "id": "B11b",
+    "what": "dot folder inside a module, imported by the module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/.x/b11b.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B12",
+    "what": ".. paths that leave and re-enter",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b12.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      },
+      {
+        "file": "apps/api/src/modules/catalog/b12.ts",
+        "line": 2,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      },
+      {
+        "file": "apps/api/src/modules/catalog/b12.ts",
+        "line": 3,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      },
+      {
+        "file": "apps/api/src/modules/catalog/b12.ts",
+        "line": 4,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B13",
+    "what": "module augmentation of another module",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B14",
+    "what": "alias of an imported binding along an allowed edge (orders -> demo)",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B15",
+    "what": "namespace import passed on",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/b15.ts",
+        "line": 2,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"demo\": its importers would reach \"demo\" without an edge (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B15b",
+    "what": "renamed export of an imported binding",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/b15b.ts",
+        "line": 2,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"demo\": its importers would reach \"demo\" without an edge (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B15c",
+    "what": "domain passed on by an allowed module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/b15c.ts",
+        "line": 2,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"@poke-life/domain\": its importers would reach \"@poke-life/domain\" without an edge (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B15d",
+    "what": "export * from domain by an allowed module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/b15d.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"@poke-life/domain\": its importers would reach \"@poke-life/domain\" without an edge (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B16",
+    "what": "require() bound to a const, then exported (.cts)",
+    "expect": "fail",
+    "verdict": "refused-by-other",
+    "lintExit": 1,
+    "poke": [],
+    "fatal": [],
+    "other": [
+      {
+        "file": "apps/api/src/modules/orders/b16.cts",
+        "line": 1,
+        "rule": "@typescript-eslint/no-unsafe-assignment",
+        "message": "Unsafe assignment of an `any` value."
+      },
+      {
+        "file": "apps/api/src/modules/orders/b16.cts",
+        "line": 1,
+        "rule": "@typescript-eslint/no-require-imports",
+        "message": "A `require()` style import is forbidden."
+      }
+    ]
+  },
+  {
+    "id": "B17",
+    "what": "common re-exporting a module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/common/b17.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "src/common may not import a module (\"orders\")."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B18",
+    "what": "outside file re-exporting a product module, imported by a module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/health/b18.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"src/health/b18.ts\" is in no module: it may import infrastructure modules, not module \"orders\" (design §6.6)."
+      },
+      {
+        "file": "apps/api/src/modules/catalog/b18-user.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"catalog\" may not import \"src/health/b18.js\": of apps/api outside src/modules and src/common, only test/ is open to it, and only in a test."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B19",
+    "what": "test helper re-exporting a module, imported by a non-test module file",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/b19.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"catalog\" may not import \"test/setup/app.js\": of apps/api outside src/modules and src/common, only test/ is open to it, and only in a test."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B20",
+    "what": "file: URL specifier",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "B21",
+    "what": "createRequire",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P01",
+    "what": "domain: bare fs",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p01.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"fs\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P02",
+    "what": "domain: node:fs/promises dynamic",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p02.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"node:fs/promises\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P03",
+    "what": "domain: export * from a framework",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p03.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"@nestjs/common\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P03b",
+    "what": "domain: export {} from a framework",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p03b.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"@nestjs/common\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P04",
+    "what": "domain: require in .cts",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p04.cts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"fs\"."
+      }
+    ],
+    "fatal": [],
+    "other": [
+      {
+        "file": "packages/domain/src/p04.cts",
+        "line": 1,
+        "rule": "@typescript-eslint/no-unsafe-assignment",
+        "message": "Unsafe assignment of an `any` value."
+      },
+      {
+        "file": "packages/domain/src/p04.cts",
+        "line": 1,
+        "rule": "@typescript-eslint/no-require-imports",
+        "message": "A `require()` style import is forbidden."
+      }
+    ]
+  },
+  {
+    "id": "P05",
+    "what": "domain: process.getBuiltinModule",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P06",
+    "what": "domain: @poke-life/contracts",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p06.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"zod\"."
+      },
+      {
+        "file": "packages/domain/src/p06.ts",
+        "line": 2,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"@poke-life/contracts\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P07",
+    "what": "domain: relative into apps/api",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p07.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"../../../apps/api/src/modules/orders/orders.service.js\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P08",
+    "what": "domain: dot folder file importing node:fs",
+    "expect": "fail",
+    "verdict": "refused-by-other",
+    "lintExit": 1,
+    "poke": [],
+    "fatal": [
+      {
+        "file": "packages/domain/src/.x/p08.ts",
+        "rule": null,
+        "message": "Parsing error: <scratch>/clone/packages/domain/src/.x/p08.ts was not found by the project service. Consider either including it in the tsconfig.json or including it in allowDefaultProject."
+      }
+    ],
+    "other": []
+  },
+  {
+    "id": "P09",
+    "what": "domain: importing its own vitest config (inside the package root)",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P10",
+    "what": "contracts: zod lookalike zod-x",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/contracts/src/p10.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/contracts may import only its own files and zod, not \"zod-x\"."
+      }
+    ],
+    "fatal": [],
+    "other": [
+      {
+        "file": "packages/contracts/src/p10.ts",
+        "line": 2,
+        "rule": "@typescript-eslint/no-unsafe-assignment",
+        "message": "Unsafe assignment of an error typed value."
+      }
+    ]
+  },
+  {
+    "id": "P11",
+    "what": "domain: .mts file importing node:fs",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p11.mts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"node:fs\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P12",
+    "what": "domain: a .d.ts importing a framework",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/p12.d.ts",
+        "line": 1,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"@nestjs/common\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "P13",
+    "what": "domain: triple-slash types node",
+    "expect": "fail",
+    "verdict": "PASSED",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  }
+]

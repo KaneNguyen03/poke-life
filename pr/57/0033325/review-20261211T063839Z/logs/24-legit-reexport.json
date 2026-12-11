@@ -1,0 +1,46 @@
+[
+  {
+    "id": "L15",
+    "what": "a product module re-exporting an infrastructure module (every module may import prisma)",
+    "expect": "pass",
+    "verdict": "REFUSED-LEGIT",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/stats/index.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"stats\" may not re-export \"prisma\": its importers would reach \"prisma\" without an edge (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "L16",
+    "what": "an infrastructure module re-exporting config (the one edge it has)",
+    "expect": "pass",
+    "verdict": "REFUSED-LEGIT",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/logger/index.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"logger\" may not re-export \"config\": its importers would reach \"config\" without an edge (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "L17",
+    "what": "a module re-exporting a contracts type",
+    "expect": "pass",
+    "verdict": "passed",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  }
+]
