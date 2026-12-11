@@ -1,0 +1,229 @@
+[
+  {
+    "id": "H01",
+    "what": "an infrastructure module re-exporting a product module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/prisma/h01.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"prisma\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H02",
+    "what": "an infrastructure module re-exporting @poke-life/domain",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/logger/h02.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"logger\" may not import @poke-life/domain (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H03",
+    "what": "chain: prisma re-exports demo, catalog re-exports prisma (catalog may not reach demo)",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/prisma/h03.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"prisma\" may not import module \"demo\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H04",
+    "what": "chain through a passed-on binding: prisma imports orders and exports it; catalog renames it on",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/prisma/h04.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"prisma\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H05",
+    "what": "chain through config: config re-exports domain types; payments re-exports config",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/config/h05.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"config\" may not import @poke-life/domain (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H06",
+    "what": "an infrastructure module re-exporting an infrastructure module it may not import (http -> prisma)",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/http/h06.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"http\" may not import module \"prisma\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H07",
+    "what": "a product module re-exporting another product module it may import (export *)",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/h07.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"catalog\": a module exports only its own code, so no importer reaches \"catalog\" without an edge of its own (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H08",
+    "what": "a product module passing on a binding of another product module under a new name",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/h08.ts",
+        "line": 2,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"catalog\": a module exports only its own code, so no importer reaches \"catalog\" without an edge of its own (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H09",
+    "what": "a type-only re-export of another product module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/payments/h09.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"payments\" may not re-export \"orders\": a module exports only its own code, so no importer reaches \"orders\" without an edge of its own (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H10",
+    "what": "catalog re-exporting @poke-life/domain",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/h10.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not re-export \"@poke-life/domain\": a module exports only its own code, so no importer reaches \"@poke-life/domain\" without an edge of its own (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "H11",
+    "what": "common re-exporting an infrastructure module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/common/h11.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "src/common may not import a module (\"prisma\")."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "V01",
+    "what": "a product module: export * from an infrastructure module",
+    "expect": "pass",
+    "verdict": "passed",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "V02",
+    "what": "a product module: renamed and type-only re-exports of infrastructure",
+    "expect": "pass",
+    "verdict": "passed",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "V03",
+    "what": "a product module passing on an infrastructure binding it imported",
+    "expect": "pass",
+    "verdict": "passed",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "V04",
+    "what": "outside code (health) re-exporting an infrastructure module",
+    "expect": "pass",
+    "verdict": "passed",
+    "lintExit": 0,
+    "poke": [],
+    "fatal": [],
+    "other": []
+  }
+]

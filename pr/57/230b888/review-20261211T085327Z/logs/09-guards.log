@@ -1,0 +1,80 @@
+$ node scripts/guards/guards.test.mjs
+ 08:37:11 up 14 days, 22:57,  2 users,  load average: 3.57, 5.10, 5.54
+ok   every PR in the plan table has a section with the same title, and no extra ones
+ok   every alias used by a section exists
+ok   globs are anchored at the end, and * does not cross directories
+ok   every plan title, a breaking-change title and a revert pass
+ok   v1's titles, a capital type or subject, a full stop, WIP and 101 characters fail
+ok   #13 passes on the plan route
+ok   #14 passes: its two outside paths are named in ## Scope
+ok   #14 without its Scope section, or with it hidden in a comment, fails on exactly those two
+ok   ## Scope runs to the next ## heading, through ### subheadings; any case and a colon work
+ok   a one-level directory or a non-directory prefix explains nothing
+ok   a path with a space or non-ASCII letters can be named and explained
+ok   tests count beside a listed file only: PR 19 may add solver.test.ts, not edit bowl.test.ts; PR 6 not auth tests
+ok   the lockfile counts only with a listed package.json
+ok   aliases expand: a 9b PR may touch routes and locales, not checkout
+ok   B1: `Plan: PR 1` in the body (plain or in a comment) maps nothing
+ok   B1: the title of a merged plan PR is refused; while open it maps
+ok   B1: a near-miss title (case, prefix) does not map
+ok   deps route: Renovate updates of workspace package.json files pass; anything else fails
+ok   #21: a plan PR closing a v1 defect adds its case and the register with no ## Scope line
+ok   #21 B3: a fix PR that renames a tagged test touches only that test file
+ok   fix route: every file named exactly passes; an unnamed file, a harness file or 11 files fail
+ok   a plan or fix PR may re-anchor a planted case (defect.patch only), and it is still a harness file
+ok   a docs or harness PR with no product path needs no route; the root package.json is product
+ok   an exempt PR number passes
+ok   changedFiles: three dots, renames as both paths, non-ASCII and spaced names unquoted
+ok   harness files are recognised, product files are not
+ok   the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path
+ok   S1: a test beside a file named in full under ## Scope counts; an unrelated test does not
+ok   S1: a path named by basename only fails with a hint to write the full path
+ok   S2: the deps route refuses a change to scripts or any non-dependency field
+ok   S2: changedPackageFields reads the fields that differ from the merge base
+ok   mutants: own PR number excluded from merged titles; deps title needs chore/fix/build
+ok   mutants: the lockfile counts only with a package.json the section lists
+ok   mutants: the deps route takes workspace package.json files only, not any depth
+ok   mutants: only TypeScript and .mjs tests travel with their file
+ok   mutants: .nvmrc is a product path; the lockfile is not counted toward the fix cap
+ok   extract-base: the base copy judges a PR that weakens the guards, or deletes them
+ok   extract-base: with no guards on the base, the head copy runs with a warning
+ok   no-env-files: .env, .env.local, prod.env and .envrc fail at any depth; .env.example passes
+ok   SF1: the deps route refuses URL, git, file, alias and new dependencies, and a non-npm packageManager
+ok   SF1: on any route, a lockfile entry from another host or without integrity fails
+ok   D2: the field check covers workspace package.json files, not only the root
+ok   D3: a removed field counts as changed
+ok   D4: fields are compared with the merge base, not with a main that moved on
+ok   S1a: a test is explained only by the full path of the file it sits beside
+ok   X3, X4: extract-base fails with no guards anywhere, and copies the base file list even when the PR deletes a file
+ok   V3: only an exact .env.example is exempt; .env.example.bak fails
+ok   .gitleaksignore is a harness file
+ok   S1: inBundle and link exempt only what they cannot have, never where an entry resolves
+ok   S2: a lockfile the rule cannot read is refused, and says which format it expects
+ok   S5: a resolved URL must be the tarball of its own package and version
+ok   S5b: every alias is refused, wherever the lockfile declares it
+ok   H5, H6: integrity is exactly one full sha512 hash
+ok   H7: an .npmrc below the root is refused too
+ok   a non-sha512 integrity fails (as lockfile-lint --validate-integrity does)
+ok   T1: a nested inBundle entry that has a resolved is judged like any other
+ok   S4b: no route accepts an .npmrc, the plan route with it named under ## Scope included
+ok   I1: the alias check runs before the inBundle exemption
+ok   T1: the alias and name checks hold for nested entries too
+ok   B1: every exemption kind crossed with every bad identity is refused
+ok   V1: the version is strict semver and the key an npm name, before either goes into the URL
+ok   J7: the URL comparison is exact, not case-insensitive
+ok   F2, F3: nested and dev entries are judged like any other
+ok   F2: a package under a workspace node_modules is an installed package, not a workspace folder
+ok   S4: a nested .npmrc is a product path too, so a PR that only adds one takes no route and fails
+ok   F6, F9, F14: only registry ranges pass; objects, file names and tags do not; a new override is new
+ok   F7, F10: packageManager must stay an exact npm version, in any change
+ok   S4: .npmrc, at any depth, is a harness file, so the deps and fix routes refuse it
+ok   S3: through the CLI, an honest bump passes; an aliased override, yarn and an off-registry lockfile entry fail
+ok   M1: a v1-style file whose only check is toBeDefined is refused, and says why
+ok   M1: an honest file with toEqual passes
+ok   M1: a file is refused only when it calls expect and every expect is an "exists" check
+ok   M1: honest files pass, the review of #37 included
+ok   M1: every test file in this repository passes
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 75/75 passed
+
+EXIT 0

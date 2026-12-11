@@ -1,0 +1,257 @@
+[
+  {
+    "id": "G01a",
+    "what": "gap 1: health.module.ts imports OrdersModule",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/health/health.module.ts",
+        "line": 8,
+        "rule": "poke/module-boundaries",
+        "message": "\"src/health/health.module.ts\" is in no module: it may import infrastructure modules, not module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G01b",
+    "what": "gap 1: a new src/stats/ folder importing a module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/stats/stats.service.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"src/stats/stats.service.ts\" is in no module: it may import infrastructure modules, not module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G01c",
+    "what": "gap 1: a file directly in src/modules re-exporting a module",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/index.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "\"src/modules/index.ts\" is in no module: it may import infrastructure modules, not module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G02",
+    "what": "gap 2: orders re-exports SandboxScope from demo; payments imports it from orders",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/orders/orders.service.ts",
+        "line": 214,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"orders\" may not re-export \"demo\": a module exports only its own code, so no importer reaches \"demo\" without an edge of its own (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G03",
+    "what": "gap 3: catalog imports SandboxScope through @poke-life/api",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/catalog.service.ts",
+        "line": 56,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"demo\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G06a",
+    "what": "gap 6: bowl.ts imports type Type from @nestjs/common",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/bowl.ts",
+        "line": 136,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"@nestjs/common\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G06b",
+    "what": "gap 6: bowl.ts imports node:fs",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/domain/src/bowl.ts",
+        "line": 136,
+        "rule": "poke/pure-imports",
+        "message": "packages/domain may import only its own files and no package, not \"node:fs\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G15a",
+    "what": "gap 15: catalog/bridge.mts imports type OrdersService",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/bridge.mts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G15b",
+    "what": "gap 15: catalog/bridge.cts imports type OrdersService",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/bridge.cts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G15c",
+    "what": "gap 15: catalog/bridge.tsx imports type OrdersService",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/bridge.tsx",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G16",
+    "what": "gap 16: catalog/src/bridge.ts imports ../../orders/orders.service.js",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/src/bridge.ts",
+        "line": 1,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G17",
+    "what": "gap 17: catalog.service.ts exports () => import(`../orders/orders.service.js`)",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/catalog.service.ts",
+        "line": 56,
+        "rule": "poke/module-boundaries",
+        "message": "Module \"catalog\" may not import module \"orders\" (design §6.6)."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G17b",
+    "what": "gap 17: an import() whose path cannot be known",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/catalog.service.ts",
+        "line": 56,
+        "rule": "poke/module-boundaries",
+        "message": "This import has no fixed path, so the module-boundary rule cannot check it; write the path as a string."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G18",
+    "what": "gap 18: catalog.service.ts imports type OpenApiModule",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "apps/api/src/modules/catalog/catalog.service.ts",
+        "line": 56,
+        "rule": "poke/module-boundaries",
+        "message": "\"catalog\" may not import \"src/openapi/openapi.module.js\": of apps/api outside src/modules and src/common, only test/ is open to it, and only in a test."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  },
+  {
+    "id": "G19",
+    "what": "gap 19: contracts common.ts imports type Type from @nestjs/common",
+    "expect": "fail",
+    "verdict": "refused",
+    "lintExit": 1,
+    "poke": [
+      {
+        "file": "packages/contracts/src/common.ts",
+        "line": 16,
+        "rule": "poke/pure-imports",
+        "message": "packages/contracts may import only its own files and zod, not \"@nestjs/common\"."
+      }
+    ],
+    "fatal": [],
+    "other": []
+  }
+]
