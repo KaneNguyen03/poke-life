@@ -8,12 +8,15 @@ export function Shell() {
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-surface focus:px-3 focus:py-2"
+        className="sr-only z-50 rounded-full bg-surface font-semibold shadow-lg focus:not-sr-only focus:absolute focus:top-2 focus:left-gutter focus:inline-flex focus:min-h-11 focus:items-center focus:px-5"
       >
         {t('nav.skipToContent')}
       </a>
       <Header />
-      <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10">
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg"
+      >
         <Outlet />
       </main>
     </div>
