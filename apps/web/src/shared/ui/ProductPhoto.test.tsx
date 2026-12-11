@@ -61,6 +61,10 @@ function render({
   };
 }
 
+function classesOf(html: string, tag: string): string[] {
+  return (new RegExp(`<${tag} [^>]*class="([^"]*)"`).exec(html)?.[1] ?? '').split(' ');
+}
+
 describe('the photo files', () => {
   it('hold the four widths of each of the ten photos and nothing else', () => {
     expect(readdirSync(FOLDER).sort()).toEqual(
@@ -83,6 +87,10 @@ describe('ProductPhoto', () => {
     );
     expect(attribute('sizes')).toBe('(min-width: 64rem) 339px, 328px');
     expect(style).toBe('--size:232px;--size-wide:240px;--bowl:0.73');
+  });
+
+  it('shades the circle with --shadow-photo read where it is used, so dark mode gets its 1 px line ring', () => {
+    expect(classesOf(render().html, 'span')).toContain('shadow-(--shadow-photo)');
   });
 
   it.each(Object.entries(BOWL_RATIOS))('sets --bowl to %s’s ratio, %s', (photo, ratio) => {

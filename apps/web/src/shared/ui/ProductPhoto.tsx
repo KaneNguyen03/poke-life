@@ -62,7 +62,7 @@ export function ProductPhoto({
   const style = { '--size': px(phone), '--size-wide': px(wide), '--bowl': source?.ratio };
   return (
     <span
-      className="grid size-(--size) shrink-0 place-items-center overflow-hidden rounded-full bg-surface-muted shadow-photo lg:size-(--size-wide)"
+      className="grid size-(--size) shrink-0 place-items-center overflow-hidden rounded-full bg-surface-muted shadow-(--shadow-photo) lg:size-(--size-wide)"
       style={style as CSSProperties}
     >
       {source === null ? (
