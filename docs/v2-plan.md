@@ -14,7 +14,7 @@ says what they enforce and where. Do not repeat their steps in a brief.
 - **Every test run leaves a log that is kept**: CI copies its reports to the `qa-logs` branch, and builders and reviewers save their live-scenario and review logs there with `scripts/qa/save-log.sh` (`docs/quality/README.md`). The QA log is generated from GitHub on every merge; no PR writes a row in it.
 - From PR 5 on, "the demo customer" is the customer of a fresh sandbox created through "Try the demo". "The demo admin" is that sandbox's admin, opened with **"Open admin view"**, which opens a new tab in the same browser (§6.2 session slots, §6.5). Before PR 5, scenarios use the development-seed accounts `customer@dev.poke` and `admin@dev.poke` (password in `.env.example`).
 - Seed figures used in the scenarios: rice 240 kcal per portion, salmon 180, edamame 60, shoyu 45, and a bowl fee of 30,000 ₫.
-- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy, and Kane runs it.
+- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy. Kane deploys the API; the web deploys itself on every merge to `main`, which only the coordinator makes (decision 21, design §11.3).
 
 **Prerequisite of PR 3 and every PR after it: Docker on this host. It is met (design §11.1).**
 
@@ -633,16 +633,16 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 21a — `chore(deploy): release image, production compose with tunnel, deploy with rollback`
 
 - **Depends on:** 18. Writing this PR needs no DNS. Running the public deploy does (design §11.3).
-- **May touch:** `apps/api/Dockerfile`, `.github/workflows/release.yml`, `infra/compose.prod.yml`, `infra/cloudflared/**`, `infra/deploy.sh`, `infra/test/**`.
+- **May touch:** `apps/api/Dockerfile`, `.github/workflows/release.yml`, `infra/compose.prod.yml`, `infra/cloudflared/**`, `infra/deploy.sh`, `infra/test/**`, `wrangler.jsonc`, `package.json` (for `wrangler`).
 - **Change:**
   - `release.yml`: on a `v*` tag, build on `ubuntu-24.04-arm` and push to GHCR.
   - `compose.prod.yml`: `db`, `api` and a `cloudflared` container at `10.88.0.10`, with `TRUSTED_PROXY_IPS` and memory limits (§11.3).
   - `deploy.sh <tag>`: pull, migrate, restart, wait for `/readyz`, and on failure restore the previous tag and record it in `infra/.current`.
-  - No file for the web. The Cloudflare Pages project's settings (design §11.3, "Web"), previews off among them, live in the project, not in the repository; Kane makes them when he creates it.
+  - `wrangler.jsonc` at the repository root, with the values design §11.3 ("Web") names, and `wrangler` `4.170.0` as a development dependency of the root `package.json`. Workers Builds' own settings are kept in Cloudflare, not in the repository; Kane makes them when he creates the Worker.
   - The PR states that it may exceed the 600-line target, because of the Dockerfile, compose and script, and says why.
 - **Visible result:** a production stack that runs on this host against a throwaway `.env`.
 - **Verification:**
-  - Unit: the release workflow builds the image on a PR without pushing. `scripts/docker.sh compose -f infra/compose.prod.yml config` passes.
+  - Unit: the release workflow builds the image on a PR without pushing. `scripts/docker.sh compose -f infra/compose.prod.yml config` passes. After `npm run build -w @poke-life/web`, `npx wrangler deploy --dry-run` exits 0 with no Cloudflare credentials set: the Wrangler file is valid, and nothing is deployed.
   - Live, on this host, with a throwaway `.env`, a dummy tunnel token and `cloudflared` disabled:
     1. **Good deploy:** `infra/deploy.sh local-good` with an image built from this PR. `curl 127.0.0.1:3000/api/v1/readyz` must return 200, and `infra/.current` must read `local-good`.
     2. **Rollback:** build `local-bad` from `infra/test/Dockerfile.unready`, a two-line image whose server answers 503 on every path, so migrate succeeds and readiness fails *after* the restart. Run `infra/deploy.sh local-bad`. It must exit non-zero. `infra/.current` must still read `local-good`. `docker inspect` must show the API container running the `local-good` image, and `/readyz` must return 200. If rollback is broken, the container would be running `local-bad` and this step fails.
