@@ -1,0 +1,33 @@
+load at start: 3.18 7.56 8.29
+== A-web-src-at-7a32646
+$ npm run build -w @poke-life/web
+build exit=0
+$ npx playwright test e2e/header.spec.ts
+  ✘  1 [chromium] › e2e/header.spec.ts:46:5 › header › no two header controls intersect in Vietnamese at 320 and 360 px, signed out and signed in (2.6s)
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  3
+    + Received  + 10
+        "signedIn": Object {
+    -     "320": Array [],
+    +     "320": Array [
+    +       "Đơn hàng / en",
+    +     ],
+          "360": Array [],
+        "signedOut": Object {
+    -     "320": Array [],
+    -     "360": Array [],
+    +     "320": Array [
+    +       "Tự làm bát poke / en",
+    +       "Tự làm bát poke / vi",
+    +     ],
+    +     "360": Array [
+    +       "Tự làm bát poke / en",
+    +     ],
+      56 |       const signedIn = await intersectionsInVietnameseByWidth(page);
+    > 57 |       expect({ signedOut, signedIn }).toEqual({
+      58 |         signedOut: { 320: [], 360: [] },
+      59 |         signedIn: { 320: [], 360: [] },
+    reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/test-failed-1.png
+    Error Context: reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/error-context.md
+  1 failed
+exit=1

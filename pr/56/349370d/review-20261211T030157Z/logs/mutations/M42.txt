@@ -1,0 +1,81 @@
+M42: a second @theme block sets --color-muted #8c7b6f
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index cb3a475f..ae68e03b 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -228,6 +228,10 @@
+   }
+ }
+ 
++@theme {
++  --color-muted: #8c7b6f;
++}
++
+ @custom-variant can-hover (&:hover:not(:disabled, [aria-disabled='true']));
+ 
+ @layer base {
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 348 passed (349)
+failing:
+declares colour tokens nowhere but @theme and the dark block
+src/app/theme.test.ts > theme.css > declares colour tokens nowhere but @theme and the dark block
+
+--- tail ---
+ns nowhere but @theme and the dark block 8ms
+
+ Test Files  1 failed | 28 passed (29)
+      Tests  1 failed | 348 passed (349)
+   Start at  02:18:16
+   Duration  20.30s (import 67%, tests 29%, transform 3%, worker 1%)
+
+     Import  101 modules were evaluated 197 times · 8.43s total, 67% of tracked time
+             ~4.11s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:2063292) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063349) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063364) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063426) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063433) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063441) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063599) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063612) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2063622) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2064060) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > declares colour tokens nowhere but @theme and the dark block
+AssertionError: expected [ '--color-muted:' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "--color-muted:",
++ ]
+
+ ❯ src/app/theme.test.ts:190:53
+    188|   it('declares colour tokens nowhere but @theme and the dark block', (…
+    189|     const rest = css.replace(themeBlock, '').replace(darkMediaBlock, '…
+    190|     expect(rest.match(/--color-[\w-]+\s*:/g) ?? []).toEqual([]);
+       |                                                     ^
+    191|   });
+    192|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

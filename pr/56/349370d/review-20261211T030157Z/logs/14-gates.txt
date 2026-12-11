@@ -1,0 +1,30 @@
+$ node scripts/guards/guards.test.mjs
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 75/75 passed
+exit=0
+$ node scripts/guards/plan-scope.mjs --pr 56
+Route: plan PR 13a (feat(web): design system: tokens, fonts and base components)
+23 changed, 1 outside the section.
+  explained in ## Scope: e2e/header.spec.ts
+exit=0
+$ node scripts/guards/pr-title.mjs --title "feat(web): design system: tokens, fonts and base components"
+PR title ok: feat(web): design system: tokens, fonts and base components
+exit=0
+$ gitleaks git . --log-opts="origin/main..HEAD" --redact --no-banner
+1:55AM INF 15 commits scanned.
+1:55AM INF scanned ~51416 bytes (51.42 KB) in 508ms
+1:55AM INF no leaks found
+exit=0
+$ git ls-files | grep -E "(^|/)\.env$"
+exit=1 (1 = none)
+$ git diff --stat origin/main...HEAD -- "**/package.json" package-lock.json
+(empty)
+$ git diff --numstat origin/main...HEAD -- "*.test.*" e2e
+30	0	apps/web/src/app/Header.test.tsx
+261	0	apps/web/src/app/theme.test.ts
+25	0	apps/web/src/shared/ui/Field.test.tsx
+63	0	e2e/header.spec.ts
+$ removed lines in test files and e2e/:
+0
+$ git diff --shortstat origin/main...HEAD -- . ":!apps/web/public/fonts"
+ 11 files changed, 934 insertions(+), 62 deletions(-)
