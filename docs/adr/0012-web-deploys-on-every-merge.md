@@ -21,8 +21,9 @@ only by Kane, with `infra/deploy.sh <tag>` (design §11.3).
 
 - The web can go live before the API it needs. Design §11.3, "Release order", holds the rule that
   prevents it.
-- A failed build leaves the previous web live. A rollback holds until the next merge deploys
-  `main` again.
+- A build that fails before the deploy activates the new version leaves the previous web live. A
+  deploy that fails after that point can leave the new version live (design §11.3). A rollback
+  holds until the next merge deploys `main` again.
 
 ## Links
 
