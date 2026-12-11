@@ -170,9 +170,9 @@ export const moduleBoundaries = {
       common: 'src/common may not import a module ("{{to}}").',
       domain: '"{{from}}" may not import @poke-life/domain (design §6.6).',
       outside:
-        '"{{file}}" is outside src/modules: it may import infrastructure modules, not module "{{to}}" (design §6.6).',
+        '"{{file}}" is in no module: it may import infrastructure modules, not module "{{to}}" (design §6.6).',
       beyond:
-        '"{{from}}" may not import "{{path}}": from apps/api outside src/modules and src/common, a module or src/common imports only test/, and only in a test.',
+        '"{{from}}" may not import "{{path}}": of apps/api outside src/modules and src/common, only test/ is open to it, and only in a test.',
       reexport:
         'Module "{{from}}" may not re-export "{{to}}": its importers would reach "{{to}}" without an edge (design §6.6).',
       escape: 'The path "{{specifier}}" leaves apps/api; import a package by its name.',
