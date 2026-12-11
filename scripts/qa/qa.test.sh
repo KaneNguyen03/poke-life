@@ -264,13 +264,17 @@ sep=; { printf '['; for f in */*; do printf '%s{"RuleID":"save-log-read-mark","F
 exit 1
 EOF
 chmod 700 "$t/earlygl/gitleaks"
-ok "$(PATH="$t/earlygl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000009Z") $(grep -cF "$unread_why" "$t/out")" "3 1" "a read mark found before a copy's last line does not count as read"
+ok "$(PATH="$t/earlygl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000009Z") $(grep -cxF "save-log: the list of file names: $unread_why" "$t/out")" "3 1" "a read mark found before a copy's last line does not count as read"
 mkdir -p "$t/sig/cut" && { for i in $(seq 1 1249); do printf '%099d\n' "$i"; done; printf '%089d' 0; } > "$t/sig/cut/out.txt"
 ok "$(save "$t/sig/cut" "pr/3/abcdef0/fix-20261211T000011Z")" 0 "a clean log whose read mark would fall across gitleaks' 125,000-byte chunk cut is saved"
 nametok="$(fake_token)"; mkdir -p "$t/sig/unread-name" && echo "token $(fake_token)" > "$t/sig/unread-name/%PDF-$nametok.txt"
 ok "$(save "$t/sig/unread-name" "pr/3/abcdef0/fix-20261211T000012Z") $(grep -cF "${nametok:4}" "$t/out")" "3 0" "a file named %PDF-<token>.txt holding a token is refused, and the printout holds no part of the name the scan did not read"
 nametok="$(fake_token)"; mkdir -p "$t/sig/flagged-name" && echo "token $(fake_token)" > "$t/sig/flagged-name/$nametok.txt"
 ok "$(save "$t/sig/flagged-name" "pr/3/abcdef0/fix-20261211T000013Z") $(grep -cF "${nametok:4}" "$t/out")" "3 0" "a file named with a token and holding one is refused, and the printout holds no part of the flagged name"
+mkdir -p "$t/sig/ro" && echo "a read-only clean log" > "$t/sig/ro/out.txt" && chmod 444 "$t/sig/ro/out.txt"
+ok "$(save "$t/sig/ro" "pr/3/abcdef0/fix-20261211T000014Z")" 0 "a read-only clean log is saved"
+mkdir -p "$t/sig/both" && echo "token $(fake_token)" > "$t/sig/both/a.txt" && printf 'MZ harmless\n' > "$t/sig/both/b.txt"
+ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into the folder"

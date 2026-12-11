@@ -30,7 +30,7 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, gitleaks fails and leaves no report, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names or the commit message, or does not read one of them to its end, a file holds the value of a token from the environment, or a single-file source is not text | `withheld.txt`, for good |
 
@@ -102,19 +102,20 @@ The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed)
 through a character, or a test that printed a binary byte, does not cost the log.
 
 The commit message is scanned too. Each scan copy ends with a blank line and a read mark, a line
-that a rule of `gitleaks-logs.toml` matches, and the save is refused (exit 3) unless gitleaks
-reports that mark on the copy's last line; the blank line keeps a chunk cut out of the mark. The
-refusal names the file, or "the list of file names", and the reason, and prints none of its
-content. That refuses what gitleaks skips by content, text whose first bytes carry a binary file
-signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it does not read to its
-end for any other reason. When the list of file names was not read or holds a finding, the printed
-findings name each file by its scan copy (`2/file.txt`), never by its name. gitleaks runs inside
-the scan folder, so neither the path of the temporary folder (a `TMPDIR` under `node_modules/` hid
-every file) nor a `.gitleaksignore` in the caller's folder hides a file or a finding. The scan
-still does not promise to refuse a secret split by a chunk cut or whose rule's keyword falls in
-another chunk (above), a value gitleaks' default allowlist passes (a GitHub token that holds the
-word `false` passes), an entropy match in a run log (the relaxation), or anything no rule
-describes.
+that a rule of `gitleaks-logs.toml` matches, and the save is refused (exit 3) when the report has
+no such mark on a copy's last line; a report that cannot be checked stops it with exit 1, to try
+again. The blank line keeps a chunk cut out of the mark. The refusal names each such file, or "the
+list of file names", and the reason, also beside a secret found in another file, and prints none of
+its content. That refuses what gitleaks skips by content, text whose first bytes carry a binary
+file signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it does not read to
+its end for any other reason. When the list of file names was not read or holds a finding, the
+printed findings name each file by its scan copy (`2/file.txt`), never by its name. gitleaks runs
+inside the scan folder, so neither the path of the temporary folder (a `TMPDIR` under
+`node_modules/` hid every file) nor a `.gitleaksignore` in the caller's folder hides a file or a
+finding. The scan still does not promise to refuse a secret split by a chunk cut or whose rule's
+keyword falls in another chunk (above), a value gitleaks' default allowlist passes (a GitHub token
+that holds the word `false` passes), an entropy match in a run log (the relaxation), or anything no
+rule describes.
 
 | Record | Kept |
 | --- | --- |

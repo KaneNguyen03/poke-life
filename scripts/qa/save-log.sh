@@ -18,8 +18,8 @@
 # any binary) is left out and recorded in <path-in-qa-logs>/not-kept.txt with its reason, name,
 # size and sha256; the save still exits 0 and prints "not kept: <n>".
 # Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
-# or fix the call (the folder exists already, gitleaks or iconv is missing, gitleaks left no
-# report, the push failed).
+# or fix the call (the folder exists already, gitleaks or iconv is missing, the report of the scan
+# cannot be checked, the push failed).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names or the commit
 # message, gitleaks did not read one of them to its end, a file holds the value of a token from the
 # environment, or a single-file source is not text.
@@ -90,7 +90,7 @@ n=1
 while IFS= read -r -d '' f; do
   n=$((n + 1)); name=file.txt
   if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
-  mkdir "$scan/$n" && cp "$f" "$scan/$n/$name" && end_with_mark "$scan/$n/$name"
+  mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name" && end_with_mark "$scan/$n/$name"
   label[n]="${f#"$stage"/}"
   printf '%s\t%s\n' "$n/$name" "${label[n]}" >> "$tmp/map"
 done < <(find "$stage" ! -type d -print0)
@@ -98,7 +98,8 @@ code=0
 (cd "$scan" && gitleaks dir . --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
   -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
 rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan")" || rc=$?
-if [ "$rc" != 0 ] || grep -qxE '(secret|unread) 0' <<<"$check"; then sed -i '3,$d' "$tmp/map"; fi
+cleared=1
+if [ "$rc" != 0 ] || grep -qxE '(secret|unread) 0' <<<"$check"; then cleared=0; sed -i '3,$d' "$tmp/map"; fi
 awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
   match($0, /^(File|Fingerprint): +/) { rest = substr($0, RLENGTH + 1); key = rest; sub(/:.*/, "", key)
     if (key in map) $0 = substr($0, 1, RLENGTH) map[key] substr(rest, length(key) + 1) }
@@ -107,15 +108,13 @@ awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
   /^$/ { if (!marks) printf "%s", block; block = ""; marks = 0 }
   END { if (!marks) printf "%s", block }' "$tmp/map" "$tmp/found"
 if [ "$rc" != 0 ]; then echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2; exit 1; fi
-if grep -q '^secret ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
 unread="$(sed -n 's/^unread //p' <<<"$check")"
-if [ -n "$unread" ]; then
-  [ "${unread%%$'\n'*}" != 0 ] || unread=0
-  for n in $unread; do
-    echo "save-log: ${label[n]}: the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved" >&2
-  done
-  exit 3
-fi
+[ "$cleared" = 1 ] || unread="$(grep -xE '0|1' <<<"$unread" || true)"
+for n in $unread; do
+  echo "save-log: ${label[n]}: the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved" >&2
+done
+if grep -q '^secret ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
+[ -z "$unread" ] || exit 3
 rm -rf "$scan" "$tmp/map" "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
 
 repo="$(git rev-parse --show-toplevel)"
