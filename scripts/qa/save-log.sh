@@ -45,7 +45,7 @@ fi
 
 for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
   val="${!var:-}"
-  if [ ${#val} -gt 8 ] && grep -rqF -- "$val" "$src"; then
+  if [ ${#val} -gt 8 ] && grep -rqsF -- "$val" "$src"; then
     echo "save-log: $src contains the value of \$$var; redact it first" >&2
     exit 3
   fi
@@ -61,14 +61,18 @@ here="$(cd "$(dirname "$0")" && pwd)"
 not_text="$(cat "$here/not-text-exit")" || { echo "save-log: cannot read $here/not-text-exit; nothing was saved" >&2; exit 1; }
 stage="$(mktemp -d)"; scan="$(mktemp -d)"; tmp="$(mktemp -d)"
 trap 'rm -rf "$stage" "$scan" "$tmp"' EXIT
-if [ -d "$src" ]; then cp -R "$src/." "$stage/"; else cp "$src" "$stage/"; fi
+if ! { if [ -d "$src" ]; then cp -R "$src/." "$stage/"; else cp "$src" "$stage/"; fi; } 2>/dev/null; then
+  echo "save-log: a file or folder in the source could not be read, so it cannot be scanned; nothing was saved" >&2
+  exit 1
+fi
+chmod -R u+w "$stage"
 : > "$tmp/not-kept"
 while IFS= read -r -d '' f; do
   rel="${f#"$stage"/}"
   rc=0; why="$("$here/is-text.sh" "$f")" || rc=$?
   [ "$rc" = 0 ] && continue
-  if [ "$rc" != "$not_text" ]; then echo "save-log: $rel: $why; nothing was saved" >&2; exit 1; fi
-  if [ ! -d "$src" ]; then echo "save-log: $rel is not text ($why); nothing was saved" >&2; exit 3; fi
+  if [ "$rc" != "$not_text" ]; then echo "save-log: a file could not be checked for text ($why); nothing was saved" >&2; exit 1; fi
+  if [ ! -d "$src" ]; then echo "save-log: the file given is not text ($why); nothing was saved" >&2; exit 3; fi
   sum="(not a regular file)"
   if [ -f "$f" ] && [ ! -L "$f" ]; then sum="$(sha256sum < "$f" | cut -d' ' -f1)"; fi
   printf 'not text (%s): %s (%s bytes, sha256 %s)\n' "$why" "$rel" "$(stat -c %s -- "$f")" "$sum" >> "$tmp/not-kept"
