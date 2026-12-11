@@ -48,9 +48,11 @@ test.describe(
       shop,
     }) => {
       await page.goto('/');
+      await expect(page.getByRole('banner').locator('a[href="/login"]')).toBeVisible();
       const signedOut = await intersectionsInVietnameseByWidth(page);
       await page.setViewportSize({ width: 1280, height: 720 });
       await shop.startDemo();
+      await expect(page.getByTestId('current-user')).toBeVisible();
       const signedIn = await intersectionsInVietnameseByWidth(page);
       expect({ signedOut, signedIn }).toEqual({
         signedOut: { 320: [], 360: [] },
