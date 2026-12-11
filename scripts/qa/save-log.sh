@@ -79,13 +79,27 @@ if [ "$skipped" -gt 0 ]; then
   cat "$tmp/not-kept" >> "$stage/not-kept.txt"
   echo "save-log: $skipped file(s) not text, left out and recorded in not-kept.txt" >&2
 fi
+repo="$(git rev-parse --show-toplevel)"
+slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"
+url="${QA_LOGS_REMOTE:-https://github.com/$slug.git}"
+if [ -z "${QA_LOGS_REMOTE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+  url="https://x-access-token:${GH_TOKEN}@github.com/$slug.git"
+fi
+
+git -C "$tmp" init -q
+git -C "$tmp" remote add origin "$url"
+git -C "$tmp" config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
+git -C "$tmp" config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then git -C "$tmp" config credential.helper '!gh auth git-credential'; fi
+
 mark=save-log-read-mark
 end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
 mkdir "$scan/0" "$scan/1"
 find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
-printf '%s\n' "$msg" > "$scan/1/file.txt"; end_with_mark "$scan/1/file.txt"
-label=("the list of file names" "the commit message")
-copy=("(file names)" "(commit message)")
+{ printf '%s\n' "$msg"; for who in AUTHOR COMMITTER; do git -C "$tmp" var "GIT_${who}_IDENT" | sed -E 's/ [0-9]+ [-+][0-9]{4}$//'; done; } > "$scan/1/file.txt"
+end_with_mark "$scan/1/file.txt"
+label=("the list of file names" "the commit message and its author")
+copy=("(file names)" "(commit message and author)")
 uncopied=()
 n=1
 while IFS= read -r -d '' f; do
@@ -121,20 +135,17 @@ done
 if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
 [ "${#uncopied[@]}" = 0 ] || exit 1
 [ -z "$unread" ] || exit 3
-rm -rf "$scan" "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
-
-repo="$(git rev-parse --show-toplevel)"
-slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"
-url="${QA_LOGS_REMOTE:-https://github.com/$slug.git}"
-if [ -z "${QA_LOGS_REMOTE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
-  url="https://x-access-token:${GH_TOKEN}@github.com/$slug.git"
-fi
-
-git -C "$tmp" init -q
-git -C "$tmp" remote add origin "$url"
-git -C "$tmp" config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
-git -C "$tmp" config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then git -C "$tmp" config credential.helper '!gh auth git-credential'; fi
+rm -rf "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
+scanned_blobs() {
+  if [ -d "$src" ]; then
+    mapfile -d '' paths < <(cd "$stage" && find . ! -type d -printf '%P\0')
+    sums=(); [ "${#paths[@]}" = 0 ] || mapfile -t sums < <(cd "$stage" && printf '%s\0' "${paths[@]}" | xargs -0 git hash-object --no-filters --)
+    for i in "${!paths[@]}"; do printf '%s %s\0' "${sums[i]}" "$dest/${paths[i]}"; done
+  else
+    printf '%s %s\0' "$(git hash-object --no-filters -- "$stage/$(basename "$src")")" "$dest"
+  fi | LC_ALL=C sort -z
+}
+committed_blobs() { git -C "$tmp" ls-files -s -z -- "$dest" | sed -zE 's/^[0-7]+ ([0-9a-f]+) [0-3]\t/\1 /' | LC_ALL=C sort -z; }
 
 for attempt in 1 2 3 4 5; do
   if git -C "$tmp" fetch -q --depth 1 origin qa-logs 2>/dev/null; then
@@ -149,6 +160,10 @@ for attempt in 1 2 3 4 5; do
   fi
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
   git -C "$tmp" add -A
+  if ! cmp -s <(scanned_blobs) <(committed_blobs); then
+    echo "save-log: git would commit bytes the secret scan did not read (an attribute, a filter or an ignore rule in $src changed what is added); nothing was saved" >&2
+    exit 3
+  fi
   if git -C "$tmp" diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
   git -C "$tmp" commit -q -m "$msg"
   if err="$(git -C "$tmp" push -q origin qa-logs 2>&1)"; then

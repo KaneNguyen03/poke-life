@@ -249,7 +249,7 @@ ok "$(save "$t/sig/names" "pr/3/abcdef0/fix-20261211T000005Z")" 3 "a file named 
 ok "$(cat "$t/out")" "save-log: the list of file names: $unread_why" "and the refusal names no file, not even the unread file whose name the list holds"
 mkdir -p "$t/sig/msg" && echo harmless > "$t/sig/msg/a.txt"
 ok "$(save "$t/sig/msg" "pr/3/abcdef0/fix-20261211T000006Z" "qa-logs: $(fake_token)")" 3 "a commit message holding a token is refused: the message is scanned"
-grep -qE '^File: +\(commit message\)$' "$t/out"; ok $? 0 "and the finding names the commit message"
+grep -qE '^File: +\(commit message and author\)$' "$t/out"; ok $? 0 "and the finding names the commit message"
 ok "$(grep -c save-log-read-mark "$t/out")" 0 "and no read mark is printed"
 mkdir -p "$t/sig/tmp/node_modules/x" "$t/sig/plain" && echo "token $(fake_token)" > "$t/sig/plain/a.txt"
 ok "$(TMPDIR="$t/sig/tmp/node_modules/x" save "$t/sig/plain" "pr/3/abcdef0/fix-20261211T000007Z")" 3 "a token is refused when the temporary folder is a path gitleaks ignores (node_modules/)"
@@ -287,6 +287,10 @@ git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000018Z" 2
 mkdir -p "$t/count/0" "$t/count/1" && for i in 0 1; do printf 'x\n\nsave-log-read-mark\n' > "$t/count/$i/file.txt"; done
 printf '[{"RuleID":"save-log-read-mark","File":"0/file.txt","StartLine":3},{"RuleID":"save-log-read-mark","File":"1/file.txt","StartLine":3}]' > "$t/count.json"
 ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "unread 2/" "S2 scan-check counts a copy that was never made as unread"
+mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig/utf7/.gitattributes" && printf 'token %s\n' "$(fake_token)" | iconv -f UTF-8 -t UTF-7 > "$t/sig/utf7/out.txt"
+ok "$(grep -c ghp_ "$t/sig/utf7/out.txt") $(save "$t/sig/utf7" "pr/3/abcdef0/fix-20261211T000019Z") $(grep -c "git would commit bytes the secret scan did not read" "$t/out")" "0 3 1" "S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the committed blob would differ from the scanned file"
+mkdir -p "$t/sig/who" && echo harmless > "$t/sig/who/a.txt"
+ok "$(GIT_AUTHOR_NAME="qa $(fake_token)" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000020Z") $(GIT_COMMITTER_EMAIL="$(fake_token)@invalid" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000021Z")" "3 3" "S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message"
 ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
