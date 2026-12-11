@@ -115,23 +115,16 @@ const reference = readFileSync(
   'utf8',
 );
 
-const NOT_IN_REFERENCE = ['--breakpoint-xl'];
-const SAME_AS_TAILWIND = [
-  '--spacing',
-  '--font-weight-normal',
-  '--font-weight-medium',
-  '--font-weight-semibold',
-  '--font-weight-bold',
-];
+const ONE_ROW_HEADER_FROM = { '--breakpoint-xl': '75rem' };
 
-function tokensOutsideFood(block: string, skipped: readonly string[]): Record<string, string> {
+function tokensOutsideFood(block: string): Record<string, string> {
   return Object.fromEntries(
     [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
       .map(([, name = '', value = '']): [string, string] => [
         name,
         value.replace(/\s+/g, ' ').trim(),
       ])
-      .filter(([name]) => !name.startsWith('--color-food-') && !skipped.includes(name)),
+      .filter(([name]) => !name.startsWith('--color-food-')),
   );
 }
 
@@ -197,15 +190,11 @@ describe('theme.css', () => {
     expect(rest.match(/--color-[\w-]+\s*:/g) ?? []).toEqual([]);
   });
 
-  it('sets every token of @theme and of the dark block to its value in the reference tokens.css', () => {
-    expect({
-      light: tokensOutsideFood(themeBlock, NOT_IN_REFERENCE),
-      dark: tokensOutsideFood(darkBlock, []),
-    }).toEqual({
-      light: tokensOutsideFood(blockAfter(reference, ':root'), SAME_AS_TAILWIND),
+  it('sets every token of @theme and of the dark block to its value in the reference tokens.css, and the one-row header width of §7.4.5', () => {
+    expect({ light: tokensOutsideFood(themeBlock), dark: tokensOutsideFood(darkBlock) }).toEqual({
+      light: { ...tokensOutsideFood(blockAfter(reference, ':root')), ...ONE_ROW_HEADER_FROM },
       dark: tokensOutsideFood(
         blockAfter(blockAfter(reference, '@media (prefers-color-scheme: dark)'), ':root'),
-        [],
       ),
     });
   });
