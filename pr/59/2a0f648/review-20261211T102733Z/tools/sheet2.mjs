@@ -1,0 +1,12 @@
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [clone, capsDir, width, out] = process.argv.slice(2);
+const { chromium } = createRequire(join(clone, 'package.json'))('playwright');
+const slugs = ['classic-salmon', 'garden-tofu', 'salmon-tuna-duo', 'spicy-tuna', 'teriyaki-chicken', 'tropical-shrimp', 'gyoza', 'matcha-mochi', 'miso-soup', 'salted-edamame'];
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1450, height: 800 } });
+const cells = slugs.map((s) => `<figure style="margin:0;text-align:center"><img style="width:${s.match(/gyoza|mochi|miso|edamame/) ? (width === '390' ? 208 : 264) : (width === '390' ? 464 : 480)}px;image-rendering:pixelated;outline:1px solid #f0f" src="data:image/png;base64,${readFileSync(join(capsDir, 'circles', `circle-${width}-${s}.png`)).toString('base64')}"><figcaption>${s}</figcaption></figure>`).join('');
+await p.setContent(`<body style="margin:0;background:#3a3a3a;color:#fff;font:13px sans-serif;display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:flex-end">${cells}</body>`);
+await p.screenshot({ path: out, fullPage: true });
+await b.close();

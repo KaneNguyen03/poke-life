@@ -1,0 +1,14 @@
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [clone, left, right, scale, maxH, out] = process.argv.slice(2);
+const { chromium } = createRequire(join(clone, 'package.json'))('playwright');
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 3000, height: 1000 } });
+const d = (f) => 'data:image/png;base64,' + readFileSync(f).toString('base64');
+await p.setContent(`<body style="margin:0;background:#888;display:inline-flex;gap:8px;align-items:flex-start"><div style="flex:none;overflow:hidden;max-height:${maxH}px"><img id=a style="zoom:${scale};display:block" src="${d(left)}"></div><div style="flex:none;overflow:hidden;max-height:${maxH}px"><img id=b style="zoom:${scale};display:block" src="${d(right)}"></div></body>`);
+await p.waitForTimeout(300);
+const size = await p.evaluate(() => { const r = document.body.getBoundingClientRect(); return { w: Math.ceil(r.width), h: Math.ceil(r.height) }; });
+await p.setViewportSize({ width: size.w, height: Math.min(size.h, 4000) });
+await p.screenshot({ path: out, fullPage: true });
+console.log(out, size);
+await b.close();

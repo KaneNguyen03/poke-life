@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [clone, out, ...files] = process.argv.slice(2);
+const { chromium } = createRequire(join(clone, 'package.json'))('playwright');
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1300, height: 700 } });
+const d = (f) => 'data:image/png;base64,' + readFileSync(f).toString('base64');
+await p.setContent(`<body style="margin:0;background:#888;display:inline-flex;gap:6px">${files.map((f) => `<div style="flex:none;width:312px;height:675px;overflow:hidden"><img style="width:312px;display:block" src="${d(f)}"></div>`).join('')}</body>`);
+await p.waitForTimeout(300);
+await p.screenshot({ path: out, fullPage: true });
+await b.close();

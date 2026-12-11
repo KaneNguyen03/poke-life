@@ -1,0 +1,130 @@
+
+ RUN  v5.1.2 <clone>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (36 tests | 14 failed) 94ms
+   ❯ ProductPhoto (25)
+     × lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio 19ms
+     × sets --bowl to classic-salmon’s ratio, 0.73 7ms
+     × sets --bowl to spicy-tuna’s ratio, 0.66 1ms
+     × sets --bowl to tropical-shrimp’s ratio, 0.68 2ms
+     × sets --bowl to garden-tofu’s ratio, 0.68 1ms
+     × sets --bowl to teriyaki-chicken’s ratio, 0.59 3ms
+     × sets --bowl to salmon-tuna-duo’s ratio, 0.58 2ms
+     × sets --bowl to miso-soup’s ratio, 0.5 2ms
+     × sets --bowl to salted-edamame’s ratio, 0.7 1ms
+     × sets --bowl to gyoza’s ratio, 0.64 16ms
+     × sets --bowl to matcha-mochi’s ratio, 0.55 1ms
+     × sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy 7ms
+     × shows any other URL as its one source with a ratio of 1 1ms
+     × shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1 4ms
+
+ Test Files  1 failed (1)
+      Tests  14 failed | 22 passed (36)
+   Start at  08:39:28
+   Duration  719ms (import 51%, transform 23%, tests 22%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio
+AssertionError: expected null to be '--size:232px;--size-wide:240px;--bowl…' // Object.is equality
+
+- Expected:
+"--size:232px;--size-wide:240px;--bowl:0.73"
+
++ Received:
+null
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:85:19
+     83|     );
+     84|     expect(attribute('sizes')).toBe('(min-width: 64rem) 339px, 328px');
+     85|     expect(style).toBe('--size:232px;--size-wide:240px;--bowl:0.73');
+       |                   ^
+     86|   });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to classic-salmon’s ratio, 0.73
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to spicy-tuna’s ratio, 0.66
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to tropical-shrimp’s ratio, 0.68
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to garden-tofu’s ratio, 0.68
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to teriyaki-chicken’s ratio, 0.59
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to salmon-tuna-duo’s ratio, 0.58
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to miso-soup’s ratio, 0.5
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to salted-edamame’s ratio, 0.7
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to gyoza’s ratio, 0.64
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to matcha-mochi’s ratio, 0.55
+AssertionError: the given combination of arguments (null and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ src/shared/ui/ProductPhoto.test.tsx:90:39
+     88|   it.each(Object.entries(BOWL_RATIOS))('sets --bowl to %s’s ratio, %s'…
+     89|     const product = { ...CLASSIC_SALMON, imageUrl: `/images/products/$…
+     90|     expect(render({ product }).style).toContain(`--bowl:${ratio}`);
+       |                                       ^
+     91|   });
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+    "fetchpriority": null,
+    "height": "1024",
+-   "loading": "lazy",
++   "loading": "eager",
+    "sizes": "(min-width: 64rem) 339px, 328px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:108:8
+    106|       height: attribute('height'),
+    107|       decoding: attribute('decoding'),
+    108|     }).toEqual({
+       |        ^
+    109|       sizes,
+    110|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows any other URL as its one source with a ratio of 1
+AssertionError: the given combination of arguments (null and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ src/shared/ui/ProductPhoto.test.tsx:132:19
+    130|       null,
+    131|     ]);
+    132|     expect(style).toContain('--bowl:1');
+       |                   ^
+    133|   });
+    134|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1
+AssertionError: expected [ …(4) ] to deeply equal [ …(4) ]
+
+- Expected
++ Received
+
+  [
+    "/images/products/constructor-1024.webp",
+    null,
+    null,
+-   "--size:232px;--size-wide:240px;--bowl:1",
++   null,
+  ]
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:138:80
+    136|     const imageUrl = '/images/products/constructor-1024.webp';
+    137|     const { attribute, style } = render({ product: { ...CLASSIC_SALMON…
+    138|     expect([attribute('src'), attribute('srcset'), attribute('sizes'),…
+       |                                                                                ^
+    139|       imageUrl,
+    140|       null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+

@@ -1,0 +1,129 @@
+
+ RUN  v5.1.2 <clone>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (36 tests | 5 failed) 109ms
+   ❯ ProductPhoto (25)
+     × lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio 38ms
+     × sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager 6ms
+     × sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy 2ms
+     × sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy 2ms
+     × sizes a side by its own ratio 1ms
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 31 passed (36)
+   Start at  08:43:19
+   Duration  918ms (import 48%, tests 26%, transform 24%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio
+AssertionError: expected '(min-width: 64rem) 339px, 327px' to be '(min-width: 64rem) 339px, 328px' // Object.is equality
+
+Expected: "(min-width: 64rem) 339px, 328px"
+Received: "(min-width: 64rem) 339px, 327px"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:84:32
+     82|       '/images/products/classic-salmon-192.webp 192w, /images/products…
+     83|     );
+     84|     expect(attribute('sizes')).toBe('(min-width: 64rem) 339px, 328px');
+       |                                ^
+     85|     expect(style).toBe('--size:232px;--size-wide:240px;--bowl:0.73');
+     86|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+    "fetchpriority": "high",
+    "height": "1024",
+    "loading": "eager",
+-   "sizes": "(min-width: 64rem) 706px, 373px",
++   "sizes": "(min-width: 64rem) 705px, 372px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:108:8
+    106|       height: attribute('height'),
+    107|       decoding: attribute('decoding'),
+    108|     }).toEqual({
+       |        ^
+    109|       sizes,
+    110|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "lazy",
+-   "sizes": "(min-width: 64rem) 339px, 328px",
++   "sizes": "(min-width: 64rem) 339px, 327px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:108:8
+    106|       height: attribute('height'),
+    107|       decoding: attribute('decoding'),
+    108|     }).toEqual({
+       |        ^
+    109|       sizes,
+    110|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "lazy",
+-   "sizes": "(min-width: 64rem) 187px, 147px",
++   "sizes": "(min-width: 64rem) 186px, 147px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:108:8
+    106|       height: attribute('height'),
+    107|       decoding: attribute('decoding'),
+    108|     }).toEqual({
+       |        ^
+    109|       sizes,
+    110|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes a side by its own ratio
+AssertionError: expected '(min-width: 64rem) 272px, 214px' to be '(min-width: 64rem) 272px, 215px' // Object.is equality
+
+Expected: "(min-width: 64rem) 272px, 215px"
+Received: "(min-width: 64rem) 272px, 214px"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:119:83
+    117|
+    118|   it('sizes a side by its own ratio', () => {
+    119|     expect(render({ product: MISO_SOUP, place: 'side-card' }).attribut…
+       |                                                                                   ^
+    120|       '(min-width: 64rem) 272px, 215px',
+    121|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
