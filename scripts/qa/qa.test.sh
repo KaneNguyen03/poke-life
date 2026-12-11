@@ -291,6 +291,11 @@ mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig
 ok "$(grep -c ghp_ "$t/sig/utf7/out.txt") $(save "$t/sig/utf7" "pr/3/abcdef0/fix-20261211T000019Z") $(grep -c "git would commit bytes the secret scan did not read" "$t/out")" "0 3 1" "S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the committed blob would differ from the scanned file"
 mkdir -p "$t/sig/who" && echo harmless > "$t/sig/who/a.txt"
 ok "$(GIT_AUTHOR_NAME="qa $(fake_token)" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000020Z") $(GIT_COMMITTER_EMAIL="$(fake_token)@invalid" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000021Z")" "3 3" "S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message"
+rm -rf "$t/qa-slow" && cp -R "$here" "$t/qa-slow" && sed -i 's/^scan_limit=120$/scan_limit=2/' "$t/qa-slow/save-log.sh"
+mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks"; chmod 700 "$t/hanggl/gitleaks"
+start=$SECONDS
+ok "$(grep -c '^scan_limit=2$' "$t/qa-slow/save-log.sh") $(cd "$repo" && PATH="$t/hanggl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000022Z" >"$t/out" 2>&1; echo $?) $(grep -c 'gitleaks did not finish in 2 s' "$t/out") $((SECONDS - start < 30))" "1 1 1 1" "N6 a gitleaks that never returns ends the save at the time limit (exit 1), and says so"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000022Z" 2>/dev/null; ok $? 128 "N6 and nothing is on the branch"
 ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"

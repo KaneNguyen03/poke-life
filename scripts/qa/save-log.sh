@@ -50,10 +50,10 @@ for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
     exit 3
   fi
 done
-for tool in gitleaks iconv node; do
+for tool in gitleaks iconv node timeout; do
   if ! command -v "$tool" >/dev/null; then
     echo "save-log: $tool is not installed, so nothing can be checked and scanned for secrets; nothing was saved." >&2
-    echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv and node, and run again." >&2
+    echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv, node and coreutils, and run again." >&2
     exit 1
   fi
 done
@@ -92,6 +92,7 @@ git -C "$tmp" config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.
 git -C "$tmp" config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
 if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then git -C "$tmp" config credential.helper '!gh auth git-credential'; fi
 
+scan_limit=120
 mark=save-log-read-mark
 end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
 mkdir "$scan/0" "$scan/1"
@@ -109,8 +110,9 @@ while IFS= read -r -d '' f; do
   label[n]="${f#"$stage"/}"; copy[n]="$n/$name"
 done < <(find "$stage" ! -type d -print0)
 code=0
-(cd "$scan" && gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow \
+(cd "$scan" && timeout -k 5 "$scan_limit" gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow \
   -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
+if [ "$code" = 124 ]; then echo "save-log: gitleaks did not finish in $scan_limit s; nothing was saved" >&2; exit 1; fi
 rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan" "$((n + 1))")" || rc=$?
 if [ "$rc" != 0 ]; then
   cat "$tmp/found"
