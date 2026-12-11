@@ -260,8 +260,7 @@ The `.mock-note` text is mockup-only and needs no key.
   ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@container#browser_compatibility)).
   An older browser ignores them: the cart stays in the first row at narrow widths and can cover its
   neighbours.
-- Floor: Chrome/Edge 105, Safari 16 (for container queries), Firefox 121 (for `:has`). Everything else
-  works from Safari 14 and Chrome 90.
+- Floor: Chrome/Edge 105, Safari 16 (for container queries), Firefox 121 (for `:has`).
 
 ### Where the mockup differs from what the app should do
 
