@@ -80,23 +80,25 @@ if [ "$skipped" -gt 0 ]; then
   echo "save-log: $skipped file(s) not text, left out and recorded in not-kept.txt" >&2
 fi
 mark=save-log-read-mark
-marked() { cat "$1"; [ -z "$(tail -c 1 "$1")" ] || echo; echo "$mark"; }
+end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
 mkdir "$scan/0" "$scan/1"
-{ find "$stage" ! -type d -printf '%P\n'; echo "$mark"; } > "$scan/0/file.txt"
-printf '%s\n%s\n' "$msg" "$mark" > "$scan/1/file.txt"
+find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
+printf '%s\n' "$msg" > "$scan/1/file.txt"; end_with_mark "$scan/1/file.txt"
 label=("the list of file names" "the commit message")
 printf '0/file.txt\t(file names)\n1/file.txt\t(commit message)\n' > "$tmp/map"
 n=1
 while IFS= read -r -d '' f; do
   n=$((n + 1)); name=file.txt
   if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
-  mkdir "$scan/$n" && marked "$f" > "$scan/$n/$name"
+  mkdir "$scan/$n" && cp "$f" "$scan/$n/$name" && end_with_mark "$scan/$n/$name"
   label[n]="${f#"$stage"/}"
   printf '%s\t%s\n' "$n/$name" "${label[n]}" >> "$tmp/map"
 done < <(find "$stage" ! -type d -print0)
 code=0
 (cd "$scan" && gitleaks dir . --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
   -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
+rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan")" || rc=$?
+if [ "$rc" != 0 ] || grep -qxE '(secret|unread) 0' <<<"$check"; then sed -i '3,$d' "$tmp/map"; fi
 awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
   match($0, /^(File|Fingerprint): +/) { rest = substr($0, RLENGTH + 1); key = rest; sub(/:.*/, "", key)
     if (key in map) $0 = substr($0, 1, RLENGTH) map[key] substr(rest, length(key) + 1) }
@@ -104,9 +106,8 @@ awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
   $0 ~ "^RuleID: +" mark "$" { marks = 1 }
   /^$/ { if (!marks) printf "%s", block; block = ""; marks = 0 }
   END { if (!marks) printf "%s", block }' "$tmp/map" "$tmp/found"
-rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan")" || rc=$?
 if [ "$rc" != 0 ]; then echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2; exit 1; fi
-if grep -qx secret <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
+if grep -q '^secret ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
 unread="$(sed -n 's/^unread //p' <<<"$check")"
 if [ -n "$unread" ]; then
   [ "${unread%%$'\n'*}" != 0 ] || unread=0

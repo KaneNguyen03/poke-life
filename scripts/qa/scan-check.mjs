@@ -17,7 +17,10 @@ try {
       return !read.has(`${copy}:${lastLine(copy)}`);
     })
     .map((n) => `unread ${n}`);
-  if (findings.some((f) => f.RuleID !== MARK)) lines.unshift('secret');
+  const secrets = new Set(
+    findings.filter((f) => f.RuleID !== MARK).map((f) => Number(String(f.File).split('/')[0])),
+  );
+  lines.unshift(...[...secrets].sort((a, b) => a - b).map((n) => `secret ${n}`));
   process.stdout.write(lines.map((line) => `${line}\n`).join(''));
 } catch {
   process.exitCode = 2;

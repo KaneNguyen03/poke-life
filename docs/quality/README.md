@@ -101,17 +101,20 @@ scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<
 The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
 through a character, or a test that printed a binary byte, does not cost the log.
 
-The commit message is scanned too. Each scan copy ends with a read mark, a line that a rule of
-`gitleaks-logs.toml` matches, and the save is refused (exit 3) unless gitleaks reports that mark on
-the copy's last line. The refusal names the file, or "the list of file names", and the reason, and
-prints none of its content. That refuses what gitleaks skips by content, text whose first bytes
-carry a binary file signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it
-does not read to its end for any other reason. gitleaks runs inside the scan folder, so neither
-the path of the temporary folder (a `TMPDIR` under `node_modules/` hid every file) nor a
-`.gitleaksignore` in the caller's folder hides a file or a finding. The scan still does not
-promise to refuse a secret split by a chunk cut or whose rule's keyword falls in another chunk
-(above), a value gitleaks' default allowlist passes (a GitHub token that holds the word `false`
-passes), an entropy match in a run log (the relaxation), or anything no rule describes.
+The commit message is scanned too. Each scan copy ends with a blank line and a read mark, a line
+that a rule of `gitleaks-logs.toml` matches, and the save is refused (exit 3) unless gitleaks
+reports that mark on the copy's last line; the blank line keeps a chunk cut out of the mark. The
+refusal names the file, or "the list of file names", and the reason, and prints none of its
+content. That refuses what gitleaks skips by content, text whose first bytes carry a binary file
+signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it does not read to its
+end for any other reason. When the list of file names was not read or holds a finding, the printed
+findings name each file by its scan copy (`2/file.txt`), never by its name. gitleaks runs inside
+the scan folder, so neither the path of the temporary folder (a `TMPDIR` under `node_modules/` hid
+every file) nor a `.gitleaksignore` in the caller's folder hides a file or a finding. The scan
+still does not promise to refuse a secret split by a chunk cut or whose rule's keyword falls in
+another chunk (above), a value gitleaks' default allowlist passes (a GitHub token that holds the
+word `false` passes), an entropy match in a run log (the relaxation), or anything no rule
+describes.
 
 | Record | Kept |
 | --- | --- |
