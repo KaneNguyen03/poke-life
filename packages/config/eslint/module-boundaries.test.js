@@ -72,6 +72,11 @@ ruleTester.run('module-boundaries', moduleBoundaries, {
       code: 'export const load = () => import(`../catalog/catalog.service.js`);',
     },
     {
+      name: 'a test may import another test file',
+      filename: `${API}/modules/orders/orders.int.test.ts`,
+      code: "import { order } from './orders.fixture.test.js';",
+    },
+    {
       name: 'a package import is not a module edge',
       filename: `${API}/modules/catalog/catalog.service.ts`,
       code: "import { Injectable } from '@nestjs/common';",
@@ -254,6 +259,18 @@ ruleTester.run('module-boundaries', moduleBoundaries, {
       filename: `${API}/modules/orders/orders.service.ts`,
       code: "export import demo = require('../demo/scope.js');",
       errors: [reexport('orders', 'demo')],
+    },
+    {
+      name: 'a checkout under a folder path that already holds apps/api',
+      filename: '/home/apps/api/poke-life/apps/api/src/modules/catalog/catalog.service.ts',
+      code: "import { OrdersService } from '../orders/orders.service.js';",
+      errors: [crossing('catalog', 'orders')],
+    },
+    {
+      name: 'a file that is not a test importing a test file, which the build leaves out',
+      filename: `${API}/modules/orders/orders.service.ts`,
+      code: "import { order } from './orders.fixture.test.js';",
+      errors: [{ messageId: 'test', data: { specifier: './orders.fixture.test.js' } }],
     },
     {
       name: 'a path that leaves apps/api, into a package or through the workspace link',

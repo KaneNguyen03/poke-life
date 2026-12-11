@@ -74,6 +74,30 @@ ruleTester.run('pure-imports', pureImports, {
       errors: [outside('domain', '../../contracts/src/orders.js', 'no package')],
     },
     {
+      name: 'gap 6: a .spec.ts file is built, so it is judged',
+      filename: `${DOMAIN}/bowl.spec.ts`,
+      code: "import { describe } from 'vitest';",
+      errors: [outside('domain', 'vitest', 'no package')],
+    },
+    {
+      name: 'gap 6: a .test.mts file is built too',
+      filename: `${DOMAIN}/bowl.test.mts`,
+      code: "import { describe } from 'vitest';",
+      errors: [outside('domain', 'vitest', 'no package')],
+    },
+    {
+      name: 'gap 6: a source file importing a test file, which the rule does not judge',
+      filename: `${DOMAIN}/bowl.ts`,
+      code: "import { bowl } from './bowl.fixture.test.js';",
+      errors: [{ messageId: 'test', data: { specifier: './bowl.fixture.test.js' } }],
+    },
+    {
+      name: 'gap 6: a checkout under a folder path that already holds packages/<other>/src',
+      filename: '/home/packages/tools/src/poke-life/packages/domain/src/bowl.ts',
+      code: "import { readFileSync } from 'node:fs';",
+      errors: [outside('domain', 'node:fs', 'no package')],
+    },
+    {
       name: 'gap 6: an import whose path is built at run time',
       filename: `${DOMAIN}/bowl.ts`,
       code: 'export const load = (m: string) => import(m);',

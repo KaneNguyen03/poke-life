@@ -1,7 +1,7 @@
 // Module boundaries of the API (design §6.6). A file under src/modules/<name>/ may import another
 // module only along an edge listed here, and src/common/ may import no module. A new module needs
 // its own row, or every file in it fails lint.
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** Infrastructure modules: any module may use them; they use only `config`. */
 const INFRA = ['config', 'prisma', 'logger', 'http'];
@@ -23,46 +23,45 @@ const EDGES = {
 /** Modules that may import `@poke-life/domain`. */
 const DOMAIN_USERS = ['catalog', 'orders', 'ai'];
 
-/**
- * API files outside `src/modules/` and `src/common/` that may import every module, not only the
- * infrastructure ones: the composition root, which wires each module into the app.
- */
-const WIRING = ['src/app.module.ts'];
+const WIRING = {
+  'src/app.module.ts': 'the composition root, which wires each module into the app',
+};
 
-/**
- * What a module or `src/common/` may import from the API outside `src/modules/` and `src/common/`:
- * the test harness, and only from a test file.
- */
-const TEST_HARNESS = 'test/';
+const OPEN_TO_TESTS = ['test/'];
 
 const API_PACKAGE = '@poke-life/api';
 const KNOWN = new Set([...INFRA, ...Object.keys(EDGES)]);
 
-/** @param {string} filename */
-export const isTest = (filename) => /\.test\.[cm]?tsx?$/.test(filename);
+/** @param {string} path */
+export const isTest = (path) => /\.test\.[jt]s$/.test(path);
 
 /**
- * @typedef {{ root: string, area: 'common' }
- *   | { root: string, area: 'module', module: string }
- *   | { root: string, area: 'outside', path: string }} Place
+ * @typedef {{ area: 'common' } | { area: 'module', module: string }
+ *   | { area: 'outside', path: string }} Place
  */
 
+/** @param {string} file */
+function apiRoot(file) {
+  const parts = file.split(sep);
+  const at = parts.findIndex(
+    (part, i) => part === 'apps' && parts[i + 1] === 'api' && parts[i + 2] === 'src',
+  );
+  return at < 0 ? undefined : parts.slice(0, at + 2).join(sep);
+}
+
 /**
- * Where a path sits in the API package `<root>` (its first `apps/api` folder): under
- * `src/modules/<module>/`, `src/common/`, or elsewhere in the package (`path`, from `<root>`).
+ * @param {string} root
  * @param {string} path
  * @returns {Place | undefined}
  */
-function locate(path) {
-  const parts = path.split(sep);
-  const at = parts.findIndex((part, i) => part === 'apps' && parts[i + 1] === 'api');
-  if (at < 0) return undefined;
-  const root = parts.slice(0, at + 2).join(sep);
-  const [top, area, module] = parts.slice(at + 2);
-  if (top === 'src' && area === 'common') return { root, area: 'common' };
-  if (top === 'src' && area === 'modules' && module !== undefined && parts.length > at + 5)
-    return { root, area: 'module', module };
-  return { root, area: 'outside', path: parts.slice(at + 2).join('/') };
+function locate(root, path) {
+  const parts = relative(root, path).split(sep);
+  if (parts[0] === '..' || isAbsolute(parts.join(sep))) return undefined;
+  const [top, area, module] = parts;
+  if (top === 'src' && area === 'common') return { area: 'common' };
+  if (top === 'src' && area === 'modules' && module !== undefined && parts.length > 3)
+    return { area: 'module', module };
+  return { area: 'outside', path: parts.join('/') };
 }
 
 /**
@@ -81,7 +80,7 @@ const isDomain = (specifier) =>
 
 /**
  * @param {unknown} node
- * @returns {string | undefined} The path a string or a template literal with no expression names.
+ * @returns {string | undefined}
  */
 function pathOf(node) {
   const n = /** @type {import('estree').Node | null | undefined} */ (node);
@@ -176,13 +175,15 @@ export const moduleBoundaries = {
       reexport:
         'Module "{{from}}" may not re-export "{{to}}": its importers would reach "{{to}}" without an edge (design §6.6).',
       escape: 'The path "{{specifier}}" leaves apps/api; import a package by its name.',
+      test: 'Only a test may import the test file "{{specifier}}".',
       unknown:
         'This import has no fixed path, so the module-boundary rule cannot check it; write the path as a string.',
     },
   },
   create(context) {
-    const here = locate(context.filename);
-    if (!here) return {};
+    const root = apiRoot(context.filename);
+    const here = root === undefined ? undefined : locate(root, context.filename);
+    if (root === undefined || !here) return {};
     const from = here.area === 'module' ? here.module : undefined;
     const who = here.area === 'outside' ? here.path : (from ?? 'src/common');
     if (from !== undefined && !KNOWN.has(from)) {
@@ -211,23 +212,26 @@ export const moduleBoundaries = {
       }
       const path =
         specifier === API_PACKAGE || specifier.startsWith(`${API_PACKAGE}/`)
-          ? join(here.root, specifier.slice(API_PACKAGE.length))
+          ? join(root, specifier.slice(API_PACKAGE.length))
           : specifier.startsWith('.') || isAbsolute(specifier)
             ? resolve(dirname(context.filename), specifier)
             : undefined;
       if (path === undefined) return;
-      const target = locate(path);
-      if (target?.root !== here.root) {
+      const target = locate(root, path);
+      if (!target) {
         report('escape', { specifier });
+      } else if (isTest(path) && !isTest(context.filename)) {
+        report('test', { specifier });
       } else if (target.area === 'outside') {
-        const harness = target.path.startsWith(TEST_HARNESS) && isTest(context.filename);
+        const harness =
+          OPEN_TO_TESTS.some((open) => target.path.startsWith(open)) && isTest(context.filename);
         if (here.area !== 'outside' && !harness) report('beyond', { from: who, path: target.path });
       } else if (target.area !== 'module') {
         return;
       } else if (here.area === 'common') {
         report('common', { to: target.module });
       } else if (from === undefined) {
-        if (!INFRA.includes(target.module) && !WIRING.includes(who))
+        if (!INFRA.includes(target.module) && !Object.hasOwn(WIRING, who))
           report('outside', { file: who, to: target.module });
       } else if (!KNOWN.has(target.module) || !allowed(from, target.module)) {
         report('crossing', { from, to: target.module });

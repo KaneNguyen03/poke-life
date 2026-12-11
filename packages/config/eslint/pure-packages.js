@@ -19,15 +19,19 @@ export const pureImports = {
     messages: {
       outside:
         'packages/{{name}} may import only its own files and {{allowed}}, not "{{specifier}}".',
+      test: 'Only a test may import the test file "{{specifier}}".',
       unknown:
         'This import has no fixed path, so the pure-package rule cannot check it; write the path as a string.',
     },
   },
   create(context) {
     const parts = context.filename.split(sep);
-    const at = parts.findIndex((part, i) => part === 'packages' && parts[i + 2] === 'src');
+    const at = parts.findIndex(
+      (part, i) =>
+        part === 'packages' && parts[i + 2] === 'src' && Object.hasOwn(PURE, parts[i + 1] ?? ''),
+    );
     const name = parts[at + 1] ?? '';
-    const allow = Object.hasOwn(PURE, name) ? PURE[name] : undefined;
+    const allow = at < 0 ? undefined : PURE[name];
     if (at < 0 || !allow || isTest(context.filename)) return {};
     const root = parts.slice(0, at + 2).join(sep);
     return importSources(context, (node, specifier, how) => {
@@ -36,11 +40,17 @@ export const pureImports = {
         context.report({ node, messageId: 'unknown' });
         return;
       }
-      const own =
+      const path =
         specifier.startsWith('.') || isAbsolute(specifier)
-          ? !relative(root, resolve(dirname(context.filename), specifier)).startsWith('..')
-          : allow.some((p) => specifier === p || specifier.startsWith(`${p}/`));
-      if (!own)
+          ? resolve(dirname(context.filename), specifier)
+          : undefined;
+      const own =
+        path === undefined
+          ? allow.some((p) => specifier === p || specifier.startsWith(`${p}/`))
+          : relative(root, path).split(sep)[0] !== '..';
+      if (path !== undefined && isTest(path))
+        context.report({ node, messageId: 'test', data: { specifier } });
+      else if (!own)
         context.report({
           node,
           messageId: 'outside',
