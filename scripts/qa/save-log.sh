@@ -18,9 +18,11 @@
 # any binary) is left out and recorded in <path-in-qa-logs>/not-kept.txt with its reason, name,
 # size and sha256; the save still exits 0 and prints "not kept: <n>".
 # Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
-# or fix the call (the folder exists already, gitleaks or iconv is missing, the push failed).
-# Exit 3, "this content may not be kept": gitleaks flags a kept file, a file holds the value of a
-# token from the environment, or a single-file source is not text.
+# or fix the call (the folder exists already, gitleaks or iconv is missing, gitleaks left no
+# report, the push failed).
+# Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names or the commit
+# message, gitleaks did not read one of them to its end, a file holds the value of a token from the
+# environment, or a single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
 # QA_LOGS_REPLACE=qa-log.md lets the regenerated QA log replace itself; nothing else is replaced.
 # Self-test: scripts/qa/qa.test.sh
@@ -77,22 +79,43 @@ if [ "$skipped" -gt 0 ]; then
   cat "$tmp/not-kept" >> "$stage/not-kept.txt"
   echo "save-log: $skipped file(s) not text, left out and recorded in not-kept.txt" >&2
 fi
-mkdir "$scan/0"; find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"
-n=0; printf '%s\t%s\n' "$scan/0/file.txt" "(file names)" > "$tmp/map"
+mark=save-log-read-mark
+marked() { cat "$1"; [ -z "$(tail -c 1 "$1")" ] || echo; echo "$mark"; }
+mkdir "$scan/0" "$scan/1"
+{ find "$stage" ! -type d -printf '%P\n'; echo "$mark"; } > "$scan/0/file.txt"
+printf '%s\n%s\n' "$msg" "$mark" > "$scan/1/file.txt"
+label=("the list of file names" "the commit message")
+printf '0/file.txt\t(file names)\n1/file.txt\t(commit message)\n' > "$tmp/map"
+n=1
 while IFS= read -r -d '' f; do
   n=$((n + 1)); name=file.txt
   if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
-  mkdir "$scan/$n" && cp "$f" "$scan/$n/$name"
-  printf '%s\t%s\n' "$scan/$n/$name" "${f#"$stage"/}" >> "$tmp/map"
+  mkdir "$scan/$n" && marked "$f" > "$scan/$n/$name"
+  label[n]="${f#"$stage"/}"
+  printf '%s\t%s\n' "$n/$name" "${label[n]}" >> "$tmp/map"
 done < <(find "$stage" ! -type d -print0)
 code=0
-gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
-  -c "$here/gitleaks-logs.toml" > "$tmp/found" 2>&1 || code=$?
-awk -F'\t' 'FILENAME == ARGV[1] { map[$1] = $2; next }
-  /^(File|Fingerprint):/ { for (k in map) { i = index($0, k); if (i) $0 = substr($0, 1, i - 1) map[k] substr($0, i + length(k)) } }
-  { print }' "$tmp/map" "$tmp/found"
-if [ "$code" -ne 0 ]; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
-rm -rf "$scan" "$tmp/map" "$tmp/found" "$tmp/not-kept"
+(cd "$scan" && gitleaks dir . --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
+  -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
+awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
+  match($0, /^(File|Fingerprint): +/) { rest = substr($0, RLENGTH + 1); key = rest; sub(/:.*/, "", key)
+    if (key in map) $0 = substr($0, 1, RLENGTH) map[key] substr(rest, length(key) + 1) }
+  { block = block $0 "\n" }
+  $0 ~ "^RuleID: +" mark "$" { marks = 1 }
+  /^$/ { if (!marks) printf "%s", block; block = ""; marks = 0 }
+  END { if (!marks) printf "%s", block }' "$tmp/map" "$tmp/found"
+rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan")" || rc=$?
+if [ "$rc" != 0 ]; then echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2; exit 1; fi
+if grep -qx secret <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
+unread="$(sed -n 's/^unread //p' <<<"$check")"
+if [ -n "$unread" ]; then
+  [ "${unread%%$'\n'*}" != 0 ] || unread=0
+  for n in $unread; do
+    echo "save-log: ${label[n]}: the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved" >&2
+  done
+  exit 3
+fi
+rm -rf "$scan" "$tmp/map" "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
 
 repo="$(git rev-parse --show-toplevel)"
 slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"

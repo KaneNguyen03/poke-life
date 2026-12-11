@@ -233,6 +233,38 @@ ok "$(GH_TOKEN="$envtok" save "$t/a/env" "pr/2/abcdef0/live-20261129T000204Z")" 
 mkdir -p "$t/a/clean" && for f in diagram.svg shot.PNG; do echo "harmless text" > "$t/a/clean/$f"; done
 ok "$(save "$t/a/clean" "pr/2/abcdef0/live-20261129T000202Z")" 0 "SF-A harmless text is saved whatever its name (.svg, .PNG)"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/2/abcdef0/live-20261129T000202Z/not-kept.txt" 2>/dev/null; ok $? 128 "SF2 a folder of text only gets no not-kept.txt"
+unread_why="the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved"
+signed() { mkdir -p "$t/sig/$1"; { printf '%b' "$2"; printf '\nlog\ntoken %s\n' "$(fake_token)"; } > "$t/sig/$1/out.txt"; }
+signed tar "log line\n$(head -c 248 /dev/zero | tr '\0' a)ustar"
+signed pdf '%PDF-1.7'
+signed exe MZ
+signed zip 'PK\003\004'
+ok "$(save "$t/sig/tar" "pr/3/abcdef0/fix-20261211T000001Z")" 3 "a text file holding a token behind a tar signature at byte 257 is refused: gitleaks skips it"
+ok "$(cat "$t/out")" "save-log: out.txt: $unread_why" "and the refusal names the file and the reason, and prints none of its content"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000001Z" 2>/dev/null; ok $? 128 "and nothing is on the branch"
+i=1; for k in pdf exe zip; do i=$((i + 1)); printf '%s ' "$(save "$t/sig/$k" "pr/3/abcdef0/fix-20261211T00000${i}Z")"; done > "$t/sig/codes"
+ok "$(cat "$t/sig/codes")" "3 3 3 " "so is one behind a PDF, an EXE or a zip signature at byte 0"
+mkdir -p "$t/sig/names" && printf 'MZ harmless\n' > "$t/sig/names/%PDF-$(fake_token).txt"
+ok "$(save "$t/sig/names" "pr/3/abcdef0/fix-20261211T000005Z")" 3 "a file named %PDF-<token>.txt is refused: the list of file names starts with a signature"
+ok "$(cat "$t/out")" "save-log: the list of file names: $unread_why" "and the refusal names no file, not even the unread file whose name the list holds"
+mkdir -p "$t/sig/msg" && echo harmless > "$t/sig/msg/a.txt"
+ok "$(save "$t/sig/msg" "pr/3/abcdef0/fix-20261211T000006Z" "qa-logs: $(fake_token)")" 3 "a commit message holding a token is refused: the message is scanned"
+grep -qE '^File: +\(commit message\)$' "$t/out"; ok $? 0 "and the finding names the commit message"
+ok "$(grep -c save-log-read-mark "$t/out")" 0 "and no read mark is printed"
+mkdir -p "$t/sig/tmp/node_modules/x" "$t/sig/plain" && echo "token $(fake_token)" > "$t/sig/plain/a.txt"
+ok "$(TMPDIR="$t/sig/tmp/node_modules/x" save "$t/sig/plain" "pr/3/abcdef0/fix-20261211T000007Z")" 3 "a token is refused when the temporary folder is a path gitleaks ignores (node_modules/)"
+mkdir -p "$t/failgl"; printf '#!/bin/sh\nexit 2\n' > "$t/failgl/gitleaks"; chmod 700 "$t/failgl/gitleaks"
+ok "$(PATH="$t/failgl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000008Z")" 1 "a gitleaks that fails without a report stops save-log.sh (exit 1): try again"
+rm -rf "$t/qa-nocheck" && cp -R "$here" "$t/qa-nocheck" && printf 'process.exit(1);\n' > "$t/qa-nocheck/scan-check.mjs"
+ok "$(cd "$repo" && "$t/qa-nocheck/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000010Z" >"$t/out" 2>&1; echo $?)" 1 "a scan check that exits 1, as node does on a crash, stops save-log.sh (exit 1), never 'found a secret'"
+mkdir -p "$t/earlygl"; cat > "$t/earlygl/gitleaks" <<'EOF'
+#!/bin/sh
+while [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done
+sep=; { printf '['; for f in */*; do printf '%s{"RuleID":"save-log-read-mark","File":"%s","StartLine":1}' "$sep" "$f"; sep=,; done; printf ']'; } > "$r"
+exit 1
+EOF
+chmod 700 "$t/earlygl/gitleaks"
+ok "$(PATH="$t/earlygl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000009Z") $(grep -cF "$unread_why" "$t/out")" "3 1" "a read mark found before a copy's last line does not count as read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into the folder"
@@ -673,6 +705,9 @@ rm -rf "$t/v6p"; mkdir -p "$t/v6p"; printf 'Error: connect ECONNREFUSED %s:%s\n'
 ok "$(save "$t/v6p" "pr/51/abcdef0/review-20261207T000051Z")" 3 "save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port"
 rm -rf "$t/v6p-shown"; mkdir -p "$t/v6p-shown"; (ran 1 "stub v6 short port" "$t/v6p/out.txt") > "$t/v6p-shown/out.txt"
 ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>" "and ran masks the full address with its port"
+v6groups=(fd7a 115c a1e0 ab12 c4d3 e9f0 b7a6 d1e2 fa9b ce07)
+rm -rf "$t/v6s"; mkdir -p "$t/v6s"; printf 'peer %s:%s:%s:%s:%s:%s:%s:%s\nretry %s:%s:%s:%s::%s\n' "${v6groups[@]:0:8}" "${v6groups[@]:0:3}" "${v6groups[@]:8:2}" > "$t/v6s/out.txt"
+ok "$(save "$t/v6s" "pr/51/abcdef0/review-20261207T000052Z") $(grep -ciE "$(IFS='|'; echo "${v6groups[*]}")" "$t/out")" "3 0" "save-log.sh refuses a full and a compressed tailnet IPv6 address, and its printout holds no group of either"
 node -e '
 const [a, b, c] = ["7a", "115c", "a1e0"];
 const pre = `fd${a}:${b}:${c}`;
@@ -718,19 +753,22 @@ const [tsv, report, shown, root] = process.argv.slice(1);
 const rows = fs.readFileSync(tsv, "utf8").trim().split("\n").map((l) => l.split("\t"));
 const refused = new Set(JSON.parse(fs.readFileSync(report, "utf8")).map((f) => Number(f.File.slice(root.length + 1).split("/")[0])));
 const printed = fs.readFileSync(shown, "utf8").split("\n").slice(1, rows.length + 1).map((l) => l.replace(/^     \| /, ""));
-const out = { rule: [], mask: [], together: [] };
+const out = { rule: [], mask: [], together: [], whole: [] };
+const placeholder = "<tailnet address>";
 rows.forEach(([want, what, line], i) => {
   const byRule = refused.has(i + 1);
   const byMask = /<tailnet address [0-9]+>/.test(printed[i]) && !/fd7a:115c:a1e0/i.test(printed[i]);
   if (byRule !== (want === "refuse")) out.rule.push(what);
   if (byMask !== (want === "refuse")) out.mask.push(what);
   if (byRule !== byMask) out.together.push(what);
+  if (want === "refuse" && printed[i].replace(/<tailnet address [0-9]+>/g, placeholder) !== line.replace(/fd7a:115c:a1e0[0-9a-f:]*/i, placeholder)) out.whole.push(what);
 });
-for (const k of ["rule", "mask", "together"]) fs.writeFileSync(`${shown}.${k}`, out[k].join("; ") || "none");
+for (const k of ["rule", "mask", "together", "whole"]) fs.writeFileSync(`${shown}.${k}`, out[k].join("; ") || "none");
 ' "$t/v6-forms.tsv" "$t/v6-scan.json" "$t/v6-forms-shown" "$t/v6-scan"
 ok "$(cat "$t/v6-forms-shown.rule")" none "the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses"
 ok "$(cat "$t/v6-forms-shown.mask")" none "and ran masks exactly the same forms, leaving no tailnet prefix in what it prints"
 ok "$(cat "$t/v6-forms-shown.together")" none "and the rule and the mask agree on every form"
+ok "$(cat "$t/v6-forms-shown.whole")" none "and ran prints each refused form as its line with the whole run (the prefix and every hex digit and colon after it) replaced by one placeholder"
 printf 'connect to %s: timed out\nretry %s: timed out\n' "$v6full" "$v6full" > "$t/v6-e2e-run"
 rm -rf "$t/v6-e2e"; mkdir -p "$t/v6-e2e"; (ran 1 "stub v6 colon text" "$t/v6-e2e-run") > "$t/v6-e2e/out.txt"
 ok "$(grep -ci 'fd7a:115c:a1e0' "$t/v6-e2e/out.txt") $(save "$t/v6-e2e" "pr/51/abcdef0/review-20261207T000061Z")" "0 0" "a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it"
@@ -764,7 +802,7 @@ for (let i = 0; i < words.length; i++) {
 process.stdout.write(out.join(" "));
 ' "$@"
 }
-ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
+ok "$(flags_of "$here/save-log.sh" 'gitleaks dir .')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
 total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
 ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
