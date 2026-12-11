@@ -30,9 +30,9 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, gitleaks fails and leaves no report, the push failed for a reason other than a race | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
-| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, a file holds the value of a token from the environment, or a single-file source is not text | `withheld.txt`, for good |
+| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names or the commit message, or does not read one of them to its end, a file holds the value of a token from the environment, or a single-file source is not text | `withheld.txt`, for good |
 
 A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
 Gitleaks prints its findings with `--redact`, so a refused secret never reaches a public Actions
@@ -57,9 +57,10 @@ mechanisms can print whole:
 - it skips a file whose first chunk carries a binary file signature, some of them at fixed offsets;
 - it tries a rule only on a chunk that holds one of that rule's keywords.
 
-`save-log.sh` scans the saved log with the same scanner and rules, so it can miss the same
-crafted text: a log built around a signature at a fixed offset can pass it and reach `qa-logs`.
-So neither the public CI log of `qa-scripts` nor `qa-logs` is guaranteed to refuse such text. A
+`save-log.sh` scans the saved log with the same scanner and rules, and refuses a file gitleaks
+skips (below), so a log built around a signature no longer reaches `qa-logs`. Text built around a
+chunk cut or a keyword can still pass it. So neither the public CI log of `qa-scripts` nor
+`qa-logs` is guaranteed to refuse such text. A
 tailnet IPv6 address is matched as its prefix and every hex digit and colon after it, so a port
 directly after it is refused and masked with it, as one placeholder.
 
@@ -99,6 +100,18 @@ scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<
 `failed-jobs.log`) keeps its name for the one relaxation in `scripts/qa/gitleaks-logs.toml`.
 The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
 through a character, or a test that printed a binary byte, does not cost the log.
+
+The commit message is scanned too. Each scan copy ends with a read mark, a line that a rule of
+`gitleaks-logs.toml` matches, and the save is refused (exit 3) unless gitleaks reports that mark on
+the copy's last line. The refusal names the file, or "the list of file names", and the reason, and
+prints none of its content. That refuses what gitleaks skips by content, text whose first bytes
+carry a binary file signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it
+does not read to its end for any other reason. gitleaks runs inside the scan folder, so neither
+the path of the temporary folder (a `TMPDIR` under `node_modules/` hid every file) nor a
+`.gitleaksignore` in the caller's folder hides a file or a finding. The scan still does not
+promise to refuse a secret split by a chunk cut or whose rule's keyword falls in another chunk
+(above), a value gitleaks' default allowlist passes (a GitHub token that holds the word `false`
+passes), an entropy match in a run log (the relaxation), or anything no rule describes.
 
 | Record | Kept |
 | --- | --- |
