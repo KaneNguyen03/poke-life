@@ -284,7 +284,7 @@ mkdir -p "$t/onemkdir" "$t/sig/copy2" && echo "token $(fake_token)" > "$t/sig/co
 printf '#!/bin/sh\ncase "$1" in */2) if [ ! -e "%s" ]; then : > "%s"; echo "mkdir: No space left on device" >&2; exit 1; fi ;; esac\nexec %s "$@"\n' "$t/onemkdir/failed" "$t/onemkdir/failed" "$(command -v mkdir)" > "$t/onemkdir/mkdir"; chmod 700 "$t/onemkdir/mkdir"
 ok "$(PATH="$t/onemkdir:$PATH" save "$t/sig/copy2" "pr/3/abcdef0/fix-20261211T000018Z") $(grep -cxF "save-log: a.txt: no scan copy could be made; nothing was saved" "$t/out") $([ -e "$t/onemkdir/failed" ] && echo once)" "1 1 once" "S2 a scan copy that cannot be made stops the save (exit 1), naming its file"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000018Z" 2>/dev/null; ok $? 128 "S2 and nothing is on the branch"
-mkdir -p "$t/count/0" "$t/count/1" && for i in 0 1; do printf 'x\n\nsave-log-read-mark\n' > "$t/count/$i/file.txt"; done
+mkdir -p "$t/count/0" "$t/count/1" && for i in 0 1; do printf 'x\n\nend\n' > "$t/count/$i/file.txt"; done
 printf '[{"RuleID":"save-log-read-mark","File":"0/file.txt","StartLine":3},{"RuleID":"save-log-read-mark","File":"1/file.txt","StartLine":3}]' > "$t/count.json"
 ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "unread 2/" "S2 scan-check counts a copy that was never made as unread"
 mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig/utf7/.gitattributes" && printf 'token %s\n' "$(fake_token)" | iconv -f UTF-8 -t UTF-7 > "$t/sig/utf7/out.txt"
@@ -296,6 +296,9 @@ mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks
 start=$SECONDS
 ok "$(grep -c '^scan_limit=2$' "$t/qa-slow/save-log.sh") $(cd "$repo" && PATH="$t/hanggl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000022Z" >"$t/out" 2>&1; echo $?) $(grep -c 'gitleaks did not finish in 2 s' "$t/out") $((SECONDS - start < 30))" "1 1 1 1" "N6 a gitleaks that never returns ends the save at the time limit (exit 1), and says so"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000022Z" 2>/dev/null; ok $? 128 "N6 and nothing is on the branch"
+grep -A3 '^id = "save-log-read-mark"$' "$here/gitleaks-logs.toml" | tr '\n' ' ' > "$t/quote-run"; echo >> "$t/quote-run"
+(ran 1 "stub quote of the read-mark rule" "$t/quote-run") > "$t/quote-shown"
+ok "$(grep -c 'held back' "$t/quote-shown") $(grep -cF "regex = '''save-log-read-mark-" "$t/quote-shown")" "0 1" "N3 a failing output that quotes the read-mark rule prints whole: the rule matches neither its id nor its own regex"
 ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"

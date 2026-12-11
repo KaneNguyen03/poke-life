@@ -93,7 +93,7 @@ git -C "$tmp" config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config use
 if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then git -C "$tmp" config credential.helper '!gh auth git-credential'; fi
 
 scan_limit=120
-mark=save-log-read-mark
+mark="save-log-read-mark-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
 mkdir "$scan/0" "$scan/1"
 find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
