@@ -40,6 +40,7 @@ if [ -n "$replace" ] && { [ "$replace" != qa-log.md ] || [ "$dest" != qa-log.md 
   exit 2
 fi
 [ -e "$src" ] || { echo "save-log: $src does not exist" >&2; exit 2; }
+shown="$src"; [ -d "$src" ] || shown="the file given"
 if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md)$ ]] || [[ "$dest" == *..* ]]; then
   echo "save-log: '$dest' does not follow the layout (see the header of this script)" >&2
   exit 2
@@ -48,7 +49,7 @@ fi
 for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
   val="${!var:-}"
   if [ ${#val} -gt 8 ] && grep -rqsF -- "$val" "$src"; then
-    echo "save-log: $src contains the value of \$$var; redact it first" >&2
+    echo "save-log: $shown contains the value of \$$var; redact it first" >&2
     exit 3
   fi
 done
@@ -144,7 +145,7 @@ unread="$(sed -n 's/^unread //p' <<<"$check")"
 for i in $unread; do
   [[ " ${uncopied[*]} " == *" $i "* ]] || echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
 done
-if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; fi
+if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $shown; nothing was saved" >&2; fi
 [ "${#uncopied[@]}" = 0 ] || exit 1
 if grep -q '^finding ' <<<"$check"; then exit 3; fi
 [ -z "$unread" ] || exit 3
@@ -174,7 +175,7 @@ for attempt in 1 2 3 4 5; do
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
   git -C "$tmp" add -A
   if ! cmp -s <(scanned_blobs) <(committed_blobs); then
-    echo "save-log: git would commit bytes the secret scan did not read (an attribute, a filter or an ignore rule in $src changed what is added); nothing was saved" >&2
+    echo "save-log: git would commit bytes the secret scan did not read (an attribute, a filter or an ignore rule in $shown changed what is added); nothing was saved" >&2
     exit 3
   fi
   if git -C "$tmp" diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi

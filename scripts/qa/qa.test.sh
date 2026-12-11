@@ -309,6 +309,8 @@ ok "$(GH_TOKEN="$(head -c 30 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 
 chmod 600 "$t/sig/unreadable/$nametok.txt"
 nametok="$(fake_token)"; png1x1 > "$t/sig/$nametok.png"
 ok "$(save "$t/sig/$nametok.png" "pr/3/abcdef0/fix-20261211T000024Z") $(grep -cF "${nametok:4}" "$t/out")" "3 0" "N4 a single file that is not text is refused, and the printout holds no part of its name"
+nametok="$(fake_token)"; ctok="$(fake_token)"; mkdir -p "$t/sig/single" && echo "token $ctok" > "$t/sig/single/%PDF-$nametok.txt"
+ok "$(save "$t/sig/single/%PDF-$nametok.txt" "pr/3/abcdef0/fix-20261211T000028Z") $(grep -cF "${nametok:4}" "$t/out") $(GH_TOKEN="$ctok" save "$t/sig/single/%PDF-$nametok.txt" "pr/3/abcdef0/fix-20261211T000029Z") $(grep -cF "${nametok:4}" "$t/out") $(grep -c "the file given contains the value" "$t/out")" "3 0 3 0 1" "N4 a single file named %PDF-<token>.txt holding a token, or the value of \$GH_TOKEN, is refused, and the printout holds no part of its name"
 mkdir -p "$t/sig/ro-dir/sub" "$t/n5tmp" && echo "a log" > "$t/sig/ro-dir/sub/a.txt" && png1x1 > "$t/sig/ro-dir/sub/shot.png" && chmod 555 "$t/sig/ro-dir/sub"
 ok "$(TMPDIR="$t/n5tmp" save "$t/sig/ro-dir" "pr/3/abcdef0/fix-20261211T000025Z") $(find "$t/n5tmp" -mindepth 1 | wc -l)" "0 0" "N5 a read-only sub-folder saves its text (exit 0), and leaves nothing in the temporary folder"
 chmod 755 "$t/sig/ro-dir/sub"
