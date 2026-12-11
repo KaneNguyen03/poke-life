@@ -183,7 +183,7 @@ export const moduleBoundaries = {
       beyond:
         '"{{from}}" may not import "{{path}}": of apps/api outside src/modules and src/common, only test/ is open to it, and only in a test.',
       reexport:
-        'Module "{{from}}" may not re-export "{{to}}": its importers would reach "{{to}}" without an edge (design §6.6).',
+        'Module "{{from}}" may not re-export "{{to}}": a module exports only its own code, so no importer reaches "{{to}}" without an edge of its own (design §6.6).',
       escape: 'The path "{{specifier}}" leaves apps/api; import a package by its name.',
       test: 'Only a test may import the test file "{{specifier}}".',
       unknown:
@@ -249,7 +249,7 @@ export const moduleBoundaries = {
           report('outside', { file: who, to: target.module });
       } else if (!KNOWN.has(target.module) || !allowed(from, target.module)) {
         report('crossing', { from, to: target.module });
-      } else if (reexport && target.module !== from) {
+      } else if (reexport && target.module !== from && !INFRA.includes(target.module)) {
         report('reexport', { from, to: target.module });
       }
     };

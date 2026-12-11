@@ -67,6 +67,16 @@ ruleTester.run('module-boundaries', moduleBoundaries, {
       code: "export { Clock } from '../../common/clock.js';\nexport * from './auth.service.js';",
     },
     {
+      name: 'a module may re-export an infrastructure module, open to every module already',
+      filename: `${API}/modules/stats/index.ts`,
+      code: "export { PrismaService } from '../prisma/prisma.service.js';",
+    },
+    {
+      name: 'an infrastructure module may re-export config',
+      filename: `${API}/modules/logger/index.ts`,
+      code: "export { AppConfig } from '../config/app-config.js';",
+    },
+    {
       name: 'an import() whose path is a template literal with no expression, along an allowed edge',
       filename: `${API}/modules/orders/orders.service.ts`,
       code: 'export const load = () => import(`../catalog/catalog.service.js`);',
