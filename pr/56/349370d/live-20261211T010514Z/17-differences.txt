@@ -1,0 +1,44 @@
+Plan PR 13a, head 349370d (review 6287707772's fix round): differences from the Market Table reference,
+each classed as the plan asks (content, spec, later, defect).
+
+Header against menu-390.png, menu-1440.png, menu-390-dark-first-screen.png (07-header-diff.txt: the header
+with two items in the cart against the same region of each reference; a pixel counts when a channel
+differs by more than 40 of 255): 700 px (1.24 %), 141 px (0.13 %), 682 px (1.21 %), the same figures as at
+7a32646, all on glyph edges.
+1. content: the cart count is 0 in the page captures; 06-header-cart.txt shows the brand bubble with 2.
+2. content: the sandbox email (guest-<16 hex>@sandbox.invalid) is longer than the mockup's and wraps after
+   "guest-" at 390 when signed in; Sign out stays beside it.
+3. spec: light --color-line-strong #947f6c (design 7.4.2; reference README, departure 2).
+4. spec: nav links, the cart pill below 1024 px and EN/VI use --text-sm's line height 1.35 (design 7.4.4);
+   the mockup inherits 1.55, so their text sits up to 1 px differently.
+5. spec: buttons now use their text size's line height (1.35, 1.55; design 7.4.4) instead of the
+   mockup's 1.2 (QA N1); at 100 % the labels sit up to 1 px differently and nothing else moves.
+6. spec: the current-page bar is 2 px (design 7.4.6); the mockup's is 3 px.
+7. spec: the wordmark link's focus ring surrounds "Poke Life" only; the bowl mark sits beside the link.
+No defect.
+
+What the B1 fix changes, by width (09 to 14, and captures/vi, captures/wide):
+8. Below 1024 px the cart stays at the right of row 1 while the header row holds the wordmark block and
+   the cart (17.75rem in English, 22.25rem in Vietnamese, root-relative, so enlarged text counts);
+   otherwise it joins the nav in row 2. Vietnamese at 320 to 375 px: row 1 the wordmark block, row 2
+   "Tự làm bát poke" and the cart, row 3 EN/VI and Đăng nhập. At 390 in both languages the rows are the
+   reference's. The mockup at 360 Vietnamese keeps its cart in row 1, where its slot badge touches it.
+9. The language switch and the session wrap to the next row when row 2 cannot hold them, as the mockup
+   moves Đăng nhập at 360 (design 7.4.6 names the rows; it does not say what happens when they overflow).
+10. From 1200 px the header wraps instead of squeezing: English signed in at 1200 and 1440 keeps the
+    reference's single row; Vietnamese signed in puts the session on a right-aligned row of its own (at
+    7a32646 its nav ran under the slot badge). Design 7.4.6 says "one row from 1200 px": declared in the
+    PR body.
+
+Page captures against 7a32646 (15-captures-vs-7a32646.txt):
+11. menu 1440 (4) and menu 390 vi (2): identical.
+12. menu 390 en, builder (8): only button labels, by up to 1 px (5 above).
+13. orders (8): a different demo guest each run (its email: content, rows 187-197 at 390); at 1440 Vietnamese the session row
+    (10 above), which moves the page down by one header row.
+
+Not from 13a
+14. Three 401s on POST /api/v1/auth/refresh, the signed-out session probe (the reviewer found the same on
+    main).
+15. At 320 to 375 px with 175 or 200 % text the menu's product cards are wider than the viewport
+    (header probe: "page scrollWidth"); the header itself has nothing past the viewport. The menu
+    (13c) lays them out.
