@@ -280,6 +280,13 @@ printf "env A=%s B=%s host %s %s:%s:%s:%s:%s:%s:%s:%s\n" "$tok1" "$tok2" "$v4" f
 ok "$(save "$t/sig/line" "pr/3/abcdef0/fix-20261211T000016Z") $(grep -cF -f "$t/sig/line.pieces" "$t/out")" "3 0" "S1 a line holding two tokens, a tailnet IPv4 and a tailnet IPv6 address is refused, and the printout holds no piece of any of them"
 mkdir -p "$t/nofilegl"; printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nprintf "[{\\"RuleID\\":\\"github-pat\\",\\"StartLine\\":1}]" > "$r"\nexit 1\n' > "$t/nofilegl/gitleaks"; chmod 700 "$t/nofilegl/gitleaks"
 ok "$(PATH="$t/nofilegl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000017Z") $(grep -c "found a secret" "$t/out")" "1 0" "a report entry without a file cannot be checked (exit 1), and is not called a found secret"
+mkdir -p "$t/onemkdir" "$t/sig/copy2" && echo "token $(fake_token)" > "$t/sig/copy2/a.txt"
+printf '#!/bin/sh\ncase "$1" in */2) if [ ! -e "%s" ]; then : > "%s"; echo "mkdir: No space left on device" >&2; exit 1; fi ;; esac\nexec %s "$@"\n' "$t/onemkdir/failed" "$t/onemkdir/failed" "$(command -v mkdir)" > "$t/onemkdir/mkdir"; chmod 700 "$t/onemkdir/mkdir"
+ok "$(PATH="$t/onemkdir:$PATH" save "$t/sig/copy2" "pr/3/abcdef0/fix-20261211T000018Z") $(grep -cxF "save-log: a.txt: no scan copy could be made; nothing was saved" "$t/out") $([ -e "$t/onemkdir/failed" ] && echo once)" "1 1 once" "S2 a scan copy that cannot be made stops the save (exit 1), naming its file"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000018Z" 2>/dev/null; ok $? 128 "S2 and nothing is on the branch"
+mkdir -p "$t/count/0" "$t/count/1" && for i in 0 1; do printf 'x\n\nsave-log-read-mark\n' > "$t/count/$i/file.txt"; done
+printf '[{"RuleID":"save-log-read-mark","File":"0/file.txt","StartLine":3},{"RuleID":"save-log-read-mark","File":"1/file.txt","StartLine":3}]' > "$t/count.json"
+ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "unread 2/" "S2 scan-check counts a copy that was never made as unread"
 ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"

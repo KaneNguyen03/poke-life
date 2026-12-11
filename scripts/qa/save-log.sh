@@ -86,17 +86,18 @@ find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$sca
 printf '%s\n' "$msg" > "$scan/1/file.txt"; end_with_mark "$scan/1/file.txt"
 label=("the list of file names" "the commit message")
 copy=("(file names)" "(commit message)")
+uncopied=()
 n=1
 while IFS= read -r -d '' f; do
   n=$((n + 1)); name=file.txt
   if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
-  mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name" && end_with_mark "$scan/$n/$name"
+  { mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name" && end_with_mark "$scan/$n/$name"; } 2>/dev/null || uncopied+=("$n")
   label[n]="${f#"$stage"/}"; copy[n]="$n/$name"
 done < <(find "$stage" ! -type d -print0)
 code=0
 (cd "$scan" && gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow \
   -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
-rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan")" || rc=$?
+rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan" "$((n + 1))")" || rc=$?
 if [ "$rc" != 0 ]; then
   cat "$tmp/found"
   echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2
@@ -111,12 +112,14 @@ while read -r kind i rule line; do
   [ "$kind" = finding ] || continue
   printf 'RuleID:      %s\nFile:        %s\nLine:        %s\nFingerprint: %s:%s:%s\n\n' "$rule" "${copy[i]}" "$line" "${copy[i]}" "$rule" "$line"
 done <<<"$check"
+for i in "${uncopied[@]}"; do echo "save-log: ${copy[i]}: no scan copy could be made; nothing was saved" >&2; done
 unread="$(sed -n 's/^unread //p' <<<"$check")"
 [ "$cleared" = 1 ] || unread="$(grep -xE '0|1' <<<"$unread" || true)"
 for i in $unread; do
-  echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
+  [[ " ${uncopied[*]} " == *" $i "* ]] || echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
 done
 if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
+[ "${#uncopied[@]}" = 0 ] || exit 1
 [ -z "$unread" ] || exit 3
 rm -rf "$scan" "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
 
