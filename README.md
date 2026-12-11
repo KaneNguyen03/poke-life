@@ -18,3 +18,8 @@ npm run dev   # web on http://localhost:5173, API on http://localhost:3000/api/v
 CI runs `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm audit --omit=dev --audit-level=high`.
 
 Test results, reviews and live-scenario logs are kept on the `qa-logs` branch; what was tested on which commit is in [docs/quality](docs/quality/README.md).
+
+## Credits
+
+The dish photos are AI-generated: all ten were made with an AI image model, and none is a photograph of
+food a restaurant made ([design §7.4.7](docs/v2-design.md#747-photos)).

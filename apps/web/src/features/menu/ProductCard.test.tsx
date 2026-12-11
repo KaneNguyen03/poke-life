@@ -62,6 +62,34 @@ describe('ProductCard', () => {
     expect(label).toBe('Thêm vào giỏ: Cá hồi truyền thống');
   });
 
+  it.each([
+    [
+      'a bowl',
+      { ...CLASSIC_SALMON, imageUrl: '/images/products/classic-salmon-1024.webp' },
+      'Classic Salmon poke bowl, from above',
+      '--size:232px;--size-wide:240px;--bowl:0.73',
+    ],
+    [
+      'a side',
+      {
+        ...CLASSIC_SALMON,
+        kind: 'SIDE' as const,
+        slug: 'miso-soup',
+        nameEn: 'Miso soup',
+        imageUrl: '/images/products/miso-soup-1024.webp',
+      },
+      'Miso soup, from above',
+      '--size:104px;--size-wide:132px;--bowl:0.5',
+    ],
+  ])(
+    'shows %s with its photo at its card’s size, named in the alt text',
+    (_, product, alt, size) => {
+      const { html } = renderCard('en', product);
+      expect(/<img [^>]*alt="([^"]*)"/.exec(html)?.[1]).toBe(alt);
+      expect(html).toContain(`style="${size}"`);
+    },
+  );
+
   it('shows an unavailable product as unavailable instead of hiding it, with no Add to cart', () => {
     const { name, html } = renderCard('en', { ...CLASSIC_SALMON, isAvailable: false });
     expect(name).toBe('Classic Salmon');

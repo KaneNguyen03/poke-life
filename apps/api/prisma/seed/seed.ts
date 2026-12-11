@@ -33,6 +33,10 @@ export function seedId(key: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+function photoUrl(slug: string): string {
+  return `/images/products/${slug}-1024.webp`;
+}
+
 interface SeedUser {
   email: string;
   name: string;
@@ -80,7 +84,12 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
 
     for (const { recipe, ...bowl } of SIGNATURE_BOWLS) {
       const productId = seedId(`product:${bowl.slug}`);
-      const data = { ...bowl, kind: 'SIGNATURE_BOWL' as const, kcal: null };
+      const data = {
+        ...bowl,
+        kind: 'SIGNATURE_BOWL' as const,
+        kcal: null,
+        imageUrl: photoUrl(bowl.slug),
+      };
       await tx.product.upsert({
         where: { slug: bowl.slug },
         create: { id: productId, ...data },
@@ -101,7 +110,7 @@ export async function seed(prisma: PrismaClient, options: SeedOptions): Promise<
     }
 
     for (const side of SIDES) {
-      const data = { ...side, kind: 'SIDE' as const };
+      const data = { ...side, kind: 'SIDE' as const, imageUrl: photoUrl(side.slug) };
       await tx.product.upsert({
         where: { slug: side.slug },
         create: { id: seedId(`product:${side.slug}`), ...data },

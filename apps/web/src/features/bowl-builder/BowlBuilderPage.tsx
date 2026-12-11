@@ -19,6 +19,7 @@ import type { ApiClient } from '../../shared/api/client.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
 import { bowlLine, hasRoomFor, useCart } from '../cart/cart-store.js';
 import { menuQuery } from '../menu/MenuPage.js';
 import { RemoveButton, Stepper } from './controls.js';
@@ -72,19 +73,22 @@ function IngredientRow({
       className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-3 data-[available=false]:opacity-60"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>
-          <span data-field="name" className="font-semibold">
-            {name}
-          </span>
-          <span className="block text-sm text-muted">
-            {formatKcal(ingredient.kcalPerPortion, locale)} ·{' '}
-            {formatVnd(ingredient.priceVnd, locale)}
-          </span>
-          {ingredient.isAvailable ? null : (
-            <span data-field="unavailable" className="block text-sm font-semibold text-muted">
-              {t('menu.unavailable')}
+        <span className="flex flex-wrap items-center gap-3">
+          <IngredientDrawing slug={ingredient.slug} tinted />
+          <span>
+            <span data-field="name" className="font-semibold">
+              {name}
             </span>
-          )}
+            <span className="block text-sm text-muted">
+              {formatKcal(ingredient.kcalPerPortion, locale)} ·{' '}
+              {formatVnd(ingredient.priceVnd, locale)}
+            </span>
+            {ingredient.isAvailable ? null : (
+              <span data-field="unavailable" className="block text-sm font-semibold text-muted">
+                {t('menu.unavailable')}
+              </span>
+            )}
+          </span>
         </span>
         {portions === undefined ? (
           <button

@@ -19,6 +19,9 @@ export function Shell() {
       >
         <Outlet />
       </main>
+      <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
+        {t('footer.photos')}
+      </footer>
     </div>
   );
 }

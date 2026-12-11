@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
+import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
 import type { Locale } from '../../shared/i18n/messages.js';
 import { BowlBuilder, BowlBuilderPage, ingredientsQuery } from './BowlBuilderPage.js';
 import { draftReducer, type Draft, type DraftAction } from './draft.js';
@@ -71,6 +72,23 @@ describe('the bowl builder', () => {
       violations: [],
       addToCart: 'enabled',
     });
+  });
+
+  it('puts one drawing in each ingredient row: its own slug’s, on the tinted disc', () => {
+    const { html } = renderBuilder([]);
+    const rows = [...html.matchAll(/<li data-slug="([^"]+)"[^>]*>(.*?)<\/li>/gs)].map(
+      ([, slug = '', row = '']) => [
+        slug,
+        row.match(/<svg /g)?.length ?? 0,
+        row.includes(renderToStaticMarkup(<IngredientDrawing slug={slug} tinted />)),
+      ],
+    );
+    expect(rows).toEqual([
+      ['rice', 1, true],
+      ['salmon', 1, true],
+      ['edamame', 1, true],
+      ['shoyu', 1, true],
+    ]);
   });
 
   it('shows the Vietnamese price and each nameVi in vi', () => {
