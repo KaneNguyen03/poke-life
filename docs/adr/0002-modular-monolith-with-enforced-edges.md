@@ -24,10 +24,10 @@ interface, such as `ORDER_WATCH_POLICY` or `SESSION_ISSUER`) or the in-process o
 
 - `npm run lint` fails on a forbidden import, and a new module folder fails lint until it has a
   row in `EDGES`.
-- The rule reads only files under `src/modules/` and `src/common/`. Of their imports it judges
-  `@poke-life/domain` against `DOMAIN_USERS`, and module-to-module imports only when the specifier
-  starts with `.`; what it does not see is listed in
-  [Architecture: enforced by nothing](../architecture.md#rules-enforced-by-nothing-today).
+- The rule reads every file under `apps/api/src/` and every import whose path is a string, and
+  refuses one whose path is computed. The rest of `src/` may import only infrastructure modules,
+  but for the composition root `app.module.ts`. What it does not see is listed in
+  [Architecture: what is enforced](../architecture.md#what-is-enforced-automatically-today).
 - The module table in [Architecture](../architecture.md#api-module-edges) is checked against the
   rule in CI (`scripts/guards/module-table.mjs`), so the two cannot disagree.
 - Splitting a module into a service later means replacing its `common/` port with a client; the

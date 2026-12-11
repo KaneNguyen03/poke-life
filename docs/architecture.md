@@ -69,11 +69,11 @@ dotted one is a call over the network. Nothing points into
 | `apps/web/src/app` | `features`, `shared`, packages; `features/admin` only through `import()` | the admin-chunk rule of the next row; the rest: nothing |
 | `apps/web/src/features/*` | `shared`, other features, `contracts`, `domain`; `features/admin` only through `import()` in the route table | the admin chunk: `@typescript-eslint/no-restricted-imports` in `apps/web/eslint.config.js`; the rest: nothing |
 | `apps/web/src/shared` | `contracts`, other `shared` folders (it imports no feature and not `app` today; no document makes that a rule) | the admin-chunk rule of the row above; the rest: nothing |
-| `apps/api/src/modules/<m>` | its own files, the modules of its row below, `contracts`, `domain` where the row says yes | `poke/module-boundaries` (`packages/config/eslint/module-boundaries.js`), in `npm run lint`: `.ts` files only, and imports whose path is a string starting with `.` into another module, or `@poke-life/domain`. Not the forms of gaps 2, 3 and 15 to 18 |
-| `apps/api/src/common` | `contracts` and frameworks, no module, not `domain` | `poke/module-boundaries`, with the same limits: not the forms of gaps 3, 15, 16 and 17 |
-| `apps/api/src/health`, `openapi/`, root files | anything | nothing: the rule does not read them ([gap 1](#rules-enforced-by-nothing-today)) |
-| `packages/domain` | itself only: no framework, no I/O (AGENTS.md, "Layout") | nothing ([gap 6](#rules-enforced-by-nothing-today)) |
-| `packages/contracts` | `zod` and itself | nothing ([gap 19](#rules-enforced-by-nothing-today)) |
+| `apps/api/src/modules/<m>` | its own files, the modules of its row below, `contracts`, `domain` where the row says yes; of the rest of `apps/api`, only `test/` and only in a test. It re-exports no other product module and not `domain`; an infrastructure module, open to every module, it may | `poke/module-boundaries` (`packages/config/eslint/module-boundaries.js`), in `npm run lint`: every file under `src/` and every import form whose path is a string; an `import()` or `require()` whose path is computed fails |
+| `apps/api/src/common` | `contracts` and frameworks, no module, not `domain`; of the rest of `apps/api`, only `test/` in a test | `poke/module-boundaries`, the same way |
+| `apps/api/src/health`, `openapi/`, root files, any other file of `src/` | `src/common`, the infrastructure modules, packages but `domain`; `src/app.module.ts`, the composition root, every module (`WIRING` in the rule) | `poke/module-boundaries`, the same way |
+| `packages/domain` | itself only: no framework, no I/O (AGENTS.md, "Layout") | `poke/pure-imports` (`PURE` in `packages/config/eslint/pure-packages.js`), on every file of `src/` but the `*.test.ts` files the build leaves out, which no other file may import |
+| `packages/contracts` | `zod` and itself | `poke/pure-imports`, the same way |
 
 ### API module edges
 
@@ -197,7 +197,8 @@ import shows it.
 
 | Rule | Checked by | Runs in | Does not see |
 | --- | --- | --- | --- |
-| Module edges (design §6.6) | `poke/module-boundaries`, and its RuleTester cases | `CI / lint`, `CI / unit` | Gaps 1 to 4 below |
+| Module edges (design §6.6), for every file of `apps/api/src` and every import form: `import`, `import type`, `export … from`, `import()`, `require()`, `import x = require()`, `import('…')` types; a path through `@poke-life/api`, an absolute one or one that leaves `apps/api`; a module re-exporting another product module or `domain` | `poke/module-boundaries`, its RuleTester cases, and cases that check the API's lint config turns it on for `.ts`, `.mts`, `.cts` and `.tsx` files everywhere in `src/` | `CI / lint`, `CI / unit` | Gap 4 below; `apps/api/test/` and `prisma/` as importers; a declaration of a module's own that wraps or aliases what it imports (`export type OrderScope = SandboxScope`), which is that module's API; a path TypeScript resolves elsewhere than written, through a `package.json` or a symlink inside `src/`; `require` reached by another name, such as `module.require` or `createRequire` in a `.cts` file; a path a test hands Vitest at run time (`vi.importActual`, `vi.mock`); a `declare module` that augments another module's path; `.js`, `.mjs` and `.cjs` files, which TypeScript does not import without `allowJs` and the build does not ship |
+| `packages/domain` imports no framework and no I/O, `packages/contracts` only `zod` | `poke/pure-imports`, its RuleTester cases, and cases that check both packages' lint configs turn it on | `CI / lint`, `CI / unit` | Their `*.test.ts` files; I/O through a Node global such as `fetch` or `process`, which their `tsconfig` types (`types: ["node"]`); a path resolved elsewhere than written, and `require` reached by another name, as for the module edges |
 | The module table on this page matches the rule | `scripts/guards/module-table.mjs` and its self-test | `docs / docs-links` | Whether the rule is still wired into the lint config (gap 4) |
 | Admin pages load as a lazy chunk (§7.1) | `@typescript-eslint/no-restricted-imports` in `apps/web/eslint.config.js`, on every file of `src/` but `features/admin` | `CI / lint` | Type-only imports, by design |
 | Every route declares exactly one policy (§6.3) | `PolicyBootCheck` stops the boot; its `[v1:M3]` test and planted `v1-m3-*` cases | `CI / unit`, `planted-defects` | Whether it is the right policy |
@@ -219,16 +220,13 @@ import shows it.
 ## Rules enforced by nothing today
 
 Each rule below is written where its row says (the design, `AGENTS.md`, an ADR or this page), and
-the change next to it passes every check above. This list is the brief for the pull request that tightens the layering check.
+the change next to it passes every check above. Gaps 1, 2, 3, 6 and 15 to 19, the holes in the import checks, were shown in
+rounds 1, 2 and 4 below and closed by #57; they are in the table above, and the other rows keep their numbers.
 
 | # | Rule, and where it is written | A change that slips through | Shown |
 | --- | --- | --- | --- |
-| 1 | Module edges hold for all API code (design §6.6) | Code outside `src/modules/<m>/` and `src/common/` is never read: `apps/api/src/health/health.module.ts` importing `OrdersModule`; a new `src/stats/` folder; a file placed directly in `src/modules/` that re-exports a module | Round 1 |
-| 2 | Same | An edge reached through an allowed module: `orders.service.ts` adds `export type { SandboxScope } from '../demo/scope.js'`, and `payments` imports it from `orders` (payments to demo is not an edge) | Round 2 |
-| 3 | Same | A path into another module that does not start with `.`: `catalog.service.ts` imports `type { SandboxScope } from '@poke-life/api/src/modules/demo/scope.js'` (catalog to demo is not an edge), which TypeScript resolves through the workspace link | Round 2 |
-| 4 | The edges are enforced at all (ADR 0002) | `packages/config/**` is not a harness path. A fix pull request that deletes the boundary block from `packages/config/eslint/index.js` and adds a catalog to orders import passes lint, the rule's own tests and `plan-scope`, gets no `harness` label, and the module table still passes, because it reads `module-boundaries.js` | Round 3 |
+| 4 | The edges are enforced at all (ADR 0002) | `packages/config/**` is not a harness path. A fix pull request that deletes the boundary block from `packages/config/eslint/index.js`, and the test cases that check it is on, and adds a catalog to orders import passes lint, the rule's own tests and `plan-scope`, gets no `harness` label, and the module table still passes, because it reads `module-boundaries.js` | Round 3 |
 | 5 | A module writes only the tables it owns (§6.6, "Owns"; ADR 0002), and payments never writes `Order` (§5.5) | Prisma is infrastructure, open to every module: `payments.service.ts` adds `this.prisma.order.updateMany({ where: { id: orderId, userId }, data: { updatedAt: new Date() } })`; `order-placement.ts` adds `tx.user.update(...)` inside the order transaction (orders writing `User`, which `users` owns) | Rounds 1 (`Order`) and 4 (`User`) |
-| 6 | `packages/domain` holds pure rules: no framework, no I/O (`AGENTS.md`, "Layout"; design §5.3) | `bowl.ts` adds `import type { Type } from '@nestjs/common'`; hoisted `node_modules` resolve it, and nothing restricts `node:fs` either | Round 1 |
 | 7 | Each wire shape is defined once, in `packages/contracts`, and both sides parse with it (§3, §6.1) | `payments.dto.ts` builds `SimulatePaymentBody` from a local `z.strictObject(...)`; `zodDto` accepts any Zod schema. On the web, a parser `{ parse: (v) => v as OrderView }` type-checks the same way | Round 2 (API side) |
 | 8 | A socket event only notifies; order data reaches the cache over HTTP (§8, §7.1) | `order-live.ts` writes `update.status` into the order's cache with `setQueryData` before it refetches; the tests check only the state after the refetch | Round 1 |
 | 9 | Controllers parse, call one service method and map the result (§6.6) | `OrdersController.cancel` calls `ownerOrder` and then `cancelAsOwner` | No: read from the tests |
@@ -237,14 +235,9 @@ the change next to it passes every check above. This list is the brief for the p
 | 12 | Lint rules are not disabled to get green (`AGENTS.md`, "Rules") | `// eslint-disable-next-line @typescript-eslint/no-explicit-any` over `export type LooseBody = any` in `packages/contracts/src/common.ts` | Round 2 |
 | 13 | Tests assert behaviour (design §10, §12) | `expect(typeof quoteBowl).toBe('function')` as a whole test file passes the "exists"-only guard | Round 2 |
 | 14 | A change that adds debt says so ([below](#technical-debt-register)) | `it.skip` on a web test with no word in the body: `plan-scope` reads only `## Scope`, and an untagged skipped test fails nothing | No: read from the guards |
-| 15 | Module edges (design §6.6) | A `.mts`, `.cts` or `.tsx` file in a module: `catalog/bridge.mts` imports `type { OrdersService } from '../orders/orders.service.js'`. The boundary block of `packages/config/eslint/index.js` matches `src/modules/**/*.ts` and `src/common/**/*.ts` only | Round 4 |
-| 16 | Same | A folder named `src` inside a module: `catalog/src/bridge.ts` imports `../../orders/orders.service.js`. `locate()` takes the last `src` segment of the path, so the file counts as outside the modules and is not read | Round 4 |
-| 17 | Same | An `import()` whose path is a template literal: `catalog.service.ts` exports ``() => import(`../orders/orders.service.js`)``. The rule judges only a string literal, and TypeScript still resolves and types it | Round 4 |
-| 18 | Same | A module importing API code outside `src/modules/` and `src/common/`: `catalog.service.ts` imports `type { OpenApiModule } from '../../openapi/openapi.module.js'`. The rule judges only targets inside `src/modules/` | Round 4 |
-| 19 | `packages/contracts` depends on `zod` only ("The pieces"; its `package.json`) | `common.ts` adds `import type { Type } from '@nestjs/common'`: hoisted `node_modules` resolve it, as in gap 6, and no rule restricts the package's imports | Round 4 |
 
 **Shown** means the change was made on `fb72dab` in a scratch clone, never pushed, and these
-checks ran with exit 0. Rounds 1 (gaps 1, 5, 6, 8) and 2 (gaps 2, 3, 7, 11, 12, 13): `npm run lint`,
+checks ran with exit 0. Rounds 1 (gaps 5 and 8) and 2 (gaps 7, 11, 12 and 13): `npm run lint`,
 `npm run typecheck`, `npm test` (with the domain coverage gate), `npm run build`, `npm run test:e2e`
 (12 of 12), `npm run test:int` (27 files, 267 tests, the authorization matrix among them), the PR
 guards on the fix route (`pr-title`, `plan-scope`, gitleaks, `no-exists-only-tests`, `v1-checks`)
@@ -252,11 +245,10 @@ and every planted case whose patch touches a changed file (28 in round 1, 1 in r
 also `prisma migrate diff`. Round 3 (gap 4): lint of `packages/config` and `apps/api`, the
 config package's tests, the API typecheck, `harness-change` and `plan-scope`. The diffs and the
 logs are in [a comment on #55](https://github.com/KaneNguyen03/poke-life/pull/55#issuecomment-7578065920), the pull request that added this page.
-Round 4 (gaps 5's `User` write and 15 to 19, found by the review of #55) was made on `ad4f252`,
+Round 4 (gap 5's `User` write, found by the review of #55) was made on `ad4f252`,
 whose code is that of `fb72dab`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`,
 `npm run test:int` (27 files, 267 tests), and the fix-route guards (`pr-title`, `plan-scope`,
-gitleaks, `no-exists-only-tests`, `v1-checks`); the same imports from a plain `.ts` file, or with a
-string path, fail lint. Its diff and logs are in the pull request's answer to that review.
+gitleaks, `no-exists-only-tests`, `v1-checks`). Its diff and logs are in the pull request's answer to that review.
 
 ## Where main differs from the design
 
