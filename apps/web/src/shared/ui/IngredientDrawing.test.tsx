@@ -78,6 +78,20 @@ describe('IngredientDrawing', () => {
     },
   );
 
+  it('sits on a round food-plate disc and outlines its shapes at 1.5 px in food-outline, with round joins', () => {
+    const { html } = render('salmon');
+    expect(/^<span [^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ')).toEqual(
+      expect.arrayContaining(['rounded-full', 'bg-food-plate']),
+    );
+    const svg = /<svg [^>]*>/.exec(html)?.[0] ?? '';
+    expect(/class="([^"]*)"/.exec(svg)?.[1]?.split(' ')).toContain('text-food-outline');
+    expect(
+      ['stroke="currentColor"', 'stroke-width="1.5"', 'stroke-linejoin="round"'].filter(
+        (attribute) => !svg.includes(attribute),
+      ),
+    ).toEqual([]);
+  });
+
   it('draws the fallback for a slug it does not know, unlike any seed drawing', () => {
     const fallback = render('yuzu-kosho');
     expect(fallback.html).toMatch(/^<span aria-hidden="true"/);

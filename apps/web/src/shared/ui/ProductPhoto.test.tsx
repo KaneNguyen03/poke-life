@@ -89,6 +89,21 @@ describe('ProductPhoto', () => {
     expect(style).toBe('--size:232px;--size-wide:240px;--bowl:0.73');
   });
 
+  it('cuts a round, clipped circle at the phone and the wide diameter, and scales the photo by 1.03 ÷ --bowl', () => {
+    const { html } = render();
+    expect(classesOf(html, 'span')).toEqual(
+      expect.arrayContaining([
+        'rounded-full',
+        'overflow-hidden',
+        'size-(--size)',
+        'lg:size-(--size-wide)',
+      ]),
+    );
+    expect(classesOf(html, 'img')).toEqual(
+      expect.arrayContaining(['object-cover', '[transform:scale(calc(1.03/var(--bowl)))]']),
+    );
+  });
+
   it('shades the circle with --shadow-photo read where it is used, so dark mode gets its 1 px line ring', () => {
     expect(classesOf(render().html, 'span')).toContain('shadow-(--shadow-photo)');
   });
