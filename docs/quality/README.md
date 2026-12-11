@@ -30,13 +30,14 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already, gitleaks or `iconv` is not installed, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
-| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names or the commit message, or does not read one of them to its end, a file holds the value of a token from the environment, or a single-file source is not text | `withheld.txt`, for good |
+| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; git would commit bytes other than the scanned ones; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
 A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
-Gitleaks prints its findings with `--redact`, so a refused secret never reaches a public Actions
-log. Only `qa-log.md` is ever replaced (`QA_LOGS_REPLACE=qa-log.md`). Two saves at once both land
+A refusal prints each finding's rule, file and line from the scan's report, and nothing of the
+line, so a refused secret never reaches a public Actions log. Only `qa-log.md` is ever replaced
+(`QA_LOGS_REPLACE=qa-log.md`). Two saves at once both land
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
 
@@ -101,21 +102,32 @@ scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<
 The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
 through a character, or a test that printed a binary byte, does not cost the log.
 
-The commit message is scanned too. Each scan copy ends with a blank line and a read mark, a line
-that a rule of `gitleaks-logs.toml` matches, and the save is refused (exit 3) when the report has
-no such mark on a copy's last line; a report that cannot be checked stops it with exit 1, to try
-again. The blank line keeps a chunk cut out of the mark. The refusal names each such file, or "the
-list of file names", and the reason, also beside a secret found in another file, and prints none of
-its content. That refuses what gitleaks skips by content, text whose first bytes carry a binary
-file signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it does not read to
-its end for any other reason. When the list of file names was not read or holds a finding, the
-printed findings name each file by its scan copy (`2/file.txt`), never by its name. gitleaks runs
-inside the scan folder, so neither the path of the temporary folder (a `TMPDIR` under
-`node_modules/` hid every file) nor a `.gitleaksignore` in the caller's folder hides a file or a
-finding. The scan still does not promise to refuse a secret split by a chunk cut or whose rule's
-keyword falls in another chunk (above), a value gitleaks' default allowlist passes (a GitHub token
-that holds the word `false` passes), an entropy match in a run log (the relaxation), or anything no
-rule describes.
+The commit message is scanned too, with the author and committer git will record. Each scan copy
+ends with a blank line and a read mark, `save-log-read-mark-` and 16 hex digits drawn for each
+save, which a rule of `gitleaks-logs.toml` matches (the rule matches neither its own id nor its
+regex text), and the save is refused (exit 3) when the report has no such mark on a copy's last
+line; a report that cannot be checked stops it with exit 1, to try again, and so does a copy that
+cannot be made or a gitleaks that does not finish in 120 s. The blank line keeps a chunk cut out of
+the mark. The refusal names each such file, or "the list of file names", says that the scan did not
+report it as read to its end, also beside a secret found in another file, and prints none of its
+content. That refuses what gitleaks skips by content, text whose first bytes carry a binary file
+signature (`%PDF`, `MZ`, `PK`, `ustar` at byte 257 and more), and a file it does not read to its
+end for any other reason. No file name is printed before the list of file names is read clean:
+until then a refusal says what failed without the name, and when the list was not read or holds a
+finding, the printed findings name each file by its scan copy (`2/file.txt`). gitleaks runs inside
+the scan folder, so neither the path of the temporary folder (a `TMPDIR` under `node_modules/` hid
+every file) nor a `.gitleaksignore` in the caller's folder hides a file or a finding.
+After `git add`, each committed file must be byte for byte its scanned file
+(`git hash-object --no-filters`), so a `.gitattributes`, a filter or an ignore rule that changes
+what git commits refuses the save (exit 3).
+
+Two gaps remain that a real token can fall into by accident, and the scan does not promise to
+refuse either. The likelier is a chunk cut (above): a 40-character token in a log with no blank
+line is split by one about once in 3,200 times. The other is gitleaks' default allowlist,
+`(?i)^true|false|null$`, which passes a value that starts with `true`, holds `false` or ends with
+`null`: about once in 280,000 to 1.3 million times for a random provider token, but every time for
+a host named `true…`. Nor does it promise to refuse a value whose rule's keyword falls in another
+chunk, an entropy match in a run log (the relaxation), or anything no rule describes.
 
 | Record | Kept |
 | --- | --- |

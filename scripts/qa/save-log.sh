@@ -18,11 +18,12 @@
 # any binary) is left out and recorded in <path-in-qa-logs>/not-kept.txt with its reason, name,
 # size and sha256; the save still exits 0 and prints "not kept: <n>".
 # Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
-# or fix the call (the folder exists already, gitleaks or iconv is missing, the report of the scan
-# cannot be checked, the push failed).
-# Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names or the commit
-# message, gitleaks did not read one of them to its end, a file holds the value of a token from the
-# environment, or a single-file source is not text.
+# or fix the call (the folder exists already, a tool is missing, a file cannot be read or copied for
+# the scan, gitleaks does not finish in 120 s, its report cannot be checked, the push failed).
+# Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
+# message and its author, or does not report one of them as read to its end; git would commit bytes
+# other than the scanned ones; a file holds the value of a token from the environment; or a
+# single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
 # QA_LOGS_REPLACE=qa-log.md lets the regenerated QA log replace itself; nothing else is replaced.
 # Self-test: scripts/qa/qa.test.sh
