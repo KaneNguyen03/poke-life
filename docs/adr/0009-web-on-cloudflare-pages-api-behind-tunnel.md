@@ -1,6 +1,7 @@
 # 0009. The web is served by Cloudflare Pages, and the API stays behind a Cloudflare Tunnel
 
-- **Status:** Accepted, 2026-12-04. It replaces the web half of design §11.3.
+- **Status:** Superseded by [0011](0011-web-on-workers-static-assets-api-behind-tunnel.md) on
+  2026-12-11 (decision 20). Accepted 2026-12-04, when it replaced the web half of design §11.3.
 - **Source:** [decision 18](../decisions.md), Kane's decision of 4 December 2026, which he
   confirmed for the log on 11 December.
 

@@ -1,0 +1,30 @@
+# 0012. A merge to `main` deploys the web, and Kane deploys the API
+
+- **Status:** Accepted, 2026-12-11.
+- **Source:** [decision 21](../decisions.md). For the web, it replaces [decision 10](../decisions.md);
+  for the API and the database, decision 10 stands. The coordinator had recommended the other
+  option, that only Kane deploys.
+
+## Context
+
+Workers Builds can build and deploy every push to a production branch
+([0011](0011-web-on-workers-static-assets-api-behind-tunnel.md)). Decision 10 said that agents
+never deploy and Kane runs every deploy.
+
+## Decision
+
+Every merge to `main` builds and deploys the web. Only the coordinator merges, after green CI and
+an independent QA pass ([decision 3](../decisions.md)). The API and its migrations are deployed
+only by Kane, with `infra/deploy.sh <tag>` (design §11.3).
+
+## Consequences
+
+- The web can go live before the API it needs. Design §11.3, "Release order", holds the rule that
+  prevents it.
+- A failed build leaves the previous web live. A rollback holds until the next merge deploys
+  `main` again.
+
+## Links
+
+- [v2 design](../v2-design.md#113-recommendation-a) §11.3
+- [v2 build plan](../v2-plan.md), "Rules for every PR" and PR 21a
