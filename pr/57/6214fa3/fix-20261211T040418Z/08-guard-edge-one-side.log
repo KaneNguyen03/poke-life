@@ -1,0 +1,22 @@
+FAIL `stats`: docs/architecture.md says | `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo` | no |, the lint rule says | `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `orders` | no |
+
+The table under "### API module edges" in docs/architecture.md must match packages/config/eslint/module-boundaries.js. Expected:
+
+| Module | Kind | Built on main | May import | May import @poke-life/domain |
+| --- | --- | --- | --- | --- |
+| `config` | infrastructure | yes | none | no |
+| `prisma` | infrastructure | yes | `config` | no |
+| `logger` | infrastructure | no | `config` | no |
+| `http` | infrastructure | yes | `config` | no |
+| `auth` | product | yes | `config`, `prisma`, `logger`, `http`, `users` | no |
+| `users` | product | yes | `config`, `prisma`, `logger`, `http` | no |
+| `demo` | product | yes | `config`, `prisma`, `logger`, `http`, `users` | no |
+| `catalog` | product | yes | `config`, `prisma`, `logger`, `http` | yes |
+| `orders` | product | yes | `config`, `prisma`, `logger`, `http`, `demo`, `catalog` | yes |
+| `payments` | product | yes | `config`, `prisma`, `logger`, `http`, `orders` | no |
+| `realtime` | product | yes | `config`, `prisma`, `logger`, `http` | no |
+| `chat` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | no |
+| `stats` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `orders` | no |
+| `ai` | product | no | `config`, `prisma`, `logger`, `http`, `catalog` | yes |
+| `src/common` | shared ports | yes | none | no |
+guard with an edge in EDGES only exit 1
