@@ -23,8 +23,9 @@ only by Kane, with `infra/deploy.sh <tag>` (design §11.3).
   prevents it.
 - A build that fails before the deploy activates the new version leaves the previous web live. A
   deploy that fails after that point can leave the new version live (design §11.3). A rollback
-  holds only until the next successful production build, including one already queued or running,
-  so merges stop while Kane rolls back (design §11.3).
+  holds only until the next production build, including one already queued or running. So merges
+  stop while Kane rolls back. They stay stopped until the pull request that reverts or fixes the
+  change has merged and its build is live (design §11.3).
 
 ## Links
 
