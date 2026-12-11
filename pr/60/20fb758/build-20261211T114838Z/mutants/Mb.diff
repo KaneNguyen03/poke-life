@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/unread.mjs b/scripts/qa/unread.mjs
+index 00c14cd4..d2030091 100644
+--- a/scripts/qa/unread.mjs
++++ b/scripts/qa/unread.mjs
+@@ -14,7 +14,7 @@ try {
+     .sort((a, b) => a - b)
+     .filter((n) => {
+       const copy = `${n}/${readdirSync(join(root, String(n)))[0]}`;
+-      return !read.has(`${copy}:${lastLine(copy)}`);
++      return ![...read].some((k) => k.startsWith(`${copy}:`));
+     });
+   process.stdout.write(unread.map((n) => `${n}\n`).join(''));
+   process.exitCode = findings.some((f) => f.RuleID !== MARK) ? 1 : 0;

@@ -1,0 +1,12 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index 7c5bf328..8365a5f3 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -101,7 +101,6 @@ awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
+   match($0, /^(File|Fingerprint): +/) { rest = substr($0, RLENGTH + 1); key = rest; sub(/:.*/, "", key)
+     if (key in map) $0 = substr($0, 1, RLENGTH) map[key] substr(rest, length(key) + 1) }
+   { block = block $0 "\n" }
+-  $0 ~ "^RuleID: +" mark "$" { marks = 1 }
+   /^$/ { if (!marks) printf "%s", block; block = ""; marks = 0 }
+   END { if (!marks) printf "%s", block }' "$tmp/map" "$tmp/found"
+ rc=0; unread="$(node "$here/unread.mjs" "$tmp/report.json" "$scan")" || rc=$?
