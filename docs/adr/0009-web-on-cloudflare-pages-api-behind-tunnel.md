@@ -1,6 +1,7 @@
 # 0009. The web is served by Cloudflare Pages, and the API stays behind a Cloudflare Tunnel
 
-- **Status:** Accepted, 2026-12-04. It replaces the web half of design §11.3.
+- **Status:** Superseded by [0011](0011-web-on-workers-static-assets-api-behind-tunnel.md) on
+  2026-12-11 (decision 20). Accepted 2026-12-04, when it replaced the web half of design §11.3.
 - **Source:** Kane's decision of 4 December 2026, as relayed by the coordinator. It is not yet
   written anywhere else in the repository: the decisions log has no row for it (the coordinator
   will ask Kane for one), and design §11.2 and §11.3 still say Vercel.

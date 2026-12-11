@@ -27,7 +27,7 @@ review on `.github/**`, a repository setting that is Kane's call.
 ## Routes for a product change
 
 "Product paths" are `apps/`, `packages/`, `infra/`, `e2e/`, `scripts/docker.sh`,
-`playwright.config.ts`, `.env.example`, the root `package.json`, `package-lock.json` and `.nvmrc`.
+`playwright.config.ts`, `wrangler.jsonc` (every merge deploys the web with it), `.env.example`, the root `package.json`, `package-lock.json` and `.nvmrc`.
 A PR that changes none of them (documents, the harness) needs no route. Every other PR takes
 exactly one route, and `plan-scope` prints which one at the top of its log (`Route: ...`), so the
 reviewer sees at a glance how the PR was judged.
