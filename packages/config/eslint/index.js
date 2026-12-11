@@ -6,6 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { moduleBoundaries } from './module-boundaries.js';
+import { pureImports } from './pure-packages.js';
 
 /**
  * @param {{ tsconfigRootDir: string, env?: 'node' | 'browser', react?: boolean }} options
@@ -31,8 +32,10 @@ export function defineConfig({ tsconfigRootDir, env = 'node', react = false }) {
     },
     {
       files: ['src/**/*.{ts,mts,cts,tsx}'],
-      plugins: { poke: { rules: { 'module-boundaries': moduleBoundaries } } },
-      rules: { 'poke/module-boundaries': 'error' },
+      plugins: {
+        poke: { rules: { 'module-boundaries': moduleBoundaries, 'pure-imports': pureImports } },
+      },
+      rules: { 'poke/module-boundaries': 'error', 'poke/pure-imports': 'error' },
     },
     react ? reactHooks.configs.flat['recommended-latest'] : {},
     {
