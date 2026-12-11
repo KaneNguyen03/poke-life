@@ -2,8 +2,9 @@
 
 - **Status:** Superseded by [0011](0011-web-on-workers-static-assets-api-behind-tunnel.md) on
   2026-12-11 (decision 20). Accepted 2026-12-04, when it replaced the web half of design §11.3.
-- **Source:** [decision 18](../decisions.md), Kane's decision of 4 December 2026, which he
-  confirmed for the log on 11 December.
+- **Source:** Kane's decision of 4 December 2026, as relayed by the coordinator. It is not yet
+  written anywhere else in the repository: the decisions log has no row for it (the coordinator
+  will ask Kane for one), and design §11.2 and §11.3 still say Vercel.
 
 ## Context
 
@@ -23,8 +24,12 @@ tunnel container's address (design §6.1).
   same-site ([0003](0003-session-slots-and-refresh-rotation.md)).
 - A preview deployment on a Pages address would be cross-site to the API and could not hold a
   session: the reason §11.3 gave for turning Vercel previews off applies here too.
-- The files that said the old hosting were changed with decision 18's row: design §11.2 and
-  §11.3, plan PR 21a and its entry in `docs/process/plan-scope.json`.
+- Still to change, every file that says the old hosting:
+  - `docs/v2-design.md` §11.2 (option A's heading and the "Web" row) and §11.3 (step 6 of the DNS
+    move, and the "Web" bullet of "Runtime");
+  - `docs/v2-plan.md` PR 21a: its "May touch" list names `apps/web/vercel.json`, and its change
+    asks for `vercel.json` with previews off;
+  - `docs/process/plan-scope.json`, section 21a, which lists `apps/web/vercel.json`.
 
   Step 2 of the DNS move (the portfolio's records on Vercel) and open question 2 in §13 (the old
   frontend's Vercel project) are about other sites, and stay.
