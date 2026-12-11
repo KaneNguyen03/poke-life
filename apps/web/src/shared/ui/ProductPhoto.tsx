@@ -32,7 +32,7 @@ const SEEDED_PHOTO = /^\/images\/products\/([a-z0-9-]+)-1024\.webp$/;
 
 function sourcesOf(imageUrl: string): { ratio: number; srcSet?: string } {
   const photo = SEEDED_PHOTO.exec(imageUrl)?.[1] ?? '';
-  const ratio = BOWL_RATIOS[photo];
+  const ratio = Object.hasOwn(BOWL_RATIOS, photo) ? BOWL_RATIOS[photo] : undefined;
   if (ratio === undefined) return { ratio: 1 };
   const srcSet = WIDTHS.map((width) => `/images/products/${photo}-${width}.webp ${width}w`);
   return { ratio, srcSet: srcSet.join(', ') };

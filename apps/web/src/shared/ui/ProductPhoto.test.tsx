@@ -132,6 +132,17 @@ describe('ProductPhoto', () => {
     expect(style).toContain('--bowl:1');
   });
 
+  it('shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1', () => {
+    const imageUrl = '/images/products/constructor-1024.webp';
+    const { attribute, style } = render({ product: { ...CLASSIC_SALMON, imageUrl } });
+    expect([attribute('src'), attribute('srcset'), attribute('sizes'), style]).toEqual([
+      imageUrl,
+      null,
+      null,
+      '--size:232px;--size-wide:240px;--bowl:1',
+    ]);
+  });
+
   it('shows the empty circle with the hidden bowl mark, and no image, for a product without one', () => {
     const { html, img } = render({ product: { ...CLASSIC_SALMON, imageUrl: null } });
     expect(img).toBeNull();

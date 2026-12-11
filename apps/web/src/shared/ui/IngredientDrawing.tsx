@@ -832,7 +832,7 @@ export function IngredientDrawing({
   tinted?: boolean;
   className?: string;
 }) {
-  const { tint, shapes } = DRAWINGS[slug] ?? FALLBACK;
+  const { tint, shapes } = (Object.hasOwn(DRAWINGS, slug) ? DRAWINGS[slug] : undefined) ?? FALLBACK;
   return (
     <span
       aria-hidden="true"

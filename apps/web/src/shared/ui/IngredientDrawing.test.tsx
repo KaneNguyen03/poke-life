@@ -85,6 +85,13 @@ describe('IngredientDrawing', () => {
     expect(SEED_SLUGS.filter((slug) => render(slug).shapes === fallback.shapes)).toEqual([]);
   });
 
+  it.each(['constructor', 'toString', '__proto__'])(
+    'draws the fallback for %s, a slug named like an inherited property',
+    (slug) => {
+      expect(render(slug, true)).toEqual(render('yuzu-kosho', true));
+    },
+  );
+
   it('tints the disc with the food’s main colour, and near-white foods with surface-muted', () => {
     expect(
       ['salmon', 'spicy-mayo', 'rice', 'tofu', 'yuzu-kosho'].map((slug) => render(slug, true).tint),
