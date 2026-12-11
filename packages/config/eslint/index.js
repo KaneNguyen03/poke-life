@@ -30,8 +30,7 @@ export function defineConfig({ tsconfigRootDir, env = 'node', react = false }) {
       },
     },
     {
-      // API module boundaries (design §6.6). Matches nothing outside src/modules and src/common.
-      files: ['src/modules/**/*.ts', 'src/common/**/*.ts'],
+      files: ['src/**/*.{ts,mts,cts,tsx}'],
       plugins: { poke: { rules: { 'module-boundaries': moduleBoundaries } } },
       rules: { 'poke/module-boundaries': 'error' },
     },
