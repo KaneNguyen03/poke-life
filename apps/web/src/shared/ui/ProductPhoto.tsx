@@ -55,7 +55,7 @@ export function ProductPhoto({
   const { phone, wide, eager } = PLACES[place];
   const source =
     product.imageUrl === null ? null : { src: product.imageUrl, ...sourcesOf(product.imageUrl) };
-  const shown = (diameter: number) => px((diameter * 1.03) / (source?.ratio ?? 1));
+  const shown = (diameter: number) => px((diameter * 103) / Math.round((source?.ratio ?? 1) * 100));
   const sizes =
     phone === wide ? shown(phone) : `(min-width: 64rem) ${shown(wide)}, ${shown(phone)}`;
   const name = locale === 'vi' ? product.nameVi : product.nameEn;

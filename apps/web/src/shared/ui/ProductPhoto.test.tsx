@@ -144,6 +144,11 @@ describe('ProductPhoto', () => {
     );
   });
 
+  it('sizes Salmon & Tuna Duo’s bowl card at exactly 232 × 1.03 ÷ 0.58 = 412 px on a phone', () => {
+    const product = { ...CLASSIC_SALMON, imageUrl: '/images/products/salmon-tuna-duo-1024.webp' };
+    expect(render({ product }).attribute('sizes')).toBe('(min-width: 64rem) 427px, 412px');
+  });
+
   it('shows any other URL as its one source with a ratio of 1', () => {
     const product = { ...CLASSIC_SALMON, imageUrl: 'https://cdn.example.com/bowl.jpg' };
     const { attribute, style } = render({ product });
