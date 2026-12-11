@@ -85,37 +85,40 @@ mkdir "$scan/0" "$scan/1"
 find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
 printf '%s\n' "$msg" > "$scan/1/file.txt"; end_with_mark "$scan/1/file.txt"
 label=("the list of file names" "the commit message")
-printf '0/file.txt\t(file names)\n1/file.txt\t(commit message)\n' > "$tmp/map"
+copy=("(file names)" "(commit message)")
 n=1
 while IFS= read -r -d '' f; do
   n=$((n + 1)); name=file.txt
   if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
   mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name" && end_with_mark "$scan/$n/$name"
-  label[n]="${f#"$stage"/}"
-  printf '%s\t%s\n' "$n/$name" "${label[n]}" >> "$tmp/map"
+  label[n]="${f#"$stage"/}"; copy[n]="$n/$name"
 done < <(find "$stage" ! -type d -print0)
 code=0
-(cd "$scan" && gitleaks dir . --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
+(cd "$scan" && gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow \
   -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
 rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan")" || rc=$?
-cleared=1
-if [ "$rc" != 0 ] || grep -qxE '(secret|unread) 0' <<<"$check"; then cleared=0; sed -i '3,$d' "$tmp/map"; fi
-awk -F'\t' -v mark="$mark" 'FILENAME == ARGV[1] { map[$1] = $2; next }
-  match($0, /^(File|Fingerprint): +/) { rest = substr($0, RLENGTH + 1); key = rest; sub(/:.*/, "", key)
-    if (key in map) $0 = substr($0, 1, RLENGTH) map[key] substr(rest, length(key) + 1) }
-  { block = block $0 "\n" }
-  $0 ~ "^RuleID: +" mark "$" { marks = 1 }
-  /^$/ { if (!marks) printf "%s", block; block = ""; marks = 0 }
-  END { if (!marks) printf "%s", block }' "$tmp/map" "$tmp/found"
-if [ "$rc" != 0 ]; then echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2; exit 1; fi
+if [ "$rc" != 0 ]; then
+  cat "$tmp/found"
+  echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2
+  exit 1
+fi
+cleared=0
+if ! grep -qxE '(finding 0 .*|unread 0)' <<<"$check"; then
+  cleared=1
+  for i in "${!label[@]}"; do [ "$i" -lt 2 ] || copy[i]="${label[i]}"; done
+fi
+while read -r kind i rule line; do
+  [ "$kind" = finding ] || continue
+  printf 'RuleID:      %s\nFile:        %s\nLine:        %s\nFingerprint: %s:%s:%s\n\n' "$rule" "${copy[i]}" "$line" "${copy[i]}" "$rule" "$line"
+done <<<"$check"
 unread="$(sed -n 's/^unread //p' <<<"$check")"
 [ "$cleared" = 1 ] || unread="$(grep -xE '0|1' <<<"$unread" || true)"
-for n in $unread; do
-  echo "save-log: ${label[n]}: the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved" >&2
+for i in $unread; do
+  echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
 done
-if grep -q '^secret ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
+if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
 [ -z "$unread" ] || exit 3
-rm -rf "$scan" "$tmp/map" "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
+rm -rf "$scan" "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
 
 repo="$(git rev-parse --show-toplevel)"
 slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"

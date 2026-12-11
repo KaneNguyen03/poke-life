@@ -118,7 +118,7 @@ ok "$(git -C "$t/remote.git" rev-list --count qa-logs)" 3 "M4 three saves, three
 # M3, S1: secrets are refused, and nothing is saved without gitleaks.
 mkdir -p "$t/secret"; tok="$(fake_token)"; echo "token=$tok" > "$t/secret/out.txt"
 ok "$(save "$t/secret" "pr/1/abcdef0/review-20261129T000002Z")" 3 "M3 a folder holding a GitHub token exits 3 (may not be kept)"
-grep -q 'REDACTED' "$t/out"; ok $? 0 "P4 gitleaks' findings, printed in public Actions logs, say REDACTED"
+ok "$(grep -cvE '^(RuleID|File|Line|Fingerprint|save-log):|^$' "$t/out")" 0 "P4 a refusal, printed in public Actions logs, holds each finding's rule, file and line, and nothing of its line"
 grep -qF -- "${tok:4}" "$t/out"; ok $? 1 "P4 and never hold the token"
 grep -qE '^File: +out.txt$' "$t/out"; ok $? 0 "the finding names the file as it is in the folder, not the scan copy"
 mkdir -p "$t/envtok"; tok="$(fake_token)"; echo "x $tok" > "$t/envtok/env.txt"
@@ -233,7 +233,7 @@ ok "$(GH_TOKEN="$envtok" save "$t/a/env" "pr/2/abcdef0/live-20261129T000204Z")" 
 mkdir -p "$t/a/clean" && for f in diagram.svg shot.PNG; do echo "harmless text" > "$t/a/clean/$f"; done
 ok "$(save "$t/a/clean" "pr/2/abcdef0/live-20261129T000202Z")" 0 "SF-A harmless text is saved whatever its name (.svg, .PNG)"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/2/abcdef0/live-20261129T000202Z/not-kept.txt" 2>/dev/null; ok $? 128 "SF2 a folder of text only gets no not-kept.txt"
-unread_why="the secret scan did not read it to its end (gitleaks skips a file whose first bytes carry a binary file signature); nothing was saved"
+unread_why="the secret scan did not report it as read to its end; nothing was saved"
 signed() { mkdir -p "$t/sig/$1"; { printf '%b' "$2"; printf '\nlog\ntoken %s\n' "$(fake_token)"; } > "$t/sig/$1/out.txt"; }
 signed tar "log line\n$(head -c 248 /dev/zero | tr '\0' a)ustar"
 signed pdf '%PDF-1.7'
@@ -274,6 +274,12 @@ ok "$(save "$t/sig/flagged-name" "pr/3/abcdef0/fix-20261211T000013Z") $(grep -cF
 mkdir -p "$t/sig/ro" && echo "a read-only clean log" > "$t/sig/ro/out.txt" && chmod 444 "$t/sig/ro/out.txt"
 ok "$(save "$t/sig/ro" "pr/3/abcdef0/fix-20261211T000014Z")" 0 "a read-only clean log is saved"
 mkdir -p "$t/sig/both" && echo "token $(fake_token)" > "$t/sig/both/a.txt" && printf 'MZ harmless\n' > "$t/sig/both/b.txt"
+mkdir -p "$t/sig/line" && v4="$(printf "%s.%s.%s.%s" 100 $((64 + RANDOM % 64)) $((RANDOM % 256)) $((RANDOM % 254 + 1)))" && tok1="$(fake_token)" && tok2="$(fake_token)"
+printf "env A=%s B=%s host %s %s:%s:%s:%s:%s:%s:%s:%s\n" "$tok1" "$tok2" "$v4" fd7a 115c a1e0 ab12 c4d3 e9f0 b7a6 d1e2 > "$t/sig/line/out.txt"
+{ for x in "${tok1:4}" "${tok2:4}"; do for ((i = 0; i + 6 <= ${#x}; i++)); do echo "${x:i:6}"; done; done; echo "${v4#100.}"; printf "%s\n" ab12 c4d3 e9f0 b7a6 d1e2; } > "$t/sig/line.pieces"
+ok "$(save "$t/sig/line" "pr/3/abcdef0/fix-20261211T000016Z") $(grep -cF -f "$t/sig/line.pieces" "$t/out")" "3 0" "S1 a line holding two tokens, a tailnet IPv4 and a tailnet IPv6 address is refused, and the printout holds no piece of any of them"
+mkdir -p "$t/nofilegl"; printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nprintf "[{\\"RuleID\\":\\"github-pat\\",\\"StartLine\\":1}]" > "$r"\nexit 1\n' > "$t/nofilegl/gitleaks"; chmod 700 "$t/nofilegl/gitleaks"
+ok "$(PATH="$t/nofilegl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000017Z") $(grep -c "found a secret" "$t/out")" "1 0" "a report entry without a file cannot be checked (exit 1), and is not called a found secret"
 ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"

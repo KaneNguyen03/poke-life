@@ -5,11 +5,22 @@ const MARK = 'save-log-read-mark';
 const [report, root] = process.argv.slice(2);
 try {
   const findings = JSON.parse(readFileSync(report, 'utf8'));
-  const read = new Set(
-    findings.filter((f) => f.RuleID === MARK).map((f) => `${f.File}:${f.StartLine}`),
-  );
+  if (!Array.isArray(findings)) throw new Error('not a list');
+  const read = new Set();
+  const found = [];
+  for (const f of findings) {
+    const copy = /^(\d+)\/[^/]+$/.exec(f?.File ?? '');
+    if (!copy || !Number.isInteger(f.StartLine) || typeof f.RuleID !== 'string') {
+      throw new Error('an entry without its file, line or rule');
+    }
+    if (f.RuleID === MARK) read.add(`${f.File}:${f.StartLine}`);
+    else
+      found.push(
+        `finding ${Number(copy[1])} ${f.RuleID.replace(/[^a-z0-9-]/gi, '')} ${f.StartLine}`,
+      );
+  }
   const lastLine = (copy) => readFileSync(join(root, copy), 'latin1').split('\n').length - 1;
-  const lines = readdirSync(root)
+  const unread = readdirSync(root)
     .map(Number)
     .sort((a, b) => a - b)
     .filter((n) => {
@@ -17,11 +28,7 @@ try {
       return !read.has(`${copy}:${lastLine(copy)}`);
     })
     .map((n) => `unread ${n}`);
-  const secrets = new Set(
-    findings.filter((f) => f.RuleID !== MARK).map((f) => Number(String(f.File).split('/')[0])),
-  );
-  lines.unshift(...[...secrets].sort((a, b) => a - b).map((n) => `secret ${n}`));
-  process.stdout.write(lines.map((line) => `${line}\n`).join(''));
+  process.stdout.write([...found, ...unread].map((line) => `${line}\n`).join(''));
 } catch {
   process.exitCode = 2;
 }
