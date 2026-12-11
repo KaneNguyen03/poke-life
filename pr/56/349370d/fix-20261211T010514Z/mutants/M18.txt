@@ -1,0 +1,91 @@
+M18: cart link's aria-live/aria-atomic moved to its count (before data-testid)
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index a67f8e65..d3367a1a 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -87,12 +87,12 @@ function CustomerLinks() {
+       ) : null}
+       <Link
+         to="/cart"
+-        aria-live="polite"
+-        aria-atomic="true"
+         className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:pl-3.5 lg:text-base @max-[17.75rem]:static [:root:lang(vi)_&]:@max-[22.25rem]:static`}
+       >
+         {t('nav.cart')}
+         <span
++          aria-live="polite"
++          aria-atomic="true"
+           className={`inline-block h-6.5 min-w-6.5 rounded-full px-1.75 text-center text-xs leading-6.5 font-bold tabular-nums before:text-[0px] before:content-['_('] after:text-[0px] after:content-[')'] ${count > 0 ? 'bg-brand text-on-brand' : 'bg-surface-muted text-ink'}`}
+           data-testid="cart-count"
+         >
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 348 passed (349)
+failing:
+keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button
+src/app/Header.test.tsx > the header > keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button
+
+--- tail ---
+ (29)
+      Tests  1 failed | 348 passed (349)
+   Start at  00:20:35
+   Duration  17.72s (import 66%, tests 28%, transform 4%, worker 2%)
+
+     Import  101 modules were evaluated 215 times · 7.84s total, 66% of tracked time
+             ~4.16s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:1711023) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711058) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711113) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711165) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711175) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711182) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711210) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711219) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711226) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711330) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button
+AssertionError: expected { cart: [ false, false ], …(1) } to deeply equal { cart: [ true, true ], …(1) }
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  {
+    "cart": [
+-     true,
+-     true,
++     false,
++     false,
+    ],
+    "languages": [
+      [
+        true,
+        "true",
+
+ ❯ src/app/Header.test.tsx:104:8
+    102|         /aria-pressed="(true|false)"/.exec(languageButton(code))?.[1],
+    103|       ]),
+    104|     }).toEqual({
+       |        ^
+    105|       cart: [true, true],
+    106|       languages: [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

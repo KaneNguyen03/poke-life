@@ -1,0 +1,171 @@
+$ npm run test:e2e -- e2e/header.spec.ts   (Header.tsx at 7a32646, e2e/header.spec.ts from 607aee0)
+
+> poke-life@2.0.0 pretest:e2e
+> npm run build && npm run db:reset
+
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 334 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.68 kB │ gzip:   0.34 kB
+dist/assets/index-DjfmmA2-.css        35.55 kB │ gzip:   7.57 kB
+dist/assets/AdminLayout-DFuqsoY7.js    1.10 kB │ gzip:   0.55 kB
+dist/assets/index-Cy_sjzHr.js        572.56 kB │ gzip: 174.78 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 884ms
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Network poke-life-clone-bd8174_default Creating 
+ Volume poke-life-clone-bd8174_pgdata Creating 
+ Volume poke-life-clone-bd8174_pgdata Created 
+ Network poke-life-clone-bd8174_default Created 
+ Container poke-life-clone-bd8174-db-1 Creating 
+ Container poke-life-clone-bd8174-db-1 Created 
+ Container poke-life-clone-bd8174-db-1 Starting 
+ Container poke-life-clone-bd8174-db-1 Started 
+ Container poke-life-clone-bd8174-db-1 Waiting 
+ Container poke-life-clone-bd8174-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke_bd8174", schema "public" at "127.0.0.1:$PORT"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.0-rc.42                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+
+> poke-life@2.0.0 test:e2e
+> playwright test e2e/header.spec.ts
+
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/header.spec.ts:46:5 › header › no two header controls intersect in Vietnamese at 320 and 360 px, signed out and signed in (5.3s)
+
+
+  1) [chromium] › e2e/header.spec.ts:46:5 › header › no two header controls intersect in Vietnamese at 320 and 360 px, signed out and signed in 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  3
+    + Received  + 10
+
+      Object {
+        "signedIn": Object {
+    -     "320": Array [],
+    +     "320": Array [
+    +       "Đơn hàng / en",
+    +     ],
+          "360": Array [],
+        },
+        "signedOut": Object {
+    -     "320": Array [],
+    -     "360": Array [],
+    +     "320": Array [
+    +       "Tự làm bát poke / en",
+    +       "Tự làm bát poke / vi",
+    +     ],
+    +     "360": Array [
+    +       "Tự làm bát poke / en",
+    +     ],
+        },
+      }
+
+      53 |       await shop.startDemo();
+      54 |       const signedIn = await intersectionsInVietnameseByWidth(page);
+    > 55 |       expect({ signedOut, signedIn }).toEqual({
+         |                                       ^
+      56 |         signedOut: { 320: [], 360: [] },
+      57 |         signedIn: { 320: [], 360: [] },
+      58 |       });
+        at $CLONE/e2e/header.spec.ts:55:39
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-no-two-heade-e7aa8-px-signed-out-and-signed-in-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/header.spec.ts:46:5 › header › no two header controls intersect in Vietnamese at 320 and 360 px, signed out and signed in 
+exit=1

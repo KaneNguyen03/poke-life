@@ -1,0 +1,81 @@
+M17: press scale moved outside the reduced-motion guard
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index cb3a475f..e9ab4929 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -278,9 +278,9 @@
+       border-color var(--duration-base) var(--ease-out),
+       box-shadow var(--duration-base) var(--ease-out),
+       transform var(--duration-fast) var(--ease-out);
+-    &:active:not(:disabled, [aria-disabled='true']) {
+-      transform: scale(0.98);
+-    }
++  }
++  &:active:not(:disabled, [aria-disabled='true']) {
++    transform: scale(0.98);
+   }
+ }
+ 
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 348 passed (349)
+failing:
+sets transition and transform only under prefers-reduced-motion: no-preference
+src/app/theme.test.ts > theme.css > sets transition and transform only under prefers-reduced-motion: no-preference
+
+--- tail ---
+ Test Files  1 failed | 28 passed (29)
+      Tests  1 failed | 348 passed (349)
+   Start at  00:19:50
+   Duration  17.36s (import 68%, tests 25%, transform 5%, worker 2%)
+
+     Import  101 modules were evaluated 227 times · 7.78s total, 68% of tracked time
+             ~4.32s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:1708685) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1708723) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1708765) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1708932) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1708985) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1708999) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1709027) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1709096) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1709141) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1709218) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > sets transition and transform only under prefers-reduced-motion: no-preference
+AssertionError: expected [ ' transform:' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   " transform:",
++ ]
+
+ ❯ src/app/theme.test.ts:224:80
+    222|   it('sets transition and transform only under prefers-reduced-motion:…
+    223|     const unguarded = withoutBlocks(css, '@media (prefers-reduced-moti…
+    224|     expect(unguarded.match(/(?:^|[\s;{])(?:transition|transform)\s*:/g…
+       |                                                                                ^
+    225|   });
+    226|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

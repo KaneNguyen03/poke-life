@@ -1,0 +1,87 @@
+M24: language buttons lose lang
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index a67f8e65..0cff9baf 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -23,7 +23,6 @@ function LanguageSwitch() {
+         <button
+           key={option}
+           type="button"
+-          lang={option}
+           aria-pressed={option === locale}
+           onClick={() => {
+             setLocale(option);
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 348 passed (349)
+failing:
+keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button
+src/app/Header.test.tsx > the header > keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button
+
+--- tail ---
+t at  00:20:54
+   Duration  17.13s (import 67%, tests 27%, transform 4%, worker 2%)
+
+     Import  101 modules were evaluated 203 times · 7.48s total, 67% of tracked time
+             ~3.76s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:1711428) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711482) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711526) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711571) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711607) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711615) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711623) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711652) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711663) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1711820) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button
+AssertionError: expected { cart: [ true, true ], …(1) } to deeply equal { cart: [ true, true ], …(1) }
+
+- Expected
++ Received
+
+@@ -3,14 +3,14 @@
+      true,
+      true,
+    ],
+    "languages": [
+      [
+-       true,
++       false,
+        "true",
+      ],
+      [
+-       true,
++       false,
+        "false",
+      ],
+    ],
+  }
+
+ ❯ src/app/Header.test.tsx:104:8
+    102|         /aria-pressed="(true|false)"/.exec(languageButton(code))?.[1],
+    103|       ]),
+    104|     }).toEqual({
+       |        ^
+    105|       cart: [true, true],
+    106|       languages: [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

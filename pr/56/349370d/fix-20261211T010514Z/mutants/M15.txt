@@ -1,0 +1,76 @@
+M15: focus ring removed
+diff --git a/apps/web/src/app/theme.css b/apps/web/src/app/theme.css
+index cb3a475f..1e1cb9cc 100644
+--- a/apps/web/src/app/theme.css
++++ b/apps/web/src/app/theme.css
+@@ -265,10 +265,6 @@
+   }
+ }
+ 
+-:focus-visible {
+-  outline: 3px solid var(--color-focus);
+-  outline-offset: 3px;
+-}
+ 
+ @utility motion-press {
+   @media (prefers-reduced-motion: no-preference) {
+
+$ (apps/web) npx vitest run
+exit=1
+Test Files  1 failed | 28 passed (29)
+Tests  1 failed | 348 passed (349)
+failing:
+draws the focus ring outside any layer: 3 px solid focus colour, offset 3 px
+src/app/theme.test.ts > theme.css > draws the focus ring outside any layer: 3 px solid focus colour, offset 3 px
+
+--- tail ---
+    Tests  1 failed | 348 passed (349)
+   Start at  00:19:13
+   Duration  12.57s (import 66%, tests 29%, transform 3%, worker 2%)
+
+     Import  101 modules were evaluated 183 times · 5.45s total, 66% of tracked time
+             ~2.44s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+(node:1706968) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707012) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707020) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707058) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707073) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707085) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707123) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707130) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707157) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1707241) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/theme.test.ts > theme.css > draws the focus ring outside any layer: 3 px solid focus colour, offset 3 px
+AssertionError: expected undefined to be 'outline: 3px solid var(--color-focus)…' // Object.is equality
+
+- Expected:
+"outline: 3px solid var(--color-focus); outline-offset: 3px;"
+
++ Received:
+undefined
+
+ ❯ src/app/theme.test.ts:217:54
+    215|
+    216|   it('draws the focus ring outside any layer: 3 px solid focus colour,…
+    217|     expect(topLevelRules(css).get(':focus-visible')).toBe(
+       |                                                      ^
+    218|       'outline: 3px solid var(--color-focus); outline-offset: 3px;',
+    219|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
