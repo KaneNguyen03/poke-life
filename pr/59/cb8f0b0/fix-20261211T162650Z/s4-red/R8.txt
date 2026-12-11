@@ -1,0 +1,64 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: side card phone diameter 104 -> 112
+- 'side-card': { phone: 104, wide: 132, eager: false }
++ 'side-card': { phone: 112, wide: 132, eager: false }
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 2 failed) 47ms
+   ❯ ProductPhoto (28)
+     × sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy 9ms
+     × sizes a side by its own ratio 3ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 37 passed (39)
+   Start at  15:31:37
+   Duration  513ms (import 46%, transform 38%, tests 15%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "lazy",
+-   "sizes": "(min-width: 64rem) 187px, 147px",
++   "sizes": "(min-width: 64rem) 187px, 159px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes a side by its own ratio
+AssertionError: expected '(min-width: 64rem) 272px, 231px' to be '(min-width: 64rem) 272px, 215px' // Object.is equality
+
+Expected: "(min-width: 64rem) 272px, 215px"
+Received: "(min-width: 64rem) 272px, 231px"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:142:83
+    140|
+    141|   it('sizes a side by its own ratio', () => {
+    142|     expect(render({ product: MISO_SOUP, place: 'side-card' }).attribut…
+       |                                                                                   ^
+    143|       '(min-width: 64rem) 272px, 215px',
+    144|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

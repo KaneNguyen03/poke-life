@@ -1,0 +1,77 @@
+$ apps/web/src/app/Shell.tsx: footer moved inside main
+-         <Outlet />
+      </main>
+      <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
+        {t('footer.photos')}
+      </footer>
+
++         <Outlet />
+        <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
+          {t('footer.photos')}
+        </footer>
+      </main>
+
+$ npx vitest run --root apps/web src/app/Shell.test.tsx src/features/menu/ProductCard.test.tsx src/features/bowl-builder/BowlBuilderPage.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/app/Shell.test.tsx (3 tests | 2 failed) 33ms
+   ❯ the shell footer (3)
+     × says in en, right after the one main, "Dish photos are AI-generated." 22ms
+     × says in vi, right after the one main, "Ảnh món ăn được tạo bằng AI." 5ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 20 passed (22)
+   Start at  14:40:12
+   Duration  1.80s (import 70%, tests 21%, transform 7%, worker 2%)
+
+    Isolate  3 workers spawned · ~198ms startup each (spawn + environment, per file)
+             at least ~396ms faster with isolate: false — reuses workers across files instead of one per file
+
+(node:854848) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:854862) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Shell.test.tsx > the shell footer > says in en, right after the one main, "Dish photos are AI-generated."
+AssertionError: expected undefined to be 'Dish photos are AI-generated.' // Object.is equality
+
+- Expected:
+"Dish photos are AI-generated."
+
++ Received:
+undefined
+
+ ❯ src/app/Shell.test.tsx:27:70
+     25|     const html = renderShell(locale);
+     26|     expect(html.match(/<main[ >]/g)).toHaveLength(1);
+     27|     expect(/<\/main><footer[^>]*>([^<]*)<\/footer>/.exec(html)?.[1]).t…
+       |                                                                      ^
+     28|   });
+     29|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/app/Shell.test.tsx > the shell footer > says in vi, right after the one main, "Ảnh món ăn được tạo bằng AI."
+AssertionError: expected undefined to be 'Ảnh món ăn được tạo bằng AI.' // Object.is equality
+
+- Expected:
+"Ảnh món ăn được tạo bằng AI."
+
++ Received:
+undefined
+
+ ❯ src/app/Shell.test.tsx:27:70
+     25|     const html = renderShell(locale);
+     26|     expect(html.match(/<main[ >]/g)).toHaveLength(1);
+     27|     expect(/<\/main><footer[^>]*>([^<]*)<\/footer>/.exec(html)?.[1]).t…
+       |                                                                      ^
+     28|   });
+     29|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

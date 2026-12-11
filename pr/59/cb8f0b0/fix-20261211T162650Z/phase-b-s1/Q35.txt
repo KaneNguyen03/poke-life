@@ -1,0 +1,46 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: photo circle loses rounded-full
+- overflow-hidden rounded-full bg-surface-muted
++ overflow-hidden bg-surface-muted
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx src/shared/ui/IngredientDrawing.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (38 tests | 1 failed) 51ms
+   ❯ ProductPhoto (27)
+     × cuts a round, clipped circle at the phone and the wide diameter, and scales the photo by 1.03 ÷ --bowl 11ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 63 passed (64)
+   Start at  14:17:24
+   Duration  684ms (import 49%, transform 24%, tests 23%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > cuts a round, clipped circle at the phone and the wide diameter, and scales the photo by 1.03 ÷ --bowl
+AssertionError: expected [ 'grid', 'size-(--size)', …(6) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+@@ -5,7 +5,6 @@
+    "place-items-center",
+    "overflow-hidden",
+    "bg-surface-muted",
+    "shadow-(--shadow-photo)",
+    "lg:size-(--size-wide)",
+-   "rounded-full",
+  ]
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:94:37
+     92|   it('cuts a round, clipped circle at the phone and the wide diameter,…
+     93|     const { html } = render();
+     94|     expect(classesOf(html, 'span')).toEqual(
+       |                                     ^
+     95|       expect.arrayContaining([
+     96|         'rounded-full',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

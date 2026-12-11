@@ -1,0 +1,54 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: a bowl gets the side phrasing (bowl alt)
+- product.kind === 'SIGNATURE_BOWL' ? 'photo.bowl' : 'photo.side'
++ 'photo.side'
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 2 failed) 50ms
+   ❯ ProductPhoto (28)
+     × gives the photo its alt text in en: 0 10ms
+     × gives the photo its alt text in vi: 1 2ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 37 passed (39)
+   Start at  15:31:48
+   Duration  476ms (import 50%, transform 32%, tests 17%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in en: 0
+AssertionError: expected 'Classic Salmon, from above' to be 'Classic Salmon poke bowl, from above' // Object.is equality
+
+Expected: "Classic Salmon poke bowl, from above"
+Received: "Classic Salmon, from above"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:186:58
+    184|     ['vi', MISO_SOUP, 'Súp miso, nhìn từ trên xuống'],
+    185|   ] as const)('gives the photo its alt text in %s: %#', (locale, produ…
+    186|     expect(render({ locale, product }).attribute('alt')).toBe(alt);
+       |                                                          ^
+    187|   });
+    188|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in vi: 1
+AssertionError: expected 'Cá hồi truyền thống, nhìn từ trên xuố…' to be 'Bát Cá hồi truyền thống, nhìn từ trên…' // Object.is equality
+
+Expected: "Bát Cá hồi truyền thống, nhìn từ trên xuống"
+Received: "Cá hồi truyền thống, nhìn từ trên xuống"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:186:58
+    184|     ['vi', MISO_SOUP, 'Súp miso, nhìn từ trên xuống'],
+    185|   ] as const)('gives the photo its alt text in %s: %#', (locale, produ…
+    186|     expect(render({ locale, product }).attribute('alt')).toBe(alt);
+       |                                                          ^
+    187|   });
+    188|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

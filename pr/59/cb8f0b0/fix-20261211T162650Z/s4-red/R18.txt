@@ -1,0 +1,54 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: Vietnamese alt uses the English name (Q6)
+- const name = locale === 'vi' ? product.nameVi : product.nameEn;
++ const name = product.nameEn;
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 2 failed) 46ms
+   ❯ ProductPhoto (28)
+     × gives the photo its alt text in vi: 1 9ms
+     × gives the photo its alt text in vi: 3 1ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 37 passed (39)
+   Start at  15:31:50
+   Duration  527ms (import 55%, transform 26%, tests 16%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in vi: 1
+AssertionError: expected 'Bát Classic Salmon, nhìn từ trên xuống' to be 'Bát Cá hồi truyền thống, nhìn từ trên…' // Object.is equality
+
+Expected: "Bát Cá hồi truyền thống, nhìn từ trên xuống"
+Received: "Bát Classic Salmon, nhìn từ trên xuống"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:186:58
+    184|     ['vi', MISO_SOUP, 'Súp miso, nhìn từ trên xuống'],
+    185|   ] as const)('gives the photo its alt text in %s: %#', (locale, produ…
+    186|     expect(render({ locale, product }).attribute('alt')).toBe(alt);
+       |                                                          ^
+    187|   });
+    188|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in vi: 3
+AssertionError: expected 'Miso soup, nhìn từ trên xuống' to be 'Súp miso, nhìn từ trên xuống' // Object.is equality
+
+Expected: "Súp miso, nhìn từ trên xuống"
+Received: "Miso soup, nhìn từ trên xuống"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:186:58
+    184|     ['vi', MISO_SOUP, 'Súp miso, nhìn từ trên xuống'],
+    185|   ] as const)('gives the photo its alt text in %s: %#', (locale, produ…
+    186|     expect(render({ locale, product }).attribute('alt')).toBe(alt);
+       |                                                          ^
+    187|   });
+    188|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

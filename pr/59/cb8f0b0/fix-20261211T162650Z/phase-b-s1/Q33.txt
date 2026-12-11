@@ -1,0 +1,33 @@
+$ apps/web/src/shared/ui/IngredientDrawing.tsx: drawing svg loses its food-outline colour (text-food-outline removed)
+- relative size-10 text-food-outline
++ relative size-10
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx src/shared/ui/IngredientDrawing.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/IngredientDrawing.test.tsx (26 tests | 1 failed) 66ms
+   ❯ IngredientDrawing (26)
+     × sits on a round food-plate disc and outlines its shapes at 1.5 px in food-outline, with round joins 8ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 63 passed (64)
+   Start at  14:17:20
+   Duration  748ms (import 54%, tests 28%, transform 15%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > sits on a round food-plate disc and outlines its shapes at 1.5 px in food-outline, with round joins
+AssertionError: expected [ 'relative', 'size-10' ] to include 'text-food-outline'
+ ❯ src/shared/ui/IngredientDrawing.test.tsx:87:58
+     85|     );
+     86|     const svg = /<svg [^>]*>/.exec(html)?.[0] ?? '';
+     87|     expect(/class="([^"]*)"/.exec(svg)?.[1]?.split(' ')).toContain('te…
+       |                                                          ^
+     88|     expect(
+     89|       ['stroke="currentColor"', 'stroke-width="1.5"', 'stroke-linejoin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

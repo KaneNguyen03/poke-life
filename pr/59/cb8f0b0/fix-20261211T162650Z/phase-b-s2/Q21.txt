@@ -1,0 +1,53 @@
+$ apps/web/src/app/Shell.tsx: footer text-xs -> text-sm
+- py-6 text-xs text-muted
++ py-6 text-sm text-muted
+$ npx vitest run --root apps/web src/app/Shell.test.tsx src/features/menu/ProductCard.test.tsx src/features/bowl-builder/BowlBuilderPage.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/app/Shell.test.tsx (3 tests | 1 failed) 265ms
+   ❯ the shell footer (3)
+     × sets the credits in muted --text-xs 118ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 21 passed (22)
+   Start at  14:40:15
+   Duration  3.62s (import 68%, tests 23%, transform 7%, worker 1%)
+
+    Isolate  3 workers spawned · ~413ms startup each (spawn + environment, per file)
+             at least ~825ms faster with isolate: false — reuses workers across files instead of one per file
+
+(node:855062) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:855099) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Shell.test.tsx > the shell footer > sets the credits in muted --text-xs
+AssertionError: expected [ 'mx-auto', 'w-full', …(6) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+@@ -5,7 +5,6 @@
+    "px-gutter",
+    "py-6",
+    "text-sm",
+    "text-muted",
+    "md:px-gutter-lg",
+-   "text-xs",
+  ]
+
+ ❯ src/app/Shell.test.tsx:31:80
+     29|
+     30|   it('sets the credits in muted --text-xs', () => {
+     31|     expect(/<footer class="([^"]*)"/.exec(renderShell('en'))?.[1]?.spl…
+       |                                                                                ^
+     32|       expect.arrayContaining(['text-xs', 'text-muted']),
+     33|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

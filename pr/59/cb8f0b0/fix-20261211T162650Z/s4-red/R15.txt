@@ -1,0 +1,43 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: no URL renders <img src="" alt=""> instead of the bowl mark (Q5)
+- <BowlMark className="size-1/2" />
++ <img src="" alt="" />
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 1 failed) 43ms
+   ❯ ProductPhoto (28)
+     × shows the empty circle with the hidden bowl mark, and no image, for a product without one 8ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 38 passed (39)
+   Start at  15:31:46
+   Duration  462ms (import 50%, transform 33%, tests 15%, worker 2%)
+
+stderr | src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows the empty circle with the hidden bowl mark, and no image, for a product without one
+An empty string ("") was passed to the src attribute. This may cause the browser to download the whole page again over the network. To fix this, either do not render the element at all or pass null to src instead of an empty string.
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows the empty circle with the hidden bowl mark, and no image, for a product without one
+AssertionError: expected '<img alt=""/>' to be null
+
+- Expected:
+null
+
++ Received:
+"<img alt=\"\"/>"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:176:17
+    174|   it('shows the empty circle with the hidden bowl mark, and no image, …
+    175|     const { html, img } = render({ product: { ...CLASSIC_SALMON, image…
+    176|     expect(img).toBeNull();
+       |                 ^
+    177|     expect(html).toMatch(/<svg viewBox="0 0 40 40" aria-hidden="true"/…
+    178|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

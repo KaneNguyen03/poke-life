@@ -1,0 +1,71 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: any other URL gets a srcset too
+- if (ratio === undefined) return { ratio: 1 };
++ if (ratio === undefined) return { ratio: 1, srcSet: `${imageUrl} 1024w` };
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 2 failed) 47ms
+   ❯ ProductPhoto (28)
+     × shows any other URL as its one source with a ratio of 1 9ms
+     × shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1 2ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 37 passed (39)
+   Start at  15:31:45
+   Duration  485ms (import 53%, transform 31%, tests 15%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows any other URL as its one source with a ratio of 1
+AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+    "https://cdn.example.com/bowl.jpg",
+-   null,
+-   null,
++   "https://cdn.example.com/bowl.jpg 1024w",
++   "(min-width: 64rem) 248px, 239px",
+  ]
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:155:73
+    153|     const product = { ...CLASSIC_SALMON, imageUrl: 'https://cdn.exampl…
+    154|     const { attribute, style } = render({ product });
+    155|     expect([attribute('src'), attribute('srcset'), attribute('sizes')]…
+       |                                                                         ^
+    156|       'https://cdn.example.com/bowl.jpg',
+    157|       null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1
+AssertionError: expected [ …(4) ] to deeply equal [ …(4) ]
+
+- Expected
++ Received
+
+  [
+    "/images/products/constructor-1024.webp",
+-   null,
+-   null,
++   "/images/products/constructor-1024.webp 1024w",
++   "(min-width: 64rem) 248px, 239px",
+    "--size:232px;--size-wide:240px;--bowl:1",
+  ]
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:166:80
+    164|     const imageUrl = '/images/products/constructor-1024.webp';
+    165|     const { attribute, style } = render({ product: { ...CLASSIC_SALMON…
+    166|     expect([attribute('src'), attribute('srcset'), attribute('sizes'),…
+       |                                                                                ^
+    167|       imageUrl,
+    168|       null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

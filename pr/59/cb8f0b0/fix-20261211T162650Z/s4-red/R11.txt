@@ -1,0 +1,155 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: decoding async -> sync (Q10)
+- decoding="async"
++ decoding="sync"
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 5 failed) 56ms
+   ❯ ProductPhoto (28)
+     × sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager 12ms
+     × sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy 2ms
+     × sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy 2ms
+     × sizes the cart-line photo at 68px, loads it lazy 1ms
+     × sizes the start-from photo at 40px, loads it eager 2ms
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 34 passed (39)
+   Start at  15:31:41
+   Duration  502ms (import 47%, transform 31%, tests 18%, worker 4%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "decoding": "async",
++   "decoding": "sync",
+    "fetchpriority": "high",
+    "height": "1024",
+    "loading": "eager",
+    "sizes": "(min-width: 64rem) 706px, 373px",
+    "width": "1024",
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "decoding": "async",
++   "decoding": "sync",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "lazy",
+    "sizes": "(min-width: 64rem) 339px, 328px",
+    "width": "1024",
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "decoding": "async",
++   "decoding": "sync",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "lazy",
+    "sizes": "(min-width: 64rem) 187px, 147px",
+    "width": "1024",
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the cart-line photo at 68px, loads it lazy
+AssertionError: expected { Object (sizes, loading, ...) } to deeply equal { Object (sizes, loading, ...) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "decoding": "async",
++   "decoding": "sync",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "lazy",
+    "sizes": "68px",
+    "width": "1024",
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the start-from photo at 40px, loads it eager
+AssertionError: expected { sizes: '40px', …(5) } to deeply equal { sizes: '40px', …(5) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "decoding": "async",
++   "decoding": "sync",
+    "fetchpriority": null,
+    "height": "1024",
+    "loading": "eager",
+    "sizes": "40px",
+    "width": "1024",
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+exit=1

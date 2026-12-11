@@ -1,0 +1,47 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: hero loads lazily
+- hero: { phone: 264, wide: 500, eager: true }
++ hero: { phone: 264, wide: 500, eager: false }
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 1 failed) 71ms
+   ❯ ProductPhoto (28)
+     × sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 38 passed (39)
+   Start at  15:31:32
+   Duration  487ms (import 51%, tests 24%, transform 23%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+    "fetchpriority": "high",
+    "height": "1024",
+-   "loading": "eager",
++   "loading": "lazy",
+    "sizes": "(min-width: 64rem) 706px, 373px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

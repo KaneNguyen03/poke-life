@@ -1,0 +1,37 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: srcset drops the 768 width (Q1)
+- const WIDTHS = ['192', '384', '768', '1024'];
++ const WIDTHS = ['192', '384', '1024'];
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 1 failed) 47ms
+   ❯ ProductPhoto (28)
+     × lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio 19ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 38 passed (39)
+   Start at  15:31:27
+   Duration  449ms (import 52%, transform 30%, tests 17%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio
+AssertionError: expected '/images/products/classic-salmon-192.w…' to be '/images/products/classic-salmon-192.w…' // Object.is equality
+
+Expected: "/images/products/classic-salmon-192.webp 192w, /images/products/classic-salmon-384.webp 384w, /images/products/classic-salmon-768.webp 768w, /images/products/classic-salmon-1024.webp 1024w"
+Received: "/images/products/classic-salmon-192.webp 192w, /images/products/classic-salmon-384.webp 384w, /images/products/classic-salmon-1024.webp 1024w"
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:85:33
+     83|     const { attribute, style } = render();
+     84|     expect(attribute('src')).toBe('/images/products/classic-salmon-102…
+     85|     expect(attribute('srcset')).toBe(
+       |                                 ^
+     86|       '/images/products/classic-salmon-192.webp 192w, /images/products…
+     87|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

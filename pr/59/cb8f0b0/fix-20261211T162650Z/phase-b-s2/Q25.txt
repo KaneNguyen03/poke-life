@@ -1,0 +1,73 @@
+$ apps/web/src/features/menu/ProductCard.tsx: ProductCard: photo not placed
+-       <div className="flex justify-center">
+        <ProductPhoto
+          product={product}
+          place={product.kind === 'SIGNATURE_BOWL' ? 'bowl-card' : 'side-card'}
+        />
+      </div>
+
++ 
+$ npx vitest run --root apps/web src/app/Shell.test.tsx src/features/menu/ProductCard.test.tsx src/features/bowl-builder/BowlBuilderPage.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/features/menu/ProductCard.test.tsx (7 tests | 2 failed) 68ms
+   ❯ ProductCard (7)
+     × shows a bowl with its photo at its card’s size, named in the alt text 11ms
+     × shows a side with its photo at its card’s size, named in the alt text 2ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 20 passed (22)
+   Start at  14:40:32
+   Duration  1.73s (import 69%, tests 20%, transform 9%, worker 2%)
+
+    Isolate  3 workers spawned · ~165ms startup each (spawn + environment, per file)
+             at least ~331ms faster with isolate: false — reuses workers across files instead of one per file
+
+(node:855531) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:855566) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/menu/ProductCard.test.tsx > ProductCard > shows a bowl with its photo at its card’s size, named in the alt text
+AssertionError: expected undefined to be 'Classic Salmon poke bowl, from above' // Object.is equality
+
+- Expected:
+"Classic Salmon poke bowl, from above"
+
++ Received:
+undefined
+
+ ❯ src/features/menu/ProductCard.test.tsx:88:57
+     86|     (_, product, alt, size) => {
+     87|       const { html } = renderCard('en', product);
+     88|       expect(/<img [^>]*alt="([^"]*)"/.exec(html)?.[1]).toBe(alt);
+       |                                                         ^
+     89|       expect(html).toContain(`style="${size}"`);
+     90|     },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/menu/ProductCard.test.tsx > ProductCard > shows a side with its photo at its card’s size, named in the alt text
+AssertionError: expected undefined to be 'Miso soup, from above' // Object.is equality
+
+- Expected:
+"Miso soup, from above"
+
++ Received:
+undefined
+
+ ❯ src/features/menu/ProductCard.test.tsx:88:57
+     86|     (_, product, alt, size) => {
+     87|       const { html } = renderCard('en', product);
+     88|       expect(/<img [^>]*alt="([^"]*)"/.exec(html)?.[1]).toBe(alt);
+       |                                                         ^
+     89|       expect(html).toContain(`style="${size}"`);
+     90|     },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit=1

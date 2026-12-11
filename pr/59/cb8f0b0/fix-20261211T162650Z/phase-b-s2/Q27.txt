@@ -1,0 +1,71 @@
+$ apps/web/src/features/bowl-builder/BowlBuilderPage.tsx: Builder: drawing not tinted
+- <IngredientDrawing slug={ingredient.slug} tinted />
++ <IngredientDrawing slug={ingredient.slug} />
+$ npx vitest run --root apps/web src/app/Shell.test.tsx src/features/menu/ProductCard.test.tsx src/features/bowl-builder/BowlBuilderPage.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx (12 tests | 1 failed) 138ms
+   ❯ the bowl builder (9)
+     × puts one drawing in each ingredient row: its own slug’s, on the tinted disc 27ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 21 passed (22)
+   Start at  14:40:38
+   Duration  1.98s (import 73%, tests 17%, transform 6%, worker 4%)
+
+    Isolate  3 workers spawned · ~189ms startup each (spawn + environment, per file)
+             at least ~379ms faster with isolate: false — reuses workers across files instead of one per file
+
+(node:855739) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:855761) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > puts one drawing in each ingredient row: its own slug’s, on the tinted disc
+AssertionError: expected [ [ 'rice', 1, false ], …(3) ] to deeply equal [ [ 'rice', 1, true ], …(3) ]
+
+- Expected
++ Received
+
+  [
+    [
+      "rice",
+      1,
+-     true,
++     false,
+    ],
+    [
+      "salmon",
+      1,
+-     true,
++     false,
+    ],
+    [
+      "edamame",
+      1,
+-     true,
++     false,
+    ],
+    [
+      "shoyu",
+      1,
+-     true,
++     false,
+    ],
+  ]
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx:86:18
+     84|       ],
+     85|     );
+     86|     expect(rows).toEqual([
+       |                  ^
+     87|       ['rice', 1, true],
+     88|       ['salmon', 1, true],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

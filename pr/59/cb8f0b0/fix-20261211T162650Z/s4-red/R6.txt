@@ -1,0 +1,47 @@
+$ apps/web/src/shared/ui/ProductPhoto.tsx: hero loses fetchpriority (Q30)
+- fetchPriority={place === 'hero' ? 'high' : undefined}
++ fetchPriority={undefined}
+$ npx vitest run --root apps/web src/shared/ui/ProductPhoto.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (39 tests | 1 failed) 66ms
+   ❯ ProductPhoto (28)
+     × sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 38 passed (39)
+   Start at  15:31:34
+   Duration  473ms (import 51%, transform 24%, tests 23%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager
+AssertionError: expected { …(6) } to deeply equal { …(6) }
+
+- Expected
++ Received
+
+  {
+    "decoding": "async",
+-   "fetchpriority": "high",
++   "fetchpriority": null,
+    "height": "1024",
+    "loading": "eager",
+    "sizes": "(min-width: 64rem) 706px, 373px",
+    "width": "1024",
+  }
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:131:8
+    129|       height: attribute('height'),
+    130|       decoding: attribute('decoding'),
+    131|     }).toEqual({
+       |        ^
+    132|       sizes,
+    133|       loading,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1

@@ -1,0 +1,44 @@
+$ apps/web/src/shared/i18n/locales/vi.json: Vietnamese footer line changed
+- "footer.photos": "Ảnh món ăn được tạo bằng AI."
++ "footer.photos": "Ảnh món ăn do AI tạo."
+$ npx vitest run --root apps/web src/app/Shell.test.tsx src/features/menu/ProductCard.test.tsx src/features/bowl-builder/BowlBuilderPage.test.tsx
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/app/Shell.test.tsx (3 tests | 1 failed) 33ms
+   ❯ the shell footer (3)
+     × says in vi, right after the one main, "Ảnh món ăn được tạo bằng AI." 13ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 21 passed (22)
+   Start at  14:40:20
+   Duration  1.91s (import 72%, tests 18%, transform 8%, worker 2%)
+
+    Isolate  3 workers spawned · ~235ms startup each (spawn + environment, per file)
+             at least ~469ms faster with isolate: false — reuses workers across files instead of one per file
+
+(node:855208) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:855243) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Shell.test.tsx > the shell footer > says in vi, right after the one main, "Ảnh món ăn được tạo bằng AI."
+AssertionError: expected 'Ảnh món ăn do AI tạo.' to be 'Ảnh món ăn được tạo bằng AI.' // Object.is equality
+
+Expected: "Ảnh món ăn được tạo bằng AI."
+Received: "Ảnh món ăn do AI tạo."
+
+ ❯ src/app/Shell.test.tsx:27:70
+     25|     const html = renderShell(locale);
+     26|     expect(html.match(/<main[ >]/g)).toHaveLength(1);
+     27|     expect(/<\/main><footer[^>]*>([^<]*)<\/footer>/.exec(html)?.[1]).t…
+       |                                                                      ^
+     28|   });
+     29|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit=1
