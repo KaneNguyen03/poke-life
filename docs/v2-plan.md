@@ -631,12 +631,12 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 21a — `chore(deploy): release image, production compose with tunnel, deploy with rollback`
 
 - **Depends on:** 18. Writing this PR needs no DNS. Running the public deploy does (design §11.3).
-- **May touch:** `apps/api/Dockerfile`, `.github/workflows/release.yml`, `infra/compose.prod.yml`, `infra/cloudflared/**`, `infra/deploy.sh`, `infra/test/**`, `apps/web/vercel.json`.
+- **May touch:** `apps/api/Dockerfile`, `.github/workflows/release.yml`, `infra/compose.prod.yml`, `infra/cloudflared/**`, `infra/deploy.sh`, `infra/test/**`.
 - **Change:**
   - `release.yml`: on a `v*` tag, build on `ubuntu-24.04-arm` and push to GHCR.
   - `compose.prod.yml`: `db`, `api` and a `cloudflared` container at `10.88.0.10`, with `TRUSTED_PROXY_IPS` and memory limits (§11.3).
   - `deploy.sh <tag>`: pull, migrate, restart, wait for `/readyz`, and on failure restore the previous tag and record it in `infra/.current`.
-  - `vercel.json` with previews off.
+  - No file for the web. The Cloudflare Pages project's settings (design §11.3, "Web"), previews off among them, live in the project, not in the repository; Kane makes them when he creates it.
   - The PR states that it may exceed the 600-line target, because of the Dockerfile, compose and script, and says why.
 - **Visible result:** a production stack that runs on this host against a throwaway `.env`.
 - **Verification:**

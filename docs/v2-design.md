@@ -674,18 +674,20 @@ Node 26 and npm 11 are present. No Postgres client is needed on the host, becaus
 
 ### 11.2 Options
 
-| | A. This host + Vercel | B. Managed free tiers | C. Small paid PaaS |
+| | A. This host + Cloudflare Pages | B. Managed free tiers | C. Small paid PaaS |
 |---|---|---|---|
-| Web | Vercel Hobby (existing account) | Vercel Hobby | Vercel Hobby |
+| Web | Cloudflare Pages, Free plan | Vercel Hobby | Vercel Hobby |
 | API | this host, Docker, behind a Cloudflare Tunnel | Render free | Railway or Fly.io |
 | Postgres | this host, Docker, compose network only | Neon free (0.5 GB) | provider's Postgres |
 | Monthly cost | **$0** + AI (capped at $5) | $0 + AI | about $5–10 + AI |
 | Cold start | none | about 50 s after 15 min idle. This is why v1 looks dead today. | none |
 | Risks | one shared box; Kane owns backups and patching | demo looks dead on first visit | cost; another account |
 
+Option A put the web on Vercel Hobby until decision 18 (Kane, 2026-12-04) moved it to Cloudflare Pages. Options B and C are kept as they were compared, with Vercel.
+
 ### 11.3 Recommendation: A
 
-It costs nothing, it does not sleep, and it uses what exists. Hostnames are `poke.kanenguyen.com` (web) and `poke-api.kanenguyen.com` (API). Both are first-level subdomains, so Cloudflare's free Universal SSL covers them, and they are same-site.
+It costs nothing, it does not sleep, and it uses what exists. Hostnames are `poke.kanenguyen.com` (web) and `poke-api.kanenguyen.com` (API). Both are first-level subdomains, and they are same-site. Cloudflare's free Universal SSL covers the API's; Pages issues the web's (see "Web" below).
 
 **DNS move, done by Kane with the coordinator before the first public deploy (after PRs 21a and 21b merge).** `kanenguyen.com` is at Hostinger (NS `ns1/ns2.dns-parking.com`). A Cloudflare Tunnel hostname on the free plan needs the whole zone on Cloudflare. No PR depends on it. Only running the deploy does.
 
@@ -694,7 +696,7 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
 3. Lower TTLs at Hostinger a day ahead if possible.
 4. At Hostinger, change the name servers to the two that Cloudflare assigns.
 5. Wait until Cloudflare shows the zone as Active. Check that `https://kanenguyen.com` still serves the portfolio and that mail still resolves (`dig MX kanenguyen.com`).
-6. Only then create the tunnel hostname `poke-api` and the Vercel domain `poke`.
+6. Only then create the tunnel hostname `poke-api`, and add `poke.kanenguyen.com` as a custom domain of the Pages project (see "Web" below).
 
 **Runtime.**
 
@@ -704,7 +706,14 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
   - The API also publishes `127.0.0.1:3000`, for health checks on the host only. Those requests arrive from the bridge gateway, which is not trusted, so they are limited by that address and cannot spoof the header.
   - Postgres is not published.
   - Memory limits: 512 MB for the API, 1 GB for Postgres, 128 MB for cloudflared.
-- **Web:** a new Vercel project rooted at `apps/web`, production branch `main`, serving `poke.kanenguyen.com`. **Preview deployments are turned off** (`git.deploymentEnabled` set for `main` only). A preview would be served from `*.vercel.app`, which is cross-site to the API, so it could not hold a session. QA runs the live scenarios on this host instead.
+- **Web:** a Cloudflare Pages project (decision 18) that builds this repository through Pages' Git integration, production branch `main`, serving `poke.kanenguyen.com`. Each statement below follows the Cloudflare page linked beside it, as read on 2026-12-11.
+  - **Who deploys.** Kane creates the project in the Cloudflare dashboard, connects this repository and makes the settings below; its first "Save and Deploy" is the first deploy ([Git integration guide](https://developers.cloudflare.com/pages/get-started/git-integration/)). After that, every push to `main` builds and publishes the web: automatic production deployments stay on ([Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/), [Branch deployment controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)). A push to `main` is a merge, which only the coordinator makes, after green CI and QA (decision 3). No agent holds a Cloudflare credential or runs a deploy command, and nothing in this repository deploys the web (decision 10). Kane rolls back in the dashboard, to any successful production deployment Pages still keeps: those of the last 30 days and the 100 most recent ([Rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/)).
+  - **A merge to `main`.** Pages builds the merged commit. A non-zero exit of the build command fails the build ([Build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)); a build that succeeds becomes production, on `poke.kanenguyen.com` and on the project's own `<project>.pages.dev` address ([Preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)). A merge does not change the API, which changes only when Kane runs `deploy.sh <tag>` (below).
+  - **Preview deployments are turned off:** under Settings > Build > Branch control, "Preview branch" is set to **None** right after Kane creates the project ([Branch deployment controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)). By default Pages would build every other branch, and every pull request opened from this repository, at `<hash>.<project>.pages.dev` and `<branch>.<project>.pages.dev` ([Preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)). Those hosts are cross-site to `poke-api.kanenguyen.com`, so the `SameSite=Lax` refresh cookie (§6.2) is not sent, and their origin is not in the CORS allowlist (§6.1): a preview could not hold a session. Neither can the production build at `<project>.pages.dev`; only `poke.kanenguyen.com` signs in. QA runs the live scenarios on this host instead. **What Pages cannot give:** a file in the repository that holds this setting, as `vercel.json` did. A Pages Wrangler file holds the project name, the output folder, compatibility settings and bindings, not branch controls ([Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/)), so the setting lives only in the project, and nothing in this repository shows whether it is set.
+  - **Client-side routes on a hard reload.** When a path matches no file and the build has no top-level `404.html`, Pages answers with the root `index.html`, so a reload of `/orders` or `/admin` reaches the router ([Serving Pages, SPA rendering](https://developers.cloudflare.com/pages/configuration/serving-pages/#single-page-application-spa-rendering)). No redirect file is needed, and a top-level `404.html` (such as `apps/web/public/404.html`) would turn the fallback off.
+  - **The build in this monorepo.** Root directory: the repository root (the default), where the dependency install and the build both start ([Git integration guide](https://developers.cloudflare.com/pages/get-started/git-integration/)), next to the root `package.json`, `package-lock.json` and `.nvmrc`. Pages takes Node's version from that `.nvmrc` ([Build image](https://developers.cloudflare.com/pages/configuration/build-image/): Node.js, any version, from `NODE_VERSION`, `.nvmrc` or `.node-version`). Framework preset: none. Build command: `npm run build -w @poke-life/web`. Build output directory: `apps/web/dist`. Workspace packages resolve from source (`AGENTS.md`, "Workspace packages"), so nothing else is built first. The Free plan runs one build at a time and 500 a month, each within 20 minutes ([Limits](https://developers.cloudflare.com/pages/platform/limits/)).
+  - **How the web finds the API.** The app reads `VITE_API_ORIGIN` (`apps/web/src/shared/api/browser.ts`, `apps/web/src/shared/realtime/realtime.ts`), which Vite writes into the bundle when it builds. It is set to `https://poke-api.kanenguyen.com` under the project's Settings > Variables and Secrets; variables there are available at build time, and a change takes effect with the next deployment ([Build configuration, Environment variables](https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables)). Unset, the app would call `/api` on its own origin, where Pages has no API.
+  - **Custom domain and certificate.** At step 6 of the DNS move, Kane adds `poke.kanenguyen.com` under the project's Custom domains. The zone is on Cloudflare by then, so Pages adds the CNAME record to `<project>.pages.dev` itself; a CNAME made by hand without that step fails with a 522 error. Cloudflare issues the hostname's certificate, and Pages, not the zone, sets its minimum TLS version and cipher suites. If `kanenguyen.com` has CAA records, they must allow Cloudflare's certificate authorities (the page lists `letsencrypt.org`, `pki.goog` and `ssl.com`) ([Custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)).
 
 **Image and release.**
 
@@ -748,6 +757,10 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
 - Combos, reviews and Google sign-in are cut.
 - Docker Engine may be installed on this host. It is installed (§11.1) and is the prerequisite of PR 3. Agents reach it through `scripts/docker.sh` until Orca restarts from a new login.
 - The demo is served from `poke.kanenguyen.com`, and the API from `poke-api.kanenguyen.com`. Before the first public deploy, the `kanenguyen.com` zone moves to Cloudflare, following the runbook in §11.3.
+
+**Decided by Kane on 2026-12-04** (decision 18, recorded 2026-12-11)
+
+- The web is served by Cloudflare Pages, not Vercel, and the API stays behind the Cloudflare Tunnel (§11.3).
 
 **Still open**
 

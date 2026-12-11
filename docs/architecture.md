@@ -286,9 +286,6 @@ The code is right about what runs; these are the places a reader of the design w
 - The web's entry chunk, which every page loads, is 569.5 kB, 173.6 kB gzip (measured with
   `vite build` on `fb72dab`; only the 1.1 kB admin layout is split off), above the 150 kB gzip
   target for the menu page (§12).
-- The web is to be served by Cloudflare Pages, not Vercel
-  ([ADR 0009](adr/0009-web-on-cloudflare-pages-api-behind-tunnel.md), Kane's decision as relayed by
-  the coordinator); §11.2, §11.3, plan PR 21a and `docs/process/plan-scope.json` still say Vercel.
 - Plan PR 21b puts code in `apps/api/src/modules/ops/`, which has no row in `EDGES`, so its first
   file fails lint until the row is added.
 
