@@ -183,6 +183,18 @@ ruleTester.run('module-boundaries', moduleBoundaries, {
       errors: [{ messageId: 'domain', data: { from: 'src/health/health.controller.ts' } }],
     },
     {
+      name: 'gap 1: only src/app.module.ts wires product modules, not another file of that name',
+      filename: `${API}/health/app.module.ts`,
+      code: "import { OrdersModule } from '../modules/orders/orders.module.js';",
+      errors: [outside('src/health/app.module.ts', 'orders')],
+    },
+    {
+      name: 'gap 18: a test in a module may import only test/ from outside the modules',
+      filename: `${API}/modules/catalog/catalog.int.test.ts`,
+      code: "import { OpenApiModule } from '../../openapi/openapi.module.js';",
+      errors: [beyond('catalog', 'src/openapi/openapi.module.js')],
+    },
+    {
       name: 'gap 3: a path into another module through the workspace package name',
       filename: `${API}/modules/catalog/catalog.service.ts`,
       code: "import type { SandboxScope } from '@poke-life/api/src/modules/demo/scope.js';",
