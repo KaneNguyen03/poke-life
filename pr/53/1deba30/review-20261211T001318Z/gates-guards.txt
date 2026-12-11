@@ -1,0 +1,21 @@
+$ npx --no-install prettier --version
+3.10.1
+$ prettier --check --ignore-unknown docs/quality/README.md scripts/qa/qa.test.sh scripts/qa/allure.test.mjs scripts/qa/gitleaks-logs.toml
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ node scripts/guards/guards.test.mjs
+guards self-test: 75/75 passed
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs   (in the clone)
+doc-links: 22 Markdown files, 94 relative links checked, 29 external links not fetched, 17 reachable from the hub
+exit 0
+$ node scripts/guards/pr-title.mjs --title "fix(qa): print only what the log guard clears, and close #51's notes"
+PR title ok: fix(qa): print only what the log guard clears, and close #51's notes
+exit 0
+$ node scripts/guards/plan-scope.mjs --pr 53
+Route: none needed (no product path changed).
+exit 0

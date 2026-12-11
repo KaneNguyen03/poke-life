@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index 17e9e8bf..ad9e541c 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -79,7 +79,7 @@ guarded() {
+   for round in 1 2 3 4; do
+     [ "$code" = 0 ] || break
+     timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+-    if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
++    if [ "$code" != 1 ] || [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
+       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
+     fi
+     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break

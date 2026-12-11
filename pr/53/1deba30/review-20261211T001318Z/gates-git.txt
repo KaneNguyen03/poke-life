@@ -1,0 +1,21 @@
+$ git diff origin/main...HEAD --stat
+ docs/quality/README.md        |  27 ++++-
+ scripts/qa/allure.test.mjs    |  61 +++++++++-
+ scripts/qa/gitleaks-logs.toml |   7 ++
+ scripts/qa/qa.test.sh         | 272 +++++++++++++++++++++++++++++++++++++++---
+ 4 files changed, 342 insertions(+), 25 deletions(-)
+$ git merge-base --is-ancestor 24f75b5 HEAD
+exit 0
+$ git log --oneline --no-merges 24f75b5..HEAD -- scripts/qa docs/quality/README.md
+1deba30a test(qa): include the review table's short ports, seven groups and prefix length
+6359206d test(qa): pin ran's gitleaks call and the still-flagged line (QA N1, N2 on #53, Y8 and Y9)
+7f86a55d docs(quality): an encoded form across a chunk cut can print by accident, and a port after an IPv6 address is masked with it (QA S1, S2 on #53)
+7781141b fix(qa): the IPv6 rule and mask take the prefix and every address or port character after it (QA B1 on #53)
+$ gitleaks git . --log-opts=origin/main..HEAD --redact '(.gitleaks.toml)'
+7:52PM INF scanned ~26928 bytes (26.93 KB) in 396ms
+7:52PM INF no leaks found
+exit 0
+$ gitleaks git . --log-opts=origin/main..HEAD --redact -c scripts/qa/gitleaks-logs.toml
+7:52PM INF scanned ~26928 bytes (26.93 KB) in 298ms
+7:52PM INF no leaks found
+exit 0

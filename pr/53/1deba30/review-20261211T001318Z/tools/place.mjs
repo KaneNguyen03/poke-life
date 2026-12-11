@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const [file, label] = process.argv.slice(2);
+const text = readFileSync(file, 'latin1');
+const m = /^(MAGIC|STRADDLE):(?:(\w+)@)?(\d+) (.*)\n$/s.exec(text);
+if (!m) process.exit(0);
+const [, kind, magic, off, rest] = m;
+const head = Buffer.byteLength(`FAIL ${label} (got 1, want 0)\n     | `);
+const at = Number(off);
+let line;
+if (kind === 'MAGIC') line = 'a'.repeat(at - head) + magic + ' then ' + rest;
+else line = 'a'.repeat(at - head - Math.floor(rest.length / 2)) + rest + ' ' + 'a'.repeat(30000);
+writeFileSync(file, line + '\n');

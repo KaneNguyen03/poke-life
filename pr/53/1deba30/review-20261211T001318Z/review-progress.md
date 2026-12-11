@@ -1,0 +1,24 @@
+# PR 53 second re-review at 1deba30 (task_2da332a551d9) — progress
+- step0: scratch <scratch> (clone = 1deba30 merged with main ad4f252, unchanged)
+- step1: merge 342e909 clean (out/merge-check.txt); body 34 lines
+- step2: diff read. rule/mask = prefix (not after hex/colon) + ':' + [0-9a-f:]*. checks: 62-form matrix (rule/mask/together), e2e B1, Y9 exact-line grep, Y8 sticky stub.
+  leads: (V1) redaction in save-log --verbose output may differ if secret group shorter -> test; (M1) mask one char early may pass matrix (only exact checks catch); (FP) prefix + ':' + non-address words refused (pre-existing?); P:abcdefgh newly refused; IPv4-embedded tail '.70.21.10' left printed (pre-existing)
+- step3: V1 NOT equivalent: save-log.sh --verbose --redact prints the address tail under V1 (out/v1-redaction.txt); head redacts all. Should-fix candidate (unpinned redaction)
+- step4: B1 tables at head all right (out/v6-rule/forms2-1deba30.tsv, first-review-forms-1deba30.tsv); e2e 0 prefix lines; other-direction.tsv: 2 new refusals of contrived non-addresses (32-hex, 10 groups) -> Note; IPv4 tail masked
+- step5: README tests consistent (out/readme-tests-1deba30.txt, recheck-1deba30.txt): S1, S2 closed (README now states the cut); adversarial-1deba30 running (task b8vtgp496)
+- step6: mutant set defined (X8c X9c Z1-Z6 Z10 Z11 new); p51 diffs restored
+- step7: adversarial-1deba30.tsv 43 rows done; Y4b Y9b re-anchored
+- step8: gates pass (out/gates-guards.txt); comments/author logs/evidence comments scanned
+- step9: ten runs done
+- step10: allure 37/37 86s (out/allure-1deba30.txt); qa-logs fdd4904 10930 files: all configs 0 findings (out/qa-logs-scan.txt); launching mutant batch A
+- step11: V1 (Z11) not equivalent: save-log.sh printout leaks later groups under V1, none at head (out/savelog-redaction.txt, out/v1-redaction.txt) -> Should-fix
+- step12: mutant batch A done
+- step13: review drafts priv/review/top.md earlier.md; CI green 1deba30 269/269; Z batch waiting on load ~10
+- step14: Z batch done
+- step15: Z1,Z4,Z5,Z6 caught by matrix; Z2,Z3,Z10 caught only by 7 exact checks (matrix mask check passes them) -> Note; Z7 survived (drop form, expected); Z11=V1 survived -> S1; launching Q1
+- step16: findings drafted (priv/review/findings.md: S1 V1 redaction; N1-N3); mutant-table3.mjs ready; Q1 running
+- step17: Q1 done
+- step18: rest.md, records3.mjs, assemble3.mjs, fills.json written
+- step19: Q2 done
+- step20: prep-save.sh ready; Q3 running
+- step21: Q3 done

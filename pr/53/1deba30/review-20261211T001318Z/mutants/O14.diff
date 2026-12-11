@@ -1,0 +1,29 @@
+diff --git a/scripts/qa/allure-run.sh b/scripts/qa/allure-run.sh
+index 03234718..ec113149 100755
+--- a/scripts/qa/allure-run.sh
++++ b/scripts/qa/allure-run.sh
+@@ -118,7 +118,7 @@ trap cleanup EXIT
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ trap 'exit 129' HUP
+-nap() { sleep "$1" & child=$!; wait "$child"; child=""; }
++nap() { sleep "$1" & wait $!; }
+ run_child() {
+   local log="$1" code=0
+   shift
+diff --git a/scripts/qa/allure.test.mjs b/scripts/qa/allure.test.mjs
+index 44c1216e..bb06f17b 100644
+--- a/scripts/qa/allure.test.mjs
++++ b/scripts/qa/allure.test.mjs
+@@ -1164,10 +1164,7 @@ test(
+       s.write(join(s.state, 'load'), '4.01');
+       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+         const p = s.start();
+-        await until(
+-          () => p.out.includes('host busy') && napping(p.child.pid),
+-          `the load wait's sleep 20, before ${signal}`,
+-        );
++        await until(() => p.out.includes('host busy'), 'host busy');
+         const nap = children(p.child.pid).map((c) => c.pid);
+         process.kill(-p.child.pid, signal);
+         const end = await within(p.done, `the script to exit after ${signal}`);
