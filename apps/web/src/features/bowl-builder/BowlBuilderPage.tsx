@@ -73,7 +73,7 @@ function IngredientRow({
       className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-3 data-[available=false]:opacity-60"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-3">
+        <span className="flex flex-wrap items-center gap-3">
           <IngredientDrawing slug={ingredient.slug} tinted />
           <span>
             <span data-field="name" className="font-semibold">
