@@ -106,17 +106,13 @@ function pathOf(node) {
 
 /**
  * @callback Judge
- * @param {import('estree').Node} node Where to report.
- * @param {string | undefined} specifier The imported path, or undefined when no string names it.
- * @param {'import' | 'export' | 'passed'} how `export` for `export … from`, `passed` for an export
- *   of a binding the file imported, which its import statement was already judged for.
+ * @param {import('estree').Node} node
+ * @param {string | undefined} specifier
+ * @param {'import' | 'export' | 'passed'} how
  * @returns {void}
  */
 
 /**
- * Visits every import of a file: `import`, `import type`, `export … from`, `import()`,
- * `require()`, `import x = require()`, `import('…')` types, and an `export` of a binding the file
- * imported.
  * @param {import('eslint').Rule.RuleContext} context
  * @param {Judge} judge
  * @returns {import('eslint').Rule.RuleListener}

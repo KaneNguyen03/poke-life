@@ -1,11 +1,7 @@
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { ROOT_OPTION, importSources, inside, isTest } from './module-boundaries.js';
 
-/**
- * Workspace packages that hold no framework and no I/O (AGENTS.md, "Layout") → the packages their
- * code may import besides its own files. Their tests are not judged.
- * @type {Record<string, string[]>}
- */
+/** @type {Record<string, string[]>} */
 export const PURE = { domain: [], contracts: ['zod'] };
 
 /** @type {import('eslint').Rule.RuleModule} */
