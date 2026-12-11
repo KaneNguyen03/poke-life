@@ -95,7 +95,9 @@ export function DemoActions({
       <p>{t(tryDemo ? 'demo.intro' : 'demo.guestIntro')}</p>
       <button
         type="button"
-        className={tryDemo ? `${buttonClass()} ${iconClass('arrow', 'after')}` : buttonClass('quiet')}
+        className={
+          tryDemo ? `${buttonClass()} ${iconClass('arrow', 'after')}` : buttonClass('quiet')
+        }
         disabled={busy}
         onClick={onAct}
       >

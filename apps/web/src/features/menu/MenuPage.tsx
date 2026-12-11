@@ -71,8 +71,7 @@ function Menu({ products }: { products: readonly ProductView[] }) {
 
 function HeroPhoto() {
   return (
-    <div className="relative -order-1 h-[275px] w-[306px] max-w-full justify-self-center lg:order-none lg:h-[550px] lg:w-[580px] lg:justify-self-end"
-    >
+    <div className="relative -order-1 h-[275px] w-[306px] max-w-full justify-self-center lg:order-none lg:h-[550px] lg:w-[580px] lg:justify-self-end">
       <svg
         viewBox="0 0 200 200"
         aria-hidden="true"
