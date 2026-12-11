@@ -1,0 +1,54 @@
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/IngredientDrawing.test.tsx (22 tests | 2 failed) 66ms
+   ❯ IngredientDrawing (22)
+     × draws crispy-onion with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 26ms
+     × draws the fallback for a slug it does not know, unlike any seed drawing 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws crispy-onion with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology
+AssertionError: expected '<path class="fill-food-rice" d="M11 1…' to be '<ellipse fill="none" stroke-width="6"…' // Object.is equality
+
+Expected: "<ellipse fill="none" stroke-width="6" cx="14" cy="16.5" rx="7.2" ry="5.4" transform="rotate(-20 14 16.5)"></ellipse><ellipse class="stroke-food-onion" fill="none" stroke-width="3.2" cx="14" cy="16.5" rx="7.2" ry="5.4" transform="rotate(-20 14 16.5)"></ellipse><ellipse fill="none" stroke-width="6" cx="26" cy="19.5" rx="7.4" ry="5.4" transform="rotate(25 26 19.5)"></ellipse><ellipse class="stroke-food-onion" fill="none" stroke-width="3.2" cx="26" cy="19.5" rx="7.4" ry="5.4" transform="rotate(25 26 19.5)"></ellipse><ellipse fill="none" stroke-width="6" cx="19" cy="27.5" rx="8" ry="5.4" transform="rotate(5 19 27.5)"></ellipse><ellipse class="stroke-food-onion" fill="none" stroke-width="3.2" cx="19" cy="27.5" rx="8" ry="5.4" transform="rotate(5 19 27.5)"></ellipse>"
+Received: "<path class="fill-food-rice" d="M11 19c1-4.4 4.6-7 9-7s8 2.6 9 7z"></path><path class="fill-food-sesame" d="M7 19h26c0 7.2-5.8 13-13 13S7 26.2 7 19z"></path>"
+
+ ❯ src/shared/ui/IngredientDrawing.test.tsx:77:22
+     75|       const { html, shapes } = render(slug);
+     76|       expect(html).toMatch(/^<span aria-hidden="true"/);
+     77|       expect(shapes).toBe(referenceShapes(slug));
+       |                      ^
+     78|     },
+     79|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for a slug it does not know, unlike any seed drawing
+AssertionError: expected [ 'crispy-onion' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "crispy-onion",
++ ]
+
+ ❯ src/shared/ui/IngredientDrawing.test.tsx:85:82
+     83|     expect(fallback.html).toMatch(/^<span aria-hidden="true"/);
+     84|     expect(fallback.shapes).toContain('<path');
+     85|     expect(SEED_SLUGS.filter((slug) => render(slug).shapes === fallbac…
+       |                                                                                  ^
+     86|   });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 20 passed (22)
+   Start at  04:57:14
+   Duration  384ms (transform 48%, tests 29%, import 21%, worker 3%)
+
+exit 1

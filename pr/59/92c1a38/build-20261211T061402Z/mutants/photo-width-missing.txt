@@ -1,0 +1,59 @@
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (35 tests | 2 failed) 113ms
+   ❯ the photo files (11)
+     × hold the four widths of each of the ten photos and nothing else 17ms
+     × keeps every file of spicy-tuna at 200,000 bytes or less 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > the photo files > hold the four widths of each of the ten photos and nothing else
+AssertionError: expected [ 'classic-salmon-1024.webp', …(38) ] to deeply equal [ 'classic-salmon-1024.webp', …(39) ]
+
+- Expected
++ Received
+
+@@ -27,11 +27,10 @@
+    "salted-edamame-192.webp",
+    "salted-edamame-384.webp",
+    "salted-edamame-768.webp",
+    "spicy-tuna-1024.webp",
+    "spicy-tuna-192.webp",
+-   "spicy-tuna-384.webp",
+    "spicy-tuna-768.webp",
+    "teriyaki-chicken-1024.webp",
+    "teriyaki-chicken-192.webp",
+    "teriyaki-chicken-384.webp",
+    "teriyaki-chicken-768.webp",
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:61:40
+     59| describe('the photo files', () => {
+     60|   it('hold the four widths of each of the ten photos and nothing else'…
+     61|     expect(readdirSync(FOLDER).sort()).toEqual(
+       |                                        ^
+     62|       PHOTOS.flatMap((photo) => WIDTHS.map((width) => `${photo}-${widt…
+     63|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of spicy-tuna at 200,000 bytes or less
+Error: ENOENT: no such file or directory, stat '<checkout>/apps/web/public/images/products/spicy-tuna-384.webp'
+ ❯ src/shared/ui/ProductPhoto.test.tsx:67:41
+     65|
+     66|   it.each(PHOTOS)('keeps every file of %s at 200,000 bytes or less', (…
+     67|     const sizes = WIDTHS.map((width) => statSync(new URL(`${photo}-${w…
+       |                                         ^
+     68|     expect(sizes.filter((size) => size > 200_000)).toEqual([]);
+     69|   });
+ ❯ src/shared/ui/ProductPhoto.test.tsx:67:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 33 passed (35)
+   Start at  05:05:56
+   Duration  657ms (import 59%, tests 32%, transform 8%, worker 2%)
+
+exit 1
