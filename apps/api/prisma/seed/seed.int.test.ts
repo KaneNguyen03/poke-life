@@ -44,6 +44,23 @@ describe('seed, dev profile', () => {
     ]);
   });
 
+  it('gives every product its photo at /images/products/<slug>-1024.webp', async () => {
+    await seed(db.prisma, DEV);
+    const products = await db.prisma.product.findMany({ select: { slug: true, imageUrl: true } });
+    expect(Object.fromEntries(products.map(({ slug, imageUrl }) => [slug, imageUrl]))).toEqual({
+      'classic-salmon': '/images/products/classic-salmon-1024.webp',
+      'spicy-tuna': '/images/products/spicy-tuna-1024.webp',
+      'tropical-shrimp': '/images/products/tropical-shrimp-1024.webp',
+      'garden-tofu': '/images/products/garden-tofu-1024.webp',
+      'teriyaki-chicken': '/images/products/teriyaki-chicken-1024.webp',
+      'salmon-tuna-duo': '/images/products/salmon-tuna-duo-1024.webp',
+      'miso-soup': '/images/products/miso-soup-1024.webp',
+      'salted-edamame': '/images/products/salted-edamame-1024.webp',
+      gyoza: '/images/products/gyoza-1024.webp',
+      'matcha-mochi': '/images/products/matcha-mochi-1024.webp',
+    });
+  });
+
   it('is idempotent: a second run leaves ids, counts and password hashes unchanged', async () => {
     const before = await snapshot(db);
     const first = await seed(db.prisma, DEV);

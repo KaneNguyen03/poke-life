@@ -117,14 +117,17 @@ const reference = readFileSync(
 
 const ONE_ROW_HEADER_FROM = { '--breakpoint-xl': '75rem' };
 
-function tokensOutsideFood(block: string): Record<string, string> {
+function tokens(block: string): Record<string, string> {
   return Object.fromEntries(
-    [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
-      .map(([, name = '', value = '']): [string, string] => [
-        name,
-        value.replace(/\s+/g, ' ').trim(),
-      ])
-      .filter(([name]) => !name.startsWith('--color-food-')),
+    [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
+      ([, name = '', value = '']): [string, string] => [name, value.replace(/\s+/g, ' ').trim()],
+    ),
+  );
+}
+
+function fontFaces(source: string): string[] {
+  return [...source.matchAll(/@font-face\s*{([^}]*)}/g)].map(([, body = '']) =>
+    body.replace(/\s+/g, ' ').trim(),
   );
 }
 
@@ -190,13 +193,17 @@ describe('theme.css', () => {
     expect(rest.match(/--color-[\w-]+\s*:/g) ?? []).toEqual([]);
   });
 
-  it('sets every token of @theme and of the dark block to its value in the reference tokens.css, and the one-row header width of §7.4.5', () => {
-    expect({ light: tokensOutsideFood(themeBlock), dark: tokensOutsideFood(darkBlock) }).toEqual({
-      light: { ...tokensOutsideFood(blockAfter(reference, ':root')), ...ONE_ROW_HEADER_FROM },
-      dark: tokensOutsideFood(
+  it('sets every token of @theme and of the dark block, the food colours of §7.4.8 included, to its value in the reference tokens.css, and the one-row header width of §7.4.5', () => {
+    expect({ light: tokens(themeBlock), dark: tokens(darkBlock) }).toEqual({
+      light: { ...tokens(blockAfter(reference, ':root')), ...ONE_ROW_HEADER_FROM },
+      dark: tokens(
         blockAfter(blockAfter(reference, '@media (prefers-color-scheme: dark)'), ':root'),
       ),
     });
+  });
+
+  it('declares each @font-face as the reference tokens.css does, its fonts/ served from /fonts/', () => {
+    expect(fontFaces(css)).toEqual(fontFaces(reference.replaceAll("url('fonts/", "url('/fonts/")));
   });
 
   it('gives each @font-face the family and weight its file is named for', () => {
