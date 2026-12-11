@@ -14,7 +14,7 @@ says what they enforce and where. Do not repeat their steps in a brief.
 - **Every test run leaves a log that is kept**: CI copies its reports to the `qa-logs` branch, and builders and reviewers save their live-scenario and review logs there with `scripts/qa/save-log.sh` (`docs/quality/README.md`). The QA log is generated from GitHub on every merge; no PR writes a row in it.
 - From PR 5 on, "the demo customer" is the customer of a fresh sandbox created through "Try the demo". "The demo admin" is that sandbox's admin, opened with **"Open admin view"**, which opens a new tab in the same browser (§6.2 session slots, §6.5). Before PR 5, scenarios use the development-seed accounts `customer@dev.poke` and `admin@dev.poke` (password in `.env.example`).
 - Seed figures used in the scenarios: rice 240 kcal per portion, salmon 180, edamame 60, shoyu 45, and a bowl fee of 30,000 ₫.
-- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy, and Kane runs it.
+- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy. Kane deploys the API; the web deploys itself on every merge to `main`, which only the coordinator makes (decision 21, design §11.3). Once the site is live, every builder follows design §11.3's "Release order" rule, including naming an undeployed API dependency in the PR body.
 
 **Prerequisite of PR 3 and every PR after it: Docker on this host. It is met (design §11.1).**
 
@@ -446,15 +446,16 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 13c — `feat(web): restyle the menu, the bowl builder and the cart`
 
 - **Depends on:** 13b. It can be built alongside 13d.
-- **May touch:** `apps/web/src/features/{menu,demo,bowl-builder,cart}/**`, `apps/web/src/shared/ui/Stepper*`, locale files.
+- **May touch:** `apps/web/src/features/{menu,demo,bowl-builder,cart}/**`, `apps/web/src/shared/ui/Stepper*`, `apps/web/src/app/Header.tsx` and its test, `e2e/header.spec.ts`, locale files.
 - **Change:**
   - Menu (`/`) as in the reference: the hero with Classic Salmon's photo and the mango shape, the demo entry panel ("Try the demo" solid without a session, "Open admin view" quiet once one runs, §7.4.1), the build-your-own banner with ingredient drawings and its brand-quiet "Build a bowl", the bowl cards with their photos overlapping the card tops, and the side cards.
   - Builder (`/build`): the "Start from a signature bowl" buttons with 28 px photos; numbered steps; ingredient cards in their default, selected, maxed and unavailable states, with diet tags and the "Max" pill; the summary as a sticky card from 1024 px and as a bottom bar on phones, with `scroll-padding-bottom`.
   - The stepper moves from `features/bowl-builder/controls.tsx` to `shared/ui/Stepper.tsx` in the §7.4.6 look, with its `data-action`s and labels unchanged, and the cart uses it too.
   - Cart (`/cart`): each line with a 48 px photo (a product) or the bowl's drawings (a custom bowl), the stepper, Remove, the totals, and "Checkout" as the page's main action.
+  - The header's session block as design §7.4.6 now has it (decision 19): signed in, the name alone on one line, cut with an ellipsis when it does not fit, "Signed in as" kept in the accessible text only, and no email. To hold one row from 1200 px, the session block stops wrapping at that width, the name drops its fixed `basis-40`, and a maximum width lets `truncate` cut the name before the whole block wraps. The review of #58 measured about 5.5rem available for the name in Vietnamese at 1200 px; this PR measures and sets the cap. If it is too tight, free width elsewhere in the header and say where in the PR body.
   - Built from 13a's components and 13b's photo and drawings, and no package.
 - **Size:** it may pass the 600-line target: it restyles about 850 lines of pages. Its body says by how much and why.
-- **Must not change:** the routes `/`, `/build` and `/cart` and their flows; every `data-testid`, `data-field`, `data-action`, `data-slug`, `data-available`, `data-category` and `data-violation` on these pages, among them `product-card`, `demo-panel`, `bowl-summary`, `add-to-cart`, `add`, `start-from`, `decrement`, `increment` and `remove` (`MenuPage.test.tsx:117`, `BowlBuilderPage.test.tsx:49` and `:50`); the `status` and `alert` roles the tests query; the names the tests query, among them "Try the demo", "Open admin view", "Build a bowl", "Add to cart" (exact), "Checkout" (exact) and "Add to cart: {name}"; the English and Vietnamese strings; the markup listed under Verification.
+- **Must not change:** the routes `/`, `/build` and `/cart` and their flows; every `data-testid`, `data-field`, `data-action`, `data-slug`, `data-available`, `data-category` and `data-violation` on these pages, among them `product-card`, `demo-panel`, `bowl-summary`, `add-to-cart`, `add`, `start-from`, `decrement`, `increment` and `remove` (`MenuPage.test.tsx:117`, `BowlBuilderPage.test.tsx:49` and `:50`); the `status` and `alert` roles the tests query; the names the tests query, among them "Try the demo", "Open admin view", "Build a bowl", "Add to cart" (exact), "Checkout" (exact) and "Add to cart: {name}"; the English and Vietnamese strings; the markup listed under Verification; in the header, everything plan PR 13a's list protects: the `banner` landmark; the link names "Poke Life", "Build a bowl" and "Orders"; the cart link's name starting with "Cart", its `aria-live`, `aria-atomic` and `cart-count`; `current-user`; the "Language" group with `aria-pressed` and `lang` on each button; and "Sign in" and "Sign out". `Header.test.tsx` keeps every existing assertion unchanged; 13c only adds cases. No test on `main` reads the email or "Signed in as" from `current-user`: `e2e/fixtures.ts:221` reads the name "Demo admin" and `e2e/header.spec.ts:55` its visibility, and both stay as they are.
 - **Visible result:** the menu, the builder and the cart look like the reference.
 - **Verification:**
   - Unit: the existing menu, demo, builder and cart tests pass with no change to their assertions. They read the markup design §7.4.6 protects; on these pages (line numbers at `fb72dab`):
@@ -462,13 +463,14 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - first-text readers of `data-field`, `data-testid`, `data-violation` and `role`: `ProductCard.test.tsx:29`, `CartPage.test.tsx:59` and `:73`, `BowlBuilderPage.test.tsx:45`, `:50` and `:59`, `DemoPanel.test.tsx:129`, `MenuPage.test.tsx:85` and `:86`; bare `<li>` items: `CartPage.test.tsx:67`, `BowlBuilderPage.test.tsx:57`;
     - pinned classes and nesting: `class="text-muted"` right after the role on the cart's and builder's status and error lines (`CartPage.test.tsx:237` and `:256`, `BowlBuilderPage.test.tsx:203`); the menu's `<h2>` directly followed by its `<ul>` (`MenuPage.test.tsx:79`); `data-available` directly after `data-slug` on a product card (`MenuPage.test.tsx:117`); each builder `data-category` element before its `<ul>` (`BowlBuilderPage.test.tsx:49`); the subtotal's `</span></p>` directly followed by the Checkout link, and `data-testid="cart-subtotal"` last on its element (`CartPage.test.tsx:73` and `:247`); an unavailable ingredient's Add present and disabled (`BowlBuilderPage.test.tsx:132`).
   - The stepper disables − at 1 and + at its maximum, and the builder shows "Max 3" at Cucumber's maximum.
-  - E2E: no change to `e2e/`; every spec passes.
+  - E2E: no change to `e2e/` other than `e2e/header.spec.ts`; every spec passes. The header case closes S1 of [the review that passed 13a](https://github.com/KaneNguyen03/poke-life/pull/56#pullrequestreview-6292449128): it also measures the slot badge and the signed-in name with the controls, runs in English as well as Vietnamese, and has one enlarged-text cell (for example 390 px with the root font size at 200 %). Each of that review's mutants turns it red: M38 (the English cart breakpoint `@max-[17.75rem]` lowered to `@max-[10rem]`), M39 (the Vietnamese cart rule removed) and M40 (the nav's `flex-wrap` removed).
   - Live: `npm run db:reset`, then `npm run dev`, signed out.
     - In `/build`, make the reference bowl: brown rice, salmon 2, edamame, avocado, cucumber 3, spicy mayo and crispy onion. The summary must show 924 kcal and 186,000 ₫, and Cucumber's + must be disabled with "Max 3". Add it to the cart, then add Classic Salmon from the menu.
     - Capture `/`, `/build` (with the bowl in progress) and `/cart` at both widths, in both schemes and both languages, and compare with `menu-*`, `builder-*` and the contact sheet as in 13a. The cart has no reference: check it against §7.4.6.
     - Tab through `/build` at 390: no focused control is hidden under the bottom bar. Every control on the three pages measures at least 44 × 44 at 390.
     - Each screen state has the main action design §7.4.1 names for it and no other solid `brand` button or link (the pressed language button is not counted): "Try the demo" on the menu without a session, "Add to cart" in the builder, "Checkout" in the cart.
     - With reduced motion emulated, a card and a button have a computed `transition-duration` of `0s`.
+    - Signed in, at 1200 and 1440 px, in English and Vietnamese, with a short name ("Demo guest") and then a name longer than the cap (such as "Nguyễn Thị Minh Khai"): every header control sits in one row, and none overlaps another. The long name is cut with an ellipsis, not wrapped.
     - Pass when all hold.
 
 ## PR 13d — `feat(web): restyle checkout, payment, orders, tracking and sign-in`
@@ -615,7 +617,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 ## PR 20 — `feat(web): AI suggestions in the builder`
 
-- **Depends on:** 10, 19.
+- **Depends on:** 10, 19. If the site is live, design §11.3's "Release order" rule applies: PR 19's API must be deployed before this PR merges.
 - **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/web/src/features/ai-suggest/**`, `apps/web/src/features/bowl-builder/**` (one entry point), locale files, `e2e/**`.
 - **Change:** a "Suggest bowls for my target" panel with a kcal slider and diet chips. Cards show name, reason, kcal and price, with "Use this bowl", a fallback badge, and a rate-limit message.
@@ -631,16 +633,16 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 21a — `chore(deploy): release image, production compose with tunnel, deploy with rollback`
 
 - **Depends on:** 18. Writing this PR needs no DNS. Running the public deploy does (design §11.3).
-- **May touch:** `apps/api/Dockerfile`, `.github/workflows/release.yml`, `infra/compose.prod.yml`, `infra/cloudflared/**`, `infra/deploy.sh`, `infra/test/**`, `apps/web/vercel.json`.
+- **May touch:** `apps/api/Dockerfile`, `.github/workflows/release.yml`, `infra/compose.prod.yml`, `infra/cloudflared/**`, `infra/deploy.sh`, `infra/test/**`, `wrangler.jsonc`, `package.json` (for `wrangler`).
 - **Change:**
   - `release.yml`: on a `v*` tag, build on `ubuntu-24.04-arm` and push to GHCR.
   - `compose.prod.yml`: `db`, `api` and a `cloudflared` container at `10.88.0.10`, with `TRUSTED_PROXY_IPS` and memory limits (§11.3).
   - `deploy.sh <tag>`: pull, migrate, restart, wait for `/readyz`, and on failure restore the previous tag and record it in `infra/.current`.
-  - `vercel.json` with previews off.
+  - `wrangler.jsonc` at the repository root, with the values design §11.3 ("Web") names, and `wrangler` `4.170.0` as a development dependency of the root `package.json`. Workers Builds' own settings are kept in Cloudflare, not in the repository; Kane makes them when he creates the Worker.
   - The PR states that it may exceed the 600-line target, because of the Dockerfile, compose and script, and says why.
 - **Visible result:** a production stack that runs on this host against a throwaway `.env`.
 - **Verification:**
-  - Unit: the release workflow builds the image on a PR without pushing. `scripts/docker.sh compose -f infra/compose.prod.yml config` passes.
+  - Unit: the release workflow builds the image on a PR without pushing. `scripts/docker.sh compose -f infra/compose.prod.yml config` passes. After `npm run build -w @poke-life/web`, `npx --no-install wrangler deploy --dry-run` exits 0 with no Cloudflare credentials set: Wrangler accepts the local configuration and build output, and nothing is deployed ([dry-run](https://developers.cloudflare.com/workers/wrangler/commands/workers/#deploy)). It does not check the Custom Domain, the zone, `workers_dev` or `preview_urls` against Cloudflare; only Kane's real deploy checks those. The agent guard that refuses deploy commands must allow this credential-free `--dry-run` check while still refusing a real deploy.
   - Live, on this host, with a throwaway `.env`, a dummy tunnel token and `cloudflared` disabled:
     1. **Good deploy:** `infra/deploy.sh local-good` with an image built from this PR. `curl 127.0.0.1:3000/api/v1/readyz` must return 200, and `infra/.current` must read `local-good`.
     2. **Rollback:** build `local-bad` from `infra/test/Dockerfile.unready`, a two-line image whose server answers 503 on every path, so migrate succeeds and readiness fails *after* the restart. Run `infra/deploy.sh local-bad`. It must exit non-zero. `infra/.current` must still read `local-good`. `docker inspect` must show the API container running the `local-good` image, and `/readyz` must return 200. If rollback is broken, the container would be running `local-bad` and this step fails.

@@ -255,9 +255,12 @@ The `.mock-note` text is mockup-only and needs no key.
   the bar.
 - `text-wrap: balance | pretty`: progressive; ignored safely.
 - Flex and grid `gap`, `inset`.
-- No container queries.
-- Floor: Chrome/Edge 105, Safari 15.4, Firefox 121 (for `:has`). Everything else works from Safari 14 and
-  Chrome 90.
+- Container size queries, in the app's header (`apps/web/src/app/Header.tsx`, from plan PR 13a): Chrome/Edge
+  105, Safari 16, Firefox 110
+  ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@container#browser_compatibility)).
+  An older browser ignores them: the cart stays in the first row at narrow widths and can cover its
+  neighbours.
+- Floor: Chrome/Edge 105, Safari 16 (for container queries), Firefox 121 (for `:has`).
 
 ### Where the mockup differs from what the app should do
 
