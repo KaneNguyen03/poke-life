@@ -1,7 +1,7 @@
 // Module boundaries of the API (design §6.6). A file under src/modules/<name>/ may import another
 // module only along an edge listed here, and src/common/ may import no module. A new module needs
 // its own row, or every file in it fails lint.
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** Infrastructure modules: any module may use them; they use only `config`. */
 const INFRA = ['config', 'prisma', 'logger', 'http'];
@@ -33,7 +33,21 @@ const API_PACKAGE = '@poke-life/api';
 const KNOWN = new Set([...INFRA, ...Object.keys(EDGES)]);
 
 /** @param {string} path */
-export const isTest = (path) => /\.test\.[jt]s$/.test(path);
+export const isTest = (path) => /\.test(\.[jt]s)?$/.test(path);
+
+/**
+ * @param {string} root
+ * @param {string} path
+ */
+export function inside(root, path) {
+  const rel = relative(root, path);
+  return rel.split(sep)[0] !== '..' && !isAbsolute(rel);
+}
+
+/** @type {import('json-schema').JSONSchema4[]} */
+export const ROOT_OPTION = [
+  { type: 'object', properties: { root: { type: 'string' } }, additionalProperties: false },
+];
 
 /**
  * @typedef {{ area: 'common' } | { area: 'module', module: string }
@@ -55,11 +69,11 @@ function apiRoot(file) {
  * @returns {Place | undefined}
  */
 function locate(root, path) {
+  if (!inside(root, path)) return undefined;
   const parts = relative(root, path).split(sep);
-  if (parts[0] === '..' || isAbsolute(parts.join(sep))) return undefined;
   const [top, area, module] = parts;
   if (top === 'src' && area === 'common') return { area: 'common' };
-  if (top === 'src' && area === 'modules' && module !== undefined && parts.length > 3)
+  if (top === 'src' && area === 'modules' && module !== undefined)
     return { area: 'module', module };
   return { area: 'outside', path: parts.join('/') };
 }
@@ -162,7 +176,7 @@ export const moduleBoundaries = {
   meta: {
     type: 'problem',
     docs: { description: 'Enforce the API module boundaries of design §6.6.' },
-    schema: [],
+    schema: ROOT_OPTION,
     messages: {
       undeclared: 'Module "{{module}}" has no row in packages/config/eslint/module-boundaries.js.',
       crossing: 'Module "{{from}}" may not import module "{{to}}" (design §6.6).',
@@ -181,11 +195,15 @@ export const moduleBoundaries = {
     },
   },
   create(context) {
-    const root = apiRoot(context.filename);
-    const here = root === undefined ? undefined : locate(root, context.filename);
-    if (root === undefined || !here) return {};
+    /** @type {string | undefined} */
+    const root = context.options?.[0]?.root ?? apiRoot(context.filename);
+    const isApi =
+      root !== undefined && basename(root) === 'api' && basename(dirname(root)) === 'apps';
+    const here = isApi ? locate(root, dirname(context.filename)) : undefined;
+    if (!isApi || !here) return {};
     const from = here.area === 'module' ? here.module : undefined;
-    const who = here.area === 'outside' ? here.path : (from ?? 'src/common');
+    const file = relative(root, context.filename).split(sep).join('/');
+    const who = here.area === 'outside' ? file : (from ?? 'src/common');
     if (from !== undefined && !KNOWN.has(from)) {
       return {
         Program(node) {

@@ -35,7 +35,10 @@ export function defineConfig({ tsconfigRootDir, env = 'node', react = false }) {
       plugins: {
         poke: { rules: { 'module-boundaries': moduleBoundaries, 'pure-imports': pureImports } },
       },
-      rules: { 'poke/module-boundaries': 'error', 'poke/pure-imports': 'error' },
+      rules: {
+        'poke/module-boundaries': ['error', { root: tsconfigRootDir }],
+        'poke/pure-imports': ['error', { root: tsconfigRootDir }],
+      },
     },
     react ? reactHooks.configs.flat['recommended-latest'] : {},
     {

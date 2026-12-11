@@ -82,6 +82,12 @@ ruleTester.run('module-boundaries', moduleBoundaries, {
       code: "import { Injectable } from '@nestjs/common';",
     },
     {
+      name: 'a workspace the lint config names that is not the API is not judged',
+      filename: '/repo/apps/web/src/features/orders/OrderPage.tsx',
+      options: [{ root: '/repo/apps/web' }],
+      code: "import { x } from '../../../../api/src/modules/orders/x.js';",
+    },
+    {
       name: 'files outside apps/api are not judged',
       filename: '/repo/apps/web/src/features/orders/OrderPage.tsx',
       code: "import { x } from '../../../../api/src/modules/orders/x.js';",
@@ -267,6 +273,25 @@ ruleTester.run('module-boundaries', moduleBoundaries, {
       errors: [crossing('catalog', 'orders')],
     },
     {
+      name: 'the API root the lint config gives wins over an enclosing apps/api/src',
+      filename: '/home/apps/api/src/co/apps/api/src/modules/catalog/catalog.service.ts',
+      options: [{ root: '/home/apps/api/src/co/apps/api' }],
+      code: "import { OrdersService } from '../orders/orders.service.js';",
+      errors: [crossing('catalog', 'orders')],
+    },
+    {
+      name: 'a test file imported without its extension, from a .cts file',
+      filename: `${API}/modules/orders/orders.service.cts`,
+      code: "import fixture = require('./orders.fixture.test');",
+      errors: [{ messageId: 'test', data: { specifier: './orders.fixture.test' } }],
+    },
+    {
+      name: "gap 1: a module's folder imported as a directory",
+      filename: `${API}/health/health.cts`,
+      code: "import orders = require('../modules/orders');",
+      errors: [outside('src/health/health.cts', 'orders')],
+    },
+    {
       name: 'a file that is not a test importing a test file, which the build leaves out',
       filename: `${API}/modules/orders/orders.service.ts`,
       code: "import { order } from './orders.fixture.test.js';",
@@ -307,6 +332,6 @@ describe('the lint config', () => {
     for (const file of files)
       it(`gaps 1 and 15: applies the boundary rule to src/${file}.${extension}`, async () => {
         const config = await eslint.calculateConfigForFile(`${api}/src/${file}.${extension}`);
-        assert.deepEqual(config?.rules?.['poke/module-boundaries'], [2]);
+        assert.deepEqual(config?.rules?.['poke/module-boundaries'], [2, { root: api }]);
       });
 });

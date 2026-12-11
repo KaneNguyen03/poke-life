@@ -1,5 +1,5 @@
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { importSources, isTest } from './module-boundaries.js';
+import { basename, dirname, isAbsolute, resolve } from 'node:path';
+import { ROOT_OPTION, importSources, inside, isTest } from './module-boundaries.js';
 
 /**
  * Workspace packages that hold no framework and no I/O (AGENTS.md, "Layout") → the packages their
@@ -15,7 +15,7 @@ export const pureImports = {
     docs: {
       description: 'Keep packages/domain and packages/contracts free of frameworks and I/O.',
     },
-    schema: [],
+    schema: ROOT_OPTION,
     messages: {
       outside:
         'packages/{{name}} may import only its own files and {{allowed}}, not "{{specifier}}".',
@@ -25,15 +25,11 @@ export const pureImports = {
     },
   },
   create(context) {
-    const parts = context.filename.split(sep);
-    const at = parts.findIndex(
-      (part, i) =>
-        part === 'packages' && parts[i + 2] === 'src' && Object.hasOwn(PURE, parts[i + 1] ?? ''),
-    );
-    const name = parts[at + 1] ?? '';
-    const allow = at < 0 ? undefined : PURE[name];
-    if (at < 0 || !allow || isTest(context.filename)) return {};
-    const root = parts.slice(0, at + 2).join(sep);
+    /** @type {string | undefined} */
+    const root = context.options?.[0]?.root;
+    const name = root !== undefined && basename(dirname(root)) === 'packages' ? basename(root) : '';
+    const allow = Object.hasOwn(PURE, name) ? PURE[name] : undefined;
+    if (root === undefined || !allow || isTest(context.filename)) return {};
     return importSources(context, (node, specifier, how) => {
       if (how === 'passed') return;
       if (specifier === undefined) {
@@ -47,7 +43,7 @@ export const pureImports = {
       const own =
         path === undefined
           ? allow.some((p) => specifier === p || specifier.startsWith(`${p}/`))
-          : relative(root, path).split(sep)[0] !== '..';
+          : inside(root, path);
       if (path !== undefined && isTest(path))
         context.report({ node, messageId: 'test', data: { specifier } });
       else if (!own)
