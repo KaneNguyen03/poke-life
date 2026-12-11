@@ -1,0 +1,77 @@
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx (37 tests | 1 failed) 149ms
+   ❯ ProductPhoto (26)
+     × shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1 27ms
+ ❯ src/shared/ui/IngredientDrawing.test.tsx (25 tests | 3 failed) 71ms
+   ❯ IngredientDrawing (25)
+     × draws the fallback for constructor, a slug named like an inherited property 11ms
+     × draws the fallback for toString, a slug named like an inherited property 2ms
+     × draws the fallback for __proto__, a slug named like an inherited property 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for constructor, a slug named like an inherited property
+ FAIL  src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for toString, a slug named like an inherited property
+ FAIL  src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for __proto__, a slug named like an inherited property
+AssertionError: expected { …(3) } to deeply equal { …(3) }
+
+- Expected
++ Received
+
+  {
+-   "html": "<span aria-hidden=\"true\" class=\"relative grid shrink-0 place-items-center rounded-full bg-food-plate size-14\"><span class=\"absolute inset-0 rounded-full opacity-24\" style=\"background:var(--color-surface-muted)\"></span><svg viewBox=\"0 0 40 40\" focusable=\"false\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"relative size-10 text-food-outline\"><path class=\"fill-food-rice\" d=\"M11 19c1-4.4 4.6-7 9-7s8 2.6 9 7z\"></path><path class=\"fill-food-sesame\" d=\"M7 19h26c0 7.2-5.8 13-13 13S7 26.2 7 19z\"></path></svg></span>",
+-   "shapes": "<path class=\"fill-food-rice\" d=\"M11 19c1-4.4 4.6-7 9-7s8 2.6 9 7z\"></path><path class=\"fill-food-sesame\" d=\"M7 19h26c0 7.2-5.8 13-13 13S7 26.2 7 19z\"></path>",
+-   "tint": "var(--color-surface-muted)",
++   "html": "<span aria-hidden=\"true\" class=\"relative grid shrink-0 place-items-center rounded-full bg-food-plate size-14\"><span class=\"absolute inset-0 rounded-full opacity-24\"></span><svg viewBox=\"0 0 40 40\" focusable=\"false\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"relative size-10 text-food-outline\"></svg></span>",
++   "shapes": "",
++   "tint": null,
+  }
+
+ ❯ src/shared/ui/IngredientDrawing.test.tsx:91:34
+     89|     'draws the fallback for %s, a slug named like an inherited propert…
+     90|     (slug) => {
+     91|       expect(render(slug, true)).toEqual(render('yuzu-kosho', true));
+       |                                  ^
+     92|     },
+     93|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1
+AssertionError: expected [ …(4) ] to deeply equal [ …(4) ]
+
+- Expected
++ Received
+
+  [
+    "/images/products/constructor-1024.webp",
+-   null,
+-   null,
+-   "--size:232px;--size-wide:240px;--bowl:1",
++   "/images/products/constructor-192.webp 192w, /images/products/constructor-384.webp 384w, /images/products/constructor-768.webp 768w, /images/products/constructor-1024.webp 1024w",
++   "(min-width: 64rem) NaNpx, NaNpx",
++   "--size:232px;--size-wide:240px;--bowl:function Object() { [native code] }",
+  ]
+
+ ❯ src/shared/ui/ProductPhoto.test.tsx:140:82
+    138|       const imageUrl = `/images/products/${photo}-1024.webp`;
+    139|       const { attribute, style } = render({ product: { ...CLASSIC_SALM…
+    140|       expect([attribute('src'), attribute('srcset'), attribute('sizes'…
+       |                                                                                  ^
+    141|         imageUrl,
+    142|         null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 58 passed (62)
+   Start at  06:32:09
+   Duration  1.95s (import 54%, transform 26%, tests 18%, worker 2%)
+
+    Isolate  2 workers spawned · ~332ms startup each (spawn + environment, per file)
+             at least ~332ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1
