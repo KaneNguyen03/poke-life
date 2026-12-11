@@ -35,10 +35,15 @@ const MISO_SOUP = {
 } as const;
 
 function render({
-  product = CLASSIC_SALMON as Parameters<typeof ProductPhoto>[0]['product'],
-  place = 'bowl-card' as PhotoPlace,
+  product = CLASSIC_SALMON,
+  place = 'bowl-card',
   decorative = false,
-  locale = 'en' as Locale,
+  locale = 'en',
+}: {
+  product?: Parameters<typeof ProductPhoto>[0]['product'];
+  place?: PhotoPlace;
+  decorative?: boolean;
+  locale?: Locale;
 } = {}) {
   const html = renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
