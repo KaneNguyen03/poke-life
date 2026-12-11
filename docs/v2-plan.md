@@ -14,7 +14,7 @@ says what they enforce and where. Do not repeat their steps in a brief.
 - **Every test run leaves a log that is kept**: CI copies its reports to the `qa-logs` branch, and builders and reviewers save their live-scenario and review logs there with `scripts/qa/save-log.sh` (`docs/quality/README.md`). The QA log is generated from GitHub on every merge; no PR writes a row in it.
 - From PR 5 on, "the demo customer" is the customer of a fresh sandbox created through "Try the demo". "The demo admin" is that sandbox's admin, opened with **"Open admin view"**, which opens a new tab in the same browser (§6.2 session slots, §6.5). Before PR 5, scenarios use the development-seed accounts `customer@dev.poke` and `admin@dev.poke` (password in `.env.example`).
 - Seed figures used in the scenarios: rice 240 kcal per portion, salmon 180, edamame 60, shoyu 45, and a bowl fee of 30,000 ₫.
-- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy. Kane deploys the API; the web deploys itself on every merge to `main`, which only the coordinator makes (decision 21, design §11.3).
+- Agents never deploy, merge, force-push or read secrets (`AGENTS.md`, Rules). PRs 21a and 21b prepare the deploy. Kane deploys the API; the web deploys itself on every merge to `main`, which only the coordinator makes (decision 21, design §11.3). Once the site is live, every builder follows design §11.3's "Release order" rule, including naming an undeployed API dependency in the PR body.
 
 **Prerequisite of PR 3 and every PR after it: Docker on this host. It is met (design §11.1).**
 
@@ -617,7 +617,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 ## PR 20 — `feat(web): AI suggestions in the builder`
 
-- **Depends on:** 10, 19.
+- **Depends on:** 10, 19. If the site is live, design §11.3's "Release order" rule applies: PR 19's API must be deployed before this PR merges.
 - **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
 - **May touch:** `apps/web/src/features/ai-suggest/**`, `apps/web/src/features/bowl-builder/**` (one entry point), locale files, `e2e/**`.
 - **Change:** a "Suggest bowls for my target" panel with a kcal slider and diet chips. Cards show name, reason, kcal and price, with "Use this bowl", a fallback badge, and a rate-limit message.
