@@ -99,6 +99,19 @@ describe('the header', () => {
     }).toEqual({ spoken: 'Signed in as Demo guest', shown: 'Demo guest', email: false });
   });
 
+  it('holds the Sign in pill’s place, unseen, while the session is checked', () => {
+    customer.session = { status: 'unknown' };
+    const html = renderHeader('/');
+    customer.session = { status: 'signed-out' };
+    expect({
+      spoken: /class="sr-only">([^<]*)</.exec(html)?.[1],
+      held: /<span aria-hidden="true" class="([^"]*)">Sign in<\/span>/
+        .exec(html)?.[1]
+        ?.split(' ')
+        .includes('invisible'),
+    }).toEqual({ spoken: 'Checking your session…', held: true });
+  });
+
   it('shows no Build a bowl or Cart link to an admin client', () => {
     const html = renderHeader('/admin');
     expect([html.includes('cart-count'), html.includes('href="/build"')]).toEqual([false, false]);
