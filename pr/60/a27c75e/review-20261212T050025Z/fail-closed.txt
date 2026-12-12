@@ -1,0 +1,126 @@
+## baseline-clean
+{"case": "baseline-clean", "exit": 0, "seconds": 9.59, "remote_unchanged": false, "saved": true, "token_saved": false, "files": 3, "temp_left": 0, "longest_token_part_printed": 6}
+    | saved: pr/999/abcdef0/fix-20261210T000202Z
+    | commit: 54be89cdc7776eac38afa3ac1d0b331cecac958b
+    | url: https://github.com/KaneNguyen03/poke-life/tree/54be89cdc7776eac38afa3ac1d0b331cecac958b/pr/999/abcdef0/fix-20261210T000202Z
+
+## baseline-token
+{"case": "baseline-token", "exit": 3, "seconds": 3.6, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | RuleID:      github-pat
+    | File:        c.txt
+    | Line:        1
+    | Fingerprint: c.txt:github-pat:1
+    | 
+    | save-log: gitleaks found a secret in <temporary-path> nothing was saved
+
+## gitleaks-missing
+{"case": "gitleaks-missing", "exit": 1, "seconds": 0.01, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: gitleaks is not installed, so nothing can be checked and scanned for secrets; nothing was saved.
+    |           Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv, node and coreutils, and run again.
+
+## gitleaks-killed
+{"case": "gitleaks-killed", "exit": 1, "seconds": 1.57, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | <temporary-path> line 6: 503374 Killed                  "$REAL_GITLEAKS" "$@"
+    | save-log: gitleaks did not end normally (exit 137); nothing was saved
+
+## gitleaks-exit2-no-report
+{"case": "gitleaks-exit2-no-report", "exit": 1, "seconds": 3.34, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 2}
+    | save-log: gitleaks did not end normally (exit 2); nothing was saved
+
+## report-empty
+{"case": "report-empty", "exit": 1, "seconds": 2.17, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-object
+{"case": "report-object", "exit": 1, "seconds": 3.46, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-null
+{"case": "report-null", "exit": 1, "seconds": 1.64, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-array-empty
+{"case": "report-array-empty", "exit": 3, "seconds": 1.0, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the list of file names: the secret scan did not report it as read to its end; nothing was saved
+    | save-log: the commit message and its author: the secret scan did not report it as read to its end; nothing was saved
+
+## report-garbage
+{"case": "report-garbage", "exit": 1, "seconds": 1.68, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-dot-slash
+{"case": "report-dot-slash", "exit": 1, "seconds": 0.66, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-missing-fields
+{"case": "report-missing-fields", "exit": 1, "seconds": 1.25, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-cut
+{"case": "report-cut", "exit": 1, "seconds": 7.03, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## report-cut-token
+{"case": "report-cut-token", "exit": 1, "seconds": 6.09, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## gitleaks-hang
+{"case": "gitleaks-hang", "exit": 1, "seconds": 120.86, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 2}
+    | save-log: gitleaks did not finish in 120 s; nothing was saved
+
+after gitleaks-hang: the stub gitleaks (exact pid from its own state file) still running: False
+## checker-crash
+{"case": "checker-crash", "exit": 1, "seconds": 9.29, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | file://<temporary-path>
+    | throw new Error('checker crash');
+    |       ^
+    | 
+    | Error: checker crash
+    |     at file://<temporary-path>
+    |     at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    |     at async node:internal/modules/esm/loader:650:26
+    |     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+    | 
+    | Node.js v26.13.1
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## checker-killed
+{"case": "checker-killed", "exit": 1, "seconds": 4.68, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: the report of the secret scan could not be checked (gitleaks exit 1); nothing was saved
+
+## tmpdir-readonly
+{"case": "tmpdir-readonly", "exit": 1, "seconds": 0.06, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 2}
+    | mktemp: failed to create directory via template ‘<temporary-path> Permission denied
+
+## scan-folder-readonly
+{"case": "scan-folder-readonly", "exit": 1, "seconds": 2.48, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 1, "longest_token_part_printed": 2}
+    | save-log: d.txt: no scan copy could be made; nothing was saved
+    | save-log: a.txt: no scan copy could be made; nothing was saved
+    | save-log: c.txt: no scan copy could be made; nothing was saved
+    | save-log: b.txt: no scan copy could be made; nothing was saved
+    | rm: cannot remove '<temporary-path>': Permission denied
+    | rm: cannot remove '<temporary-path>': Permission denied
+
+## one-copy-not-made
+{"case": "one-copy-not-made", "exit": 1, "seconds": 2.66, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 2}
+    | save-log: c.txt: no scan copy could be made; nothing was saved
+
+## push-fails-not-a-repo
+{"case": "push-fails-not-a-repo", "exit": 1, "seconds": 1.55, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 2}
+    | save-log: push rejected (attempt 1): fatal: '<temporary-path>' does not appear to be a git repository fatal: Could not read from remote repository.  Please make sure you have the correct access rights and the repository exists.
+    | save-log: not a race with another push; giving up
+
+## push-rejected-by-hook
+{"case": "push-rejected-by-hook", "exit": 1, "seconds": 2.64, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | save-log: push rejected (attempt 1): remote: rejected by a test hook         To <temporary-path>  ! [remote rejected] qa-logs -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<temporary-path>'
+    | save-log: not a race with another push; giving up
+
+## gitleaks-hang-limit-5
+{"case": "gitleaks-hang-limit-5", "exit": 1, "seconds": 5.89, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 2}
+    | save-log: gitleaks did not finish in 5 s; nothing was saved
+
+## gitleaks-ignores-term-limit-5
+{"case": "gitleaks-ignores-term-limit-5", "exit": 1, "seconds": 11.49, "remote_unchanged": true, "saved": false, "token_saved": false, "temp_left": 0, "longest_token_part_printed": 3}
+    | <temporary-path> line 121: 515804 Killed                  ( cd "$scan" && timeout -k 5 "$scan_limit" gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json" ) > "$tmp/found" 2>&1
+    | save-log: gitleaks did not end normally (exit 137); nothing was saved
+

@@ -1,0 +1,330 @@
+mutant Mc1: unread names printed although the list of names was not cleared
+start-load 1.2041015625 seconds 233.7 exit 1
+--- diff
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index dfb2c68e..aa3fe188 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -141,7 +141,6 @@ while read -r kind i rule line; do
+ done <<<"$check"
+ for i in "${uncopied[@]}"; do echo "save-log: ${copy[i]}: no scan copy could be made; nothing was saved" >&2; done
+ unread="$(sed -n 's/^unread //p' <<<"$check")"
+-[ "$cleared" = 1 ] || unread="$(grep -xE '0|1' <<<"$unread" || true)"
+ for i in $unread; do
+   [[ " ${uncopied[*]} " == *" $i "* ]] || echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
+ done
+
+--- output
+ok   M1 a path outside the layout exits 2
+ok   M1 .. in a path exits 2
+ok   layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved
+ok   the old layout ci/<date>/<run>-<sha7> is still accepted
+ok   M2 saving to an existing folder exits 1
+ok   a review folder is saved
+ok   M4 history only grows (first commit is an ancestor of the tip)
+ok   M4 three saves, three commits
+ok   M3 a folder holding a GitHub token exits 3 (may not be kept)
+ok   P4 a refusal, printed in public Actions logs, holds each finding's rule, file and line, and nothing of its line
+ok   P4 and never hold the token
+ok   the finding names the file as it is in the folder, not the scan copy
+ok   a folder holding the value of $GH_TOKEN exits 3
+ok   S1 without gitleaks nothing is saved (exit 1)
+ok   S1 and the message says why
+ok   S1 and the folder is not on the branch
+ok   M8 an entropy match in run-123.log is kept (masked test data)
+ok   M8 a GitHub token in run-125.log is refused
+ok   three saves at once all exit 0
+ok   M4 and all three folders are on the branch (a force push would drop one)
+ok   M4 save-log.sh never force-pushes (the branch protection refuses it too)
+ok   M5 S4 both JUnit reports kept, from test-reports and test-reports-api
+ok   S4 a .js file and a 3 MB file are dropped and recorded
+ok   M6 summary.md shows failures=1
+ok   B1 M7 test-logs has no concurrency group (a group cancels pending archives)
+ok   M9 the unit job writes JUnit reports
+ok   M9 the api job writes JUnit reports
+ok   S3 test-logs passes the run attempt to the archive
+ok   SF1 a shot.png that is really text (holding a token) is scanned and refused
+ok   SF-A plain text named notes.gif holding a token is scanned and refused
+ok   SF-A and the finding names notes.gif
+ok   SF-A plain text named diagram.svg holding a token is scanned and refused
+ok   SF-A plain text named shot.PNG holding a token is scanned and refused
+ok   SF-A text in node_modules/ named package-lock.json is scanned and refused
+ok   a gitleaks:allow comment in the folder does not hide a token
+ok   SF2 a folder with binaries saves its text and exits 0
+ok   SF2 and says how many files were left out
+ok   SF-A B1 only text is committed: Markdown that file calls application/javascript, text named .zip, and the record
+ok   SF2 each of the 12 files left out is recorded
+ok   SF2 a PNG is recorded with its reason, size and sha256
+ok   SF-A a PNG with a zip appended, a zTXt PNG, a JPEG, zips 1, 4 and 5 deep, a NUL tail, UTF-16: recorded, not kept
+ok   SF-A the 5-deep trace.zip is recorded, not kept
+ok   Q3 a NUL-free compressed token after the first MiB is not valid UTF-8, so not kept
+ok   Latin-1 text is not valid UTF-8, so not kept
+ok   Q4 Q11 a symlink is recorded, not followed
+ok   SF2 a single-file source that is not text is refused
+ok   SF2 a binary named with a token is refused: its record is scanned
+ok   a text file named with a token is refused: file names are scanned
+ok   the value of $GH_TOKEN is refused even inside a binary that would not be kept
+ok   SF-A harmless text is saved whatever its name (.svg, .PNG)
+ok   SF2 a folder of text only gets no not-kept.txt
+ok   a text file holding a token behind a tar signature at byte 257 is refused: gitleaks skips it
+ok   and the refusal names the file and the reason, and prints none of its content
+ok   and nothing is on the branch
+ok   so is one behind a PDF, an EXE or a zip signature at byte 0
+ok   a file named %PDF-<token>.txt is refused: the list of file names starts with a signature
+FAIL and the refusal names no file, not even the unread file whose name the list holds (got save-log: the list of file names: the secret scan did not report it as read to its end; nothing was saved
+save-log: %PDF-ghp_<fake-token-part>.txt: the secret scan did not report it as read to its end; nothing was saved, want save-log: the list of file names: the secret scan did not report it as read to its end; nothing was saved)
+ok   a commit message holding a token is refused: the message is scanned
+ok   and the finding names the commit message
+ok   and no read mark is printed
+ok   a token is refused when the temporary folder is a path gitleaks ignores (node_modules/)
+ok   a gitleaks that fails without a report stops save-log.sh (exit 1): try again
+ok   a scan check that exits 1, as node does on a crash, stops save-log.sh (exit 1), never 'found a secret'
+ok   a read mark found before a copy's last line does not count as read
+ok   a clean log whose read mark would fall across gitleaks' 125,000-byte chunk cut is saved
+ok   a file named %PDF-<token>.txt holding a token is refused, and the printout holds no part of the name the scan did not read
+ok   a file named with a token and holding one is refused, and the printout holds no part of the flagged name
+ok   a read-only clean log is saved
+ok   S1 a line holding two tokens, a tailnet IPv4 and a tailnet IPv6 address is refused, and the printout holds no piece of any of them
+ok   a report entry without a file cannot be checked (exit 1), and is not called a found secret
+ok   S2 a scan copy that cannot be made stops the save (exit 1), naming its file
+ok   S2 and nothing is on the branch
+ok   S2 scan-check counts a copy that was never made as unread
+ok   S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the committed blob would differ from the scanned file
+ok   S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message
+ok   N6 a gitleaks that never returns ends the save at the time limit (exit 1), and says so
+ok   N6 and nothing is on the branch
+ok   N6 a gitleaks that writes a whole report, then ignores TERM, is killed and stops the save (exit 1)
+ok   S2 a copy that cannot be made beside a found secret still ends with exit 1 (try again), not 3
+ok   N3 a failing output that quotes the read-mark rule prints whole: the rule matches neither its id nor its own regex
+ok   N4 an unreadable file stops the save (exit 1), and the printout holds no part of its name
+ok   N4 a single file that is not text is refused, and the printout holds no part of its name
+ok   N4 a single file named %PDF-<token>.txt holding a token, or the value of $GH_TOKEN, is refused, and the printout holds no part of its name
+ok   N5 a read-only sub-folder saves its text (exit 0), and leaves nothing in the temporary folder
+ok   a refusal for a secret in one file also names another file the scan did not read
+ok   N5 QA_LOGS_REPLACE on a log folder is refused
+ok   N5 and nothing was merged into the folder
+ok   qa-log.md is saved
+ok   and QA_LOGS_REPLACE=qa-log.md regenerates it
+ok   the regenerated copy is the one on the branch
+ok   N4 a push refused by a hook exits 1
+ok   N4 after one attempt, not five
+ok   N4 and says it was not a race
+ok   N1 twelve 2 MB reports fit in 25 MB, the thirteenth does not
+ok   N1 and the thirteenth is recorded as over the total
+ok   SF-A only the text JUnit report is kept; images, traces and other names are not
+ok   SF-A each of the 9 other files is recorded
+ok   SF-A the PNG with a zip appended is recorded with its size, sha256 and its artifact's link
+ok   SF-A the 5-deep trace zip is recorded, not kept
+ok   SF-A results.json with a binary tail is recorded; with no artifact of that name, the link is the run
+ok   SF-A text named .gif is not a report name: recorded, not kept
+ok   SF1 a .png that is text is recorded, not kept
+ok   SF-A the archive folder saves: it holds only text, and no token
+ok   N2 a report over 2 MB is recorded as over the limit
+ok   archive-ci-run.sh archives a run through the stub
+ok   N11 the folder is the attempt asked for (ci-500-2-abcdef0)
+ok   meta.json holds the attempt, the PR and the job conclusions
+ok   N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)
+ok   Q9 a job log with a NUL byte is kept as text, not left out
+ok   a run with no artifacts says so
+ok   N6 a download error exits 1 instead of recording no artifacts
+ok   N6 and nothing is saved, so a later run can archive it
+ok   eval a planted pull_request run is archived through the stub
+ok   eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha
+ok   eval while the artifact's commit, kept under ci/, differs
+ok   eval evidence holding | is saved
+ok   eval source is the ci/ path of the raw file
+ok   eval a tier with no file gives no folder
+ok   eval an id holding | makes the archive exit 1
+ok   eval and says which id was refused
+ok   eval the ci/ folder of the refused run is saved
+ok   eval and its evals/ folder is not
+ok   SF2 archive-pr.sh exits 0 although one review is refused and one fails
+ok   SF2 N9 one saved, one kept already, one withheld, one skipped
+ok   N9 the new review is archived
+ok   SF2 the refused review is recorded as withheld, naming the rule
+ok   SF2 and the record holds no token
+ok   P9 below its header the record holds only RuleID, File, Line, Fingerprint and save-log lines
+ok   P9 and all four fields
+ok   the record names review.md, not the scan copy
+ok   SF3 the stranger's review and the one without the QA line are not archived
+ok   SF2 the review that failed to fetch is reported as skipped
+ok   qa-log.mjs builds the table through the stub
+ok   SF3 N8 the row has 8 cells, whatever the title, run name and status say
+ok   SF3 no text from GitHub is outside a code span (no forged link)
+ok   SF3 SF4 the verdict is the exact last line of QA review 6, not the stranger's later fail
+ok   N10 every workflow run on pull requests or a schedule is in test-logs.yml
+ok   qa-log.mjs unit tests (qa-log unit tests: 8/8 passed)
+ok   review-verdict.mjs unit tests (review-verdict unit tests: 54/54 passed)
+ok   review-verdict runs only on a review from the owner's account (anyone can review a public repository)
+ok   review-verdict runs on pull_request_review, never pull_request_target
+ok   review-verdict reads contents and pull requests, and writes nothing
+ok   review-verdict passes the review that started the run
+ok   review-verdict's own command, with the base commit's validator, fails a QA review with no record
+ok   review-verdict finds the validator in the base commit (it does not say the base has none)
+ok   review-verdict judges with the base commit's validator, not the head's
+ok   review-verdict names the review and the missing record
+ok   B1 a reply after a QA review with a bad record still fails the run
+ok   B1 and prints the QA review's problem
+ok   B1 a reply after a valid QA review passes
+ok   B1 and prints the QA review's ok line
+ok   B1 a reply on a head with no QA review passes
+ok   B1 and says there is nothing to judge
+ok   B1 an owner review opening Independent QA re-review fails
+ok   B1 and names the words it must open with
+ok   a QA review on a commit that is no longer the head is judged on its own commit and passes
+ok   and its ok line names both commits
+ok   a QA review on an older commit with a bad record fails
+ok   and prints its problem
+ok   N1 a base commit missing from the clone fails the run
+ok   N1 and says the base commit is missing, not that it has no validator
+ok   review-verdict passes, judging no review, when the base commit has no validator
+ok   review-verdict says the base commit has no validator
+ok   eval-results.mjs unit tests (eval-results unit tests: 65/65 passed)
+ok   the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits
+ok   UTF-8 f4-out-of-range
+ok   UTF-8 f5-lead
+ok   UTF-8 overlong
+ok   UTF-8 three-byte-overlong
+ok   UTF-8 lone-surrogate
+ok   UTF-8 cesu8-pair
+ok   UTF-8 truncated
+ok   UTF-8 stray-continuation
+ok   UTF-8 empty
+ok   UTF-8 bom-only
+ok   UTF-8 v10-f0-overlong
+ok   UTF-8 v11-fourth-byte
+ok   UTF-8 mutant not-fatal is caught by its fixture
+ok   UTF-8 mutant no-final-flush is caught by its fixture
+ok   an unreadable file cannot be checked (exit 2), not 'not text'
+ok   UTF-8 mutant open-error-as-not-text is caught by its fixture
+ok   SF-1 without node, is-text.sh cannot check (exit 2), never 'not text'
+ok   SF-1 without node, save-log.sh exits 1
+ok   SF-1 and says node is not installed
+ok   SF-1 and nothing is saved
+ok   SF-1 without node, keep-reports.sh exits 1
+ok   SF-1 and says node is not installed
+ok   SF-1 and keeps nothing
+ok   with a working node, BOM-only text is text
+ok   SF-1 a failing validator is 'cannot check' (exit 2)
+ok   SF-1 a failing validator stops save-log.sh (exit 1)
+ok   SF-1 and nothing is saved
+ok   SF-1 a failing validator stops keep-reports.sh (exit 1)
+ok   SF nomodule: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF nomodule: save-log.sh stops (exit 1)
+ok   SF nomodule: and saves nothing, not even not-kept.txt
+ok   SF nomodule: keep-reports.sh stops (exit 1)
+ok   SF nomodule: and keeps no report
+ok   SF exit1: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit1: save-log.sh stops (exit 1)
+ok   SF exit1: and saves nothing, not even not-kept.txt
+ok   SF exit1: keep-reports.sh stops (exit 1)
+ok   SF exit1: and keeps no report
+ok   SF exit2: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit2: save-log.sh stops (exit 1)
+ok   SF exit2: and saves nothing, not even not-kept.txt
+ok   SF exit2: keep-reports.sh stops (exit 1)
+ok   SF exit2: and keeps no report
+ok   SF exit10: is-text.sh cannot check (exit 2), never 'not text'
+ok   SF exit10: save-log.sh stops (exit 1)
+ok   SF exit10: and saves nothing, not even not-kept.txt
+ok   SF exit10: keep-reports.sh stops (exit 1)
+ok   SF exit10: and keeps no report
+ok   SF a real invalid file is left out and the run exits 0
+ok   SF and it is recorded in not-kept.txt
+ok   SF and the text beside it is kept
+ok   SF keep-reports.sh with a real invalid report exits 0
+ok   SF and records it in dropped.txt
+ok   SF-A every file ever pushed to the remote is text
+ok   SF-A no fake token made by this test is in any of them
+ok   scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 1
+ok   Allure B2 save-log.sh refuses tailnet sample 1 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 2
+ok   Allure B2 save-log.sh refuses tailnet sample 2 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 3
+ok   Allure B2 save-log.sh refuses tailnet sample 3 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 4
+ok   Allure B2 save-log.sh refuses tailnet sample 4 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 5
+ok   Allure B2 save-log.sh refuses tailnet sample 5 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 6
+ok   Allure B2 save-log.sh refuses tailnet sample 6 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 7
+ok   Allure B2 save-log.sh refuses tailnet sample 7 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 8
+ok   Allure B2 save-log.sh refuses tailnet sample 8 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 9
+ok   Allure B2 save-log.sh refuses tailnet sample 9 (gitleaks-logs.toml)
+ok   Allure B1 .gitleaks.toml refuses tailnet sample 10
+ok   Allure B2 save-log.sh refuses tailnet sample 10 (gitleaks-logs.toml)
+ok   Allure B1 the addresses just outside the tailnet range, near misses and the upstream project's public path pass .gitleaks.toml
+ok   Allure B2 and save-log.sh keeps them
+ok   a failing test file run through a temp file gets its FAIL line
+ok   and its output, which names the failing case
+ok   and the failing line
+ok   a passing test file prints its one ok line, and nothing else
+ok   a failing link check's printed output names each of its 12 failing cases
+ok   and shows each case's mismatch
+ok   and masks every raw address, host and link in place, so no line is held back
+ok   and holds no tailnet address, tailnet host or report-server link
+ok   and save-log.sh keeps it
+ok   and a placeholder replaces only the server, so the rest of the line stays
+ok   and an escaped newline before a link is kept
+ok   and before a link with no scheme
+ok   and two different servers get two different placeholders
+ok   and ends with a whole line, so the next line of the log starts on its own
+ok   and ends with a newline
+ok   a failing check on encoded and case-folded links still names each of its 7 cases
+ok   and holds back each line the guard refuses, naming the rule
+ok   and what it prints passes the log guard
+ok   and save-log.sh keeps it
+ok   a label holding the run's last line goes through the guard too
+ok   a NUL byte in the output is not printed
+ok   and shows as <NUL>
+ok   and save-log.sh keeps the printed output as text
+ok   when gitleaks exits 2 without a report, ran prints neither the label nor the output
+ok   and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2
+ok   when gitleaks exits 1 without a report, ran prints neither the label nor the output
+ok   and on a passing run it prints FAIL and counts a failure, when gitleaks exits 1
+ok   an empty output prints that it is empty, and a CR gets no second prefix
+ok   save-log.sh refuses a tailnet-range IPv6 address
+ok   and keeps documentation, NAT64 and near-miss IPv6 addresses
+ok   and ran masks it in place
+ok   and save-log.sh keeps what ran prints
+ok   save-log.sh refuses tailnet IPv6 form 1 of 2 (ending in ::, then its expanded twin)
+ok   and ran masks that form whole
+ok   save-log.sh refuses tailnet IPv6 form 2 of 2 (ending in ::, then its expanded twin)
+ok   and ran masks that form whole
+ok   save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 1 of 3 (compressed, full, ending in ::) with a five-digit port
+ok   and ran masks the address with its port
+ok   and save-log.sh keeps what ran prints
+ok   save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 2 of 3 (compressed, full, ending in ::) with a five-digit port
+ok   and ran masks the address with its port
+ok   and save-log.sh keeps what ran prints
+ok   save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 3 of 3 (compressed, full, ending in ::) with a five-digit port
+ok   and ran masks the address with its port
+ok   and save-log.sh keeps what ran prints
+ok   save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port
+ok   and ran masks the full address with its port
+ok   save-log.sh refuses a full and a compressed tailnet IPv6 address, and its printout holds no group of either
+ok   the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses
+ok   and ran masks exactly the same forms, leaving no tailnet prefix in what it prints
+ok   and the rule and the mask agree on every form
+ok   and ran prints each refused form as its line with the whole run (the prefix and every hex digit and colon after it) replaced by one placeholder
+ok   a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it
+ok   distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number
+mkdir: cannot create directory ‘<temporary-path> File exists
+ln: failed to access '<temporary-path>': Not a directory
+ln: failed to access '<temporary-path>': Not a directory
+ln: failed to access '<temporary-path>': Not a directory
+ln: failed to access '<temporary-path>': Not a directory
+ln: failed to access '<temporary-path>': Not a directory
+ok   without gitleaks, ran says it is not installed, and prints nothing else
+ok   a gitleaks that does not finish is stopped at the limit, and ran says so
+ok   when ran cannot make its scan folder, it says so and writes nothing
+ok   ran's gitleaks call adds only the report format and path to guard_flags
+ok   an output the guard still flags after its last round is held back, and ran says so
+ok   ran scans with the same gitleaks flags as save-log.sh, apart from the output format
+ok   every node --test or unit file run through a temp file goes through ran
+ok   Allure guard and video self-test
+qa scripts self-test: 304/305 passed
