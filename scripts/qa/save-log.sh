@@ -22,9 +22,9 @@
 # the scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the
 # push failed).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
-# message and its author, or does not report one of them as read to its end; git would commit bytes
-# other than the scanned ones; a file holds the value of a token from the environment; or a
-# single-file source is not text.
+# message and its author, or does not report one of them as read to its end; the commit read back
+# before the push is not what the scan read; a file holds the value of a token from the environment;
+# or a single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
 # QA_LOGS_REPLACE=qa-log.md lets the regenerated QA log replace itself; nothing else is replaced.
 # Self-test: scripts/qa/qa.test.sh

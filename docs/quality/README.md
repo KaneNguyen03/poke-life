@@ -32,7 +32,7 @@ name, size and sha256 (below). Its exit codes:
 | 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
 | 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
-| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; git would commit bytes other than the scanned ones; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
+| 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
 A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
 A refusal prints each finding's rule, file and line from the scan's report, and nothing of the
@@ -118,17 +118,24 @@ failed without the name, and when the list was not read or holds a finding, the 
 name each file by its scan copy (`2/file.txt`). gitleaks runs inside the scan folder, so neither
 the path of the temporary folder (a `TMPDIR` under `node_modules/` hid every file) nor a
 `.gitleaksignore` in the caller's folder hides a file or a finding.
-After `git add`, each committed file must be byte for byte its scanned file
-(`git hash-object --no-filters`), so a `.gitattributes`, a filter or an ignore rule that changes
-what git commits refuses the save (exit 3).
+After `git commit` and before the push, the commit is read back: its tree must be its parent's plus
+exactly the files the scan copies were made from, byte for byte (`git hash-object --no-filters`),
+its message the scanned message, and its author and committer the scanned identity. Any difference,
+whatever made it (an attribute, a filter, an ignore rule, a hook), refuses the push (exit 3) and
+names what differs, printing none of it. The temporary repository's git calls read no global or
+system configuration and no template, and git's date variables are cleared for them, so this
+machine's own settings (`core.autocrlf`, a global ignore rule, a hooks path) do not refuse an
+honest log; a hook that the caller's environment sets still runs, and the read-back refuses the
+push if it changes the commit.
 
 Two gaps remain that a real token can fall into by accident, and the scan does not promise to
 refuse either. The likelier is a chunk cut (above): a 40-character token in a log with no blank
 line is split by one about once in 3,200 times. The other is gitleaks' default allowlist,
-`(?i)^true|false|null$`, which passes a value that starts with `true`, holds `false` or ends with
-`null`: about once in 280,000 to 1.3 million times for a random provider token, but every time for
-a host named `true…`. Nor does it promise to refuse a value whose rule's keyword falls in another
-chunk, an entropy match in a run log (the relaxation), or anything no rule describes.
+`(?i)^true|false|null$` and its stop words, which pass a value that starts with `true`, holds
+`false` or `abcdefghijklmnopqrstuvwxyz`, or ends with `null`: about once in 280,000 to 1.3 million
+times for a random provider token, but every time for a host named `true…`. Nor does it promise to
+refuse a value whose rule's keyword falls in another chunk, an entropy match in a run log (the
+relaxation), or anything no rule describes.
 
 | Record | Kept |
 | --- | --- |
