@@ -9,7 +9,7 @@ import { hasRoomFor, productLine, useCart } from '../cart/cart-store.js';
 
 const LOOKS = {
   SIGNATURE_BOWL: {
-    card: `${cardClass('bowl')} mt-[130px] flex-col items-center px-5.5 pb-5.5 text-center lg:mt-[135px] lg:px-7 lg:pb-7`,
+    card: `${cardClass('bowl')} mt-[130px] flex-col items-center px-[22px] pb-5.5 text-center lg:mt-[135px] lg:px-[28px] lg:pb-7`,
     photo: '-mt-[130px] lg:-mt-[135px]',
     body: 'flex-1 items-center self-stretch',
     name: 'mt-4.5 text-xl',

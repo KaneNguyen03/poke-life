@@ -1,7 +1,7 @@
 import { iconClass } from './Icon.js';
 
 const stepClass =
-  'motion-press grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-surface text-ink can-hover:bg-surface-muted disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-45';
+  'motion-press grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-surface text-ink can-hover:bg-surface-muted disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-45 before:size-[20px]';
 
 export function Stepper({
   count,

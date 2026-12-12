@@ -105,8 +105,11 @@ function CartLineItem({
           </h2>
           {quote.ok ? (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className={kcalPillClass}>
-                <span data-field="kcal">{formatKcal(quote.kcal, locale)}</span> {t('cart.each')}
+              <span className="text-sm text-muted">
+                <span data-field="kcal" className={kcalPillClass}>
+                  {formatKcal(quote.kcal, locale)}
+                </span>{' '}
+                {t('cart.each')}
               </span>
               <span data-field="price" className={priceClass('lg')}>
                 {formatVnd(quote.priceVnd * line.quantity, locale)}
@@ -173,7 +176,7 @@ export function CartView({
     0,
   );
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-10">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-10">
       <ul className="divide-y divide-line rounded-xl bg-surface px-5 shadow-(--shadow-md) lg:px-7">
         {quoted.map(({ line, quote }) => (
           <CartLineItem

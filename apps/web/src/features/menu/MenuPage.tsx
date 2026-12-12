@@ -19,9 +19,13 @@ const SECTIONS: readonly { kind: ProductView['kind']; title: MessageKey; list: s
   {
     kind: 'SIGNATURE_BOWL',
     title: 'menu.bowls',
-    list: 'mt-6 grid gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3 lg:gap-8',
+    list: 'mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3 lg:gap-8',
   },
-  { kind: 'SIDE', title: 'menu.sides', list: 'mt-5 grid gap-4 lg:mt-7 lg:grid-cols-4 lg:gap-6' },
+  {
+    kind: 'SIDE',
+    title: 'menu.sides',
+    list: 'mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:mt-7 lg:grid-cols-4 lg:gap-6',
+  },
 ];
 
 const HERO_BOWL = {
@@ -108,7 +112,7 @@ function HeroPhoto() {
 function BuildYourOwn() {
   const { t } = useI18n();
   return (
-    <section className="grid gap-6 rounded-xl bg-brand-soft px-5 py-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12 lg:px-14 lg:py-12">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-xl bg-brand-soft px-5 py-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12 lg:px-14 lg:py-12">
       <div className="flex flex-col items-start">
         <h2 className="text-2xl lg:text-3xl">{t('bowl.title')}</h2>
         <p className="mt-2.5 max-w-lg lg:text-lg">{t('bowl.intro')}</p>
@@ -138,7 +142,7 @@ function Hero() {
   const session = useSession(clientFor('customer'));
   const [lead, accent] = t('home.title').split(/(?<=,) /);
   return (
-    <section className="-mt-8 grid gap-4 lg:mt-0 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12 lg:pt-6 lg:pb-14">
+    <section className="-mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 lg:mt-0 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12 lg:pt-6 lg:pb-14">
       <div className="flex flex-col items-start">
         <h1 className="lg:text-5xl">
           {lead}

@@ -246,7 +246,7 @@ export function BowlBuilder({
   const unknown = violations.filter((violation) => violation.code === 'UNKNOWN_INGREDIENT');
 
   return (
-    <div className="mt-3 grid items-start gap-10 lg:mt-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:mt-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div className="flex min-w-0 flex-col gap-10">
         {unknown.length > 0 ? (
           <ul className="flex flex-col gap-2">
@@ -270,7 +270,7 @@ export function BowlBuilder({
         ) : null}
         {INGREDIENT_CATEGORIES.map((category, step) => (
           <section key={category} data-category={category} className="flex flex-col gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span
                 aria-hidden="true"
                 className="grid size-9 shrink-0 place-items-center rounded-full bg-brand font-bold text-on-brand tabular-nums"
@@ -283,7 +283,7 @@ export function BowlBuilder({
               notes={violations.filter((violation) => categoryOf(violation) === category)}
               say={say}
             />
-            <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:gap-4">
               {ingredients
                 .filter((ingredient) => ingredient.category === category)
                 .map((ingredient) => (
@@ -327,7 +327,7 @@ function SignatureStarts({
               type="button"
               data-action="start-from"
               data-slug={bowl.slug}
-              className={`${buttonClass('quiet')} pr-4 pl-1.75 whitespace-nowrap [&>span]:shadow-none`}
+              className={`${buttonClass('quiet')} pr-4 pl-1.75 [&>span]:shadow-none`}
               onClick={() => {
                 dispatch({ type: 'load', selection: bowl.recipe });
               }}

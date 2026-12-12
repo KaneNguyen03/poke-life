@@ -97,7 +97,7 @@ function CustomerLinks() {
         to="/cart"
         aria-live="polite"
         aria-atomic="true"
-        className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:pl-3.5 lg:text-base @max-[17.75rem]:static [:root:lang(vi)_&]:@max-[22.25rem]:static`}
+        className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold hover:bg-surface-muted md:right-gutter-lg lg:static lg:pl-3.5 lg:text-base @max-[17.75rem]:static [:root:lang(vi)_&]:@max-[22.25rem]:static`}
       >
         {t('nav.cart')}
         <span
