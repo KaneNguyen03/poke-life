@@ -140,6 +140,20 @@ describe('MenuPage', () => {
     expect(alert).toBe('Something went wrong. Try again.');
   });
 
+  it('links the build-your-own banner to /build and leads with the Classic Salmon hero, loaded first', () => {
+    const { html } = renderMenu(queryClient);
+    const hero = /<img [^>]*>/.exec(html)?.[0] ?? '';
+    expect({
+      banner: /<a [^>]*href="\/build"[^>]*>([^<]*)<\/a>/.exec(html)?.[1],
+      heroAlt: /alt="([^"]*)"/.exec(hero)?.[1],
+      heroFirst: hero.includes('fetchPriority="high"'),
+    }).toEqual({
+      banner: 'Build a bowl',
+      heroAlt: 'Classic Salmon poke bowl, from above',
+      heroFirst: true,
+    });
+  });
+
   it('shows the loading text before the first answer', () => {
     const { sections, status, alert } = renderMenu(queryClient);
     expect([sections, status, alert]).toEqual([[], 'Loading the menu…', null]);

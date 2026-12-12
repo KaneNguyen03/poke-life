@@ -75,6 +75,43 @@ describe('the header', () => {
     ).toEqual([undefined, 'Orders']);
   });
 
+  it('shows the signed-in name alone, keeps "Signed in as" for screen readers, and shows no email', () => {
+    customer.session = {
+      status: 'signed-in',
+      user: {
+        id: '00000000-0000-4000-8000-000000000003',
+        email: 'guest-1@sandbox.invalid',
+        name: 'Demo guest',
+        phone: null,
+        role: 'CUSTOMER',
+        locale: 'en',
+        sandboxId: '00000000-0000-4000-8000-000000000502',
+      },
+    };
+    const html = renderHeader('/');
+    customer.session = { status: 'signed-out' };
+    const user = /data-testid="current-user">(.*?)<\/span><button/.exec(html)?.[1] ?? '';
+
+    expect({
+      spoken: /class="sr-only">([^<]*)</.exec(user)?.[1],
+      shown: /aria-hidden="true">([^<]*)</.exec(user)?.[1],
+      email: html.includes('guest-1@sandbox.invalid'),
+    }).toEqual({ spoken: 'Signed in as Demo guest', shown: 'Demo guest', email: false });
+  });
+
+  it('holds the Sign in pill’s place, unseen, while the session is checked', () => {
+    customer.session = { status: 'unknown' };
+    const html = renderHeader('/');
+    customer.session = { status: 'signed-out' };
+    expect({
+      spoken: /class="sr-only">([^<]*)</.exec(html)?.[1],
+      held: /<span aria-hidden="true" class="([^"]*)">Sign in<\/span>/
+        .exec(html)?.[1]
+        ?.split(' ')
+        .includes('invisible'),
+    }).toEqual({ spoken: 'Checking your session…', held: true });
+  });
+
   it('shows no Build a bowl or Cart link to an admin client', () => {
     const html = renderHeader('/admin');
     expect([html.includes('cart-count'), html.includes('href="/build"')]).toEqual([false, false]);

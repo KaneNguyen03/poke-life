@@ -43,7 +43,14 @@ function SessionBadge() {
   const session = useSession(client);
 
   if (session.status === 'unknown')
-    return <span className="text-sm text-muted">{t('session.loading')}</span>;
+    return (
+      <>
+        <span className="sr-only">{t('session.loading')}</span>
+        <span aria-hidden="true" className={`${buttonClass('quiet')} invisible`}>
+          {t('nav.signIn')}
+        </span>
+      </>
+    );
   if (session.status === 'signed-out')
     return (
       <Link className={buttonClass('quiet')} to={signInPathFor(client.slot)}>
@@ -51,12 +58,13 @@ function SessionBadge() {
       </Link>
     );
   return (
-    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:ml-auto xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
-      <span className="grid min-w-0 grow basis-40 text-sm xl:text-right" data-testid="current-user">
-        <span className="font-semibold">
-          {t('session.signedInAs', { name: session.user.name })}
-        </span>
-        <span className="text-xs wrap-anywhere text-muted">{session.user.email}</span>
+    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:ml-auto xl:basis-auto xl:flex-nowrap xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
+      <span
+        className="min-w-0 grow truncate text-sm font-semibold xl:max-w-[5.75rem] xl:text-right min-[77.5rem]:max-w-[8.25rem]"
+        data-testid="current-user"
+      >
+        <span className="sr-only">{t('session.signedInAs', { name: session.user.name })}</span>
+        <span aria-hidden="true">{session.user.name}</span>
       </span>
       <button
         type="button"
@@ -89,7 +97,7 @@ function CustomerLinks() {
         to="/cart"
         aria-live="polite"
         aria-atomic="true"
-        className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold whitespace-nowrap hover:bg-surface-muted md:right-gutter-lg lg:static lg:pl-3.5 lg:text-base @max-[17.75rem]:static [:root:lang(vi)_&]:@max-[22.25rem]:static`}
+        className={`${iconClass('bag')} motion-press absolute top-5.75 right-gutter ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line-strong bg-surface pr-2 pl-3 text-sm font-semibold hover:bg-surface-muted md:right-gutter-lg lg:static lg:pl-3.5 lg:text-base @max-[17.75rem]:static [:root:lang(vi)_&]:@max-[22.25rem]:static`}
       >
         {t('nav.cart')}
         <span
