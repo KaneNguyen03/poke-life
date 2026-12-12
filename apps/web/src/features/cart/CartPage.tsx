@@ -105,7 +105,7 @@ function CartLineItem({
           </h2>
           {quote.ok ? (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-sm text-muted">
+              <span className="inline-flex flex-wrap items-center gap-1.5 text-sm text-muted">
                 <span data-field="kcal" className={kcalPillClass}>
                   {formatKcal(quote.kcal, locale)}
                 </span>{' '}
