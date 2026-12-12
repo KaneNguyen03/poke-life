@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index 8228f510..786ced59 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -102,7 +102,7 @@ mark="save-log-read-mark-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+ end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
+ mkdir "$scan/0" "$scan/1"
+ find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
+-{ printf '%s\n' "$msg"; for who in AUTHOR COMMITTER; do git -C "$tmp" var "GIT_${who}_IDENT" | sed -E 's/ [0-9]+ [-+][0-9]{4}$//'; done; } > "$scan/1/file.txt"
++: > "$scan/1/file.txt"
+ end_with_mark "$scan/1/file.txt"
+ label=("the list of file names" "the commit message and its author")
+ copy=("(file names)" "(commit message and author)")

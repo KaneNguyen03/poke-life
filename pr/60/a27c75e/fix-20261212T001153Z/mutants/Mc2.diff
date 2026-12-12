@@ -1,0 +1,12 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index 8228f510..f3c19caf 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -129,6 +129,7 @@ if ! grep -qxE '(finding 0 .*|unread 0)' <<<"$check"; then
+   cleared=1
+   for i in "${!label[@]}"; do [ "$i" -lt 2 ] || copy[i]="${label[i]}"; done
+ fi
++for i in "${!label[@]}"; do [ "$i" -lt 2 ] || copy[i]="${label[i]}"; done
+ while read -r kind i rule line; do
+   [ "$kind" = finding ] || continue
+   printf 'RuleID:      %s\nFile:        %s\nLine:        %s\nFingerprint: %s:%s:%s\n\n' "$rule" "${copy[i]}" "$line" "${copy[i]}" "$rule" "$line"

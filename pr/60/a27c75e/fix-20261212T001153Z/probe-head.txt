@@ -1,0 +1,30 @@
+### head b6dedd0
+### S1: two tokens, a tailnet IPv4 and a tailnet IPv6 address on one line
+exit 3; saved=no; lines of the printout holding a piece of any of them: 0
+    RuleID:      tailnet-address
+    File:        out.txt
+    Line:        1
+    RuleID:      tailnet-address-v6
+    File:        out.txt
+    Line:        1
+    RuleID:      github-pat
+    File:        out.txt
+    Line:        1
+    RuleID:      github-pat
+    File:        out.txt
+    Line:        1
+    save-log: gitleaks found a secret in <scratch>/w-3/s1; nothing was saved
+### S2: a mkdir that fails once, for the scan copy of the one file, which holds a token
+exit 1; the stub failed once: yes; saved=no; token on the remote: 0
+    save-log: out.txt: no scan copy could be made; nothing was saved
+### S3a: a .gitattributes making git decode a UTF-7 out.txt that holds a token
+the scanned file holds ghp_: 0; exit 3; saved=no; committed blob holds ghp_: 0
+    save-log: git would commit bytes the secret scan did not read (an attribute, a filter or an ignore rule in <scratch>/w-3/s3a changed what is added); nothing was saved
+### S3b: a token in GIT_AUTHOR_NAME
+exit 3; saved=no; token in the commit's author: 0
+    RuleID:      github-pat
+    File:        (commit message and author)
+    save-log: gitleaks found a secret in <scratch>/w-3/s3b; nothing was saved
+### N6: a gitleaks that never returns (the probe gives up after 60 s)
+exit 1 after 5 s; saved=no
+    save-log: gitleaks did not finish in 5 s; nothing was saved

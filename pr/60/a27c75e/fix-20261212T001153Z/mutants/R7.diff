@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/scan-check.mjs b/scripts/qa/scan-check.mjs
+index a55eb3a5..a70a498f 100644
+--- a/scripts/qa/scan-check.mjs
++++ b/scripts/qa/scan-check.mjs
+@@ -35,7 +35,7 @@ try {
+   for (let n = 0; n < copies; n++) {
+     const names = filesIn(n);
+     const copy = `${n}/${names[0]}`;
+-    if (names.length !== 1 || !read.has(`${copy}:${lastLine(copy)}`)) unread.push(`unread ${n}`);
++    if (names.length !== 1 || ![...read].some((k) => k.endsWith(`:${lastLine(copy)}`))) unread.push(`unread ${n}`);
+   }
+   process.stdout.write([...found, ...unread].map((line) => `${line}\n`).join(''));
+ } catch {

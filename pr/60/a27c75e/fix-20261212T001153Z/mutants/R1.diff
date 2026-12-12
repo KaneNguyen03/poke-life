@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index 8228f510..02494170 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -111,7 +111,7 @@ n=1
+ while IFS= read -r -d '' f; do
+   n=$((n + 1)); name=file.txt
+   if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
+-  { mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name" && end_with_mark "$scan/$n/$name"; } 2>/dev/null || uncopied+=("$n")
++  { mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name"; } 2>/dev/null || uncopied+=("$n")
+   label[n]="${f#"$stage"/}"; copy[n]="$n/$name"
+ done < <(find "$stage" ! -type d -print0)
+ code=0

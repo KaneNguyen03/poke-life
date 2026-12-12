@@ -1,0 +1,35 @@
+### 23a3d5c
+### S1: two tokens, a tailnet IPv4 and a tailnet IPv6 address on one line
+exit 3; saved=no; lines of the printout holding a piece of any of them: 4
+    Finding:     env A=[1;3;mREDACTED[0m B=ghp_<fake>...
+    Secret:      [1;3;mREDACTED[0m
+    RuleID:      github-pat
+    File:        out.txt
+    Line:        1
+    Finding:     ...xbLKCawTPBjfirrJL B=[1;3;mREDACTED[0m host <tailnet v4>...
+    Secret:      [1;3;mREDACTED[0m
+    RuleID:      github-pat
+    File:        out.txt
+    Line:        1
+    Finding:     ...zL0Fkcj74HZaZA host [1;3;mREDACTED[0m <tailnet v6>...
+    Secret:      [1;3;mREDACTED[0m
+    RuleID:      tailnet-address
+    File:        out.txt
+    Line:        1
+    Finding:     ...host <tailnet v4> [1;3;mREDACTED[0m
+    Secret:      [1;3;mREDACTED[0m
+    RuleID:      tailnet-address-v6
+    File:        out.txt
+    Line:        1
+    save-log: gitleaks found a secret in <scratch>/w-1/s1; nothing was saved
+### S2: a mkdir that fails once, for the scan copy of the one file, which holds a token
+exit 0; the stub failed once: yes; saved=yes; token on the remote: 1
+    saved: pr/1/0000000/fix-20261211T7010002Z
+### S3a: a .gitattributes making git decode a UTF-7 out.txt that holds a token
+the scanned file holds ghp_: 0; exit 0; saved=yes; committed blob holds ghp_: 1
+    saved: pr/1/0000000/fix-20261211T7010003Z
+### S3b: a token in GIT_AUTHOR_NAME
+exit 0; saved=yes; token in the commit's author: 1
+    saved: pr/1/0000000/fix-20261211T7010004Z
+### N6: a gitleaks that never returns (the probe gives up after 60 s)
+exit 124 after 60 s; saved=no
