@@ -59,7 +59,7 @@ const [report, file] = process.argv.slice(1);
 const found = JSON.parse(readFileSync(report, "utf8"));
 const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
 const flagged = new Map();
-for (const f of found)
+for (const f of found.filter((x) => x.RuleID !== "save-log-read-mark"))
   for (let n = f.StartLine; n <= Math.max(f.StartLine, f.EndLine); n++)
     if (Number.isInteger(n) && n >= 1 && n <= lines.length)
       flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
@@ -79,7 +79,7 @@ guarded() {
   for round in 1 2 3 4; do
     [ "$code" = 0 ] || break
     timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
-    if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
+    if { [ "$code" = 0 ] || [ "$code" = 1 ]; } && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).filter((f) => f.RuleID !== "save-log-read-mark").length))' "$d.json" 2>/dev/null)" = 0 ]; then
       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
     fi
     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
@@ -307,6 +307,8 @@ mkdir -p "$t/n2crlf" "$t/n2ign" && printf 'a clean log\r\nline 2\r\n' > "$t/n2cr
 printf '[core]\n\tautocrlf = true\n' > "$t/gc-crlf"; printf '[core]\n\texcludesFile = %s\n' "$t/n2ignore" > "$t/gc-ign"
 ok "$(GIT_CONFIG_GLOBAL="$t/gc-crlf" save "$t/n2crlf" "pr/3/abcdef0/fix-20261212T000033Z") $(git -C "$t/remote.git" show "qa-logs:pr/3/abcdef0/fix-20261212T000033Z/out.txt" | cmp -s - "$t/n2crlf/out.txt"; echo $?)" "0 0" "N2 an honest CRLF log under a global core.autocrlf=true is saved byte for byte: the temporary repository reads no global configuration"
 ok "$(GIT_CONFIG_GLOBAL="$t/gc-ign" save "$t/n2ign" "pr/3/abcdef0/fix-20261212T000034Z") $(git -C "$t/remote.git" show "qa-logs:pr/3/abcdef0/fix-20261212T000034Z/out.log" | cmp -s - "$t/n2ign/out.log"; echo $?)" "0 0" "N2 an honest .log file under a global ignore rule is saved"
+datetok="$(fake_token)"
+ok "$(GIT_AUTHOR_DATE="$datetok" GIT_COMMITTER_DATE="$datetok" save "$t/logs" "pr/3/abcdef0/fix-20261212T000036Z") $(grep -cF "${datetok:4}" "$t/out")" "0 0" "N3 a value in a git date variable is never printed: the temporary repository's commit ignores those variables"
 mkdir -p "$t/sig/who" && echo harmless > "$t/sig/who/a.txt"
 ok "$(GIT_AUTHOR_NAME="qa $(fake_token)" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000020Z") $(GIT_COMMITTER_EMAIL="$(fake_token)@invalid" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000021Z")" "3 3" "S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message"
 rm -rf "$t/qa-slow" && cp -R "$here" "$t/qa-slow" && sed -i 's/^scan_limit=120$/scan_limit=2/' "$t/qa-slow/save-log.sh"
@@ -319,8 +321,14 @@ ok "$(cd "$repo" && PATH="$t/deafgl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "p
 mkdir -p "$t/onemkdir2" "$t/sig/copy2b" && for f in a b; do echo "token $(fake_token)" > "$t/sig/copy2b/$f.txt"; done
 sed "s#$t/onemkdir/failed#$t/onemkdir2/failed#g" "$t/onemkdir/mkdir" > "$t/onemkdir2/mkdir" && chmod 700 "$t/onemkdir2/mkdir"
 ok "$(PATH="$t/onemkdir2:$PATH" save "$t/sig/copy2b" "pr/3/abcdef0/fix-20261211T000027Z") $(grep -c "found a secret" "$t/out")" "1 1" "S2 a copy that cannot be made beside a found secret still ends with exit 1 (try again), not 3"
+nametok="$(fake_token)"; mkdir -p "$t/onemkdir3" "$t/sig/copy2name" && echo harmless > "$t/sig/copy2name/$nametok.txt"
+sed "s#$t/onemkdir/failed#$t/onemkdir3/failed#g" "$t/onemkdir/mkdir" > "$t/onemkdir3/mkdir" && chmod 700 "$t/onemkdir3/mkdir"
+ok "$(PATH="$t/onemkdir3:$PATH" save "$t/sig/copy2name" "pr/3/abcdef0/fix-20261212T000035Z") $(grep -cxF "save-log: 2/file.txt: no scan copy could be made; nothing was saved" "$t/out") $(grep -cF "${nametok:4}" "$t/out")" "1 1 0" "S3 a copy that cannot be made, of a file named with a token, is named by its scan copy, and the printout holds no part of the name"
 grep -A3 '^id = "save-log-read-mark"$' "$here/gitleaks-logs.toml" | tr '\n' ' ' > "$t/quote-run"; echo >> "$t/quote-run"
 (ran 1 "stub quote of the read-mark rule" "$t/quote-run") > "$t/quote-shown"
+printf 'a line quoting an old mark save-log-read-mark-%s\n' "$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')" > "$t/oldmark-run"
+(ran 1 "stub old mark" "$t/oldmark-run") > "$t/oldmark-shown"
+ok "$(grep -c 'held back' "$t/oldmark-shown") $(grep -c 'a line quoting an old mark save-log-read-mark-' "$t/oldmark-shown")" "0 1" "N5 ran does not hold back a line only because it holds an old read mark"
 ok "$(grep -c 'held back' "$t/quote-shown") $(grep -cF "regex = '''save-log-read-mark-" "$t/quote-shown")" "0 1" "N3 a failing output that quotes the read-mark rule prints whole: the rule matches neither its id nor its own regex"
 nametok="$(fake_token)"; mkdir -p "$t/sig/unreadable" && echo harmless > "$t/sig/unreadable/$nametok.txt" && chmod 000 "$t/sig/unreadable/$nametok.txt"
 ok "$(GH_TOKEN="$(head -c 30 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 20)" save "$t/sig/unreadable" "pr/3/abcdef0/fix-20261211T000023Z") $(grep -cF "${nametok:4}" "$t/out")" "1 0" "N4 an unreadable file stops the save (exit 1), and the printout holds no part of its name"
