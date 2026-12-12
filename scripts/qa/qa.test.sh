@@ -59,7 +59,7 @@ const [report, file] = process.argv.slice(1);
 const found = JSON.parse(readFileSync(report, "utf8"));
 const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
 const flagged = new Map();
-for (const f of found)
+for (const f of found.filter((x) => x.RuleID !== "save-log-read-mark"))
   for (let n = f.StartLine; n <= Math.max(f.StartLine, f.EndLine); n++)
     if (Number.isInteger(n) && n >= 1 && n <= lines.length)
       flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
@@ -79,7 +79,7 @@ guarded() {
   for round in 1 2 3 4; do
     [ "$code" = 0 ] || break
     timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
-    if [ "$code" = 0 ] && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).length))' "$d.json" 2>/dev/null)" = 0 ]; then
+    if { [ "$code" = 0 ] || [ "$code" = 1 ]; } && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).filter((f) => f.RuleID !== "save-log-read-mark").length))' "$d.json" 2>/dev/null)" = 0 ]; then
       cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
     fi
     [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
@@ -118,7 +118,7 @@ ok "$(git -C "$t/remote.git" rev-list --count qa-logs)" 3 "M4 three saves, three
 # M3, S1: secrets are refused, and nothing is saved without gitleaks.
 mkdir -p "$t/secret"; tok="$(fake_token)"; echo "token=$tok" > "$t/secret/out.txt"
 ok "$(save "$t/secret" "pr/1/abcdef0/review-20261129T000002Z")" 3 "M3 a folder holding a GitHub token exits 3 (may not be kept)"
-grep -q 'REDACTED' "$t/out"; ok $? 0 "P4 gitleaks' findings, printed in public Actions logs, say REDACTED"
+ok "$(grep -cvE '^(RuleID|File|Line|Fingerprint|save-log):|^$' "$t/out")" 0 "P4 a refusal, printed in public Actions logs, holds each finding's rule, file and line, and nothing of its line"
 grep -qF -- "${tok:4}" "$t/out"; ok $? 1 "P4 and never hold the token"
 grep -qE '^File: +out.txt$' "$t/out"; ok $? 0 "the finding names the file as it is in the folder, not the scan copy"
 mkdir -p "$t/envtok"; tok="$(fake_token)"; echo "x $tok" > "$t/envtok/env.txt"
@@ -159,7 +159,8 @@ png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
 fx() {
-  python3 -c '
+  local rc=0
+  timeout 60 python3 -c '
 import io, os, struct, sys, zipfile, zlib
 out, kind = sys.argv[1], sys.argv[2]
 tok = sys.argv[3].encode() if len(sys.argv) > 3 else b""
@@ -169,10 +170,11 @@ def zipped(name, data):
     with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z: z.writestr(name, data)
     return b.getvalue()
 def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-def nul_free_deflate(d):
-    while True:
-        blob = zlib.compress(d + b" " + os.urandom(8).hex().encode())
+def nul_free_deflate(prefix):
+    for _ in range(1000):
+        blob = zlib.compress(prefix + b"ghp_" + os.urandom(18).hex().encode() + b" " + os.urandom(8).hex().encode())
         if b"\0" not in blob: return blob
+    sys.exit(f"fx {kind}: no NUL-free deflate in 1000 tries")
 if kind == "png": data = png
 elif kind == "png+zip": data = png + zipped("network.har", b"{\"authorization\":\"token " + tok + b"\"}")
 elif kind == "ztxt": data = png[:-12] + chunk(b"zTXt", b"Comment\0\0" + zlib.compress(b"token " + tok)) + png[-12:]
@@ -181,11 +183,12 @@ elif kind.startswith("zip"):
     data = b"token " + tok
     for i in range(int(kind[3:])): data = zipped("network.har" if i == 0 else "inner.zip", data)
 elif kind == "tail": data = b"x" * 1100000 + b"\n\0\0" + zlib.compress(b"token " + tok)
-elif kind == "zlibtail": data = b"x" * 1100000 + b"\n" + nul_free_deflate(b"authorization: token " + tok)
+elif kind == "zlibtail": data = b"x" * 1100000 + b"\n" + nul_free_deflate(b"authorization: token ")
 elif kind == "latin1": data = ("café token " + tok.decode() + "\n").encode("latin-1")
 elif kind == "utf16": data = ("token " + tok.decode() + "\n").encode("utf-16")
 open(out, "wb").write(data)
-' "$@"
+' "$@" || rc=$?
+  [ "$rc" = 0 ] || { fail=$((fail + 1)); echo "FAIL fx could not build the $2 fixture (exit $rc)"; }
 }
 n=0
 refused() {
@@ -193,6 +196,8 @@ refused() {
   echo "token $(fake_token)" > "$d/$1"
   save "$d" "pr/2/abcdef0/live-20261129T0001$(printf %02d "$n")Z"
 }
+ok "$(fail=0; fx "$t/nokind.bin" nokind 2>/dev/null; echo "fail=$fail")" "FAIL fx could not build the nokind fixture (exit 1)
+fail=1" "S1 a fixture fx cannot build fails the suite by name, without waiting"
 n=1; ok "$(refused shot.png)" 3 "SF1 a shot.png that is really text (holding a token) is scanned and refused"
 n=2; ok "$(refused notes.gif)" 3 "SF-A plain text named notes.gif holding a token is scanned and refused"
 grep -qE '^File: +notes.gif$' "$t/out"; ok $? 0 "SF-A and the finding names notes.gif"
@@ -233,6 +238,109 @@ ok "$(GH_TOKEN="$envtok" save "$t/a/env" "pr/2/abcdef0/live-20261129T000204Z")" 
 mkdir -p "$t/a/clean" && for f in diagram.svg shot.PNG; do echo "harmless text" > "$t/a/clean/$f"; done
 ok "$(save "$t/a/clean" "pr/2/abcdef0/live-20261129T000202Z")" 0 "SF-A harmless text is saved whatever its name (.svg, .PNG)"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/2/abcdef0/live-20261129T000202Z/not-kept.txt" 2>/dev/null; ok $? 128 "SF2 a folder of text only gets no not-kept.txt"
+unread_why="the secret scan did not report it as read to its end; nothing was saved"
+signed() { mkdir -p "$t/sig/$1"; { printf '%b' "$2"; printf '\nlog\ntoken %s\n' "$(fake_token)"; } > "$t/sig/$1/out.txt"; }
+signed tar "log line\n$(head -c 248 /dev/zero | tr '\0' a)ustar"
+signed pdf '%PDF-1.7'
+signed exe MZ
+signed zip 'PK\003\004'
+ok "$(save "$t/sig/tar" "pr/3/abcdef0/fix-20261211T000001Z")" 3 "a text file holding a token behind a tar signature at byte 257 is refused: gitleaks skips it"
+ok "$(cat "$t/out")" "save-log: out.txt: $unread_why" "and the refusal names the file and the reason, and prints none of its content"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000001Z" 2>/dev/null; ok $? 128 "and nothing is on the branch"
+i=1; for k in pdf exe zip; do i=$((i + 1)); printf '%s ' "$(save "$t/sig/$k" "pr/3/abcdef0/fix-20261211T00000${i}Z")"; done > "$t/sig/codes"
+ok "$(cat "$t/sig/codes")" "3 3 3 " "so is one behind a PDF, an EXE or a zip signature at byte 0"
+mkdir -p "$t/sig/names" && printf 'MZ harmless\n' > "$t/sig/names/%PDF-$(fake_token).txt"
+ok "$(save "$t/sig/names" "pr/3/abcdef0/fix-20261211T000005Z")" 3 "a file named %PDF-<token>.txt is refused: the list of file names starts with a signature"
+ok "$(cat "$t/out")" "save-log: the list of file names: $unread_why" "and the refusal names no file, not even the unread file whose name the list holds"
+mkdir -p "$t/sig/msg" && echo harmless > "$t/sig/msg/a.txt"
+ok "$(save "$t/sig/msg" "pr/3/abcdef0/fix-20261211T000006Z" "qa-logs: $(fake_token)")" 3 "a commit message holding a token is refused: the message is scanned"
+grep -qE '^File: +\(commit message and author\)$' "$t/out"; ok $? 0 "and the finding names the commit message"
+ok "$(grep -c save-log-read-mark "$t/out")" 0 "and no read mark is printed"
+mkdir -p "$t/sig/tmp/node_modules/x" "$t/sig/plain" && echo "token $(fake_token)" > "$t/sig/plain/a.txt"
+ok "$(TMPDIR="$t/sig/tmp/node_modules/x" save "$t/sig/plain" "pr/3/abcdef0/fix-20261211T000007Z")" 3 "a token is refused when the temporary folder is a path gitleaks ignores (node_modules/)"
+mkdir -p "$t/failgl"; printf '#!/bin/sh\nexit 2\n' > "$t/failgl/gitleaks"; chmod 700 "$t/failgl/gitleaks"
+ok "$(PATH="$t/failgl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000008Z")" 1 "a gitleaks that fails without a report stops save-log.sh (exit 1): try again"
+rm -rf "$t/qa-nocheck" && cp -R "$here" "$t/qa-nocheck" && printf 'process.exit(1);\n' > "$t/qa-nocheck/scan-check.mjs"
+ok "$(cd "$repo" && "$t/qa-nocheck/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000010Z" >"$t/out" 2>&1; echo $?)" 1 "a scan check that exits 1, as node does on a crash, stops save-log.sh (exit 1), never 'found a secret'"
+mkdir -p "$t/earlygl"; cat > "$t/earlygl/gitleaks" <<'EOF'
+#!/bin/sh
+while [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done
+sep=; { printf '['; for f in */*; do printf '%s{"RuleID":"save-log-read-mark","File":"%s","StartLine":1}' "$sep" "$f"; sep=,; done; printf ']'; } > "$r"
+exit 1
+EOF
+chmod 700 "$t/earlygl/gitleaks"
+ok "$(PATH="$t/earlygl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000009Z") $(grep -cxF "save-log: the list of file names: $unread_why" "$t/out")" "3 1" "a read mark found before a copy's last line does not count as read"
+mkdir -p "$t/sig/cut" && { for i in $(seq 1 1249); do printf '%099d\n' "$i"; done; printf '%089d' 0; } > "$t/sig/cut/out.txt"
+ok "$(save "$t/sig/cut" "pr/3/abcdef0/fix-20261211T000011Z")" 0 "a clean log whose read mark would fall across gitleaks' 125,000-byte chunk cut is saved"
+nametok="$(fake_token)"; mkdir -p "$t/sig/unread-name" && echo "token $(fake_token)" > "$t/sig/unread-name/%PDF-$nametok.txt"
+ok "$(save "$t/sig/unread-name" "pr/3/abcdef0/fix-20261211T000012Z") $(grep -cF "${nametok:4}" "$t/out")" "3 0" "a file named %PDF-<token>.txt holding a token is refused, and the printout holds no part of the name the scan did not read"
+nametok="$(fake_token)"; mkdir -p "$t/sig/flagged-name" && echo "token $(fake_token)" > "$t/sig/flagged-name/$nametok.txt"
+ok "$(save "$t/sig/flagged-name" "pr/3/abcdef0/fix-20261211T000013Z") $(grep -cF "${nametok:4}" "$t/out")" "3 0" "a file named with a token and holding one is refused, and the printout holds no part of the flagged name"
+mkdir -p "$t/sig/ro" && echo "a read-only clean log" > "$t/sig/ro/out.txt" && chmod 444 "$t/sig/ro/out.txt"
+ok "$(save "$t/sig/ro" "pr/3/abcdef0/fix-20261211T000014Z")" 0 "a read-only clean log is saved"
+mkdir -p "$t/sig/both" && echo "token $(fake_token)" > "$t/sig/both/a.txt" && printf 'MZ harmless\n' > "$t/sig/both/b.txt"
+mkdir -p "$t/sig/line" && v4="$(printf "%s.%s.%s.%s" 100 $((64 + RANDOM % 64)) $((RANDOM % 256)) $((RANDOM % 254 + 1)))" && tok1="$(fake_token)" && tok2="$(fake_token)"
+printf "env A=%s B=%s host %s %s:%s:%s:%s:%s:%s:%s:%s\n" "$tok1" "$tok2" "$v4" fd7a 115c a1e0 ab12 c4d3 e9f0 b7a6 d1e2 > "$t/sig/line/out.txt"
+{ for x in "${tok1:4}" "${tok2:4}"; do for ((i = 0; i + 6 <= ${#x}; i++)); do echo "${x:i:6}"; done; done; echo "${v4#100.}"; printf "%s\n" ab12 c4d3 e9f0 b7a6 d1e2; } > "$t/sig/line.pieces"
+ok "$(save "$t/sig/line" "pr/3/abcdef0/fix-20261211T000016Z") $(grep -cF -f "$t/sig/line.pieces" "$t/out")" "3 0" "S1 a line holding two tokens, a tailnet IPv4 and a tailnet IPv6 address is refused, and the printout holds no piece of any of them"
+mkdir -p "$t/nofilegl"; printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nprintf "[{\\"RuleID\\":\\"github-pat\\",\\"StartLine\\":1}]" > "$r"\nexit 1\n' > "$t/nofilegl/gitleaks"; chmod 700 "$t/nofilegl/gitleaks"
+ok "$(PATH="$t/nofilegl:$PATH" save "$t/logs" "pr/3/abcdef0/fix-20261211T000017Z") $(grep -c "found a secret" "$t/out")" "1 0" "a report entry without a file cannot be checked (exit 1), and is not called a found secret"
+mkdir -p "$t/onemkdir" "$t/sig/copy2" && echo "token $(fake_token)" > "$t/sig/copy2/a.txt"
+printf '#!/bin/sh\ncase "$1" in */2) if [ ! -e "%s" ]; then : > "%s"; echo "mkdir: No space left on device" >&2; exit 1; fi ;; esac\nexec %s "$@"\n' "$t/onemkdir/failed" "$t/onemkdir/failed" "$(command -v mkdir)" > "$t/onemkdir/mkdir"; chmod 700 "$t/onemkdir/mkdir"
+ok "$(PATH="$t/onemkdir:$PATH" save "$t/sig/copy2" "pr/3/abcdef0/fix-20261211T000018Z") $(grep -cxF "save-log: a.txt: no scan copy could be made; nothing was saved" "$t/out") $([ -e "$t/onemkdir/failed" ] && echo once)" "1 1 once" "S2 a scan copy that cannot be made stops the save (exit 1), naming its file"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000018Z" 2>/dev/null; ok $? 128 "S2 and nothing is on the branch"
+mkdir -p "$t/count/0" "$t/count/1" && for i in 0 1; do printf 'x\n\nend\n' > "$t/count/$i/file.txt"; done
+printf '[{"RuleID":"save-log-read-mark","File":"0/file.txt","StartLine":3},{"RuleID":"save-log-read-mark","File":"1/file.txt","StartLine":3}]' > "$t/count.json"
+ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "unread 2/" "S2 scan-check counts a copy that was never made as unread"
+mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig/utf7/.gitattributes" && printf 'token %s\n' "$(fake_token)" | iconv -f UTF-8 -t UTF-7 > "$t/sig/utf7/out.txt"
+ok "$(grep -c ghp_ "$t/sig/utf7/out.txt") $(save "$t/sig/utf7" "pr/3/abcdef0/fix-20261211T000019Z") $(grep -c "the commit to be pushed is not what the scan read (its files)" "$t/out")" "0 3 1" "S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the commit's blob differs from the file scanned"
+hooked() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$1" save "$t/logs" "$2"; }
+mkdir -p "$t/hk1" "$t/hk2" "$t/hk3"
+printf '#!/bin/sh\nfor f in $(git diff --cached --name-only); do case "$f" in */a.txt) echo "token %s" >> "$f"; git add "$f" ;; esac; done\n' "$(fake_token)" > "$t/hk1/pre-commit"
+printf '#!/bin/sh\necho "token %s" >> "$1"\n' "$(fake_token)" > "$t/hk2/commit-msg"
+printf '#!/bin/sh\necho "token %s" > extra.txt; git add extra.txt\n' "$(fake_token)" > "$t/hk3/pre-commit"
+chmod 700 "$t/hk1/pre-commit" "$t/hk2/commit-msg" "$t/hk3/pre-commit"
+ok "$(hooked "$t/hk1" "pr/3/abcdef0/fix-20261212T000030Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S2 a pre-commit hook that rewrites a file after the scan is refused: the commit is read back before the push"
+ok "$(hooked "$t/hk2" "pr/3/abcdef0/fix-20261212T000031Z") $(grep -c 'not what the scan read (its message)' "$t/out")" "3 1" "S2 a commit-msg hook that appends to the message is refused"
+ok "$(hooked "$t/hk3" "pr/3/abcdef0/fix-20261212T000032Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S2 a commit that gains an entry the scan never saw is refused"
+mkdir -p "$t/n2crlf" "$t/n2ign" && printf 'a clean log\r\nline 2\r\n' > "$t/n2crlf/out.txt" && echo "a clean log" > "$t/n2ign/out.log" && printf '*.log\n' > "$t/n2ignore"
+printf '[core]\n\tautocrlf = true\n' > "$t/gc-crlf"; printf '[core]\n\texcludesFile = %s\n' "$t/n2ignore" > "$t/gc-ign"
+ok "$(GIT_CONFIG_GLOBAL="$t/gc-crlf" save "$t/n2crlf" "pr/3/abcdef0/fix-20261212T000033Z") $(git -C "$t/remote.git" show "qa-logs:pr/3/abcdef0/fix-20261212T000033Z/out.txt" | cmp -s - "$t/n2crlf/out.txt"; echo $?)" "0 0" "N2 an honest CRLF log under a global core.autocrlf=true is saved byte for byte: the temporary repository reads no global configuration"
+ok "$(GIT_CONFIG_GLOBAL="$t/gc-ign" save "$t/n2ign" "pr/3/abcdef0/fix-20261212T000034Z") $(git -C "$t/remote.git" show "qa-logs:pr/3/abcdef0/fix-20261212T000034Z/out.log" | cmp -s - "$t/n2ign/out.log"; echo $?)" "0 0" "N2 an honest .log file under a global ignore rule is saved"
+datetok="$(fake_token)"
+ok "$(GIT_AUTHOR_DATE="$datetok" GIT_COMMITTER_DATE="$datetok" save "$t/logs" "pr/3/abcdef0/fix-20261212T000036Z") $(grep -cF "${datetok:4}" "$t/out")" "0 0" "N3 a value in a git date variable is never printed: the temporary repository's commit ignores those variables"
+mkdir -p "$t/sig/who" && echo harmless > "$t/sig/who/a.txt"
+ok "$(GIT_AUTHOR_NAME="qa $(fake_token)" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000020Z") $(GIT_COMMITTER_EMAIL="$(fake_token)@invalid" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000021Z")" "3 3" "S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message"
+rm -rf "$t/qa-slow" && cp -R "$here" "$t/qa-slow" && sed -i 's/^scan_limit=120$/scan_limit=2/' "$t/qa-slow/save-log.sh"
+mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks"; chmod 700 "$t/hanggl/gitleaks"
+start=$SECONDS
+ok "$(grep -c '^scan_limit=2$' "$t/qa-slow/save-log.sh") $(cd "$repo" && PATH="$t/hanggl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000022Z" >"$t/out" 2>&1; echo $?) $(grep -c 'gitleaks did not finish in 2 s' "$t/out") $((SECONDS - start < 30))" "1 1 1 1" "N6 a gitleaks that never returns ends the save at the time limit (exit 1), and says so"
+git -C "$t/remote.git" cat-file -e "qa-logs:pr/3/abcdef0/fix-20261211T000022Z" 2>/dev/null; ok $? 128 "N6 and nothing is on the branch"
+mkdir -p "$t/deafgl"; printf '#!/bin/sh\ntrap "" TERM\nwhile [ $# -gt 0 ]; do [ "$1" = --report-path ] && r="$2"; shift; done\nsep=; { printf "["; for f in */*; do printf "%%s{\\"RuleID\\":\\"save-log-read-mark\\",\\"File\\":\\"%%s\\",\\"StartLine\\":%%s}" "$sep" "$f" "$(grep -c "" "$f")"; sep=,; done; printf "]"; } > "$r"\nexec sleep 600\n' > "$t/deafgl/gitleaks"; chmod 700 "$t/deafgl/gitleaks"
+ok "$(cd "$repo" && PATH="$t/deafgl:$PATH" "$t/qa-slow/save-log.sh" "$t/logs" "pr/3/abcdef0/fix-20261211T000026Z" >"$t/out" 2>&1; echo $?) $(grep -c 'did not end normally (exit 137)' "$t/out")" "1 1" "N6 a gitleaks that writes a whole report, then ignores TERM, is killed and stops the save (exit 1)"
+mkdir -p "$t/onemkdir2" "$t/sig/copy2b" && for f in a b; do echo "token $(fake_token)" > "$t/sig/copy2b/$f.txt"; done
+sed "s#$t/onemkdir/failed#$t/onemkdir2/failed#g" "$t/onemkdir/mkdir" > "$t/onemkdir2/mkdir" && chmod 700 "$t/onemkdir2/mkdir"
+ok "$(PATH="$t/onemkdir2:$PATH" save "$t/sig/copy2b" "pr/3/abcdef0/fix-20261211T000027Z") $(grep -c "found a secret" "$t/out")" "1 1" "S2 a copy that cannot be made beside a found secret still ends with exit 1 (try again), not 3"
+nametok="$(fake_token)"; mkdir -p "$t/onemkdir3" "$t/sig/copy2name" && echo harmless > "$t/sig/copy2name/$nametok.txt"
+sed "s#$t/onemkdir/failed#$t/onemkdir3/failed#g" "$t/onemkdir/mkdir" > "$t/onemkdir3/mkdir" && chmod 700 "$t/onemkdir3/mkdir"
+ok "$(PATH="$t/onemkdir3:$PATH" save "$t/sig/copy2name" "pr/3/abcdef0/fix-20261212T000035Z") $(grep -cxF "save-log: 2/file.txt: no scan copy could be made; nothing was saved" "$t/out") $(grep -cF "${nametok:4}" "$t/out")" "1 1 0" "S3 a copy that cannot be made, of a file named with a token, is named by its scan copy, and the printout holds no part of the name"
+grep -A3 '^id = "save-log-read-mark"$' "$here/gitleaks-logs.toml" | tr '\n' ' ' > "$t/quote-run"; echo >> "$t/quote-run"
+(ran 1 "stub quote of the read-mark rule" "$t/quote-run") > "$t/quote-shown"
+printf 'a line quoting an old mark save-log-read-mark-%s\n' "$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')" > "$t/oldmark-run"
+(ran 1 "stub old mark" "$t/oldmark-run") > "$t/oldmark-shown"
+ok "$(grep -c 'held back' "$t/oldmark-shown") $(grep -c 'a line quoting an old mark save-log-read-mark-' "$t/oldmark-shown")" "0 1" "N5 ran does not hold back a line only because it holds an old read mark"
+ok "$(grep -c 'held back' "$t/quote-shown") $(grep -cF "regex = '''save-log-read-mark-" "$t/quote-shown")" "0 1" "N3 a failing output that quotes the read-mark rule prints whole: the rule matches neither its id nor its own regex"
+nametok="$(fake_token)"; mkdir -p "$t/sig/unreadable" && echo harmless > "$t/sig/unreadable/$nametok.txt" && chmod 000 "$t/sig/unreadable/$nametok.txt"
+ok "$(GH_TOKEN="$(head -c 30 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 20)" save "$t/sig/unreadable" "pr/3/abcdef0/fix-20261211T000023Z") $(grep -cF "${nametok:4}" "$t/out")" "1 0" "N4 an unreadable file stops the save (exit 1), and the printout holds no part of its name"
+chmod 600 "$t/sig/unreadable/$nametok.txt"
+nametok="$(fake_token)"; png1x1 > "$t/sig/$nametok.png"
+ok "$(save "$t/sig/$nametok.png" "pr/3/abcdef0/fix-20261211T000024Z") $(grep -cF "${nametok:4}" "$t/out")" "3 0" "N4 a single file that is not text is refused, and the printout holds no part of its name"
+nametok="$(fake_token)"; ctok="$(fake_token)"; mkdir -p "$t/sig/single" && echo "token $ctok" > "$t/sig/single/%PDF-$nametok.txt"
+ok "$(save "$t/sig/single/%PDF-$nametok.txt" "pr/3/abcdef0/fix-20261211T000028Z") $(grep -cF "${nametok:4}" "$t/out") $(GH_TOKEN="$ctok" save "$t/sig/single/%PDF-$nametok.txt" "pr/3/abcdef0/fix-20261211T000029Z") $(grep -cF "${nametok:4}" "$t/out") $(grep -c "the file given contains the value" "$t/out")" "3 0 3 0 1" "N4 a single file named %PDF-<token>.txt holding a token, or the value of \$GH_TOKEN, is refused, and the printout holds no part of its name"
+mkdir -p "$t/sig/ro-dir/sub" "$t/n5tmp" && echo "a log" > "$t/sig/ro-dir/sub/a.txt" && png1x1 > "$t/sig/ro-dir/sub/shot.png" && chmod 555 "$t/sig/ro-dir/sub"
+ok "$(TMPDIR="$t/n5tmp" save "$t/sig/ro-dir" "pr/3/abcdef0/fix-20261211T000025Z") $(find "$t/n5tmp" -mindepth 1 | wc -l)" "0 0" "N5 a read-only sub-folder saves its text (exit 0), and leaves nothing in the temporary folder"
+chmod 755 "$t/sig/ro-dir/sub"
+ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into the folder"
@@ -673,6 +781,9 @@ rm -rf "$t/v6p"; mkdir -p "$t/v6p"; printf 'Error: connect ECONNREFUSED %s:%s\n'
 ok "$(save "$t/v6p" "pr/51/abcdef0/review-20261207T000051Z")" 3 "save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port"
 rm -rf "$t/v6p-shown"; mkdir -p "$t/v6p-shown"; (ran 1 "stub v6 short port" "$t/v6p/out.txt") > "$t/v6p-shown/out.txt"
 ok "$(sed -n 2p "$t/v6p-shown/out.txt")" "     | Error: connect ECONNREFUSED <tailnet address 1>" "and ran masks the full address with its port"
+v6groups=(fd7a 115c a1e0 ab12 c4d3 e9f0 b7a6 d1e2 fa9b ce07)
+rm -rf "$t/v6s"; mkdir -p "$t/v6s"; printf 'peer %s:%s:%s:%s:%s:%s:%s:%s\nretry %s:%s:%s:%s::%s\n' "${v6groups[@]:0:8}" "${v6groups[@]:0:3}" "${v6groups[@]:8:2}" > "$t/v6s/out.txt"
+ok "$(save "$t/v6s" "pr/51/abcdef0/review-20261207T000052Z") $(grep -ciE "$(IFS='|'; echo "${v6groups[*]}")" "$t/out")" "3 0" "save-log.sh refuses a full and a compressed tailnet IPv6 address, and its printout holds no group of either"
 node -e '
 const [a, b, c] = ["7a", "115c", "a1e0"];
 const pre = `fd${a}:${b}:${c}`;
@@ -718,19 +829,22 @@ const [tsv, report, shown, root] = process.argv.slice(1);
 const rows = fs.readFileSync(tsv, "utf8").trim().split("\n").map((l) => l.split("\t"));
 const refused = new Set(JSON.parse(fs.readFileSync(report, "utf8")).map((f) => Number(f.File.slice(root.length + 1).split("/")[0])));
 const printed = fs.readFileSync(shown, "utf8").split("\n").slice(1, rows.length + 1).map((l) => l.replace(/^     \| /, ""));
-const out = { rule: [], mask: [], together: [] };
+const out = { rule: [], mask: [], together: [], whole: [] };
+const placeholder = "<tailnet address>";
 rows.forEach(([want, what, line], i) => {
   const byRule = refused.has(i + 1);
   const byMask = /<tailnet address [0-9]+>/.test(printed[i]) && !/fd7a:115c:a1e0/i.test(printed[i]);
   if (byRule !== (want === "refuse")) out.rule.push(what);
   if (byMask !== (want === "refuse")) out.mask.push(what);
   if (byRule !== byMask) out.together.push(what);
+  if (want === "refuse" && printed[i].replace(/<tailnet address [0-9]+>/g, placeholder) !== line.replace(/fd7a:115c:a1e0[0-9a-f:]*/i, placeholder)) out.whole.push(what);
 });
-for (const k of ["rule", "mask", "together"]) fs.writeFileSync(`${shown}.${k}`, out[k].join("; ") || "none");
+for (const k of ["rule", "mask", "together", "whole"]) fs.writeFileSync(`${shown}.${k}`, out[k].join("; ") || "none");
 ' "$t/v6-forms.tsv" "$t/v6-scan.json" "$t/v6-forms-shown" "$t/v6-scan"
 ok "$(cat "$t/v6-forms-shown.rule")" none "the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses"
 ok "$(cat "$t/v6-forms-shown.mask")" none "and ran masks exactly the same forms, leaving no tailnet prefix in what it prints"
 ok "$(cat "$t/v6-forms-shown.together")" none "and the rule and the mask agree on every form"
+ok "$(cat "$t/v6-forms-shown.whole")" none "and ran prints each refused form as its line with the whole run (the prefix and every hex digit and colon after it) replaced by one placeholder"
 printf 'connect to %s: timed out\nretry %s: timed out\n' "$v6full" "$v6full" > "$t/v6-e2e-run"
 rm -rf "$t/v6-e2e"; mkdir -p "$t/v6-e2e"; (ran 1 "stub v6 colon text" "$t/v6-e2e-run") > "$t/v6-e2e/out.txt"
 ok "$(grep -ci 'fd7a:115c:a1e0' "$t/v6-e2e/out.txt") $(save "$t/v6-e2e" "pr/51/abcdef0/review-20261207T000061Z")" "0 0" "a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it"
@@ -764,7 +878,7 @@ for (let i = 0; i < words.length; i++) {
 process.stdout.write(out.join(" "));
 ' "$@"
 }
-ok "$(flags_of "$here/save-log.sh" 'gitleaks dir "$scan"')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
+ok "$(flags_of "$here/save-log.sh" 'gitleaks dir .')" "$(flags_of - - "${guard_flags[@]}")" "ran scans with the same gitleaks flags as save-log.sh, apart from the output format"
 total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
 ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run through a temp file goes through ran"
 node --test "$here/allure.test.mjs" > "$t/allure" 2>&1; ran $? "Allure guard and video self-test" "$t/allure"
