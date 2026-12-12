@@ -93,18 +93,21 @@ if [ -z "${QA_LOGS_REMOTE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_ACTI
   url="https://x-access-token:${GH_TOKEN}@github.com/$slug.git"
 fi
 
-git -C "$tmp" init -q
-git -C "$tmp" remote add origin "$url"
-git -C "$tmp" config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
-git -C "$tmp" config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then git -C "$tmp" config credential.helper '!gh auth git-credential'; fi
+unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+tgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$tmp" "$@"; }
+tgit init -q --template=
+tgit remote add origin "$url"
+tgit config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
+tgit config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then tgit config credential.helper '!gh auth git-credential'; fi
 
 scan_limit=120
 mark="save-log-read-mark-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
 mkdir "$scan/0" "$scan/1"
 find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
-{ printf '%s\n' "$msg"; for who in AUTHOR COMMITTER; do git -C "$tmp" var "GIT_${who}_IDENT" | sed -E 's/ [0-9]+ [-+][0-9]{4}$//'; done; } > "$scan/1/file.txt"
+ident="$(for who in AUTHOR COMMITTER; do tgit var "GIT_${who}_IDENT" | sed -E 's/ [0-9]+ [-+][0-9]{4}$//'; done)"
+printf '%s\n%s\n' "$msg" "$ident" > "$scan/1/file.txt"
 end_with_mark "$scan/1/file.txt"
 label=("the list of file names" "the commit message and its author")
 copy=("(file names)" "(commit message and author)")
@@ -159,29 +162,45 @@ scanned_blobs() {
     printf '%s %s\0' "$(git hash-object --no-filters -- "$stage/$(basename "$src")")" "$dest"
   fi | LC_ALL=C sort -z
 }
-committed_blobs() { git -C "$tmp" ls-files -s -z -- "$dest" | sed -zE 's/^[0-7]+ ([0-9a-f]+) [0-3]\t/\1 /' | LC_ALL=C sort -z; }
+readme=$'# qa-logs\n\nTest, review and live-scenario logs for poke-life. Append-only. Layout and index: docs/quality/README.md on main.\n'
+dest_re="$(sed 's/[.]/\\./g' <<<"$dest")"
+tree_of() { tgit ls-tree -r -z "$1" | sed -zE 's/^[0-7]+ [a-z]+ ([0-9a-f]+)\t/\1 /' | LC_ALL=C sort -z; }
+expected_tree() {
+  {
+    if [ -n "$parent" ]; then tree_of "$parent" | { grep -zvE "^[0-9a-f]+ $dest_re(/|$)" || true; }
+    else printf '%s README.md\0' "$(printf '%s' "$readme" | git hash-object --stdin)"; fi
+    scanned_blobs
+  } | LC_ALL=C sort -z
+}
+differs() {
+  if ! cmp -s <(expected_tree) <(tree_of HEAD); then echo "its files"; return; fi
+  [ "$(tgit cat-file commit HEAD | sed '1,/^$/d')" = "$(printf '%s\n' "$msg")" ] || { echo "its message"; return; }
+  [ "$(tgit log -1 --format='%an <%ae>%n%cn <%ce>' HEAD)" = "$ident" ] || echo "its author or committer"
+}
 
 for attempt in 1 2 3 4 5; do
-  if git -C "$tmp" fetch -q --depth 1 origin qa-logs 2>/dev/null; then
-    git -C "$tmp" checkout -q -B qa-logs FETCH_HEAD
+  if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
+    tgit checkout -q -B qa-logs FETCH_HEAD
   else
-    git -C "$tmp" checkout -q --orphan qa-logs
-    printf '# qa-logs\n\nTest, review and live-scenario logs for poke-life. Append-only. Layout and index: docs/quality/README.md on main.\n' > "$tmp/README.md"
+    tgit checkout -q --orphan qa-logs
+    printf '%s' "$readme" > "$tmp/README.md"
   fi
+  parent="$(tgit rev-parse -q --verify HEAD || true)"
   if [ -e "$tmp/$dest" ] && [ "$replace" != "$dest" ]; then
     echo "save-log: $dest already exists in qa-logs; logs are never overwritten" >&2
     exit 1
   fi
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
-  git -C "$tmp" add -A
-  if ! cmp -s <(scanned_blobs) <(committed_blobs); then
-    echo "save-log: git would commit bytes the secret scan did not read (an attribute, a filter or an ignore rule in $shown changed what is added); nothing was saved" >&2
+  tgit add -A
+  if tgit diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
+  tgit commit -q --cleanup=verbatim -m "$msg"
+  why="$(differs)"
+  if [ -n "$why" ]; then
+    echo "save-log: the commit to be pushed is not what the scan read ($why); nothing was saved" >&2
     exit 3
   fi
-  if git -C "$tmp" diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
-  git -C "$tmp" commit -q -m "$msg"
-  if err="$(git -C "$tmp" push -q origin qa-logs 2>&1)"; then
-    sha="$(git -C "$tmp" rev-parse HEAD)"
+  if err="$(tgit push -q origin qa-logs 2>&1)"; then
+    sha="$(tgit rev-parse HEAD)"
     echo "saved: $dest"
     [ "$skipped" -eq 0 ] || echo "not kept: $skipped (see $dest/not-kept.txt)"
     echo "commit: $sha"
