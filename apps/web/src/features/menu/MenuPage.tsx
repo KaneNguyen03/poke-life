@@ -155,7 +155,7 @@ function Hero() {
         </h1>
         <p className="mt-3 max-w-prose text-muted lg:mt-5.5 lg:text-lg">{t('home.body')}</p>
         <div
-          className={`${panelClass} mt-5 flex w-full max-w-prose flex-col items-start gap-3 p-5 empty:hidden lg:mt-9 lg:px-7 lg:py-6.5`}
+          className={`${panelClass} mt-5 flex w-full max-w-prose flex-col items-start gap-3 p-5 empty:hidden *:last:text-sm lg:mt-9 lg:px-7 lg:py-6.5`}
         >
           <DemoPanel session={session} />
           <SessionCheck />

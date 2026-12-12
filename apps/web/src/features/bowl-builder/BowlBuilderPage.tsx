@@ -210,7 +210,7 @@ function BowlSummary({
         type="button"
         data-action="add-to-cart"
         disabled={!quote.ok || !room}
-        className={`${buttonClass()} min-h-13 px-5 lg:mt-6 lg:min-h-14`}
+        className={`${buttonClass()} ${iconClass('bag-plus')} min-h-13 px-5 lg:mt-6 lg:min-h-14`}
         onClick={() => {
           addBowl(selection);
           onAdded();
