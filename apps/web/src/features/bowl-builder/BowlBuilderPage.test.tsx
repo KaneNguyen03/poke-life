@@ -141,6 +141,47 @@ describe('the bowl builder', () => {
     );
   });
 
+  it('shows "Max 3" and disables + once Cucumber reaches its maximum of 3 portions', () => {
+    const cucumber = {
+      ...EDAMAME,
+      id: '00000000-0000-4000-8000-000000000011',
+      slug: 'cucumber',
+      nameEn: 'Cucumber',
+      nameVi: 'Dưa leo',
+      maxPortions: 3,
+    };
+    const rowAt = (portions: number) => {
+      const more = Array.from({ length: portions - 1 }, (): DraftAction => ({
+        type: 'increment',
+        ingredient: cucumber,
+      }));
+      const { html } = renderBuilder(build(add(cucumber), ...more), 'en', [RICE, cucumber]);
+      const row = /<li data-slug="cucumber".*?<\/li>/s.exec(html)?.[0] ?? '';
+      const plus = /<button[^>]*data-action="increment"[^>]*>/.exec(row)?.[0] ?? '';
+      return [row.includes('>Max 3<'), plus.includes('disabled=""')];
+    };
+
+    expect([rowAt(2), rowAt(3)]).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+  });
+
+  it('shows one diet tag per ingredient, the first of Vegan, Vegetarian, Seafood and Meat it has', () => {
+    const tagged = [
+      { ...RICE, tags: ['vegetarian', 'vegan'] },
+      { ...SALMON, tags: ['seafood'] },
+      { ...EDAMAME, tags: ['spicy'] },
+      { ...SHOYU, tags: ['meat', 'seafood'] },
+    ];
+    const { html } = renderBuilder([], 'vi', tagged);
+    const tags = [...html.matchAll(/<li data-slug="([^"]+)".*?<\/li>/gs)].map(([row]) =>
+      ['Thuần chay', 'Chay', 'Hải sản', 'Thịt'].filter((word) => row.includes(`>${word}<`)),
+    );
+
+    expect(tags).toEqual([['Thuần chay'], ['Hải sản'], [], ['Hải sản']]);
+  });
+
   it('keeps an unavailable ingredient listed and marked, and it cannot be added', () => {
     const view = renderBuilder([], 'en', [RICE, { ...EDAMAME, isAvailable: false }]);
     const row = /<li data-slug="edamame".*?<\/li>/s.exec(view.html)?.[0] ?? '';

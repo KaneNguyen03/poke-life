@@ -51,12 +51,13 @@ function SessionBadge() {
       </Link>
     );
   return (
-    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:ml-auto xl:basis-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
-      <span className="grid min-w-0 grow basis-40 text-sm xl:text-right" data-testid="current-user">
-        <span className="font-semibold">
-          {t('session.signedInAs', { name: session.user.name })}
-        </span>
-        <span className="text-xs wrap-anywhere text-muted">{session.user.email}</span>
+    <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-line pt-2 xl:ml-auto xl:basis-auto xl:flex-nowrap xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
+      <span
+        className="min-w-0 grow truncate text-sm font-semibold xl:max-w-[5.75rem] xl:text-right min-[77.5rem]:max-w-[8.25rem]"
+        data-testid="current-user"
+      >
+        <span className="sr-only">{t('session.signedInAs', { name: session.user.name })}</span>
+        <span aria-hidden="true">{session.user.name}</span>
       </span>
       <button
         type="button"

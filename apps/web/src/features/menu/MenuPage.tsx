@@ -119,7 +119,7 @@ function BuildYourOwn() {
           {t('nav.build')}
         </Link>
       </div>
-      <div aria-hidden="true" className="flex justify-center pb-2 lg:pb-3.5">
+      <div aria-hidden="true" className="flex flex-wrap justify-center gap-y-3 pb-2 lg:pb-3.5">
         {BANNER_DRAWINGS.map((slug) => (
           <span
             key={slug}
