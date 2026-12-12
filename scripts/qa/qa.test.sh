@@ -159,7 +159,8 @@ png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
 fx() {
-  python3 -c '
+  local rc=0
+  timeout 60 python3 -c '
 import io, os, struct, sys, zipfile, zlib
 out, kind = sys.argv[1], sys.argv[2]
 tok = sys.argv[3].encode() if len(sys.argv) > 3 else b""
@@ -169,10 +170,11 @@ def zipped(name, data):
     with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z: z.writestr(name, data)
     return b.getvalue()
 def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-def nul_free_deflate(d):
-    while True:
-        blob = zlib.compress(d + b" " + os.urandom(8).hex().encode())
+def nul_free_deflate(prefix):
+    for _ in range(1000):
+        blob = zlib.compress(prefix + b"ghp_" + os.urandom(18).hex().encode() + b" " + os.urandom(8).hex().encode())
         if b"\0" not in blob: return blob
+    sys.exit(f"fx {kind}: no NUL-free deflate in 1000 tries")
 if kind == "png": data = png
 elif kind == "png+zip": data = png + zipped("network.har", b"{\"authorization\":\"token " + tok + b"\"}")
 elif kind == "ztxt": data = png[:-12] + chunk(b"zTXt", b"Comment\0\0" + zlib.compress(b"token " + tok)) + png[-12:]
@@ -181,11 +183,12 @@ elif kind.startswith("zip"):
     data = b"token " + tok
     for i in range(int(kind[3:])): data = zipped("network.har" if i == 0 else "inner.zip", data)
 elif kind == "tail": data = b"x" * 1100000 + b"\n\0\0" + zlib.compress(b"token " + tok)
-elif kind == "zlibtail": data = b"x" * 1100000 + b"\n" + nul_free_deflate(b"authorization: token " + tok)
+elif kind == "zlibtail": data = b"x" * 1100000 + b"\n" + nul_free_deflate(b"authorization: token ")
 elif kind == "latin1": data = ("café token " + tok.decode() + "\n").encode("latin-1")
 elif kind == "utf16": data = ("token " + tok.decode() + "\n").encode("utf-16")
 open(out, "wb").write(data)
-' "$@"
+' "$@" || rc=$?
+  [ "$rc" = 0 ] || { fail=$((fail + 1)); echo "FAIL fx could not build the $2 fixture (exit $rc)"; }
 }
 n=0
 refused() {
@@ -193,6 +196,8 @@ refused() {
   echo "token $(fake_token)" > "$d/$1"
   save "$d" "pr/2/abcdef0/live-20261129T0001$(printf %02d "$n")Z"
 }
+ok "$(fail=0; fx "$t/nokind.bin" nokind 2>/dev/null; echo "fail=$fail")" "FAIL fx could not build the nokind fixture (exit 1)
+fail=1" "S1 a fixture fx cannot build fails the suite by name, without waiting"
 n=1; ok "$(refused shot.png)" 3 "SF1 a shot.png that is really text (holding a token) is scanned and refused"
 n=2; ok "$(refused notes.gif)" 3 "SF-A plain text named notes.gif holding a token is scanned and refused"
 grep -qE '^File: +notes.gif$' "$t/out"; ok $? 0 "SF-A and the finding names notes.gif"
