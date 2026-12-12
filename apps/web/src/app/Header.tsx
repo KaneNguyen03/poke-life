@@ -43,7 +43,14 @@ function SessionBadge() {
   const session = useSession(client);
 
   if (session.status === 'unknown')
-    return <span className="text-sm text-muted">{t('session.loading')}</span>;
+    return (
+      <>
+        <span className="sr-only">{t('session.loading')}</span>
+        <span aria-hidden="true" className={`${buttonClass('quiet')} invisible`}>
+          {t('nav.signIn')}
+        </span>
+      </>
+    );
   if (session.status === 'signed-out')
     return (
       <Link className={buttonClass('quiet')} to={signInPathFor(client.slot)}>
