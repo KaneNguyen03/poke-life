@@ -1,0 +1,179 @@
+
+> @poke-life/web@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+(node:3459334) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/features/cart/CartPage.test.tsx (10 tests | 1 failed) 88ms
+   ❯ the cart page (6)
+     × disables + on a line at 20, and not at 19 10ms
+(node:3459355) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3459422) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx (14 tests | 2 failed) 119ms
+   ❯ the bowl builder (11)
+     × disables + on an unavailable ingredient already in the bowl 15ms
+     × shows "Max 3" and disables + once Cucumber reaches its maximum of 3 portions 7ms
+(node:3459476) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3459502) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3459563) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3459571) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3459579) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3459653) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/shared/ui/Stepper.test.tsx (2 tests | 2 failed) 25ms
+   ❯ the stepper (2)
+     × disables − at 1 and + at its maximum 20ms
+     × keeps its data-actions, its labels and the count in its data-field 3ms
+(node:3459807) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > disables + on an unavailable ingredient already in the bowl
+AssertionError: expected [ false, false ] to deeply equal [ true, false ]
+
+- Expected
++ Received
+
+  [
+-   true,
++   false,
+    false,
+  ]
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx:139:93
+    137|       )?.[0] ?? '';
+    138|
+    139|     expect([more('shoyu').includes('disabled=""'), more('salmon').incl…
+       |                                                                                             ^
+    140|       [true, false],
+    141|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > shows "Max 3" and disables + once Cucumber reaches its maximum of 3 portions
+AssertionError: expected [ [ false, false ], [ true, false ] ] to deeply equal [ [ false, false ], [ true, true ] ]
+
+- Expected
++ Received
+
+@@ -3,8 +3,8 @@
+      false,
+      false,
+    ],
+    [
+      true,
+-     true,
++     false,
+    ],
+  ]
+
+ ❯ src/features/bowl-builder/BowlBuilderPage.test.tsx:164:34
+    162|     };
+    163|
+    164|     expect([rowAt(2), rowAt(3)]).toEqual([
+       |                                  ^
+    165|       [false, false],
+    166|       [true, true],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/features/cart/CartPage.test.tsx > the cart page > disables + on a line at 20, and not at 19
+AssertionError: expected [] to deeply equal [ 'disabled', 'enabled' ]
+
+- Expected
++ Received
+
+- [
+-   "disabled",
+-   "enabled",
+- ]
++ []
+
+ ❯ src/features/cart/CartPage.test.tsx:187:23
+    185|       productLine(MATCHA_MOCHI.id, 19),
+    186|     ]);
+    187|     expect(cart.more).toEqual(['disabled', 'enabled']);
+       |                       ^
+    188|   });
+    189| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/shared/ui/Stepper.test.tsx > the stepper > disables − at 1 and + at its maximum
+AssertionError: expected [ [ 'disabled', 'enabled' ], …(2) ] to deeply equal [ [ 'disabled', 'enabled' ], …(2) ]
+
+- Expected
++ Received
+
+@@ -7,8 +7,8 @@
+      "enabled",
+      "enabled",
+    ],
+    [
+      "enabled",
+-     "disabled",
++     "enabled",
+    ],
+  ]
+
+ ❯ src/shared/ui/Stepper.test.tsx:31:7
+     29|         more,
+     30|       ]),
+     31|     ).toEqual([
+       |       ^
+     32|       ['disabled', 'enabled'],
+     33|       ['enabled', 'enabled'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/shared/ui/Stepper.test.tsx > the stepper > keeps its data-actions, its labels and the count in its data-field
+AssertionError: expected [ true, false, '2' ] to deeply equal [ true, true, '2' ]
+
+- Expected
++ Received
+
+  [
+    true,
+-   true,
++   false,
+    "2",
+  ]
+
+ ❯ src/shared/ui/Stepper.test.tsx:44:8
+     42|       button('increment').includes('aria-label="One more Miso soup"'),
+     43|       /data-field="quantity"[^>]*>([^<]*)</.exec(html)?.[1],
+     44|     ]).toEqual([true, true, '2']);
+       |        ^
+     45|   });
+     46| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  3 failed | 30 passed (33)
+      Tests  5 failed | 424 passed (429)
+   Start at  20:23:20
+   Duration  14.42s (import 65%, tests 29%, transform 3%, worker 2%)
+
+     Import  108 modules were evaluated 232 times · 6.18s total, 65% of tracked time
+             ~3.30s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location <scratch>/clone/apps/web
+npm error command failed
+npm error command sh -c vitest run
