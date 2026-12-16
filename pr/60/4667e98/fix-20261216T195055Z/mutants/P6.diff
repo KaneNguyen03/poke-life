@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index c8cb9372..5c6ee86c 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -142,7 +142,7 @@ while read -r kind i rule line; do
+   [ "$kind" = finding ] || continue
+   printf 'RuleID:      %s\nFile:        %s\nLine:        %s\nFingerprint: %s:%s:%s\n\n' "$rule" "${copy[i]}" "$line" "${copy[i]}" "$rule" "$line"
+ done <<<"$check"
+-for i in "${uncopied[@]}"; do echo "save-log: ${copy[i]}: no scan copy could be made; nothing was saved" >&2; done
++for i in "${uncopied[@]}"; do echo "save-log: ${label[i]}: no scan copy could be made; nothing was saved" >&2; done
+ unread="$(sed -n 's/^unread //p' <<<"$check")"
+ [ "$cleared" = 1 ] || unread="$(grep -xE '0|1' <<<"$unread" || true)"
+ for i in $unread; do

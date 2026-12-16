@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index c8cb9372..2bdd7396 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -94,7 +94,7 @@ if [ -z "${QA_LOGS_REMOTE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_ACTI
+ fi
+ 
+ unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+-tgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$tmp" "$@"; }
++tgit() { git -C "$tmp" "$@"; }
+ tgit init -q --template=
+ tgit remote add origin "$url"
+ tgit config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"

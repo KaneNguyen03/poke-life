@@ -1,0 +1,13 @@
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index a2f9897d..18a5eab5 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -59,7 +59,7 @@ const [report, file] = process.argv.slice(1);
+ const found = JSON.parse(readFileSync(report, "utf8"));
+ const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
+ const flagged = new Map();
+-for (const f of found.filter((x) => x.RuleID !== "save-log-read-mark"))
++for (const f of found)
+   for (let n = f.StartLine; n <= Math.max(f.StartLine, f.EndLine); n++)
+     if (Number.isInteger(n) && n >= 1 && n <= lines.length)
+       flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
