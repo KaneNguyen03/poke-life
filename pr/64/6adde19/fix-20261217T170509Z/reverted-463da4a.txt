@@ -1,0 +1,27 @@
+commit 463da4a2f4bd7a6d2a0a2eb7edbfbcfd7c3d4152
+Author: Kanenguyen03 <nguyenxuankha5371@gmail.com>
+Date:   Thu Dec 17 14:04:16 2026 +0000
+
+    test(e2e): report a header control whose label runs past its own box as cut off (QA N2)
+    
+    A cart link that clips its own label (A3, max-w-14 overflow-hidden)
+    showed only as its count passing the edge, in 10 of 18 cells. The
+    label's text range, measured with the file's textBox, now has to fit
+    the control's box across, so A3 reads "Cart0 cut off" in every cell.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/e2e/header.spec.ts b/e2e/header.spec.ts
+index 7a48ac5c..5ca163e3 100644
+--- a/e2e/header.spec.ts
++++ b/e2e/header.spec.ts
+@@ -55,6 +55,9 @@ function headerProblems(page: Page) {
+         const box = element.getBoundingClientRect();
+         if (box.width <= 1 || box.height <= 1) return null;
+         if (!element.checkVisibility({ visibilityProperty: true })) return null;
++        const label = textBox(element);
++        if (label.width > 0 && (label.left < box.left - 1 || label.right > box.right + 1))
++          return 'cut off';
+         const { style } = element;
+         const inline = [
+           style.getPropertyValue('pointer-events'),
