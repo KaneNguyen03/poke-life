@@ -96,7 +96,7 @@ fi
 
 name="${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
 email="${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
-gitc=(env -i "PATH=$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1
+gitc=(env -i "PATH=$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1
   GIT_ALLOW_PROTOCOL=file:http:https GIT_TERMINAL_PROMPT=0 "GIT_AUTHOR_NAME=$name" "GIT_AUTHOR_EMAIL=$email"
   "GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME:-$name}" "GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-$email}")
 for var in http_proxy https_proxy HTTPS_PROXY all_proxy ALL_PROXY no_proxy NO_PROXY GIT_SSL_CAINFO GIT_SSL_CAPATH; do

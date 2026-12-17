@@ -134,7 +134,8 @@ content there is refused and never overwritten.
 Every git call of the temporary repository starts from an empty environment (`env -i`) and gets
 only what the script names: `PATH`; the scanned author and committer (`GIT_AUTHOR_NAME` and
 `GIT_AUTHOR_EMAIL`, else the checkout's `user.name` and `user.email`, and `GIT_COMMITTER_NAME` and
-`GIT_COMMITTER_EMAIL` when set); no global or system configuration and no template; replace refs
+`GIT_COMMITTER_EMAIL` when set); no global or system configuration, no system attributes
+(`GIT_ATTR_NOSYSTEM`) and no template; replace refs
 off; the `file`, `http` and `https` transports only; no terminal prompt; the proxy variables
 `http_proxy`, `https_proxy`, `HTTPS_PROXY`, `all_proxy`, `ALL_PROXY`, `no_proxy` and `NO_PROXY` and
 git's CA variables `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` when set; and, outside GitHub Actions, what
