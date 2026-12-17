@@ -17,10 +17,11 @@
 # Keeps only text (is-text.sh, by content). Each other file in a folder (image, archive, symlink,
 # any binary) is left out and recorded in <path-in-qa-logs>/not-kept.txt with its reason, name,
 # size and sha256; the save still exits 0 and prints "not kept: <n>".
-# Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
-# or fix the call (the folder exists already, a tool is missing, a file cannot be read or copied for
-# the scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the
-# push failed, or the remote's qa-logs does not hold the pushed commit).
+# Exit 0: saved (also when the folder is in qa-logs already, byte for byte as scanned), or nothing
+# changed. Exit 2: a path outside the layout. Exit 1: try again later or fix the call (the folder
+# exists already with other content, a tool is missing, a file cannot be read or copied for the
+# scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the push
+# failed, the remote could not be asked after the push, or its qa-logs does not hold the commit).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
 # message and its author, or does not report one of them as read to its end; the commit read back
 # before the push is not what the scan read; a file holds the value of a token from the environment;
@@ -191,6 +192,13 @@ differs() {
   [ "$(sed '1,/^$/d' <<<"$body")" = "$(printf '%s\n' "$msg")" ] || { echo "its message"; return; }
   [ "$(sed -nE '/^$/q; s/^(author|committer) (.*) [0-9]+ [-+][0-9]{4}$/\2/p' <<<"$body")" = "$ident" ] || echo "its author or committer"
 }
+saved() {
+  echo "saved: $dest"
+  [ "$skipped" -eq 0 ] || echo "not kept: $skipped (see $dest/not-kept.txt)"
+  echo "commit: $1"
+  echo "url: https://github.com/$slug/tree/$1/$dest"
+  exit 0
+}
 
 for attempt in 1 2 3 4 5; do
   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
@@ -201,7 +209,11 @@ for attempt in 1 2 3 4 5; do
   fi
   parent="$(tgit rev-parse -q --verify HEAD || true)"
   if [ -e "$tmp/$dest" ] && [ "$replace" != "$dest" ]; then
-    echo "save-log: $dest already exists in qa-logs; logs are never overwritten" >&2
+    if cmp -s <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs); then
+      echo "save-log: $dest is in qa-logs already, byte for byte as scanned" >&2
+      saved "$parent"
+    fi
+    echo "save-log: $dest already exists in qa-logs with other content; logs are never overwritten" >&2
     exit 1
   fi
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
@@ -215,15 +227,19 @@ for attempt in 1 2 3 4 5; do
     exit 3
   fi
   if err="$(tgit push -q --no-verify origin "$sha:refs/heads/qa-logs" 2>&1)"; then
-    if ! { tgit fetch -q origin qa-logs && tgit merge-base --is-ancestor "$sha" FETCH_HEAD; } 2>/dev/null; then
+    for try in 1 2 3 4 5; do
+      tgit fetch -q origin qa-logs 2>/dev/null && break
+      if [ "$try" = 5 ]; then
+        echo "save-log: pushed $sha, but the remote could not be asked whether qa-logs holds it; run the same save again to find out" >&2
+        exit 1
+      fi
+      sleep $((try * 2))
+    done
+    if ! tgit merge-base --is-ancestor "$sha" FETCH_HEAD 2>/dev/null; then
       echo "save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved" >&2
       exit 1
     fi
-    echo "saved: $dest"
-    [ "$skipped" -eq 0 ] || echo "not kept: $skipped (see $dest/not-kept.txt)"
-    echo "commit: $sha"
-    echo "url: https://github.com/$slug/tree/$sha/$dest"
-    exit 0
+    saved "$sha"
   fi
   echo "save-log: push rejected (attempt $attempt): $(printf '%s' "$err" | tr '\n' ' ' | cut -c1-300)" >&2
   if ! printf '%s' "$err" | grep -qiE 'fetch first|non-fast-forward|cannot lock ref'; then

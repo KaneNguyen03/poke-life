@@ -109,7 +109,10 @@ ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000000Z/../../x")" 2 "M1 .. i
 ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0")" 0 "layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved"
 ok "$(save "$t/logs" "ci/2026-11-29/123-abcdef0")" 0 "the old layout ci/<date>/<run>-<sha7> is still accepted"
 # M2: an existing folder is never overwritten.
-ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0")" 1 "M2 saving to an existing folder exits 1"
+mkdir -p "$t/logs-other" && echo "other content" > "$t/logs-other/a.txt"
+ok "$(save "$t/logs-other" "ci/2026-11-29/ci-123-2-abcdef0") $(grep -c 'already exists in qa-logs with other content' "$t/out")" "1 1" "M2 saving other content to an existing folder exits 1: it is never overwritten"
+commits="$(git -C "$t/remote.git" rev-list --count qa-logs)"
+ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0") $(grep -c '^saved: ci/2026-11-29/ci-123-2-abcdef0$' "$t/out") $(($(git -C "$t/remote.git" rev-list --count qa-logs) - commits))" "0 1 0" "saving the same files to a folder that holds them byte for byte reports saved (exit 0) and commits nothing"
 # M4: saves only append (no force push): the first commit is an ancestor of the last.
 first="$(git -C "$t/remote.git" rev-list --max-parents=0 qa-logs)"
 ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000001Z")" 0 "a review folder is saved"
@@ -339,6 +342,47 @@ ok "$(QA_LOGS_REMOTE="$t/after.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T00
 QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000007Z" > /dev/null
 printf '#!/bin/sh\nread old new ref\ngit update-ref "$ref" "$old"\n' > "$t/lost.git/hooks/post-receive" && chmod 700 "$t/lost.git/hooks/post-receive"
 ok "$(QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000008Z") $(grep -c '^saved:' "$t/out") $(grep -c "does not hold the commit that was pushed" "$t/out")" "1 0 1" "a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked"
+git init -q --bare "$t/k4.git" && ln -s "$t/k4.git" "$t/k4-link.git" && printf '#!/bin/sh\nrm -f "%s"\n' "$t/k4-link.git" > "$t/k4.git/hooks/post-receive" && chmod 700 "$t/k4.git/hooks/post-receive"
+ok "$(QA_LOGS_REMOTE="$t/k4-link.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000020Z") $(grep -c 'but the remote could not be asked' "$t/out") $(grep -c 'does not hold' "$t/out") $(git -C "$t/k4.git" cat-file -e "qa-logs:pr/4/abcdef0/fix-20261217T000020Z" && echo landed)" "1 1 0 landed" "K4 a push that lands while the remote then cannot be read exits 1 and says the remote could not be asked, not that it does not hold the commit"
+rm "$t/k4.git/hooks/post-receive" && ln -s "$t/k4.git" "$t/k4-link.git"
+ok "$(QA_LOGS_REMOTE="$t/k4-link.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000020Z") $(grep -c '^saved: pr/4/abcdef0/fix-20261217T000020Z$' "$t/out") $(git -C "$t/k4.git" rev-list --count qa-logs)" "0 1 1" "K4 and the same save run again reports saved (exit 0): the folder is there byte for byte"
+mkdir -p "$t/l7/root" && git init -q --bare "$t/l7/root/l7.git"
+timeout 300 python3 -I -c '
+import http.server, os, subprocess, sys
+root, portfile, flag = sys.argv[1:]
+backend = subprocess.run(["git", "--exec-path"], capture_output=True, text=True).stdout.strip() + "/git-http-backend"
+class Git(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args): pass
+    def serve(self):
+        path, _, query = self.path.partition("?")
+        left = int(open(flag).read() or 0) if os.path.exists(flag) else 0
+        if left and "upload-pack" in self.path:
+            open(flag, "w").write(str(left - 1))
+            self.send_response(503); self.send_header("Content-Length", "0"); self.end_headers(); return
+        env = {"PATH": os.environ["PATH"], "GIT_PROJECT_ROOT": root, "GIT_HTTP_EXPORT_ALL": "1", "REMOTE_USER": "qa", "REMOTE_ADDR": "127.0.0.1",
+               "PATH_INFO": path, "QUERY_STRING": query, "REQUEST_METHOD": self.command, "CONTENT_TYPE": self.headers.get("Content-Type", ""),
+               "HTTP_CONTENT_ENCODING": self.headers.get("Content-Encoding", ""), "HTTP_GIT_PROTOCOL": self.headers.get("Git-Protocol", "")}
+        out = subprocess.run([backend], input=self.rfile.read(int(self.headers.get("Content-Length") or 0)), env=env, capture_output=True).stdout
+        head, _, body = out.partition(b"\r\n\r\n")
+        fields = [line.partition(": ")[::2] for line in head.decode().split("\r\n") if line]
+        self.send_response(int(dict(fields).get("Status", "200").split()[0]))
+        for name, value in fields:
+            if name != "Status": self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    do_GET = do_POST = serve
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Git)
+open(portfile, "w").write(str(server.server_address[1]))
+server.serve_forever()
+' "$t/l7/root" "$t/l7/port" "$t/l7/flag" > /dev/null 2>&1 &
+l7=$!
+for i in $(seq 100); do [ -s "$t/l7/port" ] && break; sleep 0.1; done
+l7url="http://127.0.0.1:$(cat "$t/l7/port")/l7.git"
+l7save() { printf '#!/bin/sh\necho %s > "%s"\n' "$1" "$t/l7/flag" > "$t/l7/root/l7.git/hooks/post-receive"; chmod 700 "$t/l7/root/l7.git/hooks/post-receive"; no_proxy=127.0.0.1 NO_PROXY=127.0.0.1 QA_LOGS_REMOTE="$l7url" save "$t/logs" "$2"; }
+ok "$(l7save 2 "pr/4/abcdef0/fix-20261217T000021Z") $(grep -c '^saved: pr/4/abcdef0/fix-20261217T000021Z$' "$t/out")" "0 1" "L7 a fetch that the server answers with 503 twice after a landed push is tried again with the push's back-off, and the save is a save"
+ok "$(l7save 1000 "pr/4/abcdef0/fix-20261217T000022Z") $(grep -c 'but the remote could not be asked' "$t/out") $(git -C "$t/l7/root/l7.git" cat-file -e "qa-logs:pr/4/abcdef0/fix-20261217T000022Z" && echo landed)" "1 1 landed" "L7 a fetch that the server answers with 503 every time after a landed push exits 1 and says the remote could not be asked"
+rm -f "$t/l7/flag"
+ok "$(l7save 0 "pr/4/abcdef0/fix-20261217T000022Z") $(grep -c '^saved: pr/4/abcdef0/fix-20261217T000022Z$' "$t/out")" "0 1" "L7 and once the server answers again, the same save reports saved (exit 0)"
+kill "$l7"
 for mode in author message parent; do mkdir -p "$t/git-$mode" && printf '#!/bin/sh\nreal="%s"\ncase " $* " in *" cat-file "*) exec "$real" "$@" ;; *" commit "*) ;; *) exec "$real" "$@" ;; esac\ncase %s in\n  author) GIT_AUTHOR_NAME=someone-else exec "$real" "$@" ;;\n  message) exec "$real" "$@" -m "token %s" ;;\nesac\n"$real" "$@" || exit\nz=$(printf "100644 blob %%s\\tleak.txt\\n" "$(printf "token %s\\n" | "$real" -C "$2" hash-object -w --stdin)" | "$real" -C "$2" mktree | xargs "$real" -C "$2" commit-tree -m leak)\n"$real" -C "$2" cat-file commit HEAD | sed "1,/^\\$/d" | "$real" -C "$2" commit-tree "HEAD^{tree}" -p HEAD^ -p "$z" | xargs "$real" -C "$2" update-ref HEAD\n' "$(command -v git)" "$mode" "$(fake_token)" "$(fake_token)" > "$t/git-$mode/git" && chmod 700 "$t/git-$mode/git"; done
 stubbed() { PATH="$t/git-$1:$PATH" save "$t/logs" "$2"; }
 ok "$(stubbed parent "pr/4/abcdef0/fix-20261217T000010Z") $(grep -c 'not what the scan read (its parent)' "$t/out") $(held_by "$t/remote.git")" "3 1 0" "a commit with a parent besides the tip it was made on is refused: a git that adds one holding a token stands in for any route to it"
