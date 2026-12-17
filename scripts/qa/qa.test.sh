@@ -306,14 +306,15 @@ ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "un
 mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig/utf7/.gitattributes" && printf 'token %s\n' "$(fake_token)" | iconv -f UTF-8 -t UTF-7 > "$t/sig/utf7/out.txt"
 ok "$(grep -c ghp_ "$t/sig/utf7/out.txt") $(save "$t/sig/utf7" "pr/3/abcdef0/fix-20261211T000019Z") $(grep -c "the commit to be pushed is not what the scan read (its files)" "$t/out")" "0 3 1" "S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the commit's blob differs from the file scanned"
 hooked() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$1" save "$t/logs" "$2"; }
+held_by() { git -C "$1" cat-file --batch-all-objects --batch | grep -acF -f "$t/tokens"; }
 mkdir -p "$t/hk1" "$t/hk2" "$t/hk3"
 printf '#!/bin/sh\nfor f in $(git diff --cached --name-only); do case "$f" in */a.txt) echo "token %s" >> "$f"; git add "$f" ;; esac; done\n' "$(fake_token)" > "$t/hk1/pre-commit"
 printf '#!/bin/sh\necho "token %s" >> "$1"\n' "$(fake_token)" > "$t/hk2/commit-msg"
 printf '#!/bin/sh\necho "token %s" > extra.txt; git add extra.txt\n' "$(fake_token)" > "$t/hk3/pre-commit"
 chmod 700 "$t/hk1/pre-commit" "$t/hk2/commit-msg" "$t/hk3/pre-commit"
-ok "$(hooked "$t/hk1" "pr/3/abcdef0/fix-20261212T000030Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S2 a pre-commit hook that rewrites a file after the scan is refused: the commit is read back before the push"
-ok "$(hooked "$t/hk2" "pr/3/abcdef0/fix-20261212T000031Z") $(grep -c 'not what the scan read (its message)' "$t/out")" "3 1" "S2 a commit-msg hook that appends to the message is refused"
-ok "$(hooked "$t/hk3" "pr/3/abcdef0/fix-20261212T000032Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S2 a commit that gains an entry the scan never saw is refused"
+ok "$(hooked "$t/hk1" "pr/3/abcdef0/fix-20261212T000030Z") $(held_by "$t/remote.git")" "0 0" "S1 a pre-commit hook set through the caller's environment to rewrite a file after the scan never runs: the save is clean"
+ok "$(hooked "$t/hk2" "pr/3/abcdef0/fix-20261212T000031Z") $(held_by "$t/remote.git")" "0 0" "S1 a commit-msg hook set through the caller's environment to append to the message never runs"
+ok "$(hooked "$t/hk3" "pr/3/abcdef0/fix-20261212T000032Z") $(held_by "$t/remote.git")" "0 0" "S1 a pre-commit hook set through the caller's environment to add an entry the scan never saw never runs"
 mkdir -p "$t/n2crlf" "$t/n2ign" && printf 'a clean log\r\nline 2\r\n' > "$t/n2crlf/out.txt" && echo "a clean log" > "$t/n2ign/out.log" && printf '*.log\n' > "$t/n2ignore"
 printf '[core]\n\tautocrlf = true\n' > "$t/gc-crlf"; printf '[core]\n\texcludesFile = %s\n' "$t/n2ignore" > "$t/gc-ign"
 ok "$(GIT_CONFIG_GLOBAL="$t/gc-crlf" save "$t/n2crlf" "pr/3/abcdef0/fix-20261212T000033Z") $(git -C "$t/remote.git" show "qa-logs:pr/3/abcdef0/fix-20261212T000033Z/out.txt" | cmp -s - "$t/n2crlf/out.txt"; echo $?)" "0 0" "N2 an honest CRLF log under a global core.autocrlf=true is saved byte for byte: the temporary repository reads no global configuration"
@@ -322,7 +323,6 @@ datetok="$(fake_token)"
 ok "$(GIT_AUTHOR_DATE="$datetok" GIT_COMMITTER_DATE="$datetok" save "$t/logs" "pr/3/abcdef0/fix-20261212T000036Z") $(grep -cF "${datetok:4}" "$t/out")" "0 0" "N3 a value in a git date variable is never printed: the temporary repository's commit ignores those variables"
 mkdir -p "$t/sig/who" && echo harmless > "$t/sig/who/a.txt"
 ok "$(GIT_AUTHOR_NAME="qa $(fake_token)" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000020Z") $(GIT_COMMITTER_EMAIL="$(fake_token)@invalid" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000021Z")" "3 3" "S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message"
-held_by() { git -C "$1" cat-file --batch-all-objects --batch | grep -acF -f "$t/tokens"; }
 mkdir -p "$t/s1pp" "$t/s1rp" "$t/s1ep"
 printf '#!/bin/sh\nblob=$(printf "token %s\\n" | git hash-object -w --stdin)\nc=$(printf "100644 blob %%s\\tleak.txt\\n" "$blob" | git mktree | xargs git commit-tree -m leak)\ngit push -q --no-verify "$1" "$c:refs/heads/qa-logs"\n' "$(fake_token)" > "$t/s1pp/pre-push"
 printf '#!/bin/sh\nclean=$(git rev-parse HEAD)\nblob=$(printf "token %s\\n" | git hash-object -w --stdin)\ntree=$( (git ls-tree HEAD; printf "100644 blob %%s\\tleak.txt\\n" "$blob") | git mktree)\ndirty=$(git cat-file commit HEAD | sed "1,/^\\$/d" | git commit-tree "$tree")\ngit update-ref refs/heads/qa-logs "$dirty"\ngit replace "$dirty" "$clean"\n' "$(fake_token)" > "$t/s1rp/post-commit"
@@ -339,8 +339,11 @@ ok "$(QA_LOGS_REMOTE="$t/after.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T00
 QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000007Z" > /dev/null
 printf '#!/bin/sh\nread old new ref\ngit update-ref "$ref" "$old"\n' > "$t/lost.git/hooks/post-receive" && chmod 700 "$t/lost.git/hooks/post-receive"
 ok "$(QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000008Z") $(grep -c '^saved:' "$t/out") $(grep -c "does not hold the commit that was pushed" "$t/out")" "1 0 1" "a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked"
-mkdir -p "$t/authorgit" && printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = commit ] && GIT_AUTHOR_NAME=someone-else exec "%s" "$@"; done\nexec "%s" "$@"\n' "$(command -v git)" "$(command -v git)" > "$t/authorgit/git" && chmod 700 "$t/authorgit/git"
-ok "$(PATH="$t/authorgit:$PATH" save "$t/logs" "pr/4/abcdef0/fix-20261217T000009Z") $(grep -c 'not what the scan read (its author or committer)' "$t/out")" "3 1" "S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it"
+for mode in author message parent; do mkdir -p "$t/git-$mode" && printf '#!/bin/sh\nreal="%s"\ncase " $* " in *" cat-file "*) exec "$real" "$@" ;; *" commit "*) ;; *) exec "$real" "$@" ;; esac\ncase %s in\n  author) GIT_AUTHOR_NAME=someone-else exec "$real" "$@" ;;\n  message) exec "$real" "$@" -m "token %s" ;;\nesac\n"$real" "$@" || exit\nz=$(printf "100644 blob %%s\\tleak.txt\\n" "$(printf "token %s\\n" | "$real" -C "$2" hash-object -w --stdin)" | "$real" -C "$2" mktree | xargs "$real" -C "$2" commit-tree -m leak)\n"$real" -C "$2" cat-file commit HEAD | sed "1,/^\\$/d" | "$real" -C "$2" commit-tree "HEAD^{tree}" -p HEAD^ -p "$z" | xargs "$real" -C "$2" update-ref HEAD\n' "$(command -v git)" "$mode" "$(fake_token)" "$(fake_token)" > "$t/git-$mode/git" && chmod 700 "$t/git-$mode/git"; done
+stubbed() { PATH="$t/git-$1:$PATH" save "$t/logs" "$2"; }
+ok "$(stubbed parent "pr/4/abcdef0/fix-20261217T000010Z") $(grep -c 'not what the scan read (its parent)' "$t/out") $(held_by "$t/remote.git")" "3 1 0" "a commit with a parent besides the tip it was made on is refused: a git that adds one holding a token stands in for any route to it"
+ok "$(stubbed message "pr/4/abcdef0/fix-20261217T000011Z") $(grep -c 'not what the scan read (its message)' "$t/out")" "3 1" "a commit whose message is not the scanned one is refused: a git that appends to it stands in for any route to it"
+ok "$(stubbed author "pr/4/abcdef0/fix-20261217T000009Z") $(grep -c 'not what the scan read (its author or committer)' "$t/out")" "3 1" "S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it"
 rm -rf "$t/qa-slow" && cp -R "$here" "$t/qa-slow" && sed -i 's/^scan_limit=120$/scan_limit=2/' "$t/qa-slow/save-log.sh"
 mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks"; chmod 700 "$t/hanggl/gitleaks"
 start=$SECONDS
