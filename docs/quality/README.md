@@ -30,7 +30,7 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race | skipped, tried again on the next merge |
+| 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race, or the remote's `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
@@ -120,13 +120,34 @@ the path of the temporary folder (a `TMPDIR` under `node_modules/` hid every fil
 `.gitleaksignore` in the caller's folder hides a file or a finding.
 After `git commit` and before the push, the commit is read back: its tree must be its parent's plus
 exactly the files the scan copies were made from, byte for byte (`git hash-object --no-filters`),
-its message the scanned message, and its author and committer the scanned identity. Any difference,
-whatever made it (an attribute, a filter, an ignore rule, a hook), refuses the push (exit 3) and
-names what differs, printing none of it. The temporary repository's git calls read no global or
-system configuration and no template, and git's date variables are cleared for them, so this
-machine's own settings (`core.autocrlf`, a global ignore rule, a hooks path) do not refuse an
-honest log; a hook that the caller's environment sets still runs, and the read-back refuses the
-push if it changes the commit.
+its message the scanned message, and its author and committer the scanned identity. It is read by
+its id from the commit object itself (`git cat-file`), which a graft does not change, with replace
+refs off, and its parent must be the tip of `qa-logs` it was made on. Any difference, whatever made
+it (a `.gitattributes` or `.gitignore` in the saved folder), refuses the push (exit 3) and names
+what differs, printing none of it. The push names that commit by its id; the script then fetches
+`qa-logs` and prints `saved:` only when the remote holds the commit, at its tip or under a save that
+landed after it, and exits 1 otherwise.
+
+Every git call of the temporary repository starts from an empty environment (`env -i`) and gets
+only what the script names: `PATH`; the scanned author and committer (`GIT_AUTHOR_NAME` and
+`GIT_AUTHOR_EMAIL`, else the checkout's `user.name` and `user.email`, and `GIT_COMMITTER_NAME` and
+`GIT_COMMITTER_EMAIL` when set); no global or system configuration and no template; replace refs
+off; the `file`, `http` and `https` transports only; no terminal prompt; the proxy variables
+`http_proxy`, `https_proxy`, `HTTPS_PROXY`, `all_proxy`, `ALL_PROXY`, `no_proxy` and `NO_PROXY` and
+git's CA variables `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` when set; and, outside GitHub Actions, what
+`gh auth git-credential` needs to find the login: `GH_CONFIG_DIR` (from `GH_CONFIG_DIR`,
+`XDG_CONFIG_HOME` or `HOME`, as gh reads them), and `GH_TOKEN` and `GITHUB_TOKEN` when set. Hooks are
+also off on each call (`core.hooksPath`, and `--no-verify` on the commit and the push). So no hook,
+configuration, program (`GIT_EXEC_PATH`, `GIT_SSH_COMMAND`, `LD_PRELOAD`), object store or date of
+the caller's reaches git, and a `core.autocrlf` or an ignore rule in the caller's configuration, in
+a file or in `GIT_CONFIG_*`, does not refuse an honest log. A machine that needs a proxy or its own
+CA to reach GitHub gives it through those variables: `http.proxy`, `http.sslCAInfo` and every other
+setting in git's global or system configuration are not read, and `GIT_SSL_NO_VERIFY` is not
+passed, since without verification the bytes could change on the way.
+
+This gate is for a secret that reaches a log by accident. It does not stop an agent that sets out
+to publish one, which can push to `qa-logs` without the script, so the script trusts the programs
+it runs from `PATH` (git, gitleaks, node, gh).
 
 Two gaps remain that a real token can fall into by accident, and the scan does not promise to
 refuse either. The likelier is a chunk cut (above): a 40-character token in a log with no blank
