@@ -97,6 +97,12 @@ test('src/common allowed every module in the rule only fails on its row', async 
   );
 });
 
+test('#57 N3: the guard gives the rule its root, so a rule that guesses none reads back the same', async () => {
+  const rootOnly = source.replace(' ?? apiRoot(context.filename)', '');
+  assert.notEqual(rootOnly, source);
+  assert.deepEqual(await expectedRows(rootOnly, modules), await expectedRows(source, modules));
+});
+
 test('a module added to DOMAIN_USERS and not to the document fails on that row', async () => {
   const documented = documentedRows(doc(await expectedRows(source, modules)));
   assert.notEqual(withDomainUser(source), source);
