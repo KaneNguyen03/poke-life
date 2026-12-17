@@ -5,7 +5,7 @@
 # comments posted from the previous review up to this one (the author's verification logs and
 # fix reports), and the full log of every workflow run on the reviewed commit. Saves them to
 # qa-logs at pr/<n>/<sha7>/review-<UTC time of the review>/ with save-log.sh. A scope=
-# value after ?, & or ; is masked in each of them: CodeRabbit's links carry one shaped like a token.
+# value after ?, & or ; is masked in each of them.
 # Used to backfill #11-#14, and by the review-pr skill after posting a review.
 set -euo pipefail
 pr="${1:?pr number}"
