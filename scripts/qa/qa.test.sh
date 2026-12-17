@@ -446,7 +446,7 @@ ok "$(stub "$here/archive-ci-run.sh" 503 1)" 1 "eval an id holding | makes the a
 grep -q 'eval-results: refused, no eval folder is written for this run: .*"p2|forged"' "$t/out"; ok $? 0 "eval and says which id was refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-12-03/planted-defects-503-1-68e68f1/meta.json" 2>/dev/null; ok $? 0 "eval the ci/ folder of the refused run is saved"
 git -C "$t/remote.git" cat-file -e "qa-logs:evals/planted-pr/20261203T101500Z-503-1-68e68f1" 2>/dev/null; ok $? 128 "eval and its evals/ folder is not"
-for r in 504 505; do
+for r in 504 505 506; do
   echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"CI\",\"event\":\"push\",\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"abcdef0123456789abcdef0123456789abcdef01\",\"run_started_at\":\"2026-11-29T03:00:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
   echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
 done
@@ -458,6 +458,10 @@ tok="$(fake_token)"
 junit_in "$tok"
 [ "$(stub "$here/archive-ci-run.sh" 504 1)" != 0 ]; ok $? 0 "N4 the save refuses a run whose summary names a token-named artifact"
 grep -qF "$tok" "$t/out"; ok $? 1 "N4 and the summary is not printed before the save has read it"
+printf '{"total":{"lines":{"pct":"\\u0000"},"branches":{"pct":1},"functions":{"pct":1},"statements":{"pct":1}}}\n' > "$t/stub/cov.json"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/unit" && cp "$STUB/cov.json" "$d/unit/coverage-summary.json"\n' > "$t/stub/run-download"
+ok "$(stub "$here/archive-ci-run.sh" 506 1)" 0 "N4 a run whose summary is not text is saved without it"
+grep -q '^# CI run 506$' "$t/out"; ok $? 1 "N4 and the summary the save left out is not printed"
 
 # archive-pr.sh and qa-log.mjs on PR 7: review 1 is kept already; 2 is new; 3 is a stranger's;
 # 4 does not open with the QA line; 5 quotes a token; 6 cannot be fetched (a transient error);

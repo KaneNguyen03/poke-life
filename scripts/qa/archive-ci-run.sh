@@ -59,7 +59,7 @@ rm -f "$out/.jobs.json"
 [ ! -f "$out/failed-jobs.log" ] || { head -c 5242880 "$out/failed-jobs.log" | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } > "$out/f" && mv "$out/f" "$out/failed-jobs.log"; }
 node "$here/junit-summary.mjs" "$out" > "$out/summary.md" || echo "summary.md could not be built; the raw files are kept" > "$out/summary.md"
 "$here/save-log.sh" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "qa-logs: $workflow run $run attempt $attempt on ${sha:0:7}"
-cat "$out/summary.md"
+"$here/is-text.sh" "$out/summary.md" >/dev/null && cat "$out/summary.md"
 evals="$(mktemp -d -p "$dl")"
 dests="$(node "$here/eval-results.mjs" "$out" "ci/$day/$workflow-$run-$attempt-${sha:0:7}" "$evals")"
 for dest in $dests; do "$here/save-log.sh" "$evals/$dest" "$dest" "qa-logs: $dest, scored from $workflow run $run attempt $attempt"; done
