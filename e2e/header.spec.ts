@@ -35,20 +35,30 @@ function headerProblems(page: Page) {
           parent && parent.tagName !== 'HEADER';
           parent = parent.parentElement
         ) {
-          if (getComputedStyle(parent).overflowX === 'visible') continue;
+          const { overflowX, overflowY } = getComputedStyle(parent);
           const clip = parent.getBoundingClientRect();
-          [left, top] = [Math.max(left, clip.left), Math.max(top, clip.top)];
-          [right, bottom] = [Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+          if (overflowX !== 'visible')
+            [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+          if (overflowY !== 'visible')
+            [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
         }
         return { left, top, right, bottom, width: right - left, height: bottom - top };
       };
-      const shown = elements
-        .map((element) => ({
-          element,
-          name: element.textContent.trim(),
-          box: drawnBox(element),
-        }))
-        .filter(({ box }) => box.width > 1 && box.height > 1);
+      const measured = elements.map((element) => ({
+        element,
+        name: element.textContent.trim(),
+        box: drawnBox(element),
+      }));
+      const cutOff = measured
+        .filter(({ element, box }) => {
+          const own = element.getBoundingClientRect();
+          return (
+            element.matches('a, button') &&
+            (own.width - box.width > 1 || own.height - box.height > 1)
+          );
+        })
+        .map(({ name }) => `${name} cut off`);
+      const shown = measured.filter(({ box }) => box.width > 1 && box.height > 1);
       const pastTheEdge = shown
         .filter(({ box }) => box.left < -1 || box.right > window.innerWidth + 1)
         .map(({ name }) => `${name} past the edge`);
@@ -71,7 +81,7 @@ function headerProblems(page: Page) {
           })
           .map((b) => `${a.name} / ${b.name}`),
       );
-      return [...overlaps, ...pastTheEdge];
+      return [...overlaps, ...pastTheEdge, ...cutOff];
     });
 }
 
