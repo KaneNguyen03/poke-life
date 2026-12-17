@@ -55,6 +55,9 @@ function headerProblems(page: Page) {
         const box = element.getBoundingClientRect();
         if (box.width <= 1 || box.height <= 1) return null;
         if (!element.checkVisibility({ visibilityProperty: true })) return null;
+        const label = textBox(element);
+        if (label.width > 0 && (label.left < box.left - 1 || label.right > box.right + 1))
+          return 'cut off';
         const { style } = element;
         const inline = [
           style.getPropertyValue('pointer-events'),
