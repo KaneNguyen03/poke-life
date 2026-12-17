@@ -1,0 +1,110 @@
+diff --git a/apps/api/src/common/policy.ts b/apps/api/src/common/policy.ts
+index 23238003791908cd6e428d083fbab5c11a2f8390..5f86e0d955e2abe14f3b80d28c2e37f0b5c8744d 100644
+--- a/apps/api/src/common/policy.ts
++++ b/apps/api/src/common/policy.ts
+@@ -1,4 +1,5 @@
+ import { SetMetadata } from '@nestjs/common';
++import '../modules/orders/orders.module.js';
+ 
+ /**
+  * Every route declares exactly one policy (design §6.3), on the handler or on its controller.
+diff --git a/apps/api/src/modules/auth/auth.module.ts b/apps/api/src/modules/auth/auth.module.ts
+index 2d54aee6ac67897c27cfd845ae31334d6818a575..dd0801a22edf53fa4df1dbc21d952654f9008591 100644
+--- a/apps/api/src/modules/auth/auth.module.ts
++++ b/apps/api/src/modules/auth/auth.module.ts
+@@ -1,4 +1,5 @@
+ import { Global, Module } from '@nestjs/common';
++import '../catalog/catalog.module.js';
+ import { SESSION_ISSUER } from '../../common/session-issuer.js';
+ import { ConfigModule } from '../config/config.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+diff --git a/apps/api/src/modules/catalog/catalog.module.ts b/apps/api/src/modules/catalog/catalog.module.ts
+index d22eb979fd8cc19594b533f44caab18589441494..20335aeff027247bfe8aac2ac8c93310c2333531 100644
+--- a/apps/api/src/modules/catalog/catalog.module.ts
++++ b/apps/api/src/modules/catalog/catalog.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../users/users.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+ import { AdminIngredientsController } from './admin-ingredients.controller.js';
+ import { AdminProductsController } from './admin-products.controller.js';
+diff --git a/apps/api/src/modules/config/config.module.ts b/apps/api/src/modules/config/config.module.ts
+index 7c1f8073620723182b7480adc6095abf532ee146..26d2260768a463d6a964b6f25f037ee82896c9f8 100644
+--- a/apps/api/src/modules/config/config.module.ts
++++ b/apps/api/src/modules/config/config.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../prisma/prisma.module.js';
+ import { AppConfig } from './app-config.js';
+ import { parseEnv } from './config.schema.js';
+ 
+diff --git a/apps/api/src/modules/demo/demo.module.ts b/apps/api/src/modules/demo/demo.module.ts
+index 62bf557f3dcde8b74af805051fc031e2bbe85b75..10994a5bcba9bb3d9bbfb2e3cef2c7c1d3d82678 100644
+--- a/apps/api/src/modules/demo/demo.module.ts
++++ b/apps/api/src/modules/demo/demo.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../catalog/catalog.module.js';
+ import { ConfigModule } from '../config/config.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+ import { UsersModule } from '../users/users.module.js';
+diff --git a/apps/api/src/modules/http/http.module.ts b/apps/api/src/modules/http/http.module.ts
+index 6120cf6725f77701ede64d6acf72e5c3cceb282a..47d97a0ae186f565fd7f4462d7607a68179d7af1 100644
+--- a/apps/api/src/modules/http/http.module.ts
++++ b/apps/api/src/modules/http/http.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../users/users.module.js';
+ import { APP_FILTER, APP_GUARD, APP_PIPE, DiscoveryModule } from '@nestjs/core';
+ import { ConfigModule } from '../config/config.module.js';
+ import { PolicyBootCheck } from './policy-boot-check.js';
+diff --git a/apps/api/src/modules/orders/orders.module.ts b/apps/api/src/modules/orders/orders.module.ts
+index a643f50aa4e8d4d6e2ec17899a801ca62d894e9c..e8422d8aa9ca3cc056eb520a311ff0f7fc9a9694 100644
+--- a/apps/api/src/modules/orders/orders.module.ts
++++ b/apps/api/src/modules/orders/orders.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../payments/payments.module.js';
+ import { OrderEventsModule } from '../../common/order-events.js';
+ import { CatalogModule } from '../catalog/catalog.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+diff --git a/apps/api/src/modules/payments/payments.module.ts b/apps/api/src/modules/payments/payments.module.ts
+index e923e4683716a0d6b935b61a2df56654caaa185f..54131601d9328a77c3f25befcd1ab251604ddc6e 100644
+--- a/apps/api/src/modules/payments/payments.module.ts
++++ b/apps/api/src/modules/payments/payments.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../users/users.module.js';
+ import { OrdersModule } from '../orders/orders.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+ import { PaymentExpiry } from './payment-expiry.js';
+diff --git a/apps/api/src/modules/prisma/prisma.module.ts b/apps/api/src/modules/prisma/prisma.module.ts
+index 79a2c2555e53e0a044a5962d38f06daf1dc5ec68..d71dbb71bdecb83ece24174bfa850b3788a18407 100644
+--- a/apps/api/src/modules/prisma/prisma.module.ts
++++ b/apps/api/src/modules/prisma/prisma.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../users/users.module.js';
+ import { ConfigModule } from '../config/config.module.js';
+ import { PrismaService } from './prisma.service.js';
+ 
+diff --git a/apps/api/src/modules/realtime/realtime.module.ts b/apps/api/src/modules/realtime/realtime.module.ts
+index 9881dfeec80e6beb45402139a09b5fdc46c93378..66a603a040d898a0216eaebbd58542bba0386459 100644
+--- a/apps/api/src/modules/realtime/realtime.module.ts
++++ b/apps/api/src/modules/realtime/realtime.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../users/users.module.js';
+ import { OrderEventsModule } from '../../common/order-events.js';
+ import { ConfigModule } from '../config/config.module.js';
+ import { RealtimeGateway } from './realtime.gateway.js';
+diff --git a/apps/api/src/modules/users/users.module.ts b/apps/api/src/modules/users/users.module.ts
+index 818bd1ae1fcd6311bd721edf9f5863fe88fa9d9c..b7f0721e99d3f6c7c6697a65a9030e1d27a88d0a 100644
+--- a/apps/api/src/modules/users/users.module.ts
++++ b/apps/api/src/modules/users/users.module.ts
+@@ -1,4 +1,5 @@
+ import { Module } from '@nestjs/common';
++import '../catalog/catalog.module.js';
+ import { PrismaModule } from '../prisma/prisma.module.js';
+ import { MeController } from './users.controller.js';
+ import { UsersService } from './users.service.js';
