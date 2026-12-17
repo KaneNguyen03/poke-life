@@ -1,0 +1,68 @@
+# Over HTTPS (the real remote's transport), git's http-backend on this host's loopback, a self-signed certificate
+== HTTPS, the certificate given through GIT_SSL_CAINFO: exit 0; review.md same crlf.txt same run.log same; shot.png committed: 0; not-kept.txt: not text (NUL bytes): shot.png (70 bytes, sha256 <64 hex>)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | saved: pr/999/abcdef0/live-20261217T020001Z
+    | not kept: 1 (see pr/999/abcdef0/live-20261217T020001Z/not-kept.txt)
+    | commit: 6dcd9c429c532fd0dbf68c63369c2de2a20fb9a1
+    | url: https://github.com/KaneNguyen03/poke-life/tree/6dcd9c429c532fd0dbf68c63369c2de2a20fb9a1/pr/999/abcdef0/live-20261217T020001Z
+== HTTPS, the certificate given only in git's global configuration (http.sslCAInfo): not read, so refused by TLS: exit 1; review.md DIFFERS crlf.txt DIFFERS run.log DIFFERS; shot.png committed: 0; not-kept.txt: none
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | save-log: push rejected (attempt 1): fatal: unable to access 'https://127.0.0.1:<port>/cgi-bin/git/remote.git/': server certificate verification failed. CAfile: none CRLfile: none
+    | save-log: not a race with another push; giving up
+== HTTPS, GIT_SSL_CAINFO and a caller's environment that carries core.autocrlf and an ignore rule: exit 0; review.md same crlf.txt same run.log same; shot.png committed: 0; not-kept.txt: not text (NUL bytes): shot.png (70 bytes, sha256 <64 hex>)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | saved: pr/999/abcdef0/live-20261217T020003Z
+    | not kept: 1 (see pr/999/abcdef0/live-20261217T020003Z/not-kept.txt)
+    | commit: 12c2c2627ccfe86e17fbaa2a3f3cf6baf8aeda2a
+    | url: https://github.com/KaneNguyen03/poke-life/tree/12c2c2627ccfe86e17fbaa2a3f3cf6baf8aeda2a/pr/999/abcdef0/live-20261217T020003Z
+== HTTPS, GIT_SSL_NO_VERIFY=1 and no certificate: not passed, so refused by TLS: exit 1; review.md DIFFERS crlf.txt DIFFERS run.log DIFFERS; shot.png committed: 0; not-kept.txt: none
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | save-log: push rejected (attempt 1): fatal: unable to access 'https://127.0.0.1:<port>/cgi-bin/git/remote.git/': server certificate verification failed. CAfile: none CRLfile: none
+    | save-log: not a race with another push; giving up
+== HTTPS through https_proxy at a closed port: carried, so git tries the proxy and fails: exit 1; review.md DIFFERS crlf.txt DIFFERS run.log DIFFERS; shot.png committed: 0; not-kept.txt: none
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | save-log: push rejected (attempt 1): fatal: unable to access 'https://127.0.0.1:<port>/cgi-bin/git/remote.git/': Failed to connect to 127.0.0.1 port <port> after 0 ms: Couldn't connect to server
+    | save-log: not a race with another push; giving up
+== HTTPS through that https_proxy with no_proxy=127.0.0.1: both carried, so the save goes direct: exit 0; review.md same crlf.txt same run.log same; shot.png committed: 0; not-kept.txt: not text (NUL bytes): shot.png (70 bytes, sha256 <64 hex>)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | saved: pr/999/abcdef0/live-20261217T020006Z
+    | not kept: 1 (see pr/999/abcdef0/live-20261217T020006Z/not-kept.txt)
+    | commit: e5c79807e86f7dfde09fdcf19ae639e0744e83e3
+    | url: https://github.com/KaneNguyen03/poke-life/tree/e5c79807e86f7dfde09fdcf19ae639e0744e83e3/pr/999/abcdef0/live-20261217T020006Z
+
+# A local throwaway remote
+== local, no configuration: exit 0; review.md same crlf.txt same run.log same; shot.png committed: 0; not-kept.txt: not text (NUL bytes): shot.png (70 bytes, sha256 <64 hex>)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | saved: pr/999/abcdef0/live-20261217T020007Z
+    | not kept: 1 (see pr/999/abcdef0/live-20261217T020007Z/not-kept.txt)
+    | commit: 85f5fe3101759cbee586a97700f3f969ba3a858e
+    | url: https://github.com/KaneNguyen03/poke-life/tree/85f5fe3101759cbee586a97700f3f969ba3a858e/pr/999/abcdef0/live-20261217T020007Z
+== local, a global configuration file with core.autocrlf and an ignore rule: exit 0; review.md same crlf.txt same run.log same; shot.png committed: 0; not-kept.txt: not text (NUL bytes): shot.png (70 bytes, sha256 <64 hex>)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | saved: pr/999/abcdef0/live-20261217T020008Z
+    | not kept: 1 (see pr/999/abcdef0/live-20261217T020008Z/not-kept.txt)
+    | commit: 37675b280ce67876068e4448ff63e65b7f559398
+    | url: https://github.com/KaneNguyen03/poke-life/tree/37675b280ce67876068e4448ff63e65b7f559398/pr/999/abcdef0/live-20261217T020008Z
+== local, GIT_CONFIG_PARAMETERS with core.autocrlf: exit 0; review.md same crlf.txt same run.log same; shot.png committed: 0; not-kept.txt: not text (NUL bytes): shot.png (70 bytes, sha256 <64 hex>)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | saved: pr/999/abcdef0/live-20261217T020009Z
+    | not kept: 1 (see pr/999/abcdef0/live-20261217T020009Z/not-kept.txt)
+    | commit: a783ac760337d0005783106807a8951ed32c6b50
+    | url: https://github.com/KaneNguyen03/poke-life/tree/a783ac760337d0005783106807a8951ed32c6b50/pr/999/abcdef0/live-20261217T020009Z
+
+# Two saves at once to one throwaway remote, five rounds
+round 1: exits 0 and 0; both folders on qa-logs: 2; retries 1; failure lines 0
+round 2: exits 0 and 0; both folders on qa-logs: 2; retries 1; failure lines 0
+round 3: exits 0 and 0; both folders on qa-logs: 2; retries 0; failure lines 0
+round 4: exits 0 and 0; both folders on qa-logs: 2; retries 1; failure lines 0
+round 5: exits 0 and 0; both folders on qa-logs: 2; retries 1; failure lines 0
+
+# The credential for the real push outside GitHub Actions, through the script's own environment (credential fill only; nothing is pushed)
+    | save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+    | protocol=https
+    | host=github.com
+    | username=<present>
+    | password=<present>
+    | helper: !gh auth git-credential
+
+server stopped (pid 1250394)
