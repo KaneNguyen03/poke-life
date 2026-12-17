@@ -328,6 +328,8 @@ ok "$(QA_LOGS_REMOTE="$t/after.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T00
 QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000007Z" > /dev/null
 printf '#!/bin/sh\nread old new ref\ngit update-ref "$ref" "$old"\n' > "$t/lost.git/hooks/post-receive" && chmod 700 "$t/lost.git/hooks/post-receive"
 ok "$(QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000008Z") $(grep -c '^saved:' "$t/out") $(grep -c "does not hold the commit that was pushed" "$t/out")" "1 0 1" "a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked"
+mkdir -p "$t/authorgit" && printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = commit ] && GIT_AUTHOR_NAME=someone-else exec "%s" "$@"; done\nexec "%s" "$@"\n' "$(command -v git)" "$(command -v git)" > "$t/authorgit/git" && chmod 700 "$t/authorgit/git"
+ok "$(PATH="$t/authorgit:$PATH" save "$t/logs" "pr/4/abcdef0/fix-20261217T000009Z") $(grep -c 'not what the scan read (its author or committer)' "$t/out")" "3 1" "S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it"
 rm -rf "$t/qa-slow" && cp -R "$here" "$t/qa-slow" && sed -i 's/^scan_limit=120$/scan_limit=2/' "$t/qa-slow/save-log.sh"
 mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks"; chmod 700 "$t/hanggl/gitleaks"
 start=$SECONDS
