@@ -30,7 +30,7 @@ export function AuthForm({ title, submit, onSubmit, children, footer }: AuthForm
   };
 
   return (
-    <section className="mx-auto w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-sm">
+    <section className="mx-auto w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-(--shadow-sm)">
       <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t(title)}</h1>
       <form
         className="flex flex-col gap-4"
