@@ -158,9 +158,10 @@ grep -q 'archive-ci-run.sh "$RUN_ID" "$RUN_ATTEMPT"' "$repo/.github/workflows/te
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
+fx_limit=60
 fx() {
   local rc=0
-  timeout 60 python3 -c '
+  timeout "$fx_limit" python3 -c '
 import io, os, struct, sys, zipfile, zlib
 out, kind = sys.argv[1], sys.argv[2]
 tok = sys.argv[3].encode() if len(sys.argv) > 3 else b""
@@ -198,6 +199,16 @@ refused() {
 }
 ok "$(fail=0; fx "$t/nokind.bin" nokind 2>/dev/null; echo "fail=$fail")" "FAIL fx could not build the nokind fixture (exit 1)
 fail=1" "S1 a fixture fx cannot build fails the suite by name, without waiting"
+mkdir -p "$t/fxpy" && printf 'import os, time, zlib\nreal = zlib.compress\ndef compress(data, *args, **kwargs):\n    time.sleep(float(os.environ.pop("FX_SLEEP", "0")))\n    nul = os.environ.get("FX_NUL", "")\n    if nul and nul.encode() in data:\n        return b"\\0"\n    return real(data, *args, **kwargs)\nzlib.compress = compress\n' > "$t/fxpy/sitecustomize.py"
+start=$SECONDS
+ok "$(fail=0; PYTHONPATH="$t/fxpy" FX_NUL="authorization: token " fx "$t/fx-bound.bin" zlibtail "$(fake_token)" 2>&1; echo "fail=$fail $((SECONDS - start < 20))")" "fx zlibtail: no NUL-free deflate in 1000 tries
+FAIL fx could not build the zlibtail fixture (exit 1)
+fail=1 1" "S3 a fixture search that can never succeed stops at its bound and fails the suite by name, within seconds"
+start=$SECONDS
+ok "$(fail=0; fx_limit=2; PYTHONPATH="$t/fxpy" FX_SLEEP=30 fx "$t/fx-slow.bin" zlibtail "$(fake_token)" 2>&1; echo "fail=$fail $((SECONDS - start < 20))")" "FAIL fx could not build the zlibtail fixture (exit 124)
+fail=1 1" "S3 a fixture build that hangs is stopped at fx's time limit and fails the suite by name"
+given="$(fake_token)"
+ok "$(fail=0; PYTHONPATH="$t/fxpy" FX_NUL="$given" fx "$t/fx-given.bin" zlibtail "$given" 2>&1; echo "fail=$fail")" "fail=0" "S3 the fixture never depends on the token it is given: one that no deflate can carry without a NUL still builds"
 n=1; ok "$(refused shot.png)" 3 "SF1 a shot.png that is really text (holding a token) is scanned and refused"
 n=2; ok "$(refused notes.gif)" 3 "SF-A plain text named notes.gif holding a token is scanned and refused"
 grep -qE '^File: +notes.gif$' "$t/out"; ok $? 0 "SF-A and the finding names notes.gif"
