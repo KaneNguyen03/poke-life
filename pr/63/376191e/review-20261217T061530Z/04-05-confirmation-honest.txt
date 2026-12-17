@@ -1,0 +1,67 @@
+# Items 4 and 5: the confirmation and honest saves; main 6b7598c vs head 376191e; throwaway bare remotes in a scratch folder
+# (K5 in confirm.run.txt was a harness error: both saves of a round got one folder name; the race is re-run in k5 below)
+## item 4: the confirmation
+K1 [main] remote accepts the push, then its qa-logs holds another commit (not ours, a token in it): exit 0; saved: lines 1; says: 
+K1 [head] remote accepts the push, then its qa-logs holds another commit (not ours, a token in it): exit 1; saved: lines 0; says: save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved 
+K2 [main] 1 other save(s) land on top right after ours: exit 0; tip is 3 commits deep; ours in history: yes
+K2 [head] 1 other save(s) land on top right after ours: exit 0; tip is 3 commits deep; ours in history: yes
+K2 [main] 2 other save(s) land on top right after ours: exit 0; tip is 4 commits deep; ours in history: yes
+K2 [head] 2 other save(s) land on top right after ours: exit 0; tip is 4 commits deep; ours in history: yes
+K2 [main] 10 other save(s) land on top right after ours: exit 0; tip is 12 commits deep; ours in history: yes
+K2 [head] 10 other save(s) land on top right after ours: exit 0; tip is 12 commits deep; ours in history: yes
+K3 [main] remote moves back to its old tip: exit 0; saved: lines 1; says: 
+K3 [head] remote moves back to its old tip: exit 1; saved: lines 0; says: save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved 
+K4 [main] the push lands, then the remote cannot be read (fetch fails): exit 0; folder on the remote: yes; says: 
+K4 [main] the caller retries the same save: exit 1; commits on the remote: 2; says: save-log: pr/9/abcdef0/fix-20261217T000501Z already exists in qa-logs; logs are never overwritten 
+K4 [head] the push lands, then the remote cannot be read (fetch fails): exit 1; folder on the remote: yes; says: save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved 
+K4 [head] the caller retries the same save: exit 1; commits on the remote: 2; says: save-log: pr/9/abcdef0/fix-20261217T000501Z already exists in qa-logs; logs are never overwritten 
+
+## item 5: honest saves, byte for byte
+H5 [main] one, config: none: exit 0; 0 of 7 text files differ; not-kept.txt records shot.png: 1
+H5 [main] thirty, config: none: exit 0; 0 of 30 text files differ
+H5 [main] single-file CRLF save as qa-log.md, config: none: exit 0; differs: no
+H5 [main] one, config: global: exit 0; 0 of 7 text files differ; not-kept.txt records shot.png: 1
+H5 [main] thirty, config: global: exit 0; 0 of 30 text files differ
+H5 [main] single-file CRLF save as qa-log.md, config: global: exit 0; differs: no
+H5 [main] one, config: home: exit 3; 7 of 7 text files differ; not-kept.txt records shot.png: 0
+H5 [main] thirty, config: home: exit 0; 30 of 30 text files differ
+H5 [main] single-file CRLF save as qa-log.md, config: home: exit 3; differs: yes
+H5 [main] one, config: env: exit 3; 7 of 7 text files differ; not-kept.txt records shot.png: 0
+H5 [main] thirty, config: env: exit 0; 30 of 30 text files differ
+H5 [main] single-file CRLF save as qa-log.md, config: env: exit 3; differs: yes
+H5 [head] one, config: none: exit 0; 0 of 7 text files differ; not-kept.txt records shot.png: 1
+H5 [head] thirty, config: none: exit 0; 0 of 30 text files differ
+H5 [head] single-file CRLF save as qa-log.md, config: none: exit 0; differs: no
+H5 [head] one, config: global: exit 0; 0 of 7 text files differ; not-kept.txt records shot.png: 1
+H5 [head] thirty, config: global: exit 0; 0 of 30 text files differ
+H5 [head] single-file CRLF save as qa-log.md, config: global: exit 0; differs: no
+H5 [head] one, config: home: exit 0; 0 of 7 text files differ; not-kept.txt records shot.png: 1
+H5 [head] thirty, config: home: exit 0; 0 of 30 text files differ
+H5 [head] single-file CRLF save as qa-log.md, config: home: exit 0; differs: no
+H5 [head] one, config: env: exit 0; 0 of 7 text files differ; not-kept.txt records shot.png: 1
+H5 [head] thirty, config: env: exit 0; 0 of 30 text files differ
+H5 [head] single-file CRLF save as qa-log.md, config: env: exit 0; differs: no
+H5 [main] author name with accented UTF-8 under LC_ALL=C.UTF-8: exit 0; 
+H5 [head] author name with accented UTF-8 under LC_ALL=C.UTF-8: exit 0; 
+H5 [main] author name with a Latin-1 byte (not UTF-8) under LC_ALL=C.UTF-8: exit 3; Warning: commit message did not conform to UTF-8. You may want to amend it after fixing the message, or set the config variable i18n.commitEncoding to the encoding your project uses. save-log: the commit to be pushed is not what the scan read (its author or committer); nothing was saved 
+H5 [head] author name with a Latin-1 byte (not UTF-8) under LC_ALL=C.UTF-8: exit 3; Warning: commit message did not conform to UTF-8. You may want to amend it after fixing the message, or set the config variable i18n.commitEncoding to the encoding your project uses. save-log: the commit to be pushed is not what the scan read (its author or committer); nothing was saved 
+done
+exit 0 elapsed 164s
+
+## K5 (re-run): two saves at once, five rounds
+K5 [main] round 1: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [main] round 2: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [main] round 3: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [main] round 4: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [main] round 5: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [main] rounds with both exit 0: 5/5; folders landed: 10/10; commits on the remote: 11
+K5 [head] round 1: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [head] round 2: two saves at once: exits 0 0, push-rejected-then-retried lines 0; other lines: 
+K5 [head] round 3: two saves at once: exits 0 0, push-rejected-then-retried lines 0; other lines: 
+K5 [head] round 4: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [head] round 5: two saves at once: exits 0 0, push-rejected-then-retried lines 1; other lines: 
+K5 [head] rounds with both exit 0: 5/5; folders landed: 10/10; commits on the remote: 11
+
+## a saved folder whose own .gitignore is '*'
+[main] folder whose .gitignore is '*': exit 0; folder on remote: no; says: save-log: nothing changed in pr/9/abcdef0/fix-20261217T880000Z 
+[head] folder whose .gitignore is '*': exit 0; folder on remote: no; says: save-log: nothing changed in pr/9/abcdef0/fix-20261217T880000Z 

@@ -1,0 +1,74 @@
+# Which files outside the temporary repository git opens under the head's environment (git 2.43.0, strace)
+# Each call is the head's tgit: env -i PATH GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1 GIT_ALLOW_PROTOCOL GIT_TERMINAL_PROMPT=0 identity git -C <tmp> -c core.hooksPath=/dev/null
+## git init -q --template=: paths outside the temporary repository, its remote, /proc, /dev, /lib, /usr/lib, locale
+/tmp
+/usr/bin/env
+/usr/bin/git
+/usr/local/bin/git
+/usr/local/sbin/git
+/usr/sbin/git
+<home>/.cargo/bin/git
+<home>/.config/orca/cli/bin/git
+<home>/.local/bin/git
+<scratch>
+<scratch>/work
+## git add -A: paths outside the temporary repository, its remote, /proc, /dev, /lib, /usr/lib, locale
+/dev/urandom
+/etc/gitattributes
+/tmp
+/usr/bin/env
+/usr/bin/git
+/usr/local/bin/git
+/usr/local/sbin/git
+/usr/sbin/git
+<home>/.cargo/bin/git
+<home>/.config/orca/cli/bin/git
+<home>/.local/bin/git
+<scratch>
+<scratch>/work
+## git commit -q --no-verify --cleanup=verbatim -m x: paths outside the temporary repository, its remote, /proc, /dev, /lib, /usr/lib, locale
+/dev/urandom
+/tmp
+/usr/bin/env
+/usr/bin/git
+/usr/local/bin/git
+/usr/local/sbin/git
+/usr/sbin/git
+<home>/.cargo/bin/git
+<home>/.config/orca/cli/bin/git
+<home>/.local/bin/git
+<scratch>
+<scratch>/work
+## git push -q --no-verify origin HEAD:refs/heads/qa-logs: paths outside the temporary repository, its remote, /proc, /dev, /lib, /usr/lib, locale
+/bin/sh
+/dev/urandom
+/etc/gitattributes
+/tmp
+/usr/bin/env
+/usr/bin/git
+/usr/local/bin/git
+/usr/local/sbin/git
+/usr/sbin/git
+<home>/.cargo/bin/git
+<home>/.config/orca/cli/bin/git
+<home>/.local/bin/git
+<scratch>
+<scratch>/work
+## git fetch -q origin qa-logs: paths outside the temporary repository, its remote, /proc, /dev, /lib, /usr/lib, locale
+/bin/sh
+/tmp
+/usr/bin/env
+/usr/bin/git
+/usr/local/bin/git
+/usr/local/sbin/git
+/usr/sbin/git
+<home>/.cargo/bin/git
+<home>/.config/orca/cli/bin/git
+<home>/.local/bin/git
+<scratch>
+<scratch>/work
+## /etc/gitattributes looked up? (GIT_ATTR_NOSYSTEM is not set)
+0
+## add -A again, /etc lookups:
+      2 "/etc/ld.so.cache"
+## hook lookups:

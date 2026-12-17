@@ -1,0 +1,20 @@
+## What I ran
+
+All runs were in my own scratch clone of `376191e` merged with `main` (fast-forward, same tree), on codebox, with git 2.43.0, gitleaks 8.30.1 and node 26.13.1. Every save went to a throwaway bare remote or a loopback HTTPS server in the scratch folder. Every token was a fake made at run time.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| install | `npm ci` | exit 0 |
+| QA self-test, run 1 | `bash scripts/qa/qa.test.sh` | 328/328, exit 0, 267 s |
+| QA self-test, run 2 | same | 328/328, exit 0, 251 s |
+| QA self-test, run 3 | same | 328/328, exit 0, 359 s |
+__GATES__
+| CI on the head | `gh pr checks 63` | 20 checks pass; CodeRabbit "pending" on the checks list, but its review of `376191e` is posted (6385143873) |
+
+### Mutants
+
+Each row is one change to the head and one whole `qa.test.sh` run, then the change is reverted. Q4, Q6, Q7 and Q8 are the last round's. The check names are the suite's own, so their S and N labels belong to earlier reviews, not to this one.
+
+__MUTANTS__
+
+Survivors: M4, M5, M8, M9, M12 and M14 are the layers under `env -i`, which nothing can reach today (N2). M11, M15 and M16 are rules that something can still break, and no check covers them (S3, S4). M13 (`GIT_CONFIG_PARAMETERS` passed through) also survives, because the N1 checks set only `GIT_CONFIG_COUNT` (N2).

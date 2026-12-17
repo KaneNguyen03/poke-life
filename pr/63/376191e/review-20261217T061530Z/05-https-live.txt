@@ -1,0 +1,27 @@
+# Live scenario: real-shaped saves over HTTPS (git http-backend behind a TLS server on loopback, self-signed certificate for 127.0.0.1, given through GIT_SSL_CAINFO); throwaway remotes only; port masked
+L1 [main] honest folder (text, CRLF, .log, run log, HAR, junit, png) over HTTPS, CA via GIT_SSL_CAINFO: exit 0; 1 files differ (shot.png is left out by design); output: save-log: 1 file(s) not text, left out and recorded in not-kept.txt saved: pr/9/abcdef0/live-20261217T000001Z not kept: 1 (see pr/9/abcdef0/live-20261217T000001Z/not-kept.txt) commit: f5e1c208e799cdcc561caebd53c6baad9e8fc340 url: https://github.com/KaneNguyen03/poke-life/tree/f5e1c208e799cdcc561caebd53c6baad9e8fc340/pr/9/abcdef0/live-20261217T000001Z 
+L2 [main] a log holding a fake token, over HTTPS: exit 3; remote tip unchanged: yes; fake-token objects on the remote: 0; output: RuleID:      github-pat File:        run.log Line:        1 Fingerprint: run.log:github-pat:1  RuleID:      curl-auth-header File:        run.log Line:        1 Fingerprint: run.log:curl-auth-header:1  save-log: gitleaks found a secret in <scratch>/work/p/tok1; nothing was saved 
+L3 [main] GIT_SSL_NO_VERIFY=1 and no CA: exit 0; 0 push-rejected lines
+L4 [main] CA only in a global file's http.sslCAInfo: exit 1
+L5 [main] https_proxy at a closed port: exit 1
+L6 [main] the same with no_proxy=127.0.0.1: exit 0
+L7 [main] the push lands, then the server answers 503 to every fetch: exit 0; folder on the remote: yes; output: save-log: 1 file(s) not text, left out and recorded in not-kept.txt saved: pr/9/abcdef0/live-20261217T000007Z not kept: 1 (see pr/9/abcdef0/live-20261217T000007Z/not-kept.txt) commit: 64c8516eff5e536e653f1e58c03d8cb3aabb9ba6 url: https://github.com/KaneNguyen03/poke-life/tree/64c8516eff5e536e653f1e58c03d8cb3aabb9ba6/pr/9/abcdef0/live-20261217T000007Z 
+L7 [main] the caller retries the same save: exit 1; output: save-log: 1 file(s) not text, left out and recorded in not-kept.txt save-log: pr/9/abcdef0/live-20261217T000007Z already exists in qa-logs; logs are never overwritten 
+L1 [head] honest folder (text, CRLF, .log, run log, HAR, junit, png) over HTTPS, CA via GIT_SSL_CAINFO: exit 0; 1 files differ (shot.png is left out by design); output: save-log: 1 file(s) not text, left out and recorded in not-kept.txt saved: pr/9/abcdef0/live-20261217T000001Z not kept: 1 (see pr/9/abcdef0/live-20261217T000001Z/not-kept.txt) commit: 2cc3bc0182d4ce8fc984b2a73806a244a5b15fc5 url: https://github.com/KaneNguyen03/poke-life/tree/2cc3bc0182d4ce8fc984b2a73806a244a5b15fc5/pr/9/abcdef0/live-20261217T000001Z 
+L2 [head] a log holding a fake token, over HTTPS: exit 3; remote tip unchanged: yes; fake-token objects on the remote: 0; output: RuleID:      curl-auth-header File:        run.log Line:        1 Fingerprint: run.log:curl-auth-header:1  RuleID:      github-pat File:        run.log Line:        1 Fingerprint: run.log:github-pat:1  save-log: gitleaks found a secret in <scratch>/work/p/tok1; nothing was saved 
+L3 [head] GIT_SSL_NO_VERIFY=1 and no CA: exit 1; 1 push-rejected lines
+L4 [head] CA only in a global file's http.sslCAInfo: exit 1
+L5 [head] https_proxy at a closed port: exit 1
+L6 [head] the same with no_proxy=127.0.0.1: exit 0
+L7 [head] the push lands, then the server answers 503 to every fetch: exit 1; folder on the remote: yes; output: save-log: 1 file(s) not text, left out and recorded in not-kept.txt save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved 
+L7 [head] the caller retries the same save: exit 1; output: save-log: 1 file(s) not text, left out and recorded in not-kept.txt save-log: pr/9/abcdef0/live-20261217T000007Z already exists in qa-logs; logs are never overwritten 
+
+## cost: a 30-file save, three times each, alternating, over HTTPS (loopback) and to a file remote; seconds
+T [main] rep 1: https exit 0 4.34 s; file exit 0 3.60 s; load 5.78
+T [head] rep 1: https exit 0 3.51 s; file exit 0 4.24 s; load 5.84
+T [main] rep 2: https exit 0 4.40 s; file exit 0 5.90 s; load 5.75
+T [head] rep 2: https exit 0 5.84 s; file exit 0 4.67 s; load 5.63
+T [main] rep 3: https exit 0 5.78 s; file exit 0 5.68 s; load 5.65
+T [head] rep 3: https exit 0 4.74 s; file exit 0 5.17 s; load 5.36
+server 2132967 stopped
+exit 0
