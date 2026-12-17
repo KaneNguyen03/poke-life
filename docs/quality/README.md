@@ -140,7 +140,10 @@ off; the `file`, `http` and `https` transports only; no terminal prompt; the pro
 `http_proxy`, `https_proxy`, `HTTPS_PROXY`, `all_proxy`, `ALL_PROXY`, `no_proxy` and `NO_PROXY` and
 git's CA variables `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` when set; and, outside GitHub Actions, what
 `gh auth git-credential` needs to find the login: `GH_CONFIG_DIR` (from `GH_CONFIG_DIR`,
-`XDG_CONFIG_HOME` or `HOME`, as gh reads them), and `GH_TOKEN` and `GITHUB_TOKEN` when set. Hooks are
+`XDG_CONFIG_HOME` or `HOME`, as gh reads them), and `GH_TOKEN` and `GITHUB_TOKEN` when set. A gh
+login kept only in a keyring that needs a session variable to reach, such as a non-default
+`DBUS_SESSION_BUS_ADDRESS`, is not found: on such a machine, export `GH_TOKEN` (`gh auth token`
+prints it) for the save. Hooks are
 also off on each call (`core.hooksPath`, and `--no-verify` on the commit and the push). So git reads
 no hook, configuration, helper program (`GIT_EXEC_PATH`, `GIT_SSH_COMMAND`), object store or date of
 the caller's environment, and a `core.autocrlf` or an ignore rule in the caller's configuration, in
