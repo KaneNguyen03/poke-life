@@ -3,9 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
+import type { SessionState } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
-import { orderView } from '../checkout/test-orders.js';
-import { OrderPending, OrderPlacedView, orderQuery, viewerOf } from './OrderPlacedPage.js';
+import { orderView, solidActions } from '../checkout/test-orders.js';
+import {
+  OrderPending,
+  OrderPlacedScreen,
+  OrderPlacedView,
+  orderQuery,
+  viewerOf,
+} from './OrderPlacedPage.js';
 
 const render = (order: OrderView, locale: 'en' | 'vi' = 'en') =>
   renderToStaticMarkup(
@@ -96,5 +103,44 @@ describe('the order-placed confirmation', () => {
       'We cannot find this order.',
       'We cannot find this order.',
     ]);
+  });
+});
+
+describe('the one main action of each order-placed state (design §7.4.1)', () => {
+  const guest: SessionState = {
+    status: 'signed-in',
+    user: {
+      id: '00000000-0000-4000-8000-000000000003',
+      email: 'guest-1@sandbox.invalid',
+      name: 'Demo guest',
+      phone: null,
+      role: 'CUSTOMER',
+      locale: 'en',
+      sandboxId: '00000000-0000-4000-8000-000000000502',
+    },
+  };
+  const screen = (session: SessionState, order: OrderView | undefined, error: unknown = null) =>
+    renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <MemoryRouter>
+          <OrderPlacedScreen session={session} order={order} error={error} />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+
+  it('is "Try the demo" without a session', () => {
+    expect(
+      solidActions(screen({ status: 'signed-out' }, undefined, ApiError.unauthenticated())),
+    ).toEqual(['Try the demo']);
+  });
+
+  it('is "Pay now" while awaiting payment, and none otherwise ("Open admin view" stays quiet)', () => {
+    expect(
+      [
+        orderView({ status: 'AWAITING_PAYMENT', paymentMethod: 'SIMULATED_CARD' }),
+        orderView(),
+        orderView({ status: 'CANCELLED', paymentStatus: 'VOIDED' }),
+      ].map((order) => solidActions(screen(guest, order))),
+    ).toEqual([['Pay now'], [], []]);
   });
 });

@@ -11,10 +11,12 @@ import { clientFor } from '../../shared/api/browser.js';
 import { formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
+import { priceClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { iconClass } from '../../shared/ui/Icon.js';
 import { useSession } from '../auth/session.js';
 import { useCart } from '../cart/cart-store.js';
-import { OrderPending, orderQuery, viewerOf } from '../orders/OrderPlacedPage.js';
+import { ERROR_LINE, OrderPending, orderQuery, viewerOf } from '../orders/OrderPlacedPage.js';
 import { destinationOf } from './attempts.js';
 import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
 
@@ -34,62 +36,64 @@ export function PayView({
   const { t, locale } = useI18n();
   const state = payStateOf(order);
   return (
-    <section data-testid="pay" data-state={state} className="flex flex-col items-start gap-4">
-      <h1 className="text-4xl font-semibold tracking-tight">{t('pay.title')}</h1>
-      {state === 'payable' ? (
-        <>
-          <p className="max-w-prose text-muted">{t('pay.intro')}</p>
-          <p className="flex items-baseline gap-3 text-lg">
-            {t('pay.amount')}
-            <span data-testid="pay-amount" className="text-2xl font-semibold">
-              {formatVnd(order.totalVnd, locale)}
-            </span>
+    <section data-testid="pay" data-state={state} className="flex flex-col gap-6 wrap-break-word">
+      <h1>{t('pay.title')}</h1>
+      <div className="flex w-full max-w-(--container-prose) flex-col items-start gap-5 rounded-xl bg-surface p-5 shadow-(--shadow-md) lg:p-7">
+        {state === 'payable' ? (
+          <>
+            <p className="text-muted">{t('pay.intro')}</p>
+            <p className="flex w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-4 font-semibold">
+              {t('pay.amount')}
+              <span data-testid="pay-amount" className={priceClass()}>
+                {formatVnd(order.totalVnd, locale)}
+              </span>
+            </p>
+            <div className="flex w-full flex-wrap gap-3">
+              <button
+                type="button"
+                data-action="pay"
+                className={`${buttonClass()} ${iconClass('card')} grow sm:grow-0`}
+                disabled={busy}
+                onClick={() => {
+                  onSimulate('succeed');
+                }}
+              >
+                {t('pay.pay')}
+              </button>
+              <button
+                type="button"
+                data-action="decline"
+                className={`${buttonClass('quiet')} grow sm:grow-0`}
+                disabled={busy}
+                onClick={() => {
+                  onSimulate('decline');
+                }}
+              >
+                {t('pay.decline')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <p role="status" data-field="state">
+            {t(`pay.state.${state}`)}
           </p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              data-action="pay"
-              className={buttonClass()}
-              disabled={busy}
-              onClick={() => {
-                onSimulate('succeed');
-              }}
-            >
-              {t('pay.pay')}
-            </button>
-            <button
-              type="button"
-              data-action="decline"
-              className={buttonClass('quiet')}
-              disabled={busy}
-              onClick={() => {
-                onSimulate('decline');
-              }}
-            >
-              {t('pay.decline')}
-            </button>
-          </div>
-        </>
-      ) : (
-        <p role="status" data-field="state">
-          {t(`pay.state.${state}`)}
-        </p>
-      )}
-      {state === 'paid' || state === 'cash' ? (
-        <Link className={buttonClass()} to={`/order-placed/${order.id}`}>
-          {t('pay.toOrder')}
-        </Link>
-      ) : null}
-      {state === 'declined' || state === 'expired' || state === 'cancelled' ? (
-        <Link className={buttonClass()} to="/checkout">
-          {t('pay.tryAgain')}
-        </Link>
-      ) : null}
-      {notice ? (
-        <p role="alert" className="text-sm text-danger">
-          {t(notice)}
-        </p>
-      ) : null}
+        )}
+        {state === 'paid' || state === 'cash' ? (
+          <Link className={buttonClass()} to={`/order-placed/${order.id}`}>
+            {t('pay.toOrder')}
+          </Link>
+        ) : null}
+        {state === 'declined' || state === 'expired' || state === 'cancelled' ? (
+          <Link className={buttonClass()} to="/checkout">
+            {t('pay.tryAgain')}
+          </Link>
+        ) : null}
+        {notice ? (
+          <p role="alert" className={ERROR_LINE}>
+            {t(notice)}
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }

@@ -1,7 +1,6 @@
 import { useId } from 'react';
-
-const CONTROL =
-  'rounded-lg border border-line bg-surface px-3 py-2 text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/30';
+import { choiceCardClass } from '../../shared/ui/classes.js';
+import { inputClass } from '../../shared/ui/Field.js';
 
 export function TextArea({
   label,
@@ -26,7 +25,7 @@ export function TextArea({
         rows={3}
         aria-invalid={invalid}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className={CONTROL}
+        className={`${inputClass} py-2.5`}
       />
       {hint ? (
         <p id={`${id}-hint`} className="text-xs text-muted">
@@ -45,24 +44,36 @@ export function Choice({
 }: {
   legend: string;
   name: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; note: string }[];
   initial: string;
 }) {
+  const id = useId();
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium text-ink">{legend}</legend>
-      {options.map((option) => (
-        <label key={option.value} className="flex items-center gap-2">
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            defaultChecked={option.value === initial}
-            className="accent-brand"
-          />
-          {option.label}
-        </label>
-      ))}
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-ink">{legend}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((option) => (
+          <label key={option.value} className={choiceCardClass}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              defaultChecked={option.value === initial}
+              aria-labelledby={`${id}-${option.value}`}
+              aria-describedby={`${id}-${option.value}-note`}
+              className="size-5 shrink-0 accent-brand"
+            />
+            <span className="flex min-w-0 flex-col wrap-anywhere">
+              <span id={`${id}-${option.value}`} className="font-semibold">
+                {option.label}
+              </span>
+              <span id={`${id}-${option.value}-note`} className="text-sm text-muted">
+                {option.note}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

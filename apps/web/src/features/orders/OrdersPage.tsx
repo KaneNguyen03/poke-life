@@ -5,10 +5,12 @@ import { clientFor } from '../../shared/api/browser.js';
 import type { ApiClient } from '../../shared/api/client.js';
 import { formatDateTime, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
+import { panelClass, priceClass, statusBadgeClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { iconClass } from '../../shared/ui/Icon.js';
 import { errorMessageKey } from '../auth/error-message.js';
 import { useSession } from '../auth/session.js';
-import { retryOnlyServerErrors, viewerOf } from './OrderPlacedPage.js';
+import { ERROR_LINE, retryOnlyServerErrors, viewerOf } from './OrderPlacedPage.js';
 import { SignInFirst } from './SignInFirst.js';
 
 const HISTORY_PAGE_SIZE = 20;
@@ -48,45 +50,59 @@ export function OrdersView({
   const { t, locale } = useI18n();
   if (orders.length === 0)
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p data-testid="orders-empty" className="text-muted">
-          {t('orders.empty')}
-        </p>
-        <Link className={buttonClass()} to="/">
+      <div
+        className={`${panelClass} flex max-w-(--container-prose) flex-col items-start gap-4 p-5 lg:p-7`}
+      >
+        <p data-testid="orders-empty">{t('orders.empty')}</p>
+        <Link className={`${buttonClass()} ${iconClass('arrow', 'after')}`} to="/">
           {t('orders.toMenu')}
         </Link>
       </div>
     );
   return (
     <>
-      <ul data-testid="orders" className="flex flex-col divide-y divide-line">
+      <ul
+        data-testid="orders"
+        className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:gap-5 xl:grid-cols-3"
+      >
         {orders.map((order) => (
           <li
             key={order.id}
             data-order-id={order.id}
             data-status={order.status}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+            className="flex flex-wrap content-start items-start justify-between gap-x-3 rounded-xl bg-surface px-5 pt-3 pb-5 shadow-(--shadow-md) lg:px-6"
           >
-            <Link
-              data-field="number"
-              className="font-semibold text-brand-strong underline"
-              to={`/orders/${order.id}`}
-            >
-              #{order.number}
-            </Link>
-            <time data-field="time" dateTime={order.createdAt} className="text-sm text-muted">
-              {formatDateTime(order.createdAt, locale)}
-            </time>
-            <span data-field="status">{t(`order.status.${order.status}`)}</span>
-            <span data-field="total">{formatVnd(order.totalVnd, locale)}</span>
-            <span data-field="payment-status" className="text-sm text-muted">
-              {t(`order.paymentStatus.${order.paymentStatus}`)}
-            </span>
-            {order.status === 'AWAITING_PAYMENT' ? (
-              <Link className={buttonClass()} to={`/pay/${order.id}`}>
-                {t('orderPlaced.toPay')}
+            <div className="flex min-w-0 flex-col">
+              <Link
+                data-field="number"
+                className="inline-flex min-h-11 min-w-11 items-center self-start font-display text-xl font-semibold text-brand-strong underline-offset-4 can-hover:underline"
+                to={`/orders/${order.id}`}
+              >
+                #{order.number}
               </Link>
-            ) : null}
+              <time data-field="time" dateTime={order.createdAt} className="text-sm text-muted">
+                {formatDateTime(order.createdAt, locale)}
+              </time>
+            </div>
+            <span
+              data-field="status"
+              className={`${statusBadgeClass(order.status)} mt-2 whitespace-normal!`}
+            >
+              {t(`order.status.${order.status}`)}
+            </span>
+            <div className="mt-4 flex basis-full flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-4">
+              <span data-field="total" className={priceClass('lg')}>
+                {formatVnd(order.totalVnd, locale)}
+              </span>
+              <span data-field="payment-status" className="text-sm text-muted">
+                {t(`order.paymentStatus.${order.paymentStatus}`)}
+              </span>
+              {order.status === 'AWAITING_PAYMENT' ? (
+                <Link className={`${buttonClass('quiet')} ml-auto`} to={`/pay/${order.id}`}>
+                  {t('orderPlaced.toPay')}
+                </Link>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
@@ -102,7 +118,7 @@ export function OrdersView({
         </button>
       ) : null}
       {loadFailed ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className={ERROR_LINE}>
           {t('errors.generic')}
         </p>
       ) : null}
@@ -119,7 +135,7 @@ function History({ viewer }: { viewer: string }) {
         {t(errorMessageKey(history.error))}
       </p>
     ) : (
-      <p role="status" className="text-muted">
+      <p role="status" className="min-h-svh text-muted">
         {t('orders.loading')}
       </p>
     );
@@ -140,8 +156,8 @@ export function OrdersPage() {
   const { t } = useI18n();
   const session = useSession(clientFor('customer'));
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-4xl font-semibold tracking-tight">{t('orders.title')}</h1>
+    <section className="flex flex-col gap-6 wrap-break-word">
+      <h1>{t('orders.title')}</h1>
       {session.status === 'signed-in' ? (
         <History key={viewerOf(session)} viewer={viewerOf(session)} />
       ) : (

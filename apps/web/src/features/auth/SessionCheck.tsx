@@ -16,7 +16,7 @@ export function SessionCheck() {
 
   if (session.status !== 'signed-in')
     return session.status === 'signed-out' ? (
-      <p className="text-muted">{t('session.signedOut')}</p>
+      <p className="text-sm text-muted">{t('session.signedOut')}</p>
     ) : null;
 
   const check = async () => {
@@ -29,7 +29,7 @@ export function SessionCheck() {
   };
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col items-start gap-3 text-sm">
       <button
         type="button"
         className={buttonClass('quiet')}

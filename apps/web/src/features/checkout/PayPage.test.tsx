@@ -6,7 +6,7 @@ import { ApiError } from '../../shared/api/api-error.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
 import { PayView } from './PayPage.js';
-import { event, orderView } from './test-orders.js';
+import { event, orderView, solidActions } from './test-orders.js';
 
 const card = (
   status: OrderView['status'],
@@ -165,6 +165,30 @@ describe('the order fetched again after a refused or lost simulate answer', () =
     ).toEqual([
       'That did not go through. Try again.',
       'Thao tác chưa thực hiện được. Vui lòng thử lại.',
+    ]);
+  });
+});
+
+describe('the one main action of each pay state (design §7.4.1)', () => {
+  it('is "Pay" before paying with "Decline" quiet, "See your order" once paid, "Try again" after a decline, expiry or cancel, and none once refunded', () => {
+    expect(
+      [
+        card('AWAITING_PAYMENT', 'PENDING', 'system'),
+        card('PLACED', 'SUCCEEDED', 'system'),
+        orderView(),
+        card('CANCELLED', 'FAILED', 'system'),
+        card('CANCELLED', 'VOIDED', 'system'),
+        card('CANCELLED', 'VOIDED', 'owner'),
+        card('CANCELLED', 'REFUNDED', 'owner'),
+      ].map((order) => solidActions(render(order))),
+    ).toEqual([
+      ['Pay'],
+      ['See your order'],
+      ['See your order'],
+      ['Try again'],
+      ['Try again'],
+      ['Try again'],
+      [],
     ]);
   });
 });

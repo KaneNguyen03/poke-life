@@ -21,10 +21,11 @@ import {
   attemptsFor,
   CheckoutView,
   EDITING,
+  EmptyCheckout,
   shownState,
   type CheckoutState,
 } from './CheckoutPage.js';
-import { orderView } from './test-orders.js';
+import { orderView, solidActions } from './test-orders.js';
 
 const CATALOG = { ingredients: INGREDIENTS, products: [MISO_SOUP, MATCHA_MOCHI] };
 const BOWL: CartLine = {
@@ -302,3 +303,42 @@ describe('the state shown while the cart changes in another tab', () => {
     ]).toEqual([EDITING, stale]);
   });
 });
+
+describe('the one main action of each checkout state (design §7.4.1)', () => {
+  it('is "Try the demo" without a session, with the sign-in form\'s "Sign in" quiet', () => {
+    expect(solidActions(render({ session: { status: 'signed-out' } }))).toEqual(['Try the demo']);
+  });
+
+  it('is "Place order" signed in, and "Confirm and place order" while the CART_STALE panel shows', () => {
+    const stale: CheckoutState = {
+      kind: 'stale',
+      attempt: { key: '00000000-0000-4000-8000-00000000b001', body: BODY_FOR_STALE },
+      totals: { subtotalVnd: 100000, deliveryFeeVnd: 15000, totalVnd: 115000, totalKcal: 525 },
+      notice: null,
+    };
+    expect([
+      solidActions(render({ session: signedIn(GUEST) })),
+      solidActions(render({ session: signedIn(GUEST), state: stale })),
+    ]).toEqual([['Place order'], ['Confirm and place order']]);
+  });
+
+  it('is "Build a bowl" with an empty cart', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <MemoryRouter>
+          <EmptyCheckout />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+    expect(solidActions(html)).toEqual(['Build a bowl']);
+  });
+});
+
+const BODY_FOR_STALE: PlaceOrderBody = {
+  paymentMethod: 'CASH_ON_DELIVERY',
+  contactName: 'Demo guest',
+  phone: '0900000000',
+  address: '1 Demo Street, District 1, Ho Chi Minh City',
+  lines: [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 }],
+  expectedTotalVnd: 64000,
+};
