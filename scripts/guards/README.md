@@ -45,13 +45,14 @@ instruction is labelled like any other check. What that does to each PR:
 - **Labelled `harness`:** every PR that changes either, among them each dependency update of
   `packages/config/package.json` (ESLint and its plugins, typescript-eslint).
 - **deps:** unchanged; it takes `packages/config/package.json`, as before.
-- **fix:** refuses both, as every harness file. A lint fix like #57's has no route now.
+- **fix:** refuses both, as every harness file.
 - **plan:** unchanged. Rows `1` and `4a` of `plan-scope.json` name `packages/config/**` and
-  `packages/config/eslint/**`; both have merged, and no open section names a path under
+  `packages/config/eslint/**`; both have merged (#12, #19), and no open section names a path under
   `packages/config/`. An open plan PR can still change one by naming it under `## Scope`.
-- **none:** `.coderabbit.yaml` is not a product path, so a PR that changes it and no product path
-  needs no route. `packages/config/` is still a product path (`packages/**`), so a PR that changes
-  it takes a route, and with the harness files of the guards, as a harness PR has, none fits.
+- **none:** `.coderabbit.yaml` is not a product path, so a PR that changes it and no product
+  path needs no route. `packages/config/` is still a product path (`packages/**`), so a PR that
+  changes it needs a route, and only deps and plan are left: a lint fix like #57, or a lint change
+  that comes with its guard, has no route until `exempt` names it.
 
 On the **deps** route a `package.json` may change only in `dependencies`, `devDependencies`,
 `peerDependencies`, `optionalDependencies`, `overrides`, `engines` and `packageManager`; a change to
