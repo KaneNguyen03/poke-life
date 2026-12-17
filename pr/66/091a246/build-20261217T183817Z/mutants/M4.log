@@ -1,0 +1,51 @@
+M4 CART_STALE panel gains a solid Place order beside Confirm
+--- src/features/checkout/CheckoutPage.tsx
+-             {t('checkout.confirm')}
+          </button>
++             {t('checkout.confirm')}
+          </button>
+          <button type="submit" className={buttonClass()}>{t('checkout.place')}</button>
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/checkout/CheckoutPage.test.tsx (15 tests | 1 failed) 181ms
+   ❯ the one main action of each checkout state (design §7.4.1) (3)
+     × is "Place order" signed in, and "Confirm and place order" while the CART_STALE panel shows 24ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  18:05:29
+   Duration  2.68s (import 45%, transform 45%, tests 9%)
+
+(node:1567540) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/CheckoutPage.test.tsx > the one main action of each checkout state (design §7.4.1) > is "Place order" signed in, and "Confirm and place order" while the CART_STALE panel shows
+AssertionError: expected [ [ 'Place order' ], [ …(2) ] ] to deeply equal [ [ 'Place order' ], …(1) ]
+
+- Expected
++ Received
+
+@@ -2,7 +2,8 @@
+    [
+      "Place order",
+    ],
+    [
+      "Confirm and place order",
++     "Place order",
+    ],
+  ]
+
+ ❯ src/features/checkout/CheckoutPage.test.tsx:322:8
+    320|       solidActions(render({ session: signedIn(GUEST) })),
+    321|       solidActions(render({ session: signedIn(GUEST), state: stale })),
+    322|     ]).toEqual([['Place order'], ['Confirm and place order']]);
+       |        ^
+    323|   });
+    324|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

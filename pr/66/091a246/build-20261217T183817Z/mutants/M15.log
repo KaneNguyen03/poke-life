@@ -1,0 +1,50 @@
+M15 status badge without its own look
+--- src/features/orders/OrderPage.tsx
+- statusBadgeClass(order.status)} min-h-8.5
++ statusBadgeClass('PLACED')} min-h-8.5
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (15 tests | 1 failed) 227ms
+   ❯ the status badge (1)
+     × shows the status word and its icon for each of the six statuses 40ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  18:06:06
+   Duration  1.77s (import 68%, transform 17%, tests 14%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the status badge > shows the status word and its icon for each of the six statuses
+AssertionError: expected [ 'Awaiting payment icon-clock', …(5) ] to deeply equal [ 'Awaiting payment icon-card', …(5) ]
+
+- Expected
++ Received
+
+  [
+-   "Awaiting payment icon-card",
++   "Awaiting payment icon-clock",
+    "Placed icon-clock",
+-   "Preparing icon-pan",
+-   "Out for delivery icon-bike",
+-   "Delivered icon-check",
+-   "Cancelled icon-x",
++   "Preparing icon-clock",
++   "Out for delivery icon-clock",
++   "Delivered icon-clock",
++   "Cancelled icon-clock",
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:334:33
+    332|       return `${match?.[2] ?? 'no badge'} ${icon ?? 'no icon'}`;
+    333|     };
+    334|     expect(STATUSES.map(badge)).toEqual([
+       |                                 ^
+    335|       'Awaiting payment icon-card',
+    336|       'Placed icon-clock',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

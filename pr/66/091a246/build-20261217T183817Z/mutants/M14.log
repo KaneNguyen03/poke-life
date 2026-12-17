@@ -1,0 +1,47 @@
+M14 Cancel order quiet, not danger-quiet
+--- src/features/orders/OrderPage.tsx
+- className={`${buttonClass('danger-quiet')} w-full before:size-4 md:w-auto`}
++ className={`${buttonClass('quiet')} w-full before:size-4 md:w-auto`}
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (15 tests | 1 failed) 223ms
+   ❯ the one main action of each order-detail state (design §7.4.1) (2)
+     × draws "Cancel order" and "Yes, cancel it" danger-quiet and "Keep it" quiet 22ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  18:06:04
+   Duration  1.30s (import 53%, transform 24%, tests 22%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the one main action of each order-detail state (design §7.4.1) > draws "Cancel order" and "Yes, cancel it" danger-quiet and "Keep it" quiet
+AssertionError: expected [ { 'Cancel order': 'quiet' }, …(1) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+@@ -1,8 +1,8 @@
+  [
+    {
+-     "Cancel order": "danger-quiet",
++     "Cancel order": "quiet",
+    },
+    {
+      "Keep it": "quiet",
+      "Yes, cancel it": "danger-quiet",
+    },
+
+ ❯ src/features/orders/OrderPage.test.tsx:318:8
+    316|       looks(render(orderView())),
+    317|       looks(render(orderView(), { state: { ...CANCEL_IDLE, step: 'aski…
+    318|     ]).toEqual([
+       |        ^
+    319|       { 'Cancel order': 'danger-quiet' },
+    320|       { 'Yes, cancel it': 'danger-quiet', 'Keep it': 'quiet' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

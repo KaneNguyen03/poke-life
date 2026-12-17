@@ -1,0 +1,49 @@
+M19 Cancelled marker on brand
+--- src/shared/ui/StatusTimeline.tsx
+- ${cancelled ? 'bg-danger' : 'bg-brand'}
++ bg-brand
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (5 tests | 1 failed) 80ms
+   ❯ the status timeline (5)
+     × draws Cancelled with an x on danger, whether it just arrived or not 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  18:06:22
+   Duration  706ms (import 55%, transform 24%, tests 19%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > draws Cancelled with an x on danger, whether it just arrived or not
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to deeply equal [ [ …(2) ], [ …(2) ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "PLACED icon-check on bg-brand",
+-     "CANCELLED icon-x on bg-danger arrived highlighted",
++     "CANCELLED icon-x on bg-brand arrived highlighted",
+    ],
+    [
+      "PLACED icon-check on bg-brand",
+-     "CANCELLED icon-x on bg-danger",
++     "CANCELLED icon-x on bg-brand",
+    ],
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:81:8
+     79|       marks(render([PLACED, CANCELLED], arrived)),
+     80|       marks(render([PLACED, CANCELLED], null)),
+     81|     ]).toEqual([
+       |        ^
+     82|       ['PLACED icon-check on bg-brand', 'CANCELLED icon-x on bg-danger…
+     83|       ['PLACED icon-check on bg-brand', 'CANCELLED icon-x on bg-danger…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

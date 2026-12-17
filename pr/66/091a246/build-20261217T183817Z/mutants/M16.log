@@ -1,0 +1,42 @@
+M16 arrived event keeps the check marker
+--- src/shared/ui/StatusTimeline.tsx
+- cancelled ? 'x' : arrived ? 'ring' : 'check'
++ cancelled ? 'x' : 'check'
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (5 tests | 1 failed) 78ms
+   ❯ the status timeline (5)
+     × marks the event that just arrived, and moves the mark to the next one when the next update comes 66ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  18:06:09
+   Duration  598ms (import 49%, transform 27%, tests 22%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the event that just arrived, and moves the mark to the next one when the next update comes
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "PLACED icon-check on bg-brand",
+-   "PREPARING icon-ring on bg-brand arrived highlighted",
++   "PREPARING icon-check on bg-brand arrived highlighted",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:50:55
+     48|     const next = update([PLACED, PREPARING], [PLACED, PREPARING, OUT]);
+     49|
+     50|     expect(marks(render([PLACED, PREPARING], first))).toEqual([
+       |                                                       ^
+     51|       'PLACED icon-check on bg-brand',
+     52|       'PREPARING icon-ring on bg-brand arrived highlighted',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
