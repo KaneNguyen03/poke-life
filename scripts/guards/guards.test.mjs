@@ -23,6 +23,7 @@ import {
 } from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
 import { assertions, checkRepo, checkText } from './no-exists-only-tests.mjs';
+import { runsExactly } from './v1-checks.mjs';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -565,6 +566,12 @@ test('#62 S2: a lint dependency has a way in, and the guard names it', () => {
       major,
     ).ok,
   );
+});
+
+test('#62 S3: the lint job parses .coderabbit.yaml with nothing that lets the step pass', () => {
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const step = 'npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml';
+  assert.equal(runsExactly(ci, 'lint', step), null);
 });
 
 // --- the scripts as CI runs them --------------------------------------------------------------
