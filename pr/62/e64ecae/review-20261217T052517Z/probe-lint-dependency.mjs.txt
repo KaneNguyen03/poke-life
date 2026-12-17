@@ -1,0 +1,19 @@
+const [mainDir, headDir] = process.argv.slice(2);
+const CFG = 'packages/config/package.json';
+const added = { field: 'dependencies', name: 'eslint-plugin-x', before: undefined, after: '1.0.0' };
+const bump = { field: 'dependencies', name: 'eslint-plugin-react-hooks', before: '7.1.1', after: '8.0.0' };
+const cases = [
+  ['new lint plugin, deps title', 'chore(deps): add eslint-plugin-x', [CFG, 'package-lock.json'], added],
+  ['same, its own fix PR', 'fix(lint): add eslint-plugin-x', [CFG, 'package-lock.json'], added],
+  ['same, plugin wired in index.js, fix PR', 'fix(lint): add eslint-plugin-x', [CFG, 'packages/config/eslint/index.js', 'package-lock.json'], added],
+  ['plugin major bump with its config edit, deps title', 'chore(deps): update eslint-plugin-react-hooks to v8', [CFG, 'packages/config/eslint/index.js', 'package-lock.json'], bump],
+  ['same, fix title', 'fix(deps-lint): update eslint-plugin-react-hooks to v8', [CFG, 'packages/config/eslint/index.js', 'package-lock.json'], bump],
+];
+for (const [dir, label] of [[mainDir, 'main 6b7598c'], [headDir, 'head e64ecae']]) {
+  const P = await import(`${dir}/scripts/guards/plan-scope.mjs`);
+  for (const [name, title, files, entry] of cases) {
+    const r = P.checkScope({ title, body: `## Scope\n${files.map((f) => `\`${f}\``).join(' ')}\n`, files, packageFields: (f) => (f === CFG ? ['dependencies'] : []), packageEntries: (f) => (f === CFG ? [entry] : []) });
+    console.log(`${label} | ${name} | ${r.route ?? 'no route'} ${r.ok ? 'PASS' : 'refused'}`);
+    if (!r.ok) for (const l of r.lines.slice(1)) console.log(`      ${l}`);
+  }
+}

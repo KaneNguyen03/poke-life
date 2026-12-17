@@ -1,0 +1,27 @@
+import json, subprocess, sys
+
+clone, spec_path = sys.argv[1], sys.argv[2]
+specs = json.load(open(spec_path))
+for m in specs:
+    path = f"{clone}/{m['file']}"
+    src = open(path).read()
+    if m['find'] not in src:
+        print(f"{m['id']}: NOT APPLIED (pattern absent)", flush=True)
+        continue
+    open(path, 'w').write(src.replace(m['find'], m['replace'], 1))
+    try:
+        r = subprocess.run(['bash', '-c', m['cmd']], cwd=clone, capture_output=True, text=True, timeout=900)
+        out = r.stdout + r.stderr
+        rc = r.returncode
+    except subprocess.TimeoutExpired:
+        out, rc = 'TIMEOUT', 'timeout'
+    finally:
+        subprocess.run(['git', 'checkout', '--', m['file']], cwd=clone, check=True)
+    want = m.get('killed_when', 'nonzero')
+    killed = (rc != 0) if want == 'nonzero' else (str(rc) == want)
+    lines = [l for l in out.splitlines() if any(k in l for k in m.get('show', ['FAIL', 'not ok']))][:6]
+    print(f"{m['id']}: exit {rc} -> {'KILLED' if killed else 'SURVIVED'} | {m['what']}", flush=True)
+    for l in lines:
+        print(f"    {l[:200]}", flush=True)
+st = subprocess.run(['git', 'status', '--short'], cwd=clone, capture_output=True, text=True).stdout
+print('clone clean after run' if not st.strip() else f'CLONE DIRTY:\n{st}')

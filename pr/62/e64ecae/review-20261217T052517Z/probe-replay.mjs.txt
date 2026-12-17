@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+const [mainDir, headDir, ghDir, repo] = process.argv.slice(2);
+const M = await import(`${mainDir}/scripts/guards/plan-scope.mjs`);
+const H = await import(`${headDir}/scripts/guards/plan-scope.mjs`);
+const MH = await import(`${mainDir}/scripts/guards/harness-change.mjs`);
+const HH = await import(`${headDir}/scripts/guards/harness-change.mjs`);
+const mergedList = readFileSync(`${ghDir}/merged-list.tsv`, 'utf8');
+const prs = readFileSync(`${ghDir}/last15.jsonl`, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+const scope = M.loadScope();
+const short = (r) => `${r.route ?? 'no route'} ${r.ok ? 'pass' : 'REFUSED'}`;
+let diffs = 0;
+const rows = [];
+for (const pr of prs) {
+  const files = readFileSync(`${ghDir}/files-${pr.number}.tsv`, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((l) => {
+      const [name, status, prev] = l.split('\t');
+      return status === 'renamed' && prev ? [prev, name] : [name];
+    });
+  const mergedTitles = M.mergedPlanTitles(scope, pr.number, () => mergedList);
+  const args = {
+    title: pr.title,
+    body: pr.body ?? '',
+    number: String(pr.number),
+    files,
+    scope,
+    mergedTitles,
+    packageFields: (f) => M.changedPackageFields(pr.base, pr.head, f, repo),
+    packageEntries: (f) => M.changedPackageEntries(pr.base, pr.head, f, repo),
+    lockfile: M.lockfileAt(pr.head, repo),
+  };
+  const a = M.checkScope(args);
+  const b = H.checkScope(args);
+  const la = MH.harnessFiles(files).length > 0;
+  const lb = HH.harnessFiles(files).length > 0;
+  const same = short(a) === short(b) && la === lb;
+  if (!same) diffs++;
+  const newHarness = HH.harnessFiles(files).filter((f) => !MH.harnessFiles(files).includes(f));
+  rows.push(
+    `| #${pr.number} | ${pr.title.slice(0, 60)} | ${files.length} | ${short(a)}${la ? ', harness' : ''} | ${short(b)}${lb ? ', harness' : ''} | ${same ? 'same' : 'DIFFERENT'}${newHarness.length ? ` (newly harness: ${newHarness.slice(0, 4).join(' ')}${newHarness.length > 4 ? ' …' : ''})` : ''} |`,
+  );
+  if (!a.ok || !b.ok) rows.push(`|   | main: ${a.lines.slice(0, 3).join(' / ').slice(0, 160)} | | | head: ${b.lines.slice(0, 3).join(' / ').slice(0, 160)} | |`);
+}
+console.log('| PR | Title | Files | main 6b7598c | head e64ecae | |');
+console.log('| --- | --- | ---: | --- | --- | --- |');
+console.log(rows.join('\n'));
+console.log(`\n${prs.length} PRs, ${diffs} with a different route, verdict or label`);

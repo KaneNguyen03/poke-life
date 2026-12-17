@@ -1,0 +1,26 @@
+const [mainDir, headDir] = process.argv.slice(2);
+const CFG = 'packages/config/package.json';
+const bump = { field: 'dependencies', name: 'eslint', before: '10.16.0', after: '10.17.0' };
+const gh = { ...bump, after: 'github:eslint/eslint' };
+const sc = (fs) => `## Scope\n${fs.map((f) => `\`${f}\``).join(' ')}\n`;
+const C = [
+  ['A1', 'chore(deps): update eslint', '', [CFG, 'package-lock.json'], ['dependencies'], [bump]],
+  ['A2', 'chore(deps): update eslint', '', [CFG, 'package-lock.json'], ['dependencies', 'scripts'], [bump]],
+  ['A3', 'chore(deps): update eslint', '', [CFG, 'package-lock.json'], ['dependencies'], [gh]],
+  ['B1', 'chore(deps): x', '', [CFG], ['scripts'], []],
+  ['B2', 'fix(config): x', sc([CFG]), [CFG], ['scripts'], []],
+  ['B3', 'docs(config): x', '', [CFG], ['scripts'], []],
+  ['C', 'fix(api): x', sc(['apps/api/src/main.ts', 'packages/config/eslint/index.js']), ['apps/api/src/main.ts', 'packages/config/eslint/index.js'], [], []],
+  ['D1', 'feat(chat): chat API and socket events', '', ['packages/contracts/src/chat.ts', 'packages/config/eslint/index.js'], [], []],
+  ['D2', 'feat(chat): chat API and socket events', sc(['packages/config/eslint/index.js']), ['packages/contracts/src/chat.ts', 'packages/config/eslint/index.js'], [], []],
+  ['E1', 'fix(lint): x', sc(['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs']), ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'], [], []],
+  ['E2', 'test(guards): x', '', ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'], [], []],
+];
+const M = await import(`${mainDir}/scripts/guards/plan-scope.mjs`);
+const H = await import(`${headDir}/scripts/guards/plan-scope.mjs`);
+const v = (r) => `${r.route ?? 'no route'} ${r.ok ? 'PASS' : 'refused'}${r.ok ? '' : ': ' + (r.lines.find((l) => /^  [A-Z]/.test(l)) ?? r.lines[0]).trim().split(':')[0]}`;
+for (const [id, title, body, files, fields, entries] of C) {
+  const a = { title, body, files, packageFields: (f) => (f === CFG ? fields : []), packageEntries: (f) => (f === CFG ? entries : []) };
+  const x = v(M.checkScope(a)), y = v(H.checkScope(a));
+  console.log(`| ${id} | ${x} | ${y} | ${x === y ? 'same' : 'differs'} |`);
+}

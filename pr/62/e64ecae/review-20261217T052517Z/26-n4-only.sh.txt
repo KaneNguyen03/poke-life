@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# qa.test.sh: self-test of scripts/qa/ against a local bare repository (never the real qa-logs).
+# Needs git, node and gitleaks. Run: bash scripts/qa/qa.test.sh   (CI: workflow qa-scripts)
+# Each check names the failure it guards against: QA review 6103310703 on #18 (M1-M9, S1-S4) and
+# QA review 6103674627 (SF1-SF6, N1-N11). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run
+# against a stub gh on PATH that serves fixtures, so nothing here touches GitHub.
+set -uo pipefail
+here=<scratch>/clone/scripts/qa
+repo="$(git -C "$here" rev-parse --show-toplevel)"
+t="$(mktemp -d)"
+trap 'rm -rf "$t"' EXIT
+git init -q --bare "$t/remote.git"
+export QA_LOGS_REMOTE="$t/remote.git" GIT_AUTHOR_NAME=qa GIT_AUTHOR_EMAIL=qa@invalid
+unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
+pass=0; fail=0
+ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
+masked() {
+  node -e '
+const { existsSync, readFileSync } = require("node:fs");
+const [head, rc, file] = process.argv.slice(1);
+const octet = "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])";
+const rules = [
+  ["report server", /(?:https?:\/\/|(?<=\\n)|(?<![a-z0-9.\\-]))[a-z0-9.-]*(?::[0-9]{1,5})?\/allure-docker-service/gi, ""],
+  ["tailnet address", new RegExp(`(?<=^|[^0-9.])0*100\\.0*(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}(?=[^0-9.]|\\.(?:[^0-9]|$)|$)`, "gm"), ""],
+  ["tailnet address", /(?<![0-9a-f:])fd7a:115c:a1e0(?::[0-9a-f:]*)/gi, ""],
+  ["tailnet host", /(?<![a-z0-9.-])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net\b/gi, ""],
+];
+const seen = new Map();
+const count = new Map();
+const mask = (line) =>
+  rules.reduce(
+    (text, [name, rule]) =>
+      text.replace(rule, (found) => {
+        const key = `${name} ${found}`;
+        if (!seen.has(key)) {
+          count.set(name, (count.get(name) ?? 0) + 1);
+          seen.set(key, count.get(name));
+        }
+        return `<${name} ${seen.get(key)}>`;
+      }),
+    line.replaceAll("\0", "<NUL>").replace(/\r$/, "").replaceAll("\r", "<CR>"),
+  );
+const out = [mask(head)];
+if (rc !== "0") {
+  if (!existsSync(file)) out.push("     | (no output file)");
+  else {
+    const text = readFileSync(file, "utf8").replace(/\n$/, "");
+    if (text === "") out.push("     | (no output)");
+    else for (const line of text.split("\n")) out.push(`     | ${mask(line)}`);
+  }
+}
+process.stdout.write(out.join("\n") + "\n");
+' "$@"
+}
+held() {
+  node -e '
+const { readFileSync, writeFileSync } = require("node:fs");
+const [report, file] = process.argv.slice(1);
+const found = JSON.parse(readFileSync(report, "utf8"));
+const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
+const flagged = new Map();
+for (const f of found.filter((x) => x.RuleID !== "save-log-read-mark"))
+  for (let n = f.StartLine; n <= Math.max(f.StartLine, f.EndLine); n++)
+    if (Number.isInteger(n) && n >= 1 && n <= lines.length)
+      flagged.set(n, [...new Set([...(flagged.get(n) ?? []), String(f.RuleID).replace(/[^a-z0-9-]/gi, "")])]);
+if (!flagged.size) process.exit(1);
+for (const [n, ids] of flagged)
+  lines[n - 1] = `${n === 1 ? lines[0].split(" ")[0] : "     |"} <line held back by the log guard: ${ids.sort().join(", ")}>`;
+writeFileSync(file, lines.join("\n") + "\n");
+' "$@"
+}
+guard_flags=(--no-banner --redact --log-level error --ignore-gitleaks-allow -c "$here/gitleaks-logs.toml")
+guard_limit=120
+guarded() {
+  local d code=0 round why
+  command -v gitleaks > /dev/null 2>&1 || { echo "FAIL <held back: gitleaks is not installed, so the log guard cannot clear this output>"; return 1; }
+  d="$(mktemp -d "$t/guard.XXXXXX" 2> /dev/null)" && [ -n "$d" ] && [ -d "$d" ] || { echo "FAIL <held back: ran could not make a folder to scan this output in>"; return 1; }
+  masked "$@" > "$d/out.txt" || code=$?
+  for round in 1 2 3 4; do
+    [ "$code" = 0 ] || break
+    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?
+    if { [ "$code" = 0 ] || [ "$code" = 1 ]; } && [ "$(node -e 'process.stdout.write(String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).filter((f) => f.RuleID !== "save-log-read-mark").length))' "$d.json" 2>/dev/null)" = 0 ]; then
+      cat "$d/out.txt"; rm -rf -- "$d" "$d.json"; return 0
+    fi
+    [ "$code" = 1 ] && held "$d.json" "$d/out.txt" 2>/dev/null && code=0 || break
+  done
+  case "$code" in
+    0) why="still flagged after round $round" ;;
+    124) why="gitleaks did not finish in $guard_limit s" ;;
+    *) why="gitleaks exit $code, round $round" ;;
+  esac
+  echo "FAIL <held back: the log guard could not clear this output ($why)>"
+  rm -rf -- "$d" "$d.json"
+  return 1
+}
+ran() {
+  local head
+  if [ "$1" = 0 ]; then pass=$((pass + 1)); head="ok   $2"; else fail=$((fail + 1)); head="FAIL $2 (got $1, want 0)"; fi
+  guarded "$head" "$1" "$3" || { [ "$1" != 0 ] || { pass=$((pass - 1)); fail=$((fail + 1)); }; }
+}
+save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
+fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
+mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
+
+# A stub gh: `gh api <path>` serves $STUB/api/<path with / as _, query dropped> (through --jq when
+# given); `gh <cmd> <sub> ...` runs $STUB/<cmd>-<sub>. Every call is logged in $STUB/calls.
+mkdir -p "$t/bin" "$t/stub/api"
+cat > "$t/bin/gh" <<'GH'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB/calls"
+if [ "$1" = api ]; then
+  shift; filter=""; path=""
+  while [ $# -gt 0 ]; do case "$1" in --jq) filter="$2"; shift 2 ;; -*) shift ;; *) path="$1"; shift ;; esac; done
+  f="$STUB/api/$(printf '%s' "${path%%\?*}" | tr '/' '_')"
+  [ -f "$f" ] || { echo "stub gh: no fixture for $path" >&2; exit 1; }
+  if [ -n "$filter" ]; then jq -r "$filter" "$f"; else cat "$f"; fi
+  exit
+fi
+cmd="$1"; sub="$2"; shift 2
+[ -x "$STUB/$cmd-$sub" ] || { echo "stub gh: no $cmd $sub" >&2; exit 1; }
+exec "$STUB/$cmd-$sub" "$@"
+GH
+chmod +x "$t/bin/gh"
+stub() { (cd "$repo" && PATH="$t/bin:$PATH" STUB="$t/stub" GITHUB_REPOSITORY=o/r "$@" >"$t/out" 2>&1); echo $?; }
+A="$t/stub/api/repos_o_r"
+# archive-ci-run.sh: run 500 has attempts 1 and 2; only attempt 2's fixtures exist.
+echo '{"id":500,"run_attempt":2,"name":"CI","event":"pull_request","conclusion":"failure","head_branch":"b","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T01:00:00Z","html_url":"https://x/500"}' > "${A}_actions_runs_500_attempts_2"
+echo '{"jobs":[{"id":71,"name":"unit","conclusion":"failure","started_at":"a","completed_at":"b"},{"id":72,"name":"lint","conclusion":"success","started_at":"a","completed_at":"b"}]}' > "${A}_actions_runs_500_attempts_2_jobs"
+echo '[{"number":7}]' > "${A}_commits_abcdef0123456789abcdef0123456789abcdef01_pulls"
+{ printf 'a\0b'; head -c 5242865 /dev/zero | tr '\0' 'x'; printf '\303\251'; head -c 700000 /dev/zero | tr '\0' 'x'; } > "${A}_actions_jobs_71_logs"
+printf '#!/bin/sh\necho "no valid artifacts found to download" >&2; exit 1\n' > "$t/stub/run-download"; chmod +x "$t/stub/run-download"
+ok "$(stub "$here/archive-ci-run.sh" 500 2)" 0 "archive-ci-run.sh archives a run through the stub"
+d="qa-logs:ci/2026-11-29/ci-500-2-abcdef0"
+git -C "$t/remote.git" cat-file -e "$d/meta.json" 2>/dev/null; ok $? 0 "N11 the folder is the attempt asked for (ci-500-2-abcdef0)"
+ok "$(git -C "$t/remote.git" show "$d/meta.json" | jq -c '[.attempt, .pull_requests, [.jobs[].conclusion]]')" '[2,[7],["failure","success"]]' "meta.json holds the attempt, the PR and the job conclusions"
+ok "$(git -C "$t/remote.git" cat-file -s "$d/failed-jobs.log")" 5242878 "N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)"
+git -C "$t/remote.git" cat-file -e "$d/not-kept.txt" 2>/dev/null; ok $? 128 "Q9 a job log with a NUL byte is kept as text, not left out"
+git -C "$t/remote.git" cat-file -e "$d/artifacts-none.txt" 2>/dev/null; ok $? 0 "a run with no artifacts says so"
+printf '#!/bin/sh\necho "HTTP 502: Bad Gateway" >&2; exit 1\n' > "$t/stub/run-download"
+echo '{"id":501,"run_attempt":1,"name":"CI","event":"push","conclusion":"success","head_branch":"main","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T02:00:00Z","html_url":"https://x/501"}' > "${A}_actions_runs_501_attempts_1"
+echo '{"jobs":[]}' > "${A}_actions_runs_501_attempts_1_jobs"
+ok "$(stub "$here/archive-ci-run.sh" 501 1)" 1 "N6 a download error exits 1 instead of recording no artifacts"
+git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-501-1-abcdef0" 2>/dev/null; ok $? 128 "N6 and nothing is saved, so a later run can archive it"
+psha=68e68f1c6a59a4c281a4ac4ad74b5220f3c7313c
+for r in 502 503; do
+  echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"planted-defects\",\"event\":\"pull_request\",\"conclusion\":\"success\",\"head_branch\":\"b\",\"head_sha\":\"$psha\",\"run_started_at\":\"2026-12-03T10:15:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
+  echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
+done
+echo '[{"number":47}]' > "${A}_commits_${psha}_pulls"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/planted-defects" && cp "$STUB/planted.json" "$d/planted-defects/results.json"\n' > "$t/stub/run-download"
+jq -n '{tier:"pr", commit:"e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50", total:1, notes:[], redefined:[], results:[
+  {id:"p14-jwt-secret-default", result:"CAUGHT", evidence:"FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable"},
+  {id:"p2-price-floor", result:"STALE", detail:"the defect no longer applies"}]}' > "$t/stub/planted.json"
+ok "$(stub "$here/archive-ci-run.sh" 502 1)" 0 "eval a planted pull_request run is archived through the stub"
+e="qa-logs:evals/planted-pr/20261203T101500Z-502-1-68e68f1"
+ok "$(git -C "$t/remote.git" show "$e/results.json" 2>/dev/null | jq -c '[.suite, .commit, .event, .cases, .passed, .failed]')" "[\"planted-pr\",\"$psha\",\"pull_request\",2,1,1]" "eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha"
+ok "$(git -C "$t/remote.git" show "qa-logs:ci/2026-12-03/planted-defects-502-1-68e68f1/reports/planted-defects/results.json" | jq -r .commit)" e9a50c5e9a50c5e9a50c5e9a50c5e9a50c5e9a50 "eval while the artifact's commit, kept under ci/, differs"
+ok "$(git -C "$t/remote.git" show "$e/results.json" | jq -r '.outcomes[0].detail')" "CAUGHT FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable" "eval evidence holding | is saved"
+ok "$(git -C "$t/remote.git" show "$e/results.json" | jq -r .source)" "ci/2026-12-03/planted-defects-502-1-68e68f1/reports/planted-defects/results.json" "eval source is the ci/ path of the raw file"
+git -C "$t/remote.git" cat-file -e "qa-logs:evals/planted-v1" 2>/dev/null; ok $? 128 "eval a tier with no file gives no folder"
+jq '.results[1].id = "p2|forged"' "$t/stub/planted.json" > "$t/stub/p" && mv "$t/stub/p" "$t/stub/planted.json"
+ok "$(stub "$here/archive-ci-run.sh" 503 1)" 1 "eval an id holding | makes the archive exit 1"
+grep -q 'eval-results: refused, no eval folder is written for this run: .*"p2|forged"' "$t/out"; ok $? 0 "eval and says which id was refused"
+git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-12-03/planted-defects-503-1-68e68f1/meta.json" 2>/dev/null; ok $? 0 "eval the ci/ folder of the refused run is saved"
+git -C "$t/remote.git" cat-file -e "qa-logs:evals/planted-pr/20261203T101500Z-503-1-68e68f1" 2>/dev/null; ok $? 128 "eval and its evals/ folder is not"
+for r in 504 505; do
+  echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"CI\",\"event\":\"push\",\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"abcdef0123456789abcdef0123456789abcdef01\",\"run_started_at\":\"2026-11-29T03:00:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
+  echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
+done
+junit_in() { printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/unit/%s" && echo "<testsuites tests=\\"1\\">" > "$d/unit/%s/junit.xml"\n' "$1" "$1" > "$t/stub/run-download"; chmod +x "$t/stub/run-download"; }
+junit_in clean
+ok "$(stub "$here/archive-ci-run.sh" 505 1)" 0 "N4 a clean run is saved"
+grep -q '^# CI run 505$' "$t/out"; ok $? 0 "N4 and its summary is printed once the save has accepted it"
+tok="$(fake_token)"
+junit_in "$tok"
+[ "$(stub "$here/archive-ci-run.sh" 504 1)" != 0 ]; ok $? 0 "N4 the save refuses a run whose summary names a token-named artifact"
+grep -qF "$tok" "$t/out"; ok $? 1 "N4 and the summary is not printed before the save has read it"
+
+cov_in() { printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/unit/coverage" && cp "%s" "$d/unit/coverage/coverage-summary.json"\n' "$1" > "$t/stub/run-download"; chmod +x "$t/stub/run-download"; }
+r=506
+echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"CI\",\"event\":\"push\",\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"abcdef0123456789abcdef0123456789abcdef01\",\"run_started_at\":\"2026-11-29T03:00:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
+echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
+tok2="$(fake_token)"
+node -e 'const [tok, out] = process.argv.slice(1); const esc = [...tok].map((c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")).join(""); require("fs").writeFileSync(out, `{"total":{"lines":{"pct":"${esc}\\u0000"},"branches":{"pct":1},"functions":{"pct":1},"statements":{"pct":1}}}\n`);' "$tok2" "$t/cov.json"
+grep -qF "$tok2" "$t/cov.json"; ok $? 1 "CR2 the fixture holds the token only as JSON escapes"
+cov_in "$t/cov.json"
+rc="$(stub "$here/archive-ci-run.sh" $r 1)"; echo "CR2 archive exit $rc"
+git -C "$t/remote.git" ls-tree -r --name-only qa-logs | grep "ci-$r-" | sed 's/^/CR2 saved: /'
+git -C "$t/remote.git" show "qa-logs:ci/2026-11-29/ci-$r-1-abcdef0/not-kept.txt" 2>/dev/null | sed 's/^/CR2 not-kept: /' | cut -c1-90
+sed "s/$tok2/<TOKEN>/g" "$t/out" | sed "s/^/CR2 out: /" | cut -c1-160; od -c "$t/cov.json" | head -3 | sed "s/^/CR2 cov: /"
+grep -qF "$tok2" "$t/out"; ok $? 1 "CR2 a summary the save left out unread is not printed"
+r=507
+echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"CI\",\"event\":\"push\",\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"abcdef0123456789abcdef0123456789abcdef01\",\"run_started_at\":\"2026-11-29T03:00:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
+echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
+printf '{"total":{"lines":{"pct":"marker-507\\u0000"},"branches":{"pct":1},"functions":{"pct":1},"statements":{"pct":1}}}\n' > "$t/cov3.json"
+cov_in "$t/cov3.json"
+rc="$(stub "$here/archive-ci-run.sh" $r 1)"; echo "CR3 archive exit $rc"
+git -C "$t/remote.git" ls-tree -r --name-only qa-logs | grep "ci-$r-" | sed 's/^/CR3 saved: /'
+git -C "$t/remote.git" show "qa-logs:ci/2026-11-29/ci-$r-1-abcdef0/not-kept.txt" 2>/dev/null | sed 's/^/CR3 not-kept: /' | cut -c1-120
+grep -c "marker-507" "$t/out" | sed 's/^/CR3 lines of the printout naming the marker: /'
+grep -q '^# CI run 507$' "$t/out"; echo "CR3 summary heading printed: $([ $? = 0 ] && echo yes || echo no)"
+echo "qa scripts self-test: $pass/$((pass + fail)) passed"
+[ "$fail" -eq 0 ]

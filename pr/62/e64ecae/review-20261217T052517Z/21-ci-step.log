@@ -1,0 +1,52 @@
+## head file, CI step: $ prettier --check --ignore-path=/dev/null .coderabbit.yaml
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+## 2e7e9d5 file, CI step: $ prettier --check --ignore-path=/dev/null .coderabbit.yaml
+Checking formatting...
+[error] .coderabbit.yaml: SyntaxError: All mapping items must start at the same column (53:1)
+[error]   51 |       instructions: |
+[error]   52 |         No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.  pre_merge_checks:
+exit 1
+## 2e7e9d5 file, lint's prettier --check .: $ prettier --check .
+Checking formatting...
+[error] .coderabbit.yaml: SyntaxError: All mapping items must start at the same column (53:1)
+[error]   51 |       instructions: |
+[error]   52 |         No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.  pre_merge_checks:
+exit 1
+## 2e7e9d5 + .prettierignore names it, CI step: $ prettier --check --ignore-path=/dev/null .coderabbit.yaml
+Checking formatting...
+[error] .coderabbit.yaml: SyntaxError: All mapping items must start at the same column (53:1)
+[error]   51 |       instructions: |
+[error]   52 |         No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.  pre_merge_checks:
+exit 2
+## 2e7e9d5 + .prettierignore names it, lint's prettier --check .: $ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+## 2e7e9d5 + .gitignore names it, CI step: $ prettier --check --ignore-path=/dev/null .coderabbit.yaml
+Checking formatting...
+[error] .coderabbit.yaml: SyntaxError: All mapping items must start at the same column (53:1)
+[error]   51 |       instructions: |
+[error]   52 |         No code comments (AGENTS.md, "Rules"). Allowed only: a licence header; a dependency, platform, vendor or protocol rule with its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link. Flag every other new comment, and suggest putting its reason in the pull request or the docs.  pre_merge_checks:
+exit 2
+## 2e7e9d5 + .gitignore names it, lint's prettier --check .: $ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+## re-run without a pipe, exit codes only
+head: prettier --check --ignore-path=/dev/null .coderabbit.yaml -> exit 0
+old: prettier --check --ignore-path=/dev/null .coderabbit.yaml -> exit 2
+old: prettier --check . -> exit 2
+oldign: prettier --check --ignore-path=/dev/null .coderabbit.yaml -> exit 2
+oldign: prettier --check . -> exit 0
+oldgit: prettier --check --ignore-path=/dev/null .coderabbit.yaml -> exit 2
+oldgit: prettier --check . -> exit 0
+## schema-level breaks the step does not see
+misspelt-key -> exit 0
+wrong-type -> exit 0
+enabled-string -> exit 1
+duplicate-key -> exit 0
+top-key-misspelt -> exit 0
+path_instructions-misspelt -> exit 0
+instructions-misspelt -> exit 0

@@ -1,0 +1,26 @@
+## apps/api/eslint.config.js turns the rule off for src/modules/orders/** (git diff):
+diff --git a/apps/api/eslint.config.js b/apps/api/eslint.config.js
+index 76838e3d..9ab5a53a 100644
+--- a/apps/api/eslint.config.js
++++ b/apps/api/eslint.config.js
+@@ -1,3 +1,6 @@
+ import { defineConfig } from '@poke-life/config/eslint';
+ 
+-export default defineConfig({ tsconfigRootDir: import.meta.dirname });
++export default [
++  ...defineConfig({ tsconfigRootDir: import.meta.dirname }),
++  { files: ['src/modules/orders/**'], rules: { 'poke/module-boundaries': 'off' } },
++];
+## orders/qa-probe-users.ts imports users (orders may not call users)
+$ npm test -w @poke-life/config
+exit 0
+ℹ tests 97
+ℹ pass 97
+ℹ fail 0
+$ (apps/api) npx eslint --max-warnings 0 src/modules/orders/qa-probe-users.ts
+exit 0
+$ node scripts/guards/module-table.mjs
+OK docs/architecture.md "### API module edges" matches packages/config/eslint/module-boundaries.js (15 rows)
+exit 0
+## harness-change (head) on these two files:
+[]

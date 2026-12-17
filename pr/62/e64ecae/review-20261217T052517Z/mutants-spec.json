@@ -1,0 +1,393 @@
+[
+ {
+  "id": "P1",
+  "what": "plan-scope: the harness list not subtracted (main's product rule)",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),",
+  "replace": "matchesAny(f, scope.productPaths),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P2",
+  "what": "plan-scope: the package.json exception widened to every file",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),",
+  "replace": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, ['**'])),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P3",
+  "what": "plan-scope: the exception widened to a package.json at any depth",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),",
+  "replace": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || /(^|\\/)package\\.json$/.test(f)),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P4",
+  "what": "plan-scope: the exception removed",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),",
+  "replace": "matchesAny(f, scope.productPaths) && !matchesAny(f, HARNESS),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P5",
+  "what": "plan-scope: the exception narrowed to the root package.json only",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),",
+  "replace": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || f === 'package.json'),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P6",
+  "what": "harness-change: packages/config/** dropped from HARNESS",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "  'packages/config/**',\n",
+  "replace": "",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P7",
+  "what": "harness-change: .coderabbit.yaml dropped from HARNESS",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "  '.coderabbit.yaml',\n",
+  "replace": "",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P8",
+  "what": "harness-change: packages/config/** narrowed to packages/config/* (eslint/ and allure/ not harness)",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "  'packages/config/**',\n",
+  "replace": "  'packages/config/*',\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P9",
+  "what": "harness-change: packages/config/** narrowed to packages/config/eslint/** (tsconfig and allure not harness)",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "  'packages/config/**',\n",
+  "replace": "  'packages/config/eslint/**',\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "P10",
+  "what": "the author's gap 4 red: main's HARNESS list",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "export const HARNESS = [\n  '.claude/**',\n  '.github/**',\n  'scripts/guards/**',\n  'scripts/qa/**',\n  'evals/**',\n  'packages/config/**',\n  '.coderabbit.yaml',\n  '.gitleaks.toml',\n  '.gitleaksignore',\n  '.npmrc',\n  '**/.npmrc',\n  'renovate.json',\n  'docs/process/plan-scope.json',\n  'docs/process/guardrails.md',\n  'docs/quality/v1-defects.json',\n  'AGENTS.md',\n  'CLAUDE.md',\n];",
+  "replace": "export const HARNESS = [\n  '.claude/**',\n  '.github/**',\n  'scripts/guards/**',\n  'scripts/qa/**',\n  'evals/**',\n  '.gitleaks.toml',\n  '.gitleaksignore',\n  '.npmrc',\n  '**/.npmrc',\n  'renovate.json',\n  'docs/process/plan-scope.json',\n  'docs/process/guardrails.md',\n  'docs/quality/v1-defects.json',\n  'AGENTS.md',\n  'CLAUDE.md',\n];",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail"
+  ]
+ },
+ {
+  "id": "C1",
+  "what": "ci.yml: the parse step's exit code swallowed (|| true)",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml || true\n",
+  "cmd": "node scripts/guards/guards.test.mjs > /dev/null 2>&1; a=$?; node scripts/guards/defect-register.test.mjs > /dev/null 2>&1; b=$?; echo \"guards.test exit $a, defect-register.test exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "C2",
+  "what": "ci.yml: the parse step made continue-on-error",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n        continue-on-error: true\n",
+  "cmd": "node scripts/guards/guards.test.mjs > /dev/null 2>&1; a=$?; node scripts/guards/defect-register.test.mjs > /dev/null 2>&1; b=$?; echo \"guards.test exit $a, defect-register.test exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "C3",
+  "what": "ci.yml: --ignore-path=/dev/null dropped (an ignore file can hide the file again)",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check .coderabbit.yaml\n",
+  "cmd": "node scripts/guards/guards.test.mjs > /dev/null 2>&1; a=$?; node scripts/guards/defect-register.test.mjs > /dev/null 2>&1; b=$?; echo \"guards.test exit $a, defect-register.test exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "C4",
+  "what": "ci.yml: the step checks another file",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null package.json\n",
+  "cmd": "node scripts/guards/guards.test.mjs > /dev/null 2>&1; a=$?; node scripts/guards/defect-register.test.mjs > /dev/null 2>&1; b=$?; echo \"guards.test exit $a, defect-register.test exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "H1",
+  "what": "the author's H1: the src/common edge cell fixed to none",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "list(names.filter((to) => probe(rule, common, `../modules/${to}/x.js`))),",
+  "replace": "'none',",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "MT1",
+  "what": "S7: the edge cell left out of the comparison (column 3 ignored)",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "else if (JSON.stringify(doc) !== JSON.stringify(row))",
+  "replace": "else if (JSON.stringify(doc.filter((_, i) => i !== 3)) !== JSON.stringify(row.filter((_, i) => i !== 3)))",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; a=${PIPESTATUS[0]}; node scripts/guards/module-table.mjs > <scratch>/mt.out 2>&1; b=$?; echo \"self-test exit $a, guard exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "MT2",
+  "what": "S7: the src/common edge cell probed from a module file (config) instead of src/common",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "const common = `${ROOT}/common/x.ts`;",
+  "replace": "const common = `${ROOT}/modules/config/x.ts`;",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; a=${PIPESTATUS[0]}; node scripts/guards/module-table.mjs > <scratch>/mt.out 2>&1; b=$?; echo \"self-test exit $a, guard exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "MT3",
+  "what": "N3: the root not passed",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "    options: [{ root: API }],\n",
+  "replace": "",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; a=${PIPESTATUS[0]}; node scripts/guards/module-table.mjs > <scratch>/mt.out 2>&1; b=$?; echo \"self-test exit $a, guard exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "MT4",
+  "what": "N3: the root passed wrongly (the src folder, not apps/api)",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "options: [{ root: API }],",
+  "replace": "options: [{ root: ROOT }],",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; a=${PIPESTATUS[0]}; node scripts/guards/module-table.mjs > <scratch>/mt.out 2>&1; b=$?; echo \"self-test exit $a, guard exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "MT5",
+  "what": "N3: the root passed wrongly (/repo)",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "options: [{ root: API }],",
+  "replace": "options: [{ root: '/repo' }],",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; a=${PIPESTATUS[0]}; node scripts/guards/module-table.mjs > <scratch>/mt.out 2>&1; b=$?; echo \"self-test exit $a, guard exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "MT6",
+  "what": "N3: the root passed as an option key the rule does not read",
+  "file": "scripts/guards/module-table.mjs",
+  "find": "options: [{ root: API }],",
+  "replace": "options: [{ apiRoot: API }],",
+  "cmd": "node scripts/guards/module-table.test.mjs 2>&1 | grep -E \"^not ok|^\u2139 (pass|fail)\"; a=${PIPESTATUS[0]}; node scripts/guards/module-table.mjs > <scratch>/mt.out 2>&1; b=$?; echo \"self-test exit $a, guard exit $b\"; [ $a = 0 ] && [ $b = 0 ]",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "B5",
+  "what": "the author's B5: only the 13c heading title changed",
+  "file": "docs/v2-plan.md",
+  "find": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart`",
+  "replace": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the basket`",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "N7a",
+  "what": "a heading's number changed, title kept (13c -> 13e)",
+  "file": "docs/v2-plan.md",
+  "find": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart`",
+  "replace": "## PR 13e \u2014 `feat(web): restyle the menu, the bowl builder and the cart`",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "N7b",
+  "what": "a heading deleted (13c)",
+  "file": "docs/v2-plan.md",
+  "find": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart`\n",
+  "replace": "",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "N7c",
+  "what": "a heading demoted to ### (no longer read)",
+  "file": "docs/v2-plan.md",
+  "find": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart`",
+  "replace": "### PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart`",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "N7d",
+  "what": "honest edit: a note after a heading title",
+  "file": "docs/v2-plan.md",
+  "find": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart`",
+  "replace": "## PR 13c \u2014 `feat(web): restyle the menu, the bowl builder and the cart` (in review)",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "N7e",
+  "what": "honest edit: a second table in the plan with a row id and a code span",
+  "file": "docs/v2-plan.md",
+  "find": "## PR 1 \u2014 ",
+  "replace": "| 13c | `apps/web/src/features/menu/**` |\n| --- | --- |\n\n## PR 1 \u2014 ",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ },
+ {
+  "id": "N7f",
+  "what": "the check itself: heading compared by its number only, run with B5",
+  "file": "scripts/guards/guards.test.mjs",
+  "find": "    assert.equal(rest, ` \u2014 \\`${rows.get(id) ?? '(no row)'}\\``, `## PR ${id}`);",
+  "replace": "    assert.ok(rows.has(id), `## PR ${id}`);",
+  "cmd": "python3 -I <scratch>/tools/b5.py docs/v2-plan.md && { node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^not ok|^# (pass|fail)|^\u2139 (pass|fail)\"; rc=${PIPESTATUS[0]}; git checkout -- docs/v2-plan.md; exit $rc; }",
+  "show": [
+   "not ok",
+   "pass",
+   "fail",
+   "exit"
+  ]
+ }
+]

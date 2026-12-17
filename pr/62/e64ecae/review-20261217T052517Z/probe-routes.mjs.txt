@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+const [mainDir, headDir] = process.argv.slice(2);
+const M = await import(`${mainDir}/scripts/guards/plan-scope.mjs`);
+const H = await import(`${headDir}/scripts/guards/plan-scope.mjs`);
+const MH = await import(`${mainDir}/scripts/guards/harness-change.mjs`);
+const HH = await import(`${headDir}/scripts/guards/harness-change.mjs`);
+const merged = new Set(
+  readFileSync('<scratch>/gh/merged-list.tsv', 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => l.slice(l.indexOf('\t') + 1)),
+);
+const scope = M.loadScope();
+const mergedTitles = new Set(Object.values(scope.sections).map((s) => s.title).filter((t) => merged.has(t)));
+
+const CFG = 'packages/config/package.json';
+const ALL_KEYS = ['name', 'version', 'private', 'description', 'type', 'exports', 'scripts', 'dependencies'];
+const bump = { field: 'dependencies', name: 'eslint', before: '10.16.0', after: '10.17.0' };
+const added = { field: 'dependencies', name: 'eslint-plugin-x', before: undefined, after: '1.0.0' };
+const gone = ['@eslint/js', 'eslint'].map((n) => ({ field: 'dependencies', name: n, before: '1.0.0', after: undefined }));
+const F = {
+  'F1 eslint/index.js': { files: ['packages/config/eslint/index.js'] },
+  'F2 rule + its guard': { files: ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'] },
+  'F3 tsconfig.base.json': { files: ['packages/config/tsconfig.base.json'] },
+  'F4 .coderabbit.yaml': { files: ['.coderabbit.yaml'] },
+  'F5 cfg package.json scripts': { files: [CFG], fields: { [CFG]: ['scripts'] } },
+  'F6 cfg package.json bump + lock': { files: [CFG, 'package-lock.json'], fields: { [CFG]: ['dependencies'] }, entries: { [CFG]: [bump] } },
+  'F7 cfg package.json new dep + lock': { files: [CFG, 'package-lock.json'], fields: { [CFG]: ['dependencies'] }, entries: { [CFG]: [added] } },
+  'F8 cfg package.json deleted': { files: [CFG], fields: { [CFG]: ALL_KEYS }, entries: { [CFG]: gone } },
+  'F9 cfg package.json renamed': { files: [CFG, 'packages/config/pkg.json'], fields: { [CFG]: ALL_KEYS }, entries: { [CFG]: gone } },
+  'F10 nested cfg eslint/package.json': { files: ['packages/config/eslint/package.json'], fields: { 'packages/config/eslint/package.json': ['type', 'scripts'] } },
+  'F11 lockfile alone': { files: ['package-lock.json'] },
+  'F12 packages/config/.npmrc': { files: ['packages/config/.npmrc'] },
+  'F13 move apps/api/eslint.config.js -> cfg': { files: ['apps/api/eslint.config.js', 'packages/config/eslint/api.js'] },
+  'F14 eslint/index.js + apps file': { files: ['packages/config/eslint/index.js', 'apps/api/src/main.ts'] },
+  'F15 eslint/index.js + docs': { files: ['packages/config/eslint/index.js', 'docs/architecture.md'] },
+  'F16 apps/api/src/x.npmrc': { files: ['apps/api/src/x.npmrc'] },
+  'F17 allure/index.js': { files: ['packages/config/allure/index.js'] },
+  'F18 new plugin: cfg pkg + index.js + lock': { files: [CFG, 'packages/config/eslint/index.js', 'package-lock.json'], fields: { [CFG]: ['dependencies'] }, entries: { [CFG]: [added] } },
+  'F19 .coderabbit.yaml + apps file': { files: ['.coderabbit.yaml', 'apps/api/src/main.ts'] },
+  'F20 apps/api/eslint.config.js alone': { files: ['apps/api/eslint.config.js'] },
+  'F21 scripts/dev-env.mjs alone': { files: ['scripts/dev-env.mjs'] },
+  'F22 .prettierignore alone': { files: ['.prettierignore'] },
+  'F23 rule + guard + apps file': { files: ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs', 'apps/api/src/app.module.ts'] },
+  'F24 cfg pkg bump + eslint/index.js + lock': { files: [CFG, 'packages/config/eslint/index.js', 'package-lock.json'], fields: { [CFG]: ['dependencies'] }, entries: { [CFG]: [bump] } },
+};
+const T = {
+  plan: 'feat(chat): chat API and socket events',
+  deps: 'chore(deps): update eslint',
+  fix: 'fix(lint): x',
+  test: 'test(guards): x',
+  docs: 'docs(config): x',
+};
+const v = (r) => `${r.route ?? 'no route'} ${r.ok ? 'PASS' : 'refused'}`;
+const rows = [];
+for (const [fname, c] of Object.entries(F)) {
+  const scopeBody = `## Scope\n${c.files.map((f) => `\`${f}\``).join(' ')}\n`;
+  for (const [tname, title] of Object.entries(T)) {
+    for (const named of tname === 'fix' || tname === 'plan' ? [false, true] : [false]) {
+      const args = {
+        title,
+        body: named ? scopeBody : '',
+        files: c.files,
+        mergedTitles,
+        packageFields: (f) => c.fields?.[f] ?? [],
+        packageEntries: (f) => c.entries?.[f] ?? [],
+      };
+      const a = M.checkScope({ ...args, scope });
+      const b = H.checkScope({ ...args, scope });
+      const lm = MH.harnessFiles(c.files).length ? 'H' : '-';
+      const lh = HH.harnessFiles(c.files).length ? 'H' : '-';
+      const diff = v(a) !== v(b) || lm !== lh;
+      rows.push(`${diff ? '*' : ' '} ${fname.padEnd(42)} ${(tname + (named ? '+scope' : '')).padEnd(11)} main: ${(v(a) + ' ' + lm).padEnd(18)} head: ${(v(b) + ' ' + lh).padEnd(18)} ${!b.ok ? (b.lines.find((l) => /HARNESS|NOT|NPMRC|takes none|^  /.test(l)) ?? '').trim().slice(0, 70) : ''}`);
+    }
+  }
+}
+console.log('* = verdict or label differs. Columns: route, verdict, harness label (H)');
+console.log(rows.join('\n'));

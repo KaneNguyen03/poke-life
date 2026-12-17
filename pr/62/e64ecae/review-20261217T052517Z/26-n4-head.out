@@ -1,0 +1,43 @@
+ok   archive-ci-run.sh archives a run through the stub
+ok   N11 the folder is the attempt asked for (ci-500-2-abcdef0)
+ok   meta.json holds the attempt, the PR and the job conclusions
+ok   N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)
+ok   Q9 a job log with a NUL byte is kept as text, not left out
+ok   a run with no artifacts says so
+ok   N6 a download error exits 1 instead of recording no artifacts
+ok   N6 and nothing is saved, so a later run can archive it
+ok   eval a planted pull_request run is archived through the stub
+ok   eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha
+ok   eval while the artifact's commit, kept under ci/, differs
+ok   eval evidence holding | is saved
+ok   eval source is the ci/ path of the raw file
+ok   eval a tier with no file gives no folder
+ok   eval an id holding | makes the archive exit 1
+ok   eval and says which id was refused
+ok   eval the ci/ folder of the refused run is saved
+ok   eval and its evals/ folder is not
+ok   N4 a clean run is saved
+ok   N4 and its summary is printed once the save has accepted it
+ok   N4 the save refuses a run whose summary names a token-named artifact
+ok   N4 and the summary is not printed before the save has read it
+ok   CR2 the fixture holds the token only as JSON escapes
+CR2 archive exit 3
+CR2 out: save-log: 1 file(s) not text, left out and recorded in not-kept.txt
+CR2 out: RuleID:      github-pat
+CR2 out: File:        reports/unit/coverage/coverage-summary.json
+CR2 out: Line:        1
+CR2 out: Fingerprint: reports/unit/coverage/coverage-summary.json:github-pat:1
+CR2 out: 
+CR2 out: save-log: gitleaks found a secret in <scratch>; nothing was saved
+CR2 cov: 0000000   {   "   t   o   t   a   l   "   :   {   "   l   i   n   e   s
+CR2 cov: 0000020   "   :   {   "   p   c   t   "   :   "   \   u   0   0   6   7
+CR2 cov: 0000040   \   u   0   0   6   8   \   u   0   0   7   0   \   u   0   0
+ok   CR2 a summary the save left out unread is not printed
+CR3 archive exit 0
+CR3 saved: ci/2026-11-29/ci-507-1-abcdef0/meta.json
+CR3 saved: ci/2026-11-29/ci-507-1-abcdef0/not-kept.txt
+CR3 saved: ci/2026-11-29/ci-507-1-abcdef0/reports/unit/coverage/coverage-summary.json
+CR3 not-kept: not text (NUL bytes): summary.md (275 bytes, sha256 46e39c12fe5e533e8f4c685578d4bbeaba378944f14561dcff5529
+CR3 lines of the printout naming the marker: 1
+CR3 summary heading printed: yes
+qa scripts self-test: 24/24 passed
