@@ -210,7 +210,7 @@ function BowlSummary({
         type="button"
         data-action="add-to-cart"
         disabled={!quote.ok || !room}
-        className={`${buttonClass()} ${iconClass('bag-plus')} min-h-13 px-5 lg:mt-6 lg:min-h-14`}
+        className={`${buttonClass()} ${iconClass('bag')} min-h-13 px-5 lg:mt-6 lg:min-h-14`}
         onClick={() => {
           addBowl(selection);
           onAdded();
@@ -353,7 +353,7 @@ export function BowlBuilderPage() {
     <>
       <section className="flex flex-col gap-3">
         <h1>{t('bowl.title')}</h1>
-        <p className="max-w-prose text-muted lg:text-lg">{t('bowl.intro')}</p>
+        <p className="max-w-(--container-prose) text-muted lg:text-lg">{t('bowl.intro')}</p>
       </section>
       {products.data ? (
         <SignatureStarts products={products.data} dispatch={dispatch} />

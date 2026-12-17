@@ -218,7 +218,9 @@ export function CartContents({ lines }: { lines: readonly CartLine[] }) {
     <section className="flex flex-col gap-6">
       <h1>{t('cart.title')}</h1>
       {lines.length === 0 ? (
-        <div className={`${panelClass} flex max-w-prose flex-col items-start gap-4 p-5 lg:p-7`}>
+        <div
+          className={`${panelClass} flex max-w-(--container-prose) flex-col items-start gap-4 p-5 lg:p-7`}
+        >
           <p>{t('cart.empty')}</p>
           <Link className={`${buttonClass()} ${iconClass('arrow', 'after')}`} to="/build">
             {t('nav.build')}
