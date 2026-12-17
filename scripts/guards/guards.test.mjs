@@ -574,6 +574,20 @@ test('#62 S3: the lint job parses .coderabbit.yaml with nothing that lets the st
   assert.equal(runsExactly(ci, 'lint', step), null);
 });
 
+test('#62 N6: a package.json deeper than the deps route reads stays harness, so it needs no route', () => {
+  const r = checkScope({
+    title: 'test(lint): x',
+    body: '',
+    files: ['packages/config/eslint/package.json'],
+  });
+  assert.equal(r.route, 'none');
+});
+test('#62 N9: scripts/dev-env.mjs, which npm ci runs before lint, and .prettierignore are harness files', () =>
+  assert.deepEqual(harnessFiles(['scripts/dev-env.mjs', '.prettierignore', '.prettierrc']), [
+    'scripts/dev-env.mjs',
+    '.prettierignore',
+  ]));
+
 // --- the scripts as CI runs them --------------------------------------------------------------
 test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {
   const dir = mkdtempSync(join(tmpdir(), 'guards cli '));
