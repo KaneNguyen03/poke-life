@@ -38,20 +38,21 @@ reviewer sees at a glance how the PR was judged.
 | **deps** | A title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...` (Renovate's titles)                                                      | Only `package.json`, `apps/*/package.json`, `packages/*/package.json` and `package-lock.json`                                                                                                                                                                                                                                                                                                                                                                              | `chore(deps): update minor and patch updates`  |
 | **fix**  | A title `fix(<scope>): ...` that is not a plan title, and a `## Scope` that names every changed file exactly, in backticks                  | At most 10 files (the lockfile not counted), none of them a harness file                                                                                                                                                                                                                                                                                                                                                                                                   | `fix(api): listen on 127.0.0.1 in development` |
 
-**The lint configuration and CodeRabbit's instructions are harness files** (`packages/config/**`
-and `.coderabbit.yaml`, gap 4 of `docs/architecture.md`), so a weakened lint rule or review
-instruction is labelled like any other check. What that does to each PR:
+**The lint configuration and CodeRabbit's instructions are harness files** (`packages/config/**`,
+every `eslint.config.*` at any depth, and `.coderabbit.yaml`; gap 4 of `docs/architecture.md`), so
+a weakened lint rule or review instruction is labelled like any other check. What that does to each PR:
 
 - **Labelled `harness`:** every PR that changes either, among them each dependency update of
   `packages/config/package.json` (ESLint and its plugins, typescript-eslint).
 - **deps:** unchanged; `packages/config/package.json` stays a product path, so the deps route
   judges its fields and entries as before, and the fix route refuses it as a harness file.
-- **fix:** refuses both beside a product file, as every harness file.
-- **plan:** unchanged. Rows `1` and `4a` of `plan-scope.json` name `packages/config/**` and
-  `packages/config/eslint/**`; both have merged (#12, #19), and no open section names a path under
-  `packages/config/`. An open plan PR can still change one by naming it under `## Scope`.
-- **none:** a PR that changes `.coderabbit.yaml` or `packages/config/**` (its `package.json`
-  aside) and no product path needs no route, as a lint fix like #57 or a rule with its guard.
+- **fix:** refuses them beside a product file, as every harness file.
+- **plan:** unchanged. Rows `1` and `4a` of `plan-scope.json` name `eslint.config.mjs`,
+  `packages/config/**` and `packages/config/eslint/**`; both have merged (#12, #19), and no open
+  section names a lint configuration path. An open plan PR can still change one by naming it under `## Scope`.
+- **none:** a PR that changes only lint configuration or `.coderabbit.yaml` (a `package.json`
+  aside) and no product path needs no route, under any title: a lint fix like #57, a rule with its
+  guard, a workspace's `eslint.config.js`.
 
 On the **deps** route a `package.json` may change only in `dependencies`, `devDependencies`,
 `peerDependencies`, `optionalDependencies`, `overrides`, `engines` and `packageManager`; a change to

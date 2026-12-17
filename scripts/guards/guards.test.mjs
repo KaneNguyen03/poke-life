@@ -502,6 +502,24 @@ test('harness, not product: a lint rule and its guard, and no other file, need n
   assert.equal(r.route, 'none');
 });
 
+test('#62 S1: every eslint.config file, a workspace not yet in the repository included, is a harness file', () => {
+  const configs = [
+    'apps/api/eslint.config.js',
+    'e2e/eslint.config.mjs',
+    'eslint.config.js',
+    'apps/kiosk/eslint.config.ts',
+  ];
+  assert.deepEqual(harnessFiles([...configs, 'apps/api/src/modules/orders/x.ts']), configs);
+  const probe = ['apps/api/eslint.config.js', 'apps/api/src/modules/orders/x.ts'];
+  const fix = checkScope({
+    title: 'fix(api): x',
+    body: `## Scope\n\`${probe[0]}\` \`${probe[1]}\`\n`,
+    files: probe,
+  });
+  assert.ok(fix.lines.includes(`  HARNESS FILE: ${probe[0]} (harness changes go in their own PR)`));
+  assert.equal(checkScope({ title: 'docs(api): x', body: '', files: [probe[0]] }).route, 'none');
+});
+
 // --- the scripts as CI runs them --------------------------------------------------------------
 test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {
   const dir = mkdtempSync(join(tmpdir(), 'guards cli '));

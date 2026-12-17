@@ -16,6 +16,7 @@ export const HARNESS = [
   'scripts/qa/**',
   'evals/**',
   'packages/config/**',
+  '**/eslint.config.*',
   '.coderabbit.yaml',
   '.gitleaks.toml',
   '.gitleaksignore',
