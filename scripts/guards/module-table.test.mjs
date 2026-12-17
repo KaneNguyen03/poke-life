@@ -35,6 +35,9 @@ const commonMayUseDomain = (src) =>
     'if (from !== undefined && !DOMAIN_USERS.includes(from))',
   );
 
+const commonMayUseModules = (src) =>
+  src.replace("report('common', { to: target.module });", 'return;');
+
 function fixtureModules(built) {
   const dir = mkdtempSync(join(tmpdir(), 'module-table-modules-'));
   for (const name of built) mkdirSync(join(dir, 'src/modules', name), { recursive: true });
@@ -81,6 +84,23 @@ test('src/common allowed @poke-life/domain in the rule only fails on its row', a
   const problems = compare(await expectedRows(commonMayUseDomain(source), modules), documented);
   assert.equal(problems.length, 1);
   assert.match(problems[0] ?? '', /^`src\/common`: .* the lint rule says .* \| none \| yes \|$/);
+});
+
+test('src/common allowed every module in the rule only fails on its row', async () => {
+  const documented = documentedRows(doc(await expectedRows(source, modules)));
+  assert.notEqual(commonMayUseModules(source), source);
+  const problems = compare(await expectedRows(commonMayUseModules(source), modules), documented);
+  assert.equal(problems.length, 1);
+  assert.match(
+    problems[0] ?? '',
+    /^`src\/common`: .* the lint rule says \| `src\/common` \| shared ports \| yes \| `config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai` \| no \|$/,
+  );
+});
+
+test('#57 N3: the guard gives the rule its root, so a rule that guesses none reads back the same', async () => {
+  const rootOnly = source.replace(' ?? apiRoot(context.filename)', '');
+  assert.notEqual(rootOnly, source);
+  assert.deepEqual(await expectedRows(rootOnly, modules), await expectedRows(source, modules));
 });
 
 test('a module added to DOMAIN_USERS and not to the document fails on that row', async () => {

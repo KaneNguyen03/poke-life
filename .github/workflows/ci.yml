@@ -24,6 +24,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults
+        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml
       # lint, typecheck and unit run on a checkout with no dist/: workspace packages resolve to
       # src/ through the @poke-life/source condition (apps/api imports @poke-life/contracts).
       - run: npm run lint

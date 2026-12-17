@@ -14,7 +14,8 @@ export const HEADER = [
   'May import @poke-life/domain',
 ];
 
-const ROOT = '/repo/apps/api/src';
+const API = '/repo/apps/api';
+const ROOT = `${API}/src`;
 
 export async function loadRule(source) {
   const exported = `${source}\nexport { EDGES, INFRA, DOMAIN_USERS };\n`;
@@ -23,7 +24,11 @@ export async function loadRule(source) {
 
 function probe(rule, filename, specifier) {
   const reports = [];
-  const handlers = rule.create({ filename, report: (r) => reports.push(r) });
+  const handlers = rule.create({
+    filename,
+    options: [{ root: API }],
+    report: (r) => reports.push(r),
+  });
   handlers.ImportDeclaration?.({ source: { type: 'Literal', value: specifier } });
   return reports.length === 0;
 }
