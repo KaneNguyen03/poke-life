@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent, type ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
+import { cardClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { errorMessageKey } from './error-message.js';
@@ -34,7 +35,7 @@ export function AuthForm({ title, submit, onSubmit, children, footer, besideDemo
   const Heading = besideDemo ? 'h2' : 'h1';
   return (
     <section
-      className={`w-full max-w-md rounded-xl bg-surface p-5 wrap-break-word shadow-(--shadow-md) lg:p-7 ${besideDemo ? '' : 'mx-auto'}`}
+      className={`${cardClass()} w-full max-w-md p-5 wrap-break-word lg:p-7 ${besideDemo ? '' : 'mx-auto'}`}
     >
       <Heading className="mb-5 text-2xl lg:text-3xl">{t(title)}</Heading>
       <form

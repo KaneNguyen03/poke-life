@@ -7,9 +7,10 @@ import { clientFor } from '../../shared/api/browser.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
 import type { Locale } from '../../shared/i18n/messages.js';
+import { menuQuery } from '../menu/MenuPage.js';
 import { BowlBuilder, BowlBuilderPage, ingredientsQuery } from './BowlBuilderPage.js';
 import { draftReducer, type Draft, type DraftAction } from './draft.js';
-import { EDAMAME, INGREDIENTS, PLAN_BOWL, RICE, SALMON, SHOYU } from './test-catalog.js';
+import { EDAMAME, INGREDIENTS, MISO_SOUP, PLAN_BOWL, RICE, SALMON, SHOYU } from './test-catalog.js';
 
 const api = vi.hoisted(() => ({
   answers: [] as (() => Promise<unknown>)[],
@@ -278,6 +279,32 @@ describe('BowlBuilderPage', () => {
 
     expect(slugs(html)).toEqual(['rice', 'salmon', 'edamame', 'shoyu']);
     expect(html).not.toContain('role="alert"');
+  });
+
+  it('makes "Add to cart" the one solid brand action, with each "Start from" bowl quiet', async () => {
+    const signature = {
+      ...MISO_SOUP,
+      slug: 'classic-salmon',
+      kind: 'SIGNATURE_BOWL' as const,
+      recipe: PLAN_BOWL,
+    };
+    api.answers.push(
+      () => Promise.resolve(INGREDIENTS),
+      () => Promise.resolve([signature]),
+    );
+    await queryClient.query(ingredients());
+    await queryClient.query(menuQuery(clientFor('customer')));
+
+    const html = renderPage();
+    const solid = [...html.matchAll(/<(?:a|button) [^>]*>/g)]
+      .map(([tag]) => tag)
+      .filter((tag) => /class="([^"]*)"/.exec(tag)?.[1]?.split(' ').includes('bg-brand'))
+      .map((tag) => /data-action="([^"]*)"/.exec(tag)?.[1]);
+
+    expect({ startFrom: html.includes('data-action="start-from"'), solid }).toEqual({
+      startFrom: true,
+      solid: ['add-to-cart'],
+    });
   });
 
   it('shows the error only when no ingredients have loaded', async () => {

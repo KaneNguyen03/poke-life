@@ -45,6 +45,16 @@ async function storedCart(lines: unknown[]) {
   return useCart.getState().lines;
 }
 
+const steps = (html: string, action: 'decrement' | 'increment') =>
+  [...html.matchAll(new RegExp(`<button[^>]*data-action="${action}"[^>]*>`, 'g'))].map(
+    ([button]) => (button.includes('disabled=""') ? 'disabled' : 'enabled'),
+  );
+
+const solidActions = (html: string) =>
+  [...html.matchAll(/<(?:a|button) [^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
+    .filter(([, classes = '']) => classes.split(' ').includes('bg-brand'))
+    .map(([, , text]) => text);
+
 async function renderCart(lines: unknown[], catalog = CATALOG, locale: Locale = 'en') {
   const html = renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
@@ -72,9 +82,8 @@ async function renderCart(lines: unknown[], catalog = CATALOG, locale: Locale = 
   return {
     lines: shown,
     subtotal: /data-testid="cart-subtotal">([^<]*)</.exec(html)?.[1],
-    more: [...html.matchAll(/<button[^>]*data-action="increment"[^>]*>/g)].map(([button]) =>
-      button.includes('disabled=""') ? 'disabled' : 'enabled',
-    ),
+    less: steps(html, 'decrement'),
+    more: steps(html, 'increment'),
   };
 }
 
@@ -187,6 +196,11 @@ describe('the cart page', () => {
     ]);
     expect(cart.more).toEqual(['disabled', 'enabled']);
   });
+
+  it('disables − on a line at 1, and not at 2', async () => {
+    const cart = await renderCart([productLine(MISO_SOUP.id, 1), productLine(MATCHA_MOCHI.id, 2)]);
+    expect(cart.less).toEqual(['disabled', 'enabled']);
+  });
 });
 
 describe('the cart page queries', () => {
@@ -201,12 +215,12 @@ describe('the cart page queries', () => {
     await fetch().catch(() => undefined);
   };
   const LINES: CartLine[] = [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 1 }];
-  const renderContents = () =>
+  const renderContents = (lines: readonly CartLine[] = LINES) =>
     renderToStaticMarkup(
       <I18nProvider initialLocale="en">
         <MemoryRouter>
           <QueryClientProvider client={queryClient}>
-            <CartContents lines={LINES} />
+            <CartContents lines={lines} />
           </QueryClientProvider>
         </MemoryRouter>
       </I18nProvider>,
@@ -271,14 +285,16 @@ describe('the cart page queries', () => {
         (action) =>
           new RegExp(`<button [^>]*data-action="${action}"[^>]*class="([^"]*)"`).exec(markup)?.[1],
       );
-    const solid = [...html.matchAll(/<(?:a|button) [^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
-      .filter(([, classes = '']) => classes.split(' ').includes('bg-brand'))
-      .map(([, , text]) => text);
+    const solid = solidActions(html);
 
     expect({ solid, stepper: stepClasses(html) }).toEqual({
       solid: ['Checkout'],
       stepper: stepClasses(shared),
     });
+  });
+
+  it('makes "Build a bowl" the one solid brand action of the empty cart', () => {
+    expect(solidActions(renderContents([]))).toEqual(['Build a bowl']);
   });
 
   it('shows the error when a query failed with no data', async () => {

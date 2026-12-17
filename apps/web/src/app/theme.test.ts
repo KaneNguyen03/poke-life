@@ -1,4 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
@@ -114,6 +118,8 @@ const reference = readFileSync(
   new URL('../../../../docs/design/market-table/tokens.css', import.meta.url),
   'utf8',
 );
+
+const WEB_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 const ONE_ROW_HEADER_FROM = { '--breakpoint-xl': '75rem' };
 
@@ -250,6 +256,29 @@ describe('theme.css', () => {
       expect(ratio).toBeGreaterThanOrEqual(minimum);
     },
   );
+
+  it('reads every shadow token that has a dark value through var() where it is used, in every file under apps/web that Tailwind scans, since the bare utility inlines its light value', () => {
+    const darkShadows = Object.keys(tokens(darkBlock))
+      .filter((name) => name.startsWith('--shadow-'))
+      .map((name) => name.slice('--'.length));
+    const bare = new RegExp(`(?<![\\w-])(?:${darkShadows.join('|')})(?![\\w-])`, 'g');
+    const found = execFileSync(
+      'git',
+      ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+      { cwd: WEB_ROOT, encoding: 'utf8' },
+    )
+      .split('\0')
+      .filter((file) => file !== '' && existsSync(join(WEB_ROOT, file)))
+      .map((file) => ({ file, bytes: readFileSync(join(WEB_ROOT, file)) }))
+      .filter(({ bytes }) => isUtf8(bytes))
+      .flatMap(({ file, bytes }) =>
+        [...bytes.toString('utf8').matchAll(bare)].map(([utility]) => `${file}: ${utility}`),
+      );
+    expect(darkShadows).toEqual(
+      expect.arrayContaining(['sm', 'md', 'lg'].map((depth) => `shadow-${depth}`)),
+    );
+    expect(found).toEqual([]);
+  });
 
   it('loads nothing by url( but the app’s own /fonts/ and inline SVG icons', () => {
     const targets = [...css.matchAll(/url\(\s*['"]?([^'")]*)/gi)].map(([, target]) => target ?? '');
