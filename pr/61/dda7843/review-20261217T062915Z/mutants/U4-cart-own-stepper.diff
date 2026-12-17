@@ -1,0 +1,22 @@
+diff --git a/apps/web/src/features/cart/CartPage.tsx b/apps/web/src/features/cart/CartPage.tsx
+index 8204caa4..55aa9f03 100644
+--- a/apps/web/src/features/cart/CartPage.tsx
++++ b/apps/web/src/features/cart/CartPage.tsx
+@@ -11,7 +11,15 @@ import { buttonClass } from '../../shared/ui/Field.js';
+ import { iconClass } from '../../shared/ui/Icon.js';
+ import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
+ import { ProductPhoto } from '../../shared/ui/ProductPhoto.js';
+-import { Stepper } from '../../shared/ui/Stepper.js';
++function Stepper({ count, max, field, lessLabel, moreLabel, onLess, onMore }: { count: number; max: number; field: 'portions' | 'quantity'; lessLabel: string; moreLabel: string; onLess: () => void; onMore: () => void }) {
++  return (
++    <span className="flex items-center gap-2">
++      <button type="button" data-action="decrement" aria-label={lessLabel} disabled={count <= 1} className="size-8 rounded-lg border border-line" onClick={onLess}>−</button>
++      <span data-field={field} className="w-6 text-center font-semibold">{count}</span>
++      <button type="button" data-action="increment" aria-label={moreLabel} disabled={count >= max} className="size-8 rounded-lg border border-line" onClick={onMore}>+</button>
++    </span>
++  );
++}
+ import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
+ import { RemoveButton } from '../bowl-builder/controls.js';
+ import { localName, useViolationText } from '../bowl-builder/violations.js';
+ M apps/web/src/features/cart/CartPage.tsx
