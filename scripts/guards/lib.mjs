@@ -17,30 +17,33 @@ export const isMain = (meta) =>
 const literal = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 
 // `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross;
-// `{a,b}` is either. Anchored at both ends.
+// `{a,b}` is either, each alternative read as a glob; an empty or nested brace throws.
+// Anchored at both ends.
 export function globToRegExp(glob) {
-  let re = '';
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    const close = c === '{' ? glob.indexOf('}', i) : -1;
-    if (c === '*' && glob[i + 1] === '*') {
-      i++;
-      if (glob[i + 1] === '/') {
-        re += '(?:.*/)?';
+  const translate = (part) => {
+    let re = '';
+    for (let i = 0; i < part.length; i++) {
+      const c = part[i];
+      const close = c === '{' ? part.indexOf('}', i) : -1;
+      if (c === '*' && part[i + 1] === '*') {
         i++;
-      } else re += '.*';
-    } else if (c === '*') re += '[^/]*';
-    else if (c === '?') re += '[^/]';
-    else if (close > i) {
-      re += `(?:${glob
-        .slice(i + 1, close)
-        .split(',')
-        .map(literal)
-        .join('|')})`;
-      i = close;
-    } else re += literal(c);
-  }
-  return new RegExp(`^${re}$`);
+        if (part[i + 1] === '/') {
+          re += '(?:.*/)?';
+          i++;
+        } else re += '.*';
+      } else if (c === '*') re += '[^/]*';
+      else if (c === '?') re += '[^/]';
+      else if (close > i) {
+        const inside = part.slice(i + 1, close);
+        if (!inside || inside.includes('{'))
+          throw new Error(`glob "${glob}": empty or nested braces`);
+        re += `(?:${inside.split(',').map(translate).join('|')})`;
+        i = close;
+      } else re += literal(c);
+    }
+    return re;
+  };
+  return new RegExp(`^${translate(glob)}$`);
 }
 
 export const matchesAny = (path, globs) => globs.some((g) => globToRegExp(g).test(path));

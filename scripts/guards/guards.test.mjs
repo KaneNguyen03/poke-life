@@ -8,16 +8,18 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { harnessFiles } from './harness-change.mjs';
+import { HARNESS, harnessFiles } from './harness-change.mjs';
 import { changedFiles, globToRegExp, matchesAny, root } from './lib.mjs';
 import {
   changedPackageEntries,
   changedPackageFields,
   checkScope,
+  DEPS_PATHS,
   lockfileProblems,
   RANGE,
   loadScope,
   mergedPlanTitles,
+  PLANTED_APPLICATION,
   scopeSection,
   versionProblems,
 } from './plan-scope.mjs';
@@ -70,6 +72,50 @@ test('globs are anchored at the end, and * does not cross directories', () => {
     ]),
   );
   assert.ok(globToRegExp('apps/**').test('apps/a/b/c.ts'));
+});
+test('#62 third review S1: a wildcard inside braces reads as it does in the rest of the glob', () => {
+  for (const [glob, takes, refuses] of [
+    ['src/{*.ts,*.tsx}', ['src/a.ts', 'src/a.tsx'], ['src/a.js', 'src/x/a.ts']],
+    ['{src/**,test/**}', ['src/a/b.ts', 'test/c.ts'], ['lib/src/a.ts']],
+    ['src/{a?,b}.ts', ['src/ax.ts', 'src/b.ts'], ['src/.ts', 'src/a.ts']],
+    ['apps/{config*,x}/y', ['apps/config/y', 'apps/configs/y', 'apps/x/y'], ['apps/confi/y']],
+  ]) {
+    for (const path of takes) assert.ok(globToRegExp(glob).test(path), `${glob} takes ${path}`);
+    for (const path of refuses) assert.ok(!globToRegExp(glob).test(path), `${glob} ${path}`);
+  }
+});
+test('#62 third review S1: an empty or a nested brace is refused, and the message names the glob', () => {
+  for (const glob of ['a/{b,{c,d}}/x', 'a/{}/x'])
+    assert.throws(() => globToRegExp(glob), { message: `glob "${glob}": empty or nested braces` });
+});
+const examplesOf = (glob) => {
+  const brace = /\{([^{}]*)\}/.exec(glob);
+  if (!brace) return [glob.replace(/\*\*\/?|\*|\?/g, (w) => (w === '**/' ? 'x/' : 'x'))];
+  const [before, after] = [glob.slice(0, brace.index), glob.slice(brace.index + brace[0].length)];
+  return brace[1].split(',').flatMap((alt) => examplesOf(before + alt + after));
+};
+test('#62 third review S1: every glob the guards use compiles and takes a path written from it', () => {
+  const globs = new Set([
+    ...HARNESS,
+    ...PLANTED_APPLICATION,
+    ...DEPS_PATHS,
+    ...scope.always,
+    ...scope.productPaths,
+    ...Object.values(scope.aliases).filter(Array.isArray).flat(),
+    ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),
+  ]);
+  const bad = [...globs].flatMap((glob) => {
+    try {
+      const re = globToRegExp(glob);
+      return examplesOf(glob)
+        .filter((path) => !re.test(path))
+        .map((path) => `${glob}: ${path}`);
+    } catch (e) {
+      return [`${glob}: ${e.message}`];
+    }
+  });
+  assert.ok(globs.size > 100, `${globs.size} globs`);
+  assert.deepEqual(bad, []);
 });
 
 // --- titles --------------------------------------------------------------------------------
