@@ -31,6 +31,16 @@ function renderCard(locale: Locale, product = CLASSIC_SALMON) {
 }
 
 describe('ProductCard', () => {
+  it('dims only the photo of an unavailable product, so its name, price and word keep full strength', () => {
+    const { html } = renderCard('en', { ...CLASSIC_SALMON, isAvailable: false });
+    const card = /<article [^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
+    const photo = /<div class="([^"]*)"><span [^>]*class="[^"]*rounded-full/.exec(html)?.[1] ?? '';
+    expect([
+      card.split(' ').includes('opacity-60'),
+      photo.split(' ').includes('opacity-60'),
+    ]).toEqual([false, true]);
+  });
+
   it('renders kcal and ₫ from the contract in English', () => {
     expect(renderCard('en')).toMatchObject({
       name: 'Classic Salmon',

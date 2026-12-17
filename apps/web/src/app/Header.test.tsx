@@ -99,6 +99,31 @@ describe('the header', () => {
     }).toEqual({ spoken: 'Signed in as Demo guest', shown: 'Demo guest', email: false });
   });
 
+  it('cuts the signed-in name with an ellipsis at the caps measured for one row: 5.75rem from 1200 px, 8.25rem from 77.5rem', () => {
+    customer.session = {
+      status: 'signed-in',
+      user: {
+        id: '00000000-0000-4000-8000-000000000003',
+        email: 'guest-1@sandbox.invalid',
+        name: 'Nguyễn Thị Minh Khai',
+        phone: null,
+        role: 'CUSTOMER',
+        locale: 'vi',
+        sandboxId: '00000000-0000-4000-8000-000000000502',
+      },
+    };
+    const html = renderHeader('/');
+    customer.session = { status: 'signed-out' };
+    const classes = (
+      /<span class="([^"]*)" data-testid="current-user"/.exec(html)?.[1] ?? ''
+    ).split(' ');
+    expect(
+      ['min-w-0', 'truncate', 'xl:max-w-[5.75rem]', 'min-[77.5rem]:max-w-[8.25rem]'].filter(
+        (name) => classes.includes(name),
+      ),
+    ).toEqual(['min-w-0', 'truncate', 'xl:max-w-[5.75rem]', 'min-[77.5rem]:max-w-[8.25rem]']);
+  });
+
   it('holds the Sign in pill’s place, unseen, while the session is checked', () => {
     customer.session = { status: 'unknown' };
     const html = renderHeader('/');

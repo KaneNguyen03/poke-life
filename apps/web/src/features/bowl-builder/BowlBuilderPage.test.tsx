@@ -167,6 +167,34 @@ describe('the bowl builder', () => {
     ]);
   });
 
+  it('sets scroll-padding-bottom from the phone bar, so a focused control never hides under it', () => {
+    const { html } = renderBuilder([]);
+    const summary =
+      /<aside [^>]*class="([^"]*)"[^>]*data-testid="bowl-summary"|<aside [^>]*data-testid="bowl-summary"[^>]*class="([^"]*)"/.exec(
+        html,
+      );
+    const classes = (summary?.[1] ?? summary?.[2] ?? '').replaceAll('&amp;', '&').split(' ');
+    expect(classes).toContain('max-lg:[html:has(&)]:scroll-pb-26');
+  });
+
+  it('rings every ingredient disc with a 1 px line, so rice and tofu keep an edge on a white card', () => {
+    const { html } = renderBuilder(build(add(RICE)));
+    const discs = [
+      ...html.matchAll(
+        /<li data-slug="([^"]+)".*?<span class="([^"]*)"><span aria-hidden="true"/gs,
+      ),
+    ].map(([, slug, classes = '']) => [
+      slug,
+      ['ring-1', 'ring-line'].every((ring) => classes.split(' ').includes(ring)),
+    ]);
+    expect(discs).toEqual([
+      ['rice', true],
+      ['salmon', true],
+      ['edamame', true],
+      ['shoyu', true],
+    ]);
+  });
+
   it('shows one diet tag per ingredient, the first of Vegan, Vegetarian, Seafood and Meat it has', () => {
     const tagged = [
       { ...RICE, tags: ['vegetarian', 'vegan'] },
