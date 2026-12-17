@@ -1,0 +1,54 @@
+
+Running 3 tests using 1 worker
+
+[1/3] [chromium] › e2e/orders.spec.ts:24:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it
+[WebServer] (node:2500956) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+
+  1) [chromium] › e2e/orders.spec.ts:24:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('[data-action="confirm-cancel"]')
+    Expected: "Cancelling…"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('[data-action="confirm-cancel"]') with timeout 10000ms
+      - waiting for locator('[data-action="confirm-cancel"]')
+
+
+      59 |       await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+      60 |       const confirm = page.locator('[data-action="confirm-cancel"]');
+    > 61 |       await expect(confirm).toHaveText('Cancelling…');
+         |                             ^
+      62 |       await expect(confirm).toBeDisabled();
+      63 |       held.resolve(undefined);
+      64 |
+        at <clone>/e2e/orders.spec.ts:61:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/orders-orders-the-plan-sce-618bb-ndbox-gets-not-found-for-it-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[2/3] [chromium] › e2e/orders.spec.ts:96:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load
+[3/3] [chromium] › e2e/orders.spec.ts:143:5 › orders › an order the kitchen starts while its cancel is on the way can no longer be cancelled
+  1 failed
+    [chromium] › e2e/orders.spec.ts:24:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it 
+  2 passed (30.1s)
