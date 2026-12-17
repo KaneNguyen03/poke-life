@@ -147,7 +147,7 @@ test.describe(
   'header',
   { annotation: { type: 'allure.label.feature', description: 'Web shell and i18n' } },
   () => {
-    test('no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in', async ({
+    test('no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in', async ({
       page,
       shop,
     }) => {
@@ -161,7 +161,7 @@ test.describe(
       expect({ signedOut, signedIn }).toEqual({ signedOut: NO_PROBLEMS, signedIn: NO_PROBLEMS });
     });
 
-    test('the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text', async ({
+    test('the longest name the contract allows, 100 characters, is cut, and no header item overlaps another or passes the edge and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text', async ({
       page,
       shop,
     }) => {
