@@ -1,0 +1,19 @@
+## K4: the push lands, then the remote cannot be read (its path vanishes), then the caller retries
+first save: exit 1, 1 s; folder on the remote: yes
+    | save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved
+the same save again: exit 1; commits on the remote: 1
+    | save-log: pr/9/abcdef0/fix-20261217T070001Z already exists in qa-logs; logs are never overwritten
+other content to that folder: exit 1
+    | save-log: pr/9/abcdef0/fix-20261217T070001Z already exists in qa-logs; logs are never overwritten
+
+## S2: an exported shell function named env wraps every git call of the save
+exit 0; git calls the function wrapped: 17
+    | a function named env ran before: GIT_CONFIG_NOSYSTEM=1
+    | a function named env ran before: GIT_CONFIG_NOSYSTEM=1
+    | saved: pr/9/abcdef0/fix-20261217T070002Z
+    | commit: e20973a8aaef23474ad729749201d77572483e73
+    | url: https://github.com/KaneNguyen03/poke-life/tree/e20973a8aaef23474ad729749201d77572483e73/pr/9/abcdef0/fix-20261217T070002Z
+
+## N3: a folder whose own .gitignore is * (it hides every file, itself included)
+exit 0; files on the remote under it: 0
+    | save-log: nothing changed in pr/9/abcdef0/fix-20261217T070003Z

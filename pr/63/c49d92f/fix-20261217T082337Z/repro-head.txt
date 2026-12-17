@@ -1,0 +1,22 @@
+## K4: the push lands, then the remote cannot be read (its path vanishes), then the caller retries
+first save: exit 1, 21 s; folder on the remote: yes
+    | save-log: pushed bc4215b43462fd6a9c92702418e8961a74218320, but the remote could not be asked whether qa-logs holds it; run the same save again to find out
+the same save again: exit 0; commits on the remote: 1
+    | save-log: pr/9/abcdef0/fix-20261217T070001Z is in qa-logs already, byte for byte as scanned
+    | saved: pr/9/abcdef0/fix-20261217T070001Z
+    | commit: bc4215b43462fd6a9c92702418e8961a74218320
+    | url: https://github.com/KaneNguyen03/poke-life/tree/bc4215b43462fd6a9c92702418e8961a74218320/pr/9/abcdef0/fix-20261217T070001Z
+other content to that folder: exit 1
+    | save-log: pr/9/abcdef0/fix-20261217T070001Z already exists in qa-logs with other content; logs are never overwritten
+
+## S2: an exported shell function named env wraps every git call of the save
+exit 0; git calls the function wrapped: 17
+    | a function named env ran before: GIT_CONFIG_NOSYSTEM=1
+    | a function named env ran before: GIT_CONFIG_NOSYSTEM=1
+    | saved: pr/9/abcdef0/fix-20261217T070002Z
+    | commit: 89d351a5608084eec2d5d521a8451a335943f068
+    | url: https://github.com/KaneNguyen03/poke-life/tree/89d351a5608084eec2d5d521a8451a335943f068/pr/9/abcdef0/fix-20261217T070002Z
+
+## N3: a folder whose own .gitignore is * (it hides every file, itself included)
+exit 3; files on the remote under it: 0
+    | save-log: the commit to be pushed is not what the scan read (its files); nothing was saved

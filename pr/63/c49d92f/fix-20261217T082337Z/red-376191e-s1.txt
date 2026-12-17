@@ -1,0 +1,28 @@
+ok   M1 a path outside the layout exits 2
+ok   M1 .. in a path exits 2
+ok   layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved
+ok   the old layout ci/<date>/<run>-<sha7> is still accepted
+FAIL M2 saving other content to an existing folder exits 1: it is never overwritten (got 1 0, want 1 1)
+FAIL saving the same files to a folder that holds them byte for byte reports saved (exit 0) and commits nothing (got 1 0 0, want 0 1 0)
+ok   S1 a pre-commit hook set through the caller's environment to rewrite a file after the scan never runs: the save is clean
+ok   S1 a commit-msg hook set through the caller's environment to append to the message never runs
+ok   S1 a pre-commit hook set through the caller's environment to add an entry the scan never saw never runs
+ok   N2 an honest CRLF log under a global core.autocrlf=true is saved byte for byte: the temporary repository reads no global configuration
+ok   N2 an honest .log file under a global ignore rule is saved
+ok   N3 a value in a git date variable is never printed: the temporary repository's commit ignores those variables
+ok   S1 a pre-push hook set through the caller's environment never runs: it cannot push a commit of its own, and the remote holds no token
+ok   S1 a post-commit hook set through the caller's environment never runs: it cannot hide a commit behind a replace ref, and the remote holds no token
+ok   S1 GIT_EXEC_PATH from the caller's environment never reaches git: a git-receive-pack of its own does not run, and the remote holds no token
+ok   N1 an honest CRLF log is saved byte for byte when the caller's environment carries core.autocrlf=true
+ok   N1 an honest .log file is saved when the caller's environment carries an ignore rule
+ok   a save that another save lands on right after the push is still a save (exit 0): the remote holds the pushed commit under the new one
+ok   a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked
+FAIL K4 a push that lands while the remote then cannot be read exits 1 and says the remote could not be asked, not that it does not hold the commit (got 1 0 1 landed, want 1 1 0 landed)
+FAIL K4 and the same save run again reports saved (exit 0): the folder is there byte for byte (got 1 0 1, want 0 1 1)
+FAIL L7 a fetch that the server answers with 503 twice after a landed push is tried again with the push's back-off, and the save is a save (got 1 0, want 0 1)
+FAIL L7 a fetch that the server answers with 503 every time after a landed push exits 1 and says the remote could not be asked (got 1 0 landed, want 1 1 landed)
+FAIL L7 and once the server answers again, the same save reports saved (exit 0) (got 1 0, want 0 1)
+ok   a commit with a parent besides the tip it was made on is refused: a git that adds one holding a token stands in for any route to it
+ok   a commit whose message is not the scanned one is refused: a git that appends to it stands in for any route to it
+ok   S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it
+pass=20 fail=7
