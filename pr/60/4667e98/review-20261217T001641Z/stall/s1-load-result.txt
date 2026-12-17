@@ -1,0 +1,14 @@
+== the head's search loop alone, 100,000 builds (same expression as qa.test.sh's nul_free_deflate)
+builds 100000, reached the 1000-try bound 0, most tries 76, mean tries 5.81, success per try 0.172, 30.3 s
+== the head's fx zlibtail itself, 2,000 runs
+runs 2000, failed 0, median 42 ms, 99th 70 ms, longest 97 ms
+== forcing the 1,000-try bound: every compress of the zlibtail prefix returns a blob holding a NUL
+    | fx zlibtail: no NUL-free deflate in 1000 tries
+    | FAIL fx could not build the zlibtail fixture (exit 1)
+    | fail=1
+    ended after .0555 s
+== forcing the time limit: the zlibtail compress sleeps 600 s
+    | FAIL fx could not build the zlibtail fixture (exit 124)
+    | fail=1
+    ended after 60.01 s
+done 0

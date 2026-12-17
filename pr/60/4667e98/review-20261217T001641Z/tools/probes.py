@@ -1,0 +1,98 @@
+import base64, gzip, json, os, shutil, socket, subprocess
+from lib import *
+
+LOG=S/'logs/probes.txt'
+RESULT=[]
+
+def case(name, files, both=False, msg=None, env=None, prepare=None, single=False, extra=None, cwd=None, watch=()):
+    d=PROBE/name; d.mkdir()
+    for path,data in files.items():
+        f=d/path; f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_bytes(data if isinstance(data,bytes) else data.encode())
+    if prepare: prepare(d)
+    rows=[]
+    for which in (['old','head'] if both else ['head']):
+        row=run_save(which, d/next(iter(files)) if single else d,msg=msg,env=env,cwd=cwd,watch=watch)
+        row['case']=name
+        if extra: row.update(extra)
+        RESULT.append(row); rows.append(row)
+    record(LOG,name,rows)
+    (S/'logs/probes.json').write_text(json.dumps(RESULT,indent=2)+'\n')
+    print(name,[(r['script'],r['exit'],r['token_saved'],r['token_printed']) for r in rows],flush=True)
+
+signatures={'tar':b'x'*257+b'ustar','pdf':b'%PDF-1.7','exe':b'MZ','zip':b'PK\x03\x04','bz2':b'BZh','elf':b'\x7fELF','rtf':b'{\\rtf','ar':b'!<arch>','crx':b'Cr24','swf':b'CWS'}
+for name,sig in signatures.items():
+    case('signature-'+name,{'out.txt':sig+b'\nline\ntoken '+fake_token().encode()+b'\n'},both=True)
+case('signature-woff-control',{'out.txt':'wOFF\n'+fake_token()},both=True)
+case('filename-signature',{'%PDF-'+fake_token()+'.txt':'hello\n'},both=True)
+case('filename-signature-and-secret',{'%PDF-'+fake_token()+'.txt':fake_token()+'\n'},both=True)
+case('filename-token', {fake_token()+'.txt':fake_token()+'\n'},both=True)
+case('message', {'out.txt':'clean\n'},both=True,msg='qa: '+fake_token())
+ignored=PROBE/'ignored/node_modules/holder'; ignored.mkdir(parents=True)
+case('ignored-tmpdir',{'out.txt':fake_token()+'\n'},both=True,env=base_env(TMPDIR=str(ignored)))
+case('ignored-tmpdir-clean',{'out.txt':'clean\n'},both=True,env=base_env(TMPDIR=str(ignored)))
+for name in ['node_modules/a.txt','vendor/github.com/x/a.txt','gitleaks.toml','package-lock.json','notes.png','a.zip','a.gz','run-123.log','failed-jobs.log']:
+    case('ignore-name-'+str(len(RESULT)),{name:fake_token()+'\n'})
+case('inline-allow',{'out.txt':fake_token()+' # gitleaks:allow\n'})
+case('source-ignore', {'.gitleaksignore':':2/file.txt:github-pat:1\n','out.txt':fake_token()+'\n'})
+case('empty',{'out.txt':''},both=True)
+case('plain',{'out.txt':'hello\nworld\n'},both=True)
+case('mark-middle',{'out.txt':'first\nsave-log-read-mark\nlast\n'})
+case('mark-end',{'out.txt':'first\nsave-log-read-mark'})
+case('mark-with-secret',{'out.txt':'save-log-read-mark\n'+fake_token()+'\n'})
+case('clean-signature', {'out.txt':'MZ test output, no secret\n'})
+case('quoted-signature', {'out.txt':'test says "MZ"\n'})
+case('long-line-clean',{'out.txt':'a'*500000+'\n'})
+case('long-line-secret-tail',{'out.txt':'a'*330000+'\ntoken '+fake_token()+'\n'})
+case('midfile-signature-no-newline',{'out.txt':'a'*125000+'MZ\n'+fake_token()+'\n'})
+case('midfile-signature-with-newline',{'out.txt':('a'*99+'\n')*1250+'MZ\n'+fake_token()+'\n'})
+for n in range(124975,125005):
+    case('mark-boundary-'+str(n),{'out.txt':('a'*99+'\n')*(n//100)+'b'*(n%100)})
+case('utf8-bom',{'out.txt':b'\xef\xbb\xbf'+fake_token().encode()+b'\n'})
+case('utf16-bom',{'out.txt':fake_token().encode('utf-16')})
+case('utf16-no-bom',{'out.txt':fake_token().encode('utf-16le')})
+case('nul-middle',{'out.txt':b'normal\n\0'+fake_token().encode()})
+case('invalid-utf8',{'out.txt':b'normal\n\xff'+fake_token().encode()})
+case('cr-lines',{'out.txt':'first\rsecond\r'+fake_token()+'\r'})
+case('crlf-lines',{'out.txt':'first\r\n'+fake_token()+'\r\n'})
+case('gzip',{'out.gz':gzip.compress(fake_token().encode())})
+case('fake-png-capture',{'out.txt':'test passed\n','capture.png':b'\x89PNG\r\n\x1a\n\0'+b'fake capture'})
+case('nontext-token-name',{fake_token()+'.png':b'\0image'})
+case('nontext-single-token-name',{fake_token()+'.png':b'\0image'},single=True)
+case('symlink',{'out.txt':'clean\n','target.txt':fake_token()},prepare=lambda d: (d/'link').symlink_to('target.txt'))
+case('symlink-only',{},prepare=lambda d: (d/'link').symlink_to('missing-synthetic-target'))
+case('hardlink',{'out.txt':fake_token()},prepare=lambda d: os.link(d/'out.txt',d/'other.txt'))
+case('fifo',{'out.txt':'clean\n'},prepare=lambda d: os.mkfifo(d/'pipe'))
+case('empty-folder',{},prepare=lambda d: (d/'empty').mkdir())
+case('names-spaces-globs-newlines',{'a/file.txt':'clean\n','b/file.txt':'clean\n','with space.txt':'clean\n','[*?].txt':'clean\n','line\nbreak.txt':'clean\n','tab\tname.txt':'clean\n'})
+case('names-newline-secret',{'line\nbreak.txt':fake_token()})
+case('thirty-files',{f'out-{i:02}.txt':'clean log line\n'*10 for i in range(30)},both=True)
+body=''.join(secrets.choice(ALNUM) for _ in range(31))
+case('allowlist-false',{'out.txt':fake_token(body[:15]+'false'+body[15:])+'\n'})
+case('allowlist-fa1se-control',{'out.txt':fake_token(body[:15]+'fa1se'+body[15:])+'\n'})
+case('allowlist-stopword',{'out.txt':fake_token('abcdefghijklmnopqrstuvwxyz'+''.join(secrets.choice(ALNUM) for _ in range(10)))+'\n'})
+v6=':'.join(['fd'+'7a','11'+'5c','a1'+'e0','ab'+'12','c4'+'d3','e9'+'f0','b7'+'a6','d1'+'e2'])
+host='true'+'nas.'+'tail'+'abc.'+'ts'+'.net'
+v4='.'.join(['1'+'00','1'+'01','1'+'02','1'+'03'])
+groups=v6.split(':')
+case('allowlist-host-true',{'out.txt':host+'\n'},both=True,watch=[host])
+case('two-secrets-one-line',{'out.txt':'env '+fake_token()+' '+fake_token()+'\n'},both=True)
+case('token-next-to-v6',{'out.txt':fake_token()+' '+v6+'\n'},both=True,watch=groups)
+case('hostname-i-line',{'out.txt':'192.0.2.5 '+v4+' '+v6+'\n'},both=True,watch=[v4]+groups)
+case('v6-two-on-one-line',{'out.txt':'peers '+v6+' '+v6.replace('d1e2','d1e3')+'\n'},both=True,watch=groups+['d1e3'])
+archive=PROBE/'archive-tmp/logs.tar.d'; archive.mkdir(parents=True)
+case('archive-name-tmpdir',{'out.txt':fake_token()+'\n'},both=True,env=base_env(TMPDIR=str(archive)))
+caller=PROBE/'caller'; caller.mkdir()
+subprocess.run(['git','init','-q',str(caller)]); subprocess.run(['git','-C',str(caller),'remote','add','origin','https://github.com/KaneNguyen03/poke-life.git'])
+(caller/'.gitleaksignore').write_text(''.join(f'{n}/file.txt:github-pat:1\n' for n in range(0,6)))
+case('gitleaksignore-cwd',{'out.txt':fake_token()+'\n'},cwd=caller)
+case('identity-token',{'out.txt':'clean\n'},both=True,env=base_env(GIT_AUTHOR_NAME='qa '+fake_token()))
+tok=fake_token()
+case('chunk-cut-token',{'out.txt':('0'*99+'\n')*1249+'status '+('x'*73)+' token '+tok+'\n'},both=True)
+tok=fake_token()
+case('git-utf7-transform', {'.gitattributes':'*.txt working-tree-encoding=UTF-7\n','out.txt':'+'+base64.b64encode(tok.encode('utf-16be')).decode().rstrip('=')+'-\n'},both=True)
+case('git-ignore-hidden', {'.gitignore':'out.txt\n','out.txt':fake_token()})
+case('readonly', {'out.txt':'clean log\n'}, both=True, prepare=lambda d: (d/'out.txt').chmod(0o444))
+uname=fake_token()+'.txt'
+case('unreadable-token-name', {uname:'clean log\n'}, both=True, prepare=lambda d: (d/uname).chmod(0))
+(PROBE/'unreadable-token-name'/uname).chmod(0o600)
