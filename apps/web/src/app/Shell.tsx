@@ -8,7 +8,7 @@ export function Shell() {
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <a
         href="#main"
-        className="sr-only z-50 rounded-full bg-surface font-semibold shadow-lg focus:not-sr-only focus:absolute focus:top-2 focus:left-gutter focus:inline-flex focus:min-h-11 focus:items-center focus:px-5"
+        className="sr-only z-50 rounded-full bg-surface font-semibold shadow-(--shadow-lg) focus:not-sr-only focus:absolute focus:top-2 focus:left-gutter focus:inline-flex focus:min-h-11 focus:items-center focus:px-5"
       >
         {t('nav.skipToContent')}
       </a>

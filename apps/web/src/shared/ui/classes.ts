@@ -2,9 +2,9 @@ import type { OrderStatusView } from '@poke-life/contracts';
 import { iconClass, type IconName } from './Icon.js';
 
 const CARDS = {
-  card: 'rounded-xl bg-surface shadow-md',
-  bowl: 'motion-lift rounded-xl bg-surface shadow-md hover:shadow-lg',
-  side: 'motion-lift rounded-lg bg-surface shadow-md hover:shadow-lg',
+  card: 'rounded-xl bg-surface shadow-(--shadow-md)',
+  bowl: 'motion-lift rounded-xl bg-surface shadow-(--shadow-md) hover:shadow-(--shadow-lg)',
+  side: 'motion-lift rounded-lg bg-surface shadow-(--shadow-md) hover:shadow-(--shadow-lg)',
 };
 
 export function cardClass(kind: keyof typeof CARDS = 'card'): string {

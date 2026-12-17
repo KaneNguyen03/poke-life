@@ -21,34 +21,77 @@ function headerProblems(page: Page) {
   return page
     .getByRole('banner')
     .locator('a, button, span')
-    .evaluateAll((elements) => {
+    .evaluateAll((elements: HTMLElement[]) => {
       const textBox = (element: Element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
       };
-      const drawnBox = (element: Element) => {
-        const box = element.getBoundingClientRect();
-        let [left, top, right, bottom] = [box.left, box.top, box.right, box.bottom];
+      const truncatedBy = (element: Element) => {
         for (
           let parent = element.parentElement;
           parent && parent.tagName !== 'HEADER';
           parent = parent.parentElement
-        ) {
-          if (getComputedStyle(parent).overflowX === 'visible') continue;
-          const clip = parent.getBoundingClientRect();
-          [left, top] = [Math.max(left, clip.left), Math.max(top, clip.top)];
-          [right, bottom] = [Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
-        }
+        )
+          if (getComputedStyle(parent).textOverflow === 'ellipsis')
+            return parent.getBoundingClientRect();
+        return null;
+      };
+      const drawnBox = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        const clip = truncatedBy(element);
+        if (!clip) return box;
+        const [left, top] = [Math.max(box.left, clip.left), Math.max(box.top, clip.top)];
+        const [right, bottom] = [
+          Math.min(box.right, clip.right),
+          Math.min(box.bottom, clip.bottom),
+        ];
         return { left, top, right, bottom, width: right - left, height: bottom - top };
       };
-      const shown = elements
-        .map((element) => ({
-          element,
-          name: element.textContent.trim(),
-          box: drawnBox(element),
-        }))
-        .filter(({ box }) => box.width > 1 && box.height > 1);
+      const { clientWidth, clientHeight } = document.documentElement;
+      const describe = (element: Element) =>
+        element.textContent.trim() || element.tagName.toLowerCase();
+      const notDrawnWhole = (element: HTMLElement) => {
+        const box = element.getBoundingClientRect();
+        if (box.width <= 1 || box.height <= 1) return null;
+        if (!element.checkVisibility({ visibilityProperty: true })) return null;
+        const { style } = element;
+        const inline = [
+          style.getPropertyValue('pointer-events'),
+          style.getPropertyPriority('pointer-events'),
+        ] as const;
+        style.setProperty('pointer-events', 'auto', 'important');
+        const missed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+          .flatMap((across) =>
+            [0.3, 0.5, 0.7].map((down) => ({
+              x: box.left + box.width * across,
+              y: box.top + box.height * down,
+            })),
+          )
+          .concat([
+            { x: box.left + 1, y: box.top + box.height / 2 },
+            { x: box.right - 1, y: box.top + box.height / 2 },
+            { x: box.left + box.width / 2, y: box.top + 1 },
+            { x: box.left + box.width / 2, y: box.bottom - 1 },
+          ])
+          .filter(({ x, y }) => x >= 0 && x < clientWidth && y >= 0 && y < clientHeight)
+          .map(({ x, y }) => document.elementFromPoint(x, y))
+          .filter((onTop) => !onTop || !element.contains(onTop));
+        style.setProperty('pointer-events', ...inline);
+        if (missed.some((onTop) => !onTop || onTop.contains(element))) return 'cut off';
+        const cover = missed[0];
+        return cover ? `covered by ${describe(cover)}` : null;
+      };
+      const measured = elements.map((element) => ({
+        element,
+        name: element.textContent.trim(),
+        box: drawnBox(element),
+      }));
+      const notWhole = measured.flatMap(({ element, name }) => {
+        const problem = element.matches('a, button') ? notDrawnWhole(element) : null;
+        return problem ? [`${name} ${problem}`] : [];
+      });
+      const shown = measured.filter(({ box }) => box.width > 1 && box.height > 1);
       const pastTheEdge = shown
         .filter(({ box }) => box.left < -1 || box.right > window.innerWidth + 1)
         .map(({ name }) => `${name} past the edge`);
@@ -71,7 +114,7 @@ function headerProblems(page: Page) {
           })
           .map((b) => `${a.name} / ${b.name}`),
       );
-      return [...overlaps, ...pastTheEdge];
+      return [...overlaps, ...pastTheEdge, ...notWhole];
     });
 }
 
@@ -101,7 +144,7 @@ test.describe(
   'header',
   { annotation: { type: 'allure.label.feature', description: 'Web shell and i18n' } },
   () => {
-    test('no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in', async ({
+    test('no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in', async ({
       page,
       shop,
     }) => {
@@ -115,7 +158,7 @@ test.describe(
       expect({ signedOut, signedIn }).toEqual({ signedOut: NO_PROBLEMS, signedIn: NO_PROBLEMS });
     });
 
-    test('the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text', async ({
+    test('the longest name the contract allows, 100 characters, is cut, and no header item overlaps another or passes the edge and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text', async ({
       page,
       shop,
     }) => {
