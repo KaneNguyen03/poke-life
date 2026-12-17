@@ -21,7 +21,7 @@ function headerProblems(page: Page) {
   return page
     .getByRole('banner')
     .locator('a, button, span')
-    .evaluateAll((elements) => {
+    .evaluateAll((elements: HTMLElement[]) => {
       const textBox = (element: Element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -49,11 +49,17 @@ function headerProblems(page: Page) {
         return { left, top, right, bottom, width: right - left, height: bottom - top };
       };
       const { clientWidth, clientHeight } = document.documentElement;
-      const isCutOff = (element: Element) => {
+      const isCutOff = (element: HTMLElement) => {
         const box = element.getBoundingClientRect();
         if (box.width <= 1 || box.height <= 1) return false;
         if (!element.checkVisibility({ visibilityProperty: true })) return false;
-        return [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+        const { style } = element;
+        const inline = [
+          style.getPropertyValue('pointer-events'),
+          style.getPropertyPriority('pointer-events'),
+        ] as const;
+        style.setProperty('pointer-events', 'auto', 'important');
+        const cut = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
           .flatMap((across) =>
             [0.3, 0.5, 0.7].map((down) => ({
               x: box.left + box.width * across,
@@ -65,6 +71,8 @@ function headerProblems(page: Page) {
             const onTop = document.elementFromPoint(x, y);
             return !onTop || !element.contains(onTop);
           });
+        style.setProperty('pointer-events', ...inline);
+        return cut;
       };
       const measured = elements.map((element) => ({
         element,
