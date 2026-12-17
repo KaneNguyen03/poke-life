@@ -20,7 +20,7 @@
 # Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
 # or fix the call (the folder exists already, a tool is missing, a file cannot be read or copied for
 # the scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the
-# push failed).
+# push failed, or the remote's qa-logs does not hold the pushed commit).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
 # message and its author, or does not report one of them as read to its end; the commit read back
 # before the push is not what the scan read; a file holds the value of a token from the environment;
@@ -93,13 +93,25 @@ if [ -z "${QA_LOGS_REMOTE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_ACTI
   url="https://x-access-token:${GH_TOKEN}@github.com/$slug.git"
 fi
 
-unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
-tgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$tmp" "$@"; }
+name="${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
+email="${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
+gitc=(env -i "PATH=$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1
+  GIT_ALLOW_PROTOCOL=file:http:https GIT_TERMINAL_PROMPT=0 "GIT_AUTHOR_NAME=$name" "GIT_AUTHOR_EMAIL=$email"
+  "GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME:-$name}" "GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-$email}")
+for var in http_proxy https_proxy HTTPS_PROXY all_proxy ALL_PROXY no_proxy NO_PROXY GIT_SSL_CAINFO GIT_SSL_CAPATH; do
+  [ -z "${!var+set}" ] || gitc+=("$var=${!var}")
+done
+helper=
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then
+  helper='!gh auth git-credential'
+  gitc+=("GH_CONFIG_DIR=${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-${HOME:-}/.config}/gh}")
+  for var in GH_TOKEN GITHUB_TOKEN; do [ -z "${!var+set}" ] || gitc+=("$var=${!var}"); done
+fi
+gitc+=(git -C "$tmp" -c core.hooksPath=/dev/null)
+tgit() { "${gitc[@]}" "$@"; }
 tgit init -q --template=
 tgit remote add origin "$url"
-tgit config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
-tgit config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then tgit config credential.helper '!gh auth git-credential'; fi
+[ -z "$helper" ] || tgit config credential.helper "$helper"
 
 scan_limit=120
 mark="save-log-read-mark-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
@@ -156,10 +168,10 @@ rm -rf "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
 scanned_blobs() {
   if [ -d "$src" ]; then
     mapfile -d '' paths < <(cd "$stage" && find . ! -type d -printf '%P\0')
-    sums=(); [ "${#paths[@]}" = 0 ] || mapfile -t sums < <(cd "$stage" && printf '%s\0' "${paths[@]}" | xargs -0 git hash-object --no-filters --)
+    sums=(); [ "${#paths[@]}" = 0 ] || mapfile -t sums < <(printf '%s\0' "${paths[@]/#/$stage/}" | xargs -0 "${gitc[@]}" hash-object --no-filters --)
     for i in "${!paths[@]}"; do printf '%s %s\0' "${sums[i]}" "$dest/${paths[i]}"; done
   else
-    printf '%s %s\0' "$(git hash-object --no-filters -- "$stage/$(basename "$src")")" "$dest"
+    printf '%s %s\0' "$(tgit hash-object --no-filters -- "$stage/$(basename "$src")")" "$dest"
   fi | LC_ALL=C sort -z
 }
 readme=$'# qa-logs\n\nTest, review and live-scenario logs for poke-life. Append-only. Layout and index: docs/quality/README.md on main.\n'
@@ -168,14 +180,16 @@ tree_of() { tgit ls-tree -r -z "$1" | sed -zE 's/^[0-7]+ [a-z]+ ([0-9a-f]+)\t/\1
 expected_tree() {
   {
     if [ -n "$parent" ]; then tree_of "$parent" | { grep -zvE "^[0-9a-f]+ $dest_re(/|$)" || true; }
-    else printf '%s README.md\0' "$(printf '%s' "$readme" | git hash-object --stdin)"; fi
+    else printf '%s README.md\0' "$(printf '%s' "$readme" | tgit hash-object --stdin)"; fi
     scanned_blobs
   } | LC_ALL=C sort -z
 }
 differs() {
-  if ! cmp -s <(expected_tree) <(tree_of HEAD); then echo "its files"; return; fi
-  [ "$(tgit cat-file commit HEAD | sed '1,/^$/d')" = "$(printf '%s\n' "$msg")" ] || { echo "its message"; return; }
-  [ "$(tgit log -1 --format='%an <%ae>%n%cn <%ce>' HEAD)" = "$ident" ] || echo "its author or committer"
+  local body; body="$(tgit cat-file commit "$sha")"
+  if ! cmp -s <(expected_tree) <(tree_of "$(sed -n '1s/^tree //p' <<<"$body")"); then echo "its files"; return; fi
+  [ "$(sed -nE '2,/^$/{/^((author|committer) .*)?$/d;p}' <<<"$body")" = "${parent:+parent $parent}" ] || { echo "its parent"; return; }
+  [ "$(sed '1,/^$/d' <<<"$body")" = "$(printf '%s\n' "$msg")" ] || { echo "its message"; return; }
+  [ "$(sed -nE '/^$/q; s/^(author|committer) (.*) [0-9]+ [-+][0-9]{4}$/\2/p' <<<"$body")" = "$ident" ] || echo "its author or committer"
 }
 
 for attempt in 1 2 3 4 5; do
@@ -193,14 +207,18 @@ for attempt in 1 2 3 4 5; do
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
   tgit add -A
   if tgit diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
-  tgit commit -q --cleanup=verbatim -m "$msg"
+  tgit commit -q --no-verify --cleanup=verbatim -m "$msg"
+  sha="$(tgit rev-parse HEAD)"
   why="$(differs)"
   if [ -n "$why" ]; then
     echo "save-log: the commit to be pushed is not what the scan read ($why); nothing was saved" >&2
     exit 3
   fi
-  if err="$(tgit push -q origin qa-logs 2>&1)"; then
-    sha="$(tgit rev-parse HEAD)"
+  if err="$(tgit push -q --no-verify origin "$sha:refs/heads/qa-logs" 2>&1)"; then
+    if ! { tgit fetch -q origin qa-logs && tgit merge-base --is-ancestor "$sha" FETCH_HEAD; } 2>/dev/null; then
+      echo "save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved" >&2
+      exit 1
+    fi
     echo "saved: $dest"
     [ "$skipped" -eq 0 ] || echo "not kept: $skipped (see $dest/not-kept.txt)"
     echo "commit: $sha"
