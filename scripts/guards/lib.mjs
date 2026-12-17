@@ -16,34 +16,37 @@ export const isMain = (meta) =>
 
 const literal = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 
-// `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross;
-// `{a,b}` is either, each alternative read as a glob; an empty or nested brace throws.
-// Anchored at both ends.
-export function globToRegExp(glob) {
-  const translate = (part) => {
-    let re = '';
-    for (let i = 0; i < part.length; i++) {
-      const c = part[i];
-      const close = c === '{' ? part.indexOf('}', i) : -1;
-      if (c === '*' && part[i + 1] === '*') {
+const translate = (glob) => {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*') {
+      i++;
+      if (glob[i + 1] === '/') {
+        re += '(?:.*/)?';
         i++;
-        if (part[i + 1] === '/') {
-          re += '(?:.*/)?';
-          i++;
-        } else re += '.*';
-      } else if (c === '*') re += '[^/]*';
-      else if (c === '?') re += '[^/]';
-      else if (close > i) {
-        const inside = part.slice(i + 1, close);
-        if (!inside || inside.includes('{'))
-          throw new Error(`glob "${glob}": empty or nested braces`);
-        re += `(?:${inside.split(',').map(translate).join('|')})`;
-        i = close;
-      } else re += literal(c);
-    }
-    return re;
+      } else re += '.*';
+    } else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += literal(c);
+  }
+  return re;
+};
+
+// `{a,b}` expands first, as in a shell; an empty, nested or unbalanced brace throws. Then `**`
+// crosses directories and `**/` takes whole folders only; `*` and `?` do not cross. Anchored at
+// both ends.
+export function globToRegExp(glob) {
+  const expand = (part) => {
+    const [open, close] = [part.indexOf('{'), part.indexOf('}')];
+    if (open < 0 && close < 0) return [part];
+    const inside = part.slice(open + 1, close);
+    if (open < 0 || close < open || !inside || inside.includes('{'))
+      throw new Error(`glob "${glob}": empty, nested or unbalanced braces`);
+    const [before, after] = [part.slice(0, open), part.slice(close + 1)];
+    return inside.split(',').flatMap((alt) => expand(before + alt + after));
   };
-  return new RegExp(`^${translate(glob)}$`);
+  return new RegExp(`^(?:${expand(glob).map(translate).join('|')})$`);
 }
 
 export const matchesAny = (path, globs) => globs.some((g) => globToRegExp(g).test(path));

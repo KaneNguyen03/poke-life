@@ -79,14 +79,17 @@ test('#62 third review S1: a wildcard inside braces reads as it does in the rest
     ['{src/**,test/**}', ['src/a/b.ts', 'test/c.ts'], ['lib/src/a.ts']],
     ['src/{a?,b}.ts', ['src/ax.ts', 'src/b.ts'], ['src/.ts', 'src/a.ts']],
     ['apps/{config*,x}/y', ['apps/config/y', 'apps/configs/y', 'apps/x/y'], ['apps/confi/y']],
+    ['a/{**,b}/c', ['a/c', 'a/x/y/c', 'a/b/c'], ['ac']],
   ]) {
     for (const path of takes) assert.ok(globToRegExp(glob).test(path), `${glob} takes ${path}`);
     for (const path of refuses) assert.ok(!globToRegExp(glob).test(path), `${glob} ${path}`);
   }
 });
-test('#62 third review S1: an empty or a nested brace is refused, and the message names the glob', () => {
-  for (const glob of ['a/{b,{c,d}}/x', 'a/{}/x'])
-    assert.throws(() => globToRegExp(glob), { message: `glob "${glob}": empty or nested braces` });
+test('#62 third review S1: an empty, nested or unbalanced brace is refused, naming the glob', () => {
+  for (const glob of ['a/{b,{c,d}}/x', 'a/{}/x', '**/eslint.config.{js,mjs', 'a}/x', '{a,b}}/x'])
+    assert.throws(() => globToRegExp(glob), {
+      message: `glob "${glob}": empty, nested or unbalanced braces`,
+    });
 });
 const examplesOf = (glob) => {
   const brace = /\{([^{}]*)\}/.exec(glob);
@@ -101,7 +104,9 @@ test('#62 third review S1: every glob the guards use compiles and takes a path w
     ...DEPS_PATHS,
     ...scope.always,
     ...scope.productPaths,
-    ...Object.values(scope.aliases).filter(Array.isArray).flat(),
+    ...Object.entries(scope.aliases)
+      .filter(([name]) => !name.startsWith('$'))
+      .flatMap(([, globs]) => globs),
     ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),
   ]);
   const bad = [...globs].flatMap((glob) => {
