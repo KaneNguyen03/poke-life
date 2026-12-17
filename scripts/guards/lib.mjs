@@ -33,16 +33,20 @@ const translate = (glob) => {
   return re;
 };
 
-// `{a,b}` expands first, as in a shell; an empty, nested or unbalanced brace throws. Then `**`
-// crosses directories and `**/` takes whole folders only; `*` and `?` do not cross. Anchored at
-// both ends.
+// `{a,b}` expands first, as in a shell; an unbalanced, nested or comma-less brace throws. Then
+// `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross. Anchored
+// at both ends.
 export function globToRegExp(glob) {
+  const refuse = (why) => {
+    throw new Error(`glob "${glob}": ${why}`);
+  };
   const expand = (part) => {
     const [open, close] = [part.indexOf('{'), part.indexOf('}')];
     if (open < 0 && close < 0) return [part];
+    if (open < 0 || close < open) refuse('unbalanced braces');
     const inside = part.slice(open + 1, close);
-    if (open < 0 || close < open || !inside || inside.includes('{'))
-      throw new Error(`glob "${glob}": empty, nested or unbalanced braces`);
+    if (inside.includes('{')) refuse('nested braces');
+    if (!inside.includes(',')) refuse('a brace without a comma');
     const [before, after] = [part.slice(0, open), part.slice(close + 1)];
     return inside.split(',').flatMap((alt) => expand(before + alt + after));
   };

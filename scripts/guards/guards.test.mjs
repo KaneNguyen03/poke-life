@@ -80,16 +80,23 @@ test('#62 third review S1: a wildcard inside braces reads as it does in the rest
     ['src/{a?,b}.ts', ['src/ax.ts', 'src/b.ts'], ['src/.ts', 'src/a.ts']],
     ['apps/{config*,x}/y', ['apps/config/y', 'apps/configs/y', 'apps/x/y'], ['apps/confi/y']],
     ['a/{**,b}/c', ['a/c', 'a/x/y/c', 'a/b/c'], ['ac']],
+    ['a/{b,c}/{d,e}', ['a/b/d', 'a/c/e', 'a/b/e'], ['a/b/c', 'a/d/b']],
   ]) {
     for (const path of takes) assert.ok(globToRegExp(glob).test(path), `${glob} takes ${path}`);
     for (const path of refuses) assert.ok(!globToRegExp(glob).test(path), `${glob} ${path}`);
   }
 });
-test('#62 third review S1: an empty, nested or unbalanced brace is refused, naming the glob', () => {
-  for (const glob of ['a/{b,{c,d}}/x', 'a/{}/x', '**/eslint.config.{js,mjs', 'a}/x', '{a,b}}/x'])
-    assert.throws(() => globToRegExp(glob), {
-      message: `glob "${glob}": empty, nested or unbalanced braces`,
-    });
+test('#62 third review S1, #65 N4 and N6: a nested, unbalanced or comma-less brace is refused', () => {
+  for (const [glob, why] of [
+    ['a/{b,{c,d}}/x', 'nested braces'],
+    ['x/{{a},b}/y', 'nested braces'],
+    ['**/eslint.config.{js,mjs', 'unbalanced braces'],
+    ['a}/x', 'unbalanced braces'],
+    ['{a,b}}/x', 'unbalanced braces'],
+    ['a/{}/x', 'a brace without a comma'],
+    ['apps/web/src/routes/{id}.tsx', 'a brace without a comma'],
+  ])
+    assert.throws(() => globToRegExp(glob), { message: `glob "${glob}": ${why}` });
 });
 const examplesOf = (glob) => {
   const brace = /\{([^{}]*)\}/.exec(glob);
@@ -97,21 +104,21 @@ const examplesOf = (glob) => {
   const [before, after] = [glob.slice(0, brace.index), glob.slice(brace.index + brace[0].length)];
   return brace[1].split(',').flatMap((alt) => examplesOf(before + alt + after));
 };
-test('#62 third review S1: every glob the guards use compiles and takes a path written from it', () => {
-  const globs = new Set([
-    ...HARNESS,
-    ...PLANTED_APPLICATION,
-    ...DEPS_PATHS,
-    ...scope.always,
-    ...scope.productPaths,
-    ...Object.entries(scope.aliases)
-      .filter(([name]) => !name.startsWith('$'))
-      .flatMap(([, globs]) => globs),
-    ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),
-  ]);
-  const bad = [...globs].flatMap((glob) => {
+const guardGlobs = () => [
+  ...HARNESS,
+  ...PLANTED_APPLICATION,
+  ...DEPS_PATHS,
+  ...scope.always,
+  ...scope.productPaths,
+  ...Object.entries(scope.aliases)
+    .filter(([name]) => !name.startsWith('$'))
+    .flatMap(([, globs]) => globs),
+  ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),
+];
+const misread = (globs, toRegExp = globToRegExp) =>
+  [...new Set(globs)].flatMap((glob) => {
     try {
-      const re = globToRegExp(glob);
+      const re = toRegExp(glob);
       return examplesOf(glob)
         .filter((path) => !re.test(path))
         .map((path) => `${glob}: ${path}`);
@@ -119,8 +126,32 @@ test('#62 third review S1: every glob the guards use compiles and takes a path w
       return [`${glob}: ${e.message}`];
     }
   });
-  assert.ok(globs.size > 100, `${globs.size} globs`);
-  assert.deepEqual(bad, []);
+test('#62 third review S1: every glob the guards use compiles and takes a path written from it', () => {
+  assert.deepEqual(examplesOf('a/{b,c}/**/?.ts'), ['a/b/x/x.ts', 'a/c/x/x.ts']);
+  assert.deepEqual(misread(guardGlobs()), []);
+  assert.deepEqual(
+    misread(['a/{b,c}/*'], () => /^a\/b\/x$/),
+    ['a/{b,c}/*: a/c/x'],
+  );
+});
+test('#65 N5: a bad glob in any list the guards read fails the test above', () => {
+  const bad = 'apps/{}/x';
+  for (const list of [
+    HARNESS,
+    PLANTED_APPLICATION,
+    DEPS_PATHS,
+    scope.always,
+    scope.productPaths,
+    scope.aliases.routes,
+    scope.sections['1'].paths,
+  ]) {
+    list.push(bad);
+    try {
+      assert.deepEqual(misread(guardGlobs()), [`${bad}: glob "${bad}": a brace without a comma`]);
+    } finally {
+      list.pop();
+    }
+  }
 });
 
 // --- titles --------------------------------------------------------------------------------
