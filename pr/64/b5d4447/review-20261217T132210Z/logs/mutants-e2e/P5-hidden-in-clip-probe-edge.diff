@@ -1,0 +1,51 @@
+diff --git a/apps/web/src/app/Header.tsx b/apps/web/src/app/Header.tsx
+index a6d23fa7..01d901a8 100644
+--- a/apps/web/src/app/Header.tsx
++++ b/apps/web/src/app/Header.tsx
+@@ -85,9 +85,12 @@ function CustomerLinks() {
+   const session = useSession(useSlotClient());
+   return (
+     <nav className="flex flex-auto flex-wrap items-center gap-0.5 lg:justify-end lg:gap-1.5">
++      <span className="inline-flex min-w-0 overflow-hidden">
+       <NavLink to="/build" className={navLinkClass}>
+         {t('nav.build')}
+       </NavLink>
++        <a href="/later" className="hidden lg:inline-flex">Later</a>
++      </span>
+       {session.status === 'signed-in' ? (
+         <NavLink to="/orders" className={navLinkClass}>
+           {t('nav.orders')}
+diff --git a/e2e/header.spec.ts b/e2e/header.spec.ts
+index 8b49edd7..362785b1 100644
+--- a/e2e/header.spec.ts
++++ b/e2e/header.spec.ts
+@@ -53,18 +53,28 @@ function headerProblems(page: Page) {
+         const box = element.getBoundingClientRect();
+         if (box.width <= 1 || box.height <= 1) return false;
+         if (!element.checkVisibility({ visibilityProperty: true })) return false;
+-        return [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
++        const inert = getComputedStyle(element).pointerEvents === 'none';
++        if (inert) (element as HTMLElement).style.setProperty('pointer-events', 'auto');
++        const cut = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+           .flatMap((across) =>
+             [0.3, 0.5, 0.7].map((down) => ({
+               x: box.left + box.width * across,
+               y: box.top + box.height * down,
+             })),
+           )
++          .concat([
++            { x: box.left + 1, y: box.top + box.height / 2 },
++            { x: box.right - 1, y: box.top + box.height / 2 },
++            { x: box.left + box.width / 2, y: box.top + 1 },
++            { x: box.left + box.width / 2, y: box.bottom - 1 },
++          ])
+           .filter(({ x, y }) => x >= 0 && x < clientWidth && y >= 0 && y < clientHeight)
+           .some(({ x, y }) => {
+             const onTop = document.elementFromPoint(x, y);
+             return !onTop || !element.contains(onTop);
+           });
++        if (inert) (element as HTMLElement).style.removeProperty('pointer-events');
++        return cut;
+       };
+       const measured = elements.map((element) => ({
+         element,

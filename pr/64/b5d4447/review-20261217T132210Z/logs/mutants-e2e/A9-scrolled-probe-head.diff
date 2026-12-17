@@ -1,0 +1,14 @@
+diff --git a/e2e/header.spec.ts b/e2e/header.spec.ts
+index 8b49edd7..8cb8dc71 100644
+--- a/e2e/header.spec.ts
++++ b/e2e/header.spec.ts
+@@ -113,7 +113,9 @@ async function problemsByCell(page: Page) {
+       await page.evaluate((size) => {
+         document.documentElement.style.fontSize = size;
+       }, textSize);
++      await page.evaluate(() => { window.scrollTo(0, 30); });
+       found[`${language} ${String(width)} px ${textSize}`] = await headerProblems(page);
++      await page.evaluate(() => { window.scrollTo(0, 0); });
+     }
+     await page.evaluate(() => {
+       document.documentElement.style.fontSize = '';

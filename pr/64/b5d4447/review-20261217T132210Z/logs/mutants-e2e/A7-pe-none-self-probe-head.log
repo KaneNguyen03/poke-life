@@ -1,0 +1,130 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/header.spec.ts:130:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in (16.6s)
+  ✘  2 [chromium] › e2e/header.spec.ts:144:5 › header › the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text (18.5s)
+
+
+  1) [chromium] › e2e/header.spec.ts:130:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('banner').getByRole('button', { name: 'en', exact: true })
+        - locator resolved to <button lang="en" type="button" aria-pressed="true" class="motion-press min-h-11 min-w-11 cursor-pointer rounded-full px-2.5 aria-pressed:pointer-events-none text-sm text-ink uppercase aria-pressed:bg-brand aria-pressed:font-bold aria-pressed:text-on-brand">en</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div role="group" aria-label="Language" class="ml-auto inline-flex rounded-full bg-surface-muted">…</div> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div role="group" aria-label="Language" class="ml-auto inline-flex rounded-full bg-surface-muted">…</div> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        28 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <div role="group" aria-label="Language" class="ml-auto inline-flex rounded-full bg-surface-muted">…</div> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+
+
+      106 |   const found: Record<string, string[]> = {};
+      107 |   for (const language of LANGUAGES) {
+    > 108 |     await banner.getByRole('button', { name: language, exact: true }).click();
+          |                                                                       ^
+      109 |     await expect(page.locator('html')).toHaveAttribute('lang', language);
+      110 |     await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      111 |     for (const { width, textSize } of CELLS) {
+        at problemsByCell (<scratch>/clone/e2e/header.spec.ts:108:71)
+        at <scratch>/clone/e2e/header.spec.ts:136:31
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-07930-xt-signed-out-and-signed-in-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-07930-xt-signed-out-and-signed-in-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-no-header-it-07930-xt-signed-out-and-signed-in-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-07930-xt-signed-out-and-signed-in-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-no-header-it-07930-xt-signed-out-and-signed-in-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/header.spec.ts:144:5 › header › the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('banner').getByRole('button', { name: 'en', exact: true })
+        - locator resolved to <button lang="en" type="button" aria-pressed="true" class="motion-press min-h-11 min-w-11 cursor-pointer rounded-full px-2.5 aria-pressed:pointer-events-none text-sm text-ink uppercase aria-pressed:bg-brand aria-pressed:font-bold aria-pressed:text-on-brand">en</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div role="group" aria-label="Language" class="ml-auto inline-flex rounded-full bg-surface-muted">…</div> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <div role="group" aria-label="Language" class="ml-auto inline-flex rounded-full bg-surface-muted">…</div> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        28 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <div role="group" aria-label="Language" class="ml-auto inline-flex rounded-full bg-surface-muted">…</div> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+      106 |   const found: Record<string, string[]> = {};
+      107 |   for (const language of LANGUAGES) {
+    > 108 |     await banner.getByRole('button', { name: language, exact: true }).click();
+          |                                                                       ^
+      109 |     await expect(page.locator('html')).toHaveAttribute('lang', language);
+      110 |     await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      111 |     for (const { width, textSize } of CELLS) {
+        at problemsByCell (<scratch>/clone/e2e/header.spec.ts:108:71)
+        at <scratch>/clone/e2e/header.spec.ts:163:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/header.spec.ts:130:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in 
+    [chromium] › e2e/header.spec.ts:144:5 › header › the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text 

@@ -1,0 +1,17 @@
+diff --git a/e2e/header.spec.ts b/e2e/header.spec.ts
+index 8b49edd7..db70ac14 100644
+--- a/e2e/header.spec.ts
++++ b/e2e/header.spec.ts
+@@ -123,6 +123,12 @@ async function problemsByCell(page: Page) {
+   return found;
+ }
+ 
++test.beforeEach(async ({ page }) => {
++  await page.addInitScript(() => {
++    delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility;
++  });
++});
++
+ test.describe(
+   'header',
+   { annotation: { type: 'allure.label.feature', description: 'Web shell and i18n' } },
