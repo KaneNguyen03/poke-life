@@ -1,0 +1,27 @@
+import { createRequire } from 'node:module';
+const require = createRequire(`${process.env.REPO}/package.json`);
+const { chromium } = require('playwright');
+const name = 'Nguyễn Thị Minh Khai '.repeat(6).slice(0, 100).replace(/ $/, 'X');
+const rewrite = async (route) => {
+  const response = await route.fetch();
+  const json = await response.json();
+  if (json?.user?.name) json.user.name = name;
+  await route.fulfill({ response, json });
+};
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await page.route('**/api/v1/demo/sandboxes', rewrite);
+await page.route('**/api/v1/auth/refresh', rewrite);
+await page.route('**/api/v1/auth/login', rewrite);
+await page.goto(process.env.WEB + '/login');
+await page.getByLabel('Email').fill('customer@dev.poke');
+await page.getByLabel('Password').fill(process.env.DEV_PASSWORD);
+await page.locator('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+await page.goto(process.env.WEB + '/');
+await page.getByTestId('current-user').waitFor();
+await page.evaluate(() => document.fonts.ready.then(() => undefined));
+await page.waitForTimeout(500);
+const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+await page.screenshot({ path: process.env.SHOT, fullPage: true });
+console.log(JSON.stringify({ scrollWidth: sw, innerWidth: 390, shot: process.env.SHOT }));
+await browser.close();
