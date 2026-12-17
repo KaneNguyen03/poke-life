@@ -1,0 +1,17 @@
+PR #62, head c027bdb (clean clone, merged with main 5943ce2), answering review 6388051645. Each with its exit code:
+01 npm ci 0 | 02 npm run lint 0 | 03 npm run typecheck 0 | 04 npm test 0
+05 guards.test 0 (86/86), module-table.test 0 (11), module-table 0, doc-links.test 0, doc-links --list 0, defect-register.test 0, v1-checks 0
+07 pr-title (main's copy) 0 | 08 plan-scope (main's copy, new body) 0, Route: none needed
+qa.test.sh not run: this round changes nothing under scripts/qa/.
+
+S1 (11fc869): globToRegExp takes **/ as whole folders, {a,b} as alternatives; HARNESS has **/eslint.config.{js,mjs,cjs,ts,mts,cts}.
+11 each path alone under a docs title (H = labelled harness):
+  the review's three, orders-eslint.config.ts, a src eslint.config.tsx, x.npmrc: main refused (no route) | 2f8c967 none PASS, H | head refused (no route)
+  apps/api/src/modules/orders/eslint.config.js (nested), workspace, root, e2e, apps/kiosk configs: head none PASS, H
+12 glob boundary: 148 globs of the guards x 656 tracked files, old engine vs new: 0 pairs changed; harness files 280 before (old list, old engine) and 280 after; gained [], lost []
+20 test #62 S1 on 2f8c967's lib.mjs and HARNESS: exit 1 | 21 head: exit 0
+22 mutant: the boundary fix only, pattern **/eslint.config.*: exit 1 | 23 mutant: the extension list only, **/ as before: exit 1
+N2: the S2 test also refuses apps/api/eslint.config.js beside apps/api/package.json on deps.
+
+S2 (c027bdb): the enforced row's "Does not see" cell names the lint scripts (package.json, apps/api, apps/web, packages/domain, packages/contracts).
+24 on 2f8c967: apps/api "lint": "true" -> npm run lint -w @poke-life/api exit 0, v1-checks 8/8 hold; 11 last row: fix route PASS, unlabelled on main, 2f8c967 and head.

@@ -1,0 +1,43 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const [repo, oldLib, oldHarness] = process.argv.slice(2);
+const oldG = (await import(pathToFileURL(oldLib).href)).globToRegExp;
+const newG = (await import(pathToFileURL(`${repo}/scripts/guards/lib.mjs`).href)).globToRegExp;
+const { HARNESS } = await import(pathToFileURL(`${repo}/scripts/guards/harness-change.mjs`).href);
+const { HARNESS: OLD_HARNESS } = await import(pathToFileURL(oldHarness).href);
+const scope = JSON.parse(readFileSync(`${repo}/docs/process/plan-scope.json`, 'utf8'));
+const DEPS = ['package.json', 'apps/*/package.json', 'packages/*/package.json', 'package-lock.json'];
+const PLANTED = ['evals/planted/cases/*/defect.patch'];
+const globs = [
+  ...new Set([
+    ...HARNESS.filter((g) => OLD_HARNESS.includes(g)),
+    ...scope.productPaths,
+    ...(scope.always ?? []),
+    ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),
+    ...Object.values(scope.aliases).flat(),
+    ...DEPS,
+    ...PLANTED,
+  ]),
+];
+const files = execFileSync('git', ['-C', repo, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+console.log(`tracked files: ${files.length}; globs compiled by both engines: ${globs.length}`);
+let changed = 0;
+for (const g of globs) {
+  const a = oldG(g);
+  const b = newG(g);
+  for (const f of files)
+    if (a.test(f) !== b.test(f)) {
+      changed++;
+      console.log(`CHANGED ${g}: ${f} old=${a.test(f)} new=${b.test(f)}`);
+    }
+}
+console.log(`(glob, file) pairs whose match changed: ${changed}`);
+const before = files.filter((f) => OLD_HARNESS.some((g) => oldG(g).test(f)));
+const after = files.filter((f) => HARNESS.some((g) => newG(g).test(f)));
+const gained = after.filter((f) => !before.includes(f));
+const lost = before.filter((f) => !after.includes(f));
+console.log(`harness files: before ${before.length} (old list, old engine), after ${after.length} (new list, new engine)`);
+console.log(`gained: ${JSON.stringify(gained)}`);
+console.log(`lost: ${JSON.stringify(lost)}`);

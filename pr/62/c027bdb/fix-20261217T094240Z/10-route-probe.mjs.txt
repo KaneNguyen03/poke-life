@@ -1,0 +1,25 @@
+import { pathToFileURL } from 'node:url';
+
+const dir = process.argv[2];
+const { checkScope } = await import(pathToFileURL(`${dir}/scripts/guards/plan-scope.mjs`).href);
+const { harnessFiles } = await import(pathToFileURL(`${dir}/scripts/guards/harness-change.mjs`).href);
+
+const alone = [
+  'apps/web/src/features/menu/myeslint.config.tsx',
+  'packages/domain/src/bowl-eslint.config.ts',
+  'apps/api/src/eslint.config.helper.ts',
+  'apps/api/src/orders-eslint.config.ts',
+  'apps/web/src/features/menu/eslint.config.tsx',
+  'apps/api/src/x.npmrc',
+  'apps/api/src/modules/orders/eslint.config.js',
+  'apps/api/eslint.config.js',
+  'eslint.config.js',
+  'e2e/eslint.config.mjs',
+  'apps/kiosk/eslint.config.ts',
+];
+for (const f of alone) {
+  const r = checkScope({ title: 'docs(x): x', body: '', files: [f] });
+  console.log(`${f}\t${r.ok ? 'PASS' : 'REFUSED'}\t${r.route}\t${harnessFiles([f]).length ? 'H' : '-'}`);
+}
+const lint = checkScope({ title: 'fix(api): x', body: '## Scope\n`apps/api/package.json`\n', files: ['apps/api/package.json'] });
+console.log(`apps/api/package.json lint script, fix named\t${lint.ok ? 'PASS' : 'REFUSED'}\t${lint.route}\t${harnessFiles(['apps/api/package.json']).length ? 'H' : '-'}`);
