@@ -18,9 +18,13 @@
 # any binary) is left out and recorded in <path-in-qa-logs>/not-kept.txt with its reason, name,
 # size and sha256; the save still exits 0 and prints "not kept: <n>".
 # Exit 0: saved, or nothing changed. Exit 2: a path outside the layout. Exit 1: try again later
-# or fix the call (the folder exists already, gitleaks or iconv is missing, the push failed).
-# Exit 3, "this content may not be kept": gitleaks flags a kept file, a file holds the value of a
-# token from the environment, or a single-file source is not text.
+# or fix the call (the folder exists already, a tool is missing, a file cannot be read or copied for
+# the scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the
+# push failed).
+# Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
+# message and its author, or does not report one of them as read to its end; the commit read back
+# before the push is not what the scan read; a file holds the value of a token from the environment;
+# or a single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
 # QA_LOGS_REPLACE=qa-log.md lets the regenerated QA log replace itself; nothing else is replaced.
 # Self-test: scripts/qa/qa.test.sh
@@ -36,6 +40,7 @@ if [ -n "$replace" ] && { [ "$replace" != qa-log.md ] || [ "$dest" != qa-log.md 
   exit 2
 fi
 [ -e "$src" ] || { echo "save-log: $src does not exist" >&2; exit 2; }
+shown="$src"; [ -d "$src" ] || shown="the file given"
 if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md)$ ]] || [[ "$dest" == *..* ]]; then
   echo "save-log: '$dest' does not follow the layout (see the header of this script)" >&2
   exit 2
@@ -43,15 +48,15 @@ fi
 
 for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
   val="${!var:-}"
-  if [ ${#val} -gt 8 ] && grep -rqF -- "$val" "$src"; then
-    echo "save-log: $src contains the value of \$$var; redact it first" >&2
+  if [ ${#val} -gt 8 ] && grep -rqsF -- "$val" "$src"; then
+    echo "save-log: $shown contains the value of \$$var; redact it first" >&2
     exit 3
   fi
 done
-for tool in gitleaks iconv node; do
+for tool in gitleaks iconv node timeout; do
   if ! command -v "$tool" >/dev/null; then
     echo "save-log: $tool is not installed, so nothing can be checked and scanned for secrets; nothing was saved." >&2
-    echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv and node, and run again." >&2
+    echo "          Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv, node and coreutils, and run again." >&2
     exit 1
   fi
 done
@@ -59,14 +64,18 @@ here="$(cd "$(dirname "$0")" && pwd)"
 not_text="$(cat "$here/not-text-exit")" || { echo "save-log: cannot read $here/not-text-exit; nothing was saved" >&2; exit 1; }
 stage="$(mktemp -d)"; scan="$(mktemp -d)"; tmp="$(mktemp -d)"
 trap 'rm -rf "$stage" "$scan" "$tmp"' EXIT
-if [ -d "$src" ]; then cp -R "$src/." "$stage/"; else cp "$src" "$stage/"; fi
+if ! { if [ -d "$src" ]; then cp -R "$src/." "$stage/"; else cp "$src" "$stage/"; fi; } 2>/dev/null; then
+  echo "save-log: a file or folder in the source could not be read, so it cannot be scanned; nothing was saved" >&2
+  exit 1
+fi
+chmod -R u+w "$stage"
 : > "$tmp/not-kept"
 while IFS= read -r -d '' f; do
   rel="${f#"$stage"/}"
   rc=0; why="$("$here/is-text.sh" "$f")" || rc=$?
   [ "$rc" = 0 ] && continue
-  if [ "$rc" != "$not_text" ]; then echo "save-log: $rel: $why; nothing was saved" >&2; exit 1; fi
-  if [ ! -d "$src" ]; then echo "save-log: $rel is not text ($why); nothing was saved" >&2; exit 3; fi
+  if [ "$rc" != "$not_text" ]; then echo "save-log: a file could not be checked for text ($why); nothing was saved" >&2; exit 1; fi
+  if [ ! -d "$src" ]; then echo "save-log: the file given is not text ($why); nothing was saved" >&2; exit 3; fi
   sum="(not a regular file)"
   if [ -f "$f" ] && [ ! -L "$f" ]; then sum="$(sha256sum < "$f" | cut -d' ' -f1)"; fi
   printf 'not text (%s): %s (%s bytes, sha256 %s)\n' "$why" "$rel" "$(stat -c %s -- "$f")" "$sum" >> "$tmp/not-kept"
@@ -77,23 +86,6 @@ if [ "$skipped" -gt 0 ]; then
   cat "$tmp/not-kept" >> "$stage/not-kept.txt"
   echo "save-log: $skipped file(s) not text, left out and recorded in not-kept.txt" >&2
 fi
-mkdir "$scan/0"; find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"
-n=0; printf '%s\t%s\n' "$scan/0/file.txt" "(file names)" > "$tmp/map"
-while IFS= read -r -d '' f; do
-  n=$((n + 1)); name=file.txt
-  if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
-  mkdir "$scan/$n" && cp "$f" "$scan/$n/$name"
-  printf '%s\t%s\n' "$scan/$n/$name" "${f#"$stage"/}" >> "$tmp/map"
-done < <(find "$stage" ! -type d -print0)
-code=0
-gitleaks dir "$scan" --no-banner --redact --verbose --log-level error --ignore-gitleaks-allow \
-  -c "$here/gitleaks-logs.toml" > "$tmp/found" 2>&1 || code=$?
-awk -F'\t' 'FILENAME == ARGV[1] { map[$1] = $2; next }
-  /^(File|Fingerprint):/ { for (k in map) { i = index($0, k); if (i) $0 = substr($0, 1, i - 1) map[k] substr($0, i + length(k)) } }
-  { print }' "$tmp/map" "$tmp/found"
-if [ "$code" -ne 0 ]; then echo "save-log: gitleaks found a secret in $src; nothing was saved" >&2; exit 3; fi
-rm -rf "$scan" "$tmp/map" "$tmp/found" "$tmp/not-kept"
-
 repo="$(git rev-parse --show-toplevel)"
 slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"
 url="${QA_LOGS_REMOTE:-https://github.com/$slug.git}"
@@ -101,29 +93,114 @@ if [ -z "${QA_LOGS_REMOTE:-}" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_ACTI
   url="https://x-access-token:${GH_TOKEN}@github.com/$slug.git"
 fi
 
-git -C "$tmp" init -q
-git -C "$tmp" remote add origin "$url"
-git -C "$tmp" config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
-git -C "$tmp" config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then git -C "$tmp" config credential.helper '!gh auth git-credential'; fi
+unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
+tgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$tmp" "$@"; }
+tgit init -q --template=
+tgit remote add origin "$url"
+tgit config user.name "${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name || echo qa-logs)}"
+tgit config user.email "${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email || echo qa-logs@users.noreply.github.com)}"
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ -z "${QA_LOGS_REMOTE:-}" ]; then tgit config credential.helper '!gh auth git-credential'; fi
+
+scan_limit=120
+mark="save-log-read-mark-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
+mkdir "$scan/0" "$scan/1"
+find "$stage" ! -type d -printf '%P\n' > "$scan/0/file.txt"; end_with_mark "$scan/0/file.txt"
+ident="$(for who in AUTHOR COMMITTER; do tgit var "GIT_${who}_IDENT" | sed -E 's/ [0-9]+ [-+][0-9]{4}$//'; done)"
+printf '%s\n%s\n' "$msg" "$ident" > "$scan/1/file.txt"
+end_with_mark "$scan/1/file.txt"
+label=("the list of file names" "the commit message and its author")
+copy=("(file names)" "(commit message and author)")
+uncopied=()
+n=1
+while IFS= read -r -d '' f; do
+  n=$((n + 1)); name=file.txt
+  if [[ "$(basename "$f")" =~ ^(run-[0-9]+|failed-jobs)\.log$ ]]; then name="$(basename "$f")"; fi
+  { mkdir "$scan/$n" && cat "$f" > "$scan/$n/$name" && end_with_mark "$scan/$n/$name"; } 2>/dev/null || uncopied+=("$n")
+  label[n]="${f#"$stage"/}"; copy[n]="$n/$name"
+done < <(find "$stage" ! -type d -print0)
+code=0
+(cd "$scan" && timeout -k 5 "$scan_limit" gitleaks dir . --no-banner --redact --log-level error --ignore-gitleaks-allow \
+  -c "$here/gitleaks-logs.toml" --report-format json --report-path "$tmp/report.json") > "$tmp/found" 2>&1 || code=$?
+case "$code" in
+  0 | 1) ;;
+  124) echo "save-log: gitleaks did not finish in $scan_limit s; nothing was saved" >&2; exit 1 ;;
+  *) cat "$tmp/found"; echo "save-log: gitleaks did not end normally (exit $code); nothing was saved" >&2; exit 1 ;;
+esac
+rc=0; check="$(node "$here/scan-check.mjs" "$tmp/report.json" "$scan" "$((n + 1))")" || rc=$?
+if [ "$rc" != 0 ]; then
+  cat "$tmp/found"
+  echo "save-log: the report of the secret scan could not be checked (gitleaks exit $code); nothing was saved" >&2
+  exit 1
+fi
+cleared=0
+if ! grep -qxE '(finding 0 .*|unread 0)' <<<"$check"; then
+  cleared=1
+  for i in "${!label[@]}"; do [ "$i" -lt 2 ] || copy[i]="${label[i]}"; done
+fi
+while read -r kind i rule line; do
+  [ "$kind" = finding ] || continue
+  printf 'RuleID:      %s\nFile:        %s\nLine:        %s\nFingerprint: %s:%s:%s\n\n' "$rule" "${copy[i]}" "$line" "${copy[i]}" "$rule" "$line"
+done <<<"$check"
+for i in "${uncopied[@]}"; do echo "save-log: ${copy[i]}: no scan copy could be made; nothing was saved" >&2; done
+unread="$(sed -n 's/^unread //p' <<<"$check")"
+[ "$cleared" = 1 ] || unread="$(grep -xE '0|1' <<<"$unread" || true)"
+for i in $unread; do
+  [[ " ${uncopied[*]} " == *" $i "* ]] || echo "save-log: ${label[i]}: the secret scan did not report it as read to its end; nothing was saved" >&2
+done
+if grep -q '^finding ' <<<"$check"; then echo "save-log: gitleaks found a secret in $shown; nothing was saved" >&2; fi
+[ "${#uncopied[@]}" = 0 ] || exit 1
+if grep -q '^finding ' <<<"$check"; then exit 3; fi
+[ -z "$unread" ] || exit 3
+rm -rf "$tmp/found" "$tmp/not-kept" "$tmp/report.json"
+scanned_blobs() {
+  if [ -d "$src" ]; then
+    mapfile -d '' paths < <(cd "$stage" && find . ! -type d -printf '%P\0')
+    sums=(); [ "${#paths[@]}" = 0 ] || mapfile -t sums < <(cd "$stage" && printf '%s\0' "${paths[@]}" | xargs -0 git hash-object --no-filters --)
+    for i in "${!paths[@]}"; do printf '%s %s\0' "${sums[i]}" "$dest/${paths[i]}"; done
+  else
+    printf '%s %s\0' "$(git hash-object --no-filters -- "$stage/$(basename "$src")")" "$dest"
+  fi | LC_ALL=C sort -z
+}
+readme=$'# qa-logs\n\nTest, review and live-scenario logs for poke-life. Append-only. Layout and index: docs/quality/README.md on main.\n'
+dest_re="$(sed 's/[.]/\\./g' <<<"$dest")"
+tree_of() { tgit ls-tree -r -z "$1" | sed -zE 's/^[0-7]+ [a-z]+ ([0-9a-f]+)\t/\1 /' | LC_ALL=C sort -z; }
+expected_tree() {
+  {
+    if [ -n "$parent" ]; then tree_of "$parent" | { grep -zvE "^[0-9a-f]+ $dest_re(/|$)" || true; }
+    else printf '%s README.md\0' "$(printf '%s' "$readme" | git hash-object --stdin)"; fi
+    scanned_blobs
+  } | LC_ALL=C sort -z
+}
+differs() {
+  if ! cmp -s <(expected_tree) <(tree_of HEAD); then echo "its files"; return; fi
+  [ "$(tgit cat-file commit HEAD | sed '1,/^$/d')" = "$(printf '%s\n' "$msg")" ] || { echo "its message"; return; }
+  [ "$(tgit log -1 --format='%an <%ae>%n%cn <%ce>' HEAD)" = "$ident" ] || echo "its author or committer"
+}
 
 for attempt in 1 2 3 4 5; do
-  if git -C "$tmp" fetch -q --depth 1 origin qa-logs 2>/dev/null; then
-    git -C "$tmp" checkout -q -B qa-logs FETCH_HEAD
+  if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
+    tgit checkout -q -B qa-logs FETCH_HEAD
   else
-    git -C "$tmp" checkout -q --orphan qa-logs
-    printf '# qa-logs\n\nTest, review and live-scenario logs for poke-life. Append-only. Layout and index: docs/quality/README.md on main.\n' > "$tmp/README.md"
+    tgit checkout -q --orphan qa-logs
+    printf '%s' "$readme" > "$tmp/README.md"
   fi
+  parent="$(tgit rev-parse -q --verify HEAD || true)"
   if [ -e "$tmp/$dest" ] && [ "$replace" != "$dest" ]; then
     echo "save-log: $dest already exists in qa-logs; logs are never overwritten" >&2
     exit 1
   fi
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
-  git -C "$tmp" add -A
-  if git -C "$tmp" diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
-  git -C "$tmp" commit -q -m "$msg"
-  if err="$(git -C "$tmp" push -q origin qa-logs 2>&1)"; then
-    sha="$(git -C "$tmp" rev-parse HEAD)"
+  tgit add -A
+  if tgit diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
+  tgit commit -q --cleanup=verbatim -m "$msg"
+  why="$(differs)"
+  if [ -n "$why" ]; then
+    echo "save-log: the commit to be pushed is not what the scan read ($why); nothing was saved" >&2
+    exit 3
+  fi
+  if err="$(tgit push -q origin qa-logs 2>&1)"; then
+    sha="$(tgit rev-parse HEAD)"
     echo "saved: $dest"
     [ "$skipped" -eq 0 ] || echo "not kept: $skipped (see $dest/not-kept.txt)"
     echo "commit: $sha"
