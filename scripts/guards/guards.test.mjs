@@ -433,6 +433,23 @@ test('harness files are recognised, product files are not', () => {
   );
 });
 
+test('gap 4: the lint config and CodeRabbit\'s instructions are harness files; the fix route refuses them, the deps route still takes packages/config/package.json', () => {
+  const files = ['.coderabbit.yaml', 'packages/config/eslint/index.js'];
+  assert.deepEqual(harnessFiles([...files, 'packages/domain/src/bowl.ts']), files);
+  for (const f of files) {
+    const r = checkScope({
+      title: 'fix(api): x',
+      body: `## Scope\n\`${f}\` \`apps/api/src/main.ts\`\n`,
+      files: [f, 'apps/api/src/main.ts'],
+    });
+    assert.ok(!r.ok, f);
+    assert.ok(r.lines.includes(`  HARNESS FILE: ${f} (harness changes go in their own PR)`), f);
+  }
+  const deps = ['packages/config/package.json', 'package-lock.json'];
+  assert.deepEqual(harnessFiles(deps), ['packages/config/package.json']);
+  assert.ok(checkScope({ title: 'chore(deps): update eslint', body: '', files: deps }).ok);
+});
+
 // --- the scripts as CI runs them --------------------------------------------------------------
 test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {
   const dir = mkdtempSync(join(tmpdir(), 'guards cli '));
