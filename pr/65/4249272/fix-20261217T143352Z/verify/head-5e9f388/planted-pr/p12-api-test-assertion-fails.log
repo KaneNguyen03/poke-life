@@ -1,0 +1,92 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+
+✔ values are stable for one checkout and differ between checkouts (164.554236ms)
+✔ the project name is a valid compose name for any directory name (213.457463ms)
+✔ DATABASE_URL follows the database port and name (104.059011ms)
+✔ WEB_ORIGINS follows the web port (133.751884ms)
+✔ an exported variable wins over each derived value (57.090785ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (182.40727ms)
+✔ a port in use stops the command and names the variable (122.175367ms)
+✔ a database port held by another checkout stops every command, not only db:up (192.882148ms)
+✔ this checkout's own database on the port is not a conflict (208.597463ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (659.340541ms)
+✔ scripts/docker.sh gets values for the development compose file only (150.48828ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (277.910324ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (176.925872ms)
+✔ the database port counts as own only with both this project and this checkout (314.174315ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (2224.081878ms)
+✔ the wrapper forwards SIGTERM to its command (116.650208ms)
+✔ a port held on IPv6 loopback only is still in use (62.115783ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (550.399051ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6032.043967
+
+ RUN  v5.1.2 <run>/tree/apps/api
+
+ ❯ |unit| src/health/health.controller.test.ts (2 tests | 1 failed) 487ms
+   ❯ health without a database (2)
+     × GET /healthz returns 200 with status ok 48ms
+[Nest] 783670  - 12/17/2026, 1:40:39 PM   ERROR [ProblemFilter] traceId=9fc06d41-01d3-45d6-a794-516fa29272de
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (<run>/tree/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file://<checkout>/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file://<checkout>/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file://<checkout>/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file://<checkout>/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 783670  - 12/17/2026, 1:40:39 PM   ERROR [ProblemFilter] traceId=4ef3e279-8fd5-4f7e-8b6e-c6e37d8de3a3
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (<run>/tree/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<checkout>/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file://<checkout>/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/health/health.controller.test.ts > health without a database > GET /healthz returns 200 with status ok
+AssertionError: expected { status: 'ok' } to deeply equal { status: 'planted' }
+
+- Expected
++ Received
+
+  {
+-   "status": "planted",
++   "status": "ok",
+  }
+
+ ❯ src/health/health.controller.test.ts:21:35
+     19|     const response = await fetch(`${baseUrl}/healthz`);
+     20|     expect(response.status).toBe(200);
+     21|     expect(await response.json()).toEqual({ status: 'planted' });
+       |                                   ^
+     22|   });
+     23|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 15 passed (16)
+      Tests  1 failed | 115 passed (116)
+   Start at  13:40:33
+   Duration  10.75s (tests 49%, import 46%, transform 4%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <run>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run>/tree/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit

@@ -1,0 +1,19 @@
+148 globs x 664 tracked files = 98272 pairs; 1508 matches; 0 differ
+src/{*.ts,*.tsx}	src/a.ts	old: throws: Invalid regular expression: /^src/(?:*\.ts|*\.tsx)$/: Nothing to repeat	new: takes
+src/{*.ts,*.tsx}	src/a.tsx	old: throws: Invalid regular expression: /^src/(?:*\.ts|*\.tsx)$/: Nothing to repeat	new: takes
+src/{*.ts,*.tsx}	src/x/a.ts	old: throws: Invalid regular expression: /^src/(?:*\.ts|*\.tsx)$/: Nothing to repeat	new: refuses
+{src/**,test/**}	src/a/b.ts	old: throws: Invalid regular expression: /^(?:src/**|test/**)$/: Nothing to repeat	new: takes
+{src/**,test/**}	test/c.ts	old: throws: Invalid regular expression: /^(?:src/**|test/**)$/: Nothing to repeat	new: takes
+src/{a?,b}.ts	src/.ts	old: takes	new: refuses
+src/{a?,b}.ts	src/a.ts	old: takes	new: refuses
+src/{a?,b}.ts	src/ax.ts	old: refuses	new: takes
+src/{a?,b}.ts	src/b.ts	old: takes	new: takes
+apps/{config*,x}/y	apps/confi/y	old: takes	new: refuses
+apps/{config*,x}/y	apps/configs/y	old: refuses	new: takes
+apps/{config*,x}/y	apps/x/y	old: takes	new: takes
+a/{b,{c,d}}/x	a/b/x	old: refuses	new: throws: glob "a/{b,{c,d}}/x": empty, nested or unbalanced braces
+a/{b,{c,d}}/x	a/c/x	old: refuses	new: throws: glob "a/{b,{c,d}}/x": empty, nested or unbalanced braces
+a/{}/x	a//x	old: takes	new: throws: glob "a/{}/x": empty, nested or unbalanced braces
+apps/web/src/{*.ts,*.tsx}	apps/web/src/main.tsx	old: throws: Invalid regular expression: /^apps/web/src/(?:*\.ts|*\.tsx)$/: Nothing to repeat	new: takes
+apps/{a?,b}/**	apps/ax/x	old: refuses	new: takes
+apps/{a?,b}/**	apps/a/x	old: takes	new: refuses
