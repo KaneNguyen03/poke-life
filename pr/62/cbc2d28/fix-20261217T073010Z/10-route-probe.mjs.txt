@@ -1,0 +1,31 @@
+import { pathToFileURL } from 'node:url';
+
+const dir = process.argv[2];
+const { checkScope } = await import(pathToFileURL(`${dir}/scripts/guards/plan-scope.mjs`).href);
+const { harnessFiles } = await import(pathToFileURL(`${dir}/scripts/guards/harness-change.mjs`).href);
+
+const PKG = 'packages/config/package.json';
+const LOCK = 'package-lock.json';
+const INDEX = 'packages/config/eslint/index.js';
+const scope = (...fs) => `## Scope\n${fs.map((f) => `\`${f}\``).join(' ')}\n`;
+const plugin = [{ field: 'devDependencies', name: 'eslint-plugin-x', before: undefined, after: '1.0.0' }];
+const major = [{ field: 'dependencies', name: 'eslint-plugin-react-hooks', before: '7.1.1', after: '8.0.0' }];
+const pkgFields = (k) => (f) => (f === PKG ? k : []);
+
+const S1 = ['apps/api/eslint.config.js', 'apps/api/src/modules/orders/qa-probe-users.ts'];
+const cases = [
+  ['S1 workspace config + probe, fix named', { title: 'fix(api): x', body: scope(...S1), files: S1 }],
+  ['S1 workspace config alone, docs title', { title: 'docs(api): x', body: '', files: [S1[0]] }],
+  ['S2a new plugin + lock, deps title', { title: 'chore(deps): add eslint-plugin-x', body: '', files: [PKG, LOCK], packageFields: pkgFields(['devDependencies']), packageEntries: () => plugin }],
+  ['S2b same, own fix PR named', { title: 'fix(lint): add eslint-plugin-x', body: scope(PKG, LOCK), files: [PKG, LOCK], packageFields: pkgFields(['devDependencies']), packageEntries: () => plugin }],
+  ['S2c major + config edit + lock, deps title', { title: 'fix(deps): update eslint-plugin-react-hooks to v8', body: '', files: [PKG, INDEX, LOCK], packageFields: pkgFields(['dependencies']), packageEntries: () => major }],
+  ['S2c same, fix title named', { title: 'fix(lint): update eslint-plugin-react-hooks to v8', body: scope(PKG, INDEX, LOCK), files: [PKG, INDEX, LOCK], packageFields: pkgFields(['dependencies']), packageEntries: () => major }],
+  ['S2d major + an apps/ file + lock, deps title', { title: 'fix(deps): x', body: '', files: [PKG, 'apps/api/src/main.ts', LOCK], packageFields: pkgFields(['dependencies']), packageEntries: () => major }],
+  ['N6 deeper package.json alone, test title', { title: 'test(lint): x', body: '', files: ['packages/config/eslint/package.json'] }],
+];
+
+for (const [name, input] of cases) {
+  const r = checkScope(input);
+  const why = r.lines.filter((l) => /^\s+[A-Za-z]/.test(l) || l.startsWith('Route') || l.startsWith('This PR')).map((l) => l.trim()).join(' / ');
+  console.log(`${name}\t${r.ok ? 'PASS' : 'REFUSED'}\t${r.route}\tlabel=${JSON.stringify(harnessFiles(input.files))}\t${why}`);
+}

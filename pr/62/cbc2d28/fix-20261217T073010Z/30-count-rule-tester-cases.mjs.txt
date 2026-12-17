@@ -1,0 +1,9 @@
+import { pathToFileURL } from 'node:url';
+import { RuleTester } from 'eslint';
+const counts = {};
+RuleTester.prototype.run = function (name, rule, { valid, invalid }) {
+  const all = [...valid, ...invalid].map((c) => (typeof c === 'string' ? { code: c } : c));
+  counts[name] = { cases: all.length, noOptions: all.filter((c) => !c.options).length };
+};
+for (const f of process.argv.slice(2)) await import(pathToFileURL(f).href);
+console.log(JSON.stringify(counts));

@@ -1,0 +1,26 @@
+PR #62, head cbc2d28 (clean clone, merged with main 6b7598c), answering review 6385853248. Each with its exit code:
+01 npm ci 0 | 02 npm run lint 0 | 03 npm run typecheck 0 | 04 npm test 0
+05 guards.test 0 (86/86), module-table.test 0 (11), module-table 0, doc-links.test 0, doc-links --list 0, defect-register.test 0, v1-checks 0, .coderabbit.yaml parse step 0
+06 bash scripts/qa/qa.test.sh 0 (321/321; output recovered from the run's open file after an evidence sed replaced the file)
+07 pr-title (main's copy) 0 | 08 plan-scope (main's copy, new body) 0, Route: none needed | 09 plan-scope (head's copy) 0
+
+Route table, the rows this round changes (10 probe, 11 main, 12 e64ecae, 13 head; H = labelled harness):
+case                                              | main 6b7598c        | e64ecae             | head cbc2d28
+S1 apps/api/eslint.config.js + a probe, fix named | fix PASS, -         | fix PASS, -         | fix REFUSED, H
+S1 apps/api/eslint.config.js alone, docs title    | no route REFUSED, - | no route REFUSED, - | none PASS, H
+S2a new plugin + lock, deps title                 | deps REFUSED, -     | deps REFUSED, H     | deps REFUSED, H (message: plan PR or exempt)
+S2b same, own fix PR named                        | fix PASS, -         | fix REFUSED, H      | fix REFUSED, H
+S2c major + eslint/index.js + lock, deps title    | deps REFUSED, -     | deps REFUSED, H     | deps PASS, H
+S2c same, fix title named                         | fix PASS, -         | fix REFUSED, H      | fix REFUSED, H
+S2d major + an apps/ file + lock, deps title      | deps REFUSED, -     | deps REFUSED, H     | deps REFUSED, H
+N6 packages/config/eslint/package.json alone      | no route REFUSED, - | none PASS, H        | none PASS, H
+The rows of the previous round (A1-E2) are pinned by tests that pass on the head (05).
+
+Red, then green:
+S1  20 test #62 S1 with e64ecae's HARNESS: exit 1 | 21 head: exit 0
+S2  22 test #62 S2 on e64ecae's guard: exit 1 | 23 head: exit 0
+S3  24 C1, C3, C4 on e64ecae: guards.test 0 and defect-register.test 0 (survive) | 25 head: C1-C5 each fail #62 S3, exit 1
+N4  26 the N4 block alone (26-n4-only.sh.txt) on e64ecae's archive-ci-run.sh: exit 1 | 27 head: exit 0 (6/6)
+N6  28 mutant P3: #62 N6 fails, exit 1
+N9  29 test #62 N9 on the previous HARNESS: exit 1
+N1  30 RuleTester cases without options: module-boundaries 48/50, pure-imports 0/17

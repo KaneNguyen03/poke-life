@@ -1,0 +1,8 @@
+S1 workspace config + probe, fix named	PASS	fix	label=[]	Route: fix between plan PRs. 2 changed.
+S1 workspace config alone, docs title	REFUSED	null	label=[]	This PR changes product paths but takes none of the routes: plan (the exact title of an open plan PR), / apps/api/eslint.config.js
+S2a new plugin + lock, deps title	REFUSED	deps	label=["packages/config/package.json"]	Route: dependency update. 2 changed. / NOT A REGISTRY VERSION UPDATE: packages/config/package.json: devDependencies.eslint-plugin-x: a new dependency (a dependency update changes versions only; add it in the plan PR that needs it, or in a fix(<scope>) PR that names the package.json under ## Scope)
+S2b same, own fix PR named	REFUSED	fix	label=["packages/config/package.json"]	Route: fix between plan PRs. 2 changed. / HARNESS FILE: packages/config/package.json (harness changes go in their own PR)
+S2c major + config edit + lock, deps title	REFUSED	deps	label=["packages/config/package.json","packages/config/eslint/index.js"]	Route: dependency update. 3 changed. / NOT A PACKAGE FILE: packages/config/eslint/index.js
+S2c same, fix title named	REFUSED	fix	label=["packages/config/package.json","packages/config/eslint/index.js"]	Route: fix between plan PRs. 3 changed. / HARNESS FILE: packages/config/package.json (harness changes go in their own PR) / HARNESS FILE: packages/config/eslint/index.js (harness changes go in their own PR)
+S2d major + an apps/ file + lock, deps title	REFUSED	deps	label=["packages/config/package.json"]	Route: dependency update. 3 changed. / NOT A PACKAGE FILE: apps/api/src/main.ts
+N6 deeper package.json alone, test title	PASS	none	label=["packages/config/eslint/package.json"]	Route: none needed (no product path changed).
