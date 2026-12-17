@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs';
+const [mainDir, e64Dir, headDir, mergedTsv] = process.argv.slice(2);
+const G = [];
+for (const [label, dir] of [['main', mainDir], ['e64ecae', e64Dir], ['head', headDir]]) {
+  G.push({
+    label,
+    P: await import(`${dir}/scripts/guards/plan-scope.mjs`),
+    H: await import(`${dir}/scripts/guards/harness-change.mjs`),
+  });
+}
+const merged = new Set(
+  readFileSync(mergedTsv, 'utf8').split('\n').filter(Boolean).map((l) => l.slice(l.indexOf('\t') + 1)),
+);
+const scope = G[0].P.loadScope();
+const mergedTitles = new Set(Object.values(scope.sections).map((s) => s.title).filter((t) => merged.has(t)));
+const CFG = 'packages/config/package.json';
+const LOCK = 'package-lock.json';
+const IDX = 'packages/config/eslint/index.js';
+const bump = { field: 'dependencies', name: 'eslint', before: '10.16.0', after: '10.17.0' };
+const major = { field: 'dependencies', name: 'eslint-plugin-react-hooks', before: '7.1.1', after: '8.0.0' };
+const added = { field: 'dependencies', name: 'eslint-plugin-x', before: undefined, after: '1.0.0' };
+const gh = { ...bump, after: 'github:eslint/eslint' };
+const PLAN = 'feat(chat): chat API and socket events';
+const C = (id, title, files, o = {}) => ({ id, title, files, ...o });
+const cases = [
+  // first review's table, rows this round could move
+  C('F1 index.js alone, docs title', 'docs(config): x', [IDX]),
+  C('F1 index.js alone, fix+scope', 'fix(lint): x', [IDX], { scope: true }),
+  C('F2 rule + guard, test title', 'test(guards): x', ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs']),
+  C('F5 cfg pkg scripts, fix+scope', 'fix(config): x', [CFG], { scope: true, fields: ['scripts'] }),
+  C('F6 cfg bump + lock, deps', 'chore(deps): update eslint', [CFG, LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('F7 cfg new dep + lock, deps', 'chore(deps): add plugin', [CFG, LOCK], { fields: ['dependencies'], entries: [added] }),
+  C('F7 cfg new dep + lock, fix+scope', 'fix(lint): add plugin', [CFG, LOCK], { scope: true, fields: ['dependencies'], entries: [added] }),
+  C('F7 cfg new dep + lock, plan+scope(pkg only)', PLAN, ['packages/contracts/src/chat.ts', CFG, LOCK], { scopeFiles: [CFG], fields: ['dependencies'], entries: [added] }),
+  C('F7 cfg new dep + lock, plan+scope(pkg+lock)', PLAN, ['packages/contracts/src/chat.ts', CFG, LOCK], { scopeFiles: [CFG, LOCK], fields: ['dependencies'], entries: [added] }),
+  C('F8 cfg pkg deleted, deps', 'chore(deps): x', [CFG], { fields: ['name', 'version', 'scripts', 'dependencies'] }),
+  C('F10 nested cfg eslint/package.json, docs', 'docs(config): x', ['packages/config/eslint/package.json']),
+  C('F13 move apps/api/eslint.config.js -> cfg, fix+scope', 'fix(lint): x', ['apps/api/eslint.config.js', 'packages/config/eslint/api.js'], { scope: true }),
+  C('F14 index.js + apps file, fix+scope', 'fix(api): x', [IDX, 'apps/api/src/main.ts'], { scope: true }),
+  C('F18 new plugin: pkg + index.js + lock, deps', 'chore(deps): add plugin', [CFG, IDX, LOCK], { fields: ['dependencies'], entries: [added] }),
+  C('F20 apps/api/eslint.config.js alone, fix+scope', 'fix(lint): x', ['apps/api/eslint.config.js'], { scope: true }),
+  C('F20b apps/api/eslint.config.js alone, docs', 'docs(lint): x', ['apps/api/eslint.config.js']),
+  C('F21 scripts/dev-env.mjs alone, docs', 'docs(dev): x', ['scripts/dev-env.mjs']),
+  C('F21b scripts/dev-env.mjs + apps file, fix+scope', 'fix(dev): x', ['scripts/dev-env.mjs', 'apps/api/src/main.ts'], { scope: true }),
+  C('F22 .prettierignore alone, docs', 'docs(lint): x', ['.prettierignore']),
+  C('F24 cfg bump + index.js + lock, deps', 'chore(deps): update', [CFG, IDX, LOCK], { fields: ['dependencies'], entries: [major] }),
+  // author's rows this round
+  C('S1 apps/api/eslint.config.js + probe, fix+scope', 'fix(api): x', ['apps/api/eslint.config.js', 'apps/api/src/modules/orders/qa-probe-users.ts'], { scope: true }),
+  C('S2c major + index.js + lock, fix(deps)', 'fix(deps): update eslint-plugin-react-hooks to v8', [CFG, IDX, LOCK], { fields: ['dependencies'], entries: [major] }),
+  C('S2c same, scripts changed', 'fix(deps): x', [CFG, IDX, LOCK], { fields: ['dependencies', 'scripts'], entries: [major] }),
+  C('S2c same, github: entry', 'fix(deps): x', [CFG, IDX, LOCK], { fields: ['dependencies'], entries: [gh] }),
+  C('S2d major + apps file + lock, deps', 'fix(deps): x', [CFG, 'apps/api/src/main.ts', LOCK], { fields: ['dependencies'], entries: [major] }),
+  // the widened deps route, probed
+  C('D1 cfg bump + .coderabbit.yaml, deps', 'chore(deps): x', [CFG, '.coderabbit.yaml', LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D2 cfg bump + scripts/guards file, deps', 'chore(deps): x', [CFG, 'scripts/guards/plan-scope.mjs', LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D3 cfg bump + apps/api/eslint.config.js, deps', 'chore(deps): x', [CFG, 'apps/api/eslint.config.js', LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D4 cfg bump + domain pkg + index.js, deps', 'chore(deps): x', [CFG, 'packages/domain/package.json', IDX, LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D5 domain pkg + index.js (no cfg pkg), deps', 'chore(deps): x', ['packages/domain/package.json', IDX, LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D6 cfg whitespace-only pkg + rule edit, deps', 'chore(deps): x', [CFG, 'packages/config/eslint/module-boundaries.js']),
+  C('D7 cfg bump + nested cfg package.json (scripts), deps', 'chore(deps): x', [CFG, 'packages/config/eslint/package.json', LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D8 cfg bump + packages/configx/x.js, deps', 'chore(deps): x', [CFG, 'packages/configx/x.js', LOCK], { fields: ['dependencies'], entries: [bump] }),
+  C('D9 cfg bump + packages/config/.npmrc, deps', 'chore(deps): x', [CFG, 'packages/config/.npmrc', LOCK], { fields: ['dependencies'], entries: [bump] }),
+  // the loose glob
+  C('L1 apps/web/src/features/menu/eslint.config.tsx alone, docs', 'docs(web): x', ['apps/web/src/features/menu/eslint.config.tsx']),
+  C('L2 apps/web/src/features/menu/myeslint.config.tsx alone, docs', 'docs(web): x', ['apps/web/src/features/menu/myeslint.config.tsx']),
+  C('L3 apps/api/src/eslint.config.helper.ts alone, docs', 'docs(api): x', ['apps/api/src/eslint.config.helper.ts']),
+  C('L4 packages/domain/src/bowl-eslint.config.ts alone, docs', 'docs(domain): x', ['packages/domain/src/bowl-eslint.config.ts']),
+  C('L5 apps/api/package.json "lint": "true", fix+scope', 'fix(api): x', ['apps/api/package.json'], { scope: true, fields: ['scripts'] }),
+];
+const v = (r) => `${r.route ?? 'no route'} ${r.ok ? 'PASS' : 'refused'}`;
+const reason = (r) => (r.ok ? '' : (r.lines.find((l) => /^  [A-Z]/.test(l)) ?? r.lines[0] ?? '').trim().split(':')[0]);
+console.log('| case | main 6b7598c | e64ecae | head cbc2d28 |');
+console.log('| --- | --- | --- | --- |');
+for (const c of cases) {
+  const named = c.scopeFiles ?? (c.scope ? c.files : []);
+  const body = named.length ? `## Scope\n${named.map((f) => `\`${f}\``).join(' ')}\n` : '';
+  const cells = G.map(({ P, H }) => {
+    const r = P.checkScope({
+      title: c.title,
+      body,
+      files: c.files,
+      scope,
+      mergedTitles,
+      packageFields: (f) => (f === CFG || f === 'apps/api/package.json' || f.endsWith('eslint/package.json') ? (c.fields ?? []) : []),
+      packageEntries: (f) => (f === CFG ? (c.entries ?? []) : []),
+    });
+    const lab = H.harnessFiles(c.files).length ? ', H' : '';
+    return `${v(r)}${lab}${reason(r) ? ` (${reason(r)})` : ''}`;
+  });
+  console.log(`| ${c.id} | ${cells.join(' | ')} |`);
+}

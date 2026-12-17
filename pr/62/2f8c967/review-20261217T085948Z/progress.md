@@ -1,0 +1,22 @@
+# PR 62 re-review progress (head 2f8c967 = merge(cbc2d28, main 5943ce2))
+- e64ecae ancestor ✓; new commits fa81976 32fd41a c0f2047 a8e522a e0032c1 cbc2d28; 8 files +141 -27 (e64ecae..cbc2d28)
+- HARNESS adds scripts/dev-env.mjs, **/eslint.config.*, .prettierignore
+- concern: **/eslint.config.* -> ^.*eslint\.config\.[^/]*$ matches product source like apps/web/src/x/eslint.config.tsx or foo-eslint.config.ts -> leaves product (harness never product) -> no route. TEST.
+- deps widening: harnessPackages = changed DEPS_PATHS ∩ HARNESS package.json (only packages/config/package.json); beside = changed non-DEPS harness files under that dir. nested packages/config/eslint/package.json rides, fields unjudged (not a workspace).
+- N4 fix: is-text.sh && cat (errexit exempt in && list)
+- npm ci 0, lint 0, typecheck 0, test 0 (logs/01, 02-*)
+- route table logs/10-route-table.md (routes3.mjs, 40 cases x main/e64/head): S1/S2 shapes as author says; D1 .coderabbit, D2 scripts/guards, D3 apps/api/eslint.config, D5 no cfg pkg, D8 packages/configx -> refused; D4/D6/D7 pass (labelled; all would pass none anyway). L1-L4 product files with *eslint.config.* names: main/e64 refused (route), head none PASS labelled (not lint configs: .tsx, helper, myeslint, bowl-eslint). L5 apps/api/package.json lint:true fix+scope PASS all three, unlabelled. F7 plan+scope naming pkg only -> NOT EXPLAINED package-lock.json (message names only the package.json).
+- S1 repro head (logs/11): config tests 97/97 exit 0, eslint exit 0 (unchanged), harnessFiles ["apps/api/eslint.config.js"], fix route refused HARNESS FILE.
+- lint-script hole (logs/12): apps/api/package.json lint "true" + orders->users: npm run lint -w @poke-life/api exit 0; harnessFiles []; v1-checks 8/8 hold. Planted lint cases only web (-w web) and domain (-w domain); none for api/contracts/config; none plants module-boundaries/pure-imports. => canary planted cases end the kind (next harness PR); this PR should name the hole in architecture.md:203 Does-not-see + Tradeoffs.
+- S3 (logs/13): C1-C5 red; C6 step shell: true {0}, C7 prior step overwrites file, C8 job defaults.run.shell survive; H1 rename, H2 plain step, H3 move -> green; H4 if: always() upload step -> red (honest edit refused).
+- N4 (logs/14): head 24/24; e64ecae script -> FAIL "the summary the save left out is not printed".
+- deps mutants (logs/15): P3 killed by #62 N6; W1, W5 killed; W2 (equivalent), W3 (any DEPS package.json folder), W4 (prefix w/o slash) survive — all riders harness/labelled.
+- ways (logs/16): exempt works; plan PR needs pkg + index.js + lockfile named (message names only the package.json).
+- N12 (logs/17): README row = all 20 HARNESS entries.
+- item 7: guards.test 86 ok, module-table 11/11, guard 0, doc-links 0/0, step 0, defect-register.test 0, v1-checks 0, no-exists-only(main) 0, pr-title(main) 0, plan-scope main/head 0 Route none, harness-change(main) 10 files; gitleaks 20 commits clean. Hygiene 0 in new commits/body/3 comments (no @coderabbit); author logs 43 files 0 (codebox anchor only). no added comments in 6 commits.
+- item 8 (logs/38): 2f8c967 parents cbc2d28 + 5943ce2 (= origin/main); merge brings 18 files (apps/web 17, e2e 1), 0 overlap with the PR's 12; PR's 12 = e64ecae's 12; merge-tree == HEAD tree 4c35b37. CI (logs/39): 21 jobs pass on 2f8c967 (runs 50002679945 CI, ...976 qa-scripts, ...978 defect-register, ...981 pr-guards, ...997 docs, 50002680000 planted).
+- CodeRabbit review 6387706117 at 2f8c967: 1 inline (harness-change.mjs:20) minor: **/eslint.config.* matches orders-eslint.config.ts (= my L2/L4). Merits: true. logs/40: only 3 globs use **/; boundary semantics change no tracked match -> fix in globToRegExp ends N5 + this. Rank Should-fix.
+- replay (logs/41): 15 PRs #61..#48, 1 difference #57 (intended); #47 gains e2e/eslint.config.mjs as harness, same verdict
+- qa.test.sh 321/321 exit 0 (logs/37), incl. the two new N4 lines.
+- ESLint v10.16.0 nested config (logs/42): apps/api/src/modules/orders/eslint.config.js with no rules -> forbidden import passes (exit 0): any-depth matching needed; S1 fix must keep depth, anchor basename.
+- Findings planned: S1 (loose **/ glob: product modules leave product; CodeRabbit inline 4959352354 agrees; fix globToRegExp boundary, 0 tracked matches change), S2 (lint-script hole unnamed in architecture.md:203 Does-not-see / Tradeoffs). Notes: S3 pin survivors C6-C8 + H4; deps survivors W2-W4; plan way needs lockfile named; eslint.config.helper.ts/.tsx still match after boundary fix; left N2 N3 N7 N11.

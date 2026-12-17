@@ -1,0 +1,68 @@
+[
+ {
+  "id": "P3",
+  "what": "the exception widened to a package.json at any depth (my first-round survivor)",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),",
+  "replace": "matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || /(^|\\/)package\\.json$/.test(f)),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL"
+  ]
+ },
+ {
+  "id": "W1",
+  "what": "beside: any harness file rides, wherever it is",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "        matchesAny(f, HARNESS) &&\n        harnessPackages.some((dir) => f.startsWith(dir)),",
+  "replace": "        matchesAny(f, HARNESS),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL"
+  ]
+ },
+ {
+  "id": "W2",
+  "what": "beside: any file under the folder rides, harness or not",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "        matchesAny(f, HARNESS) &&\n        harnessPackages.some((dir) => f.startsWith(dir)),",
+  "replace": "        harnessPackages.some((dir) => f.startsWith(dir)),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL"
+  ]
+ },
+ {
+  "id": "W3",
+  "what": "harnessPackages: every changed package.json, harness or not",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "(f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS) && matchesAny(f, HARNESS),",
+  "replace": "(f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL"
+  ]
+ },
+ {
+  "id": "W4",
+  "what": "beside: the folder prefix without its slash (packages/config matches packages/configx)",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "      .map((f) => f.slice(0, -'package.json'.length));",
+  "replace": "      .map((f) => f.slice(0, -'/package.json'.length));",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL"
+  ]
+ },
+ {
+  "id": "W5",
+  "what": "the harness message dropped (always the fix-route advice)",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "versionProblems(packageEntries(f), matchesAny(f, HARNESS))",
+  "replace": "versionProblems(packageEntries(f), false)",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL"
+  ]
+ }
+]

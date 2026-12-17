@@ -1,0 +1,170 @@
+[
+ {
+  "id": "C1",
+  "what": "the step ends || true",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml || true\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C2",
+  "what": "continue-on-error: true on the step",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n        continue-on-error: true\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C3",
+  "what": "--ignore-path=/dev/null dropped",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check .coderabbit.yaml\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C4",
+  "what": "the step checks another file",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null package.json\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C5",
+  "what": "if: false on the step",
+  "file": ".github/workflows/ci.yml",
+  "find": "      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n",
+  "replace": "      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n        if: false\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C6",
+  "what": "shell: true {0} on the step (the command never runs)",
+  "file": ".github/workflows/ci.yml",
+  "find": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "replace": "        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n        shell: true {0}\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C7",
+  "what": "a step before it overwrites .coderabbit.yaml with a valid file",
+  "file": ".github/workflows/ci.yml",
+  "find": "      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n",
+  "replace": "      - run: echo 'language: en-GB' > .coderabbit.yaml\n      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "C8",
+  "what": "the lint job gets defaults.run.shell: true {0}",
+  "file": ".github/workflows/ci.yml",
+  "find": "  lint:\n",
+  "replace": "  lint:\n    defaults:\n      run:\n        shell: true {0}\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "nonzero"
+ },
+ {
+  "id": "H1",
+  "what": "honest: the step renamed",
+  "file": ".github/workflows/ci.yml",
+  "find": "      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n",
+  "replace": "      - name: .coderabbit.yaml is valid YAML\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "0"
+ },
+ {
+  "id": "H2",
+  "what": "honest: another plain step added after lint",
+  "file": ".github/workflows/ci.yml",
+  "find": "      - run: npm run lint\n",
+  "replace": "      - run: npm run lint\n      - run: echo done\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "0"
+ },
+ {
+  "id": "H3",
+  "what": "honest: the step moved after npm run lint",
+  "file": ".github/workflows/ci.yml",
+  "find": "      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n      # lint, typecheck and unit run on a checkout with no dist/: workspace packages resolve to\n      # src/ through the @poke-life/source condition (apps/api imports @poke-life/contracts).\n      - run: npm run lint\n",
+  "replace": "      # lint, typecheck and unit run on a checkout with no dist/: workspace packages resolve to\n      # src/ through the @poke-life/source condition (apps/api imports @poke-life/contracts).\n      - run: npm run lint\n      - name: .coderabbit.yaml parses, or CodeRabbit falls back to its defaults\n        run: npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "0"
+ },
+ {
+  "id": "H4",
+  "what": "honest: a report upload with if: always() added to the job",
+  "file": ".github/workflows/ci.yml",
+  "find": "      - run: npm run lint\n",
+  "replace": "      - run: npm run lint\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: lint\n          path: reports/\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|S3\"; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "S3"
+  ],
+  "killed_when": "0"
+ }
+]
