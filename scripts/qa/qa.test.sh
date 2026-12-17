@@ -593,10 +593,10 @@ jq -n --arg b "$QA see [the review]($link). Verdict: pass" --arg sha "$sha" '{id
 jq -s . "${A}_pulls_11_reviews_21" > "${A}_pulls_11_reviews"
 jq -n --arg b "Walkthrough [open]($link) &amp;scope=$scopeval" '[{id:31, created_at:"2026-11-29T01:00:00Z", html_url:"https://x/c", body:$b}]' > "${A}_issues_11_comments"
 printf '#!/bin/sh\necho 41\n' > "$t/stub/run-list"; chmod +x "$t/stub/run-list"
-printf '#!/bin/sh\ncase "$*" in *--log*) echo "fetched %s" ;; *) echo "CI run 41: success" ;; esac\n' "$link" > "$t/stub/run-view"; chmod +x "$t/stub/run-view"
+printf '#!/bin/sh\ncase "$*" in *--log*) echo "fetched %s" ;; *) echo "CI run 41: success %s" ;; esac\n' "$link" "$link" > "$t/stub/run-view"; chmod +x "$t/stub/run-view"
 ok "$(stub "$here/archive-review.sh" 11 21)" 0 "archive-review.sh saves a review whose comments carry a scope= link"
-saved="$(for f in review.md comments.md run-41.log; do git -C "$t/remote.git" show "qa-logs:pr/11/1234567/review-20261129T020000Z/$f" 2>/dev/null; done)"
-ok "$(grep -o 'scope=masked' <<<"$saved" | wc -l)" 4 "the scope= value is masked in the review, the comment (also as &amp;) and the run log"
+saved="$(for f in review.md comments.md ci-runs.txt run-41.log; do git -C "$t/remote.git" show "qa-logs:pr/11/1234567/review-20261129T020000Z/$f" 2>/dev/null; done)"
+ok "$(grep -o 'scope=masked' <<<"$saved" | wc -l)" 5 "the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log"
 ok "$(grep -cF "${scopeval:4}" <<<"$saved")" 0 "and no part of the saved archive holds it"
 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
 evil='evil | name ](https://evil.example) [l](https://evil.example)'
