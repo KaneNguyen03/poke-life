@@ -29,8 +29,8 @@ name, size and sha256 (below). Its exit codes:
 
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
-| 0 | Saved (it prints `not kept: <n>` when files were left out), or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race, or the remote's `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
+| 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived |
+| 1 | Try again later or fix the call: the folder exists already with other content, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
 | 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
@@ -125,8 +125,11 @@ its id from the commit object itself (`git cat-file`), which a graft does not ch
 refs off, and its parent must be the tip of `qa-logs` it was made on. Any difference, whatever made
 it (a `.gitattributes` or `.gitignore` in the saved folder), refuses the push (exit 3) and names
 what differs, printing none of it. The push names that commit by its id; the script then fetches
-`qa-logs` and prints `saved:` only when the remote holds the commit, at its tip or under a save that
-landed after it, and exits 1 otherwise.
+`qa-logs`, up to five times with the push's back-off, and prints `saved:` only when the remote holds
+the commit, at its tip or under a save that landed after it. When the remote cannot be asked, or does
+not hold the commit, it exits 1 and says which. A folder that is in `qa-logs` already, byte for byte
+as scanned, is reported as saved, so a save whose outcome was unknown can be run again; other
+content there is refused and never overwritten.
 
 Every git call of the temporary repository starts from an empty environment (`env -i`) and gets
 only what the script names: `PATH`; the scanned author and committer (`GIT_AUTHOR_NAME` and
