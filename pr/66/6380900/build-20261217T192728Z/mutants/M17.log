@@ -1,0 +1,42 @@
+M17 the mark stays on the first arrival
+--- src/shared/ui/StatusTimeline.tsx
+- oldestFirst(after).findLast(
++ oldestFirst(after).find(
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (5 tests | 1 failed) 158ms
+   ❯ the status timeline (5)
+     × marks the newest when one update brings two events, and keeps the mark when an update brings none 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  19:26:08
+   Duration  678ms (import 49%, tests 38%, transform 11%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the newest when one update brings two events, and keeps the mark when an update brings none
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "2026-12-04T00:20:00.000Z:OUT_FOR_DELIVERY",
++   "2026-12-04T00:05:00.000Z:PREPARING",
+    "2026-12-04T00:05:00.000Z:PREPARING",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:65:8
+     63|       update([PLACED, PREPARING, OUT]),
+     64|       update([PLACED, PREPARING], [PREPARING, PLACED]),
+     65|     ]).toEqual([`${OUT.at}:${OUT.to}`, `${PREPARING.at}:${PREPARING.to…
+       |        ^
+     66|   });
+     67|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

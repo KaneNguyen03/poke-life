@@ -1,0 +1,82 @@
+M12 Yes, cancel it solid
+--- src/features/orders/OrderPage.tsx
+- data-action="confirm-cancel"
+            className={buttonClass('danger-quiet')}
++ data-action="confirm-cancel"
+            className={buttonClass()}
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (15 tests | 2 failed) 238ms
+   ❯ the one main action of each order-detail state (design §7.4.1) (2)
+     × is "Pay now" while awaiting payment, and none otherwise, while asking to cancel included 31ms
+     × draws "Cancel order" and "Yes, cancel it" danger-quiet and "Keep it" quiet 15ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 13 passed (15)
+   Start at  19:25:55
+   Duration  1.43s (import 58%, tests 24%, transform 18%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the one main action of each order-detail state (design §7.4.1) > is "Pay now" while awaiting payment, and none otherwise, while asking to cancel included
+AssertionError: expected [ [ 'Pay now' ], …(4) ] to deeply equal [ [ 'Pay now' ], [ 'Pay now' ], …(3) ]
+
+- Expected
++ Received
+
+@@ -2,10 +2,13 @@
+    [
+      "Pay now",
+    ],
+    [
+      "Pay now",
++     "Yes, cancel it",
+    ],
+    [],
+-   [],
++   [
++     "Yes, cancel it",
++   ],
+    [],
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:302:8
+    300|       solidActions(render(orderView(), { state: asking })),
+    301|       solidActions(render(orderView({ status: 'DELIVERED', paymentStat…
+    302|     ]).toEqual([['Pay now'], ['Pay now'], [], [], []]);
+       |        ^
+    303|   });
+    304|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the one main action of each order-detail state (design §7.4.1) > draws "Cancel order" and "Yes, cancel it" danger-quiet and "Keep it" quiet
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+@@ -2,8 +2,8 @@
+    {
+      "Cancel order": "danger-quiet",
+    },
+    {
+      "Keep it": "quiet",
+-     "Yes, cancel it": "danger-quiet",
++     "Yes, cancel it": "quiet",
+    },
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:318:8
+    316|       looks(render(orderView())),
+    317|       looks(render(orderView(), { state: { ...CANCEL_IDLE, step: 'aski…
+    318|     ]).toEqual([
+       |        ^
+    319|       { 'Cancel order': 'danger-quiet' },
+    320|       { 'Yes, cancel it': 'danger-quiet', 'Keep it': 'quiet' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

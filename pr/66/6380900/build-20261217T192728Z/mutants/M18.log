@@ -1,0 +1,39 @@
+M18 highlight fades under reduced motion too
+--- src/shared/ui/StatusTimeline.tsx
+- 'motion-safe:bg-transparent motion-safe:transition-colors
++ 'bg-transparent motion-safe:transition-colors
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (5 tests | 1 failed) 65ms
+   ❯ the status timeline (5)
+     × fades the highlight only without reduced motion, after holding it for --duration-highlight-hold, over --duration-highlight 8ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  19:26:10
+   Duration  831ms (import 65%, transform 15%, tests 15%, worker 4%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > fades the highlight only without reduced motion, after holding it for --duration-highlight-hold, over --duration-highlight
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:89:67
+     87|   it('fades the highlight only without reduced motion, after holding i…
+     88|     const fade = ARRIVED_FADE.split(' ');
+     89|     expect(fade.every((name) => name.startsWith('motion-safe:'))).toBe…
+       |                                                                   ^
+     90|     expect(fade).toEqual(
+     91|       expect.arrayContaining([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
