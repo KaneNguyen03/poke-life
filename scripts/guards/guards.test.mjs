@@ -461,6 +461,40 @@ test("gap 4: the lint config and CodeRabbit's instructions are harness files; th
   assert.ok(checkScope({ title: 'chore(deps): update eslint', body: '', files: deps }).ok);
 });
 
+const CONFIG_PKG = 'packages/config/package.json';
+test('harness, not product: the deps route still judges every field and entry of packages/config/package.json', () => {
+  const t = 'chore(deps): update eslint';
+  const files = [CONFIG_PKG, 'package-lock.json'];
+  const bump = { field: 'devDependencies', name: 'eslint', before: '10.16.0', after: '10.17.0' };
+  const deps = (fields, entry) =>
+    checkScope({
+      title: t,
+      body: '',
+      files,
+      packageFields: (f) => (f === CONFIG_PKG ? fields : []),
+      packageEntries: () => [entry],
+    });
+  assert.ok(deps(['devDependencies'], bump).ok);
+  assert.ok(!deps(['scripts'], bump).ok);
+  assert.ok(!deps(['devDependencies'], { ...bump, after: 'github:eslint/eslint' }).ok);
+});
+test('harness, not product: packages/config/package.json stays a product path, so its scripts pass no route', () => {
+  for (const [title, body] of [
+    ['chore(deps): x', ''],
+    ['fix(config): x', `## Scope\n\`${CONFIG_PKG}\`\n`],
+    ['docs(config): x', ''],
+  ])
+    assert.ok(
+      !checkScope({ title, body, files: [CONFIG_PKG], packageFields: () => ['scripts'] }).ok,
+      title,
+    );
+});
+test('harness, not product: a plan PR judges packages/config like any path outside its section', () => {
+  const t = 'feat(chat): chat API and socket events';
+  const files = ['packages/contracts/src/chat.ts', 'packages/config/eslint/index.js'];
+  assert.deepEqual(checkScope({ title: t, body: '', files }).unexplained, [files[1]]);
+  assert.ok(checkScope({ title: t, body: `## Scope\n\`${files[1]}\`\n`, files }).ok);
+});
 test('harness, not product: a lint rule and its guard, and no other file, need no route', () => {
   const files = ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'];
   const r = checkScope({ title: 'fix(lint): x', body: '', files });
