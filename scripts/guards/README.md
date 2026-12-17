@@ -44,8 +44,11 @@ a weakened lint rule or review instruction is labelled like any other check. Wha
 
 - **Labelled `harness`:** every PR that changes either, among them each dependency update of
   `packages/config/package.json` (ESLint and its plugins, typescript-eslint).
-- **deps:** unchanged; `packages/config/package.json` stays a product path, so the deps route
-  judges its fields and entries as before, and the fix route refuses it as a harness file.
+- **deps:** `packages/config/package.json` stays a product path, so the deps route judges its
+  fields and entries as before, and the fix route refuses it as a harness file. Beside it, the deps
+  route also takes the harness files under `packages/config/` (a plugin's major with the config
+  edit it needs). A new lint dependency is not a version update: it goes in an open plan PR that
+  names the `package.json` under `## Scope`, or in a PR that an `exempt` entry names, merged first.
 - **fix:** refuses them beside a product file, as every harness file.
 - **plan:** unchanged. Rows `1` and `4a` of `plan-scope.json` name `eslint.config.mjs`,
   `packages/config/**` and `packages/config/eslint/**`; both have merged (#12, #19), and no open

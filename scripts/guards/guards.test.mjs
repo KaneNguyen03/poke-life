@@ -520,6 +520,53 @@ test('#62 S1: every eslint.config file, a workspace not yet in the repository in
   assert.equal(checkScope({ title: 'docs(api): x', body: '', files: [probe[0]] }).route, 'none');
 });
 
+test('#62 S2: a lint dependency has a way in, and the guard names it', () => {
+  const [pkg, index, lock] = [CONFIG_PKG, 'packages/config/eslint/index.js', 'package-lock.json'];
+  const plugin = { field: 'devDependencies', name: 'eslint-plugin-x', after: '1.0.0' };
+  const major = {
+    field: 'dependencies',
+    name: 'eslint-plugin-react-hooks',
+    before: '7.1.1',
+    after: '8.0.0',
+  };
+  const run = (title, files, entry, fields = ['dependencies']) =>
+    checkScope({
+      title,
+      body: `## Scope\n${files.map((f) => `\`${f}\``).join(' ')}\n`,
+      files,
+      packageFields: (f) => (f === pkg ? fields : []),
+      packageEntries: () => [entry],
+    });
+  const added = run('chore(deps): add eslint-plugin-x', [pkg, lock], plugin);
+  assert.ok(!added.ok);
+  assert.match(
+    added.lines.join('\n'),
+    /an open plan PR that names this package\.json under ## Scope, or in a PR that an `exempt` entry names/,
+  );
+  assert.ok(
+    run('fix(lint): add eslint-plugin-x', [pkg, lock], plugin).lines.includes(
+      `  HARNESS FILE: ${pkg} (harness changes go in their own PR)`,
+    ),
+  );
+  const withConfig = run(
+    'fix(deps): update eslint-plugin-react-hooks to v8',
+    [pkg, index, lock],
+    major,
+  );
+  assert.ok(withConfig.ok, withConfig.lines.join('\n'));
+  assert.equal(withConfig.route, 'deps');
+  assert.ok(!run('fix(deps): x', [pkg, index, lock], major, ['scripts']).ok);
+  assert.ok(!run('fix(deps): x', [pkg, index, lock], { ...major, after: 'github:x/y' }).ok);
+  assert.ok(!run('fix(deps): x', [pkg, 'apps/api/src/main.ts', lock], major).ok);
+  assert.ok(
+    !run(
+      'fix(deps): x',
+      ['packages/domain/package.json', 'packages/config/eslint/index.js', lock],
+      major,
+    ).ok,
+  );
+});
+
 // --- the scripts as CI runs them --------------------------------------------------------------
 test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {
   const dir = mkdtempSync(join(tmpdir(), 'guards cli '));

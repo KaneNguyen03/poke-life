@@ -171,7 +171,10 @@ const SET = `${C}(?:\\s+(?:-\\s+)?${C})*`;
 export const RANGE = new RegExp(`^\\s*${SET}(?:\\s*\\|\\|\\s*${SET})*\\s*$`);
 const NPM = /^npm@\d+\.\d+\.\d+(?:\+sha(?:256|512)\.[0-9a-f]+)?$/;
 
-export function versionProblems(entries) {
+export function versionProblems(entries, harness = false) {
+  const where = harness
+    ? 'add it in an open plan PR that names this package.json under ## Scope, or in a PR that an `exempt` entry names, merged first'
+    : 'add it in the plan PR that needs it, or in a fix(<scope>) PR that names the package.json under ## Scope';
   const out = [];
   for (const e of entries) {
     if (e.field === 'packageManager') {
@@ -182,7 +185,7 @@ export function versionProblems(entries) {
     if (e.after === undefined) continue;
     if (e.before === undefined)
       out.push(
-        `${e.field}.${e.name}: a new dependency (a dependency update changes versions only; add it in the plan PR that needs it, or in a fix(<scope>) PR that names the package.json under ## Scope)`,
+        `${e.field}.${e.name}: a new dependency (a dependency update changes versions only; ${where})`,
       );
     else if (typeof e.after !== 'string' || !RANGE.test(e.after))
       out.push(
@@ -275,7 +278,18 @@ export function checkScope({
     return { ok: true, route: 'none', lines: ['Route: none needed (no product path changed).'] };
 
   if (DEPS_TITLE.test(title)) {
-    const bad = files.filter((f) => !matchesAny(f, DEPS_PATHS));
+    const harnessPackages = files
+      .filter(
+        (f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS) && matchesAny(f, HARNESS),
+      )
+      .map((f) => f.slice(0, -'package.json'.length));
+    const beside = files.filter(
+      (f) =>
+        !matchesAny(f, DEPS_PATHS) &&
+        matchesAny(f, HARNESS) &&
+        harnessPackages.some((dir) => f.startsWith(dir)),
+    );
+    const bad = files.filter((f) => !matchesAny(f, DEPS_PATHS) && !beside.includes(f));
     // A package.json may change only in its dependency fields: a `scripts` change here could turn
     // a CI job into a no-op (`"test": "true"`) behind a routine-looking update.
     const fields = files
@@ -287,9 +301,12 @@ export function checkScope({
       );
     const versions = files
       .filter((f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS))
-      .flatMap((f) => versionProblems(packageEntries(f)).map((p) => `${f}: ${p}`));
+      .flatMap((f) =>
+        versionProblems(packageEntries(f), matchesAny(f, HARNESS)).map((p) => `${f}: ${p}`),
+      );
     const lines = [
       `Route: dependency update. ${files.length} changed.`,
+      ...beside.map((f) => `  harness file beside its package.json (allowed, labelled): ${f}`),
       ...bad.map((f) => `  NOT A PACKAGE FILE: ${f}`),
       ...fields.map((f) => `  NOT A DEPENDENCY FIELD: ${f}`),
       ...versions.map((v) => `  NOT A REGISTRY VERSION UPDATE: ${v}`),
