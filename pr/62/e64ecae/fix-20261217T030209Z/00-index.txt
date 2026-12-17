@@ -1,0 +1,27 @@
+PR #62, head e64ecae (clean clone, merged with main 6b7598c). Each with its exit code:
+01 npm ci 0 | 02 npm run lint 0 | 03 npm run typecheck 0 | 04 npm test 0
+05 guards.test 0 (81/81), module-table.test 0 (11), module-table 0, doc-links.test 0, doc-links --list 0, .coderabbit.yaml parse step 0
+06 bash scripts/qa/qa.test.sh 0 (319/319)
+07 pr-title (main's copy) 0 | 08 plan-scope (main's copy, the new body) 0, Route: none needed
+
+The decision: a harness path is never a product path (plan-scope.mjs: product = product list less the harness list, but a package.json the deps route judges).
+What each guard does per case (10 probe, 11 main, 12 bc1c0df, 13 head):
+
+case                                                         | main 6b7598c                         | head e64ecae
+A1 deps title, packages/config/package.json + lockfile, bump | deps, pass                           | deps, pass
+A2 same, scripts field changed                               | deps, refused: NOT A DEPENDENCY FIELD | same
+A3 same, github: entry                                       | deps, refused: NOT A REGISTRY VERSION | same
+B1 packages/config/package.json alone, scripts, deps title   | deps, refused: scripts               | same
+B2 same, fix title naming it                                 | fix, PASS                            | fix, refused: HARNESS FILE (stricter)
+B3 same, docs title                                          | no route, refused                    | same
+C  fix title, apps/ + packages/config/ named                 | fix, PASS                            | fix, refused: HARNESS FILE (stricter)
+D1 plan 17 title, packages/config/ file not named            | plan, refused: NOT EXPLAINED         | same
+D2 same, named under ## Scope                                | plan, pass                           | same
+E1 module-boundaries.js + module-table.mjs, fix title        | fix, refused: HARNESS FILE           | none, PASS (the decision)
+E2 same, test(guards) title                                  | no route, refused                    | none, PASS (the decision)
+
+Self-tests: A, B, D are new tests; C is the gap 4 test; E is the new-rule test.
+14 head tests on main's guard: 3 fail (C gap 4, B, E), exit 1
+15 head tests on bc1c0df's guard: 1 fails (E, the new rule alone), exit 1
+16 head tests on the head guard: 81/81, exit 0
+17 mutant: product = product list less the harness list, no package.json exception: B fails (B1, B3 pass with no route), exit 1

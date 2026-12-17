@@ -1,0 +1,29 @@
+import { pathToFileURL } from 'node:url';
+
+const dir = process.argv[2];
+const { checkScope } = await import(pathToFileURL(`${dir}/scripts/guards/plan-scope.mjs`).href);
+
+const PKG = 'packages/config/package.json';
+const bump = [{ field: 'devDependencies', name: 'eslint', before: '10.16.0', after: '10.17.0' }];
+const scope = (...fs) => `## Scope\n${fs.map((f) => `\`${f}\``).join(' ')}\n`;
+const fields = (k) => (f) => (f === PKG ? k : []);
+
+const cases = [
+  ['A1 deps, devDependencies bump', { title: 'chore(deps): update eslint', body: '', files: [PKG, 'package-lock.json'], packageFields: fields(['devDependencies']), packageEntries: () => bump }],
+  ['A2 deps, scripts field', { title: 'chore(deps): update eslint', body: '', files: [PKG, 'package-lock.json'], packageFields: fields(['scripts']), packageEntries: () => bump }],
+  ['A3 deps, github: entry', { title: 'chore(deps): update eslint', body: '', files: [PKG, 'package-lock.json'], packageFields: fields(['devDependencies']), packageEntries: () => [{ ...bump[0], after: 'github:eslint/eslint' }] }],
+  ['B1 alone, scripts, deps title', { title: 'chore(deps): x', body: '', files: [PKG], packageFields: fields(['scripts']) }],
+  ['B2 alone, scripts, fix title named', { title: 'fix(config): x', body: scope(PKG), files: [PKG], packageFields: fields(['scripts']) }],
+  ['B3 alone, scripts, docs title', { title: 'docs(config): x', body: '', files: [PKG], packageFields: fields(['scripts']) }],
+  ['C fix, apps + packages/config, named', { title: 'fix(api): x', body: scope('apps/api/src/main.ts', 'packages/config/eslint/index.js'), files: ['apps/api/src/main.ts', 'packages/config/eslint/index.js'] }],
+  ['D1 plan 17, packages/config unnamed', { title: 'feat(chat): chat API and socket events', body: '', files: ['packages/contracts/src/chat.ts', 'packages/config/eslint/index.js'] }],
+  ['D2 plan 17, packages/config named', { title: 'feat(chat): chat API and socket events', body: scope('packages/config/eslint/index.js'), files: ['packages/contracts/src/chat.ts', 'packages/config/eslint/index.js'] }],
+  ['E1 rule + guard, fix title named', { title: 'fix(lint): x', body: scope('packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'), files: ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'] }],
+  ['E2 rule + guard, test title', { title: 'test(guards): x', body: '', files: ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'] }],
+];
+
+for (const [name, input] of cases) {
+  const r = checkScope(input);
+  const why = r.lines.filter((l) => /^\s+[A-Z]/.test(l) || l.startsWith('Route') || l.startsWith('This PR')).map((l) => l.trim()).join(' / ');
+  console.log(`${name}\t${r.ok ? 'PASS' : 'REFUSED'}\t${r.route}\t${why}`);
+}
