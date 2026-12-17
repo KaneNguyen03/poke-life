@@ -51,6 +51,18 @@ describe('DemoPanel', () => {
   });
 });
 
+describe('the demo panel’s main action', () => {
+  it('fills "Try the demo" with brand and keeps "Open admin view" quiet once a demo runs', () => {
+    const guest = { ...USER, sandboxId: '00000000-0000-4000-8000-000000000502' };
+    const filled = (html: string) =>
+      (/<button [^>]*class="([^"]*)"/.exec(html)?.[1] ?? '').split(' ').includes('bg-brand');
+    expect([
+      filled(renderPanel({ status: 'signed-out' })),
+      filled(renderPanel({ status: 'signed-in', user: guest })),
+    ]).toEqual([true, false]);
+  });
+});
+
 describe('openAdminView', () => {
   const open = vi.fn<(url: string, target: string) => object | null>();
 

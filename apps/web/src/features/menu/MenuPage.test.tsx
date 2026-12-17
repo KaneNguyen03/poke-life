@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
-import type { ApiClient } from '../../shared/api/client.js';
+import type { ApiClient, SessionState } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import { menuQuery, MenuPage } from './MenuPage.js';
 
@@ -13,10 +13,14 @@ const api = vi.hoisted(() => ({
   calls: [] as string[][],
 }));
 
+const visitor = vi.hoisted((): { session: SessionState } => ({
+  session: { status: 'signed-out' },
+}));
+
 vi.mock('../../shared/api/browser.js', () => ({
   clientFor: () => ({
     slot: 'customer',
-    getState: () => ({ status: 'signed-out' }),
+    getState: () => visitor.session,
     publicGet: async (path: string, parser: { parse(value: unknown): unknown }) => {
       api.calls.push(['publicGet', path]);
       const answer = api.answers.shift();
@@ -65,6 +69,11 @@ const PRODUCTS_BY_SLUG = [
 
 const loads = (body: unknown) => () => Promise.resolve(body);
 const fails = () => Promise.reject(new ApiError(503, 'UNAVAILABLE'));
+
+const solidActions = (html: string) =>
+  [...html.matchAll(/<(?:a|button) [^>]*class="([^"]*)"/g)].filter(([, classes = '']) =>
+    classes.split(' ').includes('bg-brand'),
+  ).length;
 
 function renderMenu(queryClient: QueryClient) {
   const html = renderToStaticMarkup(
@@ -138,6 +147,49 @@ describe('MenuPage', () => {
 
     expect(sections).toEqual([]);
     expect(alert).toBe('Something went wrong. Try again.');
+  });
+
+  it('links the build-your-own banner to /build and leads with the Classic Salmon hero, loaded first', () => {
+    const { html } = renderMenu(queryClient);
+    const hero = /<img [^>]*>/.exec(html)?.[0] ?? '';
+    const banner = /<section [^>]*bg-brand-soft[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? '';
+    expect({
+      banner: /<a [^>]*href="\/build"[^>]*>([^<]*)<\/a>/.exec(banner)?.[1],
+      heroAlt: /alt="([^"]*)"/.exec(hero)?.[1],
+      heroFirst: hero.includes('fetchPriority="high"'),
+    }).toEqual({
+      banner: 'Build a bowl',
+      heroAlt: 'Classic Salmon poke bowl, from above',
+      heroFirst: true,
+    });
+  });
+
+  it('keeps one solid brand action: "Try the demo" when signed out, none once a demo runs', async () => {
+    api.answers.push(loads(PRODUCTS_BY_SLUG));
+    await queryClient.query(menu());
+    const signedOut = renderMenu(queryClient).html;
+    visitor.session = {
+      status: 'signed-in',
+      user: {
+        id: '00000000-0000-4000-8000-000000000003',
+        email: 'guest-1@sandbox.invalid',
+        name: 'Demo guest',
+        phone: null,
+        role: 'CUSTOMER',
+        locale: 'en',
+        sandboxId: '00000000-0000-4000-8000-000000000502',
+      },
+    };
+    const demoRunning = renderMenu(queryClient).html;
+    visitor.session = { status: 'signed-out' };
+
+    expect([solidActions(signedOut), solidActions(demoRunning)]).toEqual([1, 0]);
+  });
+
+  it('holds the screen’s height under the loading line, so the footer does not jump when the menu arrives', () => {
+    const { html } = renderMenu(queryClient);
+    const line = /<p role="status" class="([^"]*)"/.exec(html)?.[1] ?? '';
+    expect(line.split(' ')).toContain('min-h-svh');
   });
 
   it('shows the loading text before the first answer', () => {

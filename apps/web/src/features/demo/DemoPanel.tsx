@@ -7,6 +7,7 @@ import { homePathFor } from '../../shared/api/slot.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { iconClass } from '../../shared/ui/Icon.js';
 
 const DEMO_ERRORS: Partial<Record<ErrorCode, MessageKey>> = {
   DEMO_FULL: 'demo.error.DEMO_FULL',
@@ -90,9 +91,16 @@ export function DemoActions({
   const { t } = useI18n();
   const tryDemo = offer === 'try-demo';
   return (
-    <div data-testid="demo-panel" className="flex flex-col items-start gap-2">
-      <p className="text-sm text-muted">{t(tryDemo ? 'demo.intro' : 'demo.guestIntro')}</p>
-      <button type="button" className={buttonClass()} disabled={busy} onClick={onAct}>
+    <div data-testid="demo-panel" className="flex flex-col items-start gap-4">
+      <p>{t(tryDemo ? 'demo.intro' : 'demo.guestIntro')}</p>
+      <button
+        type="button"
+        className={
+          tryDemo ? `${buttonClass()} ${iconClass('arrow', 'after')}` : buttonClass('quiet')
+        }
+        disabled={busy}
+        onClick={onAct}
+      >
         {t(tryDemo ? 'demo.try' : 'demo.openAdmin')}
       </button>
       {outcome.popupBlocked && !tryDemo ? (
