@@ -27,7 +27,7 @@ review on `.github/**`, a repository setting that is Kane's call.
 ## Routes for a product change
 
 "Product paths" are `apps/`, `packages/`, `infra/`, `e2e/`, `scripts/docker.sh`,
-`playwright.config.ts`, `wrangler.jsonc` (every merge deploys the web with it), `.env.example`, the root `package.json`, `package-lock.json` and `.nvmrc`.
+`playwright.config.ts`, `wrangler.jsonc` (every merge deploys the web with it), `.env.example`, the root `package.json`, `package-lock.json` and `.nvmrc`, less every harness path (`harness-change`, above) but a `package.json` the **deps** route judges: a harness path is never a product path.
 A PR that changes none of them (documents, the harness) needs no route. Every other PR takes
 exactly one route, and `plan-scope` prints which one at the top of its log (`Route: ...`), so the
 reviewer sees at a glance how the PR was judged.
@@ -44,15 +44,14 @@ instruction is labelled like any other check. What that does to each PR:
 
 - **Labelled `harness`:** every PR that changes either, among them each dependency update of
   `packages/config/package.json` (ESLint and its plugins, typescript-eslint).
-- **deps:** unchanged; it takes `packages/config/package.json`, as before.
-- **fix:** refuses both, as every harness file.
+- **deps:** unchanged; `packages/config/package.json` stays a product path, so the deps route
+  judges its fields and entries as before, and the fix route refuses it as a harness file.
+- **fix:** refuses both beside a product file, as every harness file.
 - **plan:** unchanged. Rows `1` and `4a` of `plan-scope.json` name `packages/config/**` and
   `packages/config/eslint/**`; both have merged (#12, #19), and no open section names a path under
   `packages/config/`. An open plan PR can still change one by naming it under `## Scope`.
-- **none:** `.coderabbit.yaml` is not a product path, so a PR that changes it and no product
-  path needs no route. `packages/config/` is still a product path (`packages/**`), so a PR that
-  changes it needs a route, and only deps and plan are left: a lint fix like #57, or a lint change
-  that comes with its guard, has no route until `exempt` names it.
+- **none:** a PR that changes `.coderabbit.yaml` or `packages/config/**` (its `package.json`
+  aside) and no product path needs no route, as a lint fix like #57 or a rule with its guard.
 
 On the **deps** route a `package.json` may change only in `dependencies`, `devDependencies`,
 `peerDependencies`, `optionalDependencies`, `overrides`, `engines` and `packageManager`; a change to
