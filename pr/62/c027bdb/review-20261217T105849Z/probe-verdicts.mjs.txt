@@ -1,0 +1,56 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+const dirs = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
+const V = {};
+for (const [label, dir] of Object.entries(dirs)) {
+  const L = await import(`${dir}/scripts/guards/lib.mjs`);
+  const H = await import(`${dir}/scripts/guards/harness-change.mjs`);
+  const P = await import(`${dir}/scripts/guards/plan-scope.mjs`);
+  const src = readFileSync(`${dir}/scripts/guards/plan-scope.mjs`, 'utf8');
+  const deps = /const DEPS_PATHS = \[([\s\S]*?)\];/.exec(src)[1].match(/'[^']*'/g).map((s) => s.slice(1, -1));
+  const scope = JSON.parse(readFileSync(`${dir}/docs/process/plan-scope.json`, 'utf8'));
+  const expand = (globs) => globs.flatMap((g) => (g.startsWith('@') ? scope.aliases[g.slice(1)] : [g]));
+  V[label] = {
+    harness: (f) => L.matchesAny(f, H.HARNESS),
+    product: (f) => L.matchesAny(f, scope.productPaths) && (!L.matchesAny(f, H.HARNESS) || L.matchesAny(f, deps)),
+    deps: (f) => L.matchesAny(f, deps),
+    planted: (f) => L.matchesAny(f, P.PLANTED_APPLICATION),
+    always: (f) => L.matchesAny(f, scope.always ?? []),
+    sections: Object.fromEntries(Object.entries(scope.sections).map(([id, s]) => [id, (f) => P.inSection(f, expand(s.paths))])),
+  };
+}
+const head = Object.values(dirs).at(-1);
+const tracked = execFileSync('git', ['ls-files'], { cwd: head, encoding: 'utf8' }).split('\n').filter(Boolean);
+const made = [
+  'apps/api/src/orders-eslint.config.ts', 'apps/web/src/features/menu/myeslint.config.tsx', 'packages/domain/src/bowl-eslint.config.ts',
+  'apps/api/src/eslint.config.helper.ts', 'apps/web/src/features/menu/eslint.config.tsx', 'apps/api/src/x.npmrc', 'apps/api/.npmrc', '.npmrc',
+  'apps/api/src/modules/orders/eslint.config.js', 'apps/kiosk/eslint.config.ts', 'eslint.config.js', 'eslint.config.mjs', 'e2e/eslint.config.cts',
+  'apps/api/eslint.config.jsx', 'apps/api/eslint.config.json', 'apps/api/.eslintrc.json', 'apps/api/eslint.config.d.ts',
+  'apps/web/src/shared/i18n/locales/en.json', 'apps/web/src/features/menu/menu-locales/en.json', 'apps/web/src/xlocales/en.json', 'apps/web/src/locales/en.json',
+  'packages/config/eslint/package.json', 'packages/config/x/y.js', 'evals/planted/cases/x/defect.patch', 'evals/planted/cases/x/y/defect.patch',
+  'apps/api/src/{id}.ts', 'docs/eslint.config.md', 'apps/web/src/routes/[id].tsx',
+];
+const paths = [...new Set([...tracked, ...made])];
+const labels = Object.keys(V);
+const out = [];
+const counts = {};
+for (const kind of ['harness', 'product', 'deps', 'planted', 'always']) {
+  for (const l of labels) counts[`${kind}:${l}`] = paths.filter((f) => V[l][kind](f)).length;
+  for (let i = 1; i < labels.length; i++) {
+    const [a, b] = [labels[i - 1], labels[i]];
+    for (const f of paths) if (V[a][kind](f) !== V[b][kind](f)) out.push(`${kind}: ${f}: ${a} ${V[a][kind](f)} -> ${b} ${V[b][kind](f)}`);
+  }
+}
+for (const id of Object.keys(V[labels[0]].sections)) {
+  for (let i = 1; i < labels.length; i++) {
+    const [a, b] = [labels[i - 1], labels[i]];
+    const fa = V[a].sections[id], fb = V[b].sections[id];
+    if (!fa || !fb) continue;
+    for (const f of paths) if (fa(f) !== fb(f)) out.push(`section ${id}: ${f}: ${a} ${fa(f)} -> ${b} ${fb(f)}`);
+  }
+}
+console.log(`paths: ${tracked.length} tracked + ${made.length} made up`);
+console.log('tracked counts:', JSON.stringify(Object.fromEntries(Object.entries(counts))));
+for (const kind of ['harness']) for (const l of labels) console.log(`${kind} among tracked files, ${l}: ${tracked.filter((f) => V[l][kind](f)).length}`);
+console.log(`verdict differences between consecutive versions: ${out.length}`);
+for (const o of out) console.log('  ' + o);

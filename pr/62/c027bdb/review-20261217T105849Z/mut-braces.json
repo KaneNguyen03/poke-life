@@ -1,0 +1,44 @@
+[
+ {
+  "id": "B1",
+  "what": "HARNESS gains '**/{*.npmrc,.npmrc}' (a wildcard in braces)",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "  '.npmrc',\n",
+  "replace": "  '.npmrc',\n  '**/{*.npmrc,.npmrc}',\n",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|Nothing to repeat|SyntaxError\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "Nothing",
+   "Syntax"
+  ]
+ },
+ {
+  "id": "B2",
+  "what": "plan section 14 gains 'apps/web/src/{*.ts,*.tsx}'",
+  "file": "docs/process/plan-scope.json",
+  "find": "\"apps/web/src/features/admin/orders/**\"",
+  "replace": "\"apps/web/src/features/admin/orders/**\", \"apps/web/src/{*.ts,*.tsx}\"",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|Nothing to repeat|SyntaxError\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "Nothing",
+   "Syntax"
+  ]
+ },
+ {
+  "id": "B3",
+  "what": "productPaths gains 'apps/{a?,b}/**' (silently wrong, no throw)",
+  "file": "docs/process/plan-scope.json",
+  "find": "\"apps/**\",",
+  "replace": "\"apps/**\", \"apps/{a?,b}/**\",",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok|Nothing to repeat|SyntaxError\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok",
+   "Nothing",
+   "Syntax"
+  ]
+ }
+]

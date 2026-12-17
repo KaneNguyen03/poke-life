@@ -1,0 +1,19 @@
+B1: exit 1 -> self-test red | HARNESS gains '**/{*.npmrc,.npmrc}' (a wildcard in braces)
+    FAIL #13 passes on the plan route
+         Invalid regular expression: /^(?:.*/)?(?:*\.npmrc|\.npmrc)$/: Nothing to repeat
+    FAIL #14 passes: its two outside paths are named in ## Scope
+         Invalid regular expression: /^(?:.*/)?(?:*\.npmrc|\.npmrc)$/: Nothing to repeat
+B2: exit 0 -> self-test green | plan section 14 gains 'apps/web/src/{*.ts,*.tsx}'
+B3: exit 0 -> self-test green | productPaths gains 'apps/{a?,b}/**' (silently wrong, no throw)
+clone clean after run
+## section 14 holds apps/web/src/{*.ts,*.tsx}, plan-scope after the merge:
+plan PR 14 title: plan true
+any other PR: fix true
+
+restored: clean
+## section 14 also holds apps/web/src/{*.ts,*.tsx}, head plan-scope:
+plan PR 14 changing apps/web/src/features/admin/orders/Board.tsx -> plan pass
+plan PR 14 changing apps/web/src/main.tsx -> THROWS: Invalid regular expression: /^apps/web/src/(?:*\.ts|*\.tsx)$/: Nothing to repeat
+plan PR 14 changing apps/api/src/main.ts -> THROWS: Invalid regular expression: /^apps/web/src/(?:*\.ts|*\.tsx)$/: Nothing to repeat
+
+restored: clean

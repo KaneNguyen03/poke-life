@@ -1,0 +1,86 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+const [mainDir, prevDir, headDir] = process.argv.slice(2);
+const OLD = await import(`${mainDir}/scripts/guards/lib.mjs`);
+const NEW = await import(`${headDir}/scripts/guards/lib.mjs`);
+const sources = new Map();
+const add = (src, globs) => {
+  for (const g of globs) {
+    if (typeof g !== 'string') continue;
+    if (!sources.has(g)) sources.set(g, new Set());
+    sources.get(g).add(src);
+  }
+};
+for (const [label, dir] of [['main', mainDir], ['2f8c967', prevDir], ['head', headDir]]) {
+  const H = await import(`${dir}/scripts/guards/harness-change.mjs`);
+  const P = await import(`${dir}/scripts/guards/plan-scope.mjs`);
+  add(`HARNESS (${label})`, H.HARNESS);
+  add(`PLANTED_APPLICATION (${label})`, P.PLANTED_APPLICATION);
+  const src = readFileSync(`${dir}/scripts/guards/plan-scope.mjs`, 'utf8');
+  const deps = /const DEPS_PATHS = \[([\s\S]*?)\];/.exec(src)[1].match(/'[^']*'/g).map((s) => s.slice(1, -1));
+  add(`DEPS_PATHS (${label})`, deps);
+  const scope = JSON.parse(readFileSync(`${dir}/docs/process/plan-scope.json`, 'utf8'));
+  add(`productPaths (${label})`, scope.productPaths);
+  add(`always (${label})`, scope.always ?? []);
+  for (const [name, a] of Object.entries(scope.aliases)) if (Array.isArray(a)) add(`alias @${name} (${label})`, a);
+  for (const [id, s] of Object.entries(scope.sections))
+    add(`plan section ${id} (${label})`, s.paths.filter((p) => !p.startsWith('@')));
+}
+const test = readFileSync(`${headDir}/scripts/guards/guards.test.mjs`, 'utf8');
+for (const m of test.matchAll(/globToRegExp\('([^']+)'\)/g)) add('guards.test.mjs globToRegExp', [m[1]]);
+const tracked = execFileSync('git', ['ls-files'], { cwd: headDir, encoding: 'utf8' }).split('\n').filter(Boolean);
+
+function edges(g) {
+  const parts = [];
+  for (let i = 0; i < g.length; i++) {
+    const c = g[i];
+    if (c === '*' && g[i + 1] === '*') {
+      if (g[i + 2] === '/') { parts.push(['', 'd/', 'd/e/', 'x', 'x.', '/']); i += 2; }
+      else { parts.push(['', 'f', 'd/f', '.f']); i += 1; }
+    } else if (c === '*') parts.push(['', 'x', 'x/y', '.x']);
+    else if (c === '?') parts.push(['x', '', 'xy', '/']);
+    else if (c === '{' && g.indexOf('}', i) > i) {
+      const close = g.indexOf('}', i);
+      const alts = g.slice(i + 1, close).split(',');
+      parts.push([...alts, g.slice(i, close + 1), alts.join(','), '', `${alts[0]}x`]);
+      i = close;
+    } else parts.push([c]);
+  }
+  let out = [''];
+  for (const p of parts) {
+    const next = [];
+    for (const a of out) for (const b of p) next.push(a + b);
+    out = next.length > 400 ? next.filter((_, k) => k % Math.ceil(next.length / 400) === 0) : next;
+  }
+  return [...new Set(out.map((s) => s.replace(/^\/+/, '')))].filter(Boolean);
+}
+let pairs = 0;
+const diffs = [];
+const trackedDiffs = [];
+for (const [g, srcs] of sources) {
+  const o = OLD.globToRegExp(g), n = NEW.globToRegExp(g);
+  for (const f of tracked) {
+    pairs++;
+    if (o.test(f) !== n.test(f)) trackedDiffs.push([g, f, o.test(f), n.test(f)]);
+  }
+  for (const f of edges(g)) {
+    pairs++;
+    if (o.test(f) !== n.test(f)) diffs.push([g, f, o.test(f), n.test(f), [...srcs].join('; ')]);
+  }
+}
+console.log(`globs: ${sources.size} distinct (from ${[...new Set([...sources.values()].flatMap((s) => [...s].map((x) => x.replace(/ \(.*\)$/, ''))))].length} kinds of source)`);
+console.log(`tracked files: ${tracked.length}; pairs compared: ${pairs}`);
+console.log(`tracked pairs that differ: ${trackedDiffs.length}`);
+for (const d of trackedDiffs) console.log('  TRACKED', JSON.stringify(d));
+console.log(`edge pairs that differ: ${diffs.length}`);
+const byGlob = new Map();
+for (const [g, f, o, n, s] of diffs) {
+  if (!byGlob.has(g)) byGlob.set(g, { s, rows: [] });
+  byGlob.get(g).rows.push(`${f} (old ${o ? 'match' : 'no'}, new ${n ? 'match' : 'no'})`);
+}
+for (const [g, { s, rows }] of byGlob) {
+  console.log(`\n${g}   [${s}]`);
+  for (const r of rows) console.log(`   ${r}`);
+}
+console.log('\nglobs holding a brace:', [...sources.keys()].filter((g) => /[{}]/.test(g)).join(' | ') || 'none');
+console.log('globs holding **/ :', [...sources.keys()].filter((g) => g.includes('**/')).join(' | '));

@@ -1,0 +1,74 @@
+[
+ {
+  "id": "R1",
+  "what": "2f8c967's lib.mjs and HARNESS entry (the author's red)",
+  "file": "scripts/guards/lib.mjs",
+  "find": "// Shared helpers for the PR guards in scripts/guards/. No dependencies.\nimport { execFileSync } from 'node:child_process';\nimport { readFileSync, realpathSync } from 'node:fs';\nimport { dirname, resolve } from 'node:path';\nimport { fileURLToPath, pathToFileURL } from 'node:url';\n\n// Where this copy of the guards and its data live. In CI that is the base branch's copy,\n// extracted to a temporary directory, so a PR is never judged by guard code it can edit.\nexport const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');\n// The repository whose change is judged: GUARDS_REPO in CI, else this checkout.\nexport const repo = process.env.GUARDS_REPO ?? root;\n\n// True when the module is run as a script, also through a symlink or from a path with a space.\nexport const isMain = (meta) =>\n  Boolean(process.argv[1]) && meta.url === pathToFileURL(realpathSync(process.argv[1])).href;\n\nconst literal = (s) => s.replace(/[.+^${}()|[\\]\\\\]/g, '\\\\$&');\n\n// `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross;\n// `{a,b}` is either. Anchored at both ends.\nexport function globToRegExp(glob) {\n  let re = '';\n  for (let i = 0; i < glob.length; i++) {\n    const c = glob[i];\n    const close = c === '{' ? glob.indexOf('}', i) : -1;\n    if (c === '*' && glob[i + 1] === '*') {\n      i++;\n      if (glob[i + 1] === '/') {\n        re += '(?:.*/)?';\n        i++;\n      } else re += '.*';\n    } else if (c === '*') re += '[^/]*';\n    else if (c === '?') re += '[^/]';\n    else if (close > i) {\n      re += `(?:${glob\n        .slice(i + 1, close)\n        .split(',')\n        .map(literal)\n        .join('|')})`;\n      i = close;\n    } else re += literal(c);\n  }\n  return new RegExp(`^${re}$`);\n}\n\nexport const matchesAny = (path, globs) => globs.some((g) => globToRegExp(g).test(path));\n\n// Changed paths between the merge base and `head`, as GitHub's \"Files changed\" lists them:\n// three dots (only the PR's own changes), renames as a delete plus an add (both paths are\n// judged), and names unquoted and NUL-separated, so non-ASCII and spaced names come through.\nexport function changedFiles(base, head = 'HEAD', cwd = repo) {\n  const out = execFileSync(\n    'git',\n    [\n      '-c',\n      'core.quotePath=false',\n      'diff',\n      '--name-only',\n      '--no-renames',\n      '-z',\n      `${base}...${head}`,\n    ],\n    { cwd, encoding: 'utf8' },\n  );\n  return out.split('\\0').filter(Boolean);\n}\n\n// Title, body and number of the PR under test: from the Actions event, else from flags.\nexport function prContext(argv = process.argv.slice(2)) {\n  const flag = (name) => {\n    const i = argv.indexOf(`--${name}`);\n    return i >= 0 ? argv[i + 1] : undefined;\n  };\n  let title = flag('title') ?? process.env.PR_TITLE ?? '';\n  let body = flag('body-file')\n    ? readFileSync(flag('body-file'), 'utf8')\n    : (process.env.PR_BODY ?? '');\n  let number = flag('pr') ?? process.env.PR_NUMBER ?? '';\n  let head = flag('head') ?? process.env.HEAD_SHA ?? 'HEAD';\n  if (flag('pr') && !flag('title')) {\n    const pr = JSON.parse(\n      execFileSync('gh', ['pr', 'view', flag('pr'), '--json', 'title,body,number'], {\n        cwd: repo,\n        encoding: 'utf8',\n      }),\n    );\n    ({ title, body } = pr);\n    number = String(pr.number);\n    execFileSync('git', ['fetch', '-q', 'origin', `pull/${number}/head`], { cwd: repo });\n    head = 'FETCH_HEAD';\n  }\n  return { title, body, number, head, base: flag('base') ?? process.env.BASE_SHA ?? 'origin/main' };\n}\n",
+  "replace": "// Shared helpers for the PR guards in scripts/guards/. No dependencies.\nimport { execFileSync } from 'node:child_process';\nimport { readFileSync, realpathSync } from 'node:fs';\nimport { dirname, resolve } from 'node:path';\nimport { fileURLToPath, pathToFileURL } from 'node:url';\n\n// Where this copy of the guards and its data live. In CI that is the base branch's copy,\n// extracted to a temporary directory, so a PR is never judged by guard code it can edit.\nexport const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');\n// The repository whose change is judged: GUARDS_REPO in CI, else this checkout.\nexport const repo = process.env.GUARDS_REPO ?? root;\n\n// True when the module is run as a script, also through a symlink or from a path with a space.\nexport const isMain = (meta) =>\n  Boolean(process.argv[1]) && meta.url === pathToFileURL(realpathSync(process.argv[1])).href;\n\n// `**` crosses directories, `*` and `?` do not. Anchored at both ends.\nexport function globToRegExp(glob) {\n  let re = '';\n  for (let i = 0; i < glob.length; i++) {\n    const c = glob[i];\n    if (c === '*' && glob[i + 1] === '*') {\n      re += '.*';\n      i++;\n      if (glob[i + 1] === '/') i++;\n    } else if (c === '*') re += '[^/]*';\n    else if (c === '?') re += '[^/]';\n    else re += c.replace(/[.+^${}()|[\\]\\\\]/g, '\\\\$&');\n  }\n  return new RegExp(`^${re}$`);\n}\n\nexport const matchesAny = (path, globs) => globs.some((g) => globToRegExp(g).test(path));\n\n// Changed paths between the merge base and `head`, as GitHub's \"Files changed\" lists them:\n// three dots (only the PR's own changes), renames as a delete plus an add (both paths are\n// judged), and names unquoted and NUL-separated, so non-ASCII and spaced names come through.\nexport function changedFiles(base, head = 'HEAD', cwd = repo) {\n  const out = execFileSync(\n    'git',\n    [\n      '-c',\n      'core.quotePath=false',\n      'diff',\n      '--name-only',\n      '--no-renames',\n      '-z',\n      `${base}...${head}`,\n    ],\n    { cwd, encoding: 'utf8' },\n  );\n  return out.split('\\0').filter(Boolean);\n}\n\n// Title, body and number of the PR under test: from the Actions event, else from flags.\nexport function prContext(argv = process.argv.slice(2)) {\n  const flag = (name) => {\n    const i = argv.indexOf(`--${name}`);\n    return i >= 0 ? argv[i + 1] : undefined;\n  };\n  let title = flag('title') ?? process.env.PR_TITLE ?? '';\n  let body = flag('body-file')\n    ? readFileSync(flag('body-file'), 'utf8')\n    : (process.env.PR_BODY ?? '');\n  let number = flag('pr') ?? process.env.PR_NUMBER ?? '';\n  let head = flag('head') ?? process.env.HEAD_SHA ?? 'HEAD';\n  if (flag('pr') && !flag('title')) {\n    const pr = JSON.parse(\n      execFileSync('gh', ['pr', 'view', flag('pr'), '--json', 'title,body,number'], {\n        cwd: repo,\n        encoding: 'utf8',\n      }),\n    );\n    ({ title, body } = pr);\n    number = String(pr.number);\n    execFileSync('git', ['fetch', '-q', 'origin', `pull/${number}/head`], { cwd: repo });\n    head = 'FETCH_HEAD';\n  }\n  return { title, body, number, head, base: flag('base') ?? process.env.BASE_SHA ?? 'origin/main' };\n}\n",
+  "cmd": "cp scripts/guards/harness-change.mjs <scratch>/hc.bak && sed -i \"s#'\\*\\*/eslint.config.{js,mjs,cjs,ts,mts,cts}'#'**/eslint.config.*'#\" scripts/guards/harness-change.mjs && { node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\" | head -4; rc=${PIPESTATUS[0]}; cp <scratch>/hc.bak scripts/guards/harness-change.mjs; rm -- <scratch>/hc.bak; exit $rc; }",
+  "show": [
+   "FAIL",
+   "not ok"
+  ]
+ },
+ {
+  "id": "R2",
+  "what": "the boundary half reverted (**/ -> .* again), extensions kept",
+  "file": "scripts/guards/lib.mjs",
+  "find": "      if (glob[i + 1] === '/') {\n        re += '(?:.*/)?';\n        i++;\n      } else re += '.*';",
+  "replace": "      re += '.*';\n      if (glob[i + 1] === '/') i++;",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok"
+  ]
+ },
+ {
+  "id": "R3",
+  "what": "the extension half reverted (**/eslint.config.*), boundary kept",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "'**/eslint.config.{js,mjs,cjs,ts,mts,cts}'",
+  "replace": "'**/eslint.config.*'",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok"
+  ]
+ },
+ {
+  "id": "R4",
+  "what": "the brace reading dropped (braces literal again)",
+  "file": "scripts/guards/lib.mjs",
+  "find": "    else if (close > i) {",
+  "replace": "    else if (false) {",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok"
+  ]
+ },
+ {
+  "id": "R5",
+  "what": "an extension dropped from the list (cts)",
+  "file": "scripts/guards/harness-change.mjs",
+  "find": "{js,mjs,cjs,ts,mts,cts}",
+  "replace": "{js,mjs,cjs,ts,mts}",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok"
+  ]
+ },
+ {
+  "id": "W3",
+  "what": "every changed package.json opens its folder (my N2 survivor)",
+  "file": "scripts/guards/plan-scope.mjs",
+  "find": "(f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS) && matchesAny(f, HARNESS),",
+  "replace": "(f) => f.endsWith('package.json') && matchesAny(f, DEPS_PATHS),",
+  "cmd": "node scripts/guards/guards.test.mjs 2>&1 | grep -E \"^FAIL|^not ok\" | head -4; exit ${PIPESTATUS[0]}",
+  "show": [
+   "FAIL",
+   "not ok"
+  ]
+ }
+]
