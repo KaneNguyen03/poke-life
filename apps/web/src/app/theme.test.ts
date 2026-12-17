@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
@@ -115,7 +116,7 @@ const reference = readFileSync(
   'utf8',
 );
 
-const WEB_SOURCE = new URL('../', import.meta.url);
+const WEB_ROOT = new URL('../../', import.meta.url);
 
 const ONE_ROW_HEADER_FROM = { '--breakpoint-xl': '75rem' };
 
@@ -253,17 +254,22 @@ describe('theme.css', () => {
     },
   );
 
-  it('reads every shadow token that has a dark value through var() where it is used, since the bare utility inlines its light value', () => {
+  it('reads every shadow token that has a dark value through var() where it is used, in every file under apps/web that Tailwind scans, since the bare utility inlines its light value', () => {
     const darkShadows = Object.keys(tokens(darkBlock))
       .filter((name) => name.startsWith('--shadow-'))
       .map((name) => name.slice('--'.length));
     const bare = new RegExp(`(?<![\\w-])(?:${darkShadows.join('|')})(?![\\w-])`, 'g');
-    const found = readdirSync(WEB_SOURCE, { recursive: true, encoding: 'utf8' })
-      .filter((file) => /\.(?:css|tsx?)$/.test(file))
-      .flatMap((file) =>
-        [...readFileSync(new URL(file, WEB_SOURCE), 'utf8').matchAll(bare)].map(
-          ([utility]) => `${file}: ${utility}`,
-        ),
+    const found = execFileSync(
+      'git',
+      ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+      { cwd: WEB_ROOT, encoding: 'utf8' },
+    )
+      .split('\0')
+      .filter((file) => file !== '' && existsSync(new URL(file, WEB_ROOT)))
+      .map((file) => ({ file, text: readFileSync(new URL(file, WEB_ROOT), 'utf8') }))
+      .filter(({ text }) => !text.includes('\0'))
+      .flatMap(({ file, text }) =>
+        [...text.matchAll(bare)].map(([utility]) => `${file}: ${utility}`),
       );
     expect(darkShadows).toEqual(
       expect.arrayContaining(['sm', 'md', 'lg'].map((depth) => `shadow-${depth}`)),
