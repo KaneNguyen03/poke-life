@@ -1,0 +1,172 @@
+✔ the rule as it is reads back as its own table (18.445753ms)
+✔ every column of a built row, an unbuilt row and src/common is pinned (10.928236ms)
+✔ src/common allowed @poke-life/domain in the rule only fails on its row (18.241953ms)
+✔ src/common allowed every module in the rule only fails on its row (14.371754ms)
+✖ #57 N3: the guard gives the rule its root, so a rule that guesses none reads back the same (9.742076ms)
+✔ a module added to DOMAIN_USERS and not to the document fails on that row (14.181674ms)
+✔ an edge added to EDGES and not to the document fails on that row (12.393195ms)
+✔ an edge added to the document and not to EDGES fails on that row (3.695599ms)
+✔ a change to how the rule decides, with EDGES untouched, fails (9.935316ms)
+✔ a missing row, an extra row, a wrong order, a wrong header or no section fails (5.733197ms)
+✔ the CLI exits 0 on a matching document and 1 when EDGES gains an edge (135.796386ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 268.360852
+
+✖ failing tests:
+
+test at scripts/guards/module-table.test.mjs:100:1
+✖ #57 N3: the guard gives the rule its root, so a rule that guesses none reads back the same (9.742076ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        '`config`',
+        'infrastructure',
+        'yes',
+  +     '`prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     'none',
+  -     'no'
+      ],
+      [
+        '`prisma`',
+        'infrastructure',
+        'yes',
+  +     '`config`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`',
+  -     'no'
+      ],
+      [
+        '`logger`',
+        'infrastructure',
+        'no',
+  +     '`config`, `prisma`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`',
+  -     'no'
+      ],
+      [
+        '`http`',
+        'infrastructure',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`',
+  -     'no'
+      ],
+      [
+        '`auth`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`, `users`',
+  -     'no'
+      ],
+      [
+        '`users`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`',
+  -     'no'
+      ],
+      [
+        '`demo`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`, `users`',
+  -     'no'
+      ],
+      [
+        '`catalog`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  -     '`config`, `prisma`, `logger`, `http`',
+        'yes'
+      ],
+      [
+        '`orders`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  -     '`config`, `prisma`, `logger`, `http`, `demo`, `catalog`',
+        'yes'
+      ],
+      [
+        '`payments`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`, `orders`',
+  -     'no'
+      ],
+      [
+        '`realtime`',
+        'product',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`',
+  -     'no'
+      ],
+      [
+        '`chat`',
+        'product',
+        'no',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `stats`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`, `demo`, `realtime`',
+  -     'no'
+      ],
+      [
+        '`stats`',
+        'product',
+        'no',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `ai`',
+  +     'yes'
+  -     '`config`, `prisma`, `logger`, `http`, `demo`',
+  -     'no'
+      ],
+      [
+        '`ai`',
+        'product',
+        'no',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`',
+  -     '`config`, `prisma`, `logger`, `http`, `catalog`',
+        'yes'
+      ],
+      [
+        '`src/common`',
+        'shared ports',
+        'yes',
+  +     '`config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`',
+  +     'yes'
+  -     'none',
+  -     'no'
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/scripts/guards/module-table.test.mjs:103:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Array],
+    expected: [Array],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

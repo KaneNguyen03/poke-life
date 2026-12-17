@@ -1,0 +1,18 @@
+PR #62, head bc1c0df (verified on e36a219 merged with main 6b7598c; bc1c0df changes only scripts/guards/README.md wording, rechecked by 13 and 14)
+
+Clean clone, each with its exit code:
+01 npm ci 0 | 02 npm run lint 0 | 05 npm run typecheck 0 | 06 npm test 0
+07 guards.test 0, module-table.test 0 (11 tests), module-table 0, doc-links.test 0, doc-links --list 0, defect-register.test 0, v1-checks 0, no-exists-only-tests 0
+10 bash scripts/qa/qa.test.sh 0 (319/319)
+11 pr-title (base copy) 0 | 12 plan-scope (base copy) 0, Route: none needed
+13 doc-links on bc1c0df 0 | 14 prettier --check . on bc1c0df 0
+
+Red, then green:
+item 1  08 harness-change lists .coderabbit.yaml and packages/config/eslint/index.js; 09 fix route naming packages/config/eslint/index.js exit 1
+        20 guards.test with main's HARNESS: exit 1 (the gap 4 test); with the new list: exit 0
+item 2  03 CI step on head: exit 0; 04 CI step on .coderabbit.yaml as at 2e7e9d5: exit 2
+        same file listed in .prettierignore: with --ignore-path=/dev/null exit 2, without it exit 0
+item 6  21 module-table.test with mutant H1 (src/common edge cell 'none'): exit 1 (new test); main's test file with H1: exit 0
+item 7  22 guard half: the root test before the guard passes a root: exit 1; after: exit 0
+item 8  23 guards.test with B5 (13c heading title changed alone): exit 1; head: exit 0 (on main's plan: no disagreement)
+item 9  24 the qa.test.sh block alone (24-n4-only.sh.txt: prelude + block) on main's archive-ci-run.sh: exit 1 (summary printed before the save); 25 on the fix: exit 0

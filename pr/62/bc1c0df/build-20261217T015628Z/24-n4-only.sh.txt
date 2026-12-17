@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# qa.test.sh: self-test of scripts/qa/ against a local bare repository (never the real qa-logs).
+# Needs git, node and gitleaks. Run: bash scripts/qa/qa.test.sh   (CI: workflow qa-scripts)
+# Each check names the failure it guards against: QA review 6103310703 on #18 (M1-M9, S1-S4) and
+# QA review 6103674627 (SF1-SF6, N1-N11). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run
+# against a stub gh on PATH that serves fixtures, so nothing here touches GitHub.
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+repo="$(git -C "$here" rev-parse --show-toplevel)"
+t="$(mktemp -d)"
+trap 'rm -rf "$t"' EXIT
+git init -q --bare "$t/remote.git"
+export QA_LOGS_REMOTE="$t/remote.git" GIT_AUTHOR_NAME=qa GIT_AUTHOR_EMAIL=qa@invalid
+unset GH_TOKEN GITHUB_TOKEN ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
+pass=0; fail=0
+ok() { if [ "$1" = "$2" ]; then pass=$((pass + 1)); echo "ok   $3"; else fail=$((fail + 1)); echo "FAIL $3 (got $1, want $2)"; fi; }
+fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
+echo "{\"commit\":1}" > /dev/null
+mkdir -p "$t/bin" "$t/stub/api"
+cat > "$t/bin/gh" <<'GH'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB/calls"
+if [ "$1" = api ]; then
+  shift; filter=""; path=""
+  while [ $# -gt 0 ]; do case "$1" in --jq) filter="$2"; shift 2 ;; -*) shift ;; *) path="$1"; shift ;; esac; done
+  f="$STUB/api/$(printf '%s' "${path%%\?*}" | tr '/' '_')"
+  [ -f "$f" ] || { echo "stub gh: no fixture for $path" >&2; exit 1; }
+  if [ -n "$filter" ]; then jq -r "$filter" "$f"; else cat "$f"; fi
+  exit
+fi
+cmd="$1"; sub="$2"; shift 2
+[ -x "$STUB/$cmd-$sub" ] || { echo "stub gh: no $cmd $sub" >&2; exit 1; }
+exec "$STUB/$cmd-$sub" "$@"
+GH
+chmod +x "$t/bin/gh"
+stub() { (cd "$repo" && PATH="$t/bin:$PATH" STUB="$t/stub" GITHUB_REPOSITORY=o/r "$@" >"$t/out" 2>&1); echo $?; }
+A="$t/stub/api/repos_o_r"
+echo "[{\"number\":7}]" > "${A}_commits_abcdef0123456789abcdef0123456789abcdef01_pulls"
+for r in 504 505; do
+  echo "{\"id\":$r,\"run_attempt\":1,\"name\":\"CI\",\"event\":\"push\",\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"abcdef0123456789abcdef0123456789abcdef01\",\"run_started_at\":\"2026-11-29T03:00:00Z\",\"html_url\":\"https://x/$r\"}" > "${A}_actions_runs_${r}_attempts_1"
+  echo '{"jobs":[]}' > "${A}_actions_runs_${r}_attempts_1_jobs"
+done
+junit_in() { printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; done\nmkdir -p "$d/unit/%s" && echo "<testsuites tests=\\"1\\">" > "$d/unit/%s/junit.xml"\n' "$1" "$1" > "$t/stub/run-download"; chmod +x "$t/stub/run-download"; }
+junit_in clean
+ok "$(stub "$here/archive-ci-run.sh" 505 1)" 0 "N4 a clean run is saved"
+grep -q '^# CI run 505$' "$t/out"; ok $? 0 "N4 and its summary is printed once the save has accepted it"
+tok="$(fake_token)"
+junit_in "$tok"
+[ "$(stub "$here/archive-ci-run.sh" 504 1)" != 0 ]; ok $? 0 "N4 the save refuses a run whose summary names a token-named artifact"
+grep -qF "$tok" "$t/out"; ok $? 1 "N4 and the summary is not printed before the save has read it"
+echo "pass=$pass fail=$fail"; cat "$t/out" | sed "s/ghp_[A-Za-z0-9]*/ghp_<fake>/g" | tail -6; [ "$fail" = 0 ]
