@@ -3,6 +3,8 @@ import { expect, test } from './fixtures';
 
 const LANGUAGES = ['en', 'vi'];
 
+const LONGEST_NAME = 'Nguyễn Thị Minh Khai'.repeat(5);
+
 const CELLS = [
   { width: 320, textSize: '100%' },
   { width: 360, textSize: '100%' },
@@ -20,30 +22,53 @@ function headerProblems(page: Page) {
     .getByRole('banner')
     .locator('a, button, span')
     .evaluateAll((elements) => {
+      const textBox = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect();
+      };
+      const drawnBox = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        let [left, top, right, bottom] = [box.left, box.top, box.right, box.bottom];
+        for (
+          let parent = element.parentElement;
+          parent && parent.tagName !== 'HEADER';
+          parent = parent.parentElement
+        ) {
+          if (getComputedStyle(parent).overflowX === 'visible') continue;
+          const clip = parent.getBoundingClientRect();
+          [left, top] = [Math.max(left, clip.left), Math.max(top, clip.top)];
+          [right, bottom] = [Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+        }
+        return { left, top, right, bottom, width: right - left, height: bottom - top };
+      };
       const shown = elements
         .map((element) => ({
           element,
           name: element.textContent.trim(),
-          box: element.getBoundingClientRect(),
+          box: drawnBox(element),
         }))
         .filter(({ box }) => box.width > 1 && box.height > 1);
       const pastTheEdge = shown
         .filter(({ box }) => box.left < -1 || box.right > window.innerWidth + 1)
         .map(({ name }) => `${name} past the edge`);
-      const badgeUnderWordmark = (x: Element, y: Element) =>
-        x.matches('a[href="/"]') && getComputedStyle(y).pointerEvents === 'none';
+      type Shown = (typeof shown)[number];
+      const measuredAgainst = (x: Shown, y: Shown) =>
+        x.element.matches('a[href="/"]') && getComputedStyle(y.element).pointerEvents === 'none'
+          ? textBox(x.element)
+          : x.box;
       const overlaps = shown.flatMap((a, index) =>
         shown
           .slice(index + 1)
-          .filter(
-            (b) =>
-              !a.element.contains(b.element) &&
-              !b.element.contains(a.element) &&
-              !badgeUnderWordmark(a.element, b.element) &&
-              !badgeUnderWordmark(b.element, a.element) &&
-              Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 &&
-              Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1,
-          )
+          .filter((b) => {
+            if (a.element.contains(b.element) || b.element.contains(a.element)) return false;
+            const x = measuredAgainst(a, b);
+            const y = measuredAgainst(b, a);
+            return (
+              Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 &&
+              Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1
+            );
+          })
           .map((b) => `${a.name} / ${b.name}`),
       );
       return [...overlaps, ...pastTheEdge];
@@ -88,6 +113,28 @@ test.describe(
       await expect(page.getByTestId('current-user')).toBeVisible();
       const signedIn = await problemsByCell(page);
       expect({ signedOut, signedIn }).toEqual({ signedOut: NO_PROBLEMS, signedIn: NO_PROBLEMS });
+    });
+
+    test('the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text', async ({
+      page,
+      shop,
+    }) => {
+      await page.route(
+        (url) => /^\/api\/v1\/(demo\/sandboxes|auth\/refresh)$/.test(url.pathname),
+        async (route) => {
+          const response = await route.fetch();
+          const session = (await response.json()) as { user: { name: string } };
+          await route.fulfill({
+            response,
+            json: { ...session, user: { ...session.user, name: LONGEST_NAME } },
+          });
+        },
+      );
+      await page.goto('/');
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await shop.startDemo();
+      await expect(page.getByTestId('current-user')).toContainText(LONGEST_NAME);
+      expect(await problemsByCell(page)).toEqual(NO_PROBLEMS);
     });
   },
 );
