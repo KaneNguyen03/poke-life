@@ -1,5 +1,8 @@
+import { isUtf8 } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
@@ -116,7 +119,7 @@ const reference = readFileSync(
   'utf8',
 );
 
-const WEB_ROOT = new URL('../../', import.meta.url);
+const WEB_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 const ONE_ROW_HEADER_FROM = { '--breakpoint-xl': '75rem' };
 
@@ -265,11 +268,11 @@ describe('theme.css', () => {
       { cwd: WEB_ROOT, encoding: 'utf8' },
     )
       .split('\0')
-      .filter((file) => file !== '' && existsSync(new URL(file, WEB_ROOT)))
-      .map((file) => ({ file, text: readFileSync(new URL(file, WEB_ROOT), 'utf8') }))
-      .filter(({ text }) => !text.includes('\0'))
-      .flatMap(({ file, text }) =>
-        [...text.matchAll(bare)].map(([utility]) => `${file}: ${utility}`),
+      .filter((file) => file !== '' && existsSync(join(WEB_ROOT, file)))
+      .map((file) => ({ file, bytes: readFileSync(join(WEB_ROOT, file)) }))
+      .filter(({ bytes }) => isUtf8(bytes))
+      .flatMap(({ file, bytes }) =>
+        [...bytes.toString('utf8').matchAll(bare)].map(([utility]) => `${file}: ${utility}`),
       );
     expect(darkShadows).toEqual(
       expect.arrayContaining(['sm', 'md', 'lg'].map((depth) => `shadow-${depth}`)),
