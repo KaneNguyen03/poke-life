@@ -15,14 +15,13 @@ reviews:
   path_instructions:
     - path: 'apps/api/src/modules/**'
       instructions: |
-        Module boundaries (docs/v2-design.md §6.6; EDGES in packages/config/eslint/module-boundaries.js; the table under "API module edges" in docs/architecture.md).
-        - A file in modules/<m>/ imports another module only along <m>'s row. config, prisma, logger and http are open to every module and import only config. The lint rule reads only `.ts` files and relative specifiers; flag what it misses (docs/architecture.md, "Rules enforced by nothing today"): an edge reached through another module's re-export, a path into another module that does not start with ".", an `import()` whose path is a template literal, and a `.mts`, `.cts` or `.tsx` file.
+        Module boundaries (docs/v2-design.md §6.6; the table under "API module edges" in docs/architecture.md). Which module a file may import is lint's check; what lint does not see is in the apps/api/src/** instruction.
         - What has to cross a missing edge goes through a port (an injection token and its interface) in src/common/ or the OrderEvents bus. Suggest that instead of a new edge.
         - A module writes only the models its row of §6.6 owns, and orders also writes `Payment` (§5.5). Outside tests, flag create, update, upsert or delete on another module's model, for example `prisma.order` or `tx.order` outside modules/orders, or `tx.user` in orders.
         - An owner read or write scopes its Prisma query by the caller (`where: { id, userId }`), so another user's resource is a 404 (§6.3). Admin reads and writes go through `scopeFor(actor, 'read' | 'write')` (§6.5).
     - path: 'apps/api/src/**'
       instructions: |
-        The module-boundary lint rule reads only src/modules/ and src/common/ (gap 1 in docs/architecture.md, "Rules enforced by nothing today"). Outside those two folders, app.module.ts may import each module's Nest module to wire it; in any other file (health/, openapi/, main.ts, app.setup.ts, or a new folder), flag an import of a product module's files. health needs only prisma.
+        `poke/module-boundaries`, in `npm run lint`, checks the module edges for every file of src/ and every import whose path is a string, app.module.ts wiring every module (docs/architecture.md, "What is enforced automatically today"). Flag only what that row says it does not see: a path TypeScript resolves elsewhere than written, through a package.json or a symlink inside src/; `require` reached by another name, such as `module.require` or `createRequire`; a path a test hands Vitest at run time (`vi.importActual`, `vi.mock`); a `declare module` that augments another module's path; a `.js`, `.mjs` or `.cjs` file.
     - path: 'apps/api/src/common/**'
       instructions: |
         src/common holds what crosses modules: ports and their tokens, the event bus, Actor, AppError, the Policy decorators (docs/architecture.md, "The pieces"). It imports no module and not @poke-life/domain. Flag logic that belongs to one module; it stays in that module behind a port.
