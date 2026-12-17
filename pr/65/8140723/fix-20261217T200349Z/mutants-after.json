@@ -1,0 +1,86 @@
+[
+ {
+  "name": "G2 nested-brace check dropped",
+  "file": "scripts/guards/lib.mjs",
+  "from": "    if (inside.includes('{')) refuse('nested braces');\n",
+  "to": ""
+ },
+ {
+  "name": "G4 closing brace by lastIndexOf",
+  "file": "scripts/guards/lib.mjs",
+  "from": "part.indexOf('}')",
+  "to": "part.lastIndexOf('}')"
+ },
+ {
+  "name": "G5 stray } allowed",
+  "file": "scripts/guards/lib.mjs",
+  "from": "if (open < 0 || close < open) refuse",
+  "to": "if (open >= 0 && close < open) refuse"
+ },
+ {
+  "name": "N6 comma-less brace allowed",
+  "file": "scripts/guards/lib.mjs",
+  "from": "    if (!inside.includes(',')) refuse('a brace without a comma');\n",
+  "to": ""
+ },
+ {
+  "name": "G10 no HARNESS",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...HARNESS,\n",
+  "to": ""
+ },
+ {
+  "name": "G11 no DEPS_PATHS",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...DEPS_PATHS,\n",
+  "to": ""
+ },
+ {
+  "name": "G12 no always",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...scope.always,\n",
+  "to": ""
+ },
+ {
+  "name": "G12b no productPaths",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...scope.productPaths,\n",
+  "to": ""
+ },
+ {
+  "name": "G13 no aliases",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...Object.entries(scope.aliases)\n    .filter(([name]) => !name.startsWith('$'))\n    .flatMap(([, globs]) => globs),\n",
+  "to": ""
+ },
+ {
+  "name": "G13b no PLANTED_APPLICATION",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...PLANTED_APPLICATION,\n",
+  "to": ""
+ },
+ {
+  "name": "G13c no sections",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),\n",
+  "to": ""
+ },
+ {
+  "name": "G14 errors swallowed",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "      return [`${glob}: ${e.message}`];",
+  "to": "      return [];"
+ },
+ {
+  "name": "G15 no example written",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "  if (!brace) return [glob.replace(/\\*\\*\\/?|\\*|\\?/g, (w) => (w === '**/' ? 'x/' : 'x'))];",
+  "to": "  if (!brace) return [];"
+ },
+ {
+  "name": "G15b examples not checked",
+  "file": "scripts/guards/guards.test.mjs",
+  "from": "        .filter((path) => !re.test(path))\n",
+  "to": "        .filter(() => false)\n"
+ }
+]

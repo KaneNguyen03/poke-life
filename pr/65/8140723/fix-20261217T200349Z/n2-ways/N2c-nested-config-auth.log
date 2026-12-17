@@ -1,0 +1,46 @@
+baseline pass (58.1 s): npm run lint
+CAUGHT   p62-lint-common-imports-module (lint, exit 1, 49.7 s) 1:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+CAUGHT   p62-lint-module-edge-orders-users (lint, exit 1, 49.1 s) 4:8  error  Module "orders" may not import module "users" (design §6.6)  poke/module-boundaries
+CAUGHT   p62-lint-pure-contracts-imports-node-fs (lint, exit 1, 100.3 s) 2:8  error  packages/contracts may import only its own files and zod, not "node:fs"  poke/pure-imports
+CAUGHT   p62-lint-pure-domain-imports-node-fs (lint, exit 1, 92.5 s) 1:8  error  packages/domain may import only its own files and no package, not "node:fs"  poke/pure-imports
+FAILED_OTHERWISE p65-lint-module-edges-every-folder (lint, exit 1, 76.8 s) 
+ort module "catalog" (design §6.6)  poke/module-boundaries
+
+<run>/tree/apps/api/src/modules/http/http.module.ts
+  2:8  error  Module "http" may not import module "users" (design §6.6)  poke/module-boundaries
+
+<run>/tree/apps/api/src/modules/orders/orders.module.ts
+  2:8  error  Module "orders" may not import module "payments" (design §6.6)  poke/module-boundaries
+
+<run>/tree/apps/api/src/modules/payments/payments.module.ts
+  2:8  error  Module "payments" may not import module "users" (design §6.6)  poke/module-boundaries
+
+<run>/tree/apps/api/src/modules/prisma/prisma.module.ts
+  2:8  error  Module "prisma" may not import module "users" (design §6.6)  poke/module-boundaries
+
+<run>/tree/apps/api/src/modules/realtime/realtime.module.ts
+  2:8  error  Module "realtime" may not import module "users" (design §6.6)  poke/module-boundaries
+
+<run>/tree/apps/api/src/modules/users/users.module.ts
+  2:8  error  Module "users" may not import module "catalog" (design §6.6)  poke/module-boundaries
+
+✖ 10 problems (10 errors, 0 warnings)
+
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path <run>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run>/tree/apps/api
+npm error command failed
+npm error command sh -c eslint . --max-warnings 0
+
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+planted defects (pr): 4/5 caught, 1 problems, 427 s
+problem: p65-lint-module-edges-every-folder FAILED_OTHERWISE 
+FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above).
+If the guarding test was renamed, change the case's `catches` first, in a change that touches only
+evals/planted/ and documentation (evals/planted/README.md).
