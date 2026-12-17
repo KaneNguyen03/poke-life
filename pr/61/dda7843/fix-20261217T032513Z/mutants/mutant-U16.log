@@ -1,0 +1,48 @@
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/cart/CartPage.test.tsx (11 tests | 1 failed) 111ms
+   ❯ the cart page queries (5)
+     × makes "Checkout" the one solid brand action and draws each line’s stepper with the shared Stepper 15ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 33 passed (34)
+   Start at  01:22:21
+   Duration  1.82s (import 56%, tests 33%, transform 10%, worker 1%)
+
+    Isolate  3 workers spawned · ~139ms startup each (spawn + environment, per file)
+             at least ~278ms faster with isolate: false — reuses workers across files instead of one per file
+
+(node:518534) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:518576) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/cart/CartPage.test.tsx > the cart page queries > makes "Checkout" the one solid brand action and draws each line’s stepper with the shared Stepper
+AssertionError: expected { …(2) } to deeply equal { solid: [ 'Checkout' ], …(1) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,8 @@
+  {
+    "solid": [
++     "Remove",
+      "Checkout",
+    ],
+    "stepper": [
+      "motion-press grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-surface text-ink can-hover:bg-surface-muted disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-45 before:size-[20px] icon-before icon-minus",
+      "motion-press grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-surface text-ink can-hover:bg-surface-muted disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-45 before:size-[20px] icon-before icon-plus",
+
+ ❯ src/features/cart/CartPage.test.tsx:278:51
+    276|       .map(([, , text]) => text);
+    277|
+    278|     expect({ solid, stepper: stepClasses(html) }).toEqual({
+       |                                                   ^
+    279|       solid: ['Checkout'],
+    280|       stepper: stepClasses(shared),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

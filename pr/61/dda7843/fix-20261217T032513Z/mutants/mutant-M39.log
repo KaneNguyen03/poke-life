@@ -1,0 +1,124 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/header.spec.ts:104:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in (3.6s)
+  ✘  2 [chromium] › e2e/header.spec.ts:118:5 › header › the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text (2.3s)
+
+
+  1) [chromium] › e2e/header.spec.ts:104:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  4
+    + Received  + 12
+
+      Object {
+        "signedIn": Object {
+          "en 320 px 100%": Array [],
+          "en 360 px 100%": Array [],
+          "en 390 px 200%": Array [],
+    -     "vi 320 px 100%": Array [],
+    -     "vi 360 px 100%": Array [],
+    +     "vi 320 px 100%": Array [
+    +       "Giao diện khách hàng / Giỏ hàng0",
+    +     ],
+    +     "vi 360 px 100%": Array [
+    +       "Giao diện khách hàng / Giỏ hàng0",
+    +     ],
+          "vi 390 px 200%": Array [],
+        },
+        "signedOut": Object {
+          "en 320 px 100%": Array [],
+          "en 360 px 100%": Array [],
+          "en 390 px 200%": Array [],
+    -     "vi 320 px 100%": Array [],
+    -     "vi 360 px 100%": Array [],
+    +     "vi 320 px 100%": Array [
+    +       "Giao diện khách hàng / Giỏ hàng0",
+    +     ],
+    +     "vi 360 px 100%": Array [
+    +       "Giao diện khách hàng / Giỏ hàng0",
+    +     ],
+          "vi 390 px 200%": Array [],
+        },
+      }
+
+      113 |       await expect(page.getByTestId('current-user')).toBeVisible();
+      114 |       const signedIn = await problemsByCell(page);
+    > 115 |       expect({ signedOut, signedIn }).toEqual({ signedOut: NO_PROBLEMS, signedIn: NO_PROBLEMS });
+          |                                       ^
+      116 |     });
+      117 |
+      118 |     test('the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text', async ({
+        at <repo>/e2e/header.spec.ts:115:39
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-17e93-xt-signed-out-and-signed-in-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-17e93-xt-signed-out-and-signed-in-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-no-header-it-17e93-xt-signed-out-and-signed-in-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-17e93-xt-signed-out-and-signed-in-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-no-header-it-17e93-xt-signed-out-and-signed-in-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/header.spec.ts:118:5 › header › the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 6
+
+      Object {
+        "en 320 px 100%": Array [],
+        "en 360 px 100%": Array [],
+        "en 390 px 200%": Array [],
+    -   "vi 320 px 100%": Array [],
+    -   "vi 360 px 100%": Array [],
+    +   "vi 320 px 100%": Array [
+    +     "Giao diện khách hàng / Giỏ hàng0",
+    +   ],
+    +   "vi 360 px 100%": Array [
+    +     "Giao diện khách hàng / Giỏ hàng0",
+    +   ],
+        "vi 390 px 200%": Array [],
+      }
+
+      135 |       await shop.startDemo();
+      136 |       await expect(page.getByTestId('current-user')).toContainText(LONGEST_NAME);
+    > 137 |       expect(await problemsByCell(page)).toEqual(NO_PROBLEMS);
+          |                                          ^
+      138 |     });
+      139 |   },
+      140 | );
+        at <repo>/e2e/header.spec.ts:137:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-the-longest--743f7-and-at-390-px-with-200-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/header.spec.ts:104:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in 
+    [chromium] › e2e/header.spec.ts:118:5 › header › the longest name the contract allows, 100 characters, is cut and pushes no header item past the edge, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text 
