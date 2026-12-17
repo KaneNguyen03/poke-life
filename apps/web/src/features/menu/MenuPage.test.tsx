@@ -4,20 +4,23 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
-import type { ApiClient } from '../../shared/api/client.js';
+import type { ApiClient, SessionState } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import { menuQuery, MenuPage } from './MenuPage.js';
 
 const api = vi.hoisted(() => ({
   answers: [] as (() => Promise<unknown>)[],
   calls: [] as string[][],
-  session: { status: 'signed-out' } as unknown,
+}));
+
+const visitor = vi.hoisted((): { session: SessionState } => ({
+  session: { status: 'signed-out' },
 }));
 
 vi.mock('../../shared/api/browser.js', () => ({
   clientFor: () => ({
     slot: 'customer',
-    getState: () => api.session,
+    getState: () => visitor.session,
     publicGet: async (path: string, parser: { parse(value: unknown): unknown }) => {
       api.calls.push(['publicGet', path]);
       const answer = api.answers.shift();
@@ -165,7 +168,7 @@ describe('MenuPage', () => {
     api.answers.push(loads(PRODUCTS_BY_SLUG));
     await queryClient.query(menu());
     const signedOut = renderMenu(queryClient).html;
-    api.session = {
+    visitor.session = {
       status: 'signed-in',
       user: {
         id: '00000000-0000-4000-8000-000000000003',
@@ -178,7 +181,7 @@ describe('MenuPage', () => {
       },
     };
     const demoRunning = renderMenu(queryClient).html;
-    api.session = { status: 'signed-out' };
+    visitor.session = { status: 'signed-out' };
 
     expect([solidActions(signedOut), solidActions(demoRunning)]).toEqual([1, 0]);
   });
