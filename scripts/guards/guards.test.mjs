@@ -39,6 +39,17 @@ test('every PR in the plan table has a section with the same title, and no extra
   for (const [id, title] of rows) assert.equal(scope.sections[id]?.title, title, `section ${id}`);
   assert.deepEqual(Object.keys(scope.sections).sort(), rows.map(([id]) => id).sort());
 });
+test('#54 N7: every ## PR heading of the plan names its row of the table, and every row but 0 has one', () => {
+  const plan = readFileSync(join(root, 'docs/v2-plan.md'), 'utf8');
+  const rows = new Map([...plan.matchAll(/^\| (\w+) \| `([^`]+)`/gm)].map((m) => [m[1], m[2]]));
+  const headings = [...plan.matchAll(/^## PR (\d\w*)(.*)$/gm)];
+  for (const [, id, rest] of headings)
+    assert.equal(rest, ` — \`${rows.get(id) ?? '(no row)'}\``, `## PR ${id}`);
+  assert.deepEqual(
+    headings.map(([, id]) => id),
+    [...rows.keys()].filter((id) => id !== '0'),
+  );
+});
 test('every alias used by a section exists', () => {
   for (const s of Object.values(scope.sections))
     for (const p of s.paths) if (p.startsWith('@')) assert.ok(scope.aliases[p.slice(1)], p);
@@ -433,7 +444,7 @@ test('harness files are recognised, product files are not', () => {
   );
 });
 
-test('gap 4: the lint config and CodeRabbit\'s instructions are harness files; the fix route refuses them, the deps route still takes packages/config/package.json', () => {
+test("gap 4: the lint config and CodeRabbit's instructions are harness files; the fix route refuses them, the deps route still takes packages/config/package.json", () => {
   const files = ['.coderabbit.yaml', 'packages/config/eslint/index.js'];
   assert.deepEqual(harnessFiles([...files, 'packages/domain/src/bowl.ts']), files);
   for (const f of files) {
