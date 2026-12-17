@@ -498,6 +498,19 @@ ok "$(grep -oE '^(RuleID|File|Line|Fingerprint):' <<<"$w" | LC_ALL=C sort -u | t
 grep -qE '^File: +review.md$' <<<"$w"; ok $? 0 "the record names review.md, not the scan copy"
 ok "$(git -C "$t/remote.git" ls-tree --name-only qa-logs:pr/7/1234567 | tr '\n' ' ')" "review-20261129T020000Z review-20261129T050000Z " "SF3 the stranger's review and the one without the QA line are not archived"
 grep -q 'review 6 on #7 skipped' "$t/out"; ok $? 0 "SF2 the review that failed to fetch is reported as skipped"
+# archive-review.sh on PR 11: CodeRabbit's links carry a token-shaped scope= value, in a comment,
+# the review and a run log.
+scopeval="ghh_$(head -c 90 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 43)"
+link="https://app.example/review/o/r/pull/11?scope=$scopeval&tab=1"
+jq -n --arg b "$QA see [the review]($link). Verdict: pass" --arg sha "$sha" '{id:21, user:{login:"o"}, body:$b, commit_id:$sha, submitted_at:"2026-11-29T02:00:00Z", html_url:"https://x/r"}' > "${A}_pulls_11_reviews_21"
+jq -s . "${A}_pulls_11_reviews_21" > "${A}_pulls_11_reviews"
+jq -n --arg b "Walkthrough [open]($link) &amp;scope=$scopeval" '[{id:31, created_at:"2026-11-29T01:00:00Z", html_url:"https://x/c", body:$b}]' > "${A}_issues_11_comments"
+printf '#!/bin/sh\necho 41\n' > "$t/stub/run-list"; chmod +x "$t/stub/run-list"
+printf '#!/bin/sh\ncase "$*" in *--log*) echo "fetched %s" ;; *) echo "CI run 41: success" ;; esac\n' "$link" > "$t/stub/run-view"; chmod +x "$t/stub/run-view"
+ok "$(stub "$here/archive-review.sh" 11 21)" 0 "archive-review.sh saves a review whose comments carry a scope= link"
+saved="$(for f in review.md comments.md run-41.log; do git -C "$t/remote.git" show "qa-logs:pr/11/1234567/review-20261129T020000Z/$f" 2>/dev/null; done)"
+ok "$(grep -o 'scope=masked' <<<"$saved" | wc -l)" 4 "the scope= value is masked in the review, the comment (also as &amp;) and the run log"
+ok "$(grep -cF "${scopeval:4}" <<<"$saved")" 0 "and no part of the saved archive holds it"
 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
 evil='evil | name ](https://evil.example) [l](https://evil.example)'
 jq -n --arg t "$evil" --arg sha "$sha" '[{number:7, title:$t, state:"open", merged_at:null, head:{sha:$sha}}]' > "${A}_pulls"

@@ -4,7 +4,8 @@
 # Keeps a posted QA review for good, next to the evidence it rests on: the review text, the PR
 # comments posted from the previous review up to this one (the author's verification logs and
 # fix reports), and the full log of every workflow run on the reviewed commit. Saves them to
-# qa-logs at pr/<n>/<sha7>/review-<UTC time of the review>/ with save-log.sh.
+# qa-logs at pr/<n>/<sha7>/review-<UTC time of the review>/ with save-log.sh. A link's scope=
+# value is masked in each of them: CodeRabbit's links carry one shaped like a token.
 # Used to backfill #11-#14, and by the review-pr skill after posting a review.
 set -euo pipefail
 pr="${1:?pr number}"
@@ -13,6 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 repo="${GITHUB_REPOSITORY:-KaneNguyen03/poke-life}"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
+mask_scope() { sed -E 's/([?&;]scope=)[^&#[:space:]"<>()]+/\1masked/g'; }
 
 gh api "repos/$repo/pulls/$pr/reviews/$id" > "$out/review.json"
 sha="$(jq -r .commit_id "$out/review.json")"
@@ -26,15 +28,15 @@ prev="$(gh api "repos/$repo/pulls/$pr/reviews" --jq "[.[] | select(.submitted_at
   echo "- URL: $(jq -r .html_url "$out/review.json")"
   echo
   jq -r .body "$out/review.json"
-} > "$out/review.md"
+} | mask_scope > "$out/review.md"
 rm "$out/review.json"
 gh api --paginate "repos/$repo/issues/$pr/comments" \
-  --jq ".[] | select(.created_at > \"$prev\" and .created_at <= \"$at\") | \"## Comment \(.id) at \(.created_at)\n\n\(.html_url)\n\n\(.body)\n\"" > "$out/comments.md"
+  --jq ".[] | select(.created_at > \"$prev\" and .created_at <= \"$at\") | \"## Comment \(.id) at \(.created_at)\n\n\(.html_url)\n\n\(.body)\n\"" | mask_scope > "$out/comments.md"
 [ -s "$out/comments.md" ] || rm "$out/comments.md"
 for run in $(gh run list --repo "$repo" --commit "$sha" --json databaseId --jq '.[].databaseId'); do
   gh run view "$run" --repo "$repo" --json databaseId,name,conclusion,url,jobs \
-    --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' >> "$out/ci-runs.txt"
-  { gh run view "$run" --repo "$repo" --log 2>/dev/null || echo "log expired"; } | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } > "$out/run-$run.log"
+    --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' | mask_scope >> "$out/ci-runs.txt"
+  { gh run view "$run" --repo "$repo" --log 2>/dev/null || echo "log expired"; } | tr -d '\000' | { iconv -c -f UTF-8 -t UTF-8 || true; } | mask_scope > "$out/run-$run.log"
 done
 stamp="$(date -u -d "$at" +%Y%m%dT%H%M%SZ)"
 "$here/save-log.sh" "$out" "pr/$pr/${sha:0:7}/review-$stamp" "qa-logs: review $id on #$pr at ${sha:0:7}"
