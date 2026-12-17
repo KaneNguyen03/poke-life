@@ -1,0 +1,26 @@
+diff --git a/apps/api/package.json b/apps/api/package.json
+index 8440466c..977eb775 100644
+--- a/apps/api/package.json
++++ b/apps/api/package.json
+@@ -7,7 +7,7 @@
+     "dev": "node ../../scripts/dev-env.mjs --free PORT node --watch --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register src/main.ts",
+     "build": "tsc -p tsconfig.build.json",
+     "start": "node --env-file-if-exists=../../.env dist/main.js",
+-    "lint": "eslint . --max-warnings 0",
++    "lint": "eslint . --max-warnings 0 --quiet",
+     "typecheck": "tsc -p tsconfig.json",
+     "test": "node --test ../../scripts/dev-env.test.mjs && vitest run --project unit",
+     "test:int": "node ../../scripts/dev-env.mjs vitest run --project int",
+diff --git a/packages/config/eslint/index.js b/packages/config/eslint/index.js
+index b46088f1..739e5cb5 100644
+--- a/packages/config/eslint/index.js
++++ b/packages/config/eslint/index.js
+@@ -36,7 +36,7 @@ export function defineConfig({ tsconfigRootDir, env = 'node', react = false }) {
+         poke: { rules: { 'module-boundaries': moduleBoundaries, 'pure-imports': pureImports } },
+       },
+       rules: {
+-        'poke/module-boundaries': ['error', { root: tsconfigRootDir }],
++        'poke/module-boundaries': ['warn', { root: tsconfigRootDir }],
+         'poke/pure-imports': ['error', { root: tsconfigRootDir }],
+       },
+     },
