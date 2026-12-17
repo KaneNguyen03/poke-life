@@ -1,0 +1,52 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/header.spec.ts:150:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in (2.9s)
+  ✓  2 [chromium] › e2e/header.spec.ts:176:5 › header › the longest name the contract allows, 100 characters, is cut, and no header item overlaps another or passes the edge and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text (4.3s)
+
+
+  1) [chromium] › e2e/header.spec.ts:150:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 3
+
+      Object {
+    -   "left": "nothing",
+    -   "thrown": "expected",
+    +   "left": "pointer-events: auto !important;",
+    +   "thrown": "locator.evaluateAll: Error: probe threw
+    +     at document.elem",
+      }
+
+      165 |       const thrown = await headerProblems(page).catch((error: Error) => error.message.slice(0, 60));
+      166 |       const left = await page.locator('header a[href="/"]').evaluate((element) => element.getAttribute('style'));
+    > 167 |       expect({ thrown, left }).toEqual({ thrown: 'expected', left: 'nothing' });
+          |                                ^
+      168 |       const signedOut = await problemsByCell(page);
+      169 |       await page.setViewportSize({ width: 1280, height: 720 });
+      170 |       await shop.startDemo();
+        at <scratch>/clone/e2e/header.spec.ts:167:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-2b9a2-xt-signed-out-and-signed-in-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-2b9a2-xt-signed-out-and-signed-in-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-no-header-it-2b9a2-xt-signed-out-and-signed-in-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-no-header-it-2b9a2-xt-signed-out-and-signed-in-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-no-header-it-2b9a2-xt-signed-out-and-signed-in-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/header.spec.ts:150:5 › header › no header item, the slot badge and the signed-in name included, overlaps another or passes the edge, and no link or button is cut off or covered, in English and Vietnamese, at 320 and 360 px and at 390 px with 200 % text, signed out and signed in 
+  1 passed (15.4s)

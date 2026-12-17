@@ -1,0 +1,23 @@
+diff --git a/e2e/header.spec.ts b/e2e/header.spec.ts
+index 570b7f8f..634eee79 100644
+--- a/e2e/header.spec.ts
++++ b/e2e/header.spec.ts
+@@ -153,6 +153,18 @@ test.describe(
+     }) => {
+       await page.goto('/');
+       await expect(page.getByRole('banner').locator('a[href="/login"]')).toBeVisible();
++      await page.evaluate(() => {
++        const original = document.elementFromPoint.bind(document);
++        let calls = 0;
++        document.elementFromPoint = (x: number, y: number) => {
++          calls += 1;
++          if (calls === 5) throw new Error('probe threw');
++          return original(x, y);
++        };
++      });
++      const thrown = await headerProblems(page).catch((error: Error) => error.message.slice(0, 60));
++      const left = await page.locator('header a[href="/"]').evaluate((element) => element.getAttribute('style'));
++      expect({ thrown, left }).toEqual({ thrown: 'expected', left: 'nothing' });
+       const signedOut = await problemsByCell(page);
+       await page.setViewportSize({ width: 1280, height: 720 });
+       await shop.startDemo();
