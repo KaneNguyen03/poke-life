@@ -218,7 +218,13 @@ for attempt in 1 2 3 4 5; do
   fi
   if [ -d "$src" ]; then mkdir -p "$tmp/$dest" && cp -R "$stage/." "$tmp/$dest/"; else mkdir -p "$(dirname "$tmp/$dest")" && cp "$stage/$(basename "$src")" "$tmp/$dest"; fi
   tgit add -A
-  if tgit diff --cached --quiet; then echo "save-log: nothing changed in $dest"; exit 0; fi
+  if tgit diff --cached --quiet; then
+    if ! cmp -s <(expected_tree) <(tree_of "$(tgit write-tree)"); then
+      echo "save-log: the commit to be pushed is not what the scan read (its files); nothing was saved" >&2
+      exit 3
+    fi
+    echo "save-log: nothing changed in $dest"; exit 0
+  fi
   tgit commit -q --no-verify --cleanup=verbatim -m "$msg"
   sha="$(tgit rev-parse HEAD)"
   why="$(differs)"

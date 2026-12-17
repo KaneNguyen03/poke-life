@@ -308,6 +308,8 @@ printf '[{"RuleID":"save-log-read-mark","File":"0/file.txt","StartLine":3},{"Rul
 ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "unread 2/" "S2 scan-check counts a copy that was never made as unread"
 mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig/utf7/.gitattributes" && printf 'token %s\n' "$(fake_token)" | iconv -f UTF-8 -t UTF-7 > "$t/sig/utf7/out.txt"
 ok "$(grep -c ghp_ "$t/sig/utf7/out.txt") $(save "$t/sig/utf7" "pr/3/abcdef0/fix-20261211T000019Z") $(grep -c "the commit to be pushed is not what the scan read (its files)" "$t/out")" "0 3 1" "S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the commit's blob differs from the file scanned"
+mkdir -p "$t/sig/ignoreall" && printf '*\n' > "$t/sig/ignoreall/.gitignore" && echo "a log" > "$t/sig/ignoreall/a.txt"
+ok "$(save "$t/sig/ignoreall" "pr/3/abcdef0/fix-20261217T000040Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "N3 a folder whose own .gitignore hides every file is refused, not reported as nothing changed: what git would commit is compared with what the scan read"
 hooked() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$1" save "$t/logs" "$2"; }
 held_by() { git -C "$1" cat-file --batch-all-objects --batch | grep -acF -f "$t/tokens"; }
 mkdir -p "$t/hk1" "$t/hk2" "$t/hk3"
