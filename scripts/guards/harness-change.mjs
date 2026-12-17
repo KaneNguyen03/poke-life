@@ -17,7 +17,7 @@ export const HARNESS = [
   'scripts/dev-env.mjs',
   'evals/**',
   'packages/config/**',
-  '**/eslint.config.*',
+  '**/eslint.config.{js,mjs,cjs,ts,mts,cts}',
   '.coderabbit.yaml',
   '.prettierignore',
   '.gitleaks.toml',

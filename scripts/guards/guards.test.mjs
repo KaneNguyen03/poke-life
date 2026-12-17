@@ -519,6 +519,22 @@ test('#62 S1: every eslint.config file, a workspace not yet in the repository in
   });
   assert.ok(fix.lines.includes(`  HARNESS FILE: ${probe[0]} (harness changes go in their own PR)`));
   assert.equal(checkScope({ title: 'docs(api): x', body: '', files: [probe[0]] }).route, 'none');
+  assert.equal(harnessFiles(['apps/api/src/modules/orders/eslint.config.js']).length, 1);
+  for (const source of [
+    'apps/web/src/features/menu/myeslint.config.tsx',
+    'packages/domain/src/bowl-eslint.config.ts',
+    'apps/api/src/eslint.config.helper.ts',
+    'apps/api/src/orders-eslint.config.ts',
+    'apps/web/src/features/menu/eslint.config.tsx',
+    'apps/api/src/x.npmrc',
+  ]) {
+    assert.deepEqual(harnessFiles([source]), [], source);
+    assert.equal(
+      checkScope({ title: 'docs(x): x', body: '', files: [source] }).route,
+      null,
+      source,
+    );
+  }
 });
 
 test('#62 S2: a lint dependency has a way in, and the guard names it', () => {
@@ -559,6 +575,9 @@ test('#62 S2: a lint dependency has a way in, and the guard names it', () => {
   assert.ok(!run('fix(deps): x', [pkg, index, lock], major, ['scripts']).ok);
   assert.ok(!run('fix(deps): x', [pkg, index, lock], { ...major, after: 'github:x/y' }).ok);
   assert.ok(!run('fix(deps): x', [pkg, 'apps/api/src/main.ts', lock], major).ok);
+  assert.ok(
+    !run('fix(deps): x', ['apps/api/package.json', 'apps/api/eslint.config.js', lock], major).ok,
+  );
   assert.ok(
     !run(
       'fix(deps): x',

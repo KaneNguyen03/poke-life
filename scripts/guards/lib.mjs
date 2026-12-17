@@ -14,18 +14,31 @@ export const repo = process.env.GUARDS_REPO ?? root;
 export const isMain = (meta) =>
   Boolean(process.argv[1]) && meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 
-// `**` crosses directories, `*` and `?` do not. Anchored at both ends.
+const literal = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+
+// `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross;
+// `{a,b}` is either. Anchored at both ends.
 export function globToRegExp(glob) {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
+    const close = c === '{' ? glob.indexOf('}', i) : -1;
     if (c === '*' && glob[i + 1] === '*') {
-      re += '.*';
       i++;
-      if (glob[i + 1] === '/') i++;
+      if (glob[i + 1] === '/') {
+        re += '(?:.*/)?';
+        i++;
+      } else re += '.*';
     } else if (c === '*') re += '[^/]*';
     else if (c === '?') re += '[^/]';
-    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    else if (close > i) {
+      re += `(?:${glob
+        .slice(i + 1, close)
+        .split(',')
+        .map(literal)
+        .join('|')})`;
+      i = close;
+    } else re += literal(c);
   }
   return new RegExp(`^${re}$`);
 }
