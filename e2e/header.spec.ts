@@ -66,6 +66,12 @@ function headerProblems(page: Page) {
               y: box.top + box.height * down,
             })),
           )
+          .concat([
+            { x: box.left + 1, y: box.top + box.height / 2 },
+            { x: box.right - 1, y: box.top + box.height / 2 },
+            { x: box.left + box.width / 2, y: box.top + 1 },
+            { x: box.left + box.width / 2, y: box.bottom - 1 },
+          ])
           .filter(({ x, y }) => x >= 0 && x < clientWidth && y >= 0 && y < clientHeight)
           .some(({ x, y }) => {
             const onTop = document.elementFromPoint(x, y);
