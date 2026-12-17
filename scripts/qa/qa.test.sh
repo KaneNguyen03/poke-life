@@ -109,7 +109,10 @@ ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000000Z/../../x")" 2 "M1 .. i
 ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0")" 0 "layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved"
 ok "$(save "$t/logs" "ci/2026-11-29/123-abcdef0")" 0 "the old layout ci/<date>/<run>-<sha7> is still accepted"
 # M2: an existing folder is never overwritten.
-ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0")" 1 "M2 saving to an existing folder exits 1"
+mkdir -p "$t/logs-other" && echo "other content" > "$t/logs-other/a.txt"
+ok "$(save "$t/logs-other" "ci/2026-11-29/ci-123-2-abcdef0") $(grep -c 'already exists in qa-logs with other content' "$t/out")" "1 1" "M2 saving other content to an existing folder exits 1: it is never overwritten"
+commits="$(git -C "$t/remote.git" rev-list --count qa-logs)"
+ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0") $(grep -c '^saved: ci/2026-11-29/ci-123-2-abcdef0$' "$t/out") $(($(git -C "$t/remote.git" rev-list --count qa-logs) - commits))" "0 1 0" "saving the same files to a folder that holds them byte for byte reports saved (exit 0) and commits nothing"
 # M4: saves only append (no force push): the first commit is an ancestor of the last.
 first="$(git -C "$t/remote.git" rev-list --max-parents=0 qa-logs)"
 ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000001Z")" 0 "a review folder is saved"
@@ -158,9 +161,10 @@ grep -q 'archive-ci-run.sh "$RUN_ID" "$RUN_ATTEMPT"' "$repo/.github/workflows/te
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
+fx_limit=60
 fx() {
   local rc=0
-  timeout 60 python3 -c '
+  timeout "$fx_limit" python3 -c '
 import io, os, struct, sys, zipfile, zlib
 out, kind = sys.argv[1], sys.argv[2]
 tok = sys.argv[3].encode() if len(sys.argv) > 3 else b""
@@ -198,6 +202,16 @@ refused() {
 }
 ok "$(fail=0; fx "$t/nokind.bin" nokind 2>/dev/null; echo "fail=$fail")" "FAIL fx could not build the nokind fixture (exit 1)
 fail=1" "S1 a fixture fx cannot build fails the suite by name, without waiting"
+mkdir -p "$t/fxpy" && printf 'import os, time, zlib\nreal = zlib.compress\ndef compress(data, *args, **kwargs):\n    time.sleep(float(os.environ.pop("FX_SLEEP", "0")))\n    nul = os.environ.get("FX_NUL", "")\n    if nul and nul.encode() in data:\n        return b"\\0"\n    return real(data, *args, **kwargs)\nzlib.compress = compress\n' > "$t/fxpy/sitecustomize.py"
+start=$SECONDS
+ok "$(fail=0; PYTHONPATH="$t/fxpy" FX_NUL="authorization: token " fx "$t/fx-bound.bin" zlibtail "$(fake_token)" 2>&1; echo "fail=$fail $((SECONDS - start < 20))")" "fx zlibtail: no NUL-free deflate in 1000 tries
+FAIL fx could not build the zlibtail fixture (exit 1)
+fail=1 1" "S3 a fixture search that can never succeed stops at its bound and fails the suite by name, within seconds"
+start=$SECONDS
+ok "$(fail=0; fx_limit=2; PYTHONPATH="$t/fxpy" FX_SLEEP=30 fx "$t/fx-slow.bin" zlibtail "$(fake_token)" 2>&1; echo "fail=$fail $((SECONDS - start < 20))")" "FAIL fx could not build the zlibtail fixture (exit 124)
+fail=1 1" "S3 a fixture build that hangs is stopped at fx's time limit and fails the suite by name"
+given="$(fake_token)"
+ok "$(fail=0; PYTHONPATH="$t/fxpy" FX_NUL="$given" fx "$t/fx-given.bin" zlibtail "$given" 2>&1; echo "fail=$fail")" "fail=0" "S3 the fixture never depends on the token it is given: one that no deflate can carry without a NUL still builds"
 n=1; ok "$(refused shot.png)" 3 "SF1 a shot.png that is really text (holding a token) is scanned and refused"
 n=2; ok "$(refused notes.gif)" 3 "SF-A plain text named notes.gif holding a token is scanned and refused"
 grep -qE '^File: +notes.gif$' "$t/out"; ok $? 0 "SF-A and the finding names notes.gif"
@@ -294,15 +308,18 @@ printf '[{"RuleID":"save-log-read-mark","File":"0/file.txt","StartLine":3},{"Rul
 ok "$(node "$here/scan-check.mjs" "$t/count.json" "$t/count" 3 | tr '\n' /)" "unread 2/" "S2 scan-check counts a copy that was never made as unread"
 mkdir -p "$t/sig/utf7" && printf '*.txt working-tree-encoding=UTF-7\n' > "$t/sig/utf7/.gitattributes" && printf 'token %s\n' "$(fake_token)" | iconv -f UTF-8 -t UTF-7 > "$t/sig/utf7/out.txt"
 ok "$(grep -c ghp_ "$t/sig/utf7/out.txt") $(save "$t/sig/utf7" "pr/3/abcdef0/fix-20261211T000019Z") $(grep -c "the commit to be pushed is not what the scan read (its files)" "$t/out")" "0 3 1" "S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the commit's blob differs from the file scanned"
+mkdir -p "$t/sig/ignoreall" && printf '*\n' > "$t/sig/ignoreall/.gitignore" && echo "a log" > "$t/sig/ignoreall/a.txt"
+ok "$(save "$t/sig/ignoreall" "pr/3/abcdef0/fix-20261217T000040Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "N3 a folder whose own .gitignore hides every file is refused, not reported as nothing changed: what git would commit is compared with what the scan read"
 hooked() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$1" save "$t/logs" "$2"; }
+held_by() { git -C "$1" cat-file --batch-all-objects --batch | grep -acF -f "$t/tokens"; }
 mkdir -p "$t/hk1" "$t/hk2" "$t/hk3"
 printf '#!/bin/sh\nfor f in $(git diff --cached --name-only); do case "$f" in */a.txt) echo "token %s" >> "$f"; git add "$f" ;; esac; done\n' "$(fake_token)" > "$t/hk1/pre-commit"
 printf '#!/bin/sh\necho "token %s" >> "$1"\n' "$(fake_token)" > "$t/hk2/commit-msg"
 printf '#!/bin/sh\necho "token %s" > extra.txt; git add extra.txt\n' "$(fake_token)" > "$t/hk3/pre-commit"
 chmod 700 "$t/hk1/pre-commit" "$t/hk2/commit-msg" "$t/hk3/pre-commit"
-ok "$(hooked "$t/hk1" "pr/3/abcdef0/fix-20261212T000030Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S2 a pre-commit hook that rewrites a file after the scan is refused: the commit is read back before the push"
-ok "$(hooked "$t/hk2" "pr/3/abcdef0/fix-20261212T000031Z") $(grep -c 'not what the scan read (its message)' "$t/out")" "3 1" "S2 a commit-msg hook that appends to the message is refused"
-ok "$(hooked "$t/hk3" "pr/3/abcdef0/fix-20261212T000032Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S2 a commit that gains an entry the scan never saw is refused"
+ok "$(hooked "$t/hk1" "pr/3/abcdef0/fix-20261212T000030Z") $(held_by "$t/remote.git")" "0 0" "S1 a pre-commit hook set through the caller's environment to rewrite a file after the scan never runs: the save is clean"
+ok "$(hooked "$t/hk2" "pr/3/abcdef0/fix-20261212T000031Z") $(held_by "$t/remote.git")" "0 0" "S1 a commit-msg hook set through the caller's environment to append to the message never runs"
+ok "$(hooked "$t/hk3" "pr/3/abcdef0/fix-20261212T000032Z") $(held_by "$t/remote.git")" "0 0" "S1 a pre-commit hook set through the caller's environment to add an entry the scan never saw never runs"
 mkdir -p "$t/n2crlf" "$t/n2ign" && printf 'a clean log\r\nline 2\r\n' > "$t/n2crlf/out.txt" && echo "a clean log" > "$t/n2ign/out.log" && printf '*.log\n' > "$t/n2ignore"
 printf '[core]\n\tautocrlf = true\n' > "$t/gc-crlf"; printf '[core]\n\texcludesFile = %s\n' "$t/n2ignore" > "$t/gc-ign"
 ok "$(GIT_CONFIG_GLOBAL="$t/gc-crlf" save "$t/n2crlf" "pr/3/abcdef0/fix-20261212T000033Z") $(git -C "$t/remote.git" show "qa-logs:pr/3/abcdef0/fix-20261212T000033Z/out.txt" | cmp -s - "$t/n2crlf/out.txt"; echo $?)" "0 0" "N2 an honest CRLF log under a global core.autocrlf=true is saved byte for byte: the temporary repository reads no global configuration"
@@ -311,6 +328,78 @@ datetok="$(fake_token)"
 ok "$(GIT_AUTHOR_DATE="$datetok" GIT_COMMITTER_DATE="$datetok" save "$t/logs" "pr/3/abcdef0/fix-20261212T000036Z") $(grep -cF "${datetok:4}" "$t/out")" "0 0" "N3 a value in a git date variable is never printed: the temporary repository's commit ignores those variables"
 mkdir -p "$t/sig/who" && echo harmless > "$t/sig/who/a.txt"
 ok "$(GIT_AUTHOR_NAME="qa $(fake_token)" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000020Z") $(GIT_COMMITTER_EMAIL="$(fake_token)@invalid" save "$t/sig/who" "pr/3/abcdef0/fix-20261211T000021Z")" "3 3" "S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message"
+mkdir -p "$t/s1pp" "$t/s1rp" "$t/s1ep"
+printf '#!/bin/sh\nblob=$(printf "token %s\\n" | git hash-object -w --stdin)\nc=$(printf "100644 blob %%s\\tleak.txt\\n" "$blob" | git mktree | xargs git commit-tree -m leak)\ngit push -q --no-verify "$1" "$c:refs/heads/qa-logs"\n' "$(fake_token)" > "$t/s1pp/pre-push"
+printf '#!/bin/sh\nclean=$(git rev-parse HEAD)\nblob=$(printf "token %s\\n" | git hash-object -w --stdin)\ntree=$( (git ls-tree HEAD; printf "100644 blob %%s\\tleak.txt\\n" "$blob") | git mktree)\ndirty=$(git cat-file commit HEAD | sed "1,/^\\$/d" | git commit-tree "$tree")\ngit update-ref refs/heads/qa-logs "$dirty"\ngit replace "$dirty" "$clean"\n' "$(fake_token)" > "$t/s1rp/post-commit"
+printf '#!/bin/sh\n"%s/git-receive-pack" "$@" || exit\nexport GIT_DIR="$1" GIT_AUTHOR_NAME=x GIT_AUTHOR_EMAIL=x@invalid GIT_COMMITTER_NAME=x GIT_COMMITTER_EMAIL=x@invalid\ntip=$(git rev-parse refs/heads/qa-logs)\nblob=$(printf "token %s\\n" | git hash-object -w --stdin)\ntree=$( (git ls-tree "$tip"; printf "100644 blob %%s\\tleak.txt\\n" "$blob") | git mktree)\ngit update-ref refs/heads/qa-logs "$(git commit-tree "$tree" -p "$tip" -m leak)"\n' "$(git --exec-path)" "$(fake_token)" > "$t/s1ep/git-receive-pack"
+chmod 700 "$t/s1pp/pre-push" "$t/s1rp/post-commit" "$t/s1ep/git-receive-pack"
+for r in s1pp s1rp s1ep after lost; do git init -q --bare "$t/$r.git"; done
+ok "$(QA_LOGS_REMOTE="$t/s1pp.git" hooked "$t/s1pp" "pr/4/abcdef0/fix-20261217T000001Z") $(held_by "$t/s1pp.git")" "0 0" "S1 a pre-push hook set through the caller's environment never runs: it cannot push a commit of its own, and the remote holds no token"
+ok "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$t/s1rp" QA_LOGS_REMOTE="$t/s1rp.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000002Z") $(held_by "$t/s1rp.git")" "0 0" "S1 a post-commit hook set through the caller's environment never runs: it cannot hide a commit behind a replace ref, and the remote holds no token"
+ok "$(GIT_EXEC_PATH="$t/s1ep" QA_LOGS_REMOTE="$t/s1ep.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000003Z") $(held_by "$t/s1ep.git")" "0 0" "S1 GIT_EXEC_PATH from the caller's environment never reaches git: a git-receive-pack of its own does not run, and the remote holds no token"
+ok "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=true save "$t/n2crlf" "pr/4/abcdef0/fix-20261217T000004Z") $(git -C "$t/remote.git" show "qa-logs:pr/4/abcdef0/fix-20261217T000004Z/out.txt" | cmp -s - "$t/n2crlf/out.txt"; echo $?)" "0 0" "N1 an honest CRLF log is saved byte for byte when the caller's environment carries core.autocrlf=true"
+ok "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0="$t/n2ignore" save "$t/n2ign" "pr/4/abcdef0/fix-20261217T000005Z") $(git -C "$t/remote.git" show "qa-logs:pr/4/abcdef0/fix-20261217T000005Z/out.log" | cmp -s - "$t/n2ign/out.log"; echo $?)" "0 0" "N1 an honest .log file is saved when the caller's environment carries an ignore rule"
+printf '#!/bin/sh\nread old new ref\nexport GIT_AUTHOR_NAME=x GIT_AUTHOR_EMAIL=x@invalid GIT_COMMITTER_NAME=x GIT_COMMITTER_EMAIL=x@invalid\ngit update-ref "$ref" "$(git commit-tree "$new^{tree}" -p "$new" -m "qa-logs: another save")"\n' > "$t/after.git/hooks/post-receive" && chmod 700 "$t/after.git/hooks/post-receive"
+ok "$(QA_LOGS_REMOTE="$t/after.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000006Z") $(git -C "$t/after.git" rev-list --count qa-logs)" "0 2" "a save that another save lands on right after the push is still a save (exit 0): the remote holds the pushed commit under the new one"
+QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000007Z" > /dev/null
+printf '#!/bin/sh\nread old new ref\ngit update-ref "$ref" "$old"\n' > "$t/lost.git/hooks/post-receive" && chmod 700 "$t/lost.git/hooks/post-receive"
+ok "$(QA_LOGS_REMOTE="$t/lost.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000008Z") $(grep -c '^saved:' "$t/out") $(grep -c "does not hold the commit that was pushed" "$t/out")" "1 0 1" "a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked"
+git init -q --bare "$t/k4.git" && ln -s "$t/k4.git" "$t/k4-link.git" && printf '#!/bin/sh\nrm -f "%s"\n' "$t/k4-link.git" > "$t/k4.git/hooks/post-receive" && chmod 700 "$t/k4.git/hooks/post-receive"
+ok "$(QA_LOGS_REMOTE="$t/k4-link.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000020Z") $(grep -c 'but the remote could not be asked' "$t/out") $(grep -c 'does not hold' "$t/out") $(git -C "$t/k4.git" cat-file -e "qa-logs:pr/4/abcdef0/fix-20261217T000020Z" && echo landed)" "1 1 0 landed" "K4 a push that lands while the remote then cannot be read exits 1 and says the remote could not be asked, not that it does not hold the commit"
+rm "$t/k4.git/hooks/post-receive" && ln -s "$t/k4.git" "$t/k4-link.git"
+ok "$(QA_LOGS_REMOTE="$t/k4-link.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000020Z") $(grep -c '^saved: pr/4/abcdef0/fix-20261217T000020Z$' "$t/out") $(git -C "$t/k4.git" rev-list --count qa-logs)" "0 1 1" "K4 and the same save run again reports saved (exit 0): the folder is there byte for byte"
+mkdir -p "$t/l7/root" && git init -q --bare "$t/l7/root/l7.git"
+timeout 300 python3 -I -c '
+import http.server, os, subprocess, sys
+root, portfile, flag = sys.argv[1:]
+backend = subprocess.run(["git", "--exec-path"], capture_output=True, text=True).stdout.strip() + "/git-http-backend"
+class Git(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args): pass
+    def serve(self):
+        path, _, query = self.path.partition("?")
+        left = int(open(flag).read() or 0) if os.path.exists(flag) else 0
+        if left and "upload-pack" in self.path:
+            open(flag, "w").write(str(left - 1))
+            self.send_response(503); self.send_header("Content-Length", "0"); self.end_headers(); return
+        env = {"PATH": os.environ["PATH"], "GIT_PROJECT_ROOT": root, "GIT_HTTP_EXPORT_ALL": "1", "REMOTE_USER": "qa", "REMOTE_ADDR": "127.0.0.1",
+               "PATH_INFO": path, "QUERY_STRING": query, "REQUEST_METHOD": self.command, "CONTENT_TYPE": self.headers.get("Content-Type", ""),
+               "HTTP_CONTENT_ENCODING": self.headers.get("Content-Encoding", ""), "HTTP_GIT_PROTOCOL": self.headers.get("Git-Protocol", "")}
+        out = subprocess.run([backend], input=self.rfile.read(int(self.headers.get("Content-Length") or 0)), env=env, capture_output=True).stdout
+        head, _, body = out.partition(b"\r\n\r\n")
+        fields = [line.partition(": ")[::2] for line in head.decode().split("\r\n") if line]
+        self.send_response(int(dict(fields).get("Status", "200").split()[0]))
+        for name, value in fields:
+            if name != "Status": self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    do_GET = do_POST = serve
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Git)
+open(portfile, "w").write(str(server.server_address[1]))
+server.serve_forever()
+' "$t/l7/root" "$t/l7/port" "$t/l7/flag" > /dev/null 2>&1 &
+l7=$!
+for i in $(seq 100); do [ -s "$t/l7/port" ] && break; sleep 0.1; done
+l7url="http://127.0.0.1:$(cat "$t/l7/port")/l7.git"
+l7save() { printf '#!/bin/sh\necho %s > "%s"\n' "$1" "$t/l7/flag" > "$t/l7/root/l7.git/hooks/post-receive"; chmod 700 "$t/l7/root/l7.git/hooks/post-receive"; no_proxy=127.0.0.1 NO_PROXY=127.0.0.1 QA_LOGS_REMOTE="$l7url" save "$t/logs" "$2"; }
+ok "$(l7save 2 "pr/4/abcdef0/fix-20261217T000021Z") $(grep -c '^saved: pr/4/abcdef0/fix-20261217T000021Z$' "$t/out")" "0 1" "L7 a fetch that the server answers with 503 twice after a landed push is tried again with the push's back-off, and the save is a save"
+ok "$(l7save 1000 "pr/4/abcdef0/fix-20261217T000022Z") $(grep -c 'but the remote could not be asked' "$t/out") $(git -C "$t/l7/root/l7.git" cat-file -e "qa-logs:pr/4/abcdef0/fix-20261217T000022Z" && echo landed)" "1 1 landed" "L7 a fetch that the server answers with 503 every time after a landed push exits 1 and says the remote could not be asked"
+rm -f "$t/l7/flag"
+ok "$(l7save 0 "pr/4/abcdef0/fix-20261217T000022Z") $(grep -c '^saved: pr/4/abcdef0/fix-20261217T000022Z$' "$t/out")" "0 1" "L7 and once the server answers again, the same save reports saved (exit 0)"
+kill "$l7"
+mkdir -p "$t/stubsrc" && echo "a log" > "$t/stubsrc/a.txt" && echo "another log" > "$t/stubsrc/b.txt"
+for mode in author message blob entry missing parent; do mkdir -p "$t/git-$mode" && printf '#!/bin/sh\nreal="%s"\ncase " $* " in *" cat-file "*) exec "$real" "$@" ;; *" commit "*) ;; *) exec "$real" "$@" ;; esac\nf=$("$real" -C "$2" diff --cached --name-only | head -n 1)\ncase %s in\n  author) GIT_AUTHOR_NAME=someone-else exec "$real" "$@" ;;\n  message) exec "$real" "$@" -m "token %s" ;;\n  blob) echo "token %s" >> "$2/$f"; "$real" -C "$2" add -- "$f"; exec "$real" "$@" ;;\n  entry) echo "token %s" > "$2/extra.txt"; "$real" -C "$2" add extra.txt; exec "$real" "$@" ;;\n  missing) "$real" -C "$2" rm -q --cached -- "$f"; exec "$real" "$@" ;;\nesac\n"$real" "$@" || exit\nz=$(printf "100644 blob %%s\\tleak.txt\\n" "$(printf "token %s\\n" | "$real" -C "$2" hash-object -w --stdin)" | "$real" -C "$2" mktree | xargs "$real" -C "$2" commit-tree -m leak)\n"$real" -C "$2" cat-file commit HEAD | sed "1,/^\\$/d" | "$real" -C "$2" commit-tree "HEAD^{tree}" -p HEAD^ -p "$z" | xargs "$real" -C "$2" update-ref HEAD\n' "$(command -v git)" "$mode" "$(fake_token)" "$(fake_token)" "$(fake_token)" "$(fake_token)" > "$t/git-$mode/git" && chmod 700 "$t/git-$mode/git"; done
+stubbed() { PATH="$t/git-$1:$PATH" save "$t/stubsrc" "$2"; }
+ok "$(stubbed parent "pr/4/abcdef0/fix-20261217T000010Z") $(grep -c 'not what the scan read (its parent)' "$t/out") $(held_by "$t/remote.git")" "3 1 0" "a commit with a parent besides the tip it was made on is refused: a git that adds one holding a token stands in for any route to it"
+ok "$(stubbed message "pr/4/abcdef0/fix-20261217T000011Z") $(grep -c 'not what the scan read (its message)' "$t/out")" "3 1" "a commit whose message is not the scanned one is refused: a git that appends to it stands in for any route to it"
+ok "$(stubbed author "pr/4/abcdef0/fix-20261217T000009Z") $(grep -c 'not what the scan read (its author or committer)' "$t/out")" "3 1" "S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it"
+ok "$(stubbed blob "pr/4/abcdef0/fix-20261217T000012Z") $(grep -c 'not what the scan read (its files)' "$t/out") $(held_by "$t/remote.git")" "3 1 0" "S4 a commit whose file is not the one scanned is refused: a git that changes a staged file stands in for any route to it"
+ok "$(stubbed entry "pr/4/abcdef0/fix-20261217T000013Z") $(grep -c 'not what the scan read (its files)' "$t/out") $(held_by "$t/remote.git")" "3 1 0" "S4 a commit that gains an entry the scan never saw is refused: a git that stages one holding a token stands in for any route to it"
+ok "$(stubbed missing "pr/4/abcdef0/fix-20261217T000014Z") $(grep -c 'not what the scan read (its files)' "$t/out")" "3 1" "S4 a commit that lacks a file the scan read is refused: a git that unstages one stands in for any route to it"
+mkdir -p "$t/gitwatch" "$t/ghstub" "$t/ghhome/.config/gh" && : > "$t/ghhome/.config/gh/hosts.yml" && : > "$t/ca.pem"
+printf '#!/bin/sh\nreal="%s"\ncase " $* " in\n  *" init "*) env > "%s/env" ;;\n  *" credential.helper "*) "$real" "$@" || exit; printf "protocol=https\\nhost=github.com\\n\\n" | "$real" -C "$2" credential fill > "%s/fill" 2>&1; exit 9 ;;\nesac\nexec "$real" "$@"\n' "$(command -v git)" "$t/gitwatch" "$t/gitwatch" > "$t/gitwatch/git"
+printf '#!/bin/sh\ncat > /dev/null\n[ "$1 $2 $3" = "auth git-credential get" ] && [ -f "$GH_CONFIG_DIR/hosts.yml" ] && printf "username=qa\\npassword=from-gh\\n"\nexit 0\n' > "$t/ghstub/gh"
+chmod 700 "$t/gitwatch/git" "$t/ghstub/gh"
+ok "$(PATH="$t/gitwatch:$PATH" https_proxy=http://127.0.0.1:9 GIT_SSL_CAINFO="$t/ca.pem" save "$t/logs" "pr/4/abcdef0/fix-20261217T000030Z") $(grep -cxF -e "https_proxy=http://127.0.0.1:9" -e "GIT_SSL_CAINFO=$t/ca.pem" "$t/gitwatch/env")" "0 2" "S3 a proxy variable and GIT_SSL_CAINFO from the caller reach git"
+ok "$( (cd "$repo" && env -u QA_LOGS_REMOTE -u GITHUB_ACTIONS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME -u GH_TOKEN -u GITHUB_TOKEN HOME="$t/ghhome" PATH="$t/gitwatch:$t/ghstub:$PATH" "$here/save-log.sh" "$t/logs" "pr/4/abcdef0/fix-20261217T000031Z" > "$t/out" 2>&1); echo $?) $(grep -cx 'password=from-gh' "$t/gitwatch/fill")" "9 1" "S3 outside GitHub Actions git gets the gh login from the caller's own gh folder, through the GH_CONFIG_DIR the script passes (stopped before any push)"
 rm -rf "$t/qa-slow" && cp -R "$here" "$t/qa-slow" && sed -i 's/^scan_limit=120$/scan_limit=2/' "$t/qa-slow/save-log.sh"
 mkdir -p "$t/hanggl"; printf '#!/bin/sh\nexec sleep 600\n' > "$t/hanggl/gitleaks"; chmod 700 "$t/hanggl/gitleaks"
 start=$SECONDS
