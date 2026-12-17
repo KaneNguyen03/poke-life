@@ -15,6 +15,7 @@ import {
   SHOYU,
 } from '../bowl-builder/test-catalog.js';
 import { menuQuery } from '../menu/MenuPage.js';
+import { Stepper } from '../../shared/ui/Stepper.js';
 import { CartContents, CartView, type Catalog } from './CartPage.js';
 import { useCart, type CartLine } from './cart-store.js';
 
@@ -246,6 +247,38 @@ describe('the cart page queries', () => {
     expect(renderContents()).toMatch(
       /data-testid="cart-subtotal">[^<]*<\/span><\/p><a [^>]*href="\/checkout"[^>]*>Checkout<\/a>/,
     );
+  });
+
+  it('makes "Checkout" the one solid brand action and draws each line’s stepper with the shared Stepper', async () => {
+    answer('/ingredients', loads(INGREDIENTS));
+    answer('/products', loads([MISO_SOUP]));
+    await queryClient.query(ingredientsQuery(clientFor('customer')));
+    await queryClient.query(menuQuery(clientFor('customer')));
+    const html = renderContents();
+    const shared = renderToStaticMarkup(
+      <Stepper
+        count={1}
+        max={20}
+        field="quantity"
+        lessLabel=""
+        moreLabel=""
+        onLess={() => undefined}
+        onMore={() => undefined}
+      />,
+    );
+    const stepClasses = (markup: string) =>
+      ['decrement', 'increment'].map(
+        (action) =>
+          new RegExp(`<button [^>]*data-action="${action}"[^>]*class="([^"]*)"`).exec(markup)?.[1],
+      );
+    const solid = [...html.matchAll(/<(?:a|button) [^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
+      .filter(([, classes = '']) => classes.split(' ').includes('bg-brand'))
+      .map(([, , text]) => text);
+
+    expect({ solid, stepper: stepClasses(html) }).toEqual({
+      solid: ['Checkout'],
+      stepper: stepClasses(shared),
+    });
   });
 
   it('shows the error when a query failed with no data', async () => {
