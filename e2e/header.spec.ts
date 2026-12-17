@@ -49,17 +49,19 @@ function headerProblems(page: Page) {
         return { left, top, right, bottom, width: right - left, height: bottom - top };
       };
       const { clientWidth, clientHeight } = document.documentElement;
-      const isCutOff = (element: HTMLElement) => {
+      const describe = (element: Element) =>
+        element.textContent.trim() || element.tagName.toLowerCase();
+      const notDrawnWhole = (element: HTMLElement) => {
         const box = element.getBoundingClientRect();
-        if (box.width <= 1 || box.height <= 1) return false;
-        if (!element.checkVisibility({ visibilityProperty: true })) return false;
+        if (box.width <= 1 || box.height <= 1) return null;
+        if (!element.checkVisibility({ visibilityProperty: true })) return null;
         const { style } = element;
         const inline = [
           style.getPropertyValue('pointer-events'),
           style.getPropertyPriority('pointer-events'),
         ] as const;
         style.setProperty('pointer-events', 'auto', 'important');
-        const cut = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+        const missed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
           .flatMap((across) =>
             [0.3, 0.5, 0.7].map((down) => ({
               x: box.left + box.width * across,
@@ -73,21 +75,22 @@ function headerProblems(page: Page) {
             { x: box.left + box.width / 2, y: box.bottom - 1 },
           ])
           .filter(({ x, y }) => x >= 0 && x < clientWidth && y >= 0 && y < clientHeight)
-          .some(({ x, y }) => {
-            const onTop = document.elementFromPoint(x, y);
-            return !onTop || !element.contains(onTop);
-          });
+          .map(({ x, y }) => document.elementFromPoint(x, y))
+          .filter((onTop) => !onTop || !element.contains(onTop));
         style.setProperty('pointer-events', ...inline);
-        return cut;
+        if (missed.some((onTop) => !onTop || onTop.contains(element))) return 'cut off';
+        const cover = missed[0];
+        return cover ? `covered by ${describe(cover)}` : null;
       };
       const measured = elements.map((element) => ({
         element,
         name: element.textContent.trim(),
         box: drawnBox(element),
       }));
-      const cutOff = measured
-        .filter(({ element }) => element.matches('a, button') && isCutOff(element))
-        .map(({ name }) => `${name} cut off`);
+      const notWhole = measured.flatMap(({ element, name }) => {
+        const problem = element.matches('a, button') ? notDrawnWhole(element) : null;
+        return problem ? [`${name} ${problem}`] : [];
+      });
       const shown = measured.filter(({ box }) => box.width > 1 && box.height > 1);
       const pastTheEdge = shown
         .filter(({ box }) => box.left < -1 || box.right > window.innerWidth + 1)
@@ -111,7 +114,7 @@ function headerProblems(page: Page) {
           })
           .map((b) => `${a.name} / ${b.name}`),
       );
-      return [...overlaps, ...pastTheEdge, ...cutOff];
+      return [...overlaps, ...pastTheEdge, ...notWhole];
     });
 }
 
