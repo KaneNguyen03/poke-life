@@ -549,12 +549,15 @@ test('harness, not product: a lint rule and its guard, and no other file, need n
   assert.equal(r.route, 'none');
 });
 
-test('#62 S1: every eslint.config file, a workspace not yet in the repository included, is a harness file', () => {
+test('#62 S1 and N4: an eslint.config file under each of the six names ESLint loads, in any workspace, is a harness file', () => {
   const configs = [
     'apps/api/eslint.config.js',
     'e2e/eslint.config.mjs',
     'eslint.config.js',
     'apps/kiosk/eslint.config.ts',
+    'packages/domain/eslint.config.cjs',
+    'apps/web/eslint.config.mts',
+    'packages/contracts/eslint.config.cts',
   ];
   assert.deepEqual(harnessFiles([...configs, 'apps/api/src/modules/orders/x.ts']), configs);
   const probe = ['apps/api/eslint.config.js', 'apps/api/src/modules/orders/x.ts'];
