@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { clientFor } from '../../shared/api/browser.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
-import { panelClass, priceClass, statusBadgeClass } from '../../shared/ui/classes.js';
+import { cardClass, panelClass, priceClass, statusBadgeClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { StatusTimeline, useArrivedEvent } from '../../shared/ui/StatusTimeline.js';
 import { useSession } from '../auth/session.js';
@@ -94,7 +94,7 @@ function CancelControl({
   );
 }
 
-const SUMMARY_PANEL = 'rounded-xl bg-surface px-5 py-5.5 shadow-(--shadow-md) lg:p-7';
+const SUMMARY_PANEL = `${cardClass()} px-5 py-5.5 lg:p-7`;
 const AMOUNT = 'pl-4 text-right whitespace-nowrap tabular-nums';
 const TOTAL_ROW = 'mt-1 border-t border-line pt-3';
 

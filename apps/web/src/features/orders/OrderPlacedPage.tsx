@@ -8,6 +8,7 @@ import type { ApiClient, SessionState } from '../../shared/api/client.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
+import { cardClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { errorMessageKey } from '../auth/error-message.js';
@@ -110,7 +111,9 @@ export function OrderPlacedView({ order }: { order: OrderView }) {
             className={`${iconClass('check')} grid size-14 place-items-center rounded-full bg-brand-soft text-brand-strong before:size-7`}
           />
           <h1 className="-mt-2">{t('orderPlaced.title')}</h1>
-          <dl className="grid w-full max-w-(--container-prose) grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-6 gap-y-4 rounded-xl bg-surface p-5 shadow-(--shadow-md) lg:p-7">
+          <dl
+            className={`${cardClass()} grid w-full max-w-(--container-prose) grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-6 gap-y-4 p-5 lg:p-7`}
+          >
             <PlacedDetail term={t('orderPlaced.number')} field="number">
               #{order.number}
             </PlacedDetail>

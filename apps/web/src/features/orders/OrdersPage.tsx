@@ -5,7 +5,7 @@ import { clientFor } from '../../shared/api/browser.js';
 import type { ApiClient } from '../../shared/api/client.js';
 import { formatDateTime, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
-import { panelClass, priceClass, statusBadgeClass } from '../../shared/ui/classes.js';
+import { cardClass, panelClass, priceClass, statusBadgeClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { errorMessageKey } from '../auth/error-message.js';
@@ -70,7 +70,7 @@ export function OrdersView({
             key={order.id}
             data-order-id={order.id}
             data-status={order.status}
-            className="flex flex-wrap content-start items-start justify-between gap-x-3 rounded-xl bg-surface px-5 pt-3 pb-5 shadow-(--shadow-md) lg:px-6"
+            className={`${cardClass()} flex flex-wrap content-start items-start justify-between gap-x-3 px-5 pt-3 pb-5 lg:px-6`}
           >
             <div className="flex min-w-0 flex-col">
               <Link

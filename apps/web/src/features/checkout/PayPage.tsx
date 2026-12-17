@@ -11,7 +11,7 @@ import { clientFor } from '../../shared/api/browser.js';
 import { formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
-import { priceClass } from '../../shared/ui/classes.js';
+import { cardClass, priceClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { useSession } from '../auth/session.js';
@@ -38,7 +38,9 @@ export function PayView({
   return (
     <section data-testid="pay" data-state={state} className="flex flex-col gap-6 wrap-break-word">
       <h1>{t('pay.title')}</h1>
-      <div className="flex w-full max-w-(--container-prose) flex-col items-start gap-5 rounded-xl bg-surface p-5 shadow-(--shadow-md) lg:p-7">
+      <div
+        className={`${cardClass()} flex w-full max-w-(--container-prose) flex-col items-start gap-5 p-5 lg:p-7`}
+      >
         {state === 'payable' ? (
           <>
             <p className="text-muted">{t('pay.intro')}</p>

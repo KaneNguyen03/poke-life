@@ -12,7 +12,7 @@ import type { ApiClient, SessionState } from '../../shared/api/client.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
-import { panelClass, priceClass } from '../../shared/ui/classes.js';
+import { cardClass, panelClass, priceClass } from '../../shared/ui/classes.js';
 import { buttonClass, Field } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { AuthForm, formText } from '../auth/AuthForm.js';
@@ -176,7 +176,7 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
   return (
     <form
       data-testid="checkout-form"
-      className="flex flex-col gap-5 rounded-xl bg-surface p-5 shadow-(--shadow-md) lg:p-7"
+      className={`${cardClass()} flex flex-col gap-5 p-5 lg:p-7`}
       onChange={onFormChange}
       onSubmit={(event) => {
         event.preventDefault();
