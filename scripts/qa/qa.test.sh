@@ -498,8 +498,6 @@ ok "$(grep -oE '^(RuleID|File|Line|Fingerprint):' <<<"$w" | LC_ALL=C sort -u | t
 grep -qE '^File: +review.md$' <<<"$w"; ok $? 0 "the record names review.md, not the scan copy"
 ok "$(git -C "$t/remote.git" ls-tree --name-only qa-logs:pr/7/1234567 | tr '\n' ' ')" "review-20261129T020000Z review-20261129T050000Z " "SF3 the stranger's review and the one without the QA line are not archived"
 grep -q 'review 6 on #7 skipped' "$t/out"; ok $? 0 "SF2 the review that failed to fetch is reported as skipped"
-# archive-review.sh on PR 11: CodeRabbit's links carry a token-shaped scope= value, in a comment,
-# the review and a run log.
 scopeval="ghh_$(head -c 90 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 43)"
 link="https://app.example/review/o/r/pull/11?scope=$scopeval&tab=1"
 jq -n --arg b "$QA see [the review]($link). Verdict: pass" --arg sha "$sha" '{id:21, user:{login:"o"}, body:$b, commit_id:$sha, submitted_at:"2026-11-29T02:00:00Z", html_url:"https://x/r"}' > "${A}_pulls_11_reviews_21"
