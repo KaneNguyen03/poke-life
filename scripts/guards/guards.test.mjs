@@ -23,6 +23,7 @@ import {
 } from './plan-scope.mjs';
 import { checkTitle } from './pr-title.mjs';
 import { assertions, checkRepo, checkText } from './no-exists-only-tests.mjs';
+import { runsExactly } from './v1-checks.mjs';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -38,6 +39,17 @@ test('every PR in the plan table has a section with the same title, and no extra
   assert.equal(rows.length, 30);
   for (const [id, title] of rows) assert.equal(scope.sections[id]?.title, title, `section ${id}`);
   assert.deepEqual(Object.keys(scope.sections).sort(), rows.map(([id]) => id).sort());
+});
+test('#54 N7: every ## PR heading of the plan names its row of the table, and every row but 0 has one', () => {
+  const plan = readFileSync(join(root, 'docs/v2-plan.md'), 'utf8');
+  const rows = new Map([...plan.matchAll(/^\| (\w+) \| `([^`]+)`/gm)].map((m) => [m[1], m[2]]));
+  const headings = [...plan.matchAll(/^## PR (\d\w*)(.*)$/gm)];
+  for (const [, id, rest] of headings)
+    assert.equal(rest, ` — \`${rows.get(id) ?? '(no row)'}\``, `## PR ${id}`);
+  assert.deepEqual(
+    headings.map(([, id]) => id),
+    [...rows.keys()].filter((id) => id !== '0'),
+  );
 });
 test('every alias used by a section exists', () => {
   for (const s of Object.values(scope.sections))
@@ -432,6 +444,168 @@ test('harness files are recognised, product files are not', () => {
     all,
   );
 });
+
+test("gap 4: the lint config and CodeRabbit's instructions are harness files; the fix route refuses them, the deps route still takes packages/config/package.json", () => {
+  const files = ['.coderabbit.yaml', 'packages/config/eslint/index.js'];
+  assert.deepEqual(harnessFiles([...files, 'packages/domain/src/bowl.ts']), files);
+  for (const f of files) {
+    const r = checkScope({
+      title: 'fix(api): x',
+      body: `## Scope\n\`${f}\` \`apps/api/src/main.ts\`\n`,
+      files: [f, 'apps/api/src/main.ts'],
+    });
+    assert.ok(!r.ok, f);
+    assert.ok(r.lines.includes(`  HARNESS FILE: ${f} (harness changes go in their own PR)`), f);
+  }
+  const deps = ['packages/config/package.json', 'package-lock.json'];
+  assert.deepEqual(harnessFiles(deps), ['packages/config/package.json']);
+  assert.ok(checkScope({ title: 'chore(deps): update eslint', body: '', files: deps }).ok);
+});
+
+const CONFIG_PKG = 'packages/config/package.json';
+test('harness, not product: the deps route still judges every field and entry of packages/config/package.json', () => {
+  const t = 'chore(deps): update eslint';
+  const files = [CONFIG_PKG, 'package-lock.json'];
+  const bump = { field: 'devDependencies', name: 'eslint', before: '10.16.0', after: '10.17.0' };
+  const deps = (fields, entry) =>
+    checkScope({
+      title: t,
+      body: '',
+      files,
+      packageFields: (f) => (f === CONFIG_PKG ? fields : []),
+      packageEntries: () => [entry],
+    });
+  assert.ok(deps(['devDependencies'], bump).ok);
+  assert.ok(!deps(['scripts'], bump).ok);
+  assert.ok(!deps(['devDependencies'], { ...bump, after: 'github:eslint/eslint' }).ok);
+});
+test('harness, not product: packages/config/package.json stays a product path, so its scripts pass no route', () => {
+  for (const [title, body] of [
+    ['chore(deps): x', ''],
+    ['fix(config): x', `## Scope\n\`${CONFIG_PKG}\`\n`],
+    ['docs(config): x', ''],
+  ])
+    assert.ok(
+      !checkScope({ title, body, files: [CONFIG_PKG], packageFields: () => ['scripts'] }).ok,
+      title,
+    );
+});
+test('harness, not product: a plan PR judges packages/config like any path outside its section', () => {
+  const t = 'feat(chat): chat API and socket events';
+  const files = ['packages/contracts/src/chat.ts', 'packages/config/eslint/index.js'];
+  assert.deepEqual(checkScope({ title: t, body: '', files }).unexplained, [files[1]]);
+  assert.ok(checkScope({ title: t, body: `## Scope\n\`${files[1]}\`\n`, files }).ok);
+});
+test('harness, not product: a lint rule and its guard, and no other file, need no route', () => {
+  const files = ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'];
+  const r = checkScope({ title: 'fix(lint): x', body: '', files });
+  assert.ok(r.ok, r.lines.join('\n'));
+  assert.equal(r.route, 'none');
+});
+
+test('#62 S1: every eslint.config file, a workspace not yet in the repository included, is a harness file', () => {
+  const configs = [
+    'apps/api/eslint.config.js',
+    'e2e/eslint.config.mjs',
+    'eslint.config.js',
+    'apps/kiosk/eslint.config.ts',
+  ];
+  assert.deepEqual(harnessFiles([...configs, 'apps/api/src/modules/orders/x.ts']), configs);
+  const probe = ['apps/api/eslint.config.js', 'apps/api/src/modules/orders/x.ts'];
+  const fix = checkScope({
+    title: 'fix(api): x',
+    body: `## Scope\n\`${probe[0]}\` \`${probe[1]}\`\n`,
+    files: probe,
+  });
+  assert.ok(fix.lines.includes(`  HARNESS FILE: ${probe[0]} (harness changes go in their own PR)`));
+  assert.equal(checkScope({ title: 'docs(api): x', body: '', files: [probe[0]] }).route, 'none');
+  assert.equal(harnessFiles(['apps/api/src/modules/orders/eslint.config.js']).length, 1);
+  for (const source of [
+    'apps/web/src/features/menu/myeslint.config.tsx',
+    'packages/domain/src/bowl-eslint.config.ts',
+    'apps/api/src/eslint.config.helper.ts',
+    'apps/api/src/orders-eslint.config.ts',
+    'apps/web/src/features/menu/eslint.config.tsx',
+    'apps/api/src/x.npmrc',
+  ]) {
+    assert.deepEqual(harnessFiles([source]), [], source);
+    assert.equal(
+      checkScope({ title: 'docs(x): x', body: '', files: [source] }).route,
+      null,
+      source,
+    );
+  }
+});
+
+test('#62 S2: a lint dependency has a way in, and the guard names it', () => {
+  const [pkg, index, lock] = [CONFIG_PKG, 'packages/config/eslint/index.js', 'package-lock.json'];
+  const plugin = { field: 'devDependencies', name: 'eslint-plugin-x', after: '1.0.0' };
+  const major = {
+    field: 'dependencies',
+    name: 'eslint-plugin-react-hooks',
+    before: '7.1.1',
+    after: '8.0.0',
+  };
+  const run = (title, files, entry, fields = ['dependencies']) =>
+    checkScope({
+      title,
+      body: `## Scope\n${files.map((f) => `\`${f}\``).join(' ')}\n`,
+      files,
+      packageFields: (f) => (f === pkg ? fields : []),
+      packageEntries: () => [entry],
+    });
+  const added = run('chore(deps): add eslint-plugin-x', [pkg, lock], plugin);
+  assert.ok(!added.ok);
+  assert.match(
+    added.lines.join('\n'),
+    /an open plan PR that names this package\.json under ## Scope, or in a PR that an `exempt` entry names/,
+  );
+  assert.ok(
+    run('fix(lint): add eslint-plugin-x', [pkg, lock], plugin).lines.includes(
+      `  HARNESS FILE: ${pkg} (harness changes go in their own PR)`,
+    ),
+  );
+  const withConfig = run(
+    'fix(deps): update eslint-plugin-react-hooks to v8',
+    [pkg, index, lock],
+    major,
+  );
+  assert.ok(withConfig.ok, withConfig.lines.join('\n'));
+  assert.equal(withConfig.route, 'deps');
+  assert.ok(!run('fix(deps): x', [pkg, index, lock], major, ['scripts']).ok);
+  assert.ok(!run('fix(deps): x', [pkg, index, lock], { ...major, after: 'github:x/y' }).ok);
+  assert.ok(!run('fix(deps): x', [pkg, 'apps/api/src/main.ts', lock], major).ok);
+  assert.ok(
+    !run('fix(deps): x', ['apps/api/package.json', 'apps/api/eslint.config.js', lock], major).ok,
+  );
+  assert.ok(
+    !run(
+      'fix(deps): x',
+      ['packages/domain/package.json', 'packages/config/eslint/index.js', lock],
+      major,
+    ).ok,
+  );
+});
+
+test('#62 S3: the lint job parses .coderabbit.yaml with nothing that lets the step pass', () => {
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const step = 'npx --no-install prettier --check --ignore-path=/dev/null .coderabbit.yaml';
+  assert.equal(runsExactly(ci, 'lint', step), null);
+});
+
+test('#62 N6: a package.json deeper than the deps route reads stays harness, so it needs no route', () => {
+  const r = checkScope({
+    title: 'test(lint): x',
+    body: '',
+    files: ['packages/config/eslint/package.json'],
+  });
+  assert.equal(r.route, 'none');
+});
+test('#62 N9: scripts/dev-env.mjs, which npm ci runs before lint, and .prettierignore are harness files', () =>
+  assert.deepEqual(harnessFiles(['scripts/dev-env.mjs', '.prettierignore', '.prettierrc']), [
+    'scripts/dev-env.mjs',
+    '.prettierignore',
+  ]));
 
 // --- the scripts as CI runs them --------------------------------------------------------------
 test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {

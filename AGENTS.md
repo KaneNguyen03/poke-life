@@ -88,3 +88,5 @@ the API and tests at the same time.
   `qa-review` status, enforced for admins) is the boundary.
 - No code comments, except: a licence header; a dependency, platform, vendor or protocol rule with
   its link; a justified lint suppression; a doc comment on a public API; an issue or RFC link.
+  The headers Prisma writes into a migration it generates under `apps/api/prisma/migrations/`
+  (`-- CreateTable` and the like) are the generator's, not your comment; a comment you add there is.
