@@ -1,0 +1,12 @@
+# Before posting, three read-only verifier agents (same rules: no writes, no heavy runs) tried to refute
+# every claim of the draft against the code at c49d92f, these logs and qa-logs. What they found, and what changed:
+- load range "3 to 9" was wrong (runs recorded 1.24 to 8.63): now "about 1 to 9".
+- N2 said R4 needs root to be seen: wrong. The S3 proxy check's stand-in git already records git's environment
+  (qa.test.sh:398, :401); one more grep for GIT_ATTR_NOSYSTEM=1 there would pin it. N2 now says so.
+- "each of the first round's findings is closed": imprecise (N2 and N6 were left by decision). Reworded.
+- the CI row cited `gh pr checks 63` with no saved output: now saved as 09-pr-checks.txt (names, states, times only).
+- C2-C4 cited 02-probes.txt, which existed only in the first round: this round's run is now saved as 02-probes.txt,
+  and the GIT_* probes and full strace are cited from the first round's folder.
+- "see N1 below" -> "above"; tests_added: 12 new checks and 1 changed (the old M2 check); "every later check" -> "later checks";
+  CodeRabbit's withdrawal and the 09:42 request are cited by comment id; "no CI run uses this head's script" narrowed to GitHub.
+None of these changes a finding's rank or the verdict.

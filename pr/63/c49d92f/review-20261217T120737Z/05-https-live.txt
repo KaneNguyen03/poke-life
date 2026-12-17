@@ -1,0 +1,28 @@
+# Live scenario over HTTPS (git http-backend behind a TLS server on loopback, self-signed certificate for 127.0.0.1 given through GIT_SSL_CAINFO); throwaway remotes only; port masked
+# L1's folder here holds three files (text, CRLF, .log); its description line is the script's
+L1 [prev] honest folder (text, CRLF, .log, run log, HAR, junit, png) over HTTPS, CA via GIT_SSL_CAINFO: exit 0; 0 files differ (shot.png is left out by design); output: saved: pr/9/abcdef0/live-20261217T000001Z commit: a516e0000d7245f59ddbd6fe904f5224291bde24 url: https://github.com/KaneNguyen03/poke-life/tree/a516e0000d7245f59ddbd6fe904f5224291bde24/pr/9/abcdef0/live-20261217T000001Z 
+L2 [prev] a log holding a fake token, over HTTPS: exit 3; remote tip unchanged: yes; fake-token objects on the remote: 0; output: RuleID:      github-pat File:        run.log Line:        1 Fingerprint: run.log:github-pat:1  RuleID:      curl-auth-header File:        run.log Line:        1 Fingerprint: run.log:curl-auth-header:1  save-log: gitleaks found a secret in <scratch>/work/p/tok1; nothing was saved 
+L3 [prev] GIT_SSL_NO_VERIFY=1 and no CA: exit 1; 1 push-rejected lines
+L4 [prev] CA only in a global file's http.sslCAInfo: exit 1
+L5 [prev] https_proxy at a closed port: exit 1
+L6 [prev] the same with no_proxy=127.0.0.1: exit 0
+L7 [prev] the push lands, then the server answers 503 to every fetch: exit 1; folder on the remote: yes; output: save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved 
+L7 [prev] the caller retries the same save: exit 1; output: save-log: pr/9/abcdef0/live-20261217T000007Z already exists in qa-logs; logs are never overwritten 
+L1 [head] honest folder (text, CRLF, .log, run log, HAR, junit, png) over HTTPS, CA via GIT_SSL_CAINFO: exit 0; 0 files differ (shot.png is left out by design); output: saved: pr/9/abcdef0/live-20261217T000001Z commit: d87861f27d9fb2b248bc67ecaa149c1b747a2fc6 url: https://github.com/KaneNguyen03/poke-life/tree/d87861f27d9fb2b248bc67ecaa149c1b747a2fc6/pr/9/abcdef0/live-20261217T000001Z 
+L2 [head] a log holding a fake token, over HTTPS: exit 3; remote tip unchanged: yes; fake-token objects on the remote: 0; output: RuleID:      github-pat File:        run.log Line:        1 Fingerprint: run.log:github-pat:1  RuleID:      curl-auth-header File:        run.log Line:        1 Fingerprint: run.log:curl-auth-header:1  save-log: gitleaks found a secret in <scratch>/work/p/tok1; nothing was saved 
+L3 [head] GIT_SSL_NO_VERIFY=1 and no CA: exit 1; 1 push-rejected lines
+L4 [head] CA only in a global file's http.sslCAInfo: exit 1
+L5 [head] https_proxy at a closed port: exit 1
+L6 [head] the same with no_proxy=127.0.0.1: exit 0
+L7 [head] the push lands, then the server answers 503 to every fetch: exit 1; folder on the remote: yes; output: save-log: pushed 5f896b47e3fe00cd1d4fa5a863be37663ee4b597, but the remote could not be asked whether qa-logs holds it; run the same save again to find out 
+L7 [head] the caller retries the same save: exit 0; output: save-log: pr/9/abcdef0/live-20261217T000007Z is in qa-logs already, byte for byte as scanned saved: pr/9/abcdef0/live-20261217T000007Z commit: 5f896b47e3fe00cd1d4fa5a863be37663ee4b597 url: https://github.com/KaneNguyen03/poke-life/tree/5f896b47e3fe00cd1d4fa5a863be37663ee4b597/pr/9/abcdef0/live-20261217T000007Z 
+
+## cost: a 30-file save, three times each, alternating, over HTTPS (loopback) and to a file remote; seconds
+T [prev] rep 1: https exit 0 8.81 s; file exit 0 6.32 s; load 7.53
+T [head] rep 1: https exit 0 4.24 s; file exit 0 5.81 s; load 8.29
+T [prev] rep 2: https exit 0 5.43 s; file exit 0 3.15 s; load 8.46
+T [head] rep 2: https exit 0 8.39 s; file exit 0 5.06 s; load 7.74
+T [prev] rep 3: https exit 0 5.71 s; file exit 0 7.10 s; load 8.63
+T [head] rep 3: https exit 0 5.99 s; file exit 0 4.95 s; load 8.38
+server 3854937 stopped
+exit 0

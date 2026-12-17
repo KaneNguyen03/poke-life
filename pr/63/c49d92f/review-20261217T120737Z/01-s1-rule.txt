@@ -1,0 +1,31 @@
+# S1 of the re-review: K4, the identical-folder rule, two identical saves at once, N3; 376191e (prev) and c49d92f (head); throwaway bare remotes in a scratch folder
+# held/fake-token counts: R-token's object is the one planted on purpose before the save; the save itself added none
+## K4: the push lands, then the file remote is gone (a symlink the post-receive hook removes)
+K4 [prev] exit 1 after 2s; folder on the remote: yes; says: save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved 
+K4 [prev] the same save again: exit 1; new commits on the remote: 0; says: save-log: pr/9/abcdef0/fix-20261217T100000Z already exists in qa-logs; logs are never overwritten 
+K4 [head] exit 1 after 21s; folder on the remote: yes; says: save-log: pushed 599dfad2a63fc99ae7246209e379b261e007720d, but the remote could not be asked whether qa-logs holds it; run the same save again to find out 
+K4 [head] the same save again: exit 0; new commits on the remote: 0; says: save-log: pr/9/abcdef0/fix-20261217T100000Z is in qa-logs already, byte for byte as scanned saved: pr/9/abcdef0/fix-20261217T100000Z commit: 599dfad2a63fc99ae7246209e379b261e007720d 
+
+## the rule: the folder exists on the remote; this run saves the folder a.txt + b.txt
+R-same same bytes, made by another writer (other author, other message): exit 0; new commits 0; printed commit is the remote tip: yes; fake-token objects ; says: save-log: pr/9/abcdef0/fix-20261217T100000Z is in qa-logs already, byte for byte as scanned saved: pr/9/abcdef0/fix-20261217T100000Z commit: 6c2f2a0b45735f31626a956d5dbeb7af811d942b 
+R-byte a.txt differs by one byte: exit 1; new commits 0; printed commit is the remote tip: none; fake-token objects ; says: save-log: pr/9/abcdef0/fix-20261217T100000Z already exists in qa-logs with other content; logs are never overwritten 
+R-more one file more on the remote: exit 1; new commits 0; printed commit is the remote tip: none; fake-token objects ; says: save-log: pr/9/abcdef0/fix-20261217T100000Z already exists in qa-logs with other content; logs are never overwritten 
+R-fewer one file fewer on the remote: exit 1; new commits 0; printed commit is the remote tip: none; fake-token objects ; says: save-log: pr/9/abcdef0/fix-20261217T100000Z already exists in qa-logs with other content; logs are never overwritten 
+R-mode same bytes, a.txt executable on the remote: exit 0; new commits 0; printed commit is the remote tip: yes; fake-token objects ; says: save-log: pr/9/abcdef0/fix-20261217T100000Z is in qa-logs already, byte for byte as scanned saved: pr/9/abcdef0/fix-20261217T100000Z commit: 8de60f10c7fa9842aa0b212c790b83705e10fffe 
+R-crlf same text, a.txt with CRLF on the remote: exit 1; new commits 0; printed commit is the remote tip: none; fake-token objects ; says: save-log: pr/9/abcdef0/fix-20261217T100000Z already exists in qa-logs with other content; logs are never overwritten 
+R-token the remote already holds this very folder, and it holds a fake token: exit 3; new commits 0; printed commit is the remote tip: none; fake-token objects 1; says: RuleID:      github-pat File:        a.txt Line:        1 Fingerprint: a.txt:github-pat:1  save-log: gitleaks found a secret in <scratch>/work/p/tokfolder; nothing was saved 
+R-png the same folder with a binary left out, saved twice: second exit 0; new commits 0; says: save-log: 1 file(s) not text, left out and recorded in not-kept.txt save-log: pr/9/abcdef0/fix-20261217T100000Z is in qa-logs already, byte for byte as scanned saved: pr/9/abcdef0/fix-20261217T100000Z not kept: 1 (see pr/9/abcdef0/fix-20261217T100000Z/not-kept.txt) commit: f4f9358074fc1969e18d39cff6ec7c444d013539 
+
+## two identical saves to one folder at once, three rounds
+twin round 1: exits 0 0; new commits 1; byte-for-byte lines 0; push-rejected lines 0
+twin round 2: exits 0 0; new commits 1; byte-for-byte lines 1; push-rejected lines 0
+twin round 3: exits 0 0; new commits 1; byte-for-byte lines 0; push-rejected lines 0
+
+## N3 and nothing changed
+N3 [prev] folder whose own .gitignore is '*': exit 0; says: save-log: nothing changed in pr/9/abcdef0/fix-20261217T100001Z 
+N3 [prev] qa-log.md regenerated with the same content: exit 0; new commits 0; says: save-log: nothing changed in qa-log.md 
+N3 [prev] qa-log.md regenerated with new content: exit 0; says: saved: qa-log.md commit: 131d560eaa0821fb0b701b59846f9d475b44dae3 
+N3 [head] folder whose own .gitignore is '*': exit 3; says: save-log: the commit to be pushed is not what the scan read (its files); nothing was saved 
+N3 [head] qa-log.md regenerated with the same content: exit 0; new commits 0; says: save-log: nothing changed in qa-log.md 
+N3 [head] qa-log.md regenerated with new content: exit 0; says: saved: qa-log.md commit: 5cddb36c7fb2ce81b6d290d63bbc96560afde275 
+done

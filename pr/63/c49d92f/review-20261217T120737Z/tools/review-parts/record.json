@@ -1,0 +1,26 @@
+{
+  "parts": ["00-head.md", "20-ran.md", "10-findings.md", "30-items.md", "40-notverified.md"],
+  "verdict": "pass",
+  "findings": [
+    {"id": "N1", "severity": "note", "title": "About 46 s of qa.test.sh is the real back-off slept through in the K4 and L7 checks; a stand-in sleep on PATH would drop it",
+     "evidence": [{"file": "scripts/qa/qa.test.sh", "line": 348}, {"file": "scripts/qa/save-log.sh", "line": 242}],
+     "vj_file": "scripts/qa/qa.test.sh", "vj_line": 348,
+     "vj_evidence": "K4 at the head exits 1 after 21 s (five fetches, back-off 2+4+6+8 s); the L7 'every time' check waits the same and 'twice' 6 s. qa-scripts went from 3m07s to 4m20s in CI; here 362, 415 and 398 s under load. Ten minutes is still enough."},
+    {"id": "N2", "severity": "note", "title": "R4 (GIT_ATTR_NOSYSTEM dropped) and R3 (the identical-folder rule hashing the caller's folder, not the scanned copy) survive the suite; neither can publish anything",
+     "evidence": [{"file": "scripts/qa/save-log.sh", "line": 99}, {"file": "scripts/qa/save-log.sh", "line": 212}],
+     "vj_file": "scripts/qa/save-log.sh", "vj_line": 99,
+     "vj_evidence": "No check reads GIT_ATTR_NOSYSTEM; strace shows 0 lookups with it, 1 without; one more grep -e GIT_ATTR_NOSYSTEM=1 in the S3 proxy check (qa.test.sh:401), which already records git's environment, would pin it without root. R3 is live: with a PNG in the folder the head re-save exits 0 saved and R3 exits 1 'other content'; the suite's re-save check (qa.test.sh:115) uses a text-only folder. Re-saving a folder with a binary would pin it."},
+    {"id": "N3", "severity": "note", "title": "Last round's N2 stands by the coordinator's decision: the layers under env -i have no check of their own",
+     "evidence": [{"file": "scripts/qa/save-log.sh", "line": 111}],
+     "vj_file": "scripts/qa/save-log.sh", "vj_line": 111,
+     "vj_evidence": "core.hooksPath, --no-verify, GIT_NO_REPLACE_OBJECTS, the push by id and GIT_ALLOW_PROTOCOL are unchanged this round; mutants M4, M5, M8, M9, M12, M14 of review 6386096616 survived for that reason."}
+  ],
+  "checklist": {
+    "scope": {"result": "pass", "reason": "the diff against main 5943ce2 is the same four files (+200 -40); the merge c49d92f touches only apps/web and e2e/header.spec.ts; plan-scope prints Route: none needed, exit 0"},
+    "tests_added": {"result": "pass", "reason": "12 new checks and 1 changed (328 to 340): K4 twice, L7 three times, the same bytes reported saved, N3's all-ignored folder, S3's proxy/CA and gh login, S4's blob, entry and missing modes; the old M2 check now saves other content and expects exit 1"},
+    "failing_first": {"result": "pass", "reason": "the author's red-376191e-s1.txt shows 7 of the S1 checks red on 376191e, n3-red-green.txt the N3 check, and runs/ M11, M15 and M16 each red by name; here R1, R2, R5, R6, M11, M15 and the stand-in mutants each turned named checks red"},
+    "no_comments": {"result": "pass", "reason": "the only added comment lines are save-log.sh's usage header on its exit codes (lines 20-24), a public interface doc; no other added comment in shell, YAML or Markdown code"},
+    "no_secrets": {"result": "pass", "reason": "the 9 new commits, the body, the verification comment, the thread reply and the 27 files under pr/63/c49d92f on qa-logs hold no private address, port, machine path, token shape or CodeRabbit scope link; the only email is the owner's commit identity, as on main; gitleaks over origin/main..c49d92f with --redact: 14 commits, no leaks"},
+    "live_scenario": {"result": "pass", "reason": "over HTTPS to a throwaway git http-backend on loopback with the CA in GIT_SSL_CAINFO: an honest folder saved byte for byte (exit 0), a log holding a fake token refused (exit 3, remote tip unchanged), and a fetch answered 503 every time after the push exits 1 'could not be asked', then the same save exits 0 saved with no new commit"}
+  }
+}
