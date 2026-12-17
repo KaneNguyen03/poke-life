@@ -1,0 +1,11 @@
+# CI run 50008952886
+
+- Commit: `a094b23fb494e76f505d7c7a3454382fd89d25d0` (KaneNguyen03/fix-shadows-probe, pull_request)
+- Run: https://github.com/KaneNguyen03/poke-life/actions/runs/50008952886
+- Conclusion: success
+
+| Job | Conclusion |
+| --- | --- |
+| docs-links | success |
+
+No JUnit reports in this run.
