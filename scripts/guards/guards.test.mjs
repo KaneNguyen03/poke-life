@@ -461,6 +461,13 @@ test("gap 4: the lint config and CodeRabbit's instructions are harness files; th
   assert.ok(checkScope({ title: 'chore(deps): update eslint', body: '', files: deps }).ok);
 });
 
+test('harness, not product: a lint rule and its guard, and no other file, need no route', () => {
+  const files = ['packages/config/eslint/module-boundaries.js', 'scripts/guards/module-table.mjs'];
+  const r = checkScope({ title: 'fix(lint): x', body: '', files });
+  assert.ok(r.ok, r.lines.join('\n'));
+  assert.equal(r.route, 'none');
+});
+
 // --- the scripts as CI runs them --------------------------------------------------------------
 test('the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path', () => {
   const dir = mkdtempSync(join(tmpdir(), 'guards cli '));

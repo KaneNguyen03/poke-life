@@ -209,7 +209,10 @@ export function checkScope({
       route: 'exempt',
       lines: [`PR #${number} is exempt: ${scope.exempt[number]}`],
     };
-  const product = files.filter((f) => matchesAny(f, scope.productPaths));
+  const product = files.filter(
+    (f) =>
+      matchesAny(f, scope.productPaths) && (!matchesAny(f, HARNESS) || matchesAny(f, DEPS_PATHS)),
+  );
   const npmrc = files.filter((f) => /(^|\/)\.npmrc$/.test(f));
   if (npmrc.length)
     return {
