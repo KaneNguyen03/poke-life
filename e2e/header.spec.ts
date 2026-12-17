@@ -27,22 +27,44 @@ function headerProblems(page: Page) {
         range.selectNodeContents(element);
         return range.getBoundingClientRect();
       };
-      const drawnBox = (element: Element) => {
-        const box = element.getBoundingClientRect();
-        let [left, top, right, bottom] = [box.left, box.top, box.right, box.bottom];
+      const truncatedBy = (element: Element) => {
         for (
           let parent = element.parentElement;
           parent && parent.tagName !== 'HEADER';
           parent = parent.parentElement
-        ) {
-          const { overflowX, overflowY } = getComputedStyle(parent);
-          const clip = parent.getBoundingClientRect();
-          if (overflowX !== 'visible')
-            [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
-          if (overflowY !== 'visible')
-            [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
-        }
+        )
+          if (getComputedStyle(parent).textOverflow === 'ellipsis')
+            return parent.getBoundingClientRect();
+        return null;
+      };
+      const drawnBox = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        const clip = truncatedBy(element);
+        if (!clip) return box;
+        const [left, top] = [Math.max(box.left, clip.left), Math.max(box.top, clip.top)];
+        const [right, bottom] = [
+          Math.min(box.right, clip.right),
+          Math.min(box.bottom, clip.bottom),
+        ];
         return { left, top, right, bottom, width: right - left, height: bottom - top };
+      };
+      const { clientWidth, clientHeight } = document.documentElement;
+      const isCutOff = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        if (box.width <= 1 || box.height <= 1) return false;
+        if (!element.checkVisibility({ visibilityProperty: true })) return false;
+        return [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+          .flatMap((across) =>
+            [0.3, 0.5, 0.7].map((down) => ({
+              x: box.left + box.width * across,
+              y: box.top + box.height * down,
+            })),
+          )
+          .filter(({ x, y }) => x >= 0 && x < clientWidth && y >= 0 && y < clientHeight)
+          .some(({ x, y }) => {
+            const onTop = document.elementFromPoint(x, y);
+            return !onTop || !element.contains(onTop);
+          });
       };
       const measured = elements.map((element) => ({
         element,
@@ -50,13 +72,7 @@ function headerProblems(page: Page) {
         box: drawnBox(element),
       }));
       const cutOff = measured
-        .filter(({ element, box }) => {
-          const own = element.getBoundingClientRect();
-          return (
-            element.matches('a, button') &&
-            (own.width - box.width > 1 || own.height - box.height > 1)
-          );
-        })
+        .filter(({ element }) => element.matches('a, button') && isCutOff(element))
         .map(({ name }) => `${name} cut off`);
       const shown = measured.filter(({ box }) => box.width > 1 && box.height > 1);
       const pastTheEdge = shown
