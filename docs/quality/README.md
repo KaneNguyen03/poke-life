@@ -140,17 +140,20 @@ off; the `file`, `http` and `https` transports only; no terminal prompt; the pro
 git's CA variables `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` when set; and, outside GitHub Actions, what
 `gh auth git-credential` needs to find the login: `GH_CONFIG_DIR` (from `GH_CONFIG_DIR`,
 `XDG_CONFIG_HOME` or `HOME`, as gh reads them), and `GH_TOKEN` and `GITHUB_TOKEN` when set. Hooks are
-also off on each call (`core.hooksPath`, and `--no-verify` on the commit and the push). So no hook,
-configuration, program (`GIT_EXEC_PATH`, `GIT_SSH_COMMAND`, `LD_PRELOAD`), object store or date of
-the caller's reaches git, and a `core.autocrlf` or an ignore rule in the caller's configuration, in
+also off on each call (`core.hooksPath`, and `--no-verify` on the commit and the push). So git reads
+no hook, configuration, helper program (`GIT_EXEC_PATH`, `GIT_SSH_COMMAND`), object store or date of
+the caller's environment, and a `core.autocrlf` or an ignore rule in the caller's configuration, in
 a file or in `GIT_CONFIG_*`, does not refuse an honest log. A machine that needs a proxy or its own
 CA to reach GitHub gives it through those variables: `http.proxy`, `http.sslCAInfo` and every other
 setting in git's global or system configuration are not read, and `GIT_SSL_NO_VERIFY` is not
 passed, since without verification the bytes could change on the way.
 
 This gate is for a secret that reaches a log by accident. It does not stop an agent that sets out
-to publish one, which can push to `qa-logs` without the script, so the script trusts the programs
-it runs from `PATH` (git, gitleaks, node, gh).
+to publish one, which can push to `qa-logs` without the script. So the save trusts the caller's
+process, and with it everything that runs inside the script: the programs `PATH` resolves (git,
+gitleaks, node, gh, `env` and the coreutils); the shell's own start-up, `BASH_ENV` and exported
+shell functions, which can stand in for `env` or `git`; `NODE_OPTIONS` for the scan check; and the
+loader (`LD_PRELOAD`) for every program the script starts.
 
 Two gaps remain that a real token can fall into by accident, and the scan does not promise to
 refuse either. The likelier is a chunk cut (above): a 40-character token in a log with no blank
