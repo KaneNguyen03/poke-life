@@ -25,7 +25,7 @@ import {
   shownState,
   type CheckoutState,
 } from './CheckoutPage.js';
-import { orderView, solidActions } from './test-orders.js';
+import { headingsOfLevelOne, orderView, solidActions } from './test-orders.js';
 
 const CATALOG = { ingredients: INGREDIENTS, products: [MISO_SOUP, MATCHA_MOCHI] };
 const BOWL: CartLine = {
@@ -320,6 +320,11 @@ describe('the one main action of each checkout state (design §7.4.1)', () => {
       solidActions(render({ session: signedIn(GUEST) })),
       solidActions(render({ session: signedIn(GUEST), state: stale })),
     ]).toEqual([['Place order'], ['Confirm and place order']]);
+    expect(
+      /data-testid="cart-stale"[^>]*class="([^"]*)"/
+        .exec(render({ session: signedIn(GUEST), state: stale }))?.[1]
+        ?.split(' '),
+    ).toContain('bg-highlight');
   });
 
   it('is "Build a bowl" with an empty cart', () => {
@@ -385,6 +390,50 @@ describe('a contact field the checkout refuses', () => {
     }).toEqual({
       classes: ['text-xs', 'text-muted'],
       linked: true,
+    });
+  });
+});
+
+describe('the payment-method choice cards', () => {
+  const html = render({ session: signedIn(GUEST) });
+  const radios = [...html.matchAll(/<input type="radio"([^>]*)>/g)].map(
+    ([, attributes = '']) => attributes,
+  );
+  const textOf = (id: string) => {
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`id="${escaped}"[^>]*>([^<]*)<`).exec(html)?.[1] ?? `no element ${id}`;
+  };
+  const referenced = (attributes: string, name: string) =>
+    new RegExp(`${name}="([^"]+)"`).exec(attributes)?.[1]?.split(' ').map(textOf).join(' ');
+
+  it('checks Cash on delivery by default', () => {
+    expect(
+      radios.map(
+        (attributes) =>
+          `${/value="(\w+)"/.exec(attributes)?.[1] ?? 'no value'}${attributes.includes('checked=""') ? ' checked' : ''}`,
+      ),
+    ).toEqual(['CASH_ON_DELIVERY checked', 'SIMULATED_CARD']);
+  });
+
+  it('names each radio exactly by its method, with its note as the description', () => {
+    expect(
+      radios.map((attributes) => ({
+        name: referenced(attributes, 'aria-labelledby') ?? 'the whole label, note included',
+        description: referenced(attributes, 'aria-describedby'),
+      })),
+    ).toEqual([
+      { name: 'Cash on delivery', description: 'Pay the rider when your order arrives.' },
+      { name: 'Card (simulated)', description: 'A practice payment: no real card is charged.' },
+    ]);
+  });
+});
+
+describe('the headings of checkout signed out', () => {
+  it('gives the sign-in form beside the demo an h2, so the page’s title stays its one h1', () => {
+    const html = render({ session: { status: 'signed-out' } });
+    expect({ h1: headingsOfLevelOne(html), h2: /<h2[^>]*>Sign in<\/h2>/.test(html) }).toEqual({
+      h1: [],
+      h2: true,
     });
   });
 });
