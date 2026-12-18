@@ -1,0 +1,50 @@
+M13 order detail Pay now quiet
+--- src/features/orders/OrderPage.tsx
+- <Link className={buttonClass()} to={`/pay/${order.id}`}>
++ <Link className={buttonClass('quiet')} to={`/pay/${order.id}`}>
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (15 tests | 1 failed) 158ms
+   ❯ the one main action of each order-detail state (design §7.4.1) (2)
+     × is "Pay now" while awaiting payment, and none otherwise, while asking to cancel included 19ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  01:28:00
+   Duration  776ms (import 56%, tests 26%, transform 18%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the one main action of each order-detail state (design §7.4.1) > is "Pay now" while awaiting payment, and none otherwise, while asking to cancel included
+AssertionError: expected [ [], [], [], [], [] ] to deeply equal [ [ 'Pay now' ], [ 'Pay now' ], …(3) ]
+
+- Expected
++ Received
+
+  [
+-   [
+-     "Pay now",
+-   ],
+-   [
+-     "Pay now",
+-   ],
++   [],
++   [],
+    [],
+    [],
+    [],
+  ]
+
+ ❯ src/features/orders/OrderPage.test.tsx:302:8
+    300|       solidActions(render(orderView(), { state: asking })),
+    301|       solidActions(render(orderView({ status: 'DELIVERED', paymentStat…
+    302|     ]).toEqual([['Pay now'], ['Pay now'], [], [], []]);
+       |        ^
+    303|   });
+    304|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

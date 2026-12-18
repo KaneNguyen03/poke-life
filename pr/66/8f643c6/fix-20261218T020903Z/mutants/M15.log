@@ -1,0 +1,51 @@
+M15 signed-out /orders/:id loses its h1
+--- src/features/orders/OrderPage.tsx
+-         <h1>{t('orders.title')}</h1>
+        <SignInFirst session={session} intro="orders.signInIntro" />
++         <SignInFirst session={session} intro="orders.signInIntro" />
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/SignInFirst.test.tsx (1 test | 1 failed) 52ms
+   ❯ the orders pages signed out (1)
+     × have one h1 each, "Your orders", with the sign-in form beside the demo under it as an h2 48ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  01:26:57
+   Duration  918ms (import 66%, transform 25%, tests 8%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/SignInFirst.test.tsx > the orders pages signed out > have one h1 each, "Your orders", with the sign-in form beside the demo under it as an h2
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+@@ -4,11 +4,9 @@
+        "Your orders",
+      ],
+      "signIn": true,
+    },
+    {
+-     "h1": [
+-       "Your orders",
+-     ],
++     "h1": [],
+      "signIn": true,
+    },
+  ]
+
+ ❯ src/features/orders/SignInFirst.test.tsx:40:7
+     38|         signIn: /<h2[^>]*>Sign in<\/h2>/.test(html),
+     39|       })),
+     40|     ).toEqual([
+       |       ^
+     41|       { h1: ['Your orders'], signIn: true },
+     42|       { h1: ['Your orders'], signIn: true },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

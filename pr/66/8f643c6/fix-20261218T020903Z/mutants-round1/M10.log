@@ -1,0 +1,46 @@
+M10 orders Pay now solid
+--- src/features/orders/OrdersPage.tsx
+- className={`${buttonClass('quiet')} ml-auto`}
++ className={`${buttonClass()} ml-auto`}
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/OrdersPage.test.tsx (9 tests | 1 failed) 91ms
+   ❯ the one main action of each orders state (design §7.4.1) (2)
+     × is none with orders, each "Pay now" quiet, and "See the menu" with none yet 13ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  01:27:55
+   Duration  633ms (import 55%, transform 24%, tests 19%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the one main action of each orders state (design §7.4.1) > is none with orders, each "Pay now" quiet, and "See the menu" with none yet
+AssertionError: expected [ [ 'Pay now' ], [ 'See the menu' ] ] to deeply equal [ [], [ 'See the menu' ] ]
+
+- Expected
++ Received
+
+  [
+-   [],
++   [
++     "Pay now",
++   ],
+    [
+      "See the menu",
+    ],
+  ]
+
+ ❯ src/features/orders/OrdersPage.test.tsx:187:86
+    185|   it('is none with orders, each "Pay now" quiet, and "See the menu" wi…
+    186|     const unpaid = orderView({ status: 'AWAITING_PAYMENT', paymentMeth…
+    187|     expect([solidActions(render([numbered(43), unpaid])), solidActions…
+       |                                                                                      ^
+    188|       [],
+    189|       ['See the menu'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

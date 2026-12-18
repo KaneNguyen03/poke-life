@@ -1,0 +1,88 @@
+S2m a row the mark left keeps the highlight
+--- src/shared/ui/StatusTimeline.tsx
+- ${arrived ? ARRIVED_LAYER : ''}
++ ${arrived || event.to === 'PREPARING' ? ARRIVED_LAYER : ''}
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (8 tests | 3 failed) 100ms
+   ❯ the status timeline (8)
+     × marks nothing on the order page’s first render 64ms
+     × marks the event that just arrived when the order is rendered again with one more event, and moves the mark on the next update 10ms
+     × puts the highlight on the arrived row only, so the row the mark left is clear at once 6ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 5 passed (8)
+   Start at  01:26:43
+   Duration  800ms (import 47%, transform 26%, tests 24%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks nothing on the order page’s first render
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "PLACED icon-check on bg-brand",
+-   "PREPARING icon-check on bg-brand",
++   "PREPARING icon-check on bg-brand highlighted",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:58:55
+     56| describe('the status timeline', () => {
+     57|   it('marks nothing on the order page’s first render', () => {
+     58|     expect(marks(renderUpdates([PLACED, PREPARING]))).toEqual([
+       |                                                       ^
+     59|       'PLACED icon-check on bg-brand',
+     60|       'PREPARING icon-check on bg-brand',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the event that just arrived when the order is rendered again with one more event, and moves the mark on the next update
+AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+    "PLACED icon-check on bg-brand",
+-   "PREPARING icon-check on bg-brand",
++   "PREPARING icon-check on bg-brand highlighted",
+    "OUT_FOR_DELIVERY icon-ring on bg-brand arrived highlighted",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:69:91
+     67|       'PREPARING icon-ring on bg-brand arrived highlighted',
+     68|     ]);
+     69|     expect(marks(renderUpdates([PLACED], [PLACED, PREPARING], [PLACED,…
+       |                                                                                           ^
+     70|       'PLACED icon-check on bg-brand',
+     71|       'PREPARING icon-check on bg-brand',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > puts the highlight on the arrived row only, so the row the mark left is clear at once
+AssertionError: expected [ 'PREPARING', 'OUT_FOR_DELIVERY' ] to deeply equal [ 'OUT_FOR_DELIVERY' ]
+
+- Expected
++ Received
+
+  [
++   "PREPARING",
+    "OUT_FOR_DELIVERY",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:82:7
+     80|         .filter((row) => row.classes.some((name) => name.includes('hig…
+     81|         .map((row) => row.status),
+     82|     ).toEqual(['OUT_FOR_DELIVERY']);
+       |       ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

@@ -1,0 +1,70 @@
+M1 highlight shown on first load
+--- src/shared/ui/StatusTimeline.tsx
+- useState<ArrivedState>({ seen: events, arrived: null })
++ useState<ArrivedState>({ seen: [], arrived: null })
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (8 tests | 2 failed) 101ms
+   ❯ the status timeline (8)
+     × marks nothing on the order page’s first render 70ms
+     × draws Cancelled with an x on danger, whether it just arrived or not 5ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  01:26:31
+   Duration  748ms (import 49%, tests 25%, transform 24%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks nothing on the order page’s first render
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "PLACED icon-check on bg-brand",
+-   "PREPARING icon-check on bg-brand",
++   "PREPARING icon-ring on bg-brand arrived highlighted",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:58:55
+     56| describe('the status timeline', () => {
+     57|   it('marks nothing on the order page’s first render', () => {
+     58|     expect(marks(renderUpdates([PLACED, PREPARING]))).toEqual([
+       |                                                       ^
+     59|       'PLACED icon-check on bg-brand',
+     60|       'PREPARING icon-check on bg-brand',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > draws Cancelled with an x on danger, whether it just arrived or not
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to deeply equal [ [ …(2) ], [ …(2) ] ]
+
+- Expected
++ Received
+
+@@ -3,8 +3,8 @@
+      "PLACED icon-check on bg-brand",
+      "CANCELLED icon-x on bg-danger arrived highlighted",
+    ],
+    [
+      "PLACED icon-check on bg-brand",
+-     "CANCELLED icon-x on bg-danger",
++     "CANCELLED icon-x on bg-danger arrived highlighted",
+    ],
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:130:8
+    128|       marks(renderUpdates([PLACED], [PLACED, CANCELLED])),
+    129|       marks(renderUpdates([PLACED, CANCELLED])),
+    130|     ]).toEqual([
+       |        ^
+    131|       ['PLACED icon-check on bg-brand', 'CANCELLED icon-x on bg-danger…
+    132|       ['PLACED icon-check on bg-brand', 'CANCELLED icon-x on bg-danger…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

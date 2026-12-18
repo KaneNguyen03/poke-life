@@ -1,0 +1,124 @@
+M2 the arrived row gets no highlight
+--- src/shared/ui/StatusTimeline.tsx
+- ${arrived ? ARRIVED_LAYER : ''}
++ ${arrived ? '' : ''}
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (8 tests | 4 failed) 120ms
+   ❯ the status timeline (8)
+     × marks the event that just arrived when the order is rendered again with one more event, and moves the mark on the next update 11ms
+     × puts the highlight on the arrived row only, so the row the mark left is clear at once 5ms
+     × switches the fade on for the arrived row: its highlight layer holds for --duration-highlight-hold, then fades over --duration-highlight 6ms
+     × draws Cancelled with an x on danger, whether it just arrived or not 7ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+   Start at  01:26:33
+   Duration  756ms (import 42%, tests 28%, transform 28%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the event that just arrived when the order is rendered again with one more event, and moves the mark on the next update
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "PLACED icon-check on bg-brand",
+-   "PREPARING icon-ring on bg-brand arrived highlighted",
++   "PREPARING icon-ring on bg-brand arrived",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:65:65
+     63|
+     64|   it('marks the event that just arrived when the order is rendered aga…
+     65|     expect(marks(renderUpdates([PLACED], [PLACED, PREPARING]))).toEqua…
+       |                                                                 ^
+     66|       'PLACED icon-check on bg-brand',
+     67|       'PREPARING icon-ring on bg-brand arrived highlighted',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > puts the highlight on the arrived row only, so the row the mark left is clear at once
+AssertionError: expected [] to deeply equal [ 'OUT_FOR_DELIVERY' ]
+
+- Expected
++ Received
+
+- [
+-   "OUT_FOR_DELIVERY",
+- ]
++ []
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:82:7
+     80|         .filter((row) => row.classes.some((name) => name.includes('hig…
+     81|         .map((row) => row.status),
+     82|     ).toEqual(['OUT_FOR_DELIVERY']);
+       |       ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > switches the fade on for the arrived row: its highlight layer holds for --duration-highlight-hold, then fades over --duration-highlight
+AssertionError: expected [ 'relative', 'isolate', …(15) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+@@ -14,12 +14,6 @@
+    "not-last:after:left-6.75",
+    "not-last:after:w-0.5",
+    "not-last:after:rounded-full",
+    "not-last:after:bg-brand",
+    "",
+-   "before:bg-highlight",
+-   "motion-safe:supports-[transition-behavior:allow-discrete]:starting:before:opacity-100",
+-   "motion-safe:supports-[transition-behavior:allow-discrete]:before:opacity-0",
+-   "motion-safe:supports-[transition-behavior:allow-discrete]:before:transition-opacity",
+-   "motion-safe:supports-[transition-behavior:allow-discrete]:before:delay-(--duration-highlight-hold)",
+-   "motion-safe:supports-[transition-behavior:allow-discrete]:before:duration-(--duration-highlight)",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:86:70
+     84|
+     85|   it('switches the fade on for the arrived row: its highlight layer ho…
+     86|     expect(arrivedRow(renderUpdates([PLACED], [PLACED, PREPARING]))).t…
+       |                                                                      ^
+     87|       expect.arrayContaining([
+     88|         'before:bg-highlight',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > draws Cancelled with an x on danger, whether it just arrived or not
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to deeply equal [ [ …(2) ], [ …(2) ] ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+    [
+      "PLACED icon-check on bg-brand",
+-     "CANCELLED icon-x on bg-danger arrived highlighted",
++     "CANCELLED icon-x on bg-danger arrived",
+    ],
+    [
+      "PLACED icon-check on bg-brand",
+      "CANCELLED icon-x on bg-danger",
+    ],
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:130:8
+    128|       marks(renderUpdates([PLACED], [PLACED, CANCELLED])),
+    129|       marks(renderUpdates([PLACED, CANCELLED])),
+    130|     ]).toEqual([
+       |        ^
+    131|       ['PLACED icon-check on bg-brand', 'CANCELLED icon-x on bg-danger…
+    132|       ['PLACED icon-check on bg-brand', 'CANCELLED icon-x on bg-danger…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+

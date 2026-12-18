@@ -1,0 +1,45 @@
+M10 default payment flipped to card
+--- src/features/checkout/CheckoutPage.tsx
+- initial="CASH_ON_DELIVERY"
++ initial="SIMULATED_CARD"
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/checkout/CheckoutPage.test.tsx (19 tests | 1 failed) 144ms
+   ❯ the payment-method choice cards (2)
+     × checks Cash on delivery by default 39ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  01:26:49
+   Duration  841ms (import 53%, transform 24%, tests 21%, worker 1%)
+
+(node:2672112) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/CheckoutPage.test.tsx > the payment-method choice cards > checks Cash on delivery by default
+AssertionError: expected [ 'CASH_ON_DELIVERY', …(1) ] to deeply equal [ 'CASH_ON_DELIVERY checked', …(1) ]
+
+- Expected
++ Received
+
+  [
+-   "CASH_ON_DELIVERY checked",
+-   "SIMULATED_CARD",
++   "CASH_ON_DELIVERY",
++   "SIMULATED_CARD checked",
+  ]
+
+ ❯ src/features/checkout/CheckoutPage.test.tsx:415:7
+    413|           `${/value="(\w+)"/.exec(attributes)?.[1] ?? 'no value'}${att…
+    414|       ),
+    415|     ).toEqual(['CASH_ON_DELIVERY checked', 'SIMULATED_CARD']);
+       |       ^
+    416|   });
+    417|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

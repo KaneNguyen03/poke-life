@@ -1,0 +1,53 @@
+M8 See this order solid
+--- src/features/orders/OrderPlacedPage.tsx
+- className={`${buttonClass('quiet')} ${iconClass('arrow', 'after')}`}
+      to={`/orders/${order.id}`}
++ className={`${buttonClass()} ${iconClass('arrow', 'after')}`}
+      to={`/orders/${order.id}`}
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/orders/OrderPlacedPage.test.tsx (7 tests | 1 failed) 64ms
+   ❯ the one main action of each order-placed state (design §7.4.1) (2)
+     × is "Pay now" while awaiting payment, and none otherwise ("Open admin view" stays quiet) 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  01:27:52
+   Duration  620ms (import 56%, transform 28%, tests 14%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPlacedPage.test.tsx > the one main action of each order-placed state (design §7.4.1) > is "Pay now" while awaiting payment, and none otherwise ("Open admin view" stays quiet)
+AssertionError: expected [ …(3) ] to deeply equal [ [ 'Pay now' ], [], [] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "Pay now",
++     "See this order",
++   ],
++   [
++     "See this order",
+    ],
+-   [],
+-   [],
++   [
++     "See this order",
++   ],
+  ]
+
+ ❯ src/features/orders/OrderPlacedPage.test.tsx:144:7
+    142|         orderView({ status: 'CANCELLED', paymentStatus: 'VOIDED' }),
+    143|       ].map((order) => solidActions(screen(guest, order))),
+    144|     ).toEqual([['Pay now'], [], []]);
+       |       ^
+    145|   });
+    146| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

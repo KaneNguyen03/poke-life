@@ -1,0 +1,42 @@
+M20 the mark goes when an update brings no new event
+--- src/shared/ui/StatusTimeline.tsx
+- arrived: arrivedEvent(state.seen, events) ?? state.arrived
++ arrived: arrivedEvent(state.seen, events)
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (8 tests | 1 failed) 80ms
+   ❯ the status timeline (8)
+     × marks the newest when one update brings two events, and keeps the mark when an update brings none 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  01:28:08
+   Duration  557ms (import 49%, transform 25%, tests 24%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the newest when one update brings two events, and keeps the mark when an update brings none
+AssertionError: expected [ 'OUT_FOR_DELIVERY', undefined ] to deeply equal [ 'OUT_FOR_DELIVERY', 'PREPARING' ]
+
+- Expected
++ Received
+
+  [
+    "OUT_FOR_DELIVERY",
+-   "PREPARING",
++   undefined,
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:123:8
+    121|       arrived(renderUpdates([PLACED], [PLACED, PREPARING, OUT])),
+    122|       arrived(renderUpdates([PLACED], [PLACED, PREPARING], [PREPARING,…
+    123|     ]).toEqual(['OUT_FOR_DELIVERY', 'PREPARING']);
+       |        ^
+    124|   });
+    125|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

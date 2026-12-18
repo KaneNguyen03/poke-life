@@ -1,0 +1,57 @@
+M7 See your order quiet
+--- src/features/checkout/PayPage.tsx
+- <Link className={buttonClass()} to={`/order-placed/${order.id}`}>
++ <Link className={buttonClass('quiet')} to={`/order-placed/${order.id}`}>
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/checkout/PayPage.test.tsx (30 tests | 1 failed) 73ms
+   ❯ the one main action of each pay state (design §7.4.1) (1)
+     × is "Pay" before paying with "Decline" quiet, "See your order" once paid, "Try again" after a decline, expiry or cancel, and none once refunded 13ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 29 passed (30)
+   Start at  01:27:50
+   Duration  635ms (import 61%, transform 22%, tests 16%, worker 1%)
+
+(node:2673912) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/PayPage.test.tsx > the one main action of each pay state (design §7.4.1) > is "Pay" before paying with "Decline" quiet, "See your order" once paid, "Try again" after a decline, expiry or cancel, and none once refunded
+AssertionError: expected [ [ 'Pay' ], [], [], …(4) ] to deeply equal [ [ 'Pay' ], …(6) ]
+
+- Expected
++ Received
+
+@@ -1,15 +1,11 @@
+  [
+    [
+      "Pay",
+    ],
+-   [
+-     "See your order",
+-   ],
+-   [
+-     "See your order",
+-   ],
++   [],
++   [],
+    [
+      "Try again",
+    ],
+    [
+      "Try again",
+
+ ❯ src/features/checkout/PayPage.test.tsx:184:7
+    182|         card('CANCELLED', 'REFUNDED', 'owner'),
+    183|       ].map((order) => solidActions(render(order))),
+    184|     ).toEqual([
+       |       ^
+    185|       ['Pay'],
+    186|       ['See your order'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

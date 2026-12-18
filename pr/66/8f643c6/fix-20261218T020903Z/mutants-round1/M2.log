@@ -1,0 +1,51 @@
+M2 standalone sign-in quiet
+--- src/features/auth/AuthForm.tsx
+- buttonClass(besideDemo ? 'quiet' : 'primary')
++ buttonClass('quiet')
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/auth/SignInPage.test.tsx (2 tests | 1 failed) 45ms
+   ❯ the one main action of the sign-in and register pages (design §7.4.1) (2)
+     × is "Sign in" on /login and /admin/login, and "Create account" on /register 36ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  01:27:42
+   Duration  656ms (import 71%, transform 15%, tests 12%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/auth/SignInPage.test.tsx > the one main action of the sign-in and register pages (design §7.4.1) > is "Sign in" on /login and /admin/login, and "Create account" on /register
+AssertionError: expected [ [], [], [] ] to deeply equal [ [ 'Sign in' ], [ 'Sign in' ], …(1) ]
+
+- Expected
++ Received
+
+  [
+-   [
+-     "Sign in",
+-   ],
+-   [
+-     "Sign in",
+-   ],
+-   [
+-     "Create account",
+-   ],
++   [],
++   [],
++   [],
+  ]
+
+ ❯ src/features/auth/SignInPage.test.tsx:29:8
+     27|       solidActions(renderAt('/admin/login', <SignInPage />)),
+     28|       solidActions(renderAt('/register', <RegisterPage />)),
+     29|     ]).toEqual([['Sign in'], ['Sign in'], ['Create account']]);
+       |        ^
+     30|   });
+     31|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

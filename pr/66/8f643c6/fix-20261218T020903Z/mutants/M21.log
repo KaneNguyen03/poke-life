@@ -1,0 +1,52 @@
+M21 radio loses aria-labelledby
+--- src/features/checkout/fields.tsx
+-               aria-labelledby={`${id}-${option.value}`}
+
++ 
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/checkout/CheckoutPage.test.tsx (19 tests | 1 failed) 91ms
+   ❯ the payment-method choice cards (2)
+     × names each radio exactly by its method, with its note as the description 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  01:27:00
+   Duration  795ms (import 61%, transform 23%, tests 15%, worker 1%)
+
+(node:2672552) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/CheckoutPage.test.tsx > the payment-method choice cards > names each radio exactly by its method, with its note as the description
+AssertionError: expected [ { …(2) }, { …(2) } ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    {
+      "description": "Pay the rider when your order arrives.",
+-     "name": "Cash on delivery",
++     "name": "the whole label, note included",
+    },
+    {
+      "description": "A practice payment: no real card is charged.",
+-     "name": "Card (simulated)",
++     "name": "the whole label, note included",
+    },
+  ]
+
+ ❯ src/features/checkout/CheckoutPage.test.tsx:424:7
+    422|         description: referenced(attributes, 'aria-describedby'),
+    423|       })),
+    424|     ).toEqual([
+       |       ^
+    425|       { name: 'Cash on delivery', description: 'Pay the rider when you…
+    426|       { name: 'Card (simulated)', description: 'A practice payment: no…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

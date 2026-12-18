@@ -1,0 +1,45 @@
+M3 the fade never switches on (layer stays opaque)
+--- src/shared/ui/StatusTimeline.tsx
+-  motion-safe:supports-[transition-behavior:allow-discrete]:before:opacity-0 
++  
+
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx (8 tests | 1 failed) 77ms
+   ❯ the status timeline (8)
+     × switches the fade on for the arrived row: its highlight layer holds for --duration-highlight-hold, then fades over --duration-highlight 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  01:26:35
+   Duration  707ms (import 54%, transform 26%, tests 19%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/StatusTimeline.test.tsx > the status timeline > switches the fade on for the arrived row: its highlight layer holds for --duration-highlight-hold, then fades over --duration-highlight
+AssertionError: expected [ 'relative', 'isolate', …(24) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+@@ -23,7 +23,6 @@
+    "motion-safe:supports-[transition-behavior:allow-discrete]:before:transition-opacity",
+    "motion-safe:supports-[transition-behavior:allow-discrete]:before:delay-(--duration-highlight-hold)",
+    "motion-safe:supports-[transition-behavior:allow-discrete]:before:duration-(--duration-highlight)",
+    "motion-safe:supports-[transition-behavior:allow-discrete]:before:ease-(--ease-in-out)",
+    "motion-safe:supports-[transition-behavior:allow-discrete]:starting:before:opacity-100",
+-   "motion-safe:supports-[transition-behavior:allow-discrete]:before:opacity-0",
+  ]
+
+ ❯ src/shared/ui/StatusTimeline.test.tsx:86:70
+     84|
+     85|   it('switches the fade on for the arrived row: its highlight layer ho…
+     86|     expect(arrivedRow(renderUpdates([PLACED], [PLACED, PREPARING]))).t…
+       |                                                                      ^
+     87|       expect.arrayContaining([
+     88|         'before:bg-highlight',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
