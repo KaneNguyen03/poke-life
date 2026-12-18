@@ -302,7 +302,7 @@ export function CheckoutView({ lines, catalog, session, onSignIn, ...form }: Che
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-10">
       <div className="flex min-w-0 flex-col gap-6">
         {session.status === 'unknown' ? (
-          <p className="min-h-svh text-muted">{t('session.loading')}</p>
+          <p className="text-muted">{t('session.loading')}</p>
         ) : session.status === 'signed-out' ? (
           <>
             <p className="max-w-(--container-prose) text-muted">{t('checkout.signInIntro')}</p>
@@ -432,7 +432,7 @@ function CheckoutFlow({ session, attempts }: { session: SessionState; attempts: 
     return (
       <section className="flex flex-col gap-4 wrap-break-word">
         {header}
-        <p role={failed ? 'alert' : 'status'} className="min-h-svh text-muted">
+        <p role={failed ? 'alert' : 'status'} className="text-muted">
           {t(failed ? 'errors.generic' : 'cart.loading')}
         </p>
       </section>

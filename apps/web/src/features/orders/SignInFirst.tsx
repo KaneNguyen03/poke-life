@@ -17,8 +17,7 @@ export function DemoEntry({ session }: { session: SessionState }) {
 
 export function SignInFirst({ session, intro }: { session: SessionState; intro: MessageKey }) {
   const { t } = useI18n();
-  if (session.status === 'unknown')
-    return <p className="min-h-svh text-muted">{t('session.loading')}</p>;
+  if (session.status === 'unknown') return <p className="text-muted">{t('session.loading')}</p>;
   return (
     <>
       <p className="max-w-(--container-prose) text-muted">{t(intro)}</p>

@@ -47,7 +47,7 @@ export function OrderPending({ error }: { error: unknown }) {
       {t(orderErrorKey(error))}
     </p>
   ) : (
-    <p role="status" className="min-h-svh text-muted">
+    <p role="status" className="text-muted">
       {t('order.loading')}
     </p>
   );

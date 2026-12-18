@@ -210,6 +210,8 @@ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: Cance
   );
 }
 
+const LOADING_ORDER = 'max-lg:min-h-svh';
+
 export function OrderScreen({
   order,
   error,
@@ -219,7 +221,12 @@ export function OrderScreen({
   error: unknown;
   cancel: CancelControls;
 }) {
-  if (!order || isOrderMissing(error)) return <OrderPending error={error} />;
+  if (!order || isOrderMissing(error))
+    return (
+      <div className={error ? undefined : LOADING_ORDER}>
+        <OrderPending error={error} />
+      </div>
+    );
   return <OrderDetail order={order} cancel={cancel} />;
 }
 
@@ -279,12 +286,18 @@ export function OrderPage() {
   const { t } = useI18n();
   const { orderId = '' } = useParams();
   const session = useSession(clientFor('customer'));
-  if (session.status !== 'signed-in')
+  if (session.status === 'signed-out')
     return (
       <section className="flex flex-col gap-6 wrap-break-word">
         <h1>{t('orders.title')}</h1>
         <SignInFirst session={session} intro="orders.signInIntro" />
       </section>
+    );
+  if (session.status === 'unknown')
+    return (
+      <div className={LOADING_ORDER}>
+        <SignInFirst session={session} intro="orders.signInIntro" />
+      </div>
     );
   const viewer = viewerOf(session);
   return <OrderFlow key={`${viewer}:${orderId}`} viewer={viewer} orderId={orderId} />;

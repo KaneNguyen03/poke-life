@@ -135,7 +135,7 @@ function History({ viewer }: { viewer: string }) {
         {t(errorMessageKey(history.error))}
       </p>
     ) : (
-      <p role="status" className="min-h-svh text-muted">
+      <p role="status" className="text-muted">
         {t('orders.loading')}
       </p>
     );
