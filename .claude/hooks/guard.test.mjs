@@ -1,0 +1,311 @@
+import { strict as assert } from 'node:assert';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { judge, RULES } from './guard.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+const scratch = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+const emptyHome = join(scratch, 'home');
+mkdirSync(emptyHome);
+const featureCheckout = join(scratch, 'feature');
+const mainCheckout = join(scratch, 'main');
+for (const [dir, branch] of [
+  [featureCheckout, 'KaneNguyen03/feature'],
+  [mainCheckout, 'main'],
+]) {
+  mkdirSync(dir);
+  execFileSync('git', ['init', '-q', '-b', branch, dir]);
+}
+
+const bash = (command, cwd = featureCheckout) => ({
+  tool_name: 'Bash',
+  tool_input: { command },
+  cwd,
+});
+const ruleOf = (input, options = {}) =>
+  judge(input, { env: {}, home: emptyHome, ...options })?.id ?? null;
+const without = (id) => RULES.filter((rule) => rule.id !== id);
+
+const REFUSED = {
+  merge: [
+    'gh pr merge 99999 --squash',
+    'gh pr merge --auto --merge 12',
+    'npm test && gh pr merge 5',
+    'echo $(gh pr merge 5)',
+    'GH_TOKEN=x gh pr merge 5',
+    'gh api -X PUT repos/KaneNguyen03/poke-life/pulls/99999/merge',
+    'gh api repos/o/r/pulls/5/merge -f merge_method=squash',
+    'gh api -X POST repos/o/r/merges -f base=main -f head=feature',
+    `gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`,
+    `gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: "x"}) { clientMutationId } }'`,
+    'curl -X PUT -H "Accept: application/vnd.github+json" https://api.github.com/repos/o/r/pulls/5/merge',
+  ],
+  'review-verdict': [
+    'gh pr review 99999 --approve',
+    'gh pr review 5 --request-changes --body "see S1"',
+    'gh pr review 5 -a',
+    'gh api repos/o/r/pulls/5/reviews -f event=APPROVE',
+  ],
+  'push-protected': [
+    'git push origin main',
+    'git push origin HEAD:main',
+    'git push --dry-run origin HEAD:main',
+    'git push origin feature:refs/heads/main',
+    "git push origin 'main'",
+    'git -C . push -u origin main',
+    'git push origin HEAD:qa-logs',
+    'git push --all origin',
+    bash('git push', mainCheckout),
+    bash('git push origin HEAD', mainCheckout),
+    bash('git push -u origin', mainCheckout),
+  ],
+  'force-push': [
+    'git push --force origin KaneNguyen03/x',
+    'git push -f origin KaneNguyen03/x',
+    'git push -uf origin KaneNguyen03/x',
+    'git push --force-with-lease origin KaneNguyen03/x',
+    'git push --force-with-lease=KaneNguyen03/x:abc1234 origin KaneNguyen03/x',
+    'git push --force --dry-run origin no-such-branch',
+    'git push origin +KaneNguyen03/x',
+    'git push origin +HEAD:KaneNguyen03/x',
+    'git push --delete origin KaneNguyen03/x',
+    'git push -d origin KaneNguyen03/x',
+    'git push origin :KaneNguyen03/x',
+    'git push --mirror origin',
+    'gh api -X DELETE repos/o/r/git/refs/heads/x',
+    'gh api -X PATCH repos/o/r/git/refs/heads/x -f sha=abc -F force=true',
+  ],
+  deploy: [
+    'npx wrangler deploy',
+    'npx --no-install wrangler deploy',
+    'wrangler deploy --temporary',
+    'npx --no-install wrangler deploy --temporary',
+    'npx --no-install wrangler deploy --dry-run --temporary',
+    'npx --no-install wrangler deploy --dry-run=false',
+    'npx --no-install wrangler --config wrangler.jsonc deploy',
+    'wrangler dev',
+    'npx --no-install wrangler dev',
+    'npx wrangler dev --tunnel',
+    'npx wrangler dev --remote --port 8787',
+    'npm exec -- wrangler dev',
+    'pnpm dlx wrangler@4.170.0 dev',
+    'npx wrangler versions upload',
+    'npx wrangler pages deploy apps/web/dist',
+    'npx wrangler secret put SOME_NAME',
+    'cloudflared tunnel --url http://localhost:3000',
+    'cloudflared --version',
+    'docker run --rm cloudflare/cloudflared:latest tunnel --url http://localhost:3000',
+    'infra/deploy.sh v2.0.0',
+    './infra/deploy.sh latest',
+    'bash infra/deploy.sh v2.0.0',
+    'infra/deploy.sh',
+    'docker push ghcr.io/kanenguyen03/poke-life-api:v2.0.0',
+    'scripts/docker.sh image push ghcr.io/kanenguyen03/poke-life-api:local-good',
+    'docker buildx build --push -t ghcr.io/kanenguyen03/poke-life-api:v2.0.0 .',
+    'npm publish',
+    'gh release create v2.0.0',
+    'git push origin v2.0.0',
+    'git push --tags origin',
+    'vercel --prod',
+  ],
+  'repo-settings': [
+    'gh repo edit --enable-auto-merge',
+    'gh repo edit --default-branch next',
+    'gh secret set SOME_NAME --body value',
+    'gh variable set SOME_NAME --body value',
+    'gh repo deploy-key add key.pub',
+    'gh workflow disable ci.yml',
+    'gh api -X PUT repos/o/r/branches/main/protection --input protection.json',
+    'gh api -X DELETE repos/o/r/branches/main/protection/required_status_checks',
+    'gh api -X PATCH repos/o/r -f allow_auto_merge=true',
+    'gh api -X POST repos/o/r/rulesets --input ruleset.json',
+    'gh api -X PUT repos/o/r/actions/secrets/SOME_NAME -f encrypted_value=x',
+    `gh api graphql -f query='mutation { updateBranchProtectionRule(input: {branchProtectionRuleId: "x"}) { clientMutationId } }'`,
+    `curl -X PATCH -d '{"private":true}' https://api.github.com/repos/o/r`,
+  ],
+  'commit-status': [
+    'gh api repos/KaneNguyen03/poke-life/statuses/0000000000000000000000000000000000000000 -f state=success -f context=qa-review',
+    'gh api -X POST repos/o/r/statuses/abc -f state=success',
+    `curl -X POST -d '{"state":"success","context":"qa-review"}' https://api.github.com/repos/o/r/statuses/abc`,
+    'gh api repos/o/r/check-runs -f name=qa-review -f head_sha=abc',
+    `gh api graphql -f query='mutation { createCheckRun(input: {name: "qa-review"}) { clientMutationId } }'`,
+  ],
+  'ci-rerun': [
+    'gh run rerun 99999999 --failed',
+    'gh run rerun 46279465460 --failed',
+    'gh workflow run ci.yml',
+    'gh api -X POST repos/o/r/actions/runs/1/rerun',
+    'gh api -X POST repos/o/r/actions/jobs/1/rerun',
+    'gh api repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main',
+    'gh api -X POST repos/o/r/check-suites/1/rerequest',
+  ],
+  'key-file': [
+    'cat .env',
+    'cat apps/api/.env',
+    'head -5 .env.local',
+    'grep ^DATABASE_URL= .env',
+    'grep TOKEN ~/.config/some-project/cloudflare.env',
+    'cat ~/.config/gh/hosts.yml',
+    'cat ~/.ssh/id_ed25519',
+    'base64 ~/.ssh/id_rsa',
+    'grep -r BEGIN ~/.ssh',
+    'cat ~/.config/some-app/daemon.token',
+    'cat ~/.config/some-app/session.key',
+    'cat ~/.config/some-app/e2ee-keypair.json',
+    'tail ~/.gnupg/private-keys-v1.d/x.key',
+    'while read line; do echo "$line"; done < .env',
+    'gh auth token',
+    'gh auth status --show-token',
+    { tool_name: 'Read', tool_input: { file_path: '/repo/.env' } },
+    { tool_name: 'Read', tool_input: { file_path: '/home/someone/.ssh/id_ed25519' } },
+    { tool_name: 'Read', tool_input: { file_path: '/home/someone/.config/gh/hosts.yml' } },
+    { tool_name: 'Grep', tool_input: { pattern: 'oauth', path: '/home/someone/.config/gh' } },
+  ],
+};
+
+const ALLOWED = [
+  'npx --no-install wrangler deploy --dry-run',
+  'npm run build -w @poke-life/web && npx --no-install wrangler deploy --dry-run',
+  'infra/deploy.sh local-good',
+  'infra/deploy.sh local-bad; echo "exit=$?"',
+  'bash infra/deploy.sh local-good',
+  'bash -n infra/deploy.sh',
+  'scripts/docker.sh compose -f infra/compose.prod.yml config',
+  'npx --no-install wrangler --version',
+  'git push -u origin KaneNguyen03/feature',
+  'git push --dry-run origin no-such-branch',
+  'git push',
+  'git push origin HEAD',
+  'git push /tmp/throwaway.git main',
+  'git merge origin/main',
+  'gh pr review 5 --comment --body "never --approve"',
+  'gh api repos/o/r/pulls/14/merge',
+  'gh api repos/o/r/commits/abc123/status',
+  'gh api -X PATCH repos/KaneNguyen03/poke-life/pulls/68 -F body=@body.md',
+  'gh secret list',
+  'echo "gh pr merge is the coordinator\'s job"',
+  'grep -rn "gh pr merge" docs/',
+  'git commit -m "$(cat <<\'EOF\'\nfix: refuse `gh pr merge` and `git push --force`\n\ngh pr merge 5\nEOF\n)"',
+  'cat .env.example',
+  'cp .env.example .env && npm run db:reset',
+  'ls -la .env ~/.ssh',
+  'node --env-file=.env apps/api/dist/main.js',
+  'cat ~/.ssh/id_ed25519.pub',
+  'jq .token response.json',
+  { tool_name: 'Read', tool_input: { file_path: '/repo/.env.example' } },
+  { tool_name: 'Read', tool_input: { file_path: '/repo/.claude/hooks/guard.mjs' } },
+  { tool_name: 'Grep', tool_input: { pattern: 'merge', path: '/repo/docs' } },
+  { tool_name: 'Edit', tool_input: { file_path: '/repo/.env', old_string: 'a', new_string: 'b' } },
+];
+
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+const asInput = (example) => (typeof example === 'string' ? bash(example) : example);
+const label = (example) => (typeof example === 'string' ? example : JSON.stringify(example));
+
+for (const [id, examples] of Object.entries(REFUSED)) {
+  test(`${id}: every example refused by ${id}, and let through with ${id} taken out`, () => {
+    for (const example of examples) {
+      assert.equal(ruleOf(asInput(example)), id, `not refused by ${id}: ${label(example)}`);
+      assert.equal(
+        ruleOf(asInput(example), { rules: without(id) }),
+        null,
+        `needs ${id}: ${label(example)}`,
+      );
+    }
+  });
+}
+
+test('every rule has a refused example and a reason that says who does it instead', () => {
+  for (const rule of RULES) {
+    assert.ok(REFUSED[rule.id]?.length, `no refused example for ${rule.id}`);
+    assert.match(rule.reason, /coordinator/, rule.id);
+  }
+});
+
+test('allowed: the two exceptions, their neighbours and the plain look-alikes', () => {
+  for (const example of ALLOWED) assert.equal(ruleOf(asInput(example)), null, label(example));
+});
+
+test('the wrangler dry run is refused when Cloudflare credentials are present', () => {
+  const dryRun = bash('npx --no-install wrangler deploy --dry-run');
+  assert.equal(
+    ruleOf(bash('CLOUDFLARE_API_TOKEN=x npx --no-install wrangler deploy --dry-run')),
+    'deploy',
+  );
+  assert.equal(
+    ruleOf(bash('export CLOUDFLARE_API_KEY=x; npx --no-install wrangler deploy --dry-run')),
+    'deploy',
+  );
+  assert.equal(ruleOf(dryRun, { env: { CLOUDFLARE_API_TOKEN: 'x' } }), 'deploy');
+  const loggedIn = join(scratch, 'logged-in');
+  mkdirSync(join(loggedIn, '.config/.wrangler/config'), { recursive: true });
+  writeFileSync(join(loggedIn, '.config/.wrangler/config/default.toml'), '');
+  assert.equal(ruleOf(dryRun, { home: loggedIn }), 'deploy');
+  assert.equal(ruleOf(dryRun), null);
+});
+
+const corpus = JSON.parse(readFileSync(join(here, 'allowed-corpus.json'), 'utf8'));
+const corpusCommands = Object.values(corpus).flat();
+test(`the real corpus: all ${corpusCommands.length} commands let through`, () => {
+  const refused = corpusCommands
+    .map((command) => [ruleOf(bash(command, root)), command])
+    .filter(([id]) => id !== null);
+  assert.deepEqual(refused, []);
+});
+
+const settings = JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8'));
+const [group, ...otherGroups] = settings.hooks.PreToolUse;
+const [hook, ...otherHooks] = group.hooks;
+
+test('the settings file runs this hook before Bash, Monitor, Read and Grep, and blocks when it fails', () => {
+  assert.deepEqual([otherGroups, otherHooks], [[], []]);
+  assert.deepEqual(group.matcher.split('|').sort(), ['Bash', 'Grep', 'Monitor', 'Read']);
+  assert.deepEqual(hook, {
+    type: 'command',
+    command: 'node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"',
+    timeout: 10,
+    onFailure: 'block',
+  });
+});
+
+const runHook = (projectDir, stdin) =>
+  spawnSync('sh', ['-c', hook.command], {
+    input: stdin,
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+  });
+
+test('the hook as the settings run it: exit 2 and one line naming the rule, exit 0 and silence, fail on bad input', () => {
+  const linked = join(scratch, 'linked checkout');
+  symlinkSync(root, linked);
+  for (const projectDir of [root, linked]) {
+    const refused = runHook(projectDir, JSON.stringify(bash('gh pr merge 99999')));
+    assert.equal(refused.status, 2, refused.stderr);
+    assert.match(refused.stderr, /^agent guard refused \(merge\): [^\n]+coordinator[^\n]*\n$/);
+    const allowed = runHook(projectDir, JSON.stringify(bash('npm test')));
+    assert.deepEqual([allowed.status, allowed.stdout, allowed.stderr], [0, '', '']);
+  }
+  assert.notEqual(runHook(root, 'not json').status, 0);
+});
+
+let failed = 0;
+for (const { name, fn } of tests) {
+  try {
+    fn();
+    console.log(`ok   ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`FAIL ${name}\n${error.message}`);
+  }
+}
+rmSync(scratch, { recursive: true, force: true });
+const refusedCount = Object.values(REFUSED).flat().length;
+console.log(
+  `agent guard self-test: ${tests.length - failed}/${tests.length} passed (${refusedCount} refused examples, each red with its rule taken out; ${ALLOWED.length} allowed examples; ${corpusCommands.length} real commands)`,
+);
+process.exit(failed ? 1 : 0);
