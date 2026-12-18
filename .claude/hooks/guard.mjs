@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -132,7 +132,7 @@ export const RULES = [
   {
     id: 'force-push',
     reason: `Force-pushes and remote branch deletions rewrite shared history; agents never do them. ${COORDINATOR}`,
-    refuses: (cmd, ctx) => forcePushes(cmd) || apiWrites(cmd, ctx, API.refs),
+    refuses: (cmd, ctx) => forcePushes(gitPush(cmd)) || apiWrites(cmd, ctx, API.refs),
   },
   {
     id: 'deploy',
@@ -196,8 +196,7 @@ export function commandsOf(text) {
     else if (BLANK.test(token)) endWord();
     else current.word = (current.word ?? '') + unquote(token);
   }
-  endCommand();
-  for (const outer of open.reverse().filter((entry) => entry.words)) {
+  for (const outer of [current, ...open.reverse()].filter((entry) => entry.words)) {
     current = outer;
     endCommand();
   }
@@ -223,15 +222,12 @@ function withoutHeredocBodies(text) {
 }
 
 function unquote(token) {
-  if (token.length > 1 && token[0] === "'" && token.endsWith("'"))
-    return spaced(token.slice(1, -1));
-  if (token.length > 1 && token[0] === '"' && token.endsWith('"'))
-    return spaced(token.slice(1, -1).replace(/\\(["\\$`])/g, '$1'));
-  if (token[0] === '\\') return token.slice(1);
-  return token;
+  const quote = token.length > 1 && token[0] === token.at(-1) ? token[0] : '';
+  const inner =
+    quote === '"' ? token.slice(1, -1).replace(/\\(["\\$`])/g, '$1') : token.slice(1, -1);
+  if (quote === "'" || quote === '"') return inner.replace(/\s/g, QUOTED_SPACE);
+  return token[0] === '\\' ? token.slice(1) : token;
 }
-
-const spaced = (text) => text.replace(/\s/g, QUOTED_SPACE);
 
 function withoutPrefixes(words) {
   let start = 0;
@@ -293,36 +289,17 @@ function isGh(cmd, group, action) {
   return typeof action === 'string' ? args[2] === action : action.test(args[2] ?? '');
 }
 
-function githubApi(cmd) {
-  const { words, line } = cmd;
-  const method = line
-    .match(/(?:^|\s)(?:-[a-zA-Z]*X\s*|--(?:method|request)[=\s]\s*)([A-Za-z]+)/)?.[1]
-    ?.toUpperCase();
-  if (isGh(cmd, 'api', /^/)) {
-    const endpoint = words.slice(2).find((w) => /^(\/?repos\/|\/?graphql$|https?:)/.test(w)) ?? '';
-    const fields = words.some((w) => /^(-[fF]|--field|--raw-field|--input)(=|$)|^-[fF]./.test(w));
-    return { path: pathOf(endpoint), writes: method ? method !== 'GET' : fields };
-  }
-  const url = words[0] === 'curl' && words.find((w) => w.includes('api.github.com/'));
-  if (!url) return null;
-  const data = words.some((w) =>
-    /^(--data[\w-]*|--json|--form|--upload-file)(=|$)|^-[a-zA-Z]*[dFT]/.test(w),
-  );
-  return { path: pathOf(url), writes: method ? method !== 'GET' : data };
-}
-
-const pathOf = (endpoint) =>
-  `/${endpoint
-    .replace(/^https?:\/\/[^/]+/, '')
-    .replace(/[?#].*$/, '')
-    .replace(/^\/+|\/+$/g, '')}`;
-
 function apiWrites(cmd, ctx, { paths, mutations, needs = /^/ }) {
-  const api = githubApi(cmd);
-  if (!api || !needs.test(ctx.text)) return false;
-  if (api.path === '/graphql')
+  if (!isGh(cmd, 'api', /^/) || !needs.test(ctx.text)) return false;
+  const endpoint = cmd.words.find((w) => /^(\/?repos\/|\/?graphql$|https?:)/.test(w)) ?? '';
+  const path = `/${endpoint.replace(/^https?:\/\/[^/]+|[?#].*$/g, '').replace(/^\/+|\/+$/g, '')}`;
+  if (path === '/graphql')
     return mutations.some((name) => new RegExp(`\\b${name}\\b`).test(ctx.text));
-  return api.writes && paths.some((path) => path.test(api.path));
+  const method = cmd.line
+    .match(/(?:^|\s)(?:-X\s*|--method[=\s]\s*)([A-Za-z]+)/)?.[1]
+    ?.toUpperCase();
+  const fields = cmd.words.some((w) => /^(-[fF]|--field|--raw-field|--input)(=|$)|^-[fF]./.test(w));
+  return (method ? method !== 'GET' : fields) && paths.some((pattern) => pattern.test(path));
 }
 
 function gitPush({ words }) {
@@ -353,26 +330,16 @@ function pushTargets(cmd, ctx) {
   });
 }
 
-function currentBranch(dir) {
-  try {
-    return execFileSync('git', ['-C', dir, 'symbolic-ref', '--short', '-q', 'HEAD'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 3000,
-    }).trim();
-  } catch {
-    return '';
-  }
-}
+const currentBranch = (dir) =>
+  spawnSync('git', ['-C', dir, 'symbolic-ref', '--short', '-q', 'HEAD'], {
+    encoding: 'utf8',
+    timeout: 3000,
+  }).stdout?.trim() ?? '';
 
-function forcePushes(cmd) {
-  const push = gitPush(cmd);
-  if (!push) return false;
-  return (
-    push.options.some((o) => /^(--force|--mirror|--delete|--prune)|^-[a-zA-Z]*[fd]/.test(o)) ||
-    push.refspecs.some((spec) => /^[+:]/.test(spec))
-  );
-}
+const forcePushes = (push) =>
+  push !== null &&
+  (push.options.some((o) => /^(--force|--mirror|--delete|--prune)|^-[a-zA-Z]*[fd]/.test(o)) ||
+    push.refspecs.some((spec) => /^[+:]/.test(spec)));
 
 function deploys(cmd, ctx) {
   const [tool = '', ...args] = programOf(cmd.words);

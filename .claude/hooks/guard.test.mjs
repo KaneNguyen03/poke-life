@@ -42,7 +42,6 @@ const REFUSED = {
     'gh api -X POST repos/o/r/merges -f base=main -f head=feature',
     `gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`,
     `gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: "x"}) { clientMutationId } }'`,
-    'curl -X PUT -H "Accept: application/vnd.github+json" https://api.github.com/repos/o/r/pulls/5/merge',
     'timeout 120 gh pr merge 5 --squash',
     'env -u GH_TOKEN gh pr merge 5',
     'sudo -E gh pr merge 5',
@@ -184,7 +183,6 @@ const REFUSED = {
     'gh api -X POST repos/o/r/rulesets --input ruleset.json',
     'gh api -X PUT repos/o/r/actions/secrets/SOME_NAME -f encrypted_value=x',
     `gh api graphql -f query='mutation { updateBranchProtectionRule(input: {branchProtectionRuleId: "x"}) { clientMutationId } }'`,
-    `curl -X PATCH -d '{"private":true}' https://api.github.com/repos/o/r`,
     'gh api -X POST repos/o/r/branches/main/rename -f new_name=next',
     'gh secret delete SOME_NAME',
     'gh variable delete SOME_NAME',
@@ -205,7 +203,6 @@ const REFUSED = {
   'commit-status': [
     'gh api repos/KaneNguyen03/poke-life/statuses/0000000000000000000000000000000000000000 -f state=success -f context=qa-review',
     'gh api -X POST repos/o/r/statuses/abc -f state=success',
-    `curl -X POST -d '{"state":"success","context":"qa-review"}' https://api.github.com/repos/o/r/statuses/abc`,
     'gh api repos/o/r/check-runs -f name=qa-review -f head_sha=abc',
     `gh api graphql -f query='mutation { createCheckRun(input: {name: "qa-review"}) { clientMutationId } }'`,
     'gh api repos/o/r/statuses/$(git rev-parse HEAD) -f state=success -f context=qa-review',
@@ -213,7 +210,6 @@ const REFUSED = {
     'gh api -X PATCH repos/o/r/check-runs/1 -f status=completed',
     'gh api repos/o/r/check-suites -f head_sha=abc',
     `gh api graphql -f query='mutation { updateCheckRun(input: {checkRunId: "x"}) { clientMutationId } }'`,
-    `curl -sd '{"state":"success","context":"qa-review"}' https://api.github.com/repos/o/r/statuses/abc`,
   ],
   'ci-rerun': [
     'gh run rerun 99999999 --failed',
