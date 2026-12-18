@@ -5,8 +5,7 @@ import { basename, join, resolve } from 'node:path';
 
 const QUOTED_SPACE = '\x1f';
 const SUBSTITUTED = '$()';
-const HEREDOC =
-  /(?<!<)<<-?[ \t]*(['"]?)([A-Za-z_][\w.-]*)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|$)/g;
+const HEREDOC_START = /(?<!<)<<(?!<)-?[ \t]*\\?(['"]?)([A-Za-z_][\w.-]*)\1/g;
 const TOKEN =
   /\\\n|[ \t]+|'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|\$\(|&&|\|\||[;&|()`\n]|(?<=^|[\s;&|()`])#[^\n]*|(?:[^ \t'"\\;&|()`\n$]|\$(?!\())+|['"]/g;
 const SEPARATOR = /^(&&|\|\||[;&|\n])$/;
@@ -46,6 +45,7 @@ const LOCAL_REHEARSAL = /^local-/;
 const WRANGLER_DEPLOYS = new Set(
   'deploy publish dev versions rollback triggers pages secret delete'.split(' '),
 );
+const WRANGLER_OPTIONS_WITH_VALUE = /^(-e|--env|-c|--config|--cwd|--name|--outdir|--log-level)$/;
 const DEPLOY_TOOLS = new Set('cloudflared vercel netlify flyctl fly railway heroku'.split(' '));
 const CLOUDFLARE_IMAGE = /^((docker\.io\/)?cloudflare\/)?cloudflared(:|@|$)/;
 const CLOUDFLARE_VARIABLES =
@@ -181,7 +181,7 @@ export function commandsOf(text) {
     if (current.words.length > 0) done.push(current.words);
     current.words = [];
   };
-  for (const token of text.replace(HEREDOC, '<<$2$3').match(TOKEN) ?? []) {
+  for (const token of withoutHeredocBodies(text).match(TOKEN) ?? []) {
     if (token === open.at(-1)?.closer) {
       endCommand();
       const outer = open.pop();
@@ -204,6 +204,24 @@ export function commandsOf(text) {
   return done;
 }
 
+function withoutHeredocBodies(text) {
+  const lines = text.split(/\r?\n/);
+  const delimiterOf = (line) => line.replace(/^\t+/, '').trimEnd();
+  const present = new Set(lines.map(delimiterOf));
+  const kept = [];
+  const pending = [];
+  for (const line of lines) {
+    if (pending.length > 0) {
+      if (delimiterOf(line) === pending[0]) pending.shift();
+      continue;
+    }
+    kept.push(line);
+    for (const [, , delimiter] of line.matchAll(HEREDOC_START))
+      if (present.has(delimiter)) pending.push(delimiter);
+  }
+  return kept.join('\n');
+}
+
 function unquote(token) {
   if (token.length > 1 && token[0] === "'" && token.endsWith("'"))
     return spaced(token.slice(1, -1));
@@ -223,7 +241,7 @@ function withoutPrefixes(words) {
       start += 1;
       continue;
     }
-    const valueOptions = RUNNERS[basename(word)];
+    const valueOptions = Object.hasOwn(RUNNERS, word) ? RUNNERS[word] : null;
     if (!valueOptions) break;
     start += 1;
     while (words[start]?.startsWith('-')) start += valueOptions.includes(words[start]) ? 2 : 1;
@@ -232,25 +250,33 @@ function withoutPrefixes(words) {
   return words.slice(start);
 }
 
-function programOf(words) {
-  const [first = '', second] = words;
-  const name = basename(first);
-  if (SHELLS.has(name)) {
-    let script = 1;
-    while (/^[-+]/.test(words[script] ?? ''))
-      script += /^[-+][a-zA-Z]*o$/.test(words[script]) ? 2 : 1;
-    const checksOrReadsText = words.slice(1, script).some((w) => /^-[a-z]*[nc]/.test(w));
-    return script >= words.length || checksOrReadsText ? words : programOf(words.slice(script));
+function programOf(command) {
+  let words = command;
+  for (;;) {
+    const [first = '', second] = words;
+    const name = basename(first);
+    let start = 0;
+    if (SHELLS.has(name)) {
+      start = 1;
+      while (/^[-+]/.test(words[start] ?? ''))
+        start += /^[-+][a-zA-Z]*o$/.test(words[start]) ? 2 : 1;
+      if (words.slice(1, start).some((w) => /^-[a-z]*[nc]/.test(w))) return words;
+    } else if (Object.hasOwn(LAUNCHERS, name)) {
+      const verbs = LAUNCHERS[name];
+      if (verbs?.length && !verbs.includes(second)) return words;
+      start = verbs?.length || ['dlx', 'exec'].includes(second) ? 2 : 1;
+      while (words[start]?.startsWith('-'))
+        start += LAUNCHER_OPTIONS_WITH_VALUE.test(words[start]) ? 2 : 1;
+    } else return [name.replace(/@[^/]*$/, ''), ...words.slice(1)];
+    if (start >= words.length) return SHELLS.has(name) ? words : [];
+    words = words.slice(start);
   }
-  if (Object.hasOwn(LAUNCHERS, name)) {
-    const verbs = LAUNCHERS[name];
-    if (verbs?.length && !verbs.includes(second)) return words;
-    let start = verbs?.length || ['dlx', 'exec'].includes(second) ? 2 : 1;
-    while (words[start]?.startsWith('-'))
-      start += LAUNCHER_OPTIONS_WITH_VALUE.test(words[start]) ? 2 : 1;
-    return start >= words.length ? [] : programOf(words.slice(start));
-  }
-  return [name.replace(/@[^/]*$/, ''), ...words.slice(1)];
+}
+
+function verbOf(args, optionsWithValue) {
+  for (let i = 0; i < args.length; i += optionsWithValue.test(args[i]) ? 2 : 1)
+    if (!args[i].startsWith('-')) return args[i];
+  return undefined;
 }
 
 const ghArgs = ({ words }) =>
@@ -351,10 +377,10 @@ function forcePushes(cmd) {
 function deploys(cmd, ctx) {
   const [tool = '', ...args] = programOf(cmd.words);
   if (tool === 'wrangler') {
-    const verb = args.find((w) => WRANGLER_DEPLOYS.has(w));
+    const verb = verbOf(args, WRANGLER_OPTIONS_WITH_VALUE);
     const help = args.some((w) => /^(--help|-h)$/.test(w));
     const dryRun = verb === 'deploy' && isDryRun(args) && !hasCloudflareCredentials(ctx);
-    return verb !== undefined && !help && !dryRun;
+    return WRANGLER_DEPLOYS.has(verb) && !help && !dryRun;
   }
   if (tool === 'deploy.sh') return !LOCAL_REHEARSAL.test(args[0] ?? '');
   if (DEPLOY_TOOLS.has(tool)) return true;
@@ -409,8 +435,13 @@ function readsKeyFile(cmd) {
     (w, i) => (w === '<' && isKeyFile(words[i + 1] ?? '')) || w.split('<').slice(1).some(isKeyFile),
   );
   const name = basename(words[0] ?? '');
-  if (!READERS.has(name)) return redirected;
-  const operands = words.slice(1).filter((w) => !w.startsWith('-'));
+  const editsInPlace = name === 'sed' && words.some((w) => /^(-i|--in-place)/.test(w));
+  if (!READERS.has(name) || editsInPlace) return redirected;
+  const operands = words
+    .slice(1)
+    .filter(
+      (w, i, rest) => !w.startsWith('-') && !/^\d*>/.test(w) && !/^\d*>>?$/.test(rest[i - 1] ?? ''),
+    );
   const patternGiven = words.some((w) => PATTERN_OPTION.test(w));
   const files = PATTERN_FIRST.has(name) && !patternGiven ? operands.slice(1) : operands;
   return redirected || files.some(isKeyFile);
@@ -444,7 +475,7 @@ export function judge(input, { env = process.env, home = homedir(), rules = RULE
   return null;
 }
 
-if (import.meta.main) {
+if (import.meta.main !== false) {
   const rule = judge(JSON.parse(readFileSync(0, 'utf8')));
   if (rule) {
     process.stderr.write(`agent guard refused (${rule.id}): ${rule.reason}\n`);

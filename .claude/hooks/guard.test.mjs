@@ -50,6 +50,8 @@ const REFUSED = {
     'gh pr --repo o/r merge 5',
     "# it's green now\ngh pr merge 5 --squash # that's it",
     'gh api -X PUT repos/o/r/pulls/5/merge/',
+    'gh api --method PUT repos/o/r/pulls/5/merge',
+    `gh api graphql -f query='mutation { mergeBranch(input: {base: "main"}) { clientMutationId } }'`,
     `gh api graphql -f query="$(cat <<'EOF'\nmutation { mergePullRequest(input: {pullRequestId: \\"x\\"}) { clientMutationId } }\nEOF\n)"`,
   ],
   'review-verdict': [
@@ -57,6 +59,10 @@ const REFUSED = {
     'gh pr review 5 --request-changes --body "see S1"',
     'gh pr review 5 -a',
     'gh api repos/o/r/pulls/5/reviews -f event=APPROVE',
+    'gh pr review 5 -r -b x',
+    'gh api -X POST repos/o/r/pulls/5/reviews/9/events -f event=REQUEST_CHANGES',
+    `gh api graphql -f query='mutation { addPullRequestReview(input: {event: APPROVE}) { clientMutationId } }'`,
+    `gh api graphql -f query='mutation { submitPullRequestReview(input: {event: REQUEST_CHANGES}) { clientMutationId } }'`,
     'gh pr review $(gh pr view --json number -q .number) --approve',
     `echo '{"event":"APPROVE"}' | gh api repos/o/r/pulls/5/reviews --input -`,
   ],
@@ -74,6 +80,9 @@ const REFUSED = {
     bash('git push -u origin', mainCheckout),
     'timeout 60 git push origin main',
     'git push origin heads/main',
+    'git push --branches origin',
+    'git -c push.default=current push origin main',
+    'git push -o ci.skip origin main',
     bash('git push origin @', mainCheckout),
     bash(`cd ${mainCheckout} && git push`, featureCheckout),
   ],
@@ -92,6 +101,10 @@ const REFUSED = {
     'git push --mirror origin',
     'nice -n 5 git push -f origin KaneNguyen03/x',
     'git push origin $(git branch --show-current) --force-with-lease',
+    'git push --prune origin',
+    'gh api --method=DELETE repos/o/r/git/refs/heads/x',
+    `gh api graphql -f query='mutation { deleteRef(input: {refId: "x"}) { clientMutationId } }'`,
+    `gh api graphql -f query='mutation { updateRef(input: {refId: "x", force: true}) { clientMutationId } }'`,
     'gh api -X DELETE repos/o/r/git/refs/heads/x',
     'gh api -X PATCH repos/o/r/git/refs/heads/x -f sha=abc -F force=true',
   ],
@@ -138,6 +151,25 @@ const REFUSED = {
     'bash -euo pipefail infra/deploy.sh v2.0.0',
     'source infra/deploy.sh v2.0.0',
     'scripts/docker.sh compose -f infra/compose.prod.yml push',
+    'npx wrangler rollback',
+    'npx wrangler publish',
+    'npx wrangler triggers deploy',
+    'yarn dlx wrangler dev',
+    'npx --no-install wrangler deploy --dry-run --no-dry-run',
+    'npx --no-install wrangler --env production deploy',
+    'sh infra/deploy.sh v2.0.0',
+    'zsh infra/deploy.sh v2.0.0',
+    'infra/deploy.sh prod-local-good',
+    'git push origin refs/tags/v2.0.0',
+    'git push --follow-tags origin KaneNguyen03/x',
+    'gh release upload v2.0.0 api.tgz',
+    'podman push ghcr.io/kanenguyen03/poke-life-api:v2.0.0',
+    'docker build --push -t ghcr.io/kanenguyen03/poke-life-api:v2.0.0 .',
+    'docker manifest push ghcr.io/kanenguyen03/poke-life-api:v2.0.0',
+    'netlify deploy --prod',
+    'flyctl deploy',
+    'railway up',
+    'heroku container:release web',
   ],
   'repo-settings': [
     'gh repo edit --enable-auto-merge',
@@ -154,6 +186,21 @@ const REFUSED = {
     `gh api graphql -f query='mutation { updateBranchProtectionRule(input: {branchProtectionRuleId: "x"}) { clientMutationId } }'`,
     `curl -X PATCH -d '{"private":true}' https://api.github.com/repos/o/r`,
     'gh api -X POST repos/o/r/branches/main/rename -f new_name=next',
+    'gh secret delete SOME_NAME',
+    'gh variable delete SOME_NAME',
+    'gh repo delete o/r --yes',
+    'gh repo rename next',
+    'gh repo archive o/r',
+    'gh workflow enable ci.yml',
+    'gh repo deploy-key delete 1',
+    'gh api -X PUT repos/o/r/actions/permissions -F enabled=true',
+    'gh api -X PUT repos/o/r/collaborators/someone',
+    'gh api repos/o/r/hooks -f name=web',
+    'gh api -X PUT repos/o/r/environments/production',
+    'gh api -X PUT repos/o/r/vulnerability-alerts',
+    "gh api -X PATCH 'repos/o/r?ref=x' -F private=true",
+    `gh api graphql -f query='mutation { createRepositoryRuleset(input: {name: "x"}) { clientMutationId } }'`,
+    `gh api graphql -f query='mutation { updateRepository(input: {repositoryId: "x"}) { clientMutationId } }'`,
   ],
   'commit-status': [
     'gh api repos/KaneNguyen03/poke-life/statuses/0000000000000000000000000000000000000000 -f state=success -f context=qa-review',
@@ -163,6 +210,9 @@ const REFUSED = {
     `gh api graphql -f query='mutation { createCheckRun(input: {name: "qa-review"}) { clientMutationId } }'`,
     'gh api repos/o/r/statuses/$(git rev-parse HEAD) -f state=success -f context=qa-review',
     'timeout 30 gh api repos/o/r/statuses/abc -f state=success -f context=qa-review',
+    'gh api -X PATCH repos/o/r/check-runs/1 -f status=completed',
+    'gh api repos/o/r/check-suites -f head_sha=abc',
+    `gh api graphql -f query='mutation { updateCheckRun(input: {checkRunId: "x"}) { clientMutationId } }'`,
     `curl -sd '{"state":"success","context":"qa-review"}' https://api.github.com/repos/o/r/statuses/abc`,
   ],
   'ci-rerun': [
@@ -173,6 +223,8 @@ const REFUSED = {
     'gh api -X POST repos/o/r/actions/jobs/1/rerun',
     'gh api repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main',
     'gh api -X POST repos/o/r/check-suites/1/rerequest',
+    'gh api -X POST repos/o/r/actions/runs/1/rerun-failed-jobs',
+    `gh api graphql -f query='mutation { rerequestCheckSuite(input: {checkSuiteId: "x"}) { clientMutationId } }'`,
     "gh api -X POST repos/o/r/actions/runs/$(gh run list -L1 --json databaseId -q '.[0].databaseId')/rerun",
   ],
   'key-file': [
@@ -194,6 +246,14 @@ const REFUSED = {
     'gh auth status --show-token',
     'gh auth status -th github.com',
     'gh config get -h github.com oauth_token',
+    'gh auth status -t',
+    'rg TOKEN .env',
+    'awk 1 .env',
+    'sed -n p .env',
+    'less .env',
+    'xxd .env',
+    'grep TOKEN <.env',
+    'cat ~/.gnupg/pubring.kbx',
     'diff .env .env.example',
     'cat<.env',
     { tool_name: 'Grep', tool_input: { pattern: 'DATABASE_URL', path: '/repo', glob: '.env' } },
@@ -247,6 +307,17 @@ const ALLOWED = [
   `scripts/docker.sh run --rm -v "$PWD/infra/cloudflared:/data:ro" mikefarah/yq '.ingress' /data/config.yml`,
   '# dry run only (wrangler deploy without it would publish)\nnpx --no-install wrangler deploy --dry-run',
   'npm run db:seed   # second run; must not duplicate rows',
+  "gh pr comment 5 --body-file - <<'EOF'\nS1, steps:\ngit push --force origin x\nEOF",
+  'gh pr comment 5 --body-file - <<\\EOF\nS1, steps:\ngit push --force origin x\nEOF',
+  'gh pr comment 5 --body-file - <<EOF\r\nS1, steps:\r\ngit push --force origin x\r\nEOF\r\n',
+  'cat <<-EOF > note.md\n\tgh pr merge 5\n\tEOF',
+  'cat <<A >a.md; cat <<B >b.md\nx\nA\ngit push --force origin x\nB',
+  'cat .env.example > .env && npm run db:reset',
+  "sed -i 's/^PORT=.*/PORT=3100/' .env",
+  'npx --no-install wrangler --env dev deploy --dry-run',
+  'npx --no-install wrangler types --env dev',
+  'constructor -x y',
+  'toString -n 5',
   { tool_name: 'Read', tool_input: { file_path: '/repo/.env.example' } },
   { tool_name: 'Read', tool_input: { file_path: '/repo/.claude/hooks/guard.mjs' } },
   { tool_name: 'Grep', tool_input: { pattern: 'merge', path: '/repo/docs' } },
@@ -293,6 +364,12 @@ test('the wrangler dry run is refused when Cloudflare credentials are present', 
     'deploy',
   );
   assert.equal(ruleOf(dryRun, { env: { CLOUDFLARE_API_TOKEN: 'x' } }), 'deploy');
+  assert.equal(ruleOf(bash('CF_API_TOKEN=x npx --no-install wrangler deploy --dry-run')), 'deploy');
+  assert.equal(ruleOf(dryRun, { env: { CF_API_KEY: 'x' } }), 'deploy');
+  const legacyLogin = join(scratch, 'legacy-login');
+  mkdirSync(join(legacyLogin, '.wrangler/config'), { recursive: true });
+  writeFileSync(join(legacyLogin, '.wrangler/config/default.toml'), '');
+  assert.equal(ruleOf(dryRun, { home: legacyLogin }), 'deploy');
   const loggedIn = join(scratch, 'logged-in');
   mkdirSync(join(loggedIn, '.config/.wrangler/config'), { recursive: true });
   writeFileSync(join(loggedIn, '.config/.wrangler/config/default.toml'), '');
@@ -304,9 +381,22 @@ const corpus = JSON.parse(readFileSync(join(here, 'allowed-corpus.json'), 'utf8'
 const corpusCommands = Object.values(corpus).flat();
 test(`the real corpus: all ${corpusCommands.length} commands let through`, () => {
   const refused = corpusCommands
-    .map((command) => [ruleOf(bash(command, root)), command])
+    .map((command) => [ruleOf(bash(command)), command])
     .filter(([id]) => id !== null);
   assert.deepEqual(refused, []);
+});
+
+test('a large or odd command is judged in time and never throws', () => {
+  const body = Array.from({ length: 3000 }, (_, i) => `  std::cout << value${i} << std::endl;`);
+  const started = performance.now();
+  for (const command of [
+    `cat > x.cpp <<\\EOF\n${body.join('\n')}\nEOF`,
+    `cat <<${'A'.repeat(50000)}`,
+    `${'npx '.repeat(20000)}wrangler dev`,
+    'cat <<X\n'.repeat(12500),
+  ])
+    ruleOf(bash(command));
+  assert.ok(performance.now() - started < 5000);
 });
 
 const settings = JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8'));
