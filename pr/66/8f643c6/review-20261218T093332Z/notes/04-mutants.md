@@ -1,0 +1,4 @@
+# Mutants at 8f643c6 (web unit suite, baseline 467 passed, each restored clean)
+31 run (summary.json + summary-M14b.json): 26 killed. Survived: S2n (row `isolate` removed), X1 (S4 reserve removed), X2 (min-h-svh back on "Loading your orders…"), X3 (reserve kept when not found), N7m (vi note back to "thử").
+Every new test red under at least one: first render M1/S2m; marks and moves M2/M35/S2m; arrived row only S2m; fade switch M2/M3/M3b/M4/M5/M5b; row colours S1m; reduced motion M4; newest of two M7; Cancelled M1/M2; default method M10/M27; radio names M21/M21b; stale panel M25; field errors S3m/S3n/S3o/S3p; checkout signed-out h2 M14; orders pages h1 M14/M15/M15b; sign-in pages h1 M14b; session line M20/M20b.
+isolate/: with isolate the painted pixel in the arrived row is rgb(255,241,201); without it the layer still computes rgb(255,241,201)@1 z=-10 but the pixel is rgb(255,255,255): the highlight disappears, no test fails (S2n).
