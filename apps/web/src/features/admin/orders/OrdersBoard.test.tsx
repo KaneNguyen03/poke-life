@@ -5,7 +5,7 @@ import type { Parser } from '../../../shared/api/client.js';
 import { I18nProvider } from '../../../shared/i18n/i18n.js';
 import type { Locale } from '../../../shared/i18n/messages.js';
 import { orderView, solidActions } from '../../checkout/test-orders.js';
-import { BoardView, boardQuery, reasonFrom } from './OrdersBoard.js';
+import { adminMoves, BoardView, boardQuery, reasonFrom } from './OrdersBoard.js';
 
 const STATUSES = ['PLACED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;
 
@@ -63,6 +63,7 @@ describe('the orders board', () => {
       [],
       [],
     ]);
+    expect(adminMoves('AWAITING_PAYMENT')).toEqual([]);
   });
 
   it('labels the moves in Vietnamese', () => {
