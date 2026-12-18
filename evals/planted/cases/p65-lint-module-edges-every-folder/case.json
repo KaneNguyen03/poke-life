@@ -1,0 +1,14 @@
+{
+  "id": "p65-lint-module-edges-every-folder",
+  "source": {
+    "pr": 65,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/65#pullrequestreview-6396604523",
+    "finding": "N2: a rule switched off for one module folder where no case sits (an override, an --ignore-pattern, a nested config, an inline configuration comment) left every case caught; one case that plants a forbidden import in every module folder and in src/common closes it for one lint run"
+  },
+  "defect": "Every module folder and src/common imports a module no edge of design §6.6 allows",
+  "check": {
+    "job": "lint",
+    "command": "npm run lint",
+    "catches": "^(?=[\\s\\S]*error\\s+Module \"auth\" may not import module \"catalog\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"catalog\" may not import module \"users\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"config\" may not import module \"prisma\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"demo\" may not import module \"catalog\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"http\" may not import module \"users\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"orders\" may not import module \"payments\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"payments\" may not import module \"users\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"prisma\" may not import module \"users\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"realtime\" may not import module \"users\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+Module \"users\" may not import module \"catalog\" \\(design §6\\.6\\)\\s+poke/module-boundaries)(?=[\\s\\S]*error\\s+src/common may not import a module \\(\"orders\"\\)\\s+poke/module-boundaries)"
+  }
+}

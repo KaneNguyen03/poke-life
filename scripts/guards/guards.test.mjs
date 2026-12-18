@@ -8,16 +8,18 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { harnessFiles } from './harness-change.mjs';
+import { HARNESS, harnessFiles } from './harness-change.mjs';
 import { changedFiles, globToRegExp, matchesAny, root } from './lib.mjs';
 import {
   changedPackageEntries,
   changedPackageFields,
   checkScope,
+  DEPS_PATHS,
   lockfileProblems,
   RANGE,
   loadScope,
   mergedPlanTitles,
+  PLANTED_APPLICATION,
   scopeSection,
   versionProblems,
 } from './plan-scope.mjs';
@@ -70,6 +72,86 @@ test('globs are anchored at the end, and * does not cross directories', () => {
     ]),
   );
   assert.ok(globToRegExp('apps/**').test('apps/a/b/c.ts'));
+});
+test('#62 third review S1: a wildcard inside braces reads as it does in the rest of the glob', () => {
+  for (const [glob, takes, refuses] of [
+    ['src/{*.ts,*.tsx}', ['src/a.ts', 'src/a.tsx'], ['src/a.js', 'src/x/a.ts']],
+    ['{src/**,test/**}', ['src/a/b.ts', 'test/c.ts'], ['lib/src/a.ts']],
+    ['src/{a?,b}.ts', ['src/ax.ts', 'src/b.ts'], ['src/.ts', 'src/a.ts']],
+    ['apps/{config*,x}/y', ['apps/config/y', 'apps/configs/y', 'apps/x/y'], ['apps/confi/y']],
+    ['a/{**,b}/c', ['a/c', 'a/x/y/c', 'a/b/c'], ['ac']],
+    ['a/{b,c}/{d,e}', ['a/b/d', 'a/c/e', 'a/b/e'], ['a/b/c', 'a/d/b']],
+  ]) {
+    for (const path of takes) assert.ok(globToRegExp(glob).test(path), `${glob} takes ${path}`);
+    for (const path of refuses) assert.ok(!globToRegExp(glob).test(path), `${glob} ${path}`);
+  }
+});
+test('#62 third review S1, #65 N4 and N6: a nested, unbalanced or comma-less brace is refused', () => {
+  for (const [glob, why] of [
+    ['a/{b,{c,d}}/x', 'nested braces'],
+    ['x/{{a},b}/y', 'nested braces'],
+    ['**/eslint.config.{js,mjs', 'unbalanced braces'],
+    ['a}/x', 'unbalanced braces'],
+    ['{a,b}}/x', 'unbalanced braces'],
+    ['a/{}/x', 'a brace without a comma'],
+    ['apps/web/src/routes/{id}.tsx', 'a brace without a comma'],
+  ])
+    assert.throws(() => globToRegExp(glob), { message: `glob "${glob}": ${why}` });
+});
+const examplesOf = (glob) => {
+  const brace = /\{([^{}]*)\}/.exec(glob);
+  if (!brace) return [glob.replace(/\*\*\/?|\*|\?/g, (w) => (w === '**/' ? 'x/' : 'x'))];
+  const [before, after] = [glob.slice(0, brace.index), glob.slice(brace.index + brace[0].length)];
+  return brace[1].split(',').flatMap((alt) => examplesOf(before + alt + after));
+};
+const guardGlobs = () => [
+  ...HARNESS,
+  ...PLANTED_APPLICATION,
+  ...DEPS_PATHS,
+  ...scope.always,
+  ...scope.productPaths,
+  ...Object.entries(scope.aliases)
+    .filter(([name]) => !name.startsWith('$'))
+    .flatMap(([, globs]) => globs),
+  ...Object.values(scope.sections).flatMap((s) => s.paths.filter((p) => !p.startsWith('@'))),
+];
+const misread = (globs, toRegExp = globToRegExp) =>
+  [...new Set(globs)].flatMap((glob) => {
+    try {
+      const re = toRegExp(glob);
+      return examplesOf(glob)
+        .filter((path) => !re.test(path))
+        .map((path) => `${glob}: ${path}`);
+    } catch (e) {
+      return [`${glob}: ${e.message}`];
+    }
+  });
+test('#62 third review S1: every glob the guards use compiles and takes a path written from it', () => {
+  assert.deepEqual(examplesOf('a/{b,c}/**/?.ts'), ['a/b/x/x.ts', 'a/c/x/x.ts']);
+  assert.deepEqual(misread(guardGlobs()), []);
+  assert.deepEqual(
+    misread(['a/{b,c}/*'], () => /^a\/b\/x$/),
+    ['a/{b,c}/*: a/c/x'],
+  );
+});
+test('#65 N5: a bad glob in any list the guards read fails the test above', () => {
+  const bad = 'apps/{}/x';
+  for (const list of [
+    HARNESS,
+    PLANTED_APPLICATION,
+    DEPS_PATHS,
+    scope.always,
+    scope.productPaths,
+    scope.aliases.routes,
+    scope.sections['1'].paths,
+  ]) {
+    list.push(bad);
+    try {
+      assert.deepEqual(misread(guardGlobs()), [`${bad}: glob "${bad}": a brace without a comma`]);
+    } finally {
+      list.pop();
+    }
+  }
 });
 
 // --- titles --------------------------------------------------------------------------------
@@ -503,12 +585,15 @@ test('harness, not product: a lint rule and its guard, and no other file, need n
   assert.equal(r.route, 'none');
 });
 
-test('#62 S1: every eslint.config file, a workspace not yet in the repository included, is a harness file', () => {
+test('#62 S1 and N4: an eslint.config file under each of the six names ESLint loads, in any workspace, is a harness file', () => {
   const configs = [
     'apps/api/eslint.config.js',
     'e2e/eslint.config.mjs',
     'eslint.config.js',
     'apps/kiosk/eslint.config.ts',
+    'packages/domain/eslint.config.cjs',
+    'apps/web/eslint.config.mts',
+    'packages/contracts/eslint.config.cts',
   ];
   assert.deepEqual(harnessFiles([...configs, 'apps/api/src/modules/orders/x.ts']), configs);
   const probe = ['apps/api/eslint.config.js', 'apps/api/src/modules/orders/x.ts'];
