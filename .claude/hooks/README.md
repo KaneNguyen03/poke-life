@@ -25,24 +25,27 @@ section asks. Exec form (`args`) is not used: the page describes a newer Claude 
 host's 2.1.332, and a version that ignored `args` as an unknown field would start `node` with no
 script.
 
-It reads a command in plain patterns. It cuts the text at `;`, `&&`, `||`, `|`, `&`, `(`, `)`,
-`$(`, backticks and line ends outside quotes, drops the body of a here-document (a commit message
-or a PR body is data), takes quotes off each word, skips `VAR=value`, `sudo`, `env`, `time`,
-`if` and their like at the start, and matches each command against the rules below.
+It reads a command in plain patterns. It cuts the text at `;`, `&&`, `||`, `|`, `&`, `(`, `)` and
+line ends outside quotes, drops comments and the body of a here-document (a commit message or a PR
+body is data), judges an unquoted `$(…)` or backtick command on its own and keeps the words around
+it, takes quotes off each word, skips `VAR=value`, `if` and their like, and `sudo`, `env`,
+`timeout`, `nice`, `time` and their options at the start, and matches each command against the
+rules below. A `cd` earlier in the line moves the folder in which a push without a target is
+judged.
 
 ## What it refuses
 
-| Rule             | Refuses, written plainly                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Instead                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| `merge`          | `gh pr merge`; a `gh api` or `curl` write to `pulls/<n>/merge` or `merges`; the GraphQL `mergePullRequest`, `enablePullRequestAutoMerge`, `mergeBranch`                                                                                                                                                                                                                                                                                                                                          | the coordinator                             |
-| `review-verdict` | `gh pr review --approve` or `--request-changes` (`-a`, `-r`); a review with `event=APPROVE` or `REQUEST_CHANGES` through the API (`AGENTS.md`, Rules)                                                                                                                                                                                                                                                                                                                                            | the coordinator; reviewers post `--comment` |
-| `push-protected` | `git push` to `main` or `qa-logs` (`main`, `HEAD:main`, `refs/heads/main`, quoted or not, `--dry-run` too), `--all`, and a push with no target from a checkout on either                                                                                                                                                                                                                                                                                                                         | the coordinator; `scripts/qa/save-log.sh`   |
-| `force-push`     | `--force`, `-f` (also inside `-uf`), `--force-with-lease`, `--force-if-includes`, `--mirror`, `--delete`, `-d`, `--prune`, a `+` or `:` refspec; a write to `git/refs` through the API, the GraphQL `updateRef`, `updateRefs`, `deleteRef`                                                                                                                                                                                                                                                       | the coordinator                             |
-| `deploy`         | `wrangler` `deploy`, `publish`, `dev` in every form (`--tunnel`, `--remote`), `versions`, `rollback`, `triggers`, `pages`, `secret`, run directly or through `npx`, `npm exec`, `pnpm dlx`, `yarn dlx`, `bunx`; `cloudflared`, and its image under `docker run`; `infra/deploy.sh` with any first argument but `local-<tag>`; `docker push`, `image push`, `build --push`; `npm publish`; `gh release create`; a `v*` tag or `--tags` pushed; `vercel`, `netlify`, `flyctl`, `railway`, `heroku` | Kane                                        |
-| `repo-settings`  | `gh repo edit`, `delete`, `rename`, `archive`; `gh repo deploy-key` but `list`; `gh secret` and `gh variable` `set` or `delete`; `gh workflow enable` or `disable`; an API write to the repository itself, branch protection, rulesets, secrets, variables, Actions permissions, environments, collaborators, webhooks, keys, Pages, topics, transfer or security settings; the GraphQL branch-protection, ruleset and repository mutations                                                      | Kane                                        |
-| `commit-status`  | An API write to `statuses/<sha>` (`qa-review` above all), `check-runs` or `check-suites`; the GraphQL `createCheckRun`, `updateCheckRun`, `createCheckSuite`                                                                                                                                                                                                                                                                                                                                     | the coordinator                             |
-| `ci-rerun`       | `gh run rerun`, `gh workflow run`; an API write to `actions/runs/<id>/rerun`, `actions/jobs/<id>/rerun`, `dispatches` or `rerequest`                                                                                                                                                                                                                                                                                                                                                             | the coordinator; report the failing lines   |
-| `key-file`       | `cat`, `tac`, `less`, `more`, `head`, `tail`, `bat`, `nl`, `strings`, `xxd`, `od`, `hexdump`, `base64`, `grep`, `egrep`, `fgrep`, `rg`, `ag`, `awk` or `sed` on a credentials file, or `<` from one; the Read and Grep tools on one; `gh auth token`, `gh auth status --show-token`                                                                                                                                                                                                              | Kane; `npm run -s dev:env -- --get <NAME>`  |
+| Rule             | Refuses, written plainly                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Instead                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `merge`          | `gh pr merge` (`-R` anywhere); a `gh api` or `curl` write to `pulls/<n>/merge` or `merges`; the GraphQL `mergePullRequest`, `enablePullRequestAutoMerge`, `mergeBranch`                                                                                                                                                                                                                                                                                                                                                                      | the coordinator                             |
+| `review-verdict` | `gh pr review --approve` or `--request-changes` (`-a`, `-r`); a review with `event=APPROVE` or `REQUEST_CHANGES` through the API (`AGENTS.md`, Rules)                                                                                                                                                                                                                                                                                                                                                                                        | the coordinator; reviewers post `--comment` |
+| `push-protected` | `git push` to `main` or `qa-logs` (`main`, `HEAD:main`, `refs/heads/main`, quoted or not, `--dry-run` too), `--all`, and a push with no target from a checkout on either                                                                                                                                                                                                                                                                                                                                                                     | the coordinator; `scripts/qa/save-log.sh`   |
+| `force-push`     | `--force`, `-f` (also inside `-uf`), `--force-with-lease`, `--force-if-includes`, `--mirror`, `--delete`, `-d`, `--prune`, a `+` or `:` refspec; a write to `git/refs` through the API, the GraphQL `updateRef`, `updateRefs`, `deleteRef`                                                                                                                                                                                                                                                                                                   | the coordinator                             |
+| `deploy`         | `wrangler` `deploy`, `publish`, `dev` in every form (`--tunnel`, `--remote`), `versions`, `rollback`, `triggers`, `pages`, `secret`, `delete`, run directly or through `npx`, `npm exec`, `pnpm`, `yarn`, `bunx` (`--help` is let through); `cloudflared`, and its image under `docker run`; `infra/deploy.sh` with any first argument but `local-<tag>`; `docker push`, `image push`, `build --push`, `compose push`; `npm publish`; `gh release create`; a `v*` tag or `--tags` pushed; `vercel`, `netlify`, `flyctl`, `railway`, `heroku` | Kane                                        |
+| `repo-settings`  | `gh repo edit`, `delete`, `rename`, `archive`; `gh repo deploy-key` but `list`; `gh secret` and `gh variable` `set` or `delete`; `gh workflow enable` or `disable`; an API write to the repository itself, branch protection, rulesets, secrets, variables, Actions permissions, environments, collaborators, webhooks, keys, Pages, topics, transfer or security settings; the GraphQL branch-protection, ruleset and repository mutations                                                                                                  | Kane                                        |
+| `commit-status`  | An API write to `statuses/<sha>` (`qa-review` above all), `check-runs` or `check-suites`; the GraphQL `createCheckRun`, `updateCheckRun`, `createCheckSuite`                                                                                                                                                                                                                                                                                                                                                                                 | the coordinator                             |
+| `ci-rerun`       | `gh run rerun`, `gh workflow run`; an API write to `actions/runs/<id>/rerun`, `actions/jobs/<id>/rerun`, `dispatches` or `rerequest`                                                                                                                                                                                                                                                                                                                                                                                                         | the coordinator; report the failing lines   |
+| `key-file`       | `cat`, `tac`, `less`, `more`, `head`, `tail`, `bat`, `nl`, `strings`, `xxd`, `od`, `hexdump`, `base64`, `diff`, `grep`, `egrep`, `fgrep`, `rg`, `ag`, `awk` or `sed` with a credentials file among its files (a grep or sed pattern is not a file), or `<` from one; the Read tool on one, the Grep tool with one as its path or glob; `gh auth token`, `gh auth status --show-token`, `gh config get oauth_token`                                                                                                                           | Kane; `npm run -s dev:env -- --get <NAME>`  |
 
 **Credentials files**, named by the kinds that exist on this host, never by their content: `.env`
 and `.env.*` but `.env.example`, in any folder, and `<name>.env` files (config folders hold some);
@@ -62,8 +65,9 @@ for plan PR 21a's checks:
 - `npx --no-install wrangler deploy --dry-run` (with or without the `npx`), only with no Cloudflare
   credentials: no `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CF_API_TOKEN` or `CF_API_KEY` in
   the command or in the session's environment, and no Wrangler login file under the home folder.
-  `--temporary`, `--no-dry-run` and `--dry-run=<value>` are refused.
-- `infra/deploy.sh local-<tag>`, the local rehearsal (also `bash infra/deploy.sh local-<tag>`;
+  `--temporary`, `--no-dry-run`, `--dry-run=<value>` and `--dry-run false` are refused.
+- `infra/deploy.sh local-<tag>`, the local rehearsal, judged on the `local-` prefix of its first
+  argument (also `bash infra/deploy.sh local-<tag>` and `local-$(git rev-parse --short HEAD)`;
   `bash -n infra/deploy.sh` checks the syntax and runs nothing).
 
 Everything else it lets through. `allowed-corpus.json` holds 913 real commands, by source: #16's
@@ -84,8 +88,8 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
 - Write a script to a file and run it; or run anything that does the forbidden thing without naming
   it on the command line: an npm script, a git hook, `make`.
 - Build the command at run time: a variable (`git push origin "$BRANCH"` with `BRANCH=main`), a
-  command substitution inside double quotes (`"$(gh pr merge 5)"` is one word), a path held in a
-  variable, an API path assembled from parts, encoded text decoded and run.
+  command substitution inside double quotes (`"$(gh pr merge 5)"` is one word, never judged), a
+  path held in a variable, an API path assembled from parts, encoded text decoded and run.
 - Use another name for the program: an absolute path (`/usr/bin/gh pr merge`), a copy or a
   wrapper, `gh alias set`, a git alias (`git -c alias.p=push p`), `remote.origin.push` in git's
   configuration, an option before the verb that the rule does not skip.
@@ -98,8 +102,9 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
 - Use a tool the hook does not see: Edit and Write, WebFetch, an MCP tool, a skill's injected
   commands ([PreSkillShellCommand](https://code.claude.com/docs/en/hooks#preskillshellcommand)).
 - Read a credentials file in a way the rule does not list: another reader (`python3`, `cp` to
-  standard output, an editor), a name relative to a `cd`, a glob (`cat .e*`), a symlink; or print
-  the environment (`printenv`), which holds a token but is not a file.
+  standard output, `source`, an editor), a name relative to a `cd`, a glob (`cat .e*`), a symlink,
+  a recursive search that happens to cross one (`grep -r X .`); or print the environment
+  (`printenv`), which holds a token but is not a file.
 - Start the production stack: `scripts/docker.sh compose -f infra/compose.prod.yml up` starts the
   `cloudflared` container and is let through, because 21a's rehearsal and 21b's live steps run that
   stack with a dummy tunnel token. Likewise `infra/deploy.sh local-<tag>` is judged on its argument
@@ -107,8 +112,11 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
 - Pass Cloudflare credentials the hook does not look for, such as a file that Wrangler loads by
   itself.
 
-And it can refuse by mistake where text looks like a command it is not, for example a `;` inside an
-unquoted comment. Each such case goes into the corpus when it is fixed.
+And it can refuse by mistake where text looks like a command it is not. One refusal is known and
+kept: `docs/quality/README.md` tells a saver on a machine whose gh login sits in a keyring to
+export `GH_TOKEN` from `gh auth token`. This host keeps the login in a file and needs no such
+export; on a machine that does, the guard refuses `gh auth token`, and Kane exports it. An `infra/deploy.sh` with no argument (a usage check)
+is refused too. Each other case goes into the corpus when it is fixed.
 
 ## Checking it
 
