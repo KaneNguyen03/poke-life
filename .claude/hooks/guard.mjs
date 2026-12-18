@@ -4,43 +4,60 @@ import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
 const QUOTED_SPACE = '\x1f';
+const SUBSTITUTED = '$()';
 const HEREDOC =
   /(?<!<)<<-?[ \t]*(['"]?)([A-Za-z_][\w.-]*)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\n|$)/g;
 const TOKEN =
-  /\\\n|[ \t]+|'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|\$\(|&&|\|\||[;&|()`\n]|[^ \t'"\\;&|()`\n]+|['"]/g;
-const SEPARATOR = /^(\$\(|&&|\|\||[;&|()`\n])$/;
-const BLANK = /^(\\\n|[ \t]+)$/;
+  /\\\n|[ \t]+|'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|\$\(|&&|\|\||[;&|()`\n]|(?<=^|[\s;&|()`])#[^\n]*|(?:[^ \t'"\\;&|()`\n$]|\$(?!\())+|['"]/g;
+const SEPARATOR = /^(&&|\|\||[;&|\n])$/;
+const BLANK = /^(\\\n|[ \t]+|#[^\n]*)$/;
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
-const PREFIXES = new Set(
-  'sudo env command exec nohup time ! { } if then else elif do while until'.split(' '),
-);
+const KEYWORDS = new Set('! { } if then else elif do while until'.split(' '));
+const RUNNERS = {
+  sudo: ['-u', '-g'],
+  env: ['-u', '-C'],
+  nice: ['-n'],
+  ionice: ['-c', '-n'],
+  timeout: ['-s', '-k'],
+  watch: ['-n'],
+  stdbuf: [],
+  nohup: [],
+  time: [],
+  command: [],
+  exec: [],
+};
 const LAUNCHERS = {
   npx: [],
   bunx: [],
+  pnpx: [],
   npm: ['exec', 'x'],
-  pnpm: ['dlx', 'exec'],
-  yarn: ['dlx', 'exec'],
+  bun: ['x'],
+  pnpm: null,
+  yarn: null,
 };
-const SHELLS = new Set(['sh', 'bash', 'zsh']);
+const LAUNCHER_OPTIONS_WITH_VALUE = /^(-w|--workspace|--prefix|-p|--package|-c|--call)$/;
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'source', '.']);
 const GIT_OPTIONS_WITH_VALUE = new Set(['-C', '-c']);
 
-const PROTECTED_BRANCHES = /^(refs\/heads\/)?(main|qa-logs)$/;
+const PROTECTED_BRANCHES = /^(refs\/)?(heads\/)?(main|qa-logs)$/;
 const RELEASE_TAG = /^refs\/tags\/v|^v\d+(\.\d+)*$/;
 const LOCAL_REMOTE = /^(\/|\.\.?\/|file:)/;
-const LOCAL_REHEARSAL = /^local-[\w.-]+$/;
+const LOCAL_REHEARSAL = /^local-/;
 const WRANGLER_DEPLOYS = new Set(
-  'deploy publish dev versions rollback triggers pages secret'.split(' '),
+  'deploy publish dev versions rollback triggers pages secret delete'.split(' '),
 );
 const DEPLOY_TOOLS = new Set('cloudflared vercel netlify flyctl fly railway heroku'.split(' '));
+const CLOUDFLARE_IMAGE = /^((docker\.io\/)?cloudflare\/)?cloudflared(:|@|$)/;
 const CLOUDFLARE_VARIABLES =
   'CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CF_API_TOKEN CF_API_KEY'.split(' ');
-const CLOUDFLARE_CREDENTIAL = new RegExp(`\\b(${CLOUDFLARE_VARIABLES.join('|')})=`);
 const WRANGLER_LOGINS = ['.wrangler/config/default.toml', '.config/.wrangler/config/default.toml'];
 const READERS = new Set(
-  'cat tac less more head tail bat nl strings xxd od hexdump base64 grep egrep fgrep rg ag awk sed'.split(
+  'cat tac less more head tail bat nl strings xxd od hexdump base64 diff grep egrep fgrep rg ag awk sed'.split(
     ' ',
   ),
 );
+const PATTERN_FIRST = new Set('grep egrep fgrep rg ag awk sed'.split(' '));
+const PATTERN_OPTION = /^(-[a-zA-Z]*[ef]|--(regexp|file|expression))/;
 const KEY_FILES = [
   /(^|\/)\.env(\.[^/]*)?$/,
   /[\w-]\.env$/,
@@ -61,8 +78,8 @@ const API = {
   refs: { paths: [/\/git\/refs(\/|$)/], mutations: ['updateRef', 'updateRefs', 'deleteRef'] },
   settings: {
     paths: [
-      /^\/repos\/[^/]+\/[^/]+\/?$/,
-      /\/branches\/.+\/protection/,
+      /^\/repos\/[^/]+\/[^/]+$/,
+      /\/branches\/.+\/(protection|rename)/,
       /\/rulesets/,
       /\/(secrets|variables)(\/|$)/,
       /\/actions\/permissions/,
@@ -80,11 +97,11 @@ const API = {
     mutations: ['createCheckRun', 'updateCheckRun', 'createCheckSuite'],
   },
   rerun: {
-    paths: [/\/actions\/(runs|jobs)\/\d+\/rerun/, /\/dispatches$/, /\/rerequest$/],
+    paths: [/\/actions\/(runs|jobs)\/[^/]+\/rerun/, /\/dispatches$/, /\/rerequest$/],
     mutations: ['rerequestCheckSuite'],
   },
   verdict: {
-    paths: [/\/pulls\/[^/]+\/reviews(\/\d+\/events)?$/],
+    paths: [/\/pulls\/[^/]+\/reviews(\/[^/]+\/events)?$/],
     mutations: ['addPullRequestReview', 'submitPullRequestReview'],
     needs: /\b(APPROVE|REQUEST_CHANGES)\b/,
   },
@@ -97,15 +114,15 @@ export const RULES = [
   {
     id: 'merge',
     reason: `Only the coordinator merges, at the reviewed commit, after green CI and qa-review. ${COORDINATOR}`,
-    refuses: (cmd) => isGh(cmd, 'pr', 'merge') || apiWrites(cmd, API.merge),
+    refuses: (cmd, ctx) => isGh(cmd, 'pr', 'merge') || apiWrites(cmd, ctx, API.merge),
   },
   {
     id: 'review-verdict',
     reason: `Agents never approve or request changes; post the review with gh pr review --comment. ${COORDINATOR}`,
-    refuses: (cmd) =>
+    refuses: (cmd, ctx) =>
       (isGh(cmd, 'pr', 'review') &&
         cmd.words.some((w) => /^(--approve|--request-changes|-[a-z]*[ar])$/.test(w))) ||
-      apiWrites(cmd, API.verdict),
+      apiWrites(cmd, ctx, API.verdict),
   },
   {
     id: 'push-protected',
@@ -115,7 +132,7 @@ export const RULES = [
   {
     id: 'force-push',
     reason: `Force-pushes and remote branch deletions rewrite shared history; agents never do them. ${COORDINATOR}`,
-    refuses: (cmd) => forcePushes(cmd) || apiWrites(cmd, API.refs),
+    refuses: (cmd, ctx) => forcePushes(cmd) || apiWrites(cmd, ctx, API.refs),
   },
   {
     id: 'deploy',
@@ -125,24 +142,24 @@ export const RULES = [
   {
     id: 'repo-settings',
     reason: `Repository settings, branch protection, rulesets, secrets and variables are Kane's. ${KANE}`,
-    refuses: (cmd) =>
+    refuses: (cmd, ctx) =>
       isGh(cmd, 'secret', /^(set|delete|remove)$/) ||
       isGh(cmd, 'variable', /^(set|delete|remove)$/) ||
       isGh(cmd, 'repo', /^(edit|delete|rename|archive|unarchive)$/) ||
-      (isGh(cmd, 'repo', 'deploy-key') && cmd.words[3] !== 'list') ||
+      (isGh(cmd, 'repo', 'deploy-key') && ghArgs(cmd)[3] !== 'list') ||
       isGh(cmd, 'workflow', /^(enable|disable)$/) ||
-      apiWrites(cmd, API.settings),
+      apiWrites(cmd, ctx, API.settings),
   },
   {
     id: 'commit-status',
     reason: `Only the coordinator sets qa-review, or any commit status or check, after the independent review. ${COORDINATOR}`,
-    refuses: (cmd) => apiWrites(cmd, API.status),
+    refuses: (cmd, ctx) => apiWrites(cmd, ctx, API.status),
   },
   {
     id: 'ci-rerun',
     reason: `CI jobs are not re-run or dispatched by agents: report the failing lines instead. ${COORDINATOR}`,
-    refuses: (cmd) =>
-      isGh(cmd, 'run', 'rerun') || isGh(cmd, 'workflow', 'run') || apiWrites(cmd, API.rerun),
+    refuses: (cmd, ctx) =>
+      isGh(cmd, 'run', 'rerun') || isGh(cmd, 'workflow', 'run') || apiWrites(cmd, ctx, API.rerun),
   },
   {
     id: 'key-file',
@@ -152,21 +169,39 @@ export const RULES = [
 ];
 
 export function commandsOf(text) {
-  const commands = [[]];
-  let word = null;
+  const done = [];
+  const open = [];
+  let current = { words: [], word: null };
   const endWord = () => {
-    if (word !== null) commands.at(-1).push(word);
-    word = null;
+    if (current.word !== null) current.words.push(current.word);
+    current.word = null;
+  };
+  const endCommand = () => {
+    endWord();
+    if (current.words.length > 0) done.push(current.words);
+    current.words = [];
   };
   for (const token of text.replace(HEREDOC, '<<$2$3').match(TOKEN) ?? []) {
-    if (SEPARATOR.test(token)) {
-      endWord();
-      commands.push([]);
-    } else if (BLANK.test(token)) endWord();
-    else word = (word ?? '') + unquote(token);
+    if (token === open.at(-1)?.closer) {
+      endCommand();
+      const outer = open.pop();
+      if (outer.words) current = { words: outer.words, word: (outer.word ?? '') + SUBSTITUTED };
+    } else if (token === '$(' || token === '`') {
+      open.push({ ...current, closer: token === '$(' ? ')' : '`' });
+      current = { words: [], word: null };
+    } else if (token === '(') {
+      endCommand();
+      open.push({ closer: ')' });
+    } else if (SEPARATOR.test(token) || token === ')') endCommand();
+    else if (BLANK.test(token)) endWord();
+    else current.word = (current.word ?? '') + unquote(token);
   }
-  endWord();
-  return commands.filter((words) => words.length > 0).map(withoutPrefixes);
+  endCommand();
+  for (const outer of open.reverse().filter((entry) => entry.words)) {
+    current = outer;
+    endCommand();
+  }
+  return done;
 }
 
 function unquote(token) {
@@ -182,8 +217,18 @@ const spaced = (text) => text.replace(/\s/g, QUOTED_SPACE);
 
 function withoutPrefixes(words) {
   let start = 0;
-  while (start < words.length && (PREFIXES.has(words[start]) || ASSIGNMENT.test(words[start])))
+  while (start < words.length) {
+    const word = words[start];
+    if (KEYWORDS.has(word) || ASSIGNMENT.test(word)) {
+      start += 1;
+      continue;
+    }
+    const valueOptions = RUNNERS[basename(word)];
+    if (!valueOptions) break;
     start += 1;
+    while (words[start]?.startsWith('-')) start += valueOptions.includes(words[start]) ? 2 : 1;
+    if (word === 'timeout') start += 1;
+  }
   return words.slice(start);
 }
 
@@ -191,29 +236,43 @@ function programOf(words) {
   const [first = '', second] = words;
   const name = basename(first);
   if (SHELLS.has(name)) {
-    const script = words.findIndex((w, i) => i > 0 && !w.startsWith('-'));
+    let script = 1;
+    while (/^[-+]/.test(words[script] ?? ''))
+      script += /^[-+][a-zA-Z]*o$/.test(words[script]) ? 2 : 1;
     const checksOrReadsText = words.slice(1, script).some((w) => /^-[a-z]*[nc]/.test(w));
-    return script < 0 || checksOrReadsText ? words : programOf(words.slice(script));
+    return script >= words.length || checksOrReadsText ? words : programOf(words.slice(script));
   }
-  if (name in LAUNCHERS) {
-    const rest = words.slice(LAUNCHERS[name].length ? 2 : 1);
-    if (LAUNCHERS[name].length && !LAUNCHERS[name].includes(second)) return words;
-    const start = rest.findIndex((w) => !w.startsWith('-'));
-    return start < 0 ? [] : programOf(rest.slice(start));
+  if (Object.hasOwn(LAUNCHERS, name)) {
+    const verbs = LAUNCHERS[name];
+    if (verbs?.length && !verbs.includes(second)) return words;
+    let start = verbs?.length || ['dlx', 'exec'].includes(second) ? 2 : 1;
+    while (words[start]?.startsWith('-'))
+      start += LAUNCHER_OPTIONS_WITH_VALUE.test(words[start]) ? 2 : 1;
+    return start >= words.length ? [] : programOf(words.slice(start));
   }
   return [name.replace(/@[^/]*$/, ''), ...words.slice(1)];
 }
 
-function isGh({ words }, group, action) {
-  if (words[0] !== 'gh' || words[1] !== group) return false;
-  return typeof action === 'string' ? words[2] === action : action.test(words[2] ?? '');
+const ghArgs = ({ words }) =>
+  words.filter(
+    (w, i) =>
+      !/^(-R|--repo)$/.test(w) &&
+      !/^(-R|--repo)$/.test(words[i - 1] ?? '') &&
+      !w.startsWith('--repo='),
+  );
+
+function isGh(cmd, group, action) {
+  const args = ghArgs(cmd);
+  if (args[0] !== 'gh' || args[1] !== group) return false;
+  return typeof action === 'string' ? args[2] === action : action.test(args[2] ?? '');
 }
 
-function githubApi({ words, line }) {
+function githubApi(cmd) {
+  const { words, line } = cmd;
   const method = line
     .match(/(?:^|\s)(?:-[a-zA-Z]*X\s*|--(?:method|request)[=\s]\s*)([A-Za-z]+)/)?.[1]
     ?.toUpperCase();
-  if (words[0] === 'gh' && words[1] === 'api') {
+  if (isGh(cmd, 'api', /^/)) {
     const endpoint = words.slice(2).find((w) => /^(\/?repos\/|\/?graphql$|https?:)/.test(w)) ?? '';
     const fields = words.some((w) => /^(-[fF]|--field|--raw-field|--input)(=|$)|^-[fF]./.test(w));
     return { path: pathOf(endpoint), writes: method ? method !== 'GET' : fields };
@@ -221,7 +280,7 @@ function githubApi({ words, line }) {
   const url = words[0] === 'curl' && words.find((w) => w.includes('api.github.com/'));
   if (!url) return null;
   const data = words.some((w) =>
-    /^(-d|--data[\w-]*|--json|-F|--form|-T|--upload-file)(=|$)|^-d./.test(w),
+    /^(--data[\w-]*|--json|--form|--upload-file)(=|$)|^-[a-zA-Z]*[dFT]/.test(w),
   );
   return { path: pathOf(url), writes: method ? method !== 'GET' : data };
 }
@@ -230,13 +289,13 @@ const pathOf = (endpoint) =>
   `/${endpoint
     .replace(/^https?:\/\/[^/]+/, '')
     .replace(/[?#].*$/, '')
-    .replace(/^\/+/, '')}`;
+    .replace(/^\/+|\/+$/g, '')}`;
 
-function apiWrites(cmd, { paths, mutations, needs = /./ }) {
+function apiWrites(cmd, ctx, { paths, mutations, needs = /^/ }) {
   const api = githubApi(cmd);
-  if (!api || !needs.test(cmd.line)) return false;
+  if (!api || !needs.test(ctx.text)) return false;
   if (api.path === '/graphql')
-    return mutations.some((name) => new RegExp(`\\b${name}\\b`).test(cmd.line));
+    return mutations.some((name) => new RegExp(`\\b${name}\\b`).test(ctx.text));
   return api.writes && paths.some((path) => path.test(api.path));
 }
 
@@ -264,7 +323,7 @@ function pushTargets(cmd, ctx) {
     return push.options.some((o) => /^--(all|branches)$/.test(o)) ? ['main'] : [branch()];
   return push.refspecs.map((spec) => {
     const target = spec.replace(/^\+/, '').split(':').at(-1);
-    return target === 'HEAD' ? branch() : target;
+    return target === 'HEAD' || target === '@' ? branch() : target;
   });
 }
 
@@ -273,6 +332,7 @@ function currentBranch(dir) {
     return execFileSync('git', ['-C', dir, 'symbolic-ref', '--short', '-q', 'HEAD'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 3000,
     }).trim();
   } catch {
     return '';
@@ -292,9 +352,9 @@ function deploys(cmd, ctx) {
   const [tool = '', ...args] = programOf(cmd.words);
   if (tool === 'wrangler') {
     const verb = args.find((w) => WRANGLER_DEPLOYS.has(w));
-    return (
-      verb !== undefined && !(verb === 'deploy' && isDryRun(args) && !hasCloudflareCredentials(ctx))
-    );
+    const help = args.some((w) => /^(--help|-h)$/.test(w));
+    const dryRun = verb === 'deploy' && isDryRun(args) && !hasCloudflareCredentials(ctx);
+    return verb !== undefined && !help && !dryRun;
   }
   if (tool === 'deploy.sh') return !LOCAL_REHEARSAL.test(args[0] ?? '');
   if (DEPLOY_TOOLS.has(tool)) return true;
@@ -302,12 +362,13 @@ function deploys(cmd, ctx) {
   if (/^(docker|docker\.sh|podman)$/.test(tool))
     return (
       /^(push|image push|manifest push)\b/.test(verbs.slice(0, 2).join(' ')) ||
+      (verbs[0] === 'compose' && verbs.includes('push')) ||
       (/^(build|buildx)$/.test(verbs[0]) && args.includes('--push')) ||
-      (verbs[0] === 'run' && args.some((w) => /(^|\/)cloudflared(:|@|$)/.test(w)))
+      (verbs[0] === 'run' && args.some((w) => CLOUDFLARE_IMAGE.test(w)))
     );
   const push = gitPush(cmd);
   return (
-    (tool === 'npm' && verbs[0] === 'publish') ||
+    (tool === 'npm' && verbs.includes('publish') && verbs[0] !== 'run') ||
     isGh(cmd, 'release', /^(create|upload)$/) ||
     (push !== null &&
       (push.options.some((o) => /^--(follow-)?tags$/.test(o)) ||
@@ -316,14 +377,17 @@ function deploys(cmd, ctx) {
 }
 
 function isDryRun(args) {
+  const next = args[args.indexOf('--dry-run') + 1] ?? '';
   return (
-    args.includes('--dry-run') && !args.some((w) => /^--(no-dry-run|dry-run=|temporary)/.test(w))
+    args.includes('--dry-run') &&
+    !/^(false|0)$/.test(next) &&
+    !args.some((w) => /^--(no-dry-run|dry-run=|temporary)/.test(w))
   );
 }
 
-function hasCloudflareCredentials({ text, env, home }) {
+function hasCloudflareCredentials({ assignments, env, home }) {
   return (
-    CLOUDFLARE_CREDENTIAL.test(text) ||
+    assignments.some((w) => CLOUDFLARE_VARIABLES.includes(w.split('=')[0]) && /=./.test(w)) ||
     CLOUDFLARE_VARIABLES.some((name) => env[name]) ||
     WRANGLER_LOGINS.some((file) => existsSync(join(home, file)))
   );
@@ -334,27 +398,45 @@ export const isKeyFile = (path) =>
 
 function readsKeyFile(cmd) {
   const { words } = cmd;
+  const args = ghArgs(cmd);
   if (
     isGh(cmd, 'auth', 'token') ||
-    (isGh(cmd, 'auth', 'status') && words.some((w) => /^(-t|--show-token)$/.test(w)))
+    (isGh(cmd, 'auth', 'status') && args.some((w) => /^(-[a-z]*t[a-z]*|--show-token)$/.test(w))) ||
+    (isGh(cmd, 'config', 'get') && args.includes('oauth_token'))
   )
     return true;
   const redirected = words.some(
-    (w, i) =>
-      (w === '<' && isKeyFile(words[i + 1] ?? '')) || (w.startsWith('<') && isKeyFile(w.slice(1))),
+    (w, i) => (w === '<' && isKeyFile(words[i + 1] ?? '')) || w.split('<').slice(1).some(isKeyFile),
   );
-  return redirected || (READERS.has(basename(words[0] ?? '')) && words.slice(1).some(isKeyFile));
+  const name = basename(words[0] ?? '');
+  if (!READERS.has(name)) return redirected;
+  const operands = words.slice(1).filter((w) => !w.startsWith('-'));
+  const patternGiven = words.some((w) => PATTERN_OPTION.test(w));
+  const files = PATTERN_FIRST.has(name) && !patternGiven ? operands.slice(1) : operands;
+  return redirected || files.some(isKeyFile);
 }
 
 export function judge(input, { env = process.env, home = homedir(), rules = RULES } = {}) {
-  const toolInput = input.tool_input ?? {};
-  if (input.tool_name === 'Read' || input.tool_name === 'Grep') {
-    const path = toolInput.file_path ?? toolInput.path ?? '';
-    return (isKeyFile(path) && rules.find((rule) => rule.id === 'key-file')) || null;
+  const toolInput = input?.tool_input ?? {};
+  const keyFileRule = rules.find((rule) => rule.id === 'key-file') ?? null;
+  if (input?.tool_name === 'Read' || input?.tool_name === 'Grep') {
+    const paths = [toolInput.file_path, toolInput.path, toolInput.glob];
+    const reads = paths.some((p) => typeof p === 'string' && isKeyFile(p.replace(/\*+$/, '')));
+    return reads ? keyFileRule : null;
   }
   if (typeof toolInput.command !== 'string') return null;
-  const ctx = { text: toolInput.command, env, home, cwd: input.cwd ?? process.cwd() };
-  for (const words of commandsOf(toolInput.command)) {
+  const commands = commandsOf(toolInput.command);
+  const ctx = {
+    text: toolInput.command,
+    assignments: commands.flat().filter((w) => ASSIGNMENT.test(w)),
+    env,
+    home,
+    cwd: typeof input.cwd === 'string' ? input.cwd : process.cwd(),
+  };
+  for (const raw of commands) {
+    const words = withoutPrefixes(raw);
+    if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-')
+      ctx.cwd = resolve(ctx.cwd, (words[1] ?? home).replace(/^~(?=\/|$)/, home));
     const cmd = { words, line: words.join(' ') };
     const rule = rules.find((candidate) => candidate.refuses(cmd, ctx));
     if (rule) return rule;
