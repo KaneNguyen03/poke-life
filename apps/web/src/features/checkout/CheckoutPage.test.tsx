@@ -342,3 +342,49 @@ const BODY_FOR_STALE: PlaceOrderBody = {
   lines: [{ kind: 'PRODUCT', productId: MISO_SOUP.id, quantity: 2 }],
   expectedTotalVnd: 64000,
 };
+
+describe('a contact field the checkout refuses', () => {
+  const html = render({
+    session: signedIn(GUEST),
+    state: { ...EDITING, issues: ['phone', 'address', 'note'] },
+  });
+  const message = (text: string) => {
+    const found = new RegExp(`<p id="([^"]+)" class="([^"]*)">${text}</p>`).exec(html);
+    return { id: found?.[1] ?? 'no message', classes: found?.[2]?.split(' ') ?? [] };
+  };
+  const describedBy = (control: string, name: string) =>
+    new RegExp(`<${control}[^>]*name="${name}"[^>]*>`)
+      .exec(html)?.[0]
+      .match(/aria-describedby="([^"]*)"/)?.[1]
+      ?.split(' ') ?? [];
+
+  it('shows each message as the field’s error, in danger with the info icon and linked to its field, and keeps the phone’s hint as a hint', () => {
+    const fields = [
+      ['input', 'phone', 'Enter a Vietnamese mobile number, such as 0901 234 567.'],
+      ['input', 'address', 'Enter a delivery address, up to 300 characters.'],
+      ['textarea', 'note', 'Keep the note under 500 characters.'],
+    ] as const;
+    expect(
+      fields.map(([control, name, text]) => {
+        const { id, classes } = message(text);
+        return {
+          name,
+          error: classes.includes('text-danger') && classes.includes('icon-info'),
+          linked: describedBy(control, name).includes(id),
+        };
+      }),
+    ).toEqual([
+      { name: 'phone', error: true, linked: true },
+      { name: 'address', error: true, linked: true },
+      { name: 'note', error: true, linked: true },
+    ]);
+    const hint = message('A Vietnamese mobile number, such as 0901 234 567.');
+    expect({
+      classes: hint.classes,
+      linked: describedBy('input', 'phone').includes(hint.id),
+    }).toEqual({
+      classes: ['text-xs', 'text-muted'],
+      linked: true,
+    });
+  });
+});

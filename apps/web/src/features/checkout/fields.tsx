@@ -1,18 +1,9 @@
 import { useId } from 'react';
 import { choiceCardClass } from '../../shared/ui/classes.js';
 import { inputClass } from '../../shared/ui/Field.js';
+import { iconClass } from '../../shared/ui/Icon.js';
 
-export function TextArea({
-  label,
-  name,
-  hint,
-  invalid,
-}: {
-  label: string;
-  name: string;
-  hint: string;
-  invalid: boolean;
-}) {
+export function TextArea({ label, name, error }: { label: string; name: string; error: string }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
@@ -23,13 +14,16 @@ export function TextArea({
         id={id}
         name={name}
         rows={3}
-        aria-invalid={invalid}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={`${inputClass} py-2.5`}
       />
-      {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-muted">
-          {hint}
+      {error ? (
+        <p
+          id={`${id}-error`}
+          className={`${iconClass('info')} flex items-start gap-1.5 text-sm text-danger`}
+        >
+          {error}
         </p>
       ) : null}
     </div>

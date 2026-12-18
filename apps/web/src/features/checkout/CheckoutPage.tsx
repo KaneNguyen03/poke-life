@@ -170,8 +170,8 @@ interface FormProps {
 function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormChange }: FormProps) {
   const { t, locale } = useI18n();
   const issues = state.kind === 'editing' ? state.issues : [];
-  const hint = (field: ContactField, otherwise = '') =>
-    issues.includes(field) ? t(`checkout.invalid.${field}`) : otherwise;
+  const error = (field: ContactField) =>
+    issues.includes(field) ? t(`checkout.invalid.${field}`) : '';
   const notice = state.kind === 'sending' ? null : state.notice;
   return (
     <form
@@ -199,7 +199,7 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
           autoComplete="name"
           defaultValue={defaults.contactName}
           aria-invalid={issues.includes('contactName')}
-          hint={hint('contactName')}
+          error={error('contactName')}
           required
         />
         <Field
@@ -209,7 +209,8 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
           autoComplete="tel"
           defaultValue={defaults.phone}
           aria-invalid={issues.includes('phone')}
-          hint={hint('phone', t('checkout.phoneHint'))}
+          hint={t('checkout.phoneHint')}
+          error={error('phone')}
           required
         />
         <Field
@@ -218,15 +219,10 @@ function ContactForm({ defaults, state, wholeCart, onPlace, onConfirm, onFormCha
           autoComplete="street-address"
           defaultValue={defaults.address}
           aria-invalid={issues.includes('address')}
-          hint={hint('address')}
+          error={error('address')}
           required
         />
-        <TextArea
-          label={t('checkout.note')}
-          name="note"
-          hint={hint('note')}
-          invalid={issues.includes('note')}
-        />
+        <TextArea label={t('checkout.note')} name="note" error={error('note')} />
         <Choice
           legend={t('checkout.payment')}
           name="paymentMethod"
