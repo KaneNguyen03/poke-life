@@ -214,7 +214,7 @@ workflow file, so none conflicts with product PRs that edit `ci.yml`. The logs P
 it adds report uploads to `ci.yml`, after merging `main`.
 
 1. `docs(process): agent pipeline research, documentation hub and decisions`: this file, `docs/README.md`, `docs/decisions.md`, the link check and its workflow.
-2. `chore(claude): agent guard that refuses merge, deploy, force-push and secret reads`: `.claude/settings.json`, the hook, its self-test and live check, and its workflow.
+2. `chore(claude): agent guard that refuses merge, deploy, force-push and secret reads`: `.claude/settings.json`, the hook, its self-test and live check, and its workflow. It lets `npx --no-install wrangler deploy --dry-run` through, run with no Cloudflare credentials, because plan PR 21a's own check needs it, and it still refuses a real deploy ([#58 re-review N4](https://github.com/KaneNguyen03/poke-life/pull/58#pullrequestreview-6299036847)).
 3. `ci(guards): plan scope, secret scan, PR title and harness-change checks`: the plan's sections as data and the checks that use them.
 4. `ci(logs): keep test reports and coverage, and the qa-logs branch`: every CI run's JUnit reports and coverage summary pushed to `qa-logs`, bulky files as 90-day artifacts, the log layout and save script, and `docs/quality/qa-log.md` with #11 to #14.
 5. `test(evals): planted-defect dataset and the job that must catch every one`: seeded from #12, #13 and #14. Budget: under four minutes on a PR; cases that need a database or a browser run on a schedule.
