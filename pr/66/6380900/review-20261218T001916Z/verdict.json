@@ -1,0 +1,116 @@
+{
+  "commit": "63809001c3d6b33f793a99bc91ca56957e4b7615",
+  "verdict": "pass with conditions",
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "evidence": "node scripts/guards/plan-scope.mjs --pr 66: plan PR 13d, 20 changed, 0 outside, exit 0"
+    },
+    "tests_added": {
+      "result": "fail",
+      "evidence": "one-main-action, badge, timeline-mark and Cancelled tests exist; the hook first-load state (M1), the fade switch (M3), the default payment (M27, M10), one h1 (M14, M15), the session line size (M20), radio names (M21) and the stale panel look (M25) survive the suite: S5"
+    },
+    "failing_first": {
+      "result": "pass",
+      "evidence": "author's 20 mutants each red (qa-logs pr/66/6380900/build-20261217T192728Z/mutants/summary.json); 15 of my 35 mutants fail the web unit suite, M11 and M13 the e2e"
+    },
+    "no_comments": {
+      "result": "pass",
+      "evidence": "git diff origin/main...HEAD | grep -E '^\\+.*(//|/\\*|\\{/\\*|<!--)': no match"
+    },
+    "no_secrets": {
+      "result": "pass",
+      "evidence": "gitleaks git . --log-opts=origin/main..HEAD --redact: no leaks; each commit, the merge diff 091a246..8e79590, the body, both author comments and the saved logs grepped for addresses, ports, paths and tokens: none"
+    },
+    "live_scenario": {
+      "result": "pass",
+      "evidence": "ran at the head from npm run db:reset then npm run dev (https://github.com/KaneNguyen03/poke-life/tree/2fed810c2e8ec1a3a4ee203026ecbb6516982983/pr/66/6380900/review-20261217T234248Z/live): 410,000 VND with 15,000 delivery, Placed; Preparing 211 ms after the call, full highlight to 1.03 s, 0 at 3.0 s; reduced motion full at 20 s; Cancel order gone; card order declined with Try again. The capture comparison found S1"
+    }
+  },
+  "findings": [
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/shared/ui/StatusTimeline.tsx",
+      "line": 42,
+      "evidence": "S1: motion-safe:transition-colors also animates the inherited text colour; light->dark after the fade, the status word stays rgb(42, 31, 26) on rgb(38, 32, 25) to 0.9 s and reaches rgb(248, 240, 230) at 3.2 s; during the hold the row stays #fff1c9 under dark muted text (1.71:1). https://github.com/KaneNguyen03/poke-life/blob/2fed810c2e8ec1a3a4ee203026ecbb6516982983/pr/66/6380900/review-20261217T234248Z/probe-scheme/01-scheme-switch.json"
+    },
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/shared/ui/StatusTimeline.tsx",
+      "line": 69,
+      "evidence": "S2: Preparing then Out for delivery 0.8 s later: the Preparing row, no longer marked, is full highlight at +0.05 s, 0.94 at +0.6 s, 0.41 at +1.2 s, clear at +2.4 s (two rows on highlight); the running transition is not cancelled when the classes go. https://github.com/KaneNguyen03/poke-life/blob/2fed810c2e8ec1a3a4ee203026ecbb6516982983/pr/66/6380900/review-20261217T234248Z/repro-two-updates/01-two-updates-gap-800.json"
+    },
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/features/checkout/CheckoutPage.tsx",
+      "line": 173,
+      "evidence": "S3: hint() carries the error message (:202, :212, :221, :227), drawn text-xs muted #6b5a4e with no icon; Field's error prop (danger, icon) unused; departs from design 7.4.6 Form field error. https://github.com/KaneNguyen03/poke-life/blob/2fed810c2e8ec1a3a4ee203026ecbb6516982983/pr/66/6380900/review-20261217T234248Z/measure/05-checkout-errors.json"
+    },
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/features/orders/OrdersPage.tsx",
+      "line": 138,
+      "evidence": "S4: min-h-svh loading lines (also OrderPlacedPage.tsx:50, SignInFirst.tsx:21, CheckoutPage.tsx:309 and :439) push the pinned footer below the fold; same fixed delays on both, dev and production: /orders 390 main 0.0893 vs head 0.1355 (footer 0.0375 new), 1440 0.0025 vs 0.0149; /orders/:id 1440 0.0025 vs 0.0117. https://github.com/KaneNguyen03/poke-life/tree/2fed810c2e8ec1a3a4ee203026ecbb6516982983/pr/66/6380900/review-20261217T234248Z/cls-head"
+    },
+    {
+      "severity": "Should-fix",
+      "file": "apps/web/src/shared/ui/StatusTimeline.tsx",
+      "line": 35,
+      "evidence": "S5: mutants survive the web suite: M1 first-load highlight (StatusTimeline.tsx:35), M3 fade never switched on (:50, CodeRabbit finding, right), M27 Choice default flipped (fields.tsx:61), M14/M15 one h1 (AuthForm.tsx:35, OrderPage.tsx:285), M20 session line size (SessionCheck.tsx:19), M21 radio names (fields.tsx:62), M25 stale panel look (CheckoutPage.tsx:245). https://github.com/KaneNguyen03/poke-life/tree/2fed810c2e8ec1a3a4ee203026ecbb6516982983/pr/66/6380900/review-20261217T234248Z/mutants"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/orders/OrderPage.tsx",
+      "line": null,
+      "evidence": "N1: no live region on the order page on main or the head; an update is announced zero times; the accessibility tree during the highlight equals the one after it"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/orders/OrdersPage.tsx",
+      "line": 89,
+      "evidence": "N2: whitespace-normal! is the first important modifier (also OrderPage.tsx:128); statusBadgeClass keeps whitespace-nowrap for PR 14"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/orders/SignInFirst.tsx",
+      "line": 10,
+      "evidence": "N3: DemoEntry and MenuPage.tsx:159-160 each draw the demo panel's wrapper; a later change is made twice"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/orders/OrdersPage.tsx",
+      "line": 66,
+      "evidence": "N4: one order at 1440 is the first cell of a three-column grid, not a defect; the badge moves under the date for longer status words, so cards in one row differ"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/auth/SessionCheck.tsx",
+      "line": 32,
+      "evidence": "N5: the wrapper text-sm reaches the admin home (16 px -> 14 px wrapper, button and line unchanged); menu panel sha256 equal 4 of 4 on main and head"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/orders/OrderPlacedPage.tsx",
+      "line": 43,
+      "evidence": "N6: pre-existing: no h1 while the order page loads or is not found (OrderPending), same on main"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/shared/i18n/locales/vi.json",
+      "line": null,
+      "evidence": "N7: the timeline row strings are main's in main's order and read right; the new notes read naturally; 'Thanh toan thu' vs the label's 'mo phong'"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/auth/AuthForm.tsx",
+      "line": 38,
+      "evidence": "N8: the body's figures match; the merge already took cardClass() in AuthForm.tsx and 6380900 changes no rendered class"
+    },
+    {
+      "severity": "Note",
+      "file": "apps/web/src/features/orders/OrderPage.tsx",
+      "line": 105,
+      "evidence": "N9: break-words vs wrap-break-word (same CSS); survivors with no S5 entry: M16, M17, M18, M19, M23, M24, M32, M34"
+    }
+  ]
+}
