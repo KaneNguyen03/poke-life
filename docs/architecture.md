@@ -305,6 +305,7 @@ merge is left out. "On main" is as of `fb72dab`; #54 changed no product code sin
 | The live socket goes silent when a token refresh fails on the network | `shared/realtime/realtime.ts` | About 45 s with no updates and no indicator | [#52 QA N3](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
 | Rules no test pins: cart comparison by identity, `cancelQueries` in Pay, which 5xx count as unknown, timeline tie order, the per-order remount key on `OrderFlow` | `checkout/*`, `orders/OrderPage.tsx` | Mutants survive CI | [#47 QA re-review](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6201013239), [#47 QA final N2](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6202323218), [#50 QA N4](https://github.com/KaneNguyen03/poke-life/pull/50#pullrequestreview-6213490559) | Yes for #47's; the two of #50 not re-run since #52 |
 | `socket.io-client` is imported statically | `shared/realtime/realtime.ts` | About 15 kB gzip more for every visitor, signed in or not | [#52 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes (in the 173.6 kB gzip entry chunk) |
+| The demo panel's frame is drawn twice: `DemoEntry` and the menu each wrap `DemoPanel` in `panelClass` | `orders/SignInFirst.tsx:10-15`, `menu/MenuPage.tsx:159-163` | A change to the panel is made twice, or on one page only | [#66 QA N3](https://github.com/KaneNguyen03/poke-life/pull/66#pullrequestreview-6402587512) | Yes, at `b6d8541`; no plan section touches both `features/menu` and `features/orders` |
 
 **API and realtime**
 
@@ -320,6 +321,7 @@ merge is left out. "On main" is as of `fb72dab`; #54 changed no product code sin
 | The production WebSocket route is not in plan PR 21a, and deploy checks HTTP readiness only | `docs/v2-plan.md` PR 21a | Live tracking can fail in production with a green deploy | [#52 Blast Radius](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes |
 | A Node socket client must send an allowed `Origin`; plan PR 17's live step does not say so | `realtime/realtime.gateway.ts`, `docs/v2-plan.md` PR 17 | A debugging round for the next builder | [#52 QA N8](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) | Yes |
 | `ws` pinned to 8.23.1 through an override under `engine.io-client` | root `package.json` | Every Socket.IO upgrade must recheck it by hand | [#52 Scope](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes |
+| A `wrangler` update rides Renovate's weekly "minor and patch updates" group, so nothing brings about the re-read of the Wrangler source lines that plan PR 21a asks for at each new version | `renovate.json` (`packageRules`) | After Kane's first deploy every merge deploys the web with the pinned Wrangler, so a bump goes live with the merge that brings it in, its dry run and deploy order unread | [#67 QA N8](https://github.com/KaneNguyen03/poke-life/pull/67#pullrequestreview-6409118609), [re-review N7](https://github.com/KaneNguyen03/poke-life/pull/67#pullrequestreview-6409659078) | Not yet: `wrangler` arrives with plan PR 21a |
 
 **Tests, QA scripts and evaluations**
 
