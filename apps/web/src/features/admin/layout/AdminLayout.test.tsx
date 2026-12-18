@@ -82,6 +82,12 @@ describe('AdminLayout', () => {
     ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
   });
 
+  it("lets the admin's email break on a narrow phone, so the page never scrolls sideways", () => {
+    const html = renderAdmin({ customer: SIGNED_OUT, admin: signedIn(ADMIN) });
+    const line = /data-testid="admin-user" class="([^"]*)"/.exec(html)?.[1]?.split(' ');
+    expect(line).toEqual(expect.arrayContaining(['min-w-0', 'wrap-break-word']));
+  });
+
   it('replaces the page with /admin/login once the admin slot signs out', () => {
     expect(renderAdmin({ customer: signedIn(GUEST), admin: signedIn(ADMIN) })).toContain(
       'Demo admin',

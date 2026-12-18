@@ -31,7 +31,7 @@ export function AdminLayout() {
     <div data-testid="admin-layout" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
         <h1 className="text-3xl font-semibold tracking-tight">{t('admin.title')}</h1>
-        <p data-testid="admin-user" className="text-sm text-muted">
+        <p data-testid="admin-user" className="min-w-0 text-sm wrap-break-word text-muted">
           <span className="font-semibold text-ink">{session.user.name}</span> {session.user.email}
         </p>
         <nav aria-label={t('admin.title')} className="flex basis-full flex-wrap gap-1">
