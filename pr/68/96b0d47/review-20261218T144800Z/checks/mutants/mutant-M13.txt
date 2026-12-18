@@ -1,0 +1,84 @@
+M13 the wrap option returning nowrap
+file apps/web/src/shared/ui/classes.ts
+--- old
+${wrap ? 'whitespace-normal' : 'whitespace-nowrap'}
+--- new
+${wrap ? 'whitespace-nowrap' : 'whitespace-nowrap'}
+command: vitest run src/shared/ui/classes.test.ts src/features/admin/orders/OrdersBoard.test.tsx src/features/orders/OrdersPage.test.tsx src/features/orders/OrderPage.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (19 tests | 1 failed) 168ms
+   ❯ the badge and the classes of /orders/:id (1)
+     × lets the status badge wrap, and no class ends in ! 7ms
+ ❯ src/features/orders/OrdersPage.test.tsx (10 tests | 1 failed) 86ms
+   ❯ the badges and the classes of /orders (1)
+     × let every status badge wrap, and no class ends in ! 8ms
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (8 tests | 1 failed) 95ms
+   ❯ the orders board (7)
+     × puts each order in its status column, with its number, time, lines, total and a badge that wraps 10ms
+ ❯ src/shared/ui/classes.test.ts (2 tests | 1 failed) 11ms
+   ❯ statusBadgeClass (2)
+     × lets a badge wrap with the wrap option: whitespace-normal, not whitespace-nowrap 8ms
+
+ Test Files  4 failed (4)
+      Tests  4 failed | 35 passed (39)
+   Start at  14:39:59
+   Duration  2.07s (import 64%, tests 24%, transform 10%, worker 1%)
+
+    Isolate  4 workers spawned · ~134ms startup each (spawn + environment, per file)
+             at least ~401ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the badge and the classes of /orders/:id > lets the status badge wrap, and no class ends in !
+AssertionError: expected [ Array(16) ] to include 'whitespace-normal'
+ ❯ src/features/orders/OrderPage.test.tsx:353:19
+    351|       list.split(' '),
+    352|     );
+    353|     expect(badge).toContain('whitespace-normal');
+       |                   ^
+    354|     expect(badge).not.toContain('whitespace-nowrap');
+    355|     expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the badges and the classes of /orders > let every status badge wrap, and no class ends in !
+AssertionError: expected [ Array(15) ] to include 'whitespace-normal'
+ ❯ src/features/orders/OrdersPage.test.tsx:205:21
+    203|     expect(badges).toHaveLength(2);
+    204|     for (const badge of badges) {
+    205|       expect(badge).toContain('whitespace-normal');
+       |                     ^
+    206|       expect(badge).not.toContain('whitespace-nowrap');
+    207|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/shared/ui/classes.test.ts > statusBadgeClass > lets a badge wrap with the wrap option: whitespace-normal, not whitespace-nowrap
+AssertionError: expected [ Array(14) ] to include 'whitespace-normal'
+ ❯ src/shared/ui/classes.test.ts:9:22
+      7|   it('lets a badge wrap with the wrap option: whitespace-normal, not w…
+      8|     const wrapping = classesOf(statusBadgeClass('OUT_FOR_DELIVERY', { …
+      9|     expect(wrapping).toContain('whitespace-normal');
+       |                      ^
+     10|     expect(wrapping).not.toContain('whitespace-nowrap');
+     11|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > puts each order in its status column, with its number, time, lines, total and a badge that wraps
+AssertionError: expected [ Array(14) ] to include 'whitespace-normal'
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:118:31
+    116|     expect(shown).toContain('>115,000\u00a0₫</p>');
+    117|     const badge = /<span data-field="status" class="([^"]*)">Out for d…
+    118|     expect(badge?.split(' ')).toContain('whitespace-normal');
+       |                               ^
+    119|     expect(badge?.split(' ')).not.toContain('whitespace-nowrap');
+    120|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+

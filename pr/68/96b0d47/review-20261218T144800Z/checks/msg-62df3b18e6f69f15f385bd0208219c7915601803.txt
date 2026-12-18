@@ -1,0 +1,982 @@
+feat(admin): orders board
+
+The kitchen's board at /admin/orders: a column per status, live
+arrivals over the admin socket, the legal next statuses as buttons and
+a reason dialog for a cancel from Out for delivery. The admin layout
+gets its navigation. The status badge gets a wrap option, the order
+page a polite live region, and the order pages one h1 in every state.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+diff --git a/apps/web/src/app/routes.tsx b/apps/web/src/app/routes.tsx
+index 4f2f780d..369df65c 100644
+--- a/apps/web/src/app/routes.tsx
++++ b/apps/web/src/app/routes.tsx
+@@ -46,6 +46,12 @@ export const routes: RouteObject[] = [
+         },
+         children: [
+           { index: true, lazy: async () => ({ Component: (await adminLayout()).AdminHomePage }) },
++          {
++            path: 'orders',
++            lazy: async () => ({
++              Component: (await import('../features/admin/orders/OrdersBoard.js')).OrdersBoard,
++            }),
++          },
+           { path: '*', element: <NotFoundPage /> },
+         ],
+       },
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.test.tsx b/apps/web/src/features/admin/layout/AdminLayout.test.tsx
+index 4ce07167..d79b03cb 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.test.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.test.tsx
+@@ -71,6 +71,17 @@ describe('AdminLayout', () => {
+     expect(html).not.toContain('navigate:');
+   });
+ 
++  it('links its navigation to the admin home and the orders board, marking the page shown', () => {
++    const html = renderAdmin({ customer: SIGNED_OUT, admin: signedIn(ADMIN) });
++    const nav = /<nav aria-label="Admin"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? '';
++    expect(
++      [...nav.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map(
++        ([, attributes = '', label = '']) =>
++          `${label} ${/href="([^"]*)"/.exec(attributes)?.[1] ?? 'no href'}${attributes.includes('aria-current="page"') ? ' current' : ''}`,
++      ),
++    ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
++  });
++
+   it('replaces the page with /admin/login once the admin slot signs out', () => {
+     expect(renderAdmin({ customer: signedIn(GUEST), admin: signedIn(ADMIN) })).toContain(
+       'Demo admin',
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index c211998c..e8c29748 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -1,4 +1,4 @@
+-import { Navigate, Outlet, replace } from 'react-router';
++import { Navigate, NavLink, Outlet, replace } from 'react-router';
+ import { clientFor } from '../../../shared/api/browser.js';
+ import type { SessionState } from '../../../shared/api/client.js';
+ import { signInPathFor } from '../../../shared/api/slot.js';
+@@ -10,6 +10,9 @@ type SignedIn = Extract<SessionState, { status: 'signed-in' }>;
+ 
+ const ADMIN_SIGN_IN = signInPathFor('admin');
+ 
++const ADMIN_LINK =
++  'relative inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold can-hover:text-brand-strong aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-brand';
++
+ function isAdmin(session: SessionState): session is SignedIn {
+   return session.status === 'signed-in' && session.user.role === 'ADMIN';
+ }
+@@ -31,6 +34,14 @@ export function AdminLayout() {
+         <p data-testid="admin-user" className="text-sm text-muted">
+           <span className="font-semibold text-ink">{session.user.name}</span> {session.user.email}
+         </p>
++        <nav aria-label={t('admin.title')} className="flex basis-full flex-wrap gap-1">
++          <NavLink end to="/admin" className={ADMIN_LINK}>
++            {t('nav.home')}
++          </NavLink>
++          <NavLink to="/admin/orders" className={ADMIN_LINK}>
++            {t('admin.orders.title')}
++          </NavLink>
++        </nav>
+       </div>
+       <Outlet />
+     </div>
+diff --git a/apps/web/src/features/admin/orders/OrdersBoard.test.tsx b/apps/web/src/features/admin/orders/OrdersBoard.test.tsx
+new file mode 100644
+index 00000000..cbbfec4e
+--- /dev/null
++++ b/apps/web/src/features/admin/orders/OrdersBoard.test.tsx
+@@ -0,0 +1,151 @@
++import type { OrderView } from '@poke-life/contracts';
++import { renderToStaticMarkup } from 'react-dom/server';
++import { describe, expect, it } from 'vitest';
++import type { Parser } from '../../../shared/api/client.js';
++import { I18nProvider } from '../../../shared/i18n/i18n.js';
++import type { Locale } from '../../../shared/i18n/messages.js';
++import { orderView, solidActions } from '../../checkout/test-orders.js';
++import { BoardView, boardQuery, reasonFrom } from './OrdersBoard.js';
++
++const STATUSES = ['PLACED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;
++
++const card = (status: OrderView['status'], number: number) =>
++  orderView({
++    id: `00000000-0000-4000-8000-0000000009${String(number).padStart(2, '0')}`,
++    number,
++    status,
++    lines: [
++      {
++        id: `00000000-0000-4000-8000-000000000a${String(number).padStart(2, '0')}`,
++        kind: 'PRODUCT',
++        productId: '00000000-0000-4000-8000-000000000b01',
++        nameEn: 'Miso soup',
++        nameVi: 'Súp miso',
++        unitPriceVnd: 25000,
++        unitKcal: 80,
++        quantity: 2,
++        ingredients: [],
++      },
++    ],
++  });
++
++const render = (
++  board: readonly (readonly OrderView[])[] | undefined,
++  { error = null, locale = 'en' }: { error?: unknown; locale?: Locale } = {},
++) =>
++  renderToStaticMarkup(
++    <I18nProvider initialLocale={locale}>
++      <BoardView board={board} error={error} onMove={() => Promise.resolve()} />
++    </I18nProvider>,
++  ).replaceAll('<!-- -->', '');
++
++const oneOf = (status: OrderView['status']) =>
++  STATUSES.map((column) => (column === status ? [card(status, 7)] : []));
++
++const cardOf = (html: string) => /<li data-order-id="[^"]*"[^>]*>.*<\/li>/s.exec(html)?.[0] ?? '';
++const buttons = (html: string) =>
++  [
++    ...cardOf(html)
++      .replace(/<dialog.*<\/dialog>/s, '')
++      .matchAll(/<button[^>]*type="button"[^>]*>([^<]*)<\/button>/g),
++  ].map(([, label]) => label);
++
++describe('the orders board', () => {
++  it('a PLACED card shows exactly "Start preparing" and "Cancel"', () => {
++    expect(buttons(render(oneOf('PLACED')))).toEqual(['Start preparing', 'Cancel']);
++  });
++
++  it('offers only the legal next statuses on each card, and none once delivered or cancelled', () => {
++    expect(STATUSES.map((status) => buttons(render(oneOf(status))))).toEqual([
++      ['Start preparing', 'Cancel'],
++      ['Send out for delivery', 'Cancel'],
++      ['Mark delivered', 'Cancel'],
++      [],
++      [],
++    ]);
++  });
++
++  it('labels the moves in Vietnamese', () => {
++    expect(buttons(render(oneOf('PLACED'), { locale: 'vi' }))).toEqual(['Bắt đầu chuẩn bị', 'Hủy']);
++  });
++
++  it('an OUT_FOR_DELIVERY cancel needs a reason: its Cancel opens a dialog with a required Reason, and a blank reason is refused', () => {
++    const asks = (status: OrderView['status']) => {
++      const html = cardOf(render(oneOf(status)));
++      return {
++        opensDialog: /aria-haspopup="dialog"[^>]*>Cancel</.test(html),
++        reason: /<dialog[^>]*>.*<label[^>]*>Reason<\/label><input[^>]*required=""/s.test(html),
++      };
++    };
++    expect([asks('PLACED'), asks('PREPARING'), asks('OUT_FOR_DELIVERY')]).toEqual([
++      { opensDialog: false, reason: false },
++      { opensDialog: false, reason: false },
++      { opensDialog: true, reason: true },
++    ]);
++    const form = (reason: string) => {
++      const data = new FormData();
++      data.set('reason', reason);
++      return data;
++    };
++    expect([form(''), form('   '), form(' The rider fell ill ')].map(reasonFrom)).toEqual([
++      null,
++      null,
++      'The rider fell ill',
++    ]);
++  });
++
++  it('puts each order in its status column, with its number, time, lines, total and a badge that wraps', () => {
++    const html = render(oneOf('OUT_FOR_DELIVERY'));
++    expect(
++      [...html.matchAll(/<section data-status="(\w+)"[^>]*><h3[^>]*>([^<]*)</g)].map(
++        ([, status, title]) => `${status ?? ''} ${title ?? ''}`,
++      ),
++    ).toEqual([
++      'PLACED Placed',
++      'PREPARING Preparing',
++      'OUT_FOR_DELIVERY Out for delivery',
++      'DELIVERED Delivered',
++      'CANCELLED Cancelled',
++    ]);
++    expect(html.match(/No orders/g)).toHaveLength(4);
++    const shown = cardOf(html);
++    expect(shown).toContain('>#7</h4>');
++    expect(shown).toContain('<time dateTime="2026-12-04T00:00:00.000Z"');
++    expect(shown).toContain('<li>Miso soup × 2</li>');
++    expect(shown).toContain('>115,000\u00a0₫</p>');
++    const badge = /<span data-field="status" class="([^"]*)">Out for delivery</.exec(shown)?.[1];
++    expect(badge?.split(' ')).toContain('whitespace-normal');
++    expect(badge?.split(' ')).not.toContain('whitespace-nowrap');
++  });
++
++  it('says it is loading, and shows a failed load as an alert', () => {
++    expect(render(undefined)).toContain('role="status" class="text-muted">Loading the orders…<');
++    expect(render(undefined, { error: new Error('offline') })).toMatch(
++      /role="alert"[^>]*>Something went wrong\. Try again\.</,
++    );
++  });
++
++  it('asks the API for each column by its status', async () => {
++    const asked: string[] = [];
++    const client = {
++      request: <T,>(path: string, parser: Parser<T>) => {
++        asked.push(path);
++        return Promise.resolve(parser.parse([]));
++      },
++    };
++    const query = boardQuery(client, 'admin');
++    await query.queryFn?.({} as never);
++    expect(asked).toEqual(STATUSES.map((status) => `/admin/orders?status=${status}`));
++  });
++});
++
++describe('the one main action of each board state (design §7.4.1)', () => {
++  it('is none: empty, with an order in every column, and with the reason dialog open', () => {
++    const empty = render(STATUSES.map(() => []));
++    const full = render(STATUSES.map((status, index) => [card(status, index + 1)]));
++    const dialog = /<dialog[^>]*>.*<\/dialog>/s.exec(render(oneOf('OUT_FOR_DELIVERY')))?.[0] ?? '';
++    expect([solidActions(empty), solidActions(full), solidActions(dialog)]).toEqual([[], [], []]);
++    expect(dialog).toMatch(/<button type="submit" class="[^"]*text-danger[^"]*">Cancel order</);
++    expect(dialog).toMatch(/<button type="button" class="[^"]*border-line-strong[^"]*">Keep it</);
++  });
++});
+diff --git a/apps/web/src/features/admin/orders/OrdersBoard.tsx b/apps/web/src/features/admin/orders/OrdersBoard.tsx
+new file mode 100644
+index 00000000..a307f310
+--- /dev/null
++++ b/apps/web/src/features/admin/orders/OrdersBoard.tsx
+@@ -0,0 +1,306 @@
++import {
++  ORDER_UPDATED,
++  orderSchema,
++  orderUpdatedSchema,
++  transitionBodySchema,
++  type OrderStatusView,
++  type OrderView,
++} from '@poke-life/contracts';
++import { ORDER_TRANSITIONS } from '@poke-life/domain';
++import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
++import { useEffect, useId, useRef, useState, type RefObject } from 'react';
++import { clientFor } from '../../../shared/api/browser.js';
++import type { ApiClient } from '../../../shared/api/client.js';
++import { formatDateTime, formatVnd } from '../../../shared/i18n/format.js';
++import { useI18n } from '../../../shared/i18n/i18n.js';
++import type { MessageKey } from '../../../shared/i18n/messages.js';
++import { subscribe } from '../../../shared/realtime/realtime.js';
++import { cardClass, priceClass, statusBadgeClass } from '../../../shared/ui/classes.js';
++import { buttonClass, Field } from '../../../shared/ui/Field.js';
++import { formText } from '../../auth/AuthForm.js';
++import { errorMessageKey } from '../../auth/error-message.js';
++import { useSession } from '../../auth/session.js';
++import { localName } from '../../bowl-builder/violations.js';
++import { ERROR_LINE, retryOnlyServerErrors, viewerOf } from '../../orders/OrderPlacedPage.js';
++
++export const BOARD_COLUMNS = [
++  'PLACED',
++  'PREPARING',
++  'OUT_FOR_DELIVERY',
++  'DELIVERED',
++  'CANCELLED',
++] as const satisfies readonly OrderStatusView[];
++
++const MOVE_LABELS: Partial<Record<OrderStatusView, MessageKey>> = {
++  PREPARING: 'admin.orders.startPreparing',
++  OUT_FOR_DELIVERY: 'admin.orders.sendOut',
++  DELIVERED: 'admin.orders.markDelivered',
++  CANCELLED: 'admin.orders.cancel',
++};
++
++export interface AdminMove {
++  to: OrderStatusView;
++  label: MessageKey;
++  needsReason: boolean;
++}
++
++export function adminMoves(status: OrderStatusView): AdminMove[] {
++  return ORDER_TRANSITIONS.flatMap(({ from, to, actors, reasonRequired }) => {
++    const label = MOVE_LABELS[to];
++    return from === status && actors.includes('admin') && label
++      ? [{ to, label, needsReason: reasonRequired }]
++      : [];
++  });
++}
++
++export const boardQuery = (client: Pick<ApiClient, 'request'>, viewer: string) =>
++  queryOptions({
++    queryKey: ['admin-orders', viewer],
++    queryFn: () =>
++      Promise.all(
++        BOARD_COLUMNS.map((status) =>
++          client.request(`/admin/orders?status=${status}`, orderSchema.array()),
++        ),
++      ),
++    retry: retryOnlyServerErrors,
++  });
++
++export type Move = (order: OrderView, to: OrderStatusView, reason?: string) => Promise<void>;
++
++export function reasonFrom(form: FormData): string | null {
++  return formText(form, 'reason').trim() || null;
++}
++
++const DIALOG =
++  'm-auto w-[calc(100%-2rem)] max-w-(--container-prose) rounded-xl bg-surface p-6 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80';
++
++function ReasonDialog({
++  order,
++  dialog,
++  onConfirm,
++}: {
++  order: OrderView;
++  dialog: RefObject<HTMLDialogElement | null>;
++  onConfirm: (reason: string) => void;
++}) {
++  const { t } = useI18n();
++  const titleId = useId();
++  const [missing, setMissing] = useState(false);
++  return (
++    <dialog
++      ref={dialog}
++      aria-labelledby={titleId}
++      className={DIALOG}
++      onClose={() => {
++        setMissing(false);
++      }}
++    >
++      <form
++        noValidate
++        className="flex flex-col gap-5"
++        onSubmit={(event) => {
++          event.preventDefault();
++          const form = event.currentTarget;
++          const reason = reasonFrom(new FormData(form));
++          const field = form.elements.namedItem('reason');
++          if (reason === null) {
++            setMissing(true);
++            if (field instanceof HTMLInputElement) field.focus();
++            return;
++          }
++          form.reset();
++          dialog.current?.close();
++          onConfirm(reason);
++        }}
++      >
++        <h2 id={titleId} className="text-xl">
++          {t('admin.orders.cancelTitle', { number: String(order.number) })}
++        </h2>
++        <Field
++          label={t('admin.orders.reason')}
++          name="reason"
++          required
++          maxLength={500}
++          {...(missing ? { error: t('admin.orders.reasonMissing') } : {})}
++        />
++        <div className="flex flex-wrap gap-3">
++          <button type="submit" className={buttonClass('danger-quiet')}>
++            {t('order.cancel')}
++          </button>
++          <button
++            type="button"
++            className={buttonClass('quiet')}
++            onClick={() => {
++              dialog.current?.close();
++            }}
++          >
++            {t('order.cancelNo')}
++          </button>
++        </div>
++      </form>
++    </dialog>
++  );
++}
++
++function BoardCard({ order, onMove }: { order: OrderView; onMove: Move }) {
++  const { t, locale } = useI18n();
++  const numberId = useId();
++  const dialog = useRef<HTMLDialogElement>(null);
++  const [busy, setBusy] = useState(false);
++  const [failure, setFailure] = useState<MessageKey | null>(null);
++  const moves = adminMoves(order.status);
++  const reasoned = moves.find((move) => move.needsReason);
++  const run = async (to: OrderStatusView, reason?: string) => {
++    setBusy(true);
++    setFailure(null);
++    try {
++      await onMove(order, to, reason);
++    } catch (error) {
++      setFailure(errorMessageKey(error));
++    } finally {
++      setBusy(false);
++    }
++  };
++  return (
++    <li
++      data-order-id={order.id}
++      data-status={order.status}
++      className={`${cardClass()} flex flex-col gap-3 p-4`}
++    >
++      <div className="flex flex-wrap items-start justify-between gap-2">
++        <div className="flex flex-col">
++          <h4 id={numberId} className="font-display text-xl font-semibold tabular-nums">
++            #{order.number}
++          </h4>
++          <time dateTime={order.createdAt} className="text-sm text-muted">
++            {formatDateTime(order.createdAt, locale)}
++          </time>
++        </div>
++        <span data-field="status" className={statusBadgeClass(order.status, { wrap: true })}>
++          {t(`order.status.${order.status}`)}
++        </span>
++      </div>
++      <ul className="text-sm">
++        {order.lines.map((line) => (
++          <li key={line.id}>
++            {localName(line, locale)} × {line.quantity}
++          </li>
++        ))}
++      </ul>
++      <p className={priceClass('lg')}>{formatVnd(order.totalVnd, locale)}</p>
++      {moves.length > 0 ? (
++        <div className="flex flex-wrap gap-2">
++          {moves.map((move) => (
++            <button
++              key={move.to}
++              type="button"
++              aria-describedby={numberId}
++              aria-haspopup={move.needsReason ? 'dialog' : undefined}
++              disabled={busy}
++              className={buttonClass(move.to === 'CANCELLED' ? 'danger-quiet' : 'quiet')}
++              onClick={() => {
++                if (move.needsReason) dialog.current?.showModal();
++                else void run(move.to);
++              }}
++            >
++              {t(move.label)}
++            </button>
++          ))}
++        </div>
++      ) : null}
++      {failure ? (
++        <p role="alert" className={ERROR_LINE}>
++          {t(failure)}
++        </p>
++      ) : null}
++      {reasoned ? (
++        <ReasonDialog
++          order={order}
++          dialog={dialog}
++          onConfirm={(reason) => {
++            void run(reasoned.to, reason);
++          }}
++        />
++      ) : null}
++    </li>
++  );
++}
++
++export function BoardView({
++  board,
++  error,
++  onMove,
++}: {
++  board: readonly (readonly OrderView[])[] | undefined;
++  error: unknown;
++  onMove: Move;
++}) {
++  const { t } = useI18n();
++  if (!board)
++    return error ? (
++      <p role="alert" className={ERROR_LINE}>
++        {t(errorMessageKey(error))}
++      </p>
++    ) : (
++      <p role="status" className="text-muted">
++        {t('admin.orders.loading')}
++      </p>
++    );
++  return (
++    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
++      {BOARD_COLUMNS.map((status, column) => {
++        const orders = board[column] ?? [];
++        return (
++          <section key={status} data-status={status} className="flex flex-col gap-3">
++            <h3 className="text-lg font-semibold">{t(`order.status.${status}`)}</h3>
++            {orders.length === 0 ? (
++              <p className="text-sm text-muted">{t('admin.orders.none')}</p>
++            ) : (
++              <ul className="flex flex-col gap-3">
++                {orders.map((order) => (
++                  <BoardCard key={order.id} order={order} onMove={onMove} />
++                ))}
++              </ul>
++            )}
++          </section>
++        );
++      })}
++    </div>
++  );
++}
++
++export function OrdersBoard() {
++  const { t } = useI18n();
++  const admin = clientFor('admin');
++  const viewer = viewerOf(useSession(admin));
++  const query = boardQuery(admin, viewer);
++  const board = useQuery(query);
++  const queryClient = useQueryClient();
++  useEffect(() => {
++    const fetchAgain = () => {
++      void queryClient.invalidateQueries({ queryKey: boardQuery(admin, viewer).queryKey });
++    };
++    return subscribe(admin, ORDER_UPDATED, orderUpdatedSchema, {
++      onEvent: fetchAgain,
++      onConnect: fetchAgain,
++    });
++  }, [admin, queryClient, viewer]);
++
++  const move: Move = async (order, to, reason) => {
++    try {
++      await admin.request(`/admin/orders/${encodeURIComponent(order.id)}/transition`, orderSchema, {
++        method: 'POST',
++        body: JSON.stringify(transitionBodySchema.parse({ to, reason })),
++      });
++    } finally {
++      await queryClient.invalidateQueries({ queryKey: query.queryKey });
++    }
++  };
++
++  return (
++    <section className="flex flex-col gap-5 wrap-break-word">
++      <h2 className="text-2xl">{t('admin.orders.title')}</h2>
++      <BoardView board={board.data} error={board.error} onMove={move} />
++    </section>
++  );
++}
+diff --git a/apps/web/src/features/checkout/PayPage.test.tsx b/apps/web/src/features/checkout/PayPage.test.tsx
+index 24c7411f..d4181b38 100644
+--- a/apps/web/src/features/checkout/PayPage.test.tsx
++++ b/apps/web/src/features/checkout/PayPage.test.tsx
+@@ -1,12 +1,28 @@
+ import type { OrderView } from '@poke-life/contracts';
++import type * as ReactQuery from '@tanstack/react-query';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { MemoryRouter } from 'react-router';
+-import { describe, expect, it } from 'vitest';
++import { afterAll, describe, expect, it, vi } from 'vitest';
+ import { ApiError } from '../../shared/api/api-error.js';
++import { clientFor } from '../../shared/api/browser.js';
+ import { I18nProvider } from '../../shared/i18n/i18n.js';
++import type * as Session from '../auth/session.js';
+ import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
+-import { PayView } from './PayPage.js';
+-import { event, orderView, solidActions } from './test-orders.js';
++import { PayPage, PayView } from './PayPage.js';
++import { event, headingsOfLevelOne, orderView, solidActions } from './test-orders.js';
++
++const fetched = vi.hoisted((): { error: unknown } => ({ error: null }));
++
++vi.mock('@tanstack/react-query', async (importOriginal) => ({
++  ...(await importOriginal<typeof ReactQuery>()),
++  useQuery: () => ({ data: undefined, error: fetched.error }),
++  useQueryClient: () => ({}),
++}));
++
++vi.mock('../auth/session.js', async (importOriginal) => ({
++  ...(await importOriginal<typeof Session>()),
++  useSession: () => ({ status: 'unknown' }),
++}));
+ 
+ const card = (
+   status: OrderView['status'],
+@@ -192,3 +208,27 @@ describe('the one main action of each pay state (design §7.4.1)', () => {
+     ]);
+   });
+ });
++
++describe('the pay page before its order shows', () => {
++  afterAll(() => {
++    clientFor('customer').close();
++  });
++
++  it('has exactly one h1 while loading and on an error, not found or another', () => {
++    const page = (error: unknown) => {
++      fetched.error = error;
++      return renderToStaticMarkup(
++        <I18nProvider initialLocale="en">
++          <MemoryRouter>
++            <PayPage />
++          </MemoryRouter>
++        </I18nProvider>,
++      );
++    };
++    expect(
++      [null, new ApiError(404, 'NOT_FOUND'), new ApiError(500, 'INTERNAL')].map((error) =>
++        headingsOfLevelOne(page(error)),
++      ),
++    ).toEqual([['Your order'], ['Your order'], ['Your order']]);
++  });
++});
+diff --git a/apps/web/src/features/orders/OrderPage.test.tsx b/apps/web/src/features/orders/OrderPage.test.tsx
+index b3097532..223df406 100644
+--- a/apps/web/src/features/orders/OrderPage.test.tsx
++++ b/apps/web/src/features/orders/OrderPage.test.tsx
+@@ -1,12 +1,13 @@
+ import type { OrderEventView, OrderView } from '@poke-life/contracts';
+ import type * as Domain from '@poke-life/domain';
++import { useState } from 'react';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { MemoryRouter } from 'react-router';
+ import { afterEach, describe, expect, it, vi } from 'vitest';
+ import { ApiError } from '../../shared/api/api-error.js';
+ import { I18nProvider } from '../../shared/i18n/i18n.js';
+ import type { Locale } from '../../shared/i18n/messages.js';
+-import { orderView, solidActions } from '../checkout/test-orders.js';
++import { event, headingsOfLevelOne, orderView, solidActions } from '../checkout/test-orders.js';
+ import {
+   afterRefetch,
+   CANCEL_IDLE,
+@@ -14,7 +15,7 @@ import {
+   orderMovedUnderneath,
+   type CancelState,
+ } from './order-cancel.js';
+-import { OrderScreen } from './OrderPage.js';
++import { OrderDetail, OrderScreen } from './OrderPage.js';
+ 
+ const domain = vi.hoisted(() => ({
+   table: null as ((from: string, to: string, actor: string) => boolean) | null,
+@@ -341,3 +342,65 @@ describe('the status badge', () => {
+     ]);
+   });
+ });
++
++describe('the badge and the classes of /orders/:id', () => {
++  it('lets the status badge wrap, and no class ends in !', () => {
++    const html = render(orderView({ status: 'OUT_FOR_DELIVERY' }));
++    const badge = /<span data-field="status" class="([^"]*)"/.exec(html)?.[1]?.split(' ');
++    const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list = '']) =>
++      list.split(' '),
++    );
++    expect(badge).toContain('whitespace-normal');
++    expect(badge).not.toContain('whitespace-nowrap');
++    expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
++  });
++});
++
++describe('the order page before its order shows', () => {
++  it('has exactly one h1 while loading and on an error, not found or another', () => {
++    expect(
++      [undefined, new ApiError(404, 'NOT_FOUND'), new ApiError(500, 'INTERNAL')].map((error) =>
++        headingsOfLevelOne(render(undefined, { error: error ?? null })),
++      ),
++    ).toEqual([['Your order'], ['Your order'], ['Your order']]);
++  });
++});
++
++function OrderUpdates({ first, later }: { first: OrderView; later: OrderView[] }) {
++  const [shown, setShown] = useState(0);
++  if (shown < later.length) setShown(shown + 1);
++  const noop = () => undefined;
++  return OrderDetail({
++    order: later[shown - 1] ?? first,
++    cancel: { state: CANCEL_IDLE, onAsk: noop, onKeep: noop, onConfirm: noop },
++  });
++}
++
++describe('the live region of the order page', () => {
++  const placed = orderView();
++  const preparing = orderView({
++    status: 'PREPARING',
++    events: [event('PLACED', 'system'), at('PREPARING', 'admin', '2026-12-04T00:05:00.000Z')],
++  });
++  const region = (locale: Locale, first: OrderView, ...later: OrderView[]) =>
++    /<p aria-live="polite"[^>]*>([^<]*)<\/p>/.exec(
++      renderToStaticMarkup(
++        <I18nProvider initialLocale={locale}>
++          <MemoryRouter>
++            <OrderUpdates first={first} later={later} />
++          </MemoryRouter>
++        </I18nProvider>,
++      ),
++    )?.[1];
++
++  it('is empty on the first render', () => {
++    expect([region('en', placed), region('en', preparing)]).toEqual(['', '']);
++  });
++
++  it('holds the later status word after the order renders again, in English and Vietnamese', () => {
++    expect([region('en', placed, preparing), region('vi', placed, preparing)]).toEqual([
++      'Preparing',
++      'Đang chuẩn bị',
++    ]);
++  });
++});
+diff --git a/apps/web/src/features/orders/OrderPage.tsx b/apps/web/src/features/orders/OrderPage.tsx
+index 6618628a..e24a66aa 100644
+--- a/apps/web/src/features/orders/OrderPage.tsx
++++ b/apps/web/src/features/orders/OrderPage.tsx
+@@ -112,6 +112,7 @@ function Detail({ term, field, children }: { term: string; field: string; childr
+ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: CancelControls }) {
+   const { t, locale } = useI18n();
+   const arrived = useArrivedEvent(order.events);
++  const [loadedStatus] = useState(order.status);
+   return (
+     <section
+       data-testid="order"
+@@ -125,7 +126,7 @@ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: Cance
+         </h1>
+         <span
+           data-field="status"
+-          className={`${statusBadgeClass(order.status)} min-h-8.5 whitespace-normal! before:size-4`}
++          className={`${statusBadgeClass(order.status, { wrap: true })} min-h-8.5 before:size-4`}
+         >
+           {t(`order.status.${order.status}`)}
+         </span>
+@@ -135,6 +136,9 @@ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: Cance
+           </Link>
+         ) : null}
+       </div>
++      <p aria-live="polite" className="sr-only">
++        {order.status === loadedStatus ? '' : t(`order.status.${order.status}`)}
++      </p>
+       <CancelControl status={order.status} {...cancel} />
+       <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+         <section className={SUMMARY_PANEL}>
+@@ -295,9 +299,10 @@ export function OrderPage() {
+     );
+   if (session.status === 'unknown')
+     return (
+-      <div className={LOADING_ORDER}>
++      <section className={`${LOADING_ORDER} flex flex-col gap-4`}>
++        <h1>{t('order.heading')}</h1>
+         <SignInFirst session={session} intro="orders.signInIntro" />
+-      </div>
++      </section>
+     );
+   const viewer = viewerOf(session);
+   return <OrderFlow key={`${viewer}:${orderId}`} viewer={viewer} orderId={orderId} />;
+diff --git a/apps/web/src/features/orders/OrderPlacedPage.test.tsx b/apps/web/src/features/orders/OrderPlacedPage.test.tsx
+index 06a0a3cd..5629a520 100644
+--- a/apps/web/src/features/orders/OrderPlacedPage.test.tsx
++++ b/apps/web/src/features/orders/OrderPlacedPage.test.tsx
+@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
+ import { ApiError } from '../../shared/api/api-error.js';
+ import type { SessionState } from '../../shared/api/client.js';
+ import { I18nProvider } from '../../shared/i18n/i18n.js';
+-import { orderView, solidActions } from '../checkout/test-orders.js';
++import { headingsOfLevelOne, orderView, solidActions } from '../checkout/test-orders.js';
+ import {
+   OrderPending,
+   OrderPlacedScreen,
+@@ -144,3 +144,21 @@ describe('the one main action of each order-placed state (design §7.4.1)', () =
+     ).toEqual([['Pay now'], [], []]);
+   });
+ });
++
++describe('the order-placed page before its order shows', () => {
++  it('has exactly one h1 while loading and on an error, not found or another', () => {
++    const screen = (error: unknown) =>
++      renderToStaticMarkup(
++        <I18nProvider initialLocale="en">
++          <MemoryRouter>
++            <OrderPlacedScreen session={{ status: 'signed-out' }} order={undefined} error={error} />
++          </MemoryRouter>
++        </I18nProvider>,
++      );
++    expect(
++      [null, new ApiError(404, 'NOT_FOUND'), new ApiError(500, 'INTERNAL')].map((error) =>
++        headingsOfLevelOne(screen(error)),
++      ),
++    ).toEqual([['Your order'], ['Your order'], ['Your order']]);
++  });
++});
+diff --git a/apps/web/src/features/orders/OrderPlacedPage.tsx b/apps/web/src/features/orders/OrderPlacedPage.tsx
+index e013a662..f8d6b3fe 100644
+--- a/apps/web/src/features/orders/OrderPlacedPage.tsx
++++ b/apps/web/src/features/orders/OrderPlacedPage.tsx
+@@ -42,14 +42,19 @@ export const ERROR_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm
+ 
+ export function OrderPending({ error }: { error: unknown }) {
+   const { t } = useI18n();
+-  return error ? (
+-    <p role="alert" data-testid="order-error" className="text-muted">
+-      {t(orderErrorKey(error))}
+-    </p>
+-  ) : (
+-    <p role="status" className="text-muted">
+-      {t('order.loading')}
+-    </p>
++  return (
++    <section className="flex flex-col gap-4 wrap-break-word">
++      <h1>{t('order.heading')}</h1>
++      {error ? (
++        <p role="alert" data-testid="order-error" className="text-muted">
++          {t(orderErrorKey(error))}
++        </p>
++      ) : (
++        <p role="status" className="text-muted">
++          {t('order.loading')}
++        </p>
++      )}
++    </section>
+   );
+ }
+ 
+diff --git a/apps/web/src/features/orders/OrdersPage.test.tsx b/apps/web/src/features/orders/OrdersPage.test.tsx
+index c1dc17c2..2a1e64c0 100644
+--- a/apps/web/src/features/orders/OrdersPage.test.tsx
++++ b/apps/web/src/features/orders/OrdersPage.test.tsx
+@@ -190,3 +190,21 @@ describe('the one main action of each orders state (design §7.4.1)', () => {
+     ]);
+   });
+ });
++
++describe('the badges and the classes of /orders', () => {
++  it('let every status badge wrap, and no class ends in !', () => {
++    const html = render([orderView({ status: 'OUT_FOR_DELIVERY' }), numbered(41)]);
++    const badges = [...html.matchAll(/<span data-field="status" class="([^"]*)"/g)].map(
++      ([, list = '']) => list.split(' '),
++    );
++    const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list = '']) =>
++      list.split(' '),
++    );
++    expect(badges).toHaveLength(2);
++    for (const badge of badges) {
++      expect(badge).toContain('whitespace-normal');
++      expect(badge).not.toContain('whitespace-nowrap');
++    }
++    expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
++  });
++});
+diff --git a/apps/web/src/features/orders/OrdersPage.tsx b/apps/web/src/features/orders/OrdersPage.tsx
+index c8a96cf9..6acb1d38 100644
+--- a/apps/web/src/features/orders/OrdersPage.tsx
++++ b/apps/web/src/features/orders/OrdersPage.tsx
+@@ -86,7 +86,7 @@ export function OrdersView({
+             </div>
+             <span
+               data-field="status"
+-              className={`${statusBadgeClass(order.status)} mt-2 whitespace-normal!`}
++              className={`${statusBadgeClass(order.status, { wrap: true })} mt-2`}
+             >
+               {t(`order.status.${order.status}`)}
+             </span>
+diff --git a/apps/web/src/features/orders/SignInFirst.test.tsx b/apps/web/src/features/orders/SignInFirst.test.tsx
+index fa492502..45af2dc2 100644
+--- a/apps/web/src/features/orders/SignInFirst.test.tsx
++++ b/apps/web/src/features/orders/SignInFirst.test.tsx
+@@ -42,4 +42,10 @@ describe('the orders pages signed out', () => {
+       { h1: ['Your orders'], signIn: true },
+     ]);
+   });
++
++  it('give /orders/:id one h1 during the session check', () => {
++    visitor.session = { status: 'unknown' };
++    expect(headingsOfLevelOne(render(<OrderPage />))).toEqual(['Your order']);
++    visitor.session = { status: 'signed-out' };
++  });
+ });
+diff --git a/apps/web/src/shared/i18n/locales/en.json b/apps/web/src/shared/i18n/locales/en.json
+index 5d05587c..937ff547 100644
+--- a/apps/web/src/shared/i18n/locales/en.json
++++ b/apps/web/src/shared/i18n/locales/en.json
+@@ -20,6 +20,16 @@
+   "home.body": "Signature bowls and sides, with calories and prices. Try the demo to see the customer and admin views side by side, no account needed.",
+   "admin.title": "Admin",
+   "admin.body": "This tab has its own admin session, separate from the customer view.",
++  "admin.orders.title": "Orders board",
++  "admin.orders.loading": "Loading the orders…",
++  "admin.orders.none": "No orders",
++  "admin.orders.startPreparing": "Start preparing",
++  "admin.orders.sendOut": "Send out for delivery",
++  "admin.orders.markDelivered": "Mark delivered",
++  "admin.orders.cancel": "Cancel",
++  "admin.orders.cancelTitle": "Cancel order #{number}?",
++  "admin.orders.reason": "Reason",
++  "admin.orders.reasonMissing": "Write why the order is cancelled.",
+   "menu.bowls": "Signature bowls",
+   "menu.sides": "Sides",
+   "menu.loading": "Loading the menu…",
+@@ -128,6 +138,7 @@
+   "pay.notDone": "That did not go through. Try again.",
+   "order.loading": "Loading your order…",
+   "order.notFound": "We cannot find this order.",
++  "order.heading": "Your order",
+   "orders.title": "Your orders",
+   "orders.signInIntro": "Start a demo or sign in to see your orders.",
+   "orders.loading": "Loading your orders…",
+diff --git a/apps/web/src/shared/i18n/locales/vi.json b/apps/web/src/shared/i18n/locales/vi.json
+index 3e3de6dd..6c9a9e78 100644
+--- a/apps/web/src/shared/i18n/locales/vi.json
++++ b/apps/web/src/shared/i18n/locales/vi.json
+@@ -20,6 +20,16 @@
+   "home.body": "Bát poke đặc trưng và món ăn kèm, có lượng calo và giá. Dùng thử demo để xem giao diện khách hàng và quản trị song song, không cần tài khoản.",
+   "admin.title": "Quản trị",
+   "admin.body": "Tab này có phiên quản trị riêng, tách biệt với giao diện khách hàng.",
++  "admin.orders.title": "Bảng đơn hàng",
++  "admin.orders.loading": "Đang tải các đơn hàng…",
++  "admin.orders.none": "Chưa có đơn nào",
++  "admin.orders.startPreparing": "Bắt đầu chuẩn bị",
++  "admin.orders.sendOut": "Bắt đầu giao hàng",
++  "admin.orders.markDelivered": "Đánh dấu đã giao",
++  "admin.orders.cancel": "Hủy",
++  "admin.orders.cancelTitle": "Hủy đơn hàng #{number}?",
++  "admin.orders.reason": "Lý do",
++  "admin.orders.reasonMissing": "Hãy ghi lý do hủy đơn.",
+   "menu.bowls": "Bát poke đặc trưng",
+   "menu.sides": "Món ăn kèm",
+   "menu.loading": "Đang tải thực đơn…",
+@@ -128,6 +138,7 @@
+   "pay.notDone": "Thao tác chưa thực hiện được. Vui lòng thử lại.",
+   "order.loading": "Đang tải đơn hàng…",
+   "order.notFound": "Không tìm thấy đơn hàng này.",
++  "order.heading": "Đơn hàng của bạn",
+   "orders.title": "Đơn hàng của bạn",
+   "orders.signInIntro": "Dùng thử demo hoặc đăng nhập để xem đơn hàng của bạn.",
+   "orders.loading": "Đang tải danh sách đơn hàng…",
+diff --git a/apps/web/src/shared/ui/classes.test.ts b/apps/web/src/shared/ui/classes.test.ts
+new file mode 100644
+index 00000000..62fdb89f
+--- /dev/null
++++ b/apps/web/src/shared/ui/classes.test.ts
+@@ -0,0 +1,18 @@
++import { describe, expect, it } from 'vitest';
++import { statusBadgeClass } from './classes.js';
++
++const classesOf = (classes: string) => classes.split(' ');
++
++describe('statusBadgeClass', () => {
++  it('lets a badge wrap with the wrap option: whitespace-normal, not whitespace-nowrap', () => {
++    const wrapping = classesOf(statusBadgeClass('OUT_FOR_DELIVERY', { wrap: true }));
++    expect(wrapping).toContain('whitespace-normal');
++    expect(wrapping).not.toContain('whitespace-nowrap');
++  });
++
++  it('keeps whitespace-nowrap without the wrap option', () => {
++    const kept = classesOf(statusBadgeClass('OUT_FOR_DELIVERY'));
++    expect(kept).toContain('whitespace-nowrap');
++    expect(kept).not.toContain('whitespace-normal');
++  });
++});
+diff --git a/apps/web/src/shared/ui/classes.ts b/apps/web/src/shared/ui/classes.ts
+index fe2b9476..9edb502d 100644
+--- a/apps/web/src/shared/ui/classes.ts
++++ b/apps/web/src/shared/ui/classes.ts
+@@ -22,7 +22,8 @@ export function priceClass(size: keyof typeof PRICE_SIZES = 'xl'): string {
+   return `font-display font-semibold whitespace-nowrap text-ink tabular-nums ${PRICE_SIZES[size]}`;
+ }
+ 
+-const PILL = 'inline-flex items-center rounded-full whitespace-nowrap';
++const PILL_SHAPE = 'inline-flex items-center rounded-full';
++const PILL = `${PILL_SHAPE} whitespace-nowrap`;
+ 
+ export const kcalPillClass = `${PILL} ${iconClass('flame')} gap-1.5 bg-surface-muted py-1 pr-3 pl-2 text-sm font-medium text-ink tabular-nums before:bg-brand`;
+ 
+@@ -50,6 +51,6 @@ const STATUS_LOOKS: Record<OrderStatusView, string> = {
+   CANCELLED: `${iconClass('x')} bg-danger-soft text-danger`,
+ };
+ 
+-export function statusBadgeClass(status: OrderStatusView): string {
+-  return `${PILL} gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold ${STATUS_LOOKS[status]}`;
++export function statusBadgeClass(status: OrderStatusView, { wrap = false } = {}): string {
++  return `${PILL_SHAPE} ${wrap ? 'whitespace-normal' : 'whitespace-nowrap'} gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold ${STATUS_LOOKS[status]}`;
+ }

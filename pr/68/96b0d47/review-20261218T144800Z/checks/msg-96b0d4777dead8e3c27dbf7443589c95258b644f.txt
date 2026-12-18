@@ -1,0 +1,35 @@
+fix(admin): let the admin's email break so no admin page scrolls sideways
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.test.tsx b/apps/web/src/features/admin/layout/AdminLayout.test.tsx
+index d79b03cb..358713f0 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.test.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.test.tsx
+@@ -82,6 +82,12 @@ describe('AdminLayout', () => {
+     ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
+   });
+ 
++  it("lets the admin's email break on a narrow phone, so the page never scrolls sideways", () => {
++    const html = renderAdmin({ customer: SIGNED_OUT, admin: signedIn(ADMIN) });
++    const line = /data-testid="admin-user" class="([^"]*)"/.exec(html)?.[1]?.split(' ');
++    expect(line).toEqual(expect.arrayContaining(['min-w-0', 'wrap-break-word']));
++  });
++
+   it('replaces the page with /admin/login once the admin slot signs out', () => {
+     expect(renderAdmin({ customer: signedIn(GUEST), admin: signedIn(ADMIN) })).toContain(
+       'Demo admin',
+diff --git a/apps/web/src/features/admin/layout/AdminLayout.tsx b/apps/web/src/features/admin/layout/AdminLayout.tsx
+index e8c29748..d0142622 100644
+--- a/apps/web/src/features/admin/layout/AdminLayout.tsx
++++ b/apps/web/src/features/admin/layout/AdminLayout.tsx
+@@ -31,7 +31,7 @@ export function AdminLayout() {
+     <div data-testid="admin-layout" className="flex flex-col gap-6">
+       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
+         <h1 className="text-3xl font-semibold tracking-tight">{t('admin.title')}</h1>
+-        <p data-testid="admin-user" className="text-sm text-muted">
++        <p data-testid="admin-user" className="min-w-0 text-sm wrap-break-word text-muted">
+           <span className="font-semibold text-ink">{session.user.name}</span> {session.user.email}
+         </p>
+         <nav aria-label={t('admin.title')} className="flex basis-full flex-wrap gap-1">

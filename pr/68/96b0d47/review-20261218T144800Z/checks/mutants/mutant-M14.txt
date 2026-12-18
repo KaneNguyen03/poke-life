@@ -1,0 +1,46 @@
+M14 a navigation entry pointing elsewhere
+file apps/web/src/features/admin/layout/AdminLayout.tsx
+--- old
+<NavLink to="/admin/orders"
+--- new
+<NavLink to="/admin/stats"
+command: vitest run src/features/admin/layout/AdminLayout.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx (5 tests | 1 failed) 49ms
+   ❯ AdminLayout (5)
+     × links its navigation to the admin home and the orders board, marking the page shown 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  14:40:02
+   Duration  642ms (import 55%, transform 32%, tests 11%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > links its navigation to the admin home and the orders board, marking the page shown
+AssertionError: expected [ 'Home /admin current', …(1) ] to deeply equal [ 'Home /admin current', …(1) ]
+
+- Expected
++ Received
+
+  [
+    "Home /admin current",
+-   "Orders board /admin/orders",
++   "Orders board /admin/stats",
+  ]
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:82:7
+     80|           `${label} ${/href="([^"]*)"/.exec(attributes)?.[1] ?? 'no hr…
+     81|       ),
+     82|     ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
+       |       ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,55 @@
+M2 a button on a Delivered card
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+  const moves = adminMoves(order.status);
+
+--- new
+  const moves = order.status === 'DELIVERED' ? [{ to: 'CANCELLED' as const, label: 'admin.orders.cancel' as const, needsReason: false }] : adminMoves(order.status);
+
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (8 tests | 1 failed) 102ms
+   ❯ the orders board (7)
+     × offers only the legal next statuses on each card, and none once delivered or cancelled 18ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  14:39:41
+   Duration  777ms (import 52%, transform 31%, tests 17%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > offers only the legal next statuses on each card, and none once delivered or cancelled
+AssertionError: expected [ …(5) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+@@ -9,8 +9,10 @@
+    ],
+    [
+      "Mark delivered",
+      "Cancel",
+    ],
+-   [],
++   [
++     "Cancel",
++   ],
+    [],
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:59:70
+     57|
+     58|   it('offers only the legal next statuses on each card, and none once …
+     59|     expect(STATUSES.map((status) => buttons(render(oneOf(status))))).t…
+       |                                                                      ^
+     60|       ['Start preparing', 'Cancel'],
+     61|       ['Send out for delivery', 'Cancel'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

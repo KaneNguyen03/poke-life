@@ -1,0 +1,100 @@
+M1 a third button on a Placed card
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+  const moves = adminMoves(order.status);
+
+--- new
+  const moves = [...adminMoves(order.status), ...(order.status === 'PLACED' ? [{ to: 'DELIVERED' as const, label: 'admin.orders.markDelivered' as const, needsReason: false }] : [])];
+
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (8 tests | 3 failed) 102ms
+   ❯ the orders board (7)
+     × a PLACED card shows exactly "Start preparing" and "Cancel" 63ms
+     × offers only the legal next statuses on each card, and none once delivered or cancelled 11ms
+     × labels the moves in Vietnamese 3ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 5 passed (8)
+   Start at  14:39:40
+   Duration  1.27s (import 61%, transform 29%, tests 10%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > a PLACED card shows exactly "Start preparing" and "Cancel"
+AssertionError: expected [ 'Start preparing', 'Cancel', …(1) ] to deeply equal [ 'Start preparing', 'Cancel' ]
+
+- Expected
++ Received
+
+  [
+    "Start preparing",
+    "Cancel",
++   "Mark delivered",
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:55:46
+     53| describe('the orders board', () => {
+     54|   it('a PLACED card shows exactly "Start preparing" and "Cancel"', () …
+     55|     expect(buttons(render(oneOf('PLACED')))).toEqual(['Start preparing…
+       |                                              ^
+     56|   });
+     57|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > offers only the legal next statuses on each card, and none once delivered or cancelled
+AssertionError: expected [ [ 'Start preparing', …(2) ], …(4) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,10 @@
+  [
+    [
+      "Start preparing",
+      "Cancel",
++     "Mark delivered",
+    ],
+    [
+      "Send out for delivery",
+      "Cancel",
+    ],
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:59:70
+     57|
+     58|   it('offers only the legal next statuses on each card, and none once …
+     59|     expect(STATUSES.map((status) => buttons(render(oneOf(status))))).t…
+       |                                                                      ^
+     60|       ['Start preparing', 'Cancel'],
+     61|       ['Send out for delivery', 'Cancel'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > labels the moves in Vietnamese
+AssertionError: expected [ 'Bắt đầu chuẩn bị', 'Hủy', …(1) ] to deeply equal [ 'Bắt đầu chuẩn bị', 'Hủy' ]
+
+- Expected
++ Received
+
+  [
+    "Bắt đầu chuẩn bị",
+    "Hủy",
++   "Đánh dấu đã giao",
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:70:64
+     68|
+     69|   it('labels the moves in Vietnamese', () => {
+     70|     expect(buttons(render(oneOf('PLACED'), { locale: 'vi' }))).toEqual…
+       |                                                                ^
+     71|   });
+     72|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

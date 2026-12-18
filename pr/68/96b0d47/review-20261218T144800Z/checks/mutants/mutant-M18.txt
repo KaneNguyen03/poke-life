@@ -1,0 +1,46 @@
+M18 the nav loses its label
+file apps/web/src/features/admin/layout/AdminLayout.tsx
+--- old
+<nav aria-label={t('admin.title')}
+--- new
+<nav
+command: vitest run src/features/admin/layout/AdminLayout.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx (5 tests | 1 failed) 57ms
+   ❯ AdminLayout (5)
+     × links its navigation to the admin home and the orders board, marking the page shown 15ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  14:40:08
+   Duration  678ms (import 66%, transform 18%, tests 14%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > links its navigation to the admin home and the orders board, marking the page shown
+AssertionError: expected [] to deeply equal [ 'Home /admin current', …(1) ]
+
+- Expected
++ Received
+
+- [
+-   "Home /admin current",
+-   "Orders board /admin/orders",
+- ]
++ []
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:82:7
+     80|           `${label} ${/href="([^"]*)"/.exec(attributes)?.[1] ?? 'no hr…
+     81|       ),
+     82|     ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
+       |       ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

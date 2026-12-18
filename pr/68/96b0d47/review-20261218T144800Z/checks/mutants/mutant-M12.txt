@@ -1,0 +1,54 @@
+M12 no h1 on /pay while loading
+file apps/web/src/features/checkout/PayPage.tsx
+--- old
+  if (!order.data) return <OrderPending error={order.error} />;
+--- new
+  if (!order.data) return order.error ? <OrderPending error={order.error} /> : <p role="status">{'Loading your order…'}</p>;
+command: vitest run src/features/checkout/PayPage.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/checkout/PayPage.test.tsx (31 tests | 1 failed) 73ms
+   ❯ the pay page before its order shows (1)
+     × has exactly one h1 while loading and on an error, not found or another 11ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 passed (31)
+   Start at  14:39:58
+   Duration  666ms (import 56%, transform 29%, tests 15%, worker 1%)
+
+(node:3970245) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/PayPage.test.tsx > the pay page before its order shows > has exactly one h1 while loading and on an error, not found or another
+AssertionError: expected [ [], [ 'Your order' ], …(1) ] to deeply equal [ [ 'Your order' ], …(2) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,7 @@
+  [
+-   [
+-     "Your order",
+-   ],
++   [],
+    [
+      "Your order",
+    ],
+    [
+      "Your order",
+
+ ❯ src/features/checkout/PayPage.test.tsx:232:7
+    230|         headingsOfLevelOne(page(error)),
+    231|       ),
+    232|     ).toEqual([['Your order'], ['Your order'], ['Your order']]);
+       |       ^
+    233|   });
+    234| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,79 @@
+M15 the columns in another order
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+  'PLACED',
+  'PREPARING',
+
+--- new
+  'PREPARING',
+  'PLACED',
+
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (8 tests | 2 failed) 94ms
+   ❯ the orders board (7)
+     × puts each order in its status column, with its number, time, lines, total and a badge that wraps 12ms
+     × asks the API for each column by its status 2ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  14:40:03
+   Duration  780ms (import 60%, transform 23%, tests 16%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > puts each order in its status column, with its number, time, lines, total and a badge that wraps
+AssertionError: expected [ 'PREPARING Preparing', …(4) ] to deeply equal [ 'PLACED Placed', …(4) ]
+
+- Expected
++ Received
+
+  [
+-   "PLACED Placed",
+    "PREPARING Preparing",
++   "PLACED Placed",
+    "OUT_FOR_DELIVERY Out for delivery",
+    "DELIVERED Delivered",
+    "CANCELLED Cancelled",
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:104:7
+    102|         ([, status, title]) => `${status ?? ''} ${title ?? ''}`,
+    103|       ),
+    104|     ).toEqual([
+       |       ^
+    105|       'PLACED Placed',
+    106|       'PREPARING Preparing',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > asks the API for each column by its status
+AssertionError: expected [ …(5) ] to deeply equal [ '/admin/orders?status=PLACED', …(4) ]
+
+- Expected
++ Received
+
+  [
+-   "/admin/orders?status=PLACED",
+    "/admin/orders?status=PREPARING",
++   "/admin/orders?status=PLACED",
+    "/admin/orders?status=OUT_FOR_DELIVERY",
+    "/admin/orders?status=DELIVERED",
+    "/admin/orders?status=CANCELLED",
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:139:19
+    137|     const query = boardQuery(client, 'admin');
+    138|     await query.queryFn?.({} as never);
+    139|     expect(asked).toEqual(STATUSES.map((status) => `/admin/orders?stat…
+       |                   ^
+    140|   });
+    141| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
