@@ -22,7 +22,8 @@ export function priceClass(size: keyof typeof PRICE_SIZES = 'xl'): string {
   return `font-display font-semibold whitespace-nowrap text-ink tabular-nums ${PRICE_SIZES[size]}`;
 }
 
-const PILL = 'inline-flex items-center rounded-full whitespace-nowrap';
+const PILL_SHAPE = 'inline-flex items-center rounded-full';
+const PILL = `${PILL_SHAPE} whitespace-nowrap`;
 
 export const kcalPillClass = `${PILL} ${iconClass('flame')} gap-1.5 bg-surface-muted py-1 pr-3 pl-2 text-sm font-medium text-ink tabular-nums before:bg-brand`;
 
@@ -50,6 +51,6 @@ const STATUS_LOOKS: Record<OrderStatusView, string> = {
   CANCELLED: `${iconClass('x')} bg-danger-soft text-danger`,
 };
 
-export function statusBadgeClass(status: OrderStatusView): string {
-  return `${PILL} gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold ${STATUS_LOOKS[status]}`;
+export function statusBadgeClass(status: OrderStatusView, { wrap = false } = {}): string {
+  return `${PILL_SHAPE} ${wrap ? 'whitespace-normal' : 'whitespace-nowrap'} gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold ${STATUS_LOOKS[status]}`;
 }

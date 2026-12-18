@@ -86,7 +86,7 @@ export function OrdersView({
             </div>
             <span
               data-field="status"
-              className={`${statusBadgeClass(order.status)} mt-2 whitespace-normal!`}
+              className={`${statusBadgeClass(order.status, { wrap: true })} mt-2`}
             >
               {t(`order.status.${order.status}`)}
             </span>

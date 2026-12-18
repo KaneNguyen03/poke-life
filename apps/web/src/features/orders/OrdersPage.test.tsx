@@ -190,3 +190,21 @@ describe('the one main action of each orders state (design §7.4.1)', () => {
     ]);
   });
 });
+
+describe('the badges and the classes of /orders', () => {
+  it('let every status badge wrap, and no class ends in !', () => {
+    const html = render([orderView({ status: 'OUT_FOR_DELIVERY' }), numbered(41)]);
+    const badges = [...html.matchAll(/<span data-field="status" class="([^"]*)"/g)].map(
+      ([, list = '']) => list.split(' '),
+    );
+    const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list = '']) =>
+      list.split(' '),
+    );
+    expect(badges).toHaveLength(2);
+    for (const badge of badges) {
+      expect(badge).toContain('whitespace-normal');
+      expect(badge).not.toContain('whitespace-nowrap');
+    }
+    expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
+  });
+});

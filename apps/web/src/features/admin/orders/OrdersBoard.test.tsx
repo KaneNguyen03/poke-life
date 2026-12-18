@@ -1,0 +1,151 @@
+import type { OrderView } from '@poke-life/contracts';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Parser } from '../../../shared/api/client.js';
+import { I18nProvider } from '../../../shared/i18n/i18n.js';
+import type { Locale } from '../../../shared/i18n/messages.js';
+import { orderView, solidActions } from '../../checkout/test-orders.js';
+import { BoardView, boardQuery, reasonFrom } from './OrdersBoard.js';
+
+const STATUSES = ['PLACED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;
+
+const card = (status: OrderView['status'], number: number) =>
+  orderView({
+    id: `00000000-0000-4000-8000-0000000009${String(number).padStart(2, '0')}`,
+    number,
+    status,
+    lines: [
+      {
+        id: `00000000-0000-4000-8000-000000000a${String(number).padStart(2, '0')}`,
+        kind: 'PRODUCT',
+        productId: '00000000-0000-4000-8000-000000000b01',
+        nameEn: 'Miso soup',
+        nameVi: 'Súp miso',
+        unitPriceVnd: 25000,
+        unitKcal: 80,
+        quantity: 2,
+        ingredients: [],
+      },
+    ],
+  });
+
+const render = (
+  board: readonly (readonly OrderView[])[] | undefined,
+  { error = null, locale = 'en' }: { error?: unknown; locale?: Locale } = {},
+) =>
+  renderToStaticMarkup(
+    <I18nProvider initialLocale={locale}>
+      <BoardView board={board} error={error} onMove={() => Promise.resolve()} />
+    </I18nProvider>,
+  ).replaceAll('<!-- -->', '');
+
+const oneOf = (status: OrderView['status']) =>
+  STATUSES.map((column) => (column === status ? [card(status, 7)] : []));
+
+const cardOf = (html: string) => /<li data-order-id="[^"]*"[^>]*>.*<\/li>/s.exec(html)?.[0] ?? '';
+const buttons = (html: string) =>
+  [
+    ...cardOf(html)
+      .replace(/<dialog.*<\/dialog>/s, '')
+      .matchAll(/<button[^>]*type="button"[^>]*>([^<]*)<\/button>/g),
+  ].map(([, label]) => label);
+
+describe('the orders board', () => {
+  it('a PLACED card shows exactly "Start preparing" and "Cancel"', () => {
+    expect(buttons(render(oneOf('PLACED')))).toEqual(['Start preparing', 'Cancel']);
+  });
+
+  it('offers only the legal next statuses on each card, and none once delivered or cancelled', () => {
+    expect(STATUSES.map((status) => buttons(render(oneOf(status))))).toEqual([
+      ['Start preparing', 'Cancel'],
+      ['Send out for delivery', 'Cancel'],
+      ['Mark delivered', 'Cancel'],
+      [],
+      [],
+    ]);
+  });
+
+  it('labels the moves in Vietnamese', () => {
+    expect(buttons(render(oneOf('PLACED'), { locale: 'vi' }))).toEqual(['Bắt đầu chuẩn bị', 'Hủy']);
+  });
+
+  it('an OUT_FOR_DELIVERY cancel needs a reason: its Cancel opens a dialog with a required Reason, and a blank reason is refused', () => {
+    const asks = (status: OrderView['status']) => {
+      const html = cardOf(render(oneOf(status)));
+      return {
+        opensDialog: /aria-haspopup="dialog"[^>]*>Cancel</.test(html),
+        reason: /<dialog[^>]*>.*<label[^>]*>Reason<\/label><input[^>]*required=""/s.test(html),
+      };
+    };
+    expect([asks('PLACED'), asks('PREPARING'), asks('OUT_FOR_DELIVERY')]).toEqual([
+      { opensDialog: false, reason: false },
+      { opensDialog: false, reason: false },
+      { opensDialog: true, reason: true },
+    ]);
+    const form = (reason: string) => {
+      const data = new FormData();
+      data.set('reason', reason);
+      return data;
+    };
+    expect([form(''), form('   '), form(' The rider fell ill ')].map(reasonFrom)).toEqual([
+      null,
+      null,
+      'The rider fell ill',
+    ]);
+  });
+
+  it('puts each order in its status column, with its number, time, lines, total and a badge that wraps', () => {
+    const html = render(oneOf('OUT_FOR_DELIVERY'));
+    expect(
+      [...html.matchAll(/<section data-status="(\w+)"[^>]*><h3[^>]*>([^<]*)</g)].map(
+        ([, status, title]) => `${status ?? ''} ${title ?? ''}`,
+      ),
+    ).toEqual([
+      'PLACED Placed',
+      'PREPARING Preparing',
+      'OUT_FOR_DELIVERY Out for delivery',
+      'DELIVERED Delivered',
+      'CANCELLED Cancelled',
+    ]);
+    expect(html.match(/No orders/g)).toHaveLength(4);
+    const shown = cardOf(html);
+    expect(shown).toContain('>#7</h4>');
+    expect(shown).toContain('<time dateTime="2026-12-04T00:00:00.000Z"');
+    expect(shown).toContain('<li>Miso soup × 2</li>');
+    expect(shown).toContain('>115,000\u00a0₫</p>');
+    const badge = /<span data-field="status" class="([^"]*)">Out for delivery</.exec(shown)?.[1];
+    expect(badge?.split(' ')).toContain('whitespace-normal');
+    expect(badge?.split(' ')).not.toContain('whitespace-nowrap');
+  });
+
+  it('says it is loading, and shows a failed load as an alert', () => {
+    expect(render(undefined)).toContain('role="status" class="text-muted">Loading the orders…<');
+    expect(render(undefined, { error: new Error('offline') })).toMatch(
+      /role="alert"[^>]*>Something went wrong\. Try again\.</,
+    );
+  });
+
+  it('asks the API for each column by its status', async () => {
+    const asked: string[] = [];
+    const client = {
+      request: <T,>(path: string, parser: Parser<T>) => {
+        asked.push(path);
+        return Promise.resolve(parser.parse([]));
+      },
+    };
+    const query = boardQuery(client, 'admin');
+    await query.queryFn?.({} as never);
+    expect(asked).toEqual(STATUSES.map((status) => `/admin/orders?status=${status}`));
+  });
+});
+
+describe('the one main action of each board state (design §7.4.1)', () => {
+  it('is none: empty, with an order in every column, and with the reason dialog open', () => {
+    const empty = render(STATUSES.map(() => []));
+    const full = render(STATUSES.map((status, index) => [card(status, index + 1)]));
+    const dialog = /<dialog[^>]*>.*<\/dialog>/s.exec(render(oneOf('OUT_FOR_DELIVERY')))?.[0] ?? '';
+    expect([solidActions(empty), solidActions(full), solidActions(dialog)]).toEqual([[], [], []]);
+    expect(dialog).toMatch(/<button type="submit" class="[^"]*text-danger[^"]*">Cancel order</);
+    expect(dialog).toMatch(/<button type="button" class="[^"]*border-line-strong[^"]*">Keep it</);
+  });
+});

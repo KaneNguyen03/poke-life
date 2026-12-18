@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import type { SessionState } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
-import { orderView, solidActions } from '../checkout/test-orders.js';
+import { headingsOfLevelOne, orderView, solidActions } from '../checkout/test-orders.js';
 import {
   OrderPending,
   OrderPlacedScreen,
@@ -142,5 +142,23 @@ describe('the one main action of each order-placed state (design §7.4.1)', () =
         orderView({ status: 'CANCELLED', paymentStatus: 'VOIDED' }),
       ].map((order) => solidActions(screen(guest, order))),
     ).toEqual([['Pay now'], [], []]);
+  });
+});
+
+describe('the order-placed page before its order shows', () => {
+  it('has exactly one h1 while loading and on an error, not found or another', () => {
+    const screen = (error: unknown) =>
+      renderToStaticMarkup(
+        <I18nProvider initialLocale="en">
+          <MemoryRouter>
+            <OrderPlacedScreen session={{ status: 'signed-out' }} order={undefined} error={error} />
+          </MemoryRouter>
+        </I18nProvider>,
+      );
+    expect(
+      [null, new ApiError(404, 'NOT_FOUND'), new ApiError(500, 'INTERNAL')].map((error) =>
+        headingsOfLevelOne(screen(error)),
+      ),
+    ).toEqual([['Your order'], ['Your order'], ['Your order']]);
   });
 });

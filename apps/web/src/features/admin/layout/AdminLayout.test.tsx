@@ -71,6 +71,17 @@ describe('AdminLayout', () => {
     expect(html).not.toContain('navigate:');
   });
 
+  it('links its navigation to the admin home and the orders board, marking the page shown', () => {
+    const html = renderAdmin({ customer: SIGNED_OUT, admin: signedIn(ADMIN) });
+    const nav = /<nav aria-label="Admin"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? '';
+    expect(
+      [...nav.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map(
+        ([, attributes = '', label = '']) =>
+          `${label} ${/href="([^"]*)"/.exec(attributes)?.[1] ?? 'no href'}${attributes.includes('aria-current="page"') ? ' current' : ''}`,
+      ),
+    ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
+  });
+
   it('replaces the page with /admin/login once the admin slot signs out', () => {
     expect(renderAdmin({ customer: signedIn(GUEST), admin: signedIn(ADMIN) })).toContain(
       'Demo admin',

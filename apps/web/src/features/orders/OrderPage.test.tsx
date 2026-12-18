@@ -1,12 +1,13 @@
 import type { OrderEventView, OrderView } from '@poke-life/contracts';
 import type * as Domain from '@poke-life/domain';
+import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import type { Locale } from '../../shared/i18n/messages.js';
-import { orderView, solidActions } from '../checkout/test-orders.js';
+import { event, headingsOfLevelOne, orderView, solidActions } from '../checkout/test-orders.js';
 import {
   afterRefetch,
   CANCEL_IDLE,
@@ -14,7 +15,7 @@ import {
   orderMovedUnderneath,
   type CancelState,
 } from './order-cancel.js';
-import { OrderScreen } from './OrderPage.js';
+import { OrderDetail, OrderScreen } from './OrderPage.js';
 
 const domain = vi.hoisted(() => ({
   table: null as ((from: string, to: string, actor: string) => boolean) | null,
@@ -338,6 +339,68 @@ describe('the status badge', () => {
       'Out for delivery icon-bike',
       'Delivered icon-check',
       'Cancelled icon-x',
+    ]);
+  });
+});
+
+describe('the badge and the classes of /orders/:id', () => {
+  it('lets the status badge wrap, and no class ends in !', () => {
+    const html = render(orderView({ status: 'OUT_FOR_DELIVERY' }));
+    const badge = /<span data-field="status" class="([^"]*)"/.exec(html)?.[1]?.split(' ');
+    const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list = '']) =>
+      list.split(' '),
+    );
+    expect(badge).toContain('whitespace-normal');
+    expect(badge).not.toContain('whitespace-nowrap');
+    expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
+  });
+});
+
+describe('the order page before its order shows', () => {
+  it('has exactly one h1 while loading and on an error, not found or another', () => {
+    expect(
+      [undefined, new ApiError(404, 'NOT_FOUND'), new ApiError(500, 'INTERNAL')].map((error) =>
+        headingsOfLevelOne(render(undefined, { error: error ?? null })),
+      ),
+    ).toEqual([['Your order'], ['Your order'], ['Your order']]);
+  });
+});
+
+function OrderUpdates({ first, later }: { first: OrderView; later: OrderView[] }) {
+  const [shown, setShown] = useState(0);
+  if (shown < later.length) setShown(shown + 1);
+  const noop = () => undefined;
+  return OrderDetail({
+    order: later[shown - 1] ?? first,
+    cancel: { state: CANCEL_IDLE, onAsk: noop, onKeep: noop, onConfirm: noop },
+  });
+}
+
+describe('the live region of the order page', () => {
+  const placed = orderView();
+  const preparing = orderView({
+    status: 'PREPARING',
+    events: [event('PLACED', 'system'), at('PREPARING', 'admin', '2026-12-04T00:05:00.000Z')],
+  });
+  const region = (locale: Locale, first: OrderView, ...later: OrderView[]) =>
+    /<p aria-live="polite"[^>]*>([^<]*)<\/p>/.exec(
+      renderToStaticMarkup(
+        <I18nProvider initialLocale={locale}>
+          <MemoryRouter>
+            <OrderUpdates first={first} later={later} />
+          </MemoryRouter>
+        </I18nProvider>,
+      ),
+    )?.[1];
+
+  it('is empty on the first render', () => {
+    expect([region('en', placed), region('en', preparing)]).toEqual(['', '']);
+  });
+
+  it('holds the later status word after the order renders again, in English and Vietnamese', () => {
+    expect([region('en', placed, preparing), region('vi', placed, preparing)]).toEqual([
+      'Preparing',
+      'Đang chuẩn bị',
     ]);
   });
 });
