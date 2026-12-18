@@ -26,7 +26,7 @@ import { changedFiles, isMain, matchesAny, prContext, repo, root } from './lib.m
 
 export const FIX_MAX_FILES = 10;
 const DEPS_TITLE = /^(chore|fix|build)\(deps\)!?: /;
-const DEPS_PATHS = [
+export const DEPS_PATHS = [
   'package.json',
   'apps/*/package.json',
   'packages/*/package.json',

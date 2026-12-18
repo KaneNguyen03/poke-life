@@ -16,13 +16,10 @@ export const isMain = (meta) =>
 
 const literal = (s) => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 
-// `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross;
-// `{a,b}` is either. Anchored at both ends.
-export function globToRegExp(glob) {
+const translate = (glob) => {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
-    const close = c === '{' ? glob.indexOf('}', i) : -1;
     if (c === '*' && glob[i + 1] === '*') {
       i++;
       if (glob[i + 1] === '/') {
@@ -31,16 +28,29 @@ export function globToRegExp(glob) {
       } else re += '.*';
     } else if (c === '*') re += '[^/]*';
     else if (c === '?') re += '[^/]';
-    else if (close > i) {
-      re += `(?:${glob
-        .slice(i + 1, close)
-        .split(',')
-        .map(literal)
-        .join('|')})`;
-      i = close;
-    } else re += literal(c);
+    else re += literal(c);
   }
-  return new RegExp(`^${re}$`);
+  return re;
+};
+
+// `{a,b}` expands first, as in a shell; an unbalanced, nested or comma-less brace throws. Then
+// `**` crosses directories and `**/` takes whole folders only; `*` and `?` do not cross. Anchored
+// at both ends.
+export function globToRegExp(glob) {
+  const refuse = (why) => {
+    throw new Error(`glob "${glob}": ${why}`);
+  };
+  const expand = (part) => {
+    const [open, close] = [part.indexOf('{'), part.indexOf('}')];
+    if (open < 0 && close < 0) return [part];
+    if (open < 0 || close < open) refuse('unbalanced braces');
+    const inside = part.slice(open + 1, close);
+    if (inside.includes('{')) refuse('nested braces');
+    if (!inside.includes(',')) refuse('a brace without a comma');
+    const [before, after] = [part.slice(0, open), part.slice(close + 1)];
+    return inside.split(',').flatMap((alt) => expand(before + alt + after));
+  };
+  return new RegExp(`^(?:${expand(glob).map(translate).join('|')})$`);
 }
 
 export const matchesAny = (path, globs) => globs.some((g) => globToRegExp(g).test(path));

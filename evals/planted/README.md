@@ -21,10 +21,10 @@ breaks each review makes (`add-case.mjs`), so the set grows from real findings, 
 
 ```sh
 npm ci
-node evals/planted/run.mjs                      # tier pr, as CI runs it (52 cases)
+node evals/planted/run.mjs                      # tier pr, as CI runs it (57 cases)
 node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
 npm run db:migrate && node evals/planted/run.mjs --tier db   # this checkout's own database
-node evals/planted/run.mjs --tier v1            # the v1 defects the register calls done (18 cases)
+node evals/planted/run.mjs --tier v1            # the v1 defects the register calls done (19 cases)
 node evals/planted/run.test.mjs                 # the runner's own test (under a minute)
 node evals/planted/run.mjs --help
 ```
@@ -140,7 +140,7 @@ from the tip of the base branch) and runs that runner against the PR's tree:
 As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is
 labelled `harness`.
 
-## Cases (2026-12-02): 52 in `pr`, 20 in `db`, 18 in `v1`
+## Cases (2026-12-17): 57 in `pr`, 21 in `db`, 19 in `v1`
 
 | Source                                      | Cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Check                                        |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -156,6 +156,8 @@ labelled `harness`.
 | #21, first review, B1-B3, S2, S4, S6        | v1 defects put back in v2: any order transition, payments back to PENDING, kcal ignores portions, a `JWT_SECRET` fallback, an unvalidated body, no schema passes, a no-op boot check and guard, the audit step made to pass always or commented out, a second Prisma client, `lint` reaching `--fix`, a second data store, a custom-bowl product kind or flag, a Customers table; logout revoking everyone (`db`)                                                                               | `unit`, `api`, `defect-register` (tier `v1`) |
 | Decision 13 (2026-12-02), v1 M1             | a v1-style spec whose only check is `expect(controller).toBeDefined()`                                                                                                                                                                                                                                                                                                                                                                                                                          | `guards-selftest` (tier `v1`)                |
 | #37, first review, SF2                      | the `guards-selftest` step that runs the M1 guard deleted                                                                                                                                                                                                                                                                                                                                                                                                                                       | `defect-register` (tier `v1`)                |
+| #62, the three reviews: S1, S2 and N1       | `npm run lint`, as the CI job runs it, refuses by rule id: `orders` importing `users`, and `src/common` importing a module (`poke/module-boundaries`); `node:fs` in `packages/domain`, and in `packages/contracts` (`poke/pure-imports`). A rule switched off for a case's file, folder or workspace leaves that case uncaught; what no case sees is in `docs/architecture.md`                                                                                                                  | `lint`                                       |
+| #65, review N2                              | one case plants a forbidden import in each of today's ten module folders of `apps/api` and in `src/common`; `npm run lint` must refuse all eleven, so a rule switched off for any one of them leaves it uncaught; a module folder added later is not covered                                                                                                                                                                                                                                    | `lint`                                       |
 
 ## Breaks that are not cases, and why
 
