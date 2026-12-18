@@ -7,7 +7,7 @@ import { ApiError } from '../../shared/api/api-error.js';
 import type { Parser } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import type { Locale } from '../../shared/i18n/messages.js';
-import { orderView } from '../checkout/test-orders.js';
+import { orderView, solidActions } from '../checkout/test-orders.js';
 import { historyQuery, OrdersView } from './OrdersPage.js';
 import { SignInFirst } from './SignInFirst.js';
 
@@ -169,5 +169,24 @@ describe('a visitor who is not signed in', () => {
     expect(html).toContain('>Try the demo</button>');
     expect(html).toMatch(/<input[^>]*name="email"/);
     expect(html).toMatch(/<input[^>]*name="password"/);
+  });
+});
+
+describe('the one main action of each orders state (design §7.4.1)', () => {
+  it('is "Try the demo" without a session on /orders and /orders/:id, with the sign-in form\'s "Sign in" quiet', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <SignInFirst session={{ status: 'signed-out' }} intro="orders.signInIntro" />
+      </I18nProvider>,
+    );
+    expect(solidActions(html)).toEqual(['Try the demo']);
+  });
+
+  it('is none with orders, each "Pay now" quiet, and "See the menu" with none yet', () => {
+    const unpaid = orderView({ status: 'AWAITING_PAYMENT', paymentMethod: 'SIMULATED_CARD' });
+    expect([solidActions(render([numbered(43), unpaid])), solidActions(render([]))]).toEqual([
+      [],
+      ['See the menu'],
+    ]);
   });
 });

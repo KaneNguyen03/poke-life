@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
 import type { Locale } from '../../shared/i18n/messages.js';
-import { orderView } from '../checkout/test-orders.js';
+import { orderView, solidActions } from '../checkout/test-orders.js';
 import {
   afterRefetch,
   CANCEL_IDLE,
@@ -286,5 +286,58 @@ describe('the order page', () => {
     const nothingCached = render(undefined, { error: missing });
     expect(alert(nothingCached)).toBe('We cannot find this order.');
     expect(render(order, { error: missing })).toBe(nothingCached);
+  });
+});
+
+describe('the one main action of each order-detail state (design §7.4.1)', () => {
+  it('is "Pay now" while awaiting payment, and none otherwise, while asking to cancel included', () => {
+    const awaiting = orderView({ status: 'AWAITING_PAYMENT', paymentMethod: 'SIMULATED_CARD' });
+    const asking: CancelState = { ...CANCEL_IDLE, step: 'asking' };
+    expect([
+      solidActions(render(awaiting)),
+      solidActions(render(awaiting, { state: asking })),
+      solidActions(render(orderView())),
+      solidActions(render(orderView(), { state: asking })),
+      solidActions(render(orderView({ status: 'DELIVERED', paymentStatus: 'SUCCEEDED' }))),
+    ]).toEqual([['Pay now'], ['Pay now'], [], [], []]);
+  });
+
+  it('draws "Cancel order" and "Yes, cancel it" danger-quiet and "Keep it" quiet', () => {
+    const looks = (html: string) =>
+      Object.fromEntries(
+        [...html.matchAll(/<button [^>]*class="([^"]*)"[^>]*>([^<]*)</g)].map(
+          ([, classes = '', label = '']) => [
+            label,
+            classes.split(' ').includes('text-danger') ? 'danger-quiet' : 'quiet',
+          ],
+        ),
+      );
+    expect([
+      looks(render(orderView())),
+      looks(render(orderView(), { state: { ...CANCEL_IDLE, step: 'asking' } })),
+    ]).toEqual([
+      { 'Cancel order': 'danger-quiet' },
+      { 'Yes, cancel it': 'danger-quiet', 'Keep it': 'quiet' },
+    ]);
+  });
+});
+
+describe('the status badge', () => {
+  it('shows the status word and its icon for each of the six statuses', () => {
+    const badge = (status: OrderView['status']) => {
+      const match = /<span data-field="status" class="([^"]*)">([^<]*)</.exec(
+        render(orderView({ status })),
+      );
+      const icon = match?.[1]?.split(' ').find((name) => /^icon-(?!before)/.test(name));
+      return `${match?.[2] ?? 'no badge'} ${icon ?? 'no icon'}`;
+    };
+    expect(STATUSES.map(badge)).toEqual([
+      'Awaiting payment icon-card',
+      'Placed icon-clock',
+      'Preparing icon-pan',
+      'Out for delivery icon-bike',
+      'Delivered icon-check',
+      'Cancelled icon-x',
+    ]);
   });
 });

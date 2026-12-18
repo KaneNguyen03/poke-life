@@ -1,11 +1,13 @@
-import { orderSchema, type OrderEventView, type OrderView } from '@poke-life/contracts';
+import { orderSchema, type OrderView } from '@poke-life/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { clientFor } from '../../shared/api/browser.js';
-import { formatDateTime, formatKcal, formatVnd } from '../../shared/i18n/format.js';
+import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
+import { cardClass, panelClass, priceClass, statusBadgeClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { StatusTimeline, useArrivedEvent } from '../../shared/ui/StatusTimeline.js';
 import { useSession } from '../auth/session.js';
 import { localName } from '../bowl-builder/violations.js';
 import {
@@ -17,7 +19,13 @@ import {
   type CancelState,
 } from './order-cancel.js';
 import { followOrder } from './order-live.js';
-import { isOrderMissing, OrderPending, orderQuery, viewerOf } from './OrderPlacedPage.js';
+import {
+  ERROR_LINE,
+  isOrderMissing,
+  OrderPending,
+  orderQuery,
+  viewerOf,
+} from './OrderPlacedPage.js';
 import { SignInFirst } from './SignInFirst.js';
 
 export interface CancelControls {
@@ -42,9 +50,14 @@ function CancelControl({
   const sending = state.step === 'sending';
   if (!shown && !state.notice) return null;
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="mt-4.5 flex flex-col items-start gap-2">
       {shown && state.step === 'idle' ? (
-        <button type="button" data-action="cancel" className={buttonClass('quiet')} onClick={onAsk}>
+        <button
+          type="button"
+          data-action="cancel"
+          className={`${buttonClass('danger-quiet')} w-full before:size-4 md:w-auto`}
+          onClick={onAsk}
+        >
           {t('order.cancel')}
         </button>
       ) : null}
@@ -54,7 +67,7 @@ function CancelControl({
           <button
             type="button"
             data-action="confirm-cancel"
-            className={buttonClass()}
+            className={buttonClass('danger-quiet')}
             disabled={sending}
             onClick={onConfirm}
           >
@@ -73,7 +86,7 @@ function CancelControl({
         </div>
       ) : null}
       {state.notice ? (
-        <p role="alert" data-testid="cancel-notice" className="text-sm text-danger">
+        <p role="alert" data-testid="cancel-notice" className={ERROR_LINE}>
           {t(state.notice)}
         </p>
       ) : null}
@@ -81,49 +94,39 @@ function CancelControl({
   );
 }
 
-export function oldestFirst(events: readonly OrderEventView[]): OrderEventView[] {
-  return events.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at));
-}
+const SUMMARY_PANEL = `${cardClass()} px-5 py-5.5 lg:p-7`;
+const AMOUNT = 'pl-4 text-right whitespace-nowrap tabular-nums';
+const TOTAL_ROW = 'mt-1 border-t border-line pt-3';
 
-function Timeline({ events }: { events: readonly OrderEventView[] }) {
-  const { t, locale } = useI18n();
+function Detail({ term, field, children }: { term: string; field: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{t('order.timeline')}</h2>
-      <ol data-testid="timeline" className="flex flex-col gap-2 border-l-2 border-line pl-4">
-        {oldestFirst(events).map((event) => (
-          <li key={`${event.at}:${event.to}`} data-status={event.to} className="flex flex-col">
-            <span>
-              <strong data-field="event-status">{t(`order.status.${event.to}`)}</strong>{' '}
-              <span data-field="event-by">{t(`order.by.${event.by}`)}</span>
-            </span>
-            {event.reason ? (
-              <span data-field="event-reason">{t('order.reason', { reason: event.reason })}</span>
-            ) : null}
-            <time data-field="event-at" dateTime={event.at} className="text-sm text-muted">
-              {formatDateTime(event.at, locale)}
-            </time>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <div>
+      <dt className="text-xs font-medium tracking-wide text-muted">{term}</dt>
+      <dd data-field={field} className="mt-0.75 break-words">
+        {children}
+      </dd>
+    </div>
   );
 }
 
 export function OrderDetail({ order, cancel }: { order: OrderView; cancel: CancelControls }) {
   const { t, locale } = useI18n();
+  const arrived = useArrivedEvent(order.events);
   return (
     <section
       data-testid="order"
       data-order-id={order.id}
       data-status={order.status}
-      className="flex flex-col gap-6"
+      className="-mt-3 flex flex-col wrap-break-word lg:mt-2"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-semibold">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <h1 className="text-3xl lg:text-4xl">
           {t('order.title', { number: String(order.number) })}
         </h1>
-        <span data-field="status" className="rounded-full bg-surface-muted px-3 py-1 text-sm">
+        <span
+          data-field="status"
+          className={`${statusBadgeClass(order.status)} min-h-8.5 whitespace-normal! before:size-4`}
+        >
           {t(`order.status.${order.status}`)}
         </span>
         {order.status === 'AWAITING_PAYMENT' ? (
@@ -133,55 +136,81 @@ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: Cance
         ) : null}
       </div>
       <CancelControl status={order.status} {...cancel} />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Timeline events={order.events} />
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('order.items')}</h2>
-          <ul className="flex flex-col gap-1 text-sm">
+      <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+        <section className={SUMMARY_PANEL}>
+          <h2 className="text-xl">{t('order.timeline')}</h2>
+          <div className="mt-3.5">
+            <StatusTimeline events={order.events} arrived={arrived} />
+          </div>
+        </section>
+        <section className={`${SUMMARY_PANEL} lg:col-start-2 lg:row-span-2 lg:row-start-1`}>
+          <h2 className="text-xl">{t('order.items')}</h2>
+          <ul className="mt-2.5">
             {order.lines.map((line) => (
-              <li key={line.id} className="flex justify-between gap-3">
-                <span data-field="line">
+              <li
+                key={line.id}
+                className="flex items-baseline justify-between gap-4 border-b border-line py-3"
+              >
+                <span data-field="line" className="min-w-0">
                   {localName(line, locale)} × {line.quantity}
                 </span>
-                <span>{formatVnd(line.unitPriceVnd * line.quantity, locale)}</span>
+                <span className="whitespace-nowrap tabular-nums">
+                  {formatVnd(line.unitPriceVnd * line.quantity, locale)}
+                </span>
               </li>
             ))}
           </ul>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
-            <dt>{t('cart.subtotal')}</dt>
-            <dd data-field="subtotal">{formatVnd(order.subtotalVnd, locale)}</dd>
-            <dt>{t('checkout.deliveryFee')}</dt>
-            <dd data-field="delivery">{formatVnd(order.deliveryFeeVnd, locale)}</dd>
-            <dt className="font-semibold">{t('checkout.total')}</dt>
-            <dd data-field="total" className="font-semibold">
+          <dl className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2">
+            <dt className="text-muted">{t('cart.subtotal')}</dt>
+            <dd data-field="subtotal" className={AMOUNT}>
+              {formatVnd(order.subtotalVnd, locale)}
+            </dd>
+            <dt className="text-muted">{t('checkout.deliveryFee')}</dt>
+            <dd data-field="delivery" className={AMOUNT}>
+              {formatVnd(order.deliveryFeeVnd, locale)}
+            </dd>
+            <dt className={`${TOTAL_ROW} font-display text-xl font-semibold`}>
+              {t('checkout.total')}
+            </dt>
+            <dd data-field="total" className={`${TOTAL_ROW} pl-4 text-right ${priceClass()}`}>
               {formatVnd(order.totalVnd, locale)}
             </dd>
-            <dt>{t('checkout.kcal')}</dt>
-            <dd data-field="kcal">{formatKcal(order.totalKcal, locale)}</dd>
+            <dt className="text-muted">{t('checkout.kcal')}</dt>
+            <dd data-field="kcal" className={AMOUNT}>
+              {formatKcal(order.totalKcal, locale)}
+            </dd>
           </dl>
         </section>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted">{t('checkout.payment')}</dt>
-          <dd data-field="payment">{t(`payment.${order.paymentMethod}`)}</dd>
-          <dt className="text-muted">{t('order.paymentStatus')}</dt>
-          <dd data-field="payment-status">{t(`order.paymentStatus.${order.paymentStatus}`)}</dd>
-          <dt className="text-muted">{t('checkout.name')}</dt>
-          <dd data-field="contact-name">{order.contactName}</dd>
-          <dt className="text-muted">{t('checkout.phone')}</dt>
-          <dd data-field="phone">{order.phone}</dd>
-          <dt className="text-muted">{t('checkout.address')}</dt>
-          <dd data-field="address">{order.address}</dd>
+        <dl
+          className={`${panelClass} grid gap-x-6 gap-y-4 px-5 py-5.5 sm:grid-cols-2 lg:gap-y-5 lg:p-7`}
+        >
+          <Detail term={t('checkout.payment')} field="payment">
+            {t(`payment.${order.paymentMethod}`)}
+          </Detail>
+          <Detail term={t('order.paymentStatus')} field="payment-status">
+            {t(`order.paymentStatus.${order.paymentStatus}`)}
+          </Detail>
+          <Detail term={t('checkout.name')} field="contact-name">
+            {order.contactName}
+          </Detail>
+          <Detail term={t('checkout.phone')} field="phone">
+            {order.phone}
+          </Detail>
+          <Detail term={t('checkout.address')} field="address">
+            {order.address}
+          </Detail>
           {order.note ? (
-            <>
-              <dt className="text-muted">{t('order.note')}</dt>
-              <dd data-field="note">{order.note}</dd>
-            </>
+            <Detail term={t('order.note')} field="note">
+              {order.note}
+            </Detail>
           ) : null}
         </dl>
       </div>
     </section>
   );
 }
+
+const LOADING_ORDER = 'max-lg:min-h-svh';
 
 export function OrderScreen({
   order,
@@ -192,7 +221,12 @@ export function OrderScreen({
   error: unknown;
   cancel: CancelControls;
 }) {
-  if (!order || isOrderMissing(error)) return <OrderPending error={error} />;
+  if (!order || isOrderMissing(error))
+    return (
+      <div className={error ? undefined : LOADING_ORDER}>
+        <OrderPending error={error} />
+      </div>
+    );
   return <OrderDetail order={order} cancel={cancel} />;
 }
 
@@ -249,10 +283,22 @@ function OrderFlow({ viewer, orderId }: { viewer: string; orderId: string }) {
 }
 
 export function OrderPage() {
+  const { t } = useI18n();
   const { orderId = '' } = useParams();
   const session = useSession(clientFor('customer'));
-  if (session.status !== 'signed-in')
-    return <SignInFirst session={session} intro="orders.signInIntro" />;
+  if (session.status === 'signed-out')
+    return (
+      <section className="flex flex-col gap-6 wrap-break-word">
+        <h1>{t('orders.title')}</h1>
+        <SignInFirst session={session} intro="orders.signInIntro" />
+      </section>
+    );
+  if (session.status === 'unknown')
+    return (
+      <div className={LOADING_ORDER}>
+        <SignInFirst session={session} intro="orders.signInIntro" />
+      </div>
+    );
   const viewer = viewerOf(session);
   return <OrderFlow key={`${viewer}:${orderId}`} viewer={viewer} orderId={orderId} />;
 }

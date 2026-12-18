@@ -2,6 +2,14 @@ import { orderSchema, type OrderEventView, type OrderView } from '@poke-life/con
 
 export const ORDER_ID = '00000000-0000-4000-8000-000000000901';
 
+export const headingsOfLevelOne = (html: string) =>
+  [...html.matchAll(/<h1[^>]*>([^<]*)<\/h1>/g)].map(([, text = '']) => text);
+
+export const solidActions = (html: string) =>
+  [...html.matchAll(/<(?:a|button) [^>]*class="([^"]*)"[^>]*>([^<]*)</g)]
+    .filter(([, classes = '']) => classes.split(' ').includes('bg-brand'))
+    .map(([, , label = '']) => label);
+
 export const event = (to: OrderEventView['to'], by: OrderEventView['by']): OrderEventView => ({
   from: null,
   to,

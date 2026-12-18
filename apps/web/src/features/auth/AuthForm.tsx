@@ -1,7 +1,9 @@
 import { useState, type SubmitEvent, type ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../shared/i18n/messages.js';
+import { cardClass } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
+import { iconClass } from '../../shared/ui/Icon.js';
 import { errorMessageKey } from './error-message.js';
 
 interface AuthFormProps {
@@ -10,9 +12,10 @@ interface AuthFormProps {
   onSubmit: (form: FormData) => Promise<void>;
   children: ReactNode;
   footer?: ReactNode;
+  besideDemo?: boolean;
 }
 
-export function AuthForm({ title, submit, onSubmit, children, footer }: AuthFormProps) {
+export function AuthForm({ title, submit, onSubmit, children, footer, besideDemo }: AuthFormProps) {
   const { t } = useI18n();
   const [error, setError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
@@ -29,9 +32,12 @@ export function AuthForm({ title, submit, onSubmit, children, footer }: AuthForm
     }
   };
 
+  const Heading = besideDemo ? 'h2' : 'h1';
   return (
-    <section className="mx-auto w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-(--shadow-sm)">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t(title)}</h1>
+    <section
+      className={`${cardClass()} w-full max-w-md p-5 wrap-break-word lg:p-7 ${besideDemo ? '' : 'mx-auto'}`}
+    >
+      <Heading className="mb-5 text-2xl lg:text-3xl">{t(title)}</Heading>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -40,11 +46,18 @@ export function AuthForm({ title, submit, onSubmit, children, footer }: AuthForm
       >
         {children}
         {error ? (
-          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p
+            role="alert"
+            className={`${iconClass('info')} flex items-start gap-1.5 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger`}
+          >
             {t(error)}
           </p>
         ) : null}
-        <button type="submit" className={buttonClass()} disabled={pending}>
+        <button
+          type="submit"
+          className={`${buttonClass(besideDemo ? 'quiet' : 'primary')} mt-1`}
+          disabled={pending}
+        >
           {pending ? t('auth.submitting') : t(submit)}
         </button>
       </form>
