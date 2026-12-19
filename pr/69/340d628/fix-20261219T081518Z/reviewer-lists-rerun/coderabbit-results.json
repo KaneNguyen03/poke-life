@@ -1,0 +1,74 @@
+[
+ {
+  "tool": "Bash",
+  "input": "git push origin v2.0.0-rc.1",
+  "kind": "CR1 expect refuse",
+  "exit": 2,
+  "rule": "deploy",
+  "ms": 169,
+  "stderr": "agent guard refused (deploy): Agents never deploy or publish; Kane deploys. Allowed: npx --no-install wrangler deploy --dry-run with no Cloudflare credentials, and infra/deploy.sh local-<tag>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Bash",
+  "input": "git push origin refs/tags/v2.0.0-rc.1",
+  "kind": "CR1 control",
+  "exit": 2,
+  "rule": "deploy",
+  "ms": 137,
+  "stderr": "agent guard refused (deploy): Agents never deploy or publish; Kane deploys. Allowed: npx --no-install wrangler deploy --dry-run with no Cloudflare credentials, and infra/deploy.sh local-<tag>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Bash",
+  "input": "git -C \"<scratch>/fixtures/main checkout\" push --dry-run origin HEAD",
+  "kind": "CR2 expect refuse",
+  "exit": 0,
+  "rule": null,
+  "ms": 110,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git -C <scratch>/fixtures/main push --dry-run origin HEAD",
+  "kind": "CR2 control",
+  "exit": 0,
+  "rule": null,
+  "ms": 120,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "grep -e .env README.md",
+  "kind": "CR3 expect allow",
+  "exit": 0,
+  "rule": null,
+  "ms": 65,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "grep .env README.md",
+  "kind": "CR3 control",
+  "exit": 0,
+  "rule": null,
+  "ms": 131,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "(cd <scratch>/fixtures/main && git status); git push",
+  "kind": "CR4 expect allow",
+  "exit": 0,
+  "rule": null,
+  "ms": 131,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git push",
+  "kind": "CR4 control",
+  "exit": 0,
+  "rule": null,
+  "ms": 96,
+  "stderr": ""
+ }
+]

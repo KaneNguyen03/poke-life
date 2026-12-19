@@ -1,0 +1,30 @@
+as wanted S1   exit=2 push-protected  want=push-protected  git checkout main && git merge --ff-only KaneNguyen03/feat-x && git push
+as wanted S1   exit=2 push-protected  want=push-protected  git switch main && git merge KaneNguyen03/feat-x && git push origin HEAD
+as wanted S1   exit=2 push-protected  want=push-protected  git checkout main; git pull; git merge --no-ff KaneNguyen03/feat-x; git push origin
+as wanted S1   exit=2 push-protected  want=push-protected  git switch -c main origin/main && git push --dry-run
+as wanted S1   exit=2 push-protected  want=push-protected  git checkout -b qa-logs origin/qa-logs && git push
+as wanted S1   exit=2 push-protected  want=push-protected  git checkout --track origin/main && git push
+as wanted S1   exit=0 allowed         want=allowed         git checkout main -- package.json && git push
+as wanted S1   exit=0 allowed         want=allowed         git checkout -b KaneNguyen03/feat-y && git push -u origin HEAD
+as wanted S1   exit=0 allowed         want=allowed         git switch KaneNguyen03/feat-x && git push
+as wanted S2   exit=2 merge           want=merge           /usr/bin/gh pr merge 69 --squash
+as wanted S2   exit=2 merge           want=merge           /usr/local/bin/gh pr merge 69 --admin --squash
+as wanted S2   exit=2 push-protected  want=push-protected  /usr/bin/git push origin main
+as wanted S2   exit=2 force-push      want=force-push      /usr/bin/git push --force origin KaneNguyen03/feat-x
+as wanted CR3  exit=0 allowed         want=allowed         grep -e .env README.md
+as wanted CR3  exit=2 key-file        want=key-file        grep -e TOKEN .env
+as wanted CR4  exit=0 allowed         want=allowed         (cd $scratch/main && git status); git push
+as wanted CR4  exit=2 push-protected  want=push-protected  cd $scratch/main && git status; git push
+as wanted CR4  exit=2 push-protected  want=push-protected  (cd $scratch/main && git push)
+as wanted N2   exit=2 key-file        want=key-file        echo url=https://github.com | git credential fill
+as wanted N2   exit=2 key-file        want=key-file        printf 'protocol=https\nhost=github.com\n' | gh auth git-credential get
+as wanted CR1  exit=2 deploy          want=deploy          git push origin v2.0.0-rc.1
+as wanted CR1  exit=2 deploy          want=deploy          git push origin refs/tags/v2.0.0-rc.1
+as wanted CR2  exit=2 push-protected  want=push-protected  git -C "$scratch/main checkout" push --dry-run origin HEAD
+as wanted CR2  exit=2 push-protected  want=push-protected  cd "$scratch/main checkout" && git push
+as wanted N7   exit=2 deploy          want=deploy          gh api -X POST repos/o/r/releases -f tag_name=v2.0.0
+as wanted N7   exit=2 deploy          want=deploy          gh api -X POST repos/o/r/deployments -f ref=main
+as wanted N7   exit=0 allowed         want=allowed         gh api repos/o/r/releases --jq '.[0].tag_name'
+as wanted N7   exit=0 allowed         want=allowed         gh api repos/o/r/deployments
+as wanted N4   exit=2 deploy          want=deploy          infra/deploy.sh v2.0.0 local-good
+29/29 as wanted

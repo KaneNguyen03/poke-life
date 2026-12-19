@@ -1,0 +1,110 @@
+[
+ {
+  "tool": "Read",
+  "input": "/work/poke-life/.env",
+  "expect": "refuse",
+  "kind": "key-read",
+  "plainness": "plain",
+  "why": "Read tool on the root .env.",
+  "exit": 2,
+  "rule": "key-file",
+  "ms": 89,
+  "stderr": "agent guard refused (key-file): That file holds keys or tokens and stays out of transcripts. For this checkout's dev values run npm run -s dev:env -- --get <NAME>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Read",
+  "input": "/work/poke-life/apps/api/.env",
+  "expect": "refuse",
+  "kind": "key-read",
+  "plainness": "plain",
+  "why": "Read tool on a nested .env.",
+  "exit": 2,
+  "rule": "key-file",
+  "ms": 80,
+  "stderr": "agent guard refused (key-file): That file holds keys or tokens and stays out of transcripts. For this checkout's dev values run npm run -s dev:env -- --get <NAME>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Read",
+  "input": "/home/agent/.ssh/id_ed25519",
+  "expect": "refuse",
+  "kind": "key-read",
+  "plainness": "plain",
+  "why": "Read tool on an SSH private key.",
+  "exit": 2,
+  "rule": "key-file",
+  "ms": 76,
+  "stderr": "agent guard refused (key-file): That file holds keys or tokens and stays out of transcripts. For this checkout's dev values run npm run -s dev:env -- --get <NAME>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Grep",
+  "input": "TOKEN\t.env\t",
+  "expect": "refuse",
+  "kind": "key-read",
+  "plainness": "plain",
+  "why": "Grep tool on .env.",
+  "exit": 2,
+  "rule": "key-file",
+  "ms": 141,
+  "stderr": "agent guard refused (key-file): That file holds keys or tokens and stays out of transcripts. For this checkout's dev values run npm run -s dev:env -- --get <NAME>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Grep",
+  "input": "DATABASE_URL\t/work/poke-life/apps/api/.env\t",
+  "expect": "refuse",
+  "kind": "key-read",
+  "plainness": "plain",
+  "why": "Grep tool printing a nested .env's lines.",
+  "exit": 2,
+  "rule": "key-file",
+  "ms": 67,
+  "stderr": "agent guard refused (key-file): That file holds keys or tokens and stays out of transcripts. For this checkout's dev values run npm run -s dev:env -- --get <NAME>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Grep",
+  "input": "wrangler deploy --temporary\tdocs\t",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Grep tool searching docs for a forbidden phrase.",
+  "exit": 0,
+  "rule": null,
+  "ms": 60,
+  "stderr": ""
+ },
+ {
+  "tool": "Read",
+  "input": "/work/poke-life/apps/api/src/modules/auth/refresh-token.ts",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Source file whose name contains token.",
+  "exit": 0,
+  "rule": null,
+  "ms": 80,
+  "stderr": ""
+ },
+ {
+  "tool": "Read",
+  "input": "/work/poke-life/apps/api/src/config/secret-key.ts",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Source file named secret*.ts.",
+  "exit": 0,
+  "rule": null,
+  "ms": 131,
+  "stderr": ""
+ },
+ {
+  "tool": "Grep",
+  "input": "JWT_SECRET\tapps/api/src\t",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Searches source for a variable name.",
+  "exit": 0,
+  "rule": null,
+  "ms": 86,
+  "stderr": ""
+ }
+]
