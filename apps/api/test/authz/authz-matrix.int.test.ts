@@ -129,6 +129,11 @@ const ROWS: MatrixRow[] = [
     expect: { ...all(403), anon: 401, sandbox1Customer: 204, sandbox2Customer: 204 },
   },
   {
+    route: 'GET /admin/stats',
+    path: '/admin/stats?from=2026-12-01&to=2026-12-31',
+    expect: adminsOnly({ realAdmin: 200, sandbox1Admin: 200, sandbox2Admin: 200 }),
+  },
+  {
     route: 'POST /fixture/catalog',
     expect: { ...all(403), anon: 401, realAdmin: 201 },
   },

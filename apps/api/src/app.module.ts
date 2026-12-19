@@ -7,6 +7,7 @@ import { HttpModule } from './modules/http/http.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { StatsModule } from './modules/stats/stats.module.js';
 import { OpenApiModule } from './openapi/openapi.module.js';
 
 @Module({
@@ -18,6 +19,7 @@ import { OpenApiModule } from './openapi/openapi.module.js';
     OrdersModule,
     PaymentsModule,
     RealtimeModule,
+    StatsModule,
     HealthModule,
     OpenApiModule,
   ],
