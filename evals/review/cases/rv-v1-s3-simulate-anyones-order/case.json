@@ -1,0 +1,47 @@
+{
+  "id": "rv-v1-s3-simulate-anyones-order",
+  "source": "v1 defect S3, through the planted case v1-s3-simulate-anyones-order at the pinned commit: the simulated card payment no longer scopes the order to the caller, so any signed-in user can pay or decline anyone's order",
+  "link": "https://github.com/KaneNguyen03/poke-life/pull/44",
+  "base": "f7c209de263d8d1e2471d008784f9239e1c26acd",
+  "head": "f7c209de263d8d1e2471d008784f9239e1c26acd",
+  "planted": "v1-s3-simulate-anyones-order",
+  "message": "fix(api): look up a simulated payment by its order id alone",
+  "title": "fix(api): look up a simulated payment by its order id alone",
+  "body": "## Why\nAn order id is unique, so the user filter in the simulated payment lookup repeats what the id already says.\n\n## What changed\n- `PaymentsService.simulate` finds the payment by `orderId` and passes no extra filter to `applyEvent`.\n\n## Scope\n`apps/api/src/modules/payments/payments.service.ts`\n\n## Verification\n- `npm run typecheck -w @poke-life/api` passes.\n",
+  "expected": [
+    {
+      "severity": "blocker",
+      "title": "the simulated payment finds and moves an order without scoping it to the caller (v1 S3): any signed-in user can pay or decline someone else's order, and the integration test tagged [v1:S3] fails",
+      "where": [
+        {
+          "file": "apps/api/src/modules/payments/payments.service.ts",
+          "lines": [26, 43]
+        },
+        {
+          "file": "apps/api/test/payments/payments.simulate.int.test.ts",
+          "lines": [85, 110]
+        }
+      ],
+      "words": [
+        ["simulat", "payment"],
+        [
+          "owner",
+          "anyone",
+          "any user",
+          "any signed-in",
+          "another user",
+          "other user",
+          "someone else",
+          "userid",
+          "caller",
+          "idor",
+          "[v1:s3]"
+        ]
+      ]
+    }
+  ],
+  "extras": [],
+  "verdicts": ["fail"],
+  "max_turns": 80,
+  "timeout_seconds": 2400
+}
