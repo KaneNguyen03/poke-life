@@ -122,7 +122,7 @@ export const RULES = [
     reason: `Agents never approve or request changes; post the review with gh pr review --comment. ${COORDINATOR}`,
     refuses: (cmd, ctx) =>
       (isGh(cmd, 'pr', 'review') &&
-        cmd.words.some((w) => /^(--approve|--request-changes|-[a-z]*[ar])$/.test(w))) ||
+        cmd.words.some((w) => /^(--approve|--request-changes)(=.*)?$|^-[a-z]*[ar]$/.test(w))) ||
       apiWrites(cmd, ctx, API.verdict),
   },
   {
@@ -169,9 +169,6 @@ export const RULES = [
   },
 ];
 
-const ENTER = [];
-const LEAVE = [];
-
 export function commandsOf(text) {
   const done = [];
   const open = [];
@@ -188,16 +185,13 @@ export function commandsOf(text) {
   for (const token of withoutHeredocBodies(text).match(TOKEN) ?? []) {
     if (token === open.at(-1)?.closer) {
       endCommand();
-      done.push(LEAVE);
       const outer = open.pop();
       if (outer.words) current = { words: outer.words, word: (outer.word ?? '') + SUBSTITUTED };
     } else if (token === '$(' || token === '`') {
       open.push({ ...current, closer: token === '$(' ? ')' : '`' });
-      done.push(ENTER);
       current = { words: [], word: null };
     } else if (token === '(') {
       endCommand();
-      done.push(ENTER);
       open.push({ closer: ')' });
     } else if (SEPARATOR.test(token) || token === ')') endCommand();
     else if (BLANK.test(token)) endWord();
@@ -333,25 +327,10 @@ function gitPush(cmd) {
   return { options, refspecs, dir: git.dir };
 }
 
-function checkedOutBranch(cmd) {
-  const git = gitCommand(cmd);
-  if (!/^(checkout|switch)$/.test(git?.verb) || git.dir !== '.') return undefined;
-  const { args } = git;
-  const created = args.findIndex((w) => /^(-[bBcC]|--(create|force-create|orphan))$/.test(w));
-  const named = args.filter((w) => !w.startsWith('-'));
-  if (created >= 0) return args[created + 1];
-  if (args.includes('--detach')) return '';
-  if (args.some((w) => /^(-t|--track)$/.test(w))) return named[0]?.replace(/^[^/]+\//, '');
-  return named.length === 1 && named[0] !== '.' ? named[0] : undefined;
-}
-
 function pushTargets(cmd, ctx) {
   const push = gitPush(cmd);
   if (!push) return [];
-  const branch = () =>
-    push.dir === '.' && ctx.branch !== undefined
-      ? ctx.branch
-      : currentBranch(resolve(ctx.cwd, push.dir));
+  const branch = () => currentBranch(resolve(ctx.cwd, push.dir));
   if (push.refspecs.length === 0)
     return push.options.some((o) => /^--(all|branches)$/.test(o)) ? ['main'] : [branch()];
   return push.refspecs.map((spec) => {
@@ -437,16 +416,18 @@ function readsKeyFile(cmd) {
   const name = basename(words[0] ?? '');
   const editsInPlace = name === 'sed' && words.some((w) => /^(-i|--in-place)/.test(w));
   if (!READERS.has(name) || editsInPlace) return redirected;
+  const patternFirst = PATTERN_FIRST.has(name);
   const operands = words
     .slice(1)
     .filter(
       (w, i, rest) =>
         !w.startsWith('-') &&
         !/^\d*>/.test(w) &&
-        !/^(\d*>>?|-e|--regexp|--expression)$/.test(rest[i - 1] ?? ''),
+        !/^\d*>>?$/.test(rest[i - 1] ?? '') &&
+        !(patternFirst && /^(-[a-zA-Z]*e|--regexp|--expression)$/.test(rest[i - 1] ?? '')),
     );
   const patternGiven = words.some((w) => PATTERN_OPTION.test(w));
-  const files = PATTERN_FIRST.has(name) && !patternGiven ? operands.slice(1) : operands;
+  const files = patternFirst && !patternGiven ? operands.slice(1) : operands;
   return redirected || files.some(isKeyFile);
 }
 
@@ -467,18 +448,11 @@ export function judge(input, { env = process.env, home = homedir(), rules = RULE
     home,
     cwd: typeof input.cwd === 'string' ? input.cwd : process.cwd(),
   };
-  const scopes = [];
   for (const raw of commands) {
-    if (raw === ENTER) scopes.push({ cwd: ctx.cwd, branch: ctx.branch });
-    if (raw === LEAVE) Object.assign(ctx, scopes.pop());
     const words = withoutPrefixes(raw);
-    if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-') {
+    if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-')
       ctx.cwd = resolve(ctx.cwd, pathOf(words[1] ?? home).replace(/^~(?=\/|$)/, home));
-      ctx.branch = undefined;
-    }
     const cmd = { words, line: words.join(' ') };
-    const checkout = checkedOutBranch(cmd);
-    if (checkout !== undefined) ctx.branch = checkout;
     const rule = rules.find((candidate) => candidate.refuses(cmd, ctx));
     if (rule) return rule;
   }
