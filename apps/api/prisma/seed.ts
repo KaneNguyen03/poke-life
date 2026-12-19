@@ -2,6 +2,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { seedOrders } from './seed/orders.js';
 import { seed, type SeedOptions } from './seed/seed.js';
 
 const password = z.string().min(10).max(128);
@@ -30,7 +31,8 @@ const options = readOptions();
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
 try {
   const counts = await seed(prisma, options);
-  console.log(`Seeded profile ${options.profile}:`, counts);
+  const orders = await seedOrders(prisma, new Date());
+  console.log(`Seeded profile ${options.profile}:`, { ...counts, orders });
 } finally {
   await prisma.$disconnect();
 }
