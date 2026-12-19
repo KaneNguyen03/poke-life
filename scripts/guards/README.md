@@ -175,9 +175,10 @@ store, no custom-bowl product, no Customers table); a path it reads that does no
   `apps/api/src/modules/` brings that folder's planted lint case, as its section lists it (16, 17,
   19 and 21b; `evals/planted/README.md`, "Every module folder has a lint case"): the case alone in a
   harness PR is `STALE`, since the folder does not exist yet, and the plan PR without it fails
-  `planted-runner-selftest`. A `v1-*` case comes from its plan PR (the next bullet). Every other
-  planted case comes from a harness PR, which changes no product path and needs no route; the `fix`
-  route refuses harness files, so a fix PR that tags a test leaves the case to a harness PR.
+  `planted-runner-selftest`. A `v1-*` case comes from the plan PR that closes its defect (the next
+  bullet), or from a harness PR after a fix PR tags its test (`docs/quality/v1-defects.md`). Every
+  other planted case comes from a harness PR, which changes no product path and needs no route; the
+  `fix` route refuses harness files, so a fix PR that tags a test leaves the case to a harness PR.
 - **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
   (`case.json` with `"v1"` and `"tier": "v1"`, and `defect.patch`; see `evals/planted/README.md`),
   then `node scripts/guards/defect-register.mjs --write`. The plan route allows those files without
