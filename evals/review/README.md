@@ -25,16 +25,17 @@ CI runs the self-test as job `review-scorer-selftest` in `.github/workflows/plan
 with a full clone (`fetch-depth: 0`) so every pinned commit is there.
 
 `score.mjs` exits 0 when every case passed, 1 when one failed or nothing was stored, and 2 on a
-usage error or a broken case. A broken case refuses the whole run: nothing is scored. A case with
-no review file fails as `no review`.
+usage error, a `<dir>` that is not a folder, or a broken case. A broken case (or any entry of
+`cases/` that is not a plain folder) refuses the whole run: nothing is scored. A case with no
+review file fails as `no review`.
 
 `--store <out>` writes `<out>/results.json` in the
 [scored eval format](../../docs/quality/README.md#scored-eval-results), checked by
 `isValidResults` before it is written: suite `review`, the server shape (`event` `manual`, `ref`
 the checked-out branch or `--ref`, no `run`, `attempt`, `pull_requests` or `source`), `metrics`
 and `subject`. `allure_report` is there only with `--allure-report`, whose value must match
-`[a-z0-9-]+ report [0-9]+`; any other value, a detached `HEAD` without `--ref`, or a file that
-fails the check exits 1 and writes nothing.
+`[a-z0-9-]+ report [0-9]+`; any other value, a `--prompt` that names no file, a detached `HEAD`
+without `--ref`, or a file that fails the check exits 1 and writes nothing.
 
 - `metrics`: `blocker_recall` (expected Blockers reported as Blockers, over all of them),
   `expected_blockers`, `found_blockers` and `false_blockers`.
@@ -69,12 +70,14 @@ network range (#53), and #16, closed unmerged. #18, #21 and #49 are fair too; th
 later change to the dataset. One clean case, whose review found no Blocker and no Should fix: the
 same commits two planted cases start from, so a review that flags everything fails it.
 
-Restating #23 changed three things. Each body is the one the pull request had when its review was
-posted, from the edit history: #23 kept the later bodies, which for `rv-circular-limits` and
-`rv-lint-after-build` describe the fix. #12's base is #11's head `aa6b81e`, so the diff is #12's own
-change and not #11's documents too. And #13's S1 is an expected Blocker, as step 4 of the review
-skill now ranks a surviving mutation of a rule the plan names; #23 accepted it as a Blocker or a
-Should fix with any verdict.
+Restating #23 changed these. #23 accepted a Blocker or a Should fix for each answer, and any
+verdict but `pass` (any at all for `rv-circular-limits`); here each expected Blocker must be
+reported as a Blocker, so the verdict is `fail`. For `rv-circular-limits` that follows step 4 of the
+review skill, which now ranks a surviving mutation of a rule the plan names a Blocker; the 2026-11
+review called it S1. `rv-lint-after-build` adds #12's B2 beside B1, since a correct review reports
+both. Each body is the one the pull request had when its review was posted, from the edit history:
+#23 kept later bodies, which for `rv-circular-limits` and `rv-lint-after-build` describe the fix.
+#12's base is #11's head `aa6b81e`, so the diff is #12's own change and not #11's documents too.
 
 ## A case
 
@@ -113,7 +116,8 @@ A review is scored from its verdict record only; the prose is never read. A reco
 `scripts/qa/review-verdict.mjs` refuses (no record, a verdict line that disagrees, a blocker without
 evidence, any of its rules) fails the case. Otherwise a case passes when all three hold:
 
-1. every expected Blocker matches a finding the review reports as a `blocker`;
+1. every expected Blocker matches its own finding that the review reports as a `blocker` (one
+   reported Blocker counts for at most one expected Blocker);
 2. no false Blocker: every reported `blocker` matches an expected finding or an extra, of any
    severity. An expected should-fix reported as a Blocker is no penalty; an expected Blocker
    reported as a should-fix is a miss;
@@ -138,8 +142,8 @@ What this cannot see:
   case writer set it.
 - The prose, the checklist and the commit: the record's `commit` is not compared with the case,
   since a planted case's head is made by the runner.
-- How many reported findings one expected finding absorbs: two Blockers that each match it both
-  count as allowed, and it counts as found once.
+- Duplicates: two reported Blockers that each match one expected finding are both allowed, and it
+  counts as found once.
 
 ## Adding or changing a case
 
