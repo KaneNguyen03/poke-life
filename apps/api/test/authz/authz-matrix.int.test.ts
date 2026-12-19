@@ -16,6 +16,7 @@ import {
 import { ACTORS, SANDBOX_1, SANDBOX_2 } from './actors.js';
 import { checkAuthzMatrix, type MatrixRow } from './matrix.js';
 import { CATALOG_ROWS, seedMatrixCatalog } from '../catalog/matrix-rows.js';
+import { CHAT_ROWS, seedMatrixChat } from '../chat/matrix-rows.js';
 import { ORDER_ROWS, seedMatrixOrders } from '../orders/matrix-rows.js';
 import { PAYMENT_ROWS, seedMatrixPayments } from '../payments/matrix-rows.js';
 
@@ -60,6 +61,7 @@ const ROWS: MatrixRow[] = [
   ...CATALOG_ROWS,
   ...ORDER_ROWS,
   ...PAYMENT_ROWS,
+  ...CHAT_ROWS,
   // Registration is off here, so every caller gets 403 REGISTRATION_DISABLED.
   {
     route: 'POST /auth/register',
@@ -197,6 +199,7 @@ describe('authorization matrix', () => {
     });
     await seedMatrixOrders(schema.prisma, SEED_GUEST_ID);
     await seedMatrixPayments(schema.prisma);
+    await seedMatrixChat(schema.prisma);
     ({ app, baseUrl } = await startApp({
       imports: [AppModule, FixtureModule],
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },
