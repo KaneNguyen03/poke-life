@@ -1,0 +1,36 @@
+## R1 empty folder, --store
+$ node evals/review/score.mjs <scratch>/robust/empty --store <scratch>/robust/out-empty --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+score: refused, nothing stored: no review for rv-circular-limits, rv-clean-domain-rules, rv-lint-after-build, rv-long-name-overflows, rv-owner-cancels-preparing, rv-plan-line-any-section, rv-refresh-revoke-race, rv-scope-main-ts, rv-v1-s3-simulate-anyones-order, rv-v1-s5-jwt-secret-fallback
+exit 1
+ls: cannot access '<scratch>/robust/out-empty': No such file or directory
+## R2 two reviews missing, --store
+$ node evals/review/score.mjs <scratch>/robust/partial --store <scratch>/robust/out-partial --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+score: refused, nothing stored: no review for rv-lint-after-build, rv-scope-main-ts
+exit 1
+## R3 all ten reviews plus exit.txt (stray only), --store
+$ node evals/review/score.mjs <scratch>/robust/strayonly --store <scratch>/robust/out-strayonly --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+score: refused, nothing stored: not a review of a case: `exit.txt`
+exit 1
+## R4 all ten plus a per-case exit file and a review for an unknown case id, --store
+$ node evals/review/score.mjs <scratch>/robust/strays2 --store <scratch>/robust/out-strays2 --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+score: refused, nothing stored: not a review of a case: `rv-lint-after-build.exit.txt`, `rv-scope-main-tss.md`
+exit 1
+## R5 a folder named rv-scope-main-ts.md, without --store
+$ node evals/review/score.mjs <scratch>/robust/dirfile
+FAIL rv-scope-main-ts: no review
+review: 9/10 cases passed; blocker recall 9/10 (90.0 %); false blockers 0
+exit 1
+## R6 one review is a symlink to a real file, --store
+$ node evals/review/score.mjs <scratch>/robust/symlink --store <scratch>/robust/out-symlink --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+score: refused, nothing stored: no review for rv-scope-main-ts; not a review of a case: `rv-scope-main-ts.md`
+exit 1
+## R7 a hidden file beside the reviews (.DS_Store), --store
+$ node evals/review/score.mjs <scratch>/robust/hidden --store <scratch>/robust/out-hidden --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+score: refused, nothing stored: not a review of a case: `.DS_Store`
+exit 1
+## R8 full run of the ten correct reviews, --store
+$ node evals/review/score.mjs <scratch>/robust/full --store <scratch>/robust/out-full --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+stored <scratch>/robust/out-full/results.json
+exit 0
+results.json

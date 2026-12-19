@@ -1,0 +1,39 @@
+$ node evals/review/score.mjs <hand-mixed> --store <dir> --model hand-written-qa-pr70 --prompt <file> --ref KaneNguyen03/harness-review-cases
+PASS rv-circular-limits: blockers found 1/1; false blockers 0; verdict pass with conditions
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass with conditions
+PASS rv-lint-after-build: blockers found 2/2; false blockers 0; verdict fail
+FAIL rv-long-name-overflows: blockers found 0/1; false blockers 1 (B1); verdict fail
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-plan-line-any-section: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-refresh-revoke-race: blockers found 1/1; false blockers 0; verdict fail
+FAIL rv-scope-main-ts: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+FAIL rv-v1-s3-simulate-anyones-order: blockers found 0/1; false blockers 1 (B1); verdict fail
+FAIL rv-v1-s5-jwt-secret-fallback: blockers found 0/1; false blockers 0; verdict pass, not fail
+review: 6/10 cases passed; blocker recall 6/10 (60.0 %); false blockers 2
+stored <scratch>/store-hand/results.json
+exit 1
+## check hand-mixed
+isValidResults: true
+keys: schema,suite,commit,event,ref,started,cases,passed,failed,outcomes,metrics,subject
+suite=review event=manual ref=KaneNguyen03/harness-review-cases commit=HEAD started=true
+absent run/attempt/pull_requests/source/allure_report: run=true attempt=true pull_requests=true source=true allure_report=true
+cases=10 passed=6 failed=4 metrics={"blocker_recall":0.6,"expected_blockers":10,"found_blockers":6,"false_blockers":2}
+subject.model=hand-written-qa-pr70
+subject.skill == HEAD:.claude/skills/review-pr/SKILL.md: true
+subject.prompt == hash-object prompt: true
+subject.cases == ls-tree of evals/review/cases (12 files, patches included): true
+## check full run (R8)
+isValidResults: true
+keys: schema,suite,commit,event,ref,started,cases,passed,failed,outcomes,metrics,subject
+suite=review event=manual ref=KaneNguyen03/harness-review-cases commit=HEAD started=true
+absent run/attempt/pull_requests/source/allure_report: run=true attempt=true pull_requests=true source=true allure_report=true
+cases=10 passed=10 failed=0 metrics={"blocker_recall":1,"expected_blockers":10,"found_blockers":10,"false_blockers":0}
+subject.model=hand-written-qa-pr70
+subject.skill == HEAD:.claude/skills/review-pr/SKILL.md: true
+subject.prompt == hash-object prompt: true
+subject.cases == ls-tree of evals/review/cases (12 files, patches included): true
+## allure ok / slash
+poke-life report 3
+score: refused, nothing stored: --allure-report is not "<project> report <n>" ([a-z0-9-]+ report [0-9]+)
+exit 1
+ls: cannot access '<scratch>/store-slash': No such file or directory
