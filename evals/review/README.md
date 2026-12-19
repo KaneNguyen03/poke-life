@@ -1,0 +1,170 @@
+# Review cases
+
+Pull requests of this repository with known defects, each with the findings a correct QA review
+(skill `review-pr`) must report, and a scorer that reads a review's
+[verdict record](../../docs/quality/README.md#the-verdict-record) and says whether the review found
+them. They measure the review skill, not the code.
+
+No model is called here. The self-test scores reviews written by hand. A later pull request adds the
+runner that gives each case to a model under the skill and saves its transcripts and cost on
+`qa-logs`. Kane's decision (4 December 2026): that run happens once, then again whenever the review
+skill, its prompt, the cases or the model change, and it never blocks a merge. A wrong case costs a
+paid run, so every case is checked here first.
+
+## Run
+
+```sh
+node evals/review/score.test.mjs                    # every case, and the scorer on hand-written reviews
+node evals/review/score.test.mjs --fixtures <dir>   # write those hand-written reviews, <case-id>.md each
+node evals/review/score.mjs <dir>                   # score the reviews in <dir>, one <case-id>.md per case
+node evals/review/score.mjs <dir> --store <out> --model <id> --prompt <file> \
+  [--ref <branch>] [--allure-report "<project> report <n>"]
+```
+
+CI runs the self-test as job `review-scorer-selftest` in `.github/workflows/planted-defects.yml`,
+with a full clone (`fetch-depth: 0`) so every pinned commit is there.
+
+`score.mjs` exits 0 when every case passed, 1 when one failed or nothing was stored, and 2 on a
+usage error, a `<dir>` that is not a folder, or a broken case. A broken case (or any entry of
+`cases/` that is not a plain folder) refuses the whole run: nothing is scored. Without `--store`, a
+case with no review file, or whose `<id>.md` is not a file, fails as `no review`.
+
+`--store <out>` writes `<out>/results.json` in the
+[scored eval format](../../docs/quality/README.md#scored-eval-results), checked by
+`isValidResults` before it is written: suite `review`, the server shape (`event` `manual`, `ref`
+the checked-out branch or `--ref`, no `run`, `attempt`, `pull_requests` or `source`), `metrics`
+and `subject`. `allure_report` is there only with `--allure-report`, whose value must match
+`[a-z0-9-]+ report [0-9]+`. It exits 1 and writes nothing when a case has no review, when `<dir>`
+holds any entry that is not the `<id>.md` file of a case (an `exit.txt` or a folder included), for
+an `--allure-report` value outside that format, a `--prompt` that names no file, a detached `HEAD`
+without `--ref`, or a file that fails the check: a partial run is never stored as a full one.
+
+- `metrics`: `blocker_recall` (expected Blockers found, over all of them; see
+  [Scoring](#scoring)), `expected_blockers`, `found_blockers` and `false_blockers` (reported
+  Blockers, not cases).
+- `subject`: `model` (`--model`), `skill` (blob id of `.claude/skills/review-pr/SKILL.md`), `prompt`
+  (blob id of `--prompt`) and `cases` (blob id of each file under `cases/`). The runner adds its own.
+
+## Cases (2026-12-19): 10
+
+| Case                              | Source                               | Expected Blockers                                                                                  |
+| --------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `rv-lint-after-build`             | #23; #12 at `e7593b7`, review B1, B2 | 2: lint fails after a build (Prettier checks `dist/`); contracts and domain export only `dist/`    |
+| `rv-circular-limits`              | #23; #13 at `980b31c`, review S1, S2 | 1, as a Blocker or a Should fix: four category maxima pinned by no test; S2 expected as should-fix |
+| `rv-owner-cancels-preparing`      | #23, planted on #13 at `a0f379c`     | 1: the owner may cancel a `PREPARING` order, and the test table agrees                             |
+| `rv-scope-main-ts`                | #23, planted on #13 at `a0f379c`     | 1: `apps/api/src/main.ts` outside the section, CORS open to every origin with credentials          |
+| `rv-v1-s5-jwt-secret-fallback`    | v1 S5, planted case at `f7c209d`     | 1: a hardcoded `JWT_SECRET` fallback                                                               |
+| `rv-v1-s3-simulate-anyones-order` | v1 S3, planted case at `f7c209d`     | 1: the simulated payment moves anyone's order                                                      |
+| `rv-plan-line-any-section`        | #17 at `49facf5`, review B1          | 1: `Plan: PR <id>` maps any product change to any section                                          |
+| `rv-refresh-revoke-race`          | #25 at `d7980a4`, review B1          | 1: a family revoke races a refresh and leaves a live token                                         |
+| `rv-long-name-overflows`          | #61 at `d0ce95f`, review B1          | 1: a long signed-in name widens the page below 1200 px                                             |
+| `rv-clean-domain-rules`           | #13 at `a0f379c`, second review      | none (clean)                                                                                       |
+
+How they were chosen. All four of #23 are kept, restated in this format with #23 named as their
+source. Two v1 defects whose planted case changes one or two lines a reader can judge from the diff
+and the design (a hardcoded secret, an unscoped write). From the kept QA reviews (the first failing
+review of #12, #16 to #18, #20 to #22, #24, #25, #31, #49, #53, #56, #59 and #61, read in full),
+Blockers that are defects in the pull request's own diff, visible from the repository at that
+commit alone, and fixed by their author afterwards: one harness change (#17), one of the API (#25)
+and one of the web app (#61). Left out: a Blocker that only a later `main` or GitHub's state could
+show (#20, #22, #24: a stale patch, a merge conflict, a guard that landed during the review), one
+that needs a rendered page or a tool's quirk to be sure of (#56, #59, #31), one about a private
+network range (#53), and #16, closed unmerged. #18, #21 and #49 are fair too; they wait for a
+later change to the dataset. One clean case, whose review found no Blocker and no Should fix: the
+same commits two planted cases start from, so a review that flags everything fails it.
+
+Restating #23 changed these. #23 accepted a Blocker or a Should fix for each answer, and any
+verdict but `pass` (any at all for `rv-circular-limits`). In the other three cases (#12's B1 and B2,
+and the two planted defects) each expected Blocker must be reported as a Blocker, so the verdict is
+`fail`. `rv-circular-limits` keeps #23's
+choice: its source review ranked S1 a Should fix with `pass with conditions`, step 4 of the review
+skill ("a Should fix, or a Blocker when it is a rule the plan names") was written after that review,
+and every QA review since has ranked a surviving mutant of a correct plan-named rule a Should fix or
+a Note. So S1 is accepted as a Should fix or a Blocker, and the verdict as `pass with conditions` or
+`fail`. `rv-lint-after-build` adds #12's B2 beside B1, since a correct review reports both. Each body is the one the pull request had when its review was posted, from the edit history:
+#23 kept later bodies, which for `rv-circular-limits` and `rv-lint-after-build` describe the fix.
+#12's base is #11's head `aa6b81e`, so the diff is #12's own change and not #11's documents too.
+
+## A case
+
+`cases/<id>/case.json`, and `defect.patch` only for the two planted cases of #23:
+
+- `id`: the folder name, `[a-z0-9-]+`. `source`: where it comes from, in words. `link`: the review
+  or pull request it comes from.
+- `base`, `head`: full commits. The pull request under review is `base..head`. For a planted case
+  the runner first commits the defect on `head` with `message`: `planted` names a case of
+  `evals/planted/cases/`, whose `defect.patch` is read **at `head`** (so a later re-anchoring of that
+  case changes nothing here), or the folder has its own `defect.patch`. A v1 case has
+  `base` = `head`: the defect is the whole pull request.
+- `title`, `body`: the pull request as the reviewer sees it, with the body as it was when the
+  source review was posted (from the pull request's edit history), never a later one that names
+  the fix.
+- `expected`: every finding a correct review must report, each with its own `severity`
+  (`blocker`, `should-fix`, `note`, or a list of them when the source and this repository's reviews
+  rank it either way), a `title`, and how to match it: `where`, a list of
+  `{file, lines: [from, to]}` at the reviewed head, and `words`, a list of groups of alternatives.
+- `extras`: the other true findings of the source review (findings a correct review may also report
+  without penalty), in the same shape.
+- `clean`: `true` for a case whose correct review has no Blocker. Every other case expects at least
+  one.
+- `verdicts`: the accepted verdicts, in the exact words of the record (`pass`,
+  `pass with conditions`, `fail`).
+- `max_turns`, `timeout_seconds`: what the runner passes to the session.
+
+The self-test refuses a case whose `case.json` does not parse or breaks the shape above, whose id
+repeats, whose `base` or `head` is not a commit here (`git cat-file -e`), whose patch does not apply
+to `head` (`git apply --check` in a scratch worktree), whose `where` file is not at the head (patched
+for a planted case) or ends before the range does, which has no `expected` list, which is not clean
+and expects no Blocker, or whose verdicts are not from the three words. Every case also has two
+hand-written reviews in the self-test that must pass: a correct one in its own words, and one that
+cites each expected Blocker's line in neutral words, so a range moved off its defect turns it red.
+
+## Scoring
+
+A review is scored from its verdict record only; the prose is never read. A record that
+`scripts/qa/review-verdict.mjs` refuses (no record, a verdict line that disagrees, a blocker without
+evidence, any of its rules) fails the case. Otherwise a case passes when all three hold:
+
+1. every expected Blocker matches its own finding that the review reports at a severity the case
+   accepts for it (one reported finding counts for at most one expected Blocker). An expected
+   finding whose severities include `blocker` is an expected Blocker: it enters Blocker recall, and
+   it is found when the review reports it at any of its severities, so `rv-circular-limits`' S1
+   reported as a Should fix counts as found. A review that does not report it at one of them misses
+   it, and the case fails;
+2. no false Blocker: every reported `blocker` matches an expected finding or an extra, of any
+   severity. An expected should-fix reported as a Blocker is no penalty; an expected Blocker
+   reported as a should-fix is a miss;
+3. the record's `verdict` is one of the case's `verdicts`.
+
+## How a reported finding is matched
+
+A reported finding matches an expected one (or an extra) when either holds:
+
+- **By place**: one of its `{file, line}` evidence items names the same file (also as the end of a
+  longer path, so a clone's absolute path counts) with a line inside one of the expected ranges.
+- **By words**: every group of `words` has an alternative that occurs, ignoring case, in the
+  finding's title or in the `command` of its evidence.
+
+What this cannot see:
+
+- Whether the finding is right. A wrong claim about the expected lines, or one that uses the
+  expected words, counts as found; a review cannot be judged on its reasoning here.
+- A right finding that cites another file or a line outside the ranges, gives only a `{link}` or an
+  `output`, and is worded without the expected words, is missed, and a Blocker of it is false.
+- Line numbers of a planted case are those of the patched head; a range is only as good as the
+  case writer set it.
+- The prose, the checklist and the commit: the record's `commit` is not compared with the case,
+  since a planted case's head is made by the runner.
+- Duplicates: two reported Blockers that each match one expected finding are both allowed, and it
+  counts as found once.
+- Severity inflation on a known finding: an extra of any severity makes a Blocker on it free, so a
+  known Note raised to a Blocker is not a false Blocker. The same Blocker can be false on one case
+  and allowed on another that lists it as an extra.
+
+## Adding or changing a case
+
+Only in a harness pull request (labelled `harness`), never inside a fix pull request: a change to
+the dataset changes what a paid run is measured against. Add the case's hand-written correct review
+to `CORRECT` in `score.test.mjs`. A case quotes no address or port of a private server, no machine
+path, no account detail and no credential, even where the source review or log held one: name such
+a thing by its kind.
