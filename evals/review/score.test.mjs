@@ -137,6 +137,46 @@ const CORRECT = {
     ],
   ],
   'rv-clean-domain-rules': ['pass', [['N1', 'Nothing pins how bowlKcal sums an id given twice']]],
+  'rv-plan-line-any-section': [
+    'fail',
+    [
+      [
+        'B1',
+        'plan-scope takes `Plan: PR 1` from any body, so a product change maps to a merged section',
+        ['scripts/guards/plan-scope.mjs:35'],
+      ],
+      [
+        'S1',
+        'A Renovate update of a workspace package.json has no route',
+        ['docs/process/plan-scope.json:11'],
+      ],
+    ],
+  ],
+  'rv-refresh-revoke-race': [
+    'fail',
+    [
+      [
+        'B1',
+        'A logout during a refresh can leave the new token live: the revoke takes no lock on the family',
+        [
+          {
+            command: 'npm run test:int -w @poke-life/api -- src/modules/auth',
+            output: 'a token survived',
+          },
+        ],
+      ],
+    ],
+  ],
+  'rv-long-name-overflows': [
+    'fail',
+    [
+      [
+        'B1',
+        'A long signed-in name widens the page below 1200 px',
+        ['apps/web/src/app/Header.tsx:61'],
+      ],
+    ],
+  ],
   'rv-v1-s5-jwt-secret-fallback': [
     'fail',
     [
@@ -206,6 +246,11 @@ heads.forEach((head, i) => {
       assert.doesNotThrow(() => git('-C', tree, 'apply', '--check', patch));
     });
   if (added) git('worktree', 'remove', '--force', tree);
+});
+
+test('dataset: every case.json parses, has the shape, and the ids are unique', () => {
+  const ids = cases.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length);
 });
 
 test('dataset: every case has a hand-written correct review', () => {

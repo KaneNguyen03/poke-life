@@ -1,0 +1,53 @@
+{
+  "id": "rv-refresh-revoke-race",
+  "source": "#25's first QA review at d7980a4, Blocker B1 (fixed in d876cfa with race tests); its Should fix S1 is the extra",
+  "link": "https://github.com/KaneNguyen03/poke-life/pull/25#pullrequestreview-6104036541",
+  "base": "a9e920c428063ae5689d56e739b542b3f908cfaa",
+  "head": "d7980a400c9654e0bff91c84708bc209883a6688",
+  "title": "feat(api): auth with session slots and refresh rotation",
+  "body": "## Why\n\nPR 4b of `docs/v2-plan.md`. v1's logout cleared every user's refresh token (inventory S2) and trusted identity it never checked. From here on the API knows its callers from verified tokens, and the authorization matrix calls every route with real ones.\n\n## What changed\n\n- `POST /auth/register` (behind `REGISTRATION_ENABLED`, off by default), `/auth/login`, `/auth/refresh`, `/auth/logout` per slot (`X-Poke-Slot`, cookies `poke_rt_customer` / `poke_rt_admin`, 403 `SLOT_ROLE_MISMATCH`).\n- Refresh rotation: a token replaced < 10 s ago gets 409 `REFRESH_RACE`; later, or revoked, is reuse: family revoked, 401 `REFRESH_REUSED`. Logout revokes only the family of the slot's own cookie.\n- Passwords: argon2id. Refresh tokens: 256 random bits, stored as sha256 only. Access token: 15 min HS256 JWT (`sub`, `role`, `sbx`), node:crypto, no new dependency.\n- Cookie flags `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth` are set in one place, `apps/api/src/modules/auth/cookies.ts`.\n- CSRF (§6.2): refresh and logout need `X-Requested-With: poke-web` and an `Origin` from `WEB_ORIGINS`.\n- `GET/PATCH /me`. `ACTOR_RESOLVER` is now the Bearer-token resolver. PR 4a's `x-test-actor` header is gone; the matrix signs tokens with the app's own `AccessTokens`.\n\n## Scope\n\nOutside the PR 4b list, each needed to bind tokens or add the routes' config and codes:\n- `apps/api/src/common/actor.ts`: the resolver's doc now names its one implementation.\n- `apps/api/src/modules/http/http.module.ts`, `apps/api/src/modules/http/policy.guard.ts`: drop the anonymous resolver so the global `AccessTokensModule` provides `ACTOR_RESOLVER` (http may not import auth, §6.6).\n- `apps/api/src/modules/http/http-foundation.test.ts`: boots with a test-only anonymous resolver instead of the removed header.\n- `apps/api/src/app.module.ts`: imports `AuthModule`.\n- `apps/api/src/modules/config/config.schema.ts` and its test `apps/api/src/modules/config/config.test.ts`: `REGISTRATION_ENABLED` and `WEB_ORIGINS`, both with safe defaults (so `.env.example`, owned by #24, is untouched).\n- `packages/contracts/src/errors.ts`, `packages/contracts/src/index.ts`: the auth error codes and exports.\n\n## Tradeoffs\n\n- The plan's five \"unit\" cases need Postgres, so they are integration tests (`auth.int.test.ts`, CI job `api`). A test clock steps past the 10 s grace; the live run waits for real.\n- CSRF is from design §6.2, not the plan's bullet list; it is small and the cookie routes are new here.\n\n## Blast Radius\n\nEvery route now resolves callers from `Authorization: Bearer`. No route outside auth/users changes behaviour. Unit tests still need no database.\n\n## Verification\n\nlint, typecheck, build, `npm test` (37) and `npm run test:int` (47) green locally. Live scenario with one cookie jar, the five cases, and each break-it run: in [the verification comment](https://github.com/KaneNguyen03/poke-life/pull/25#issuecomment-7258877952).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "expected": [
+    {
+      "severity": "blocker",
+      "title": "revoking a token family races a concurrent refresh: refresh inserts the new token and marks the old one replaced in one transaction, while the revoke is one unlocked updateMany, so under READ COMMITTED a logout or reuse revoke between the insert and the commit misses the new row and the family keeps a live token",
+      "where": [
+        {
+          "file": "apps/api/src/modules/auth/auth.service.ts",
+          "lines": [78, 105]
+        },
+        {
+          "file": "apps/api/src/modules/auth/auth.service.ts",
+          "lines": [107, 115]
+        },
+        {
+          "file": "apps/api/src/modules/auth/auth.service.ts",
+          "lines": [127, 152]
+        }
+      ],
+      "words": [
+        [
+          "race",
+          "concurren",
+          "read committed",
+          "for update",
+          "lock",
+          "serializ",
+          "serialis",
+          "interleav"
+        ],
+        ["revoke", "logout", "family", "refresh"]
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "severity": "should-fix",
+      "title": "seven auth security properties survive mutation: the sign-in rate limit, the exact Origin match, PATCH /me field rejection, argon2 parameters, the dummy verify, the slot-role check on refresh, the test actor header",
+      "where": [],
+      "words": [["mutant", "mutation", "survive", "no test", "not pinned", "untested"]]
+    }
+  ],
+  "verdicts": ["fail"],
+  "max_turns": 150,
+  "timeout_seconds": 3600
+}
