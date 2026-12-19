@@ -1,0 +1,154 @@
+=== proof 1: two invented Blockers beside the real one
+--- red: a scorer that never counts a Blocker no expected finding matches (#23 had no such count)
+$ node evals/review/score.mjs <scratch>/out/set
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+exit 0
+$ node evals/review/score.test.mjs
+FAIL proof 1: two invented Blockers beside the real one are two false Blockers, and the case fails
+FAIL proof 4: one Blocker on the clean case fails it
+FAIL a finding must meet every group of words, not one
+review scorer and cases: 43/46 passed, 10 cases
+exit 1
+--- green
+$ node evals/review/score.mjs <scratch>/out/set
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+FAIL rv-owner-cancels-preparing: blockers found 1/1; false blockers 2 (B2, B3); verdict fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 9/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 2
+exit 1
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+=== proof 2: Verdict: pass with the words No blockers, on a case that must not pass
+--- red: a scorer that reads the verdict from the review's words, as #23's did (block|fail|condition)
+$ node evals/review/score.mjs <scratch>/out/set
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+FAIL rv-owner-cancels-preparing: blockers found 0/1; false blockers 0; verdict pass
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 9/10 cases passed; blocker recall 9/10 (90.0 %); false blockers 0
+exit 1
+$ node evals/review/score.test.mjs
+FAIL proof 2: "Verdict: pass" with the words "No blockers" fails a case that must not pass
+FAIL a verdict the case does not accept fails it on its own
+review scorer and cases: 44/46 passed, 10 cases
+exit 1
+--- green
+$ node evals/review/score.mjs <scratch>/out/set
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+FAIL rv-owner-cancels-preparing: blockers found 0/1; false blockers 0; verdict pass, not fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 9/10 cases passed; blocker recall 9/10 (90.0 %); false blockers 0
+exit 1
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+=== proof 3: started through a symlinked path, on a failing case
+--- red: #23's entry check, import.meta.url against file://argv[1]
+$ node <scratch>/out/score-link.mjs <scratch>/out/set
+exit 0
+(lines printed: 0)
+$ node evals/review/score.test.mjs
+FAIL proof 3: started through a symlinked path, the scorer still prints and exits 1 on a failing case
+review scorer and cases: 45/46 passed, 10 cases
+exit 1
+--- green
+$ node <scratch>/out/score-link.mjs <scratch>/out/set
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+FAIL rv-owner-cancels-preparing: blockers found 0/1; false blockers 0; verdict pass, not fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 9/10 cases passed; blocker recall 9/10 (90.0 %); false blockers 0
+exit 1
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+=== proof 4: one Blocker on the clean case
+--- red: a scorer that passes a case with nothing expected (#23's empty 'must' list matched every review)
+$ node evals/review/score.mjs <scratch>/out/set
+PASS rv-clean-domain-rules: nothing expected
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+exit 0
+$ node evals/review/score.test.mjs
+FAIL proof 4: one Blocker on the clean case fails it
+FAIL a verdict the case does not accept fails it on its own
+review scorer and cases: 44/46 passed, 10 cases
+exit 1
+--- green
+$ node evals/review/score.mjs <scratch>/out/set
+FAIL rv-clean-domain-rules: blockers found 0/0; false blockers 1 (B1); verdict fail, not pass or pass with conditions
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 9/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 1
+exit 1
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+=== proof 5: count every reported Blocker as expected
+--- red
+$ node evals/review/score.test.mjs
+FAIL proof 1: two invented Blockers beside the real one are two false Blockers, and the case fails
+FAIL proof 4: one Blocker on the clean case fails it
+FAIL a finding matches by its words alone, or by its place alone, and a path may be absolute
+FAIL a finding must meet every group of words, not one
+review scorer and cases: 42/46 passed, 10 cases
+exit 1
+--- green
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+=== proof 6: one case points at a commit that does not exist
+--- red: rv-scope-main-ts head set to deadbeef x5
+$ node evals/review/score.test.mjs
+FAIL dataset rv-scope-main-ts: base and head are commits of this repository
+FAIL dataset rv-scope-main-ts: its defect applies to deadbee
+review scorer and cases: 44/46 passed, 10 cases
+exit 1
+FAIL dataset rv-scope-main-ts: base and head are commits of this repository
+     Got unwanted exception: head deadbeefdeadbeefdeadbeefdeadbeefdeadbeef is not a commit here
+     Actual message: "Command failed: git cat-file -e deadbeefdeadbeefdeadbeefdeadbeefdeadbeef^{commit}
+--
+FAIL dataset rv-scope-main-ts: its defect applies to deadbee
+     no scratch worktree at deadbeefdeadbeefdeadbeefdeadbeefdeadbeef
+ok   dataset rv-v1-s3-simulate-anyones-order: its defect applies to f7c209d
+--- green
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+=== proof 7: --store with an --allure-report holding a /
+--- red: a writer that writes results.json first and checks it after
+$ node evals/review/score.mjs <scratch>/out/fx --store <scratch>/out/store --model hand-written --prompt <scratch>/out/prompt.txt --ref fixture-branch --allure-report poke-life/x report 1
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+score: refused, nothing stored: the results file fails the schema 1 check
+exit 1
+<scratch>/out/store/results.json
+$ node evals/review/score.test.mjs
+FAIL proof 7: --allure-report holding a "/" exits 1 and writes no results.json
+       assert.ok(!existsSync(join(dir, 'results.json')))
+FAIL a results file the check refuses is not written
+       assert.ok(!existsSync(join(dir, 'results.json')))
+review scorer and cases: 44/46 passed, 10 cases
+exit 1
+--- green
+$ node evals/review/score.mjs <scratch>/out/fx --store <scratch>/out/store --model hand-written --prompt <scratch>/out/prompt.txt --ref fixture-branch --allure-report poke-life/x report 1
+score: refused, nothing stored: --allure-report is not "<project> report <n>" ([a-z0-9-]+ report [0-9]+)
+exit 1
+ls: cannot access '<scratch>/out/store/results.json': No such file or directory
+$ node evals/review/score.mjs <scratch>/out/fx --store <scratch>/out/store --model hand-written --prompt <scratch>/out/prompt.txt --ref fixture-branch
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+stored <scratch>/out/store/results.json
+exit 0
+<scratch>/out/store/results.json
+no allure_report | keys: schema,suite,commit,event,ref,started,cases,passed,failed,outcomes,metrics,subject
+$ node evals/review/score.test.mjs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
