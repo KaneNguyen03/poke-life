@@ -1,0 +1,27 @@
+load before the run: 4.87 6.86 7.47, waited 45 s
+HEAD 5ef069d05b97243fc94e36461afec8f03f16bd83
+
+$ git apply evals/planted/cases/p13-fee-25000/defect.patch
+exit=0
+
+$ git status --porcelain
+ M packages/domain/src/bowl.ts
+?? evals/planted/cases/p73-n1-green-1/
+exit=0
+
+$ node evals/planted/add-case.mjs --id p73-n1-green-2 --pr 73 --review https://github.com/KaneNguyen03/poke-life/pull/73#pullrequestreview-6424616616 --finding N1: add-case reports a CAUGHT case as not caught --defect The bowl fee becomes 25,000 --job unit --check npm test -w @poke-life/domain --catches FAIL .* > quoteBowl > prices the plan bowl: 705 kcal, fee \+ Σ price × portions
+baseline pass (2.7 s): npm test -w @poke-life/domain
+CAUGHT   p73-n1-green-2 (unit, exit 1, 3.4 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+planted defects (pr): 1/1 caught, 0 problems, 8 s
+saved p73-n1-green-2; commit evals/planted/cases/p73-n1-green-2/ in the plan PR whose section lists it (a new module folder's lint case), or else in a harness PR
+exit=0
+
+$ git status --porcelain
+?? evals/planted/cases/p73-n1-green-1/
+?? evals/planted/cases/p73-n1-green-2/
+exit=0
+
+$ ls evals/planted/cases/p73-n1-green-2
+case.json
+defect.patch
+exit=0

@@ -1,0 +1,44 @@
+load before the run: 5.10 7.23 7.62, waited 45 s
+
+$ git apply evals/planted/cases/p13-fee-25000/defect.patch
+exit=0
+
+$ mkdir evals/planted/cases/p73-n1-by-hand
+exit=0
+$ git diff --full-index HEAD -- . :!evals/planted > evals/planted/cases/p73-n1-by-hand/defect.patch
+exit=0
+
+$ cat evals/planted/cases/p73-n1-by-hand/case.json
+{
+  "id": "p73-n1-by-hand",
+  "source": {
+    "pr": 73,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/73#pullrequestreview-6424616616",
+    "finding": "N1: add-case reports a CAUGHT case as not caught"
+  },
+  "defect": "The bowl fee becomes 25,000",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/domain",
+    "catches": "FAIL .* > quoteBowl > prices the plan bowl: 705 kcal, fee \\+ Σ price × portions"
+  }
+}
+exit=0
+
+$ git apply -R evals/planted/cases/p73-n1-by-hand/defect.patch
+exit=0
+
+$ git update-index -q --refresh
+exit=0
+
+$ node evals/planted/run.mjs --only p73-n1-by-hand --tier pr
+baseline pass (4.3 s): npm test -w @poke-life/domain
+CAUGHT   p73-n1-by-hand (unit, exit 1, 5.2 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+planted defects (pr): 1/1 caught, 0 problems, 10 s
+exit=0
+
+$ rm -r evals/planted/cases/p73-n1-by-hand
+exit=0
+
+$ git status --porcelain
+exit=0

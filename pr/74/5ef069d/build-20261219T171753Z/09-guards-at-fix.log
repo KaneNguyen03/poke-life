@@ -1,0 +1,45 @@
+HEAD 5ef069d05b97243fc94e36461afec8f03f16bd83, base 905cfc5f061527271e5f88e17a257bb3b2a5b44b (guards extracted from the base with extract-base.sh, as CI does)
+
+$ node scripts/guards/guards.test.mjs
+guards self-test: 90/90 passed
+exit=0
+
+$ node scripts/guards/doc-links.test.mjs
+doc-links self-test: 15/15 passed
+exit=0
+
+$ node scripts/guards/doc-links.mjs --list
+doc-links: 38 Markdown files, 224 relative links checked, 162 external links not fetched, 33 reachable from the hub
+exit=0
+
+$ node scripts/guards/module-table.mjs
+OK docs/architecture.md "### API module edges" matches packages/config/eslint/module-boundaries.js (15 rows)
+exit=0
+
+$ PR_TITLE=<the title of #74> node <base>/scripts/guards/pr-title.mjs
+PR title ok: fix(planted): refresh the index before the runner's stash, and say which PR brings a case
+exit=0
+
+$ PR_TITLE=… PR_BODY=<the body of #74> node <base>/scripts/guards/plan-scope.mjs
+Route: none needed (no product path changed).
+exit=0
+
+$ node <base>/scripts/guards/harness-change.mjs
+This PR changes the harness (5 files). The reviewer re-runs each changed check:
+- `evals/planted/README.md`
+- `evals/planted/add-case.mjs`
+- `evals/planted/lib.mjs`
+- `evals/planted/run.test.mjs`
+- `scripts/guards/README.md`
+exit=0
+
+$ npx --no-install prettier --check <the 5 changed files>
+Checking formatting...
+All matched files use Prettier code style!
+exit=0
+
+$ git diff --shortstat base..HEAD
+ 5 files changed, 29 insertions(+), 9 deletions(-)
+
+$ added lines that hold //, /* or # (comments)
+7:+test('#73 N1: a file whose index stat is stale but whose content is unchanged, as add-case leaves it after git apply -R, runs', () => {
