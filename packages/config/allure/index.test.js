@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import PokeAllureReporter, {
   addLabels,
   allureReporters,
+  FEATURES,
   featureFor,
   projectRootFrom,
   repoRoot,
@@ -43,7 +44,13 @@ test('every row of the map, through a real test path', () => {
     ['apps/api/test/demo/demo.int.test.ts', 'Demo sandboxes'],
     ['apps/web/src/features/menu/MenuPage.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/features/demo/DemoPanel.test.tsx', 'Menu and demo entry'],
-    ['apps/web/src/features/admin/layout/AdminLayout.test.tsx', 'Menu and demo entry'],
+    ['apps/web/src/features/admin/page-without-a-row/Page.test.tsx', 'Menu and demo entry'],
+    ['apps/web/src/features/admin/layout/AdminLayout.test.tsx', 'Auth and session slots'],
+    ['apps/web/src/features/admin/orders/OrdersBoard.test.tsx', 'Orders'],
+    ['apps/web/src/features/admin/catalog/CatalogPage.test.tsx', 'Catalog'],
+    ['apps/web/src/features/admin/stats/StatsPage.test.tsx', 'Admin statistics'],
+    ['apps/api/src/modules/stats/stats.service.test.ts', 'Admin statistics'],
+    ['apps/api/test/stats/stats.int.test.ts', 'Admin statistics'],
     ['apps/web/src/app/routes.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/features/checkout/CheckoutPage.test.tsx', 'Checkout and payment'],
     ['apps/web/src/features/orders/OrderPlacedPage.test.tsx', 'Orders'],
@@ -59,6 +66,44 @@ test('every row of the map, through a real test path', () => {
     ['e2e/ordering.spec.ts', 'Other'],
   ];
   for (const [path = '', feature] of rows) assert.equal(featureFor(path), feature, path);
+});
+
+test('an e2e file names Allure only in a feature annotation whose label is a value of FEATURES', () => {
+  const values = new Set(Object.values(FEATURES));
+  const dir = join(repoRoot, 'e2e');
+  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) =>
+    f.endsWith('.ts'),
+  );
+  assert.ok(files.length > 0, 'no e2e file found');
+  const declared = files.flatMap((file) => {
+    const text = readFileSync(join(dir, file), 'utf8');
+    const labels = [
+      ...text.matchAll(/type:\s*(['"`])allure\.label\.feature\1,\s*description:\s*(['"`])(.*?)\2/g),
+    ].map((m) => m[3] ?? '');
+    assert.equal(
+      labels.length,
+      text.split(/allure/i).length - 1,
+      `e2e/${file} names Allure outside a feature annotation this test reads`,
+    );
+    return labels.map((label) => ({ file: `e2e/${file}`, label }));
+  });
+  assert.ok(declared.length > 0, 'no e2e file declares a feature label');
+  assert.deepEqual(
+    declared.filter((d) => !values.has(d.label)),
+    [],
+  );
+});
+
+test('no file of an admin page is filed under the menu', () => {
+  const admin = join(repoRoot, 'apps/web/src/features/admin');
+  const files = readdirSync(admin, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => relative(repoRoot, join(e.parentPath, e.name)).split('\\').join('/'));
+  assert.ok(files.length > 0, 'no file under apps/web/src/features/admin');
+  assert.deepEqual(
+    files.filter((f) => featureFor(f) === 'Menu and demo entry'),
+    [],
+  );
 });
 
 test('the longest prefix wins whatever the order of the keys', () => {
