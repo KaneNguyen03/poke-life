@@ -41,6 +41,15 @@ describe('seed orders: 60 days of fictional orders in the seed sandbox', () => {
     expect(await db.prisma.order.count({ where: { sandboxId: SEED_SANDBOX_ID } })).toBe(written);
   });
 
+  it('numbers its orders in the order they were placed, so the board shows the newest days first', async () => {
+    await seedOrders(db.prisma, DEC_19_10AM_LOCAL);
+    const ids = (orderBy: 'number' | 'createdAt') =>
+      db.prisma.order
+        .findMany({ where: { sandboxId: SEED_SANDBOX_ID }, orderBy: { [orderBy]: 'asc' } })
+        .then((orders) => orders.map(({ id }) => id));
+    expect(await ids('number')).toEqual(await ids('createdAt'));
+  });
+
   it('writes orders that read as ordinary ones: real-looking names and addresses, totals that add up', async () => {
     await seedOrders(db.prisma, DEC_19_10AM_LOCAL);
     const orders = await db.prisma.order.findMany({

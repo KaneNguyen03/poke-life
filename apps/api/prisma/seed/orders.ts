@@ -166,12 +166,12 @@ function lineOf(line: SeedLine, orderId: string, index: number) {
   };
 }
 
-function daysBefore(now: Date, count: number): string[] {
+function daysBeforeOldestFirst(now: Date, count: number): string[] {
   const today = Date.parse(
     new Intl.DateTimeFormat('en-CA', { timeZone: SHOP_TIME_ZONE }).format(now),
   );
   return Array.from({ length: count }, (_, index) =>
-    new Date(today - (index + 1) * DAY_MS).toISOString().slice(0, 10),
+    new Date(today - (count - index) * DAY_MS).toISOString().slice(0, 10),
   );
 }
 
@@ -186,8 +186,9 @@ export async function seedOrders(prisma: PrismaClient, now: Date): Promise<numbe
   const lineIngredients: Prisma.OrderLineIngredientCreateManyInput[] = [];
   const events: Prisma.OrderEventCreateManyInput[] = [];
   const payments: Prisma.PaymentCreateManyInput[] = [];
-  daysBefore(now, SEED_ORDER_DAYS).forEach((day, dayIndex) => {
-    ORDER_TIMES.slice(0, ORDERS_PER_DAY[dayIndex % ORDERS_PER_DAY.length]).forEach((time) => {
+  daysBeforeOldestFirst(now, SEED_ORDER_DAYS).forEach((day, dayIndex) => {
+    const times = ORDER_TIMES.slice(0, ORDERS_PER_DAY[dayIndex % ORDERS_PER_DAY.length]).sort();
+    times.forEach((time) => {
       const n = orders.length;
       const id = seedId(`order:${String(n)}`);
       const customer = CUSTOMERS[n % CUSTOMERS.length];
