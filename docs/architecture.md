@@ -104,11 +104,11 @@ fails CI (workflow `docs`, job `docs-links`) when it and `EDGES` disagree, and
 
 The edges in use on `main` are a subset: `auth → users`, `demo → users`, `orders → catalog`,
 `orders → demo`, `stats → demo` and `chat → demo` (the pure `scope.ts` only), `chat → realtime`
-(the gateway's options, room names and socket types: `ChatGateway` handles `chat.send` on the same
+(the gateway's options, room names, socket types and `Unparsed`: `ChatGateway` handles `chat.send` on the same
 `/rt` namespace, whose handshake `RealtimeGateway` authenticates) and `payments → orders`
 (`OrdersService.applyEvent` only). `realtime` imports no product module; it reaches `auth` through `TOKEN_VERIFIER`, `orders`
 through `ORDER_WATCH_POLICY` and the bus. `demo` reaches `auth` through `SESSION_ISSUER`, and
-`demo`, `payments` and `realtime` get `Clock` from auth's global module. These ports are bound in
+`demo`, `payments`, `realtime` and `chat` get `Clock` from auth's global module. These ports are bound in
 global Nest modules, so the dependency is real at run time even where no
 import shows it.
 

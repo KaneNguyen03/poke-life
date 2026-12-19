@@ -42,7 +42,12 @@ export type ChatPageQuery = z.infer<typeof chatPageQuerySchema>;
  */
 export const chatSendSchema = z.object({
   threadId: z.uuid().optional(),
-  body: z.string().trim().min(1).max(MAX_CHAT_BODY),
+  body: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_CHAT_BODY)
+    .refine((value) => !value.includes('\u0000'), 'Text cannot contain a NUL character.'),
 });
 export type ChatSend = z.infer<typeof chatSendSchema>;
 

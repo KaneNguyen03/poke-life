@@ -1,23 +1,30 @@
 import type { PrismaClient } from '@prisma/client';
 import { ACTORS } from '../authz/actors.js';
 import type { MatrixRow } from '../authz/matrix.js';
+import { SEED_SANDBOX_ID } from '../../src/modules/demo/sandbox.constants.js';
 
-const THREADS = [
-  {
+const THREADS = {
+  customerA: {
     id: '00000000-0000-4000-8000-0000000c4a71',
     messageId: '00000000-0000-4000-8000-0000000c4b71',
-    customer: 'customerA',
   },
-  {
+  sandbox1: {
     id: '00000000-0000-4000-8000-0000000c4a51',
     messageId: '00000000-0000-4000-8000-0000000c4b51',
-    customer: 'sandbox1Customer',
   },
-] as const;
+  seed: {
+    id: '00000000-0000-4000-8000-0000000c4a5e',
+    messageId: '00000000-0000-4000-8000-0000000c4b5e',
+  },
+} as const;
 
-export async function seedMatrixChat(prisma: PrismaClient): Promise<void> {
-  for (const { id, messageId, customer } of THREADS) {
-    const { userId, sandboxId } = ACTORS[customer];
+export async function seedMatrixChat(prisma: PrismaClient, seedGuestId: string): Promise<void> {
+  const owned = [
+    [THREADS.customerA, ACTORS.customerA],
+    [THREADS.sandbox1, ACTORS.sandbox1Customer],
+    [THREADS.seed, { userId: seedGuestId, sandboxId: SEED_SANDBOX_ID }],
+  ] as const;
+  for (const [{ id, messageId }, { userId, sandboxId }] of owned) {
     await prisma.chatThread.create({
       data: { id, customerId: userId, sandboxId, lastMessageAt: new Date() },
     });
@@ -46,6 +53,10 @@ const adminsOnly = (admins: { sandbox1Admin: number; sandbox2Admin: number }) =>
   sandbox2Customer: 403,
   ...admins,
 });
+const threadMessages = (id: string) => ({
+  route: 'GET /admin/chat/threads/:id/messages',
+  path: `/admin/chat/threads/${id}/messages`,
+});
 
 export const CHAT_ROWS: MatrixRow[] = [
   { route: 'GET /chat/thread', expect: customersOnly },
@@ -55,13 +66,15 @@ export const CHAT_ROWS: MatrixRow[] = [
     expect: adminsOnly({ sandbox1Admin: 200, sandbox2Admin: 200 }),
   },
   {
-    route: 'GET /admin/chat/threads/:id/messages',
-    path: `/admin/chat/threads/${THREADS[0].id}/messages`,
+    ...threadMessages(THREADS.customerA.id),
     expect: adminsOnly({ sandbox1Admin: 404, sandbox2Admin: 404 }),
   },
   {
-    route: 'GET /admin/chat/threads/:id/messages',
-    path: `/admin/chat/threads/${THREADS[1].id}/messages`,
+    ...threadMessages(THREADS.sandbox1.id),
     expect: adminsOnly({ sandbox1Admin: 200, sandbox2Admin: 404 }),
+  },
+  {
+    ...threadMessages(THREADS.seed.id),
+    expect: adminsOnly({ sandbox1Admin: 200, sandbox2Admin: 200 }),
   },
 ];

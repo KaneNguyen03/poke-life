@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import { MetadataScanner } from '@nestjs/core';
+import { GatewayMetadataExplorer } from '@nestjs/websockets/gateway-metadata-explorer.js';
 import {
   CHAT_MESSAGE,
   CHAT_SEND,
@@ -19,7 +21,10 @@ import { useTestSchema } from '../../../test/setup/test-schema.js';
 import type { Actor } from '../../common/actor.js';
 import { Clock } from '../../common/clock.js';
 import { SandboxCleanup } from '../demo/sandbox-cleanup.js';
+import { SEED_SANDBOX_EXPIRES_AT, SEED_SANDBOX_ID } from '../demo/sandbox.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ChatGateway } from './chat.gateway.js';
+import { ChatService } from './chat.service.js';
 
 type ClientSocket = Socket<ChatServerToClientEvents, ChatClientToServerEvents>;
 type Caller = 'customerA' | 'customerB' | 'realAdmin' | 'sandbox1Admin' | 'sandbox2Admin';
@@ -43,7 +48,7 @@ describe('chat', () => {
   let app: INestApplication;
   let client: OrdersClient;
   let server: string;
-  let actors: Record<Caller | 'sandbox1Customer', Actor>;
+  let actors: Record<Caller | 'sandbox1Customer' | 'seedCustomer', Actor>;
   const sandbox1 = randomUUID();
   const sandbox2 = randomUUID();
 
@@ -103,6 +108,7 @@ describe('chat', () => {
       data: [
         { id: sandbox1, ipHash: 'test', expiresAt: tomorrow },
         { id: sandbox2, ipHash: 'test', expiresAt: tomorrow },
+        { id: SEED_SANDBOX_ID, ipHash: 'seed', expiresAt: SEED_SANDBOX_EXPIRES_AT },
       ],
     });
     actors = {
@@ -112,6 +118,7 @@ describe('chat', () => {
       sandbox1Admin: await client.user('ADMIN', sandbox1),
       sandbox2Admin: await client.user('ADMIN', sandbox2),
       sandbox1Customer: await client.user('CUSTOMER', sandbox1),
+      seedCustomer: await client.user('CUSTOMER', SEED_SANDBOX_ID),
     };
   });
 
@@ -167,9 +174,14 @@ describe('chat', () => {
     });
 
     it('answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token', async () => {
+      const handled = new GatewayMetadataExplorer(new MetadataScanner())
+        .explore(app.get(ChatGateway))
+        .map(({ message }) => String(message));
+      expect(handled).toEqual([CHAT_SEND]);
       const threads = {
         a: await threadOf(actors.customerA),
         sandbox1: await threadOf(actors.sandbox1Customer),
+        seed: await threadOf(actors.seedCustomer),
       };
       const before = await schema.prisma.chatMessage.count();
       const ok = 'ok' as const;
@@ -208,6 +220,11 @@ describe('chat', () => {
           },
         },
         {
+          name: 'a seed-sandbox thread, which sandbox admins read but may not write',
+          body: () => ({ threadId: threads.seed, body: 'to the seed sandbox' }),
+          expect: { ...everyone(NOT_FOUND), realAdmin: ok },
+        },
+        {
           name: 'a thread that does not exist',
           body: () => ({ threadId: randomUUID(), body: 'to no one' }),
           expect: everyone(NOT_FOUND),
@@ -222,6 +239,11 @@ describe('chat', () => {
         {
           name: 'a malformed thread id',
           body: () => ({ threadId: 'not-a-uuid', body: 'hi' }),
+          expect: everyone(INVALID),
+        },
+        {
+          name: 'a body with a NUL character',
+          body: () => ({ body: `a${String.fromCharCode(0)}b` }),
           expect: everyone(INVALID),
         },
         { name: 'no payload', body: () => 'hello', expect: everyone(INVALID) },
@@ -337,20 +359,30 @@ describe('chat', () => {
       }
     });
 
-    it('shows the real admin every thread, a sandbox admin only its own sandbox’s, and answers another sandbox’s or a real customer’s thread with 404', async () => {
+    it('shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404', async () => {
       await send(await connected(actors.customerA), { body: 'real customer' });
       await send(await connected(actors.sandbox1Customer), { body: 'sandbox 1 customer' });
+      await send(await connected(actors.seedCustomer), { body: 'seed customer' });
       const threadA = await threadOf(actors.customerA);
       const thread1 = await threadOf(actors.sandbox1Customer);
+      const seed = await threadOf(actors.seedCustomer);
       const listed = async (admin: Caller) =>
-        ((await get(actors[admin], '/admin/chat/threads')).body as { id: string }[]).map(
-          ({ id }) => id,
-        );
-      expect(await listed('realAdmin')).toEqual(expect.arrayContaining([threadA, thread1]));
-      expect(await listed('sandbox1Admin')).toEqual([thread1]);
-      expect(await listed('sandbox2Admin')).toEqual([]);
+        ((await get(actors[admin], '/admin/chat/threads')).body as { id: string }[])
+          .map(({ id }) => id)
+          .sort();
+      expect(await listed('realAdmin')).toEqual(expect.arrayContaining([threadA, thread1, seed]));
+      expect(await listed('sandbox1Admin')).toEqual([thread1, seed].sort());
+      expect(await listed('sandbox2Admin')).toEqual([seed]);
       const messages = (admin: Caller | undefined, thread: string) =>
         get(admin && actors[admin], `/admin/chat/threads/${thread}/messages`);
+      const staffReadAt = async () =>
+        (await schema.prisma.chatThread.findUniqueOrThrow({ where: { id: seed } })).staffReadAt;
+      const before = await staffReadAt();
+      clock.ms += 1_000;
+      expect((await messages('sandbox2Admin', seed)).status).toBe(200);
+      expect(await staffReadAt()).toEqual(before);
+      expect((await messages('realAdmin', seed)).status).toBe(200);
+      expect(await staffReadAt()).toEqual(new Date(clock.ms));
       expect((await messages('realAdmin', thread1)).status).toBe(200);
       expect((await messages('sandbox1Admin', thread1)).status).toBe(200);
       expect((await messages('sandbox2Admin', thread1)).status).toBe(404);
@@ -401,6 +433,15 @@ describe('chat', () => {
       );
       expect((rest.body as ChatMessageView[]).map(({ body }) => body)).toEqual(['one']);
       expect((await get(customer, '/chat/thread/messages?limit=51')).status).toBe(400);
+    });
+
+    it('opens one thread for a customer whose first calls arrive together', async () => {
+      const customer = await client.user('CUSTOMER');
+      const service = app.get(ChatService);
+      const threads = await Promise.allSettled(
+        Array.from({ length: 20 }, () => service.ownThread(customer)),
+      );
+      expect(threads.map(({ status }) => status)).toEqual(Array(20).fill('fulfilled'));
     });
 
     it('files the thread under the user row’s sandbox even when the token names none', async () => {

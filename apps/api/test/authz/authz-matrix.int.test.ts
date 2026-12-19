@@ -199,7 +199,7 @@ describe('authorization matrix', () => {
     });
     await seedMatrixOrders(schema.prisma, SEED_GUEST_ID);
     await seedMatrixPayments(schema.prisma);
-    await seedMatrixChat(schema.prisma);
+    await seedMatrixChat(schema.prisma, SEED_GUEST_ID);
     ({ app, baseUrl } = await startApp({
       imports: [AppModule, FixtureModule],
       env: { TRUSTED_PROXY_IPS: ['127.0.0.1'], REGISTRATION_ENABLED: false, WEB_ORIGINS: [ORIGIN] },
