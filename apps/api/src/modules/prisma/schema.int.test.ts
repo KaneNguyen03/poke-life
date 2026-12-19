@@ -208,6 +208,10 @@ const REJECTED: [constraint: string, write: () => Promise<unknown>][] = [
     'chat_messages_body_length',
     () => db.prisma.chatMessage.create({ data: chatMessage({ body: 'x'.repeat(2001) }) }),
   ],
+  [
+    'chat_messages_body_length',
+    () => db.prisma.chatMessage.create({ data: chatMessage({ body: 'ệ'.repeat(2001) }) }),
+  ],
 ];
 
 /** Every CHECK constraint the migrations must create. A new CHECK needs a row here and a case above. */
@@ -247,6 +251,7 @@ describe('CHECK constraints (design §5.3)', () => {
     await accept(db.prisma.payment.create({ data: payment({ orderId: freshOrder.id }) }));
     await accept(db.prisma.chatMessage.create({ data: chatMessage({ body: 'x' }) }));
     await accept(db.prisma.chatMessage.create({ data: chatMessage({ body: 'x'.repeat(2000) }) }));
+    await accept(db.prisma.chatMessage.create({ data: chatMessage({ body: 'ệ'.repeat(2000) }) }));
   });
 
   it.each(REJECTED)('rejects a row that breaks %s', async (constraint, write) => {

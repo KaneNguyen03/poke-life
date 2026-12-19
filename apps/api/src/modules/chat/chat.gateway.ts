@@ -1,4 +1,4 @@
-import { Inject } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import {
   ConnectedSocket,
   SubscribeMessage,
@@ -6,6 +6,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { CHAT_MESSAGE, CHAT_SEND, chatSendSchema, type ChatSendAck } from '@poke-life/contracts';
+import { Prisma } from '@prisma/client';
 import { Clock } from '../../common/clock.js';
 import { REAL_SCOPE } from '../../common/order-watch.js';
 import { RateLimiter } from '../http/rate-limiter.js';
@@ -17,9 +18,15 @@ import {
   type RealtimeNamespace,
   type RealtimeSocket,
 } from '../realtime/realtime.gateway.js';
-import { ChatService } from './chat.service.js';
+import { ChatService, type SentMessage } from './chat.service.js';
 
 const SENDS_PER_USER = { limit: 5, windowMs: 10_000 };
+
+function failure(error: unknown): string {
+  const code = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : 'none';
+  const kind = error instanceof Error ? error.constructor.name : typeof error;
+  return `chat_send_failed code=${code} error=${kind}`;
+}
 
 /**
  * `chat.send` on `/rt`, whose handshake the realtime gateway authenticates. A stored message goes
@@ -29,6 +36,7 @@ const SENDS_PER_USER = { limit: 5, windowMs: 10_000 };
 export class ChatGateway {
   @WebSocketServer() readonly server!: RealtimeNamespace;
   private readonly limiter: RateLimiter;
+  private readonly logger = new Logger(ChatGateway.name);
 
   constructor(
     @Inject(ChatService) private readonly chat: ChatService,
@@ -47,7 +55,13 @@ export class ChatGateway {
     const { actor } = socket.data;
     if (!this.limiter.hit(actor.userId, SENDS_PER_USER).allowed)
       return { ok: false, code: 'RATE_LIMITED' };
-    const sent = await this.chat.send(actor, parsed.data);
+    let sent: SentMessage | null;
+    try {
+      sent = await this.chat.send(actor, parsed.data);
+    } catch (error) {
+      this.logger.error(failure(error));
+      return { ok: false, code: 'INTERNAL' };
+    }
     if (!sent) return { ok: false, code: 'NOT_FOUND' };
     const { customerId, sandboxId } = sent.thread;
     const scopes = sandboxId === null ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];

@@ -37,6 +37,19 @@ export const chatPageQuerySchema = z.strictObject({
 export type ChatPageQuery = z.infer<typeof chatPageQuerySchema>;
 
 /**
+ * `GET /admin/chat/threads`: latest message first; `cursor` is the last row's `lastMessageAt` and
+ * `id` joined by `_`, so a thread that gets a message between two pages does not move the cursor.
+ */
+export const adminChatThreadPageQuerySchema = chatPageQuerySchema.extend({
+  cursor: z
+    .string()
+    .transform((value) => value.split('_'))
+    .pipe(z.tuple([z.iso.datetime(), z.uuid()]))
+    .optional(),
+});
+export type AdminChatThreadPageQuery = z.infer<typeof adminChatThreadPageQuerySchema>;
+
+/**
  * `chat.send`. A customer writes to their own thread and may leave `threadId` out; an admin names
  * the thread. Unknown keys such as `senderId` are dropped: the sender is the socket's user.
  */
@@ -51,12 +64,15 @@ export const chatSendSchema = z.object({
 });
 export type ChatSend = z.infer<typeof chatSendSchema>;
 
-/** `NOT_FOUND` alike for another customer's thread, one outside the admin's scope and none. */
+/**
+ * `NOT_FOUND` alike for another customer's thread, one outside the admin's scope and none;
+ * `INTERNAL` when the server could not store the message.
+ */
 export const chatSendAckSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true), message: chatMessageSchema }),
   z.strictObject({
     ok: z.literal(false),
-    code: z.enum(['VALIDATION_FAILED', 'NOT_FOUND', 'RATE_LIMITED']),
+    code: z.enum(['VALIDATION_FAILED', 'NOT_FOUND', 'RATE_LIMITED', 'INTERNAL']),
   }),
 ]);
 export type ChatSendAck = z.infer<typeof chatSendAckSchema>;

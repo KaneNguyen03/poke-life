@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { MetadataScanner } from '@nestjs/core';
 import { GatewayMetadataExplorer } from '@nestjs/websockets/gateway-metadata-explorer.js';
 import {
+  adminChatThreadSchema,
   CHAT_MESSAGE,
   CHAT_SEND,
+  chatMessageSchema,
+  chatSendAckSchema,
+  chatThreadSchema,
   SOCKET_NAMESPACE,
   SOCKET_PATH,
   type ChatClientToServerEvents,
@@ -12,8 +16,9 @@ import {
   type ChatSendAck,
   type ChatServerToClientEvents,
 } from '@poke-life/contracts';
+import { Prisma } from '@prisma/client';
 import { io, type Socket } from 'socket.io-client';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OrdersClient } from '../../../test/orders/orders-client.js';
 import { startApp } from '../../../test/setup/app.js';
 import { ManualClock } from '../../../test/setup/demo-client.js';
@@ -28,11 +33,7 @@ import { ChatService } from './chat.service.js';
 
 type ClientSocket = Socket<ChatServerToClientEvents, ChatClientToServerEvents>;
 type Caller = 'customerA' | 'customerB' | 'realAdmin' | 'sandbox1Admin' | 'sandbox2Admin';
-type Answer = ChatSendAck | { ok: false; code: string };
-interface AdminRow {
-  unread: boolean;
-  customer: { id: string };
-}
+type Answer = ChatSendAck;
 
 const ORIGIN = 'http://localhost:5173';
 const GRACE_MS = 300;
@@ -71,12 +72,12 @@ describe('chat', () => {
 
   function received(socket: ClientSocket): ChatMessageView[] {
     const seen: ChatMessageView[] = [];
-    socket.on(CHAT_MESSAGE, (message) => seen.push(message));
+    socket.on(CHAT_MESSAGE, (message) => seen.push(chatMessageSchema.parse(message)));
     return seen;
   }
 
-  const send = (socket: ClientSocket, body: unknown): Promise<Answer> =>
-    socket.emitWithAck(CHAT_SEND, body as never);
+  const send = async (socket: ClientSocket, body: unknown): Promise<Answer> =>
+    chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CHAT_SEND, body as never));
 
   async function settle(seen: () => number, count = 1): Promise<void> {
     await expect.poll(seen, { timeout: 2_000 }).toBe(count);
@@ -85,11 +86,15 @@ describe('chat', () => {
 
   const get = (actor: Actor | undefined, path: string) =>
     client.call('GET', path, actor ? { actor } : {});
+  const messagesOf = async (actor: Actor, path = '/chat/thread/messages') =>
+    chatMessageSchema.array().parse((await get(actor, path)).body);
+  const inboxOf = async (admin: Actor, query = '') =>
+    adminChatThreadSchema.array().parse((await get(admin, `/admin/chat/threads${query}`)).body);
 
   async function threadOf(customer: Actor): Promise<string> {
     const reply = await get(customer, '/chat/thread');
     expect(reply.status).toBe(200);
-    return (reply.body as { id: string }).id;
+    return chatThreadSchema.parse(reply.body).id;
   }
 
   beforeAll(async () => {
@@ -123,6 +128,7 @@ describe('chat', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     for (const socket of open.splice(0)) socket.disconnect();
     clock.ms += 11_000;
   });
@@ -171,6 +177,59 @@ describe('chat', () => {
       await send(await connected(actors.customerA), { body: 'Hello from A' });
       await settle(() => realAdmin.length);
       expect([...sandboxAdmins, otherCustomer]).toEqual([[], [], []]);
+    });
+
+    it('delivers a seed-sandbox customer’s message to the real admin and to every sandbox admin, whose read scope covers it, and to no other customer', async () => {
+      const admins = [
+        received(await connected(actors.realAdmin)),
+        received(await connected(actors.sandbox1Admin)),
+        received(await connected(actors.sandbox2Admin)),
+      ];
+      const customers = [
+        received(await connected(actors.customerA)),
+        received(await connected(actors.customerB)),
+      ];
+      await send(await connected(actors.seedCustomer), { body: 'From the seed sandbox' });
+      await expect
+        .poll(() => admins.map(({ length }) => length), { timeout: 2_000 })
+        .toEqual([1, 1, 1]);
+      await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+      expect(customers).toEqual([[], []]);
+    });
+
+    it('acks INTERNAL when the store fails, stores and sends nothing, and logs no part of the message', async () => {
+      const body = 'QA-SECRET-BODY';
+      vi.spyOn(app.get(ChatService), 'send').mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError(`Failing row contains (${body}).`, {
+          code: 'P2010',
+          clientVersion: Prisma.prismaVersion.client,
+        }),
+      );
+      const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const admin = received(await connected(actors.realAdmin));
+      const before = await schema.prisma.chatMessage.count();
+      expect(await send(await connected(actors.customerA), { body })).toEqual({
+        ok: false,
+        code: 'INTERNAL',
+      });
+      await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+      expect(await schema.prisma.chatMessage.count()).toBe(before);
+      expect(admin).toEqual([]);
+      expect(logged.mock.calls).toEqual([
+        ['chat_send_failed code=P2010 error=PrismaClientKnownRequestError'],
+      ]);
+    });
+
+    it('lists messages stored in one millisecond in the order they were sent', async () => {
+      const customer = await client.user('CUSTOMER');
+      const socket = await connected(customer);
+      const bodies = ['first', 'second', 'third', 'fourth', 'fifth'];
+      for (const body of bodies) expect(await send(socket, { body })).toMatchObject({ ok: true });
+      const listed = chatMessageSchema
+        .array()
+        .parse((await get(customer, '/chat/thread/messages')).body);
+      expect(listed.map(({ body }) => body)).toEqual([...bodies].reverse());
+      expect(new Set(listed.map(({ createdAt }) => createdAt)).size).toBe(1);
     });
 
     it('answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token', async () => {
@@ -344,10 +403,10 @@ describe('chat', () => {
       const threadA = await threadOf(actors.customerA);
       const threadB = await threadOf(actors.customerB);
       expect(threadB).not.toBe(threadA);
-      const bMessages = await get(actors.customerB, '/chat/thread/messages');
-      expect(bMessages.status).toBe(200);
-      expect(JSON.stringify(bMessages.body)).not.toContain('only for A');
-      expect((await get(actors.customerA, '/chat/thread/messages')).body).toEqual(
+      expect((await messagesOf(actors.customerB)).map(({ body }) => body)).not.toContain(
+        'only for A',
+      );
+      expect(await messagesOf(actors.customerA)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ body: 'only for A', threadId: threadA }),
         ]),
@@ -366,10 +425,9 @@ describe('chat', () => {
       const threadA = await threadOf(actors.customerA);
       const thread1 = await threadOf(actors.sandbox1Customer);
       const seed = await threadOf(actors.seedCustomer);
+      await threadOf(await client.user('CUSTOMER', sandbox2));
       const listed = async (admin: Caller) =>
-        ((await get(actors[admin], '/admin/chat/threads')).body as { id: string }[])
-          .map(({ id }) => id)
-          .sort();
+        (await inboxOf(actors[admin])).map(({ id }) => id).sort();
       expect(await listed('realAdmin')).toEqual(expect.arrayContaining([threadA, thread1, seed]));
       expect(await listed('sandbox1Admin')).toEqual([thread1, seed].sort());
       expect(await listed('sandbox2Admin')).toEqual([seed]);
@@ -383,7 +441,9 @@ describe('chat', () => {
       expect(await staffReadAt()).toEqual(before);
       expect((await messages('realAdmin', seed)).status).toBe(200);
       expect(await staffReadAt()).toEqual(new Date(clock.ms));
-      expect((await messages('realAdmin', thread1)).status).toBe(200);
+      expect(chatMessageSchema.array().parse((await messages('realAdmin', thread1)).body)).toEqual(
+        expect.arrayContaining([expect.objectContaining({ body: 'sandbox 1 customer' })]),
+      );
       expect((await messages('sandbox1Admin', thread1)).status).toBe(200);
       expect((await messages('sandbox2Admin', thread1)).status).toBe(404);
       expect((await messages('sandbox1Admin', threadA)).status).toBe(404);
@@ -397,11 +457,10 @@ describe('chat', () => {
     it('marks a thread unread for the side that has not read the latest message, and read once that side reads the messages', async () => {
       const customer = await client.user('CUSTOMER');
       const unreadForStaff = async () =>
-        ((await get(actors.realAdmin, '/admin/chat/threads')).body as AdminRow[]).find(
-          ({ customer: { id } }) => id === customer.userId,
-        )?.unread;
+        (await inboxOf(actors.realAdmin)).find(({ customer: { id } }) => id === customer.userId)
+          ?.unread;
       const unreadForCustomer = async () =>
-        ((await get(customer, '/chat/thread')).body as { unread: boolean }).unread;
+        chatThreadSchema.parse((await get(customer, '/chat/thread')).body).unread;
       const threadId = await threadOf(customer);
       expect(await send(await connected(customer), { body: 'Hi' })).toMatchObject({ ok: true });
       expect([await unreadForStaff(), await unreadForCustomer()]).toEqual([true, false]);
@@ -424,15 +483,38 @@ describe('chat', () => {
         clock.ms += 1;
         await send(socket, { body });
       }
-      const first = (await get(customer, '/chat/thread/messages?limit=2'))
-        .body as ChatMessageView[];
+      const first = await messagesOf(customer, '/chat/thread/messages?limit=2');
       expect(first.map(({ body }) => body)).toEqual(['three', 'two']);
-      const rest = await get(
+      const rest = await messagesOf(
         customer,
         `/chat/thread/messages?limit=2&cursor=${first[1]?.id ?? ''}`,
       );
-      expect((rest.body as ChatMessageView[]).map(({ body }) => body)).toEqual(['one']);
+      expect(rest.map(({ body }) => body)).toEqual(['one']);
       expect((await get(customer, '/chat/thread/messages?limit=51')).status).toBe(400);
+    });
+
+    it('pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice', async () => {
+      const sandbox = randomUUID();
+      await schema.prisma.sandbox.create({
+        data: { id: sandbox, ipHash: 'test', expiresAt: new Date(clock.ms + 24 * 3600 * 1000) },
+      });
+      const admin = await client.user('ADMIN', sandbox);
+      const oldest = await client.user('CUSTOMER', sandbox);
+      const middle = await client.user('CUSTOMER', sandbox);
+      const newest = await client.user('CUSTOMER', sandbox);
+      for (const customer of [oldest, middle, newest]) {
+        clock.ms += 1_000;
+        await send(await connected(customer), { body: 'Hello' });
+      }
+      const first = await inboxOf(admin, '?limit=2');
+      expect(first.map(({ customer }) => customer.id)).toEqual([newest.userId, middle.userId]);
+      clock.ms += 1_000;
+      await send(await connected(middle), { body: 'Again' });
+      const last = first[1];
+      const cursor = encodeURIComponent(`${last?.lastMessageAt ?? ''}_${last?.id ?? ''}`);
+      const next = await inboxOf(admin, `?limit=1&cursor=${cursor}`);
+      expect(next.map(({ customer }) => customer.id)).toEqual([oldest.userId]);
+      expect((await get(admin, '/admin/chat/threads?cursor=not-a-cursor')).status).toBe(400);
     });
 
     it('opens one thread for a customer whose first calls arrive together', async () => {

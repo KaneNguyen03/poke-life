@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import {
+  adminChatThreadPageQuerySchema,
   chatPageQuerySchema,
   idParamsSchema,
   type AdminChatThreadView,
@@ -12,6 +13,7 @@ import { zodDto } from '../../common/zod-dto.js';
 import { ChatService } from './chat.service.js';
 
 class ChatPageQuery extends zodDto(chatPageQuerySchema) {}
+class AdminChatThreadPageQuery extends zodDto(adminChatThreadPageQuerySchema) {}
 class ThreadIdParams extends zodDto(idParamsSchema) {}
 
 @Controller('chat/thread')
@@ -42,7 +44,7 @@ export class AdminChatController {
   @Policy.admin()
   list(
     @CurrentActor() actor: Actor,
-    @Query() query: ChatPageQuery,
+    @Query() query: AdminChatThreadPageQuery,
   ): Promise<AdminChatThreadView[]> {
     return this.chat.adminThreads(actor, query);
   }

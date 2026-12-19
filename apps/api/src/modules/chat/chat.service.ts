@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUIDv7 } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  AdminChatThreadPageQuery,
   AdminChatThreadView,
   ChatMessageView,
   ChatPageQuery,
@@ -45,6 +46,8 @@ function messageView(message: ChatMessage, customerId: string): ChatMessageView 
 
 @Injectable()
 export class ChatService {
+  private lastMessageId = '';
+
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(Clock) private readonly clock: Clock,
@@ -73,12 +76,22 @@ export class ChatService {
     return messages.map((message) => messageView(message, customerId));
   }
 
-  async adminThreads(actor: Actor, query: ChatPageQuery): Promise<AdminChatThreadView[]> {
+  async adminThreads(
+    actor: Actor,
+    { cursor, limit }: AdminChatThreadPageQuery,
+  ): Promise<AdminChatThreadView[]> {
+    const [at, id] = cursor ?? [];
+    const after =
+      at && id ? [{ lastMessageAt: { lt: at } }, { lastMessageAt: at, id: { lt: id } }] : [];
     const threads = await this.prisma.chatThread.findMany({
-      where: { ...scopeFor(actor, 'read'), lastMessageAt: { not: null } },
+      where: {
+        ...scopeFor(actor, 'read'),
+        lastMessageAt: { not: null },
+        ...(after.length > 0 && { OR: after }),
+      },
       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
       include: { customer: { select: { id: true, name: true } } },
-      ...page(query),
+      take: limit,
     });
     return threads.map((thread) => ({
       id: thread.id,
@@ -120,7 +133,7 @@ export class ChatService {
     const [message] = await this.prisma.$transaction([
       this.prisma.chatMessage.create({
         data: {
-          id: randomUUID(),
+          id: this.nextMessageId(),
           threadId: thread.id,
           senderId: actor.userId,
           body,
@@ -133,6 +146,13 @@ export class ChatService {
       }),
     ]);
     return { thread, message: messageView(message, thread.customerId) };
+  }
+
+  private nextMessageId(): string {
+    let id = randomUUIDv7();
+    while (id <= this.lastMessageId) id = randomUUIDv7();
+    this.lastMessageId = id;
+    return id;
   }
 
   private async customerThread(customerId: string, threadId: string | undefined) {
@@ -155,7 +175,7 @@ export class ChatService {
       select: { sandboxId: true },
     });
     await this.prisma.chatThread.createMany({
-      data: { id: randomUUID(), customerId, sandboxId },
+      data: { id: randomUUIDv7(), customerId, sandboxId },
       skipDuplicates: true,
     });
     return this.prisma.chatThread.findUniqueOrThrow({ where: { customerId } });
