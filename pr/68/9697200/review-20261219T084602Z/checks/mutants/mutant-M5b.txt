@@ -1,0 +1,62 @@
+M5b no guard against a second press while a move is in flight
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+    if (state.moving.includes(order.id)) return;
+
+--- new
+
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 333ms
+   ❯ following the board (7)
+     × posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after 10ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:39:43
+   Duration  1.75s (import 47%, tests 39%, transform 13%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after
+AssertionError: expected { posted: [ …(2) ], …(3) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+@@ -3,13 +3,19 @@
+    "bodies": [
+      {
+        "reason": "The rider fell ill",
+        "to": "CANCELLED",
+      },
++     {
++       "reason": "The rider fell ill",
++       "to": "CANCELLED",
++     },
+    ],
+    "posted": [
+      "/admin/orders/00000000-0000-4000-8000-000000000911/transition",
++     "/admin/orders/00000000-0000-4000-8000-000000000911/transition",
+    ],
+    "whileInFlight": [
++     "00000000-0000-4000-8000-000000000911",
+      "00000000-0000-4000-8000-000000000911",
+    ],
+  }
+
+ ❯ src/features/admin/orders/board-live.test.ts:172:8
+    170|       whileInFlight,
+    171|       after: board.getState().moving,
+    172|     }).toEqual({
+       |        ^
+    173|       posted: [`/admin/orders/${ARRIVED.id}/transition`],
+    174|       bodies: [{ to: 'CANCELLED', reason: 'The rider fell ill' }],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

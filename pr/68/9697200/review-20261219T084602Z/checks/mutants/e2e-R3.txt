@@ -1,0 +1,174 @@
+applied R3 the card's heading not focusable (tabIndex dropped)
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 340 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.68 kB │ gzip:   0.34 kB
+dist/assets/index-C5ZnKP50.css        56.35 kB │ gzip:  11.40 kB
+dist/assets/AdminLayout-D1YcttlE.js    1.72 kB │ gzip:   0.76 kB
+dist/assets/OrdersBoard-DnA3BMKq.js    6.03 kB │ gzip:   2.58 kB
+dist/assets/index-Bls41pdg.js        611.22 kB │ gzip: 185.02 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 990ms
+
+> poke-life@2.0.0 pretest:e2e
+> npm run build && npm run db:reset
+
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 340 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.68 kB │ gzip:   0.34 kB
+dist/assets/index-C5ZnKP50.css        56.35 kB │ gzip:  11.40 kB
+dist/assets/AdminLayout-D1YcttlE.js    1.72 kB │ gzip:   0.76 kB
+dist/assets/OrdersBoard-DnA3BMKq.js    6.03 kB │ gzip:   2.58 kB
+dist/assets/index-Bls41pdg.js        611.22 kB │ gzip: 185.02 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.17s
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Container <db-project>-db-1 Running 
+ Container <db-project>-db-1 Waiting 
+ Container <db-project>-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "<db-name>", schema "public" at "127.0.0.1:<db-port>"
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1
+}
+
+> poke-life@2.0.0 test:e2e
+> playwright test e2e/admin-orders.spec.ts
+
+
+Running 1 test using 1 worker
+
+[WebServer] (node:2292713) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card (16.4s)
+
+
+  1) [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('section[data-status="PREPARING"] li[data-order-id="01a28d78-a362-7199-9b1a-5c30da1a961c"]').getByRole('heading', { level: 4 })
+    Expected: focused
+    Received: inactive
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('section[data-status="PREPARING"] li[data-order-id="01a28d78-a362-7199-9b1a-5c30da1a961c"]').getByRole('heading', { level: 4 }) with timeout 10000ms
+      - waiting for locator('section[data-status="PREPARING"] li[data-order-id="01a28d78-a362-7199-9b1a-5c30da1a961c"]').getByRole('heading', { level: 4 })
+        22 × locator resolved to <h4 id="_r_3_" class="font-display text-xl font-semibold tabular-nums">#1</h4>
+           - unexpected value "inactive"
+
+
+      44 |       await adminPage.keyboard.press('Enter');
+      45 |       const moved = adminPage.locator(`section[data-status="PREPARING"] li[data-order-id="${id}"]`);
+    > 46 |       await expect(moved.getByRole('heading', { level: 4 })).toBeFocused();
+         |                                                              ^
+      47 |       expect(navigations).toEqual([]);
+      48 |     });
+      49 |   },
+        at <scratch>/clone/e2e/admin-orders.spec.ts:46:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card 
+exit 1

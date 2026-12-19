@@ -1,0 +1,51 @@
+M16 the board's cache shared between admins
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+queryKey: ['admin-orders', viewer],
+--- new
+queryKey: ['admin-orders'],
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 370ms
+   ❯ following the board (7)
+     × keys each admin's board apart 19ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:39:59
+   Duration  1.73s (tests 46%, import 42%, transform 11%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keys each admin's board apart
+AssertionError: expected [ [ 'admin-orders' ], …(1) ] to deeply equal [ [ 'admin-orders', 'admin-a' ], …(1) ]
+
+- Expected
++ Received
+
+  [
+    [
+      "admin-orders",
+-     "admin-a",
+    ],
+    [
+      "admin-orders",
+-     "admin-b",
+    ],
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:184:8
+    182|       boardQuery(client, 'admin-a').queryKey,
+    183|       boardQuery(client, 'admin-b').queryKey,
+    184|     ]).toEqual([
+       |        ^
+    185|       ['admin-orders', 'admin-a'],
+    186|       ['admin-orders', 'admin-b'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

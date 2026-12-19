@@ -1,0 +1,73 @@
+M8 a failed move's error swallowed
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+      failure = moveFailureKey(error);
+--- new
+      void error;
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 2 failed) 338ms
+   ❯ following the board (7)
+     × keeps a refused move's message under its order's id, also after the refetch moved it 12ms
+     × aims focus at the moved order after a move that went through, and not after a refused one 4ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 20 passed (22)
+   Start at  08:39:54
+   Duration  1.53s (import 49%, tests 39%, transform 11%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it
+AssertionError: expected [ undefined, undefined, undefined ] to deeply equal [ 'admin.orders.movedMeanwhile', …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "admin.orders.movedMeanwhile",
+-   "admin.orders.movedMeanwhile",
+-   "errors.generic",
++   undefined,
++   undefined,
++   undefined,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:135:18
+    133|       seen.push(board.getState().failures[ARRIVED.id]);
+    134|     }
+    135|     expect(seen).toEqual([
+       |                  ^
+    136|       'admin.orders.movedMeanwhile',
+    137|       'admin.orders.movedMeanwhile',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > aims focus at the moved order after a move that went through, and not after a refused one
+AssertionError: expected [ …(3) ] to deeply equal [ null, …(2) ]
+
+- Expected
++ Received
+
+  [
+-   null,
++   "00000000-0000-4000-8000-000000000911",
+    "00000000-0000-4000-8000-000000000911",
+    null,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:155:63
+    153|     const afterMove = board.getState().focus;
+    154|     board.focused();
+    155|     expect([afterRefusal, afterMove, board.getState().focus]).toEqual(…
+       |                                                               ^
+    156|   });
+    157|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

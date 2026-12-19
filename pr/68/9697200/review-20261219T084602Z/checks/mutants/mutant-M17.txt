@@ -1,0 +1,43 @@
+M17 the card's Cancel drawn quiet
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+buttonClass(move.to === 'CANCELLED' ? 'danger-quiet' : 'quiet')
+--- new
+buttonClass('quiet')
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 151ms
+   ❯ the one main action of each board state (design §7.4.1) (1)
+     × is none: empty, with an order in every column, and with the reason dialog open 19ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:40:01
+   Duration  1.83s (import 43%, tests 32%, transform 24%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the one main action of each board state (design §7.4.1) > is none: empty, with an order in every column, and with the reason dialog open
+AssertionError: expected '<li data-order-id="00000000-0000-4000…' to match /<button type="button" aria-describedb…/
+
+- Expected:
+/<button type="button" aria-describedby="[^"]*" aria-haspopup="dialog" class="[^"]*text-danger[^"]*">Cancel</
+
++ Received:
+"<li data-order-id=\"00000000-0000-4000-8000-000000000907\" data-status=\"PLACED\" class=\"rounded-xl bg-surface shadow-(--shadow-md) flex flex-col gap-3 p-4\"><div class=\"flex flex-wrap items-start justify-between gap-2\"><div class=\"flex flex-col\"><h4 id=\"_R_66_\" tabindex=\"-1\" class=\"font-display text-xl font-semibold tabular-nums\">#7</h4><time dateTime=\"2026-12-04T00:00:00.000Z\" class=\"text-sm text-muted\">Dec 4, 2026, 7:00 AM GMT+7</time></div><span data-field=\"status\" class=\"inline-flex items-center rounded-full whitespace-normal wrap-anywhere gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold icon-before icon-clock bg-surface-muted text-ink\">Placed</span></div><ul class=\"text-sm\"><li>Miso soup × 2</li></ul><p class=\"font-display font-semibold whitespace-nowrap text-ink tabular-nums text-lg\">115,000 ₫</p><div class=\"flex flex-wrap gap-2\"><button type=\"button\" aria-describedby=\"_R_66_\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted wrap-anywhere\">Start preparing</button><button type=\"button\" aria-describedby=\"_R_66_\" aria-haspopup=\"dialog\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted wrap-anywhere\">Cancel</button></div><dialog aria-labelledby=\"_R_3e6_\" class=\"m-auto w-[calc(100%-2rem)] max-w-(--container-prose) rounded-xl bg-surface p-6 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80\"><form noValidate=\"\" class=\"flex flex-col gap-5\"><h2 id=\"_R_3e6_\" class=\"text-xl\">Cancel order #7?</h2><div class=\"flex flex-col gap-1\"><label for=\"_R_ne6_\" class=\"text-sm font-medium text-ink\">Reason (optional)</label><input id=\"_R_ne6_\" class=\"min-h-11 rounded-sm border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-danger\" maxLength=\"500\" name=\"reason\"/></div><div class=\"flex flex-wrap gap-3\"><button type=\"submit\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 icon-before icon-x border-line-strong bg-surface px-5 text-sm text-danger can-hover:bg-danger-soft max-[400px]:w-full\">Cancel order</button><button type=\"button\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted max-[400px]:w-full\">Keep it</button></div></form></dialog></li>"
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:321:45
+    319|     expect(dialog).toMatch(/<button type="submit" class="[^"]*text-dan…
+    320|     expect(dialog).toMatch(/<button type="button" class="[^"]*border-l…
+    321|     expect(cardOf(render(oneOf('PLACED')))).toMatch(
+       |                                             ^
+    322|       /<button type="button" aria-describedby="[^"]*" aria-haspopup="d…
+    323|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

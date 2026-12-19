@@ -1,0 +1,50 @@
+R4 ORDER_CONFLICT read as a generic error
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+  'ORDER_INVALID_TRANSITION',
+  'ORDER_CONFLICT',
+
+--- new
+  'ORDER_INVALID_TRANSITION',
+
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 337ms
+   ❯ following the board (7)
+     × keeps a refused move's message under its order's id, also after the refetch moved it 12ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:40:16
+   Duration  1.69s (import 53%, tests 34%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it
+AssertionError: expected [ 'admin.orders.movedMeanwhile', …(2) ] to deeply equal [ 'admin.orders.movedMeanwhile', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "admin.orders.movedMeanwhile",
+-   "admin.orders.movedMeanwhile",
++   "errors.generic",
+    "errors.generic",
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:135:18
+    133|       seen.push(board.getState().failures[ARRIVED.id]);
+    134|     }
+    135|     expect(seen).toEqual([
+       |                  ^
+    136|       'admin.orders.movedMeanwhile',
+    137|       'admin.orders.movedMeanwhile',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

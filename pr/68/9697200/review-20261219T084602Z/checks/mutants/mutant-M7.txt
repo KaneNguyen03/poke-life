@@ -1,0 +1,73 @@
+M7 no catch-up fetch on (re)connect
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+          void fetchAgain().then(() => {
+            set({ socketDown: false });
+          });
+--- new
+          set({ socketDown: false });
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 2 failed) 2234ms
+   ❯ following the board (7)
+     × fetches every column again on each event and on each (re)connection 1111ms
+     × says the board may be out of date from a dropped socket until a fetch after the reconnection 1052ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 20 passed (22)
+   Start at  08:39:49
+   Duration  3.48s (tests 75%, import 20%, transform 4%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > fetches every column again on each event and on each (re)connection
+AssertionError: expected [ 2, +0, 10 ] to deeply equal [ 3, +0, 15 ]
+
+- Expected
++ Received
+
+  [
+-   3,
++   2,
+    0,
+-   15,
++   10,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:102:73
+    100|     subscriber().onConnect();
+    101|     await vi.waitFor(() => {
+    102|       expect([placedFetches(), queryClient.isFetching(), paths.length]…
+       |                                                                         ^
+    103|     });
+    104|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > says the board may be out of date from a dropped socket until a fetch after the reconnection
+AssertionError: expected [ 1, false ] to deeply equal [ 2, false ]
+
+- Expected
++ Received
+
+  [
+-   2,
++   1,
+    false,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:116:62
+    114|     const beforeTheFetch = board.getState().socketDown;
+    115|     await vi.waitFor(() => {
+    116|       expect([placedFetches(), board.getState().socketDown]).toEqual([…
+       |                                                              ^
+    117|     });
+    118|     expect([whileDown, beforeTheFetch]).toEqual([true, true]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

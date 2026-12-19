@@ -1,0 +1,54 @@
+R6 only a server-side disconnect is reported to subscribers
+file apps/web/src/shared/realtime/realtime.ts
+--- old
+    for (const listener of listeners()) listener.onDisconnect();
+    if (reason !== 'io server disconnect') return;
+--- new
+    if (reason !== 'io server disconnect') return;
+    for (const listener of listeners()) listener.onDisconnect();
+command: vitest run src/shared/realtime/realtime.test.ts src/features/orders/order-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (10 tests | 1 failed) 38ms
+   ❯ the slot socket (10)
+     × tells every subscriber when the connection drops, until it connects again 15ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 16 passed (17)
+   Start at  08:40:21
+   Duration  2.13s (tests 57%, import 30%, transform 12%, worker 1%)
+
+    Isolate  2 workers spawned · ~278ms startup each (spawn + environment, per file)
+             at least ~278ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber when the connection drops, until it connects again
+AssertionError: expected [ 'a connected', 'b connected', …(2) ] to deeply equal [ 'a connected', 'b connected', …(4) ]
+
+- Expected
++ Received
+
+  [
+    "a connected",
+    "b connected",
+-   "a dropped",
+-   "b dropped",
+    "a connected",
+    "b connected",
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:220:19
+    218|     fake.sockets[0]?.fire('disconnect', 'transport close');
+    219|     fake.sockets[0]?.fire('connect');
+    220|     expect(drops).toEqual([
+       |                   ^
+    221|       'a connected',
+    222|       'b connected',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,100 @@
+R5 a card stays disabled after its move
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+      moving: state.moving.filter((id) => id !== order.id),
+--- new
+      moving: state.moving,
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 3 failed) 349ms
+   ❯ following the board (7)
+     × keeps a refused move's message under its order's id, also after the refetch moved it 16ms
+     × aims focus at the moved order after a move that went through, and not after a refused one 3ms
+     × posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after 4ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 19 passed (22)
+   Start at  08:40:18
+   Duration  1.85s (import 47%, tests 32%, transform 20%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it
+AssertionError: expected [ 'admin.orders.movedMeanwhile', …(2) ] to deeply equal [ 'admin.orders.movedMeanwhile', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "admin.orders.movedMeanwhile",
+    "admin.orders.movedMeanwhile",
+-   "errors.generic",
++   "admin.orders.movedMeanwhile",
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:135:18
+    133|       seen.push(board.getState().failures[ARRIVED.id]);
+    134|     }
+    135|     expect(seen).toEqual([
+       |                  ^
+    136|       'admin.orders.movedMeanwhile',
+    137|       'admin.orders.movedMeanwhile',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > aims focus at the moved order after a move that went through, and not after a refused one
+AssertionError: expected [ null, null, null ] to deeply equal [ null, …(2) ]
+
+- Expected
++ Received
+
+  [
+    null,
+-   "00000000-0000-4000-8000-000000000911",
++   null,
+    null,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:155:63
+    153|     const afterMove = board.getState().focus;
+    154|     board.focused();
+    155|     expect([afterRefusal, afterMove, board.getState().focus]).toEqual(…
+       |                                                               ^
+    156|   });
+    157|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,9 @@
+  {
+-   "after": [],
++   "after": [
++     "00000000-0000-4000-8000-000000000911",
++   ],
+    "bodies": [
+      {
+        "reason": "The rider fell ill",
+        "to": "CANCELLED",
+      },
+
+ ❯ src/features/admin/orders/board-live.test.ts:172:8
+    170|       whileInFlight,
+    171|       after: board.getState().moving,
+    172|     }).toEqual({
+       |        ^
+    173|       posted: [`/admin/orders/${ARRIVED.id}/transition`],
+    174|       bodies: [{ to: 'CANCELLED', reason: 'The rider fell ill' }],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

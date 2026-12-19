@@ -1,0 +1,50 @@
+M3 the dialog confirm drops the reason
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+            void onMove(order, cancel.to, reason);
+--- new
+            void onMove(order, cancel.to);
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 169ms
+   ❯ a card's requests (4)
+     × sends a move from its button, and a cancel with the reason typed in its dialog 15ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:39:35
+   Duration  1.54s (import 46%, tests 40%, transform 13%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > sends a move from its button, and a cancel with the reason typed in its dialog
+AssertionError: expected [ [ { …(17) }, 'DELIVERED' ], …(1) ] to deeply equal [ [ { …(17) }, 'DELIVERED' ], …(1) ]
+
+- Expected
++ Received
+
+@@ -80,8 +80,7 @@
+        "totalKcal": 525,
+        "totalVnd": 115000,
+        "updatedAt": "2026-12-04T00:00:00.000Z",
+      },
+      "CANCELLED",
+-     "The rider fell ill",
+    ],
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:217:19
+    215|       ?.props.onClick?.();
+    216|     tree.find((node) => node.props.onConfirm)?.props.onConfirm?.('The …
+    217|     expect(calls).toEqual([
+       |                   ^
+    218|       [order, 'DELIVERED'],
+    219|       [order, 'CANCELLED', 'The rider fell ill'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

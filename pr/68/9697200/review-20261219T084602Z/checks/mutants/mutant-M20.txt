@@ -1,0 +1,44 @@
+M20 no refetch after a move
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+    await fetchAgain();
+    set({
+--- new
+    set({
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 328ms
+   ❯ following the board (7)
+     × keeps a refused move's message under its order's id, also after the refetch moved it 9ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:40:06
+   Duration  1.54s (import 51%, tests 37%, transform 11%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it
+AssertionError: expected 1 to be 4 // Object.is equality
+
+- Expected
++ Received
+
+- 4
++ 1
+
+ ❯ src/features/admin/orders/board-live.test.ts:140:29
+    138|       'errors.generic',
+    139|     ]);
+    140|     expect(placedFetches()).toBe(4);
+       |                             ^
+    141|   });
+    142|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,47 @@
+M19 the dialog loses its name
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+      aria-labelledby={titleId}
+      className={DIALOG}
+--- new
+      className={DIALOG}
+command: vitest run src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 125ms
+   ❯ a card's requests (4)
+     × names its dialog after the order it cancels 11ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 21 passed (22)
+   Start at  08:40:04
+   Duration  1.50s (import 49%, tests 39%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > names its dialog after the order it cancels
+AssertionError: expected [ true, undefined ] to deeply equal [ true, 'Cancel order #7?' ]
+
+- Expected
++ Received
+
+  [
+    true,
+-   "Cancel order #7?",
++   undefined,
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:262:56
+    260|       render(oneOf('PLACED')),
+    261|     );
+    262|     expect([dialog?.[1] === dialog?.[2], dialog?.[3]]).toEqual([true, …
+       |                                                        ^
+    263|   });
+    264| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
