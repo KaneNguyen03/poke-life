@@ -263,6 +263,27 @@ describe("a card's requests", () => {
   });
 });
 
+describe('large text on a narrow phone', () => {
+  it("lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px", () => {
+    const html = cardOf(render(oneOf('PREPARING')));
+    const classes = (pattern: RegExp) =>
+      [...html.matchAll(pattern)].map(([, list = '']) => list.split(' '));
+    const dialogButtons = classes(/<dialog.*?<button type="(?:submit|button)" class="([^"]*)"/gs);
+    expect([
+      classes(/<span data-field="status" class="([^"]*)"/g).every((list) =>
+        list.includes('wrap-anywhere'),
+      ),
+      classes(/<button type="button" aria-describedby[^>]*class="([^"]*)"/g).map((list) =>
+        list.includes('wrap-anywhere'),
+      ),
+      [...html.matchAll(/<form[^>]*>.*?<\/form>/gs)]
+        .flatMap(([form]) => [...form.matchAll(/<button [^>]*class="([^"]*)"/g)])
+        .map(([, list = '']) => list.split(' ').includes('max-[400px]:w-full')),
+      dialogButtons.length > 0,
+    ]).toEqual([true, [true, true], [true, true], true]);
+  });
+});
+
 describe('a board that is out of date', () => {
   it('says so above the columns while stale, in English and Vietnamese, and not otherwise', () => {
     const line = (html: string) =>

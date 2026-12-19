@@ -110,12 +110,12 @@ function ReasonDialog({
           {...(missing ? { error: t('admin.orders.reasonMissing') } : {})}
         />
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className={buttonClass('danger-quiet')}>
+          <button type="submit" className={`${buttonClass('danger-quiet')} max-[400px]:w-full`}>
             {t('order.cancel')}
           </button>
           <button
             type="button"
-            className={buttonClass('quiet')}
+            className={`${buttonClass('quiet')} max-[400px]:w-full`}
             onClick={() => {
               dialog.current?.close();
             }}
@@ -195,7 +195,7 @@ function BoardCard({
               aria-describedby={numberId}
               aria-haspopup={move === cancel ? 'dialog' : undefined}
               disabled={moving}
-              className={buttonClass(move.to === 'CANCELLED' ? 'danger-quiet' : 'quiet')}
+              className={`${buttonClass(move.to === 'CANCELLED' ? 'danger-quiet' : 'quiet')} wrap-anywhere`}
               onClick={() => {
                 if (move === cancel) dialog.current?.showModal();
                 else void onMove(order, move.to);

@@ -52,5 +52,5 @@ const STATUS_LOOKS: Record<OrderStatusView, string> = {
 };
 
 export function statusBadgeClass(status: OrderStatusView, { wrap = false } = {}): string {
-  return `${PILL_SHAPE} ${wrap ? 'whitespace-normal' : 'whitespace-nowrap'} gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold ${STATUS_LOOKS[status]}`;
+  return `${PILL_SHAPE} ${wrap ? 'whitespace-normal wrap-anywhere' : 'whitespace-nowrap'} gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold ${STATUS_LOOKS[status]}`;
 }
