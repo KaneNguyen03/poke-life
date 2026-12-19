@@ -1,0 +1,54 @@
+{
+  "verdict": "pass",
+  "commit": "49aad29c13ccb33168624b70d8f62cb59b2cff36",
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "note",
+      "title": "CodeRabbit's debt warning is a false alarm from a stale base; this PR's own debt is named",
+      "evidence": [
+        {
+          "command": "CodeRabbit pre-merge check on 49aad29 (no review: rate limited)",
+          "output": "measured 112 files and 10,668 added lines; its three unnamed items are #66, #67 and #69's, none in this PR's 24 files"
+        }
+      ]
+    },
+    {
+      "id": "N2",
+      "severity": "note",
+      "title": "The author's mask misses the compose project name in volume and network lines (not an address or port)",
+      "evidence": [
+        {
+          "command": "git grep on qa-logs 1148d3c, pr/75/49aad29/build-20261219T185540Z/verify/",
+          "output": "07-db-reset.log:10-13 and 16-db-destroy.log:10-13 keep the clone's project name; no address, port, URL or path"
+        }
+      ]
+    }
+  ],
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "reason": "plan-scope --pr 75 exit 0 at 49aad29: the same 24 files, 9 outside the section each named under ## Scope; the merge adds only #74's 5 files, none of them this PR's"
+    },
+    "tests_added": {
+      "result": "pass",
+      "reason": "the fix round adds the seed-numbering test and rewrites the isolation, ranking and range tests; each fix has a test that fails without it (M4-M10, M23-M26 killed)"
+    },
+    "failing_first": {
+      "result": "pass",
+      "reason": "the author's mutations-final.log and mutations-r2*.log on qa-logs 1148d3c show each new or rewritten test red on the reviewed code or its mutant, then green; my M23-M26 confirm it"
+    },
+    "no_comments": {
+      "result": "pass",
+      "reason": "the four fix commits add no comment; the three doc comments on exported API from the first round are unchanged"
+    },
+    "no_secrets": {
+      "result": "pass",
+      "reason": "gitleaks over origin/main..HEAD with --redact: 12 commits, no leaks; no .env tracked; no private detail in the new commits, the merge, the body or the comments; S4 corrected"
+    },
+    "live_scenario": {
+      "result": "pass",
+      "reason": "from npm run db:reset, two demos in two contexts: demo A's today 0 to 150,000 VND and Delivered 167 to 168; demo B unchanged; a fresh demo's Delivered column opens on #373, 19 Dec"
+    }
+  }
+}

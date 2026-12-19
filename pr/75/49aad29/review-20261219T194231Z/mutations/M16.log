@@ -1,0 +1,27 @@
+mutation M16: repeatable-read isolation dropped
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+{ isolationLevel: 'RepeatableRead' }
++++ new
+{}
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.68 waited 0s, ran 9s
+exit 0
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  19:36:42
+   Duration  8.38s (tests 80%, import 15%, transform 4%)
+
+
+--- stderr
+(node:940000) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

@@ -1,0 +1,59 @@
+mutation M26: custom-bowl kcal averaged per line, not per bowl
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+SELECT round(sum(l.unit_kcal * l.quantity)::numeric / sum(l.quantity))::int AS kcal
++++ new
+SELECT round(avg(l.unit_kcal))::int AS kcal
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.67 waited 0s, ran 8s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 1 failed) 4933ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders 20ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  19:38:23
+   Duration  6.41s (tests 81%, import 14%, transform 5%)
+
+
+--- stderr
+(node:945429) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders
+AssertionError: expected 456 to be 413 // Object.is equality
+
+- Expected
++ Received
+
+- 413
++ 456
+
+ ❯ test/stats/stats.int.test.ts:193:34
+    191|       'Cucumber 2',
+    192|     ]);
+    193|     expect(view.averageBowlKcal).toBe(413);
+       |                                  ^
+    194|   });
+    195|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

@@ -1,0 +1,77 @@
+mutation M25: N2 undone: year 0000 accepted again
+file packages/contracts/src/stats.ts
+--- old
+const localDate = z.iso
+  .date()
+  .refine((day) => day >= '0001-01-01', { error: 'Year 0000 has no days' });
++++ new
+const localDate = z.iso.date();
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.63 waited 20s, ran 9s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 1 failed) 5378ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × takes up to 366 days and refuses a longer range, one that ends before it starts, or year 0000 72ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  19:38:14
+   Duration  7.42s (tests 76%, import 19%, transform 5%)
+
+
+--- stderr
+(node:944842) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[Nest] 944842  - 12/19/2026, 7:38:21 PM   ERROR [ProblemFilter] traceId=9867833c-6b8a-4ae3-a4f7-d860f8488930
+PrismaClientKnownRequestError: 
+Invalid `prisma.$queryRaw()` invocation:
+
+
+Raw query failed. Code: `22008`. Message: `date/time field value out of range: "0000-01-01"`
+    at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > takes up to 366 days and refuses a longer range, one that ends before it starts, or year 0000
+AssertionError: expected { status: 500, code: 'INTERNAL' } to deeply equal { status: 400, …(1) }
+
+- Expected
++ Received
+
+  {
+-   "code": "VALIDATION_FAILED",
+-   "status": 400,
++   "code": "INTERNAL",
++   "status": 500,
+  }
+
+ ❯ expectProblem test/orders/orders-client.ts:55:65
+     53|
+     54| export function expectProblem(reply: Reply, status: number, code: stri…
+     55|   expect({ status: reply.status, code: problemOf(reply).code }).toEqua…
+       |                                                                 ^
+     56|   return problemOf(reply);
+     57| }
+ ❯ test/stats/stats.int.test.ts:218:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

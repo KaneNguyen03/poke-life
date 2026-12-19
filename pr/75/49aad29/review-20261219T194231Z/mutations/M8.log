@@ -1,0 +1,139 @@
+mutation M8: top-5 products limit off by one (LIMIT 6)
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 5
++++ new
+GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 6
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.89 waited 0s, ran 7s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 4 failed) 3884ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × revenue counts only DELIVERED orders and matches a hand-computed total 68ms
+     × counts every order of the range by status, and averages the DELIVERED ones 12ms
+     × ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders 12ms
+     × takes up to 366 days and refuses a longer range, one that ends before it starts, or year 0000 18ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  19:34:48
+   Duration  5.47s (tests 74%, import 18%, transform 8%)
+
+
+--- stderr
+(node:933122) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > revenue counts only DELIVERED orders and matches a hand-computed total
+ZodError: [
+  {
+    "origin": "array",
+    "code": "too_big",
+    "maximum": 5,
+    "inclusive": true,
+    "path": [
+      "topProducts"
+    ],
+    "message": "Too big: expected array to have <=5 items"
+  }
+]
+ ❯ stats test/stats/stats.int.test.ts:49:24
+     47|     const reply = await client.call('GET', `/admin/stats${search}`, { …
+     48|     expect(reply.status).toBe(200);
+     49|     return statsSchema.parse(reply.body);
+       |                        ^
+     50|   };
+     51|
+ ❯ test/stats/stats.int.test.ts:129:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > counts every order of the range by status, and averages the DELIVERED ones
+ZodError: [
+  {
+    "origin": "array",
+    "code": "too_big",
+    "maximum": 5,
+    "inclusive": true,
+    "path": [
+      "topProducts"
+    ],
+    "message": "Too big: expected array to have <=5 items"
+  }
+]
+ ❯ stats test/stats/stats.int.test.ts:49:24
+     47|     const reply = await client.call('GET', `/admin/stats${search}`, { …
+     48|     expect(reply.status).toBe(200);
+     49|     return statsSchema.parse(reply.body);
+       |                        ^
+     50|   };
+     51|
+ ❯ test/stats/stats.int.test.ts:167:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders
+ZodError: [
+  {
+    "origin": "array",
+    "code": "too_big",
+    "maximum": 5,
+    "inclusive": true,
+    "path": [
+      "topProducts"
+    ],
+    "message": "Too big: expected array to have <=5 items"
+  }
+]
+ ❯ stats test/stats/stats.int.test.ts:49:24
+     47|     const reply = await client.call('GET', `/admin/stats${search}`, { …
+     48|     expect(reply.status).toBe(200);
+     49|     return statsSchema.parse(reply.body);
+       |                        ^
+     50|   };
+     51|
+ ❯ test/stats/stats.int.test.ts:178:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > takes up to 366 days and refuses a longer range, one that ends before it starts, or year 0000
+ZodError: [
+  {
+    "origin": "array",
+    "code": "too_big",
+    "maximum": 5,
+    "inclusive": true,
+    "path": [
+      "topProducts"
+    ],
+    "message": "Too big: expected array to have <=5 items"
+  }
+]
+ ❯ stats test/stats/stats.int.test.ts:49:24
+     47|     const reply = await client.call('GET', `/admin/stats${search}`, { …
+     48|     expect(reply.status).toBe(200);
+     49|     return statsSchema.parse(reply.body);
+       |                        ^
+     50|   };
+     51|
+ ❯ test/stats/stats.int.test.ts:208:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

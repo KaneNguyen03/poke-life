@@ -1,0 +1,78 @@
+mutation M6: scopeFor dropped from topIngredients only
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+JOIN ingredients i ON i.id = li.ingredient_id
+            WHERE ${delivered}
++++ new
+JOIN ingredients i ON i.id = li.ingredient_id
+            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.92 waited 0s, ran 9s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 1 failed) 5738ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s 55ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  19:34:09
+   Duration  7.48s (tests 80%, import 13%, transform 7%)
+
+
+--- stderr
+(node:931368) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s
+AssertionError: expected { revenueByDay: [ …(3) ], …(5) } to deeply equal { revenueByDay: [ …(3) ], …(5) }
+
+- Expected
++ Received
+
+@@ -12,11 +12,17 @@
+    "revenueByDay": [
+      "2026-12-01 0",
+      "2026-12-02 60000",
+      "2026-12-03 40000",
+    ],
+-   "topIngredients": [],
++   "topIngredients": [
++     "Ponzu 4",
++     "Salmon 3",
++     "Avocado 2",
++     "Brown rice 2",
++     "Cucumber 2",
++   ],
+    "topProducts": [
+      "Miso soup 1",
+      "Vegetable gyoza 1",
+    ],
+  }
+
+ ❯ test/stats/stats.int.test.ts:148:40
+    146|
+    147|   it('sandbox 1’s admin sees none of sandbox 2’s order in any metric; …
+    148|     expect(named(await stats(admin1))).toEqual({
+       |                                        ^
+    149|       revenueByDay: ['2026-12-01 0', '2026-12-02 60000', '2026-12-03 4…
+    150|       ordersByStatus: { ...ZERO_STATUSES, DELIVERED: 2 },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

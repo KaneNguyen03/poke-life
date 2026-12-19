@@ -1,0 +1,86 @@
+mutation M10: custom bowl kcal from the order's total_kcal
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+SELECT round(sum(l.unit_kcal * l.quantity)::numeric / sum(l.quantity))::int AS kcal
++++ new
+SELECT round(sum(o.total_kcal)::numeric / sum(l.quantity))::int AS kcal
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.57 waited 10s, ran 9s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 2 failed) 5521ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s 54ms
+     × ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders 12ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  19:35:39
+   Duration  7.60s (tests 76%, import 17%, transform 6%)
+
+
+--- stderr
+(node:935079) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s
+AssertionError: expected { revenueByDay: [ …(3) ], …(5) } to deeply equal { revenueByDay: [ …(3) ], …(5) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "averageBowlKcal": 195,
++   "averageBowlKcal": 405,
+    "averageOrderVnd": 169500,
+    "ordersByStatus": {
+      "AWAITING_PAYMENT": 0,
+      "CANCELLED": 0,
+      "DELIVERED": 2,
+
+ ❯ test/stats/stats.int.test.ts:156:40
+    154|       averageBowlKcal: null,
+    155|     });
+    156|     expect(named(await stats(admin2))).toEqual({
+       |                                        ^
+    157|       revenueByDay: ['2026-12-01 0', '2026-12-02 299000', '2026-12-03 …
+    158|       ordersByStatus: { ...ZERO_STATUSES, DELIVERED: 2 },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders
+AssertionError: expected 509 to be 413 // Object.is equality
+
+- Expected
++ Received
+
+- 413
++ 509
+
+ ❯ test/stats/stats.int.test.ts:193:34
+    191|       'Cucumber 2',
+    192|     ]);
+    193|     expect(view.averageBowlKcal).toBe(413);
+       |                                  ^
+    194|   });
+    195|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

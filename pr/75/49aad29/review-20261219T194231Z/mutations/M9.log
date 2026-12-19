@@ -1,0 +1,64 @@
+mutation M9: top-5 products limit off by one (LIMIT 4)
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 5
++++ new
+GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 4
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.61 waited 20s, ran 13s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 1 failed) 8938ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders 33ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  19:35:15
+   Duration  12.37s (tests 74%, import 15%, transform 11%)
+
+
+--- stderr
+(node:934098) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders
+AssertionError: expected [ 'Miso soup 3', …(3) ] to deeply equal [ 'Miso soup 3', …(4) ]
+
+- Expected
++ Received
+
+  [
+    "Miso soup 3",
+    "Vegetable gyoza 3",
+    "Classic Salmon 1",
+    "Garden Tofu 1",
+-   "Matcha mochi 1",
+  ]
+
+ ❯ test/stats/stats.int.test.ts:179:38
+    177|   it('ranks the top 5 products and custom-bowl ingredients by quantity…
+    178|     const view = await stats(realAdmin);
+    179|     expect(ranked(view.topProducts)).toEqual([
+       |                                      ^
+    180|       'Miso soup 3',
+    181|       'Vegetable gyoza 3',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

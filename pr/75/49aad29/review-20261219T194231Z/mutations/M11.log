@@ -1,0 +1,149 @@
+mutation M11: seed's dates fixed instead of relative to the run
+file apps/api/prisma/seed/orders.ts
+--- old
+daysBeforeOldestFirst(now, SEED_ORDER_DAYS).forEach
++++ new
+daysBeforeOldestFirst(new Date('2026-12-19T03:00:00.000Z'), SEED_ORDER_DAYS).forEach
+command npm run test:int -w @poke-life/api -- prisma/seed/orders.int.test.ts
+load at start 5.68 waited 0s, ran 14s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int prisma/seed/orders.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| prisma/seed/orders.int.test.ts (4 tests | 1 failed) 12286ms
+   ❯ seed orders: 60 days of fictional orders in the seed sandbox (4)
+     × a seed run with the clock 40 days ahead still fills the last 30 days, and replaces the older run 4062ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  19:37:08
+   Duration  13.12s (tests 96%, import 3%, transform 1%)
+
+
+--- stderr
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| prisma/seed/orders.int.test.ts > seed orders: 60 days of fictional orders in the seed sandbox > a seed run with the clock 40 days ahead still fills the last 30 days, and replaces the older run
+AssertionError: expected [ '2026-10-20', '2026-10-21', …(58) ] to deeply equal [ '2026-11-29', '2026-11-30', …(58) ]
+
+- Expected
++ Received
+
+@@ -1,6 +1,46 @@
+  [
++   "2026-10-20",
++   "2026-10-21",
++   "2026-10-22",
++   "2026-10-23",
++   "2026-10-24",
++   "2026-10-25",
++   "2026-10-26",
++   "2026-10-27",
++   "2026-10-28",
++   "2026-10-29",
++   "2026-10-30",
++   "2026-10-31",
++   "2026-11-01",
++   "2026-11-02",
++   "2026-11-03",
++   "2026-11-04",
++   "2026-11-05",
++   "2026-11-06",
++   "2026-11-07",
++   "2026-11-08",
++   "2026-11-09",
++   "2026-11-10",
++   "2026-11-11",
++   "2026-11-12",
++   "2026-11-13",
++   "2026-11-14",
++   "2026-11-15",
++   "2026-11-16",
++   "2026-11-17",
++   "2026-11-18",
++   "2026-11-19",
++   "2026-11-20",
++   "2026-11-21",
++   "2026-11-22",
++   "2026-11-23",
++   "2026-11-24",
++   "2026-11-25",
++   "2026-11-26",
++   "2026-11-27",
++   "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+@@ -17,46 +57,6 @@
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+-   "2026-12-19",
+-   "2026-12-20",
+-   "2026-12-21",
+-   "2026-12-22",
+-   "2026-12-23",
+-   "2026-12-24",
+-   "2026-12-25",
+-   "2026-12-26",
+-   "2026-12-27",
+-   "2026-12-28",
+-   "2026-12-29",
+-   "2026-12-30",
+-   "2026-12-31",
+-   "2027-01-01",
+-   "2027-01-02",
+-   "2027-01-03",
+-   "2027-01-04",
+-   "2027-01-05",
+-   "2027-01-06",
+-   "2027-01-07",
+-   "2027-01-08",
+-   "2027-01-09",
+-   "2027-01-10",
+-   "2027-01-11",
+-   "2027-01-12",
+-   "2027-01-13",
+-   "2027-01-14",
+-   "2027-01-15",
+-   "2027-01-16",
+-   "2027-01-17",
+-   "2027-01-18",
+-   "2027-01-19",
+-   "2027-01-20",
+-   "2027-01-21",
+-   "2027-01-22",
+-   "2027-01-23",
+-   "2027-01-24",
+-   "2027-01-25",
+-   "2027-01-26",
+-   "2027-01-27",
+  ]
+
+ ❯ prisma/seed/orders.int.test.ts:38:40
+     36|     const written = await seedOrders(db.prisma, FORTY_DAYS_LATER);
+     37|     const days = await localDays();
+     38|     expect(days.map(({ day }) => day)).toEqual(daysFrom('2026-11-29', …
+       |                                        ^
+     39|     expect(days.slice(-30).map(({ day }) => day)).toEqual(daysFrom('20…
+     40|     expect(days.every(({ orders }) => orders > 0)).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int prisma/seed/orders.int.test.ts

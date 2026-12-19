@@ -1,0 +1,154 @@
+[
+ {
+  "id": "M1",
+  "name": "a CANCELLED order counted in revenue (revenue query only)",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "LEFT JOIN orders o ON ${delivered} AND ${LOCAL_DAY} = d.day::date",
+  "new": "LEFT JOIN orders o ON o.status IN ('DELIVERED', 'CANCELLED') AND ${orders} AND ${LOCAL_DAY} = d.day::date",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M2",
+  "name": "day bucket in UTC",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "const LOCAL_DAY = Prisma.sql`(o.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;",
+  "new": "const LOCAL_DAY = Prisma.sql`(o.created_at)::date`;",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M3",
+  "name": "range start bound in UTC (from = UTC midnight)",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'",
+  "new": "AND o.created_at >= ${from}::date::timestamp",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M4",
+  "name": "scopeFor dropped from averageOrderVnd only",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "SELECT round(avg(o.total_vnd))::int AS vnd FROM orders o WHERE ${delivered}`",
+  "new": "SELECT round(avg(o.total_vnd))::int AS vnd FROM orders o WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'`",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M5",
+  "name": "scopeFor dropped from topProducts only",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "JOIN products p ON p.id = l.product_id\n            WHERE ${delivered}",
+  "new": "JOIN products p ON p.id = l.product_id\n            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M6",
+  "name": "scopeFor dropped from topIngredients only",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "JOIN ingredients i ON i.id = li.ingredient_id\n            WHERE ${delivered}",
+  "new": "JOIN ingredients i ON i.id = li.ingredient_id\n            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M7",
+  "name": "scopeFor dropped from averageBowlKcal only",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "JOIN order_lines l ON l.order_id = o.id AND l.kind = 'CUSTOM_BOWL'\n            WHERE ${delivered}`,\n        ],",
+  "new": "JOIN order_lines l ON l.order_id = o.id AND l.kind = 'CUSTOM_BOWL'\n            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'`,\n        ],",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M8",
+  "name": "top-5 products limit off by one (LIMIT 6)",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 5",
+  "new": "GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 6",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M9",
+  "name": "top-5 products limit off by one (LIMIT 4)",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 5",
+  "new": "GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 4",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M10",
+  "name": "custom bowl kcal from the order's total_kcal",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "SELECT round(sum(l.unit_kcal * l.quantity)::numeric / sum(l.quantity))::int AS kcal",
+  "new": "SELECT round(sum(o.total_kcal)::numeric / sum(l.quantity))::int AS kcal",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M14",
+  "name": "range check widened to 367 days",
+  "file": "packages/contracts/src/stats.ts",
+  "old": "/ DAY_MS < MAX_STATS_DAYS",
+  "new": "/ DAY_MS <= MAX_STATS_DAYS",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M15",
+  "name": "planted case catches widened to any folder",
+  "file": "evals/planted/cases/p72-lint-module-edge-stats/case.json",
+  "old": "Module \\\"stats\\\" may not import module \\\"users\\\"",
+  "new": "Module \\\"\\\\w+\\\" may not import module \\\"\\\\w+\\\"",
+  "test": "planted-selftest"
+ },
+ {
+  "id": "M16",
+  "name": "repeatable-read isolation dropped",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "{ isolationLevel: 'RepeatableRead' }",
+  "new": "{}",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M22",
+  "name": "ordersByStatus ignores the range end (counts after to)",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "LEFT JOIN orders o ON o.status = s.status AND ${orders}",
+  "new": "LEFT JOIN orders o ON o.status = s.status AND ${scopeSql(actor)} AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M11",
+  "name": "seed's dates fixed instead of relative to the run",
+  "file": "apps/api/prisma/seed/orders.ts",
+  "old": "daysBeforeOldestFirst(now, SEED_ORDER_DAYS).forEach",
+  "new": "daysBeforeOldestFirst(new Date('2026-12-19T03:00:00.000Z'), SEED_ORDER_DAYS).forEach",
+  "test": "int:prisma/seed/orders.int.test.ts"
+ },
+ {
+  "id": "M23",
+  "name": "S1 undone: seed days newest first again",
+  "file": "apps/api/prisma/seed/orders.ts",
+  "old": "new Date(today - (count - index) * DAY_MS)",
+  "new": "new Date(today - (index + 1) * DAY_MS)",
+  "test": "int:prisma/seed/orders.int.test.ts"
+ },
+ {
+  "id": "M24",
+  "name": "S1 half undone: a day's order times left unsorted",
+  "file": "apps/api/prisma/seed/orders.ts",
+  "old": "ORDER_TIMES.slice(0, ORDERS_PER_DAY[dayIndex % ORDERS_PER_DAY.length]).sort();",
+  "new": "ORDER_TIMES.slice(0, ORDERS_PER_DAY[dayIndex % ORDERS_PER_DAY.length]);",
+  "test": "int:prisma/seed/orders.int.test.ts"
+ },
+ {
+  "id": "M25",
+  "name": "N2 undone: year 0000 accepted again",
+  "file": "packages/contracts/src/stats.ts",
+  "old": "const localDate = z.iso\n  .date()\n  .refine((day) => day >= '0001-01-01', { error: 'Year 0000 has no days' });",
+  "new": "const localDate = z.iso.date();",
+  "test": "int:test/stats/stats.int.test.ts"
+ },
+ {
+  "id": "M26",
+  "name": "custom-bowl kcal averaged per line, not per bowl",
+  "file": "apps/api/src/modules/stats/stats.service.ts",
+  "old": "SELECT round(sum(l.unit_kcal * l.quantity)::numeric / sum(l.quantity))::int AS kcal",
+  "new": "SELECT round(avg(l.unit_kcal))::int AS kcal",
+  "test": "int:test/stats/stats.int.test.ts"
+ }
+]

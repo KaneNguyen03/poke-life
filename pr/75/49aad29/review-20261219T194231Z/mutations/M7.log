@@ -1,0 +1,70 @@
+mutation M7: scopeFor dropped from averageBowlKcal only
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+JOIN order_lines l ON l.order_id = o.id AND l.kind = 'CUSTOM_BOWL'
+            WHERE ${delivered}`,
+        ],
++++ new
+JOIN order_lines l ON l.order_id = o.id AND l.kind = 'CUSTOM_BOWL'
+            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'`,
+        ],
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.78 waited 20s, ran 9s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 1 failed) 4621ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s 61ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  19:34:38
+   Duration  7.37s (tests 65%, transform 19%, import 16%)
+
+
+--- stderr
+(node:932497) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s
+AssertionError: expected { revenueByDay: [ …(3) ], …(5) } to deeply equal { revenueByDay: [ …(3) ], …(5) }
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "averageBowlKcal": null,
++   "averageBowlKcal": 413,
+    "averageOrderVnd": 50000,
+    "ordersByStatus": {
+      "AWAITING_PAYMENT": 0,
+      "CANCELLED": 0,
+      "DELIVERED": 2,
+
+ ❯ test/stats/stats.int.test.ts:148:40
+    146|
+    147|   it('sandbox 1’s admin sees none of sandbox 2’s order in any metric; …
+    148|     expect(named(await stats(admin1))).toEqual({
+       |                                        ^
+    149|       revenueByDay: ['2026-12-01 0', '2026-12-02 60000', '2026-12-03 4…
+    150|       ordersByStatus: { ...ZERO_STATUSES, DELIVERED: 2 },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

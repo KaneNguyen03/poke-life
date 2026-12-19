@@ -1,0 +1,22 @@
+# CI on 49aad29: extracts of the job logs I read (full logs: archive-review.sh)
+## planted-defects (155903452700)
+2026-12-19T18:56:58.6142686Z note: p72-lint-module-edge-stats: new in this change
+2026-12-19T19:01:15.8879362Z CAUGHT   p72-lint-module-edge-stats (lint, exit 1, 19.7 s) 3:8  error  Module "stats" may not import module "users" (design §6.6)  poke/module-boundaries
+2026-12-19T19:01:15.9054568Z planted defects (pr): 58/58 caught, 0 problems, 257 s
+## api (155903452731)
+2026-12-19T18:57:13.8870220Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > revenue counts only DELIVERED orders and matches a hand-computed total 19ms
+2026-12-19T18:57:13.8891112Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > an order at 23:30 UTC falls on the next local day, and a range ends at local midnight 27ms
+2026-12-19T18:57:13.8930881Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > sandbox 1’s admin sees none of sandbox 2’s order in any metric; both see the seed sandbox’s 18ms
+2026-12-19T18:57:13.8961127Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > counts every order of the range by status, and averages the DELIVERED ones 15ms
+2026-12-19T18:57:13.8966494Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DEL
+2026-12-19T18:57:13.8982652Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > answers a range without orders with zeros and no averages 7ms
+2026-12-19T18:57:13.9666840Z  ✓  int  test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > takes up to 366 days and refuses a longer range, one that ends before it starts, or year 0000 35ms
+2026-12-19T18:57:22.7555081Z  ✓  int  prisma/seed/orders.int.test.ts > seed orders: 60 days of fictional orders in the seed sandbox > fills each of the 60 local days before the run, and none from the run’s own day on 2062ms
+2026-12-19T18:57:24.8798380Z  ✓  int  prisma/seed/orders.int.test.ts > seed orders: 60 days of fictional orders in the seed sandbox > a seed run with the clock 40 days ahead still fills the last 30 days, and replaces the older r
+2026-12-19T18:57:25.6798796Z  ✓  int  prisma/seed/orders.int.test.ts > seed orders: 60 days of fictional orders in the seed sandbox > numbers its orders in the order they were placed, so the board shows the newest days first 801
+2026-12-19T18:57:26.2677729Z  ✓  int  prisma/seed/orders.int.test.ts > seed orders: 60 days of fictional orders in the seed sandbox > writes orders that read as ordinary ones: real-looking names and addresses, totals that add up
+2026-12-19T18:57:26.3137792Z  Test Files  29 passed (29)
+2026-12-19T18:57:26.3139303Z       Tests  279 passed (279)
+## e2e (155903452637)
+2026-12-19T18:57:51.9290960Z   ✓  16 [chromium] › e2e/stats.spec.ts:19:5 › the statistics dashboard › the real admin opens it from the admin navigation and sees the API’s revenue and delivered count for the last 30 days (787ms)
+2026-12-19T18:57:59.2414244Z   19 passed (36.0s)
