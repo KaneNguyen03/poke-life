@@ -28,6 +28,16 @@ const page = ({ cursor, limit }: ChatPageQuery) => ({
   ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
 });
 
+export function ascendingIds(): () => string {
+  let last = '';
+  return () => {
+    let id = randomUUIDv7();
+    while (id <= last) id = randomUUIDv7();
+    last = id;
+    return id;
+  };
+}
+
 function customerOf(actor: Actor): string {
   if (actor.role !== 'CUSTOMER')
     throw new AppError('FORBIDDEN', 'The support thread is a customer’s; admins use the inbox.');
@@ -46,7 +56,7 @@ function messageView(message: ChatMessage, customerId: string): ChatMessageView 
 
 @Injectable()
 export class ChatService {
-  private lastMessageId = '';
+  private readonly nextMessageId = ascendingIds();
 
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
@@ -146,13 +156,6 @@ export class ChatService {
       }),
     ]);
     return { thread, message: messageView(message, thread.customerId) };
-  }
-
-  private nextMessageId(): string {
-    let id = randomUUIDv7();
-    while (id <= this.lastMessageId) id = randomUUIDv7();
-    this.lastMessageId = id;
-    return id;
   }
 
   private async customerThread(customerId: string, threadId: string | undefined) {
