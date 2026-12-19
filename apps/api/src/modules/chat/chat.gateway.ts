@@ -19,8 +19,7 @@ import {
 } from '../realtime/realtime.gateway.js';
 import { ChatService } from './chat.service.js';
 
-/** Design §8: 5 messages per 10 s for each user, across all of the user's sockets. */
-const SEND_LIMIT = { limit: 5, windowMs: 10_000 };
+const SENDS_PER_USER = { limit: 5, windowMs: 10_000 };
 
 /**
  * `chat.send` on `/rt`, whose handshake the realtime gateway authenticates. A stored message goes
@@ -46,7 +45,7 @@ export class ChatGateway {
     const parsed = chatSendSchema.safeParse(body);
     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
     const { actor } = socket.data;
-    if (!this.limiter.hit(actor.userId, SEND_LIMIT).allowed)
+    if (!this.limiter.hit(actor.userId, SENDS_PER_USER).allowed)
       return { ok: false, code: 'RATE_LIMITED' };
     const sent = await this.chat.send(actor, parsed.data);
     if (!sent) return { ok: false, code: 'NOT_FOUND' };
