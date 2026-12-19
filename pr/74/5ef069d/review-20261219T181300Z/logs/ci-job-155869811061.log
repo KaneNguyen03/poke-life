@@ -1,0 +1,526 @@
+﻿2026-12-19T17:13:00.8674876Z Current runner version: '2.338.2'
+2026-12-19T17:13:00.8697487Z ##[group]Runner Image Provisioner
+2026-12-19T17:13:00.8698243Z Hosted Compute Agent
+2026-12-19T17:13:00.8698727Z Version: 20261207.648
+2026-12-19T17:13:00.8699226Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-19T17:13:00.8699774Z Build Date: 2026-12-07T12:11:09Z
+2026-12-19T17:13:00.8700281Z Worker ID: {12c3a940-fbfa-432f-a42f-bdc6964517b7}
+2026-12-19T17:13:00.8700851Z Region: southcentralus
+2026-12-19T17:13:00.8701327Z Cloud: Azure
+2026-12-19T17:13:00.8701722Z ##[endgroup]
+2026-12-19T17:13:00.8703129Z ##[group]Operating System
+2026-12-19T17:13:00.8703591Z Ubuntu
+2026-12-19T17:13:00.8704039Z 26.04.1
+2026-12-19T17:13:00.8704461Z LTS
+2026-12-19T17:13:00.8704837Z ##[endgroup]
+2026-12-19T17:13:00.8705328Z ##[group]Runner Image
+2026-12-19T17:13:00.8705787Z Image: ubuntu-26.04
+2026-12-19T17:13:00.8706235Z Version: 20261214.36.1
+2026-12-19T17:13:00.8707222Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-19T17:13:00.8708305Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-19T17:13:00.8708999Z ##[endgroup]
+2026-12-19T17:13:00.8709923Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T17:13:00.8711648Z Contents: read
+2026-12-19T17:13:00.8712135Z Metadata: read
+2026-12-19T17:13:00.8712602Z ##[endgroup]
+2026-12-19T17:13:00.8714505Z Secret source: Actions
+2026-12-19T17:13:00.8715320Z Cache mode: write
+2026-12-19T17:13:00.8716116Z Prepare workflow directory
+2026-12-19T17:13:00.9169378Z Prepare all required actions
+2026-12-19T17:13:00.9232623Z Getting action download info
+2026-12-19T17:13:01.2839637Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2026-12-19T17:13:01.3842056Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+2026-12-19T17:13:01.4863683Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-19T17:13:01.6310476Z Complete job name: planted-defects
+2026-12-19T17:13:01.6962338Z ##[group]Run actions/checkout@v5
+2026-12-19T17:13:01.6963238Z with:
+2026-12-19T17:13:01.6963566Z   fetch-depth: 0
+2026-12-19T17:13:01.6963931Z   repository: KaneNguyen03/poke-life
+2026-12-19T17:13:01.6966798Z   token: ***
+2026-12-19T17:13:01.6967123Z   ssh-strict: true
+2026-12-19T17:13:01.6967464Z   ssh-user: git
+2026-12-19T17:13:01.6967813Z   persist-credentials: true
+2026-12-19T17:13:01.6968190Z   clean: true
+2026-12-19T17:13:01.6968530Z   sparse-checkout-cone-mode: true
+2026-12-19T17:13:01.6968931Z   fetch-tags: false
+2026-12-19T17:13:01.6969295Z   show-progress: true
+2026-12-19T17:13:01.6969641Z   lfs: false
+2026-12-19T17:13:01.6969958Z   submodules: false
+2026-12-19T17:13:01.6970313Z   set-safe-directory: true
+2026-12-19T17:13:01.6970700Z   allow-unsafe-pr-checkout: false
+2026-12-19T17:13:01.6971192Z env:
+2026-12-19T17:13:01.6975103Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:13:01.6978933Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:01.6979387Z   BASE_REF: main
+2026-12-19T17:13:01.6979967Z ##[endgroup]
+2026-12-19T17:13:01.7904334Z Syncing repository: KaneNguyen03/poke-life
+2026-12-19T17:13:01.7906061Z ##[group]Getting Git version info
+2026-12-19T17:13:01.7906584Z Working directory is '/home/runner/work/poke-life/poke-life'
+2026-12-19T17:13:01.7907395Z [command]/usr/bin/git version
+2026-12-19T17:13:01.7944346Z git version 2.56.1
+2026-12-19T17:13:01.7961978Z ##[endgroup]
+2026-12-19T17:13:01.7977035Z Temporarily overriding HOME='/home/runner/work/_temp/f94a3544-3f93-49c9-939b-94e3834b4622' before making global git config changes
+2026-12-19T17:13:01.7982378Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T17:13:01.7983965Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-19T17:13:01.8049375Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+2026-12-19T17:13:01.8053308Z ##[group]Initializing the repository
+2026-12-19T17:13:01.8057366Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+2026-12-19T17:13:01.8157150Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T17:13:01.8158305Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T17:13:01.8159556Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T17:13:01.8160260Z hint: call:
+2026-12-19T17:13:01.8160686Z hint:
+2026-12-19T17:13:01.8161367Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T17:13:01.8162099Z hint:
+2026-12-19T17:13:01.8162825Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T17:13:01.8163858Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T17:13:01.8164573Z hint:
+2026-12-19T17:13:01.8165029Z hint: 	git branch -m <name>
+2026-12-19T17:13:01.8165581Z hint:
+2026-12-19T17:13:01.8166492Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T17:13:01.8168365Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+2026-12-19T17:13:01.8186145Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+2026-12-19T17:13:01.8245374Z ##[endgroup]
+2026-12-19T17:13:01.8246386Z ##[group]Disabling automatic garbage collection
+2026-12-19T17:13:01.8251607Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-19T17:13:01.8303095Z ##[endgroup]
+2026-12-19T17:13:01.8304075Z ##[group]Setting up auth
+2026-12-19T17:13:01.8312293Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T17:13:01.8357058Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T17:13:01.8848103Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T17:13:01.8888543Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T17:13:01.9192144Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T17:13:01.9234242Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T17:13:01.9541554Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T17:13:01.9586435Z ##[endgroup]
+2026-12-19T17:13:01.9587435Z ##[group]Fetching the repository
+2026-12-19T17:13:01.9596785Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +4290609525038b669f6a9fbe8b4e09bd15003078:refs/remotes/pull/74/merge
+2026-12-19T17:13:03.7496178Z From https://github.com/KaneNguyen03/poke-life
+2026-12-19T17:13:03.7498711Z  * [new branch]        KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+2026-12-19T17:13:03.7501575Z  * [new branch]        KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+2026-12-19T17:13:03.7504131Z  * [new branch]        KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+2026-12-19T17:13:03.7506708Z  * [new branch]        KaneNguyen03/allure-codebox-reports      -> origin/KaneNguyen03/allure-codebox-reports
+2026-12-19T17:13:03.7509453Z  * [new branch]        KaneNguyen03/allure-reports              -> origin/KaneNguyen03/allure-reports
+2026-12-19T17:13:03.7512303Z  * [new branch]        KaneNguyen03/allure-steady               -> origin/KaneNguyen03/allure-steady
+2026-12-19T17:13:03.7515756Z  * [new branch]        KaneNguyen03/allure-vitest-reporter      -> origin/KaneNguyen03/allure-vitest-reporter
+2026-12-19T17:13:03.7518629Z  * [new branch]        KaneNguyen03/arch-coderabbit             -> origin/KaneNguyen03/arch-coderabbit
+2026-12-19T17:13:03.7521304Z  * [new branch]        KaneNguyen03/docs-before-14              -> origin/KaneNguyen03/docs-before-14
+2026-12-19T17:13:03.7524333Z  * [new branch]        KaneNguyen03/docs-before-16              -> origin/KaneNguyen03/docs-before-16
+2026-12-19T17:13:03.7527432Z  * [new branch]        KaneNguyen03/docs-cloudflare-pages       -> origin/KaneNguyen03/docs-cloudflare-pages
+2026-12-19T17:13:03.7529768Z  * [new branch]        KaneNguyen03/docs-design-track           -> origin/KaneNguyen03/docs-design-track
+2026-12-19T17:13:03.7532118Z  * [new branch]        KaneNguyen03/eval-results                -> origin/KaneNguyen03/eval-results
+2026-12-19T17:13:03.7535001Z  * [new branch]        KaneNguyen03/fix-api-order-read-races    -> origin/KaneNguyen03/fix-api-order-read-races
+2026-12-19T17:13:03.7538348Z  * [new branch]        KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+2026-12-19T17:13:03.7540772Z  * [new branch]        KaneNguyen03/fix-shadows-probe           -> origin/KaneNguyen03/fix-shadows-probe
+2026-12-19T17:13:03.7543757Z  * [new branch]        KaneNguyen03/guard-exists-only-tests     -> origin/KaneNguyen03/guard-exists-only-tests
+2026-12-19T17:13:03.7546116Z  * [new branch]        KaneNguyen03/guard-notes                 -> origin/KaneNguyen03/guard-notes
+2026-12-19T17:13:03.7548382Z  * [new branch]        KaneNguyen03/harness-agent-guard         -> origin/KaneNguyen03/harness-agent-guard
+2026-12-19T17:13:03.7550681Z  * [new branch]        KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+2026-12-19T17:13:03.7553058Z  * [new branch]        KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+2026-12-19T17:13:03.7555399Z  * [new branch]        KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+2026-12-19T17:13:03.7557885Z  * [new branch]        KaneNguyen03/harness-guards-config       -> origin/KaneNguyen03/harness-guards-config
+2026-12-19T17:13:03.7560528Z  * [new branch]        KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+2026-12-19T17:13:03.7563253Z  * [new branch]        KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+2026-12-19T17:13:03.7565820Z  * [new branch]        KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+2026-12-19T17:13:03.7569627Z  * [new branch]        KaneNguyen03/harness-module-folders      -> origin/KaneNguyen03/harness-module-folders
+2026-12-19T17:13:03.7573524Z  * [new branch]        KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+2026-12-19T17:13:03.7577434Z  * [new branch]        KaneNguyen03/harness-planted-authoring   -> origin/KaneNguyen03/harness-planted-authoring
+2026-12-19T17:13:03.7581478Z  * [new branch]        KaneNguyen03/harness-planted-lint        -> origin/KaneNguyen03/harness-planted-lint
+2026-12-19T17:13:03.7667911Z  * [new branch]        KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+2026-12-19T17:13:03.7671858Z  * [new branch]        KaneNguyen03/harness-review-cases        -> origin/KaneNguyen03/harness-review-cases
+2026-12-19T17:13:03.7675650Z  * [new branch]        KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+2026-12-19T17:13:03.7679525Z  * [new branch]        KaneNguyen03/harness-savelog-closed      -> origin/KaneNguyen03/harness-savelog-closed
+2026-12-19T17:13:03.7683687Z  * [new branch]        KaneNguyen03/harness-savelog-nocaller    -> origin/KaneNguyen03/harness-savelog-nocaller
+2026-12-19T17:13:03.7687170Z  * [new branch]        KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+2026-12-19T17:13:03.7689574Z  * [new branch]        KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+2026-12-19T17:13:03.7692042Z  * [new branch]        KaneNguyen03/module-boundaries           -> origin/KaneNguyen03/module-boundaries
+2026-12-19T17:13:03.7695121Z  * [new branch]        KaneNguyen03/planted-db-every-pr         -> origin/KaneNguyen03/planted-db-every-pr
+2026-12-19T17:13:03.7697929Z  * [new branch]        KaneNguyen03/planted-redefine-gate       -> origin/KaneNguyen03/planted-redefine-gate
+2026-12-19T17:13:03.7700676Z  * [new branch]        KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+2026-12-19T17:13:03.7703519Z  * [new branch]        KaneNguyen03/pr10-bowl-builder-cart      -> origin/KaneNguyen03/pr10-bowl-builder-cart
+2026-12-19T17:13:03.7706347Z  * [new branch]        KaneNguyen03/pr11-checkout-pay-e2e       -> origin/KaneNguyen03/pr11-checkout-pay-e2e
+2026-12-19T17:13:03.7708761Z  * [new branch]        KaneNguyen03/pr12-orders                 -> origin/KaneNguyen03/pr12-orders
+2026-12-19T17:13:03.7710960Z  * [new branch]        KaneNguyen03/pr13-realtime               -> origin/KaneNguyen03/pr13-realtime
+2026-12-19T17:13:03.7713458Z  * [new branch]        KaneNguyen03/pr13a-design-system         -> origin/KaneNguyen03/pr13a-design-system
+2026-12-19T17:13:03.7716024Z  * [new branch]        KaneNguyen03/pr13b-photos                -> origin/KaneNguyen03/pr13b-photos
+2026-12-19T17:13:03.7718397Z  * [new branch]        KaneNguyen03/pr13c-menu-builder-cart     -> origin/KaneNguyen03/pr13c-menu-builder-cart
+2026-12-19T17:13:03.7720910Z  * [new branch]        KaneNguyen03/pr13d-checkout-orders       -> origin/KaneNguyen03/pr13d-checkout-orders
+2026-12-19T17:13:03.7723478Z  * [new branch]        KaneNguyen03/pr14-admin-orders           -> origin/KaneNguyen03/pr14-admin-orders
+2026-12-19T17:13:03.7725794Z  * [new branch]        KaneNguyen03/pr15-admin-catalog          -> origin/KaneNguyen03/pr15-admin-catalog
+2026-12-19T17:13:03.7727996Z  * [new branch]        KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+2026-12-19T17:13:03.7730136Z  * [new branch]        KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+2026-12-19T17:13:03.7732415Z  * [new branch]        KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+2026-12-19T17:13:03.7734894Z  * [new branch]        KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+2026-12-19T17:13:03.7736991Z  * [new branch]        KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+2026-12-19T17:13:03.7739234Z  * [new branch]        KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+2026-12-19T17:13:03.7741427Z  * [new branch]        KaneNguyen03/pr7-orders                  -> origin/KaneNguyen03/pr7-orders
+2026-12-19T17:13:03.7744082Z  * [new branch]        KaneNguyen03/pr8-simulated-payments-expiry -> origin/KaneNguyen03/pr8-simulated-payments-expiry
+2026-12-19T17:13:03.7746568Z  * [new branch]        KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+2026-12-19T17:13:03.7748652Z  * [new branch]        KaneNguyen03/pr9b-menu                   -> origin/KaneNguyen03/pr9b-menu
+2026-12-19T17:13:03.7750760Z  * [new branch]        KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+2026-12-19T17:13:03.7753248Z  * [new branch]        KaneNguyen03/qa-print-filter             -> origin/KaneNguyen03/qa-print-filter
+2026-12-19T17:13:03.7755417Z  * [new branch]        KaneNguyen03/review-verdict              -> origin/KaneNguyen03/review-verdict
+2026-12-19T17:13:03.7757578Z  * [new branch]        KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+2026-12-19T17:13:03.7759642Z  * [new branch]        KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+2026-12-19T17:13:03.7761406Z  * [new branch]        main                                     -> origin/main
+2026-12-19T17:13:03.7763069Z  * [new branch]        qa-logs                                  -> origin/qa-logs
+2026-12-19T17:13:03.7764607Z  * [new branch]        quan                                     -> origin/quan
+2026-12-19T17:13:03.7766035Z  * [new tag]           v1-2024                                  -> v1-2024
+2026-12-19T17:13:03.7767551Z  * [new ref]           4290609525038b669f6a9fbe8b4e09bd15003078 -> pull/74/merge
+2026-12-19T17:13:03.7770914Z ##[endgroup]
+2026-12-19T17:13:03.7772249Z ##[group]Determining the checkout info
+2026-12-19T17:13:03.7773889Z ##[endgroup]
+2026-12-19T17:13:03.7774777Z [command]/usr/bin/git sparse-checkout disable
+2026-12-19T17:13:03.7777217Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T17:13:03.7780154Z ##[group]Checking out the ref
+2026-12-19T17:13:03.7781485Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/74/merge
+2026-12-19T17:13:03.8299723Z Note: switching to 'refs/remotes/pull/74/merge'.
+2026-12-19T17:13:03.8300721Z 
+2026-12-19T17:13:03.8301405Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-19T17:13:03.8303234Z changes and commit them, and you can discard any commits you make in this
+2026-12-19T17:13:03.8304832Z state without impacting any branches by switching back to a branch.
+2026-12-19T17:13:03.8305793Z 
+2026-12-19T17:13:03.8306664Z If you want to create a new branch to retain commits you create, you may
+2026-12-19T17:13:03.8308115Z do so (now or later) by using -c with the switch command. Example:
+2026-12-19T17:13:03.8309044Z 
+2026-12-19T17:13:03.8309548Z   git switch -c <new-branch-name>
+2026-12-19T17:13:03.8310354Z 
+2026-12-19T17:13:03.8310855Z Or undo this operation with:
+2026-12-19T17:13:03.8311596Z 
+2026-12-19T17:13:03.8312030Z   git switch -
+2026-12-19T17:13:03.8312601Z 
+2026-12-19T17:13:03.8313898Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-19T17:13:03.8315329Z 
+2026-12-19T17:13:03.8317020Z HEAD is now at 42906095 Merge 5ef069d05b97243fc94e36461afec8f03f16bd83 into 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:03.8321968Z ##[endgroup]
+2026-12-19T17:13:03.8366884Z [command]/usr/bin/git log -1 --format=%H
+2026-12-19T17:13:03.8396655Z 4290609525038b669f6a9fbe8b4e09bd15003078
+2026-12-19T17:13:03.8746641Z ##[group]Run actions/setup-node@v5
+2026-12-19T17:13:03.8747584Z with:
+2026-12-19T17:13:03.8748287Z   node-version-file: .nvmrc
+2026-12-19T17:13:03.8749097Z   cache: npm
+2026-12-19T17:13:03.8749803Z   always-auth: false
+2026-12-19T17:13:03.8750556Z   check-latest: false
+2026-12-19T17:13:03.8757369Z   token: ***
+2026-12-19T17:13:03.8758125Z   package-manager-cache: true
+2026-12-19T17:13:03.8758959Z env:
+2026-12-19T17:13:03.8767607Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:13:03.8776565Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:03.8777557Z   BASE_REF: main
+2026-12-19T17:13:03.8778265Z ##[endgroup]
+2026-12-19T17:13:04.0001373Z Resolved .nvmrc as 26
+2026-12-19T17:13:04.0051445Z (node:2130) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:13:04.0053532Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:13:04.0059620Z Found in cache @ /opt/hostedtoolcache/node/26.15.0/x64
+2026-12-19T17:13:04.0061295Z ##[group]Environment details
+2026-12-19T17:13:04.3214465Z node: v26.15.0
+2026-12-19T17:13:04.3214946Z npm: 11.21.3
+2026-12-19T17:13:04.3215176Z yarn: 1.22.22
+2026-12-19T17:13:04.3215860Z ##[endgroup]
+2026-12-19T17:13:04.3233443Z [command]/opt/hostedtoolcache/node/26.15.0/x64/bin/npm config get cache
+2026-12-19T17:13:04.4164060Z /home/runner/.npm
+2026-12-19T17:13:04.5786872Z Cache hit for: node-cache-Linux-x64-npm-e4c4d56921374d4e10386a3ccd827a174f2b578aa417563a59df4766104c8261
+2026-12-19T17:13:04.5880713Z (node:2130) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T17:13:04.7538565Z Received 672 of 672 (100.0%), 0.0 MBs/sec
+2026-12-19T17:13:04.7539011Z Cache Size: ~0 MB (672 B)
+2026-12-19T17:13:04.7557818Z [command]/usr/bin/tar -xf /home/runner/work/_temp/628b49aa-78a4-4577-a2da-897374879dc9/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+2026-12-19T17:13:04.7615244Z Cache restored successfully
+2026-12-19T17:13:04.7619712Z Cache restored from key: node-cache-Linux-x64-npm-e4c4d56921374d4e10386a3ccd827a174f2b578aa417563a59df4766104c8261
+2026-12-19T17:13:04.7779567Z ##[group]Run npm ci
+2026-12-19T17:13:04.7779797Z [36;1mnpm ci[0m
+2026-12-19T17:13:04.7823115Z shell: /usr/bin/bash -e {0}
+2026-12-19T17:13:04.7823323Z env:
+2026-12-19T17:13:04.7825276Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:13:04.7827283Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:04.7827511Z   BASE_REF: main
+2026-12-19T17:13:04.7827666Z ##[endgroup]
+2026-12-19T17:13:13.5863653Z 
+2026-12-19T17:13:13.5869632Z > poke-life@2.0.0 postinstall
+2026-12-19T17:13:13.5870497Z > node scripts/dev-env.mjs --sync
+2026-12-19T17:13:13.5871608Z 
+2026-12-19T17:13:13.6727895Z 
+2026-12-19T17:13:13.6729364Z added 518 packages, and audited 530 packages in 9s
+2026-12-19T17:13:13.6730336Z 
+2026-12-19T17:13:13.6730775Z 132 packages are looking for funding
+2026-12-19T17:13:13.6731364Z   run `npm fund` for details
+2026-12-19T17:13:13.6755519Z 
+2026-12-19T17:13:13.6756194Z 1 low severity vulnerability
+2026-12-19T17:13:13.6756644Z 
+2026-12-19T17:13:13.6756995Z To address all issues, run:
+2026-12-19T17:13:13.6757848Z   npm audit fix
+2026-12-19T17:13:13.6758183Z 
+2026-12-19T17:13:13.6758515Z Run `npm audit` for details.
+2026-12-19T17:13:13.6766857Z npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+2026-12-19T17:13:13.6767873Z npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+2026-12-19T17:13:13.6768714Z npm warn install-scripts   @swc/core@1.16.22 (postinstall: node postinstall.js)
+2026-12-19T17:13:13.6769553Z npm warn install-scripts   argon2@0.45.2 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+2026-12-19T17:13:13.6770396Z npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+2026-12-19T17:13:13.6771002Z npm warn install-scripts
+2026-12-19T17:13:13.6771787Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-19T17:13:13.7551571Z ##[group]Run eval "$EXTRACT_PLANTED"
+2026-12-19T17:13:13.7551968Z [36;1meval "$EXTRACT_PLANTED"[0m
+2026-12-19T17:13:13.7598734Z shell: /usr/bin/bash -e {0}
+2026-12-19T17:13:13.7599039Z env:
+2026-12-19T17:13:13.7602390Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:13:13.7605992Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:13.7606352Z   BASE_REF: main
+2026-12-19T17:13:13.7606597Z ##[endgroup]
+2026-12-19T17:13:13.7866509Z planted: runner and case definitions from 905cfc5f061527271e5f88e17a257bb3b2a5b44b, product paths from 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:13.7903705Z ##[group]Run node $RUNNER --tier pr --out reports/planted
+2026-12-19T17:13:13.7904038Z [36;1mnode $RUNNER --tier pr --out reports/planted[0m
+2026-12-19T17:13:13.7940610Z shell: /usr/bin/bash -e {0}
+2026-12-19T17:13:13.7940800Z env:
+2026-12-19T17:13:13.7942949Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:13:13.7944930Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:13.7945157Z   BASE_REF: main
+2026-12-19T17:13:13.7945528Z   RUNNER: /tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:13:13.7945935Z ##[endgroup]
+2026-12-19T17:13:22.5383083Z baseline pass (8.3 s): npm test -w @poke-life/api
+2026-12-19T17:13:23.7951344Z baseline pass (1.2 s): npm run build -w @poke-life/domain && npx prettier --check packages/domain
+2026-12-19T17:13:27.3685266Z baseline pass (3.6 s): npm run typecheck -w @poke-life/api
+2026-12-19T17:13:28.0985655Z baseline pass (0.7 s): npm run build -w @poke-life/web
+2026-12-19T17:13:31.7182501Z baseline pass (3.6 s): npm run build -w @poke-life/contracts -w @poke-life/domain && npm run build -w @poke-life/api
+2026-12-19T17:13:32.5333722Z baseline pass (0.8 s): npm test -w @poke-life/domain
+2026-12-19T17:13:43.4456171Z baseline pass (10.9 s): npm run lint -w @poke-life/web
+2026-12-19T17:13:45.4520924Z baseline pass (2.0 s): npm run lint -w @poke-life/domain
+2026-12-19T17:13:45.7758990Z baseline pass (0.3 s): npx prettier --check .github/workflows/ci.yml
+2026-12-19T17:13:46.2387081Z baseline pass (0.5 s): npx prettier --check packages/domain/src
+2026-12-19T17:13:51.6287506Z baseline pass (5.4 s): npm test -w @poke-life/web
+2026-12-19T17:13:55.1107557Z baseline pass (3.5 s): npm run typecheck -w @poke-life/web
+2026-12-19T17:13:59.9752113Z baseline pass (4.9 s): npm test -w @poke-life/api -- src/modules/config -t parseEnv
+2026-12-19T17:14:29.9355044Z baseline pass (29.9 s): npm run lint
+2026-12-19T17:14:37.8571257Z CAUGHT   p12-api-test-assertion-fails (unit, exit 1, 7.9 s) FAIL  |unit| src/health/health.controller.test.ts > health without a database > GET /healthz returns 200 with status ok
+2026-12-19T17:14:39.1860621Z CAUGHT   p12-b1-prettier-checks-dist (lint, exit 1, 1.3 s) [warn] packages/domain/dist/assert-never.js
+2026-12-19T17:14:42.7324868Z ##[error]CAUGHT   p12-b2-packages-resolve-dist-only (typecheck, exit 2, 3.5 s) src/app.setup.int.test.ts(3,39): error TS2307: Cannot find module '@poke-life/contracts' or its corresponding type declarations.
+2026-12-19T17:14:43.1184933Z CAUGHT   p12-build-missing-css (build, exit 1, 0.4 s) (applied by its lines, 3 context lines; node evals/planted/run.mjs --regenerate p12-build-missing-css refreshes it) [UNRESOLVED_IMPORT] Could not resolve './missing.css' in src/main.tsx
+2026-12-19T17:14:47.0368957Z ##[error]CAUGHT   p12-build-type-error-api-main (build, exit 2, 3.9 s) src/main.ts(8,9): error TS2322: Type 'string' is not assignable to type 'number'.
+2026-12-19T17:14:47.9345837Z CAUGHT   p12-domain-test-assertion-fails (unit, exit 1, 0.9 s) FAIL  src/assert-never.test.ts > assertNever > throws with the unexpected value in the message
+2026-12-19T17:14:59.0637864Z CAUGHT   p12-lint-any-web (lint, exit 1, 11.1 s) 7:18  error  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any
+2026-12-19T17:15:01.1029841Z CAUGHT   p12-lint-unused-var (lint, exit 1, 2.0 s) 5:7  error  'unusedPlanted' is assigned a value but never used  @typescript-eslint/no-unused-vars
+2026-12-19T17:15:01.4514596Z CAUGHT   p12-prettier-ci-workflow (lint, exit 1, 0.3 s) [warn] .github/workflows/ci.yml
+2026-12-19T17:15:01.9559939Z CAUGHT   p12-prettier-format (lint, exit 1, 0.5 s) [warn] packages/domain/src/index.ts
+2026-12-19T17:15:05.2298525Z CAUGHT   p12-sf1-web-tests-resolve-dist (unit, exit 1, 3.2 s) Error: Failed to resolve entry for package "@poke-life/contracts". The package may have incorrect main/module/exports specified in its package.json.
+2026-12-19T17:15:09.0679661Z ##[error]CAUGHT   p12-type-error-api (typecheck, exit 2, 3.8 s) src/app.setup.ts(6,7): error TS2322: Type 'string' is not assignable to type 'number'.
+2026-12-19T17:15:12.4839804Z ##[error]CAUGHT   p12-type-error-web (typecheck, exit 2, 3.4 s) src/main.tsx(5,7): error TS2322: Type 'string' is not assignable to type 'number'.
+2026-12-19T17:15:13.3357732Z CAUGHT   p13-base-max-2 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 + 1 is TOO_MANY
+2026-12-19T17:15:14.1858932Z CAUGHT   p13-cash-collected-dropped (unit, exit 1, 0.8 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CASH_COLLECTED → SUCCEEDED
+2026-12-19T17:15:15.0452805Z CAUGHT   p13-coverage-gate (unit, exit 1, 0.8 s) ERROR: Coverage for lines (87.03%) does not meet global threshold (95%)
+2026-12-19T17:15:15.8996344Z CAUGHT   p13-crunch-max-1 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 is allowed
+2026-12-19T17:15:16.7562129Z CAUGHT   p13-crunch-max-3 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 + 1 is TOO_MANY
+2026-12-19T17:15:17.6176313Z CAUGHT   p13-crunch-min-1 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 0 is allowed
+2026-12-19T17:15:18.4669347Z CAUGHT   p13-decline-becomes-void (unit, exit 1, 0.8 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED
+2026-12-19T17:15:19.3168269Z CAUGHT   p13-duplicate-counted-twice (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients
+2026-12-19T17:15:20.1475811Z CAUGHT   p13-fee-25000 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+2026-12-19T17:15:20.9859714Z CAUGHT   p13-fee-ignores-rules (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > uses the rules passed in
+2026-12-19T17:15:21.8453861Z CAUGHT   p13-initial-status-swapped (unit, exit 1, 0.8 s) FAIL  src/order-status.test.ts > initialOrderStatus > starts a card order awaiting payment and a cash order placed
+2026-12-19T17:15:22.7070564Z CAUGHT   p13-kcal-caps-portions-at-3 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions
+2026-12-19T17:15:23.5495293Z CAUGHT   p13-kcal-ignores-portions (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions
+2026-12-19T17:15:24.3893144Z CAUGHT   p13-kcal-off-by-one (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items
+2026-12-19T17:15:25.2351813Z CAUGHT   p13-kcal-skips-unknown-id (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog
+2026-12-19T17:15:26.0795667Z CAUGHT   p13-kcal-sum-starts-at-1 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items
+2026-12-19T17:15:26.9370701Z CAUGHT   p13-kcal-unknown-id-is-zero (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog
+2026-12-19T17:15:27.7766219Z CAUGHT   p13-owner-cancels-preparing (unit, exit 1, 0.8 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by owner: allowed=false
+2026-12-19T17:15:28.6338549Z CAUGHT   p13-portion-integer-check-removed (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 1.5 portions
+2026-12-19T17:15:29.4955475Z CAUGHT   p13-portion-max-plus-one (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 4 portions
+2026-12-19T17:15:30.3673154Z CAUGHT   p13-portion-min-0 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > rejects 0 portions
+2026-12-19T17:15:31.2536566Z CAUGHT   p13-price-ignores-portions (unit, exit 1, 0.9 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+2026-12-19T17:15:32.0925926Z CAUGHT   p13-protein-max-3 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 + 1 is TOO_MANY
+2026-12-19T17:15:32.9665345Z CAUGHT   p13-protein-min-0 (unit, exit 1, 0.9 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 - 1 is TOO_FEW
+2026-12-19T17:15:33.8529816Z CAUGHT   p13-quote-kcal-first-item-only (unit, exit 1, 0.9 s) FAIL  src/bowl.test.ts > quoteBowl properties > does not depend on the order of the selection
+2026-12-19T17:15:34.7155216Z CAUGHT   p13-quote-kcal-zero (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions
+2026-12-19T17:15:35.5404945Z CAUGHT   p13-reason-flag-dropped (unit, exit 1, 0.8 s) FAIL  src/order-status.test.ts > transitionRequiresReason > requires a reason only for the failed-delivery cancel
+2026-12-19T17:15:36.4113001Z CAUGHT   p13-refund-becomes-void (unit, exit 1, 0.8 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on ORDER_CANCELLED → REFUNDED
+2026-12-19T17:15:37.2973399Z CAUGHT   p13-sauce-max-3 (unit, exit 1, 0.9 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 + 1 is TOO_MANY
+2026-12-19T17:15:38.1778793Z CAUGHT   p13-sauce-min-0 (unit, exit 1, 0.9 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 - 1 is TOO_FEW
+2026-12-19T17:15:39.0301049Z CAUGHT   p13-system-placing-given-to-admin (unit, exit 1, 0.8 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by admin: allowed=false
+2026-12-19T17:15:39.8706066Z CAUGHT   p13-topping-max-4 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 is allowed
+2026-12-19T17:15:40.7101836Z CAUGHT   p13-topping-max-6 (unit, exit 1, 0.8 s) FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 + 1 is TOO_MANY
+2026-12-19T17:15:41.5698274Z CAUGHT   p13-transition-flipped (unit, exit 1, 0.8 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by admin: allowed=true
+2026-12-19T17:15:42.4590449Z CAUGHT   p13-unavailable-allowed (unit, exit 1, 0.9 s) FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients
+2026-12-19T17:15:47.5591443Z CAUGHT   p14-database-url-default (unit, exit 1, 5.1 s) FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable
+2026-12-19T17:15:52.6461616Z CAUGHT   p14-jwt-secret-default (unit, exit 1, 5.1 s) FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable
+2026-12-19T17:15:57.6843927Z CAUGHT   p14-jwt-secret-optional (unit, exit 1, 5.0 s) FAIL  |unit| src/modules/config/config.test.ts > parseEnv > names every missing variable
+2026-12-19T17:16:05.6532289Z CAUGHT   p14-readyz-always-ok (unit, exit 1, 7.9 s) FAIL  |unit| src/health/health.controller.test.ts > health without a database > GET /readyz returns 503 when the database does not answer
+2026-12-19T17:16:28.1397583Z CAUGHT   p62-lint-common-imports-module (lint, exit 1, 22.5 s) 1:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+2026-12-19T17:16:50.5721657Z CAUGHT   p62-lint-module-edge-orders-users (lint, exit 1, 22.4 s) 4:8  error  Module "orders" may not import module "users" (design §6.6)  poke/module-boundaries
+2026-12-19T17:17:12.7525827Z CAUGHT   p62-lint-pure-contracts-imports-node-fs (lint, exit 1, 22.2 s) 2:8  error  packages/contracts may import only its own files and zod, not "node:fs"  poke/pure-imports
+2026-12-19T17:17:34.7084705Z CAUGHT   p62-lint-pure-domain-imports-node-fs (lint, exit 1, 21.9 s) 1:8  error  packages/domain may import only its own files and no package, not "node:fs"  poke/pure-imports
+2026-12-19T17:17:57.2532338Z CAUGHT   p65-lint-module-edges-every-folder (lint, exit 1, 22.5 s) 2:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+2026-12-19T17:17:57.4195501Z planted defects (pr): 57/57 caught, 0 problems, 284 s
+2026-12-19T17:17:57.4364202Z ##[group]Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"
+2026-12-19T17:17:57.4364589Z [36;1mcat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"[0m
+2026-12-19T17:17:57.4401635Z shell: /usr/bin/bash -e {0}
+2026-12-19T17:17:57.4401820Z env:
+2026-12-19T17:17:57.4403950Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:17:57.4406096Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:17:57.4406322Z   BASE_REF: main
+2026-12-19T17:17:57.4406700Z   RUNNER: /tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:17:57.4407111Z ##[endgroup]
+2026-12-19T17:17:57.4572136Z ##[group]Run actions/upload-artifact@v4
+2026-12-19T17:17:57.4572360Z with:
+2026-12-19T17:17:57.4572524Z   name: planted-defects
+2026-12-19T17:17:57.4572969Z   path: reports/planted/
+2026-12-19T17:17:57.4573197Z   retention-days: 90
+2026-12-19T17:17:57.4573372Z   if-no-files-found: warn
+2026-12-19T17:17:57.4573548Z   compression-level: 6
+2026-12-19T17:17:57.4573712Z   overwrite: false
+2026-12-19T17:17:57.4573880Z   include-hidden-files: false
+2026-12-19T17:17:57.4574068Z env:
+2026-12-19T17:17:57.4575988Z   EXTRACT_PLANTED: base="${BASE_SHA:-}"
+from=""
+if [ -n "$base" ] && git cat-file -e "$base:evals/planted/run.mjs" 2>/dev/null; then
+  from="$base"
+elif [ -n "$base" ] && git cat-file -e "origin/$BASE_REF:evals/planted/run.mjs" 2>/dev/null; then
+  from="origin/$BASE_REF"
+  echo "::warning::planted: the base commit $base has no evals/planted; judged by origin/$BASE_REF instead (update the branch)"
+fi
+if [ -n "$from" ]; then
+  mkdir -p /tmp/planted-base
+  git archive "$from" evals/planted | tar -x -C /tmp/planted-base
+  echo "planted: runner and case definitions from $from, product paths from $base"
+  echo "RUNNER=/tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base $base" >> "$GITHUB_ENV"
+else
+  [ -n "$base" ] && echo "::warning::planted: neither the base commit nor origin/$BASE_REF has evals/planted; this PR's own copy runs"
+  echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+fi
+
+2026-12-19T17:17:57.4577934Z   BASE_SHA: 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:17:57.4578159Z   BASE_REF: main
+2026-12-19T17:17:57.4578525Z   RUNNER: /tmp/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 905cfc5f061527271e5f88e17a257bb3b2a5b44b
+2026-12-19T17:17:57.4578932Z ##[endgroup]
+2026-12-19T17:17:57.5994443Z (node:14773) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:17:57.5995367Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:17:57.6167338Z With the provided path, there will be 59 files uploaded
+2026-12-19T17:17:57.6171987Z Artifact name is valid!
+2026-12-19T17:17:57.6172553Z Root directory input is valid!
+2026-12-19T17:17:57.8959827Z Beginning upload of artifact content to blob storage
+2026-12-19T17:17:57.9576596Z (node:14773) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T17:17:58.2148847Z Uploaded bytes 126658
+2026-12-19T17:17:58.2602829Z Finished uploading artifact content to blob storage!
+2026-12-19T17:17:58.2603553Z SHA256 digest of uploaded artifact zip is 7b3f4fced409138ec233e454b7f552aad9f26047d491081627a2bd79586116dc
+2026-12-19T17:17:58.2604275Z Finalizing artifact upload
+2026-12-19T17:17:58.6112981Z Artifact planted-defects.zip successfully finalized. Artifact ID 17321067001
+2026-12-19T17:17:58.6113953Z Artifact planted-defects has been successfully uploaded! Final size is 126658 bytes. Artifact ID is 17321067001
+2026-12-19T17:17:58.6119155Z Artifact download URL: https://github.com/KaneNguyen03/poke-life/actions/runs/50515780192/artifacts/17321067001
+2026-12-19T17:17:58.6307093Z Post job cleanup.
+2026-12-19T17:17:58.7282268Z (node:14787) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:17:58.7283161Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:17:58.7298916Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-e4c4d56921374d4e10386a3ccd827a174f2b578aa417563a59df4766104c8261, not saving cache.
+2026-12-19T17:17:58.7410828Z Post job cleanup.
+2026-12-19T17:17:58.8096777Z [command]/usr/bin/git version
+2026-12-19T17:17:58.8138488Z git version 2.56.1
+2026-12-19T17:17:58.8173423Z Temporarily overriding HOME='/home/runner/work/_temp/f2db71a3-59ce-4f47-9d44-be99cb41160f' before making global git config changes
+2026-12-19T17:17:58.8174852Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T17:17:58.8177711Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-19T17:17:58.8222837Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T17:17:58.8261754Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T17:17:58.8671823Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T17:17:58.8724472Z http.https://github.com/.extraheader
+2026-12-19T17:17:58.8744839Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T17:17:58.8818203Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T17:17:58.9188984Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T17:17:58.9226668Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T17:17:58.9704274Z Cleaning up orphan processes
+2026-12-19T17:17:59.0043310Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

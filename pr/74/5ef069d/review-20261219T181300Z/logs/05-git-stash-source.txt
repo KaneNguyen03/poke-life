@@ -1,0 +1,143 @@
+===== git v2.43.0 builtin/stash.c (https://github.com/git/git/blob/v2.43.0/builtin/stash.c)
+1483:static int create_stash(int argc, const char **argv, const char *prefix UNUSED)
+static int create_stash(int argc, const char **argv, const char *prefix UNUSED)
+{
+	int ret;
+	struct strbuf stash_msg_buf = STRBUF_INIT;
+	struct stash_info info = STASH_INFO_INIT;
+	struct pathspec ps;
+
+	/* Starting with argv[1], since argv[0] is "create" */
+	strbuf_join_argv(&stash_msg_buf, argc - 1, ++argv, ' ');
+
+	memset(&ps, 0, sizeof(ps));
+	if (!check_changes_tracked_files(&ps))
+		return 0;
+
+	ret = do_create_stash(&ps, &stash_msg_buf, 0, 0, 0, &info,
+			      NULL, 0);
+	if (!ret)
+		printf_ln("%s", oid_to_hex(&info.w_commit));
+
+	free_stash_info(&info);
+	strbuf_release(&stash_msg_buf);
+	return ret;
+}
+1096:static int check_changes_tracked_files(const struct pathspec *ps)
+static int check_changes_tracked_files(const struct pathspec *ps)
+{
+	struct rev_info rev;
+	struct object_id dummy;
+	int ret = 0;
+
+	/* No initial commit. */
+	if (repo_get_oid(the_repository, "HEAD", &dummy))
+		return -1;
+
+	if (repo_read_index(the_repository) < 0)
+		return -1;
+
+	repo_init_revisions(the_repository, &rev, NULL);
+	copy_pathspec(&rev.prune_data, ps);
+
+	rev.diffopt.flags.quick = 1;
+	rev.diffopt.flags.ignore_submodules = 1;
+	rev.abbrev = 0;
+
+	add_head_to_pending(&rev);
+	diff_setup_done(&rev.diffopt);
+
+	run_diff_index(&rev, DIFF_INDEX_CACHED);
+	if (diff_result_code(&rev.diffopt)) {
+		ret = 1;
+		goto done;
+	}
+
+	run_diff_files(&rev, 0);
+	if (diff_result_code(&rev.diffopt)) {
+		ret = 1;
+		goto done;
+	}
+
+done:
+	release_revisions(&rev);
+	return ret;
+}
+-- do_create_stash, first refresh and check:
+539:	if (repo_refresh_and_write_index(the_repository, REFRESH_QUIET, 0, 0,
+1366:	if (repo_refresh_and_write_index(the_repository, REFRESH_QUIET, 0, 0,
+1382:	if (!check_changes(ps, include_untracked, &untracked_files)) {
+1557:	if (repo_refresh_and_write_index(the_repository, REFRESH_QUIET, 0, 0,
+1563:	if (!check_changes(ps, include_untracked, &untracked_files)) {
+===== git v2.56.1 builtin/stash.c (https://github.com/git/git/blob/v2.56.1/builtin/stash.c)
+1646:static int create_stash(int argc, const char **argv, const char *prefix UNUSED,
+static int create_stash(int argc, const char **argv, const char *prefix UNUSED,
+			struct repository *repo UNUSED)
+{
+	int ret;
+	struct strbuf stash_msg_buf = STRBUF_INIT;
+	struct stash_info info = STASH_INFO_INIT;
+	struct pathspec ps;
+
+	/* Starting with argv[1], since argv[0] is "create" */
+	strbuf_join_argv(&stash_msg_buf, argc - 1, ++argv, ' ');
+
+	memset(&ps, 0, sizeof(ps));
+	if (!check_changes_tracked_files(&ps))
+		return 0;
+
+	ret = do_create_stash(&ps, &stash_msg_buf, 0, 0, NULL, 0, &info,
+			      NULL, 0);
+	if (!ret)
+		printf_ln("%s", oid_to_hex(&info.w_commit));
+
+	free_stash_info(&info);
+	strbuf_release(&stash_msg_buf);
+	return ret;
+}
+1241:static int check_changes_tracked_files(const struct pathspec *ps)
+static int check_changes_tracked_files(const struct pathspec *ps)
+{
+	struct rev_info rev;
+	struct object_id dummy;
+	int ret = 0;
+
+	/* No initial commit. */
+	if (repo_get_oid(the_repository, "HEAD", &dummy))
+		return -1;
+
+	if (repo_read_index(the_repository) < 0)
+		return -1;
+
+	repo_init_revisions(the_repository, &rev, NULL);
+	copy_pathspec(&rev.prune_data, ps);
+
+	rev.diffopt.flags.quick = 1;
+	rev.diffopt.flags.ignore_submodules = 1;
+	rev.abbrev = 0;
+
+	add_head_to_pending(&rev);
+	diff_setup_done(&rev.diffopt);
+
+	run_diff_index(&rev, DIFF_INDEX_CACHED);
+	if (diff_result_code(&rev)) {
+		ret = 1;
+		goto done;
+	}
+
+	run_diff_files(&rev, 0);
+	if (diff_result_code(&rev)) {
+		ret = 1;
+		goto done;
+	}
+
+done:
+	release_revisions(&rev);
+	return ret;
+}
+-- do_create_stash, first refresh and check:
+660:	if (repo_refresh_and_write_index(the_repository, REFRESH_QUIET, 0, 0,
+1524:	if (repo_refresh_and_write_index(the_repository, REFRESH_QUIET, 0, 0,
+1540:	if (!check_changes(ps, include_untracked, &untracked_files)) {
+1723:	if (repo_refresh_and_write_index(the_repository, REFRESH_QUIET, 0, 0,
+1729:	if (!check_changes(ps, include_untracked, &untracked_files)) {

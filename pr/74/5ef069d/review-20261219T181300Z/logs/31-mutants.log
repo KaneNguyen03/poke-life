@@ -1,0 +1,71 @@
+ 17:30:49 up 23 days,  7:51,  7 users,  load average: 4.84, 6.09, 6.74
+### delete
+mutant delete applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  result: exit 1; 29/30 passed, scratch removed; failing: FAIL #73 N1: a file whose index stat is stale but whose cont;
+  restored: []
+### move-after-stash
+mutant move-after-stash applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  result: exit 1; 29/30 passed, scratch removed; failing: FAIL #73 N1: a file whose index stat is stale but whose cont;
+  restored: []
+### if-at
+mutant if-at applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (at) tryGit(root, 'update-index', '-q', '--refresh');
+  result: exit 1; 29/30 passed, scratch removed; failing: FAIL #73 N1: a file whose index stat is stale but whose cont;
+  restored: []
+### always
+mutant always applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    tryGit(root, 'update-index', '-q', '--refresh');
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### git-not-tryGit
+mutant git-not-tryGit applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) git(root, 'update-index', '-q', '--refresh');
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### drop-q
+mutant drop-q applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) tryGit(root, 'update-index', '--refresh');
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### really-refresh
+mutant really-refresh applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) tryGit(root, 'update-index', '-q', '--really-refresh');
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### wrong-dir
+mutant wrong-dir applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) tryGit(parent, 'update-index', '-q', '--refresh');
+  result: exit 1; 29/30 passed, scratch removed; failing: FAIL #73 N1: a file whose index stat is stale but whose cont;
+  restored: []
+### status-instead
+mutant status-instead applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) tryGit(root, 'status', '--porcelain');
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### diff-quiet-instead
+mutant diff-quiet-instead applied to evals/planted/lib.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: +    if (!at) tryGit(root, 'diff', '--quiet');
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### test-no-utimes
+mutant test-no-utimes applied to evals/planted/run.test.mjs
+  diff: -  utimesSync(join(toy.dir, 'src/limits.txt'), past, past);
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []
+### test-no-utimes with main lib
+mutant test-no-utimes applied to evals/planted/run.test.mjs
+  diff: -    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
+  diff: -  utimesSync(join(toy.dir, 'src/limits.txt'), past, past);
+  result: exit 0; 30/30 passed, scratch removed; failing: 
+  restored: []

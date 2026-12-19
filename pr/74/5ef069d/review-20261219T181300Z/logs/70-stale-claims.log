@@ -1,0 +1,15 @@
+### at 5ef069d0; folder stats exists: no
+## A. a stats case alone (no folder), whose defect.patch only adds a new file under the folder
+diff --git a/apps/api/src/modules/stats/qa-edge.ts b/apps/api/src/modules/stats/qa-edge.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..33c9f172d6cc87c7bca769610d69321871103a48
+--- /dev/null
++++ b/apps/api/src/modules/stats/qa-edge.ts
+@@ -0,0 +1 @@
++import '../orders/orders.module.js';
+-- run: exit 0 | CAUGHT   p72-lint-module-edge-stats (lint, exit 1, 14.4 s) 1:8  error  Module "stats" may not import module "orders" (design §6.6)  poke/module-boundaries|planted defects (pr): 1/1 caught, 0 problems, 44 s|
+-- cleaned: []
+## B. the folder without its case: the planted self-test
+-- self-test: exit 1 | FAIL #65 S1, #72 S1: every module folder of apps/api has a pr lint case that needs that folder’s own line|29/30 passed, scratch removed|
+AssertionError [ERR_ASSERTION]: apps/api/src/modules/stats: no planted lint case. A rule switched off for such a folder leaves every case caught. Add a case of tier pr whose defect.patch adds an import under the folder that poke/module-boundaries refuses, and whose catches needs that folder's line ('Module "<folder>" may not import module …') and accepts no other folder's line instead (evals/planted/README.md, "Every module folder has a lint case")
+-- cleaned: []
