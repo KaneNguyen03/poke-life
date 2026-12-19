@@ -17,6 +17,7 @@ import { rangeOf, statsQuery } from './stats.js';
 
 const SECTION = `${cardClass()} flex min-w-0 flex-col gap-4 p-5`;
 const BAR_TRACK = 'h-2 w-full overflow-hidden rounded-full bg-surface-muted';
+const MIN_CHART_DAYS = 30;
 
 const formatDay = (day: string, locale: Locale) =>
   new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
@@ -49,7 +50,7 @@ function RevenueChart({ days }: { days: Stats['revenueByDay'] }) {
       <h3 className="text-xl">{t('admin.stats.revenueByDay')}</h3>
       <svg
         aria-hidden="true"
-        viewBox={`0 0 ${String(days.length * 10)} 100`}
+        viewBox={`0 0 ${String(Math.max(days.length, MIN_CHART_DAYS) * 10)} 100`}
         preserveAspectRatio="none"
         className="h-40 w-full"
       >
@@ -106,14 +107,20 @@ function Ranked({
   return (
     <section className={SECTION}>
       <h3 className="text-xl">{title}</h3>
-      <Bars
-        rows={rows.map(({ id, nameEn, nameVi, count }) => ({
-          key: id,
-          label: locale === 'vi' ? nameVi : nameEn,
-          value: t(`admin.stats.${unit}`, { count: new Intl.NumberFormat(locale).format(count) }),
-          share: (count / top) * 100,
-        }))}
-      />
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{t('admin.stats.noValue')}</p>
+      ) : (
+        <Bars
+          rows={rows.map(({ id, nameEn, nameVi, count }) => ({
+            key: id,
+            label: locale === 'vi' ? nameVi : nameEn,
+            value: t(count === 1 ? `admin.stats.${unit}.one` : `admin.stats.${unit}`, {
+              count: new Intl.NumberFormat(locale).format(count),
+            }),
+            share: (count / top) * 100,
+          }))}
+        />
+      )}
     </section>
   );
 }

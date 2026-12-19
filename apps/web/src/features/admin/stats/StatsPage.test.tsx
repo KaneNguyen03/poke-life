@@ -40,6 +40,7 @@ const STATS: StatsView = {
   ],
   topIngredients: [
     { id: '00000000-0000-4000-8000-000000000003', nameEn: 'Salmon', nameVi: 'Cá hồi', count: 4 },
+    { id: '00000000-0000-4000-8000-000000000004', nameEn: 'Shoyu', nameVi: 'Shoyu', count: 1 },
   ],
   averageBowlKcal: 645,
 };
@@ -144,7 +145,7 @@ describe('the statistics dashboard (design §7.3)', () => {
     ]);
   });
 
-  it('lists every status in the order of the state machine, and the top products and ingredients by name', () => {
+  it('lists every status in the order of the state machine, the top products and ingredients by name, and says when a list is empty', () => {
     expect(rows(STATES['with data'], 'Orders by status')).toEqual([
       'Awaiting payment 0',
       'Placed 1',
@@ -159,12 +160,21 @@ describe('the statistics dashboard (design §7.3)', () => {
     ]);
     const vi = render({ stats: STATS, locale: 'vi' });
     expect(rows(vi, '5 món bán chạy nhất')).toEqual(['Súp miso Đã bán 3', 'Há cảo chay Đã bán 1']);
-    expect(rows(vi, '5 nguyên liệu được chọn nhiều nhất')).toEqual(['Cá hồi 4 phần']);
+    expect(rows(STATES['with data'], 'Top 5 custom-bowl ingredients')).toEqual([
+      'Salmon 4 portions',
+      'Shoyu 1 portion',
+    ]);
+    expect(rows(vi, '5 nguyên liệu được chọn nhiều nhất')).toEqual([
+      'Cá hồi 4 phần',
+      'Shoyu 1 phần',
+    ]);
+    const noProducts = render({ stats: { ...STATS, topProducts: [] } });
+    expect(noProducts).toMatch(/<h3[^>]*>Top 5 menu items<\/h3><p[^>]*>None yet<\/p>/);
   });
 
-  it('draws revenue per day as bars scaled to the best day, hidden from assistive technology, with a table that reads the same figures', () => {
+  it('draws revenue per day as bars scaled to the best day, at least 30 days wide, hidden from assistive technology, with a table that reads the same figures', () => {
     const html = STATES['with data'];
-    expect(html).toMatch(/<svg aria-hidden="true"/);
+    expect(html).toMatch(/<svg aria-hidden="true" viewBox="0 0 300 100"/);
     expect([...html.matchAll(/<rect [^>]*height="([^"]*)"/g)].map(([, h]) => Number(h))).toEqual([
       50, 0, 100,
     ]);
