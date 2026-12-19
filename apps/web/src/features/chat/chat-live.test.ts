@@ -131,7 +131,10 @@ describe('the customer’s drawer', () => {
     lastSend().ack.reject(new Error('operation has timed out'));
     await settle();
     expect(chat.getState().outgoing).toMatchObject([{ body: 'Hello? ', failure: 'NO_ACK' }]);
-    socket().onEvent(message(2, false, 'Hello?'));
+    socket().onEvent(message(2, true, 'Hello?'));
+    socket().onEvent(message(3, false, 'Something else'));
+    expect(chat.getState().outgoing).toMatchObject([{ body: 'Hello? ', failure: 'NO_ACK' }]);
+    socket().onEvent(message(4, false, 'Hello?'));
     expect(chat.getState().outgoing).toEqual([]);
   });
 
@@ -142,12 +145,15 @@ describe('the customer’s drawer', () => {
     answer = () => held.promise;
     chat.open(OWN_THREAD);
     socket().onEvent(message(3, true, 'Yes, caught this morning.'));
-    held.resolve([message(3, true, 'Yes, caught this morning.'), message(1, false, 'Fresh?')]);
+    held.resolve([message(1, false, 'Fresh?')]);
     await settle();
-    expect(chat.getState().messages.map((each) => each.body)).toEqual([
-      'Fresh?',
-      'Yes, caught this morning.',
-    ]);
+    const bodies = () => chat.getState().messages.map((each) => each.body);
+    expect(bodies()).toEqual(['Fresh?', 'Yes, caught this morning.']);
+    answer = () =>
+      Promise.resolve([message(3, true, 'Yes, caught this morning.'), message(1, false, 'Fresh?')]);
+    socket().onConnect();
+    await settle();
+    expect(bodies()).toEqual(['Fresh?', 'Yes, caught this morning.']);
   });
 
   it('shows the chat as out of date while the socket is down, and catches up on reconnect before clearing it', async () => {
