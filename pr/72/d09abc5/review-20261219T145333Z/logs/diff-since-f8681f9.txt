@@ -1,0 +1,150 @@
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 1d64f3d0..c4a81814 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -200,7 +200,7 @@ import shows it.
+ | Module edges (design §6.6), for every file of `apps/api/src` and every import form: `import`, `import type`, `export … from`, `import()`, `require()`, `import x = require()`, `import('…')` types; a path through `@poke-life/api`, an absolute one or one that leaves `apps/api`; a module re-exporting another product module or `domain` | `poke/module-boundaries`, its RuleTester cases, and cases that check the API's lint config turns it on for `.ts`, `.mts`, `.cts` and `.tsx` files everywhere in `src/`; planted `p62-lint-module-edge-orders-users`, `p62-lint-common-imports-module` and `p65-lint-module-edges-every-folder` (row "The edges are enforced at all") | `CI / lint`, `CI / unit`, `planted-defects` | `apps/api/test/` and `prisma/` as importers; a declaration of a module's own that wraps or aliases what it imports (`export type OrderScope = SandboxScope`), which is that module's API; a path TypeScript resolves elsewhere than written, through a `package.json` or a symlink inside `src/`; `require` reached by another name, such as `module.require` or `createRequire` in a `.cts` file; a path a test hands Vitest at run time (`vi.importActual`, `vi.mock`); a `declare module` that augments another module's path; `.js`, `.mjs` and `.cjs` files, which TypeScript does not import without `allowJs` and the build does not ship |
+ | `packages/domain` imports no framework and no I/O, `packages/contracts` only `zod` | `poke/pure-imports`, its RuleTester cases, and cases that check both packages' lint configs turn it on; planted `p62-lint-pure-domain-imports-node-fs` and `p62-lint-pure-contracts-imports-node-fs` (row "The edges are enforced at all") | `CI / lint`, `CI / unit`, `planted-defects` | Their `*.test.ts` files; I/O through a Node global such as `fetch` or `process`, which their `tsconfig` types (`types: ["node"]`); a path resolved elsewhere than written, and `require` reached by another name, as for the module edges |
+ | The module table on this page matches the rule | `scripts/guards/module-table.mjs` and its self-test | `docs / docs-links` | Whether the rule is still wired into the lint config: the row below |
+-| The edges are enforced at all (ADR 0002): a rule switched off where a planted case sits fails a check; the lint config that turns both rules on, each workspace's `eslint.config` file and CodeRabbit's instructions change only as a harness change | Five planted cases that the root `npm run lint`, as `CI / lint` runs it, must refuse with an error of the rule's id: `orders` importing `users`, `src/common` importing a module, and one forbidden import in each of #65's ten module folders and in `src/common`, all eleven refused (`poke/module-boundaries`); `node:fs` in `packages/domain` and in `packages/contracts` (`poke/pure-imports`). Every folder under `apps/api/src/modules/` has a lint case that plants a forbidden import in it: the planted self-test fails on a folder with none, so the PR that adds a folder adds its case (`evals/planted/README.md`, "Every module folder has a lint case"). A rule unplugged from `packages/config/eslint/index.js` or lowered to a warning; switched off for a module folder, `src/common/` or a pure package's `src/`, by a workspace's `eslint.config`, a nested `eslint.config` file, an `--ignore-pattern` in a `lint` script or an inline configuration comment in the file a case patches; or the `lint` script of the root, `apps/api`, `packages/domain` or `packages/contracts` replaced by a command that does nothing: each leaves a case uncaught and turns `planted-defects` red. `harness-change` (`packages/config/**`, `**/eslint.config.{js,mjs,cjs,ts,mts,cts}` and `.coderabbit.yaml` in `HARNESS`) labels the PR `harness`, `plan-scope` refuses them on the fix route; the lint-config cases of `module-boundaries.test.js` and `pure-packages.test.js` fail when a rule is unplugged | `planted-defects`, `planted-runner-selftest`, `pr-guards`, `CI / unit` | A PR that edits `evals/planted/run.test.mjs` to drop the check that every module folder has a lint case: the job runs the PR's copy (labelled `harness`). A rule switched off only for a file or sub-folder where no case plants a violation: an override or a nested `eslint.config` naming it (labelled `harness`), an `--ignore-pattern` in a workspace's `lint` script (no label), or an inline ESLint configuration comment in that file, such as `/* eslint poke/module-boundaries: "off" */` in `payments.service.ts`, which lint does not refuse and no label marks. An `eslint-disable` comment at the import (gap 12). A `lint` script that prints the line a case expects without running the rule: the cases read lint's output, not which file the error is in. `CI / lint` edited so it no longer runs `npm run lint` (labelled `harness`, as `.github/**`): the cases run `npm run lint` themselves, so they stay caught. A PR that changes only lint configuration and no product path passes with no route, under any title; it, a plan PR that names them under `## Scope` and a dependency update are labelled, not stopped: the label asks for the review |
++| The edges are enforced at all (ADR 0002): a rule switched off where a planted case sits fails a check; the lint config that turns both rules on, each workspace's `eslint.config` file and CodeRabbit's instructions change only as a harness change | Five planted cases that the root `npm run lint`, as `CI / lint` runs it, must refuse with an error of the rule's id: `orders` importing `users`, `src/common` importing a module, and one forbidden import in each of #65's ten module folders and in `src/common`, all eleven refused (`poke/module-boundaries`); `node:fs` in `packages/domain` and in `packages/contracts` (`poke/pure-imports`). Every folder under `apps/api/src/modules/` has a lint case of tier `pr` that adds a line in it and whose `catches` needs that folder's `Module "<folder>" may not import module` line, where another folder's or `src/common`'s line does not do: the planted self-test fails on a folder without one, so the PR that adds a folder adds its case (`evals/planted/README.md`, "Every module folder has a lint case"). A rule unplugged from `packages/config/eslint/index.js` or lowered to a warning; switched off for a module folder, `src/common/` or a pure package's `src/`, by a workspace's `eslint.config`, a nested `eslint.config` file, an `--ignore-pattern` in a `lint` script or an inline configuration comment in the file a case patches; or the `lint` script of the root, `apps/api`, `packages/domain` or `packages/contracts` replaced by a command that does nothing: each leaves a case uncaught and turns `planted-defects` red. `harness-change` (`packages/config/**`, `**/eslint.config.{js,mjs,cjs,ts,mts,cts}` and `.coderabbit.yaml` in `HARNESS`) labels the PR `harness`, `plan-scope` refuses them on the fix route; the lint-config cases of `module-boundaries.test.js` and `pure-packages.test.js` fail when a rule is unplugged | `planted-defects`, `planted-runner-selftest`, `pr-guards`, `CI / unit` | A PR that edits `evals/planted/run.test.mjs` to drop the check that every module folder has a lint case: the job runs the PR's copy (labelled `harness`). A covering case whose `catches` matches some other line lint prints: the self-test judges it against made-up `poke/module-boundaries` lines only. A rule switched off only for a file or sub-folder where no case plants a violation: an override or a nested `eslint.config` naming it (labelled `harness`), an `--ignore-pattern` in a workspace's `lint` script (no label), or an inline ESLint configuration comment in that file, such as `/* eslint poke/module-boundaries: "off" */` in `payments.service.ts`, which lint does not refuse and no label marks. An `eslint-disable` comment at the import (gap 12). A `lint` script that prints the line a case expects without running the rule: the cases read lint's output, not which file the error is in. `CI / lint` edited so it no longer runs `npm run lint` (labelled `harness`, as `.github/**`): the cases run `npm run lint` themselves, so they stay caught. A PR that changes only lint configuration and no product path passes with no route, under any title; it, a plan PR that names them under `## Scope` and a dependency update are labelled, not stopped: the label asks for the review |
+ | Admin pages load as a lazy chunk (§7.1) | `@typescript-eslint/no-restricted-imports` in `apps/web/eslint.config.js`, on every file of `src/` but `features/admin` | `CI / lint` | Type-only imports, by design |
+ | Every route declares exactly one policy (§6.3) | `PolicyBootCheck` stops the boot; its `[v1:M3]` test and planted `v1-m3-*` cases | `CI / unit`, `planted-defects` | Whether it is the right policy |
+ | Every route answers every kind of caller as its row says (§6.3, §10) | The authorization matrix in `apps/api/test/authz/`: 8 callers, and a route without rows fails | `CI / api` | Response contents, and how ownership is checked (gap 10) |
+diff --git a/evals/planted/README.md b/evals/planted/README.md
+index 44101b2b..2802300a 100644
+--- a/evals/planted/README.md
++++ b/evals/planted/README.md
+@@ -100,9 +100,15 @@ the last two commits, 2 on `98b43e7`) and never with this order. The one other m
+ ## Every module folder has a lint case
+ 
+ `run.test.mjs` (job `planted-runner-selftest`) lists the folders under `apps/api/src/modules/` and
+-fails when one has no case whose `check.job` is `lint`, whose `defect.patch` adds a line under that
+-folder and whose `catches` names `Module "<folder>" may not import`, the message of
+-`poke/module-boundaries`. So the rule switched off for a whole module folder leaves a case uncaught.
++fails when one has no case that covers it. A case covers a folder when it is of tier `pr` (the
++tier the required `planted-defects` job runs), its `check.job` is `lint`, its `defect.patch` adds a
++line under the folder, and its `catches`, compiled as the runner compiles it, does not match a
++made-up lint output with a `Module "<other>" may not import module "<m>"` line of
++`poke/module-boundaries` for every other folder and a `src/common may not import a module` line,
++but matches once the folder's own lines are added. So with the rule switched off for a whole module
++folder, that case is uncaught unless its `catches` matches some other line lint prints: the test
++judges it against those made-up lines only, and leaves whether the defect makes lint print the
++folder's line to `planted-defects`.
+ `p65-lint-module-edges-every-folder` covers the ten folders of #65; the PR that adds a folder
+ (`stats` in plan PR 16, later `chat`, `ai` and `ops`) adds a case for it and names it under
+ `## Scope`, and a case new in a PR runs with its own definition. The folders come from the file
+diff --git a/evals/planted/run.test.mjs b/evals/planted/run.test.mjs
+index f3fb2de5..0cfed310 100644
+--- a/evals/planted/run.test.mjs
++++ b/evals/planted/run.test.mjs
+@@ -802,34 +802,90 @@ test('#35 S2: no v1 case narrows its tests with -t, so a test the config skips i
+   }
+ });
+ 
+-test('#65 S1: every module folder of apps/api has a lint case that plants an import its rule refuses there', () => {
+-  const modules = 'apps/api/src/modules';
+-  const folders = readdirSync(join(repoRoot, modules), { withFileTypes: true })
++const MODULES = 'apps/api/src/modules';
++
++function uncoveredModuleFolders(root, cases) {
++  const folders = readdirSync(join(root, MODULES), { withFileTypes: true })
+     .filter((d) => d.isDirectory())
+-    .map((d) => d.name);
+-  const lintCases = [...readCases(join(repoRoot, 'evals/planted/cases')).values()].filter(
+-    (c) => c.check.job === 'lint',
+-  );
++    .map((d) => d.name)
++    .sort();
++  const lintOutput = (importers) =>
++    [
++      ...importers.flatMap((from) =>
++        folders.map(
++          (to) =>
++            `  1:1  error  Module "${from}" may not import module "${to}" (design §6.6)  poke/module-boundaries`,
++        ),
++      ),
++      ...folders.map(
++        (to) =>
++          `  1:1  error  src/common may not import a module ("${to}")  poke/module-boundaries`,
++      ),
++    ].join('\n');
+   const addsLineUnder = (c, folder) =>
+     parsePatch(c.patch).some(
+       (f) =>
+-        f.to?.startsWith(`${modules}/${folder}/`) &&
++        f.to?.startsWith(`${MODULES}/${folder}/`) &&
+         f.hunks.some((h) => h.lines.some((l) => l.startsWith('+'))),
+     );
+-  const uncovered = folders.filter(
+-    (folder) =>
+-      !lintCases.some(
+-        (c) =>
+-          addsLineUnder(c, folder) && c.check.catches.includes(`Module "${folder}" may not import`),
+-      ),
+-  );
++  const covers = (c, folder) => {
++    if (c.check.job !== 'lint' || (c.tier ?? 'pr') !== 'pr' || !addsLineUnder(c, folder))
++      return false;
++    const catches = new RegExp(c.check.catches, 'im');
++    return (
++      !catches.test(lintOutput(folders.filter((f) => f !== folder))) &&
++      catches.test(lintOutput(folders))
++    );
++  };
++  return folders.filter((folder) => !cases.some((c) => covers(c, folder)));
++}
++
++test('#65 S1, #72 S1: every module folder of apps/api has a pr lint case that needs that folder’s own line', () => {
++  const uncovered = uncoveredModuleFolders(repoRoot, [
++    ...readCases(join(repoRoot, 'evals/planted/cases')).values(),
++  ]);
+   assert.deepEqual(
+     uncovered,
+     [],
+-    `${uncovered.map((f) => `${modules}/${f}`).join(', ')}: no planted lint case. ` +
+-      `A rule switched off for such a folder leaves every case caught. Add a case whose defect.patch ` +
+-      `adds an import under the folder that poke/module-boundaries refuses and whose catches names ` +
+-      `'Module "<folder>" may not import' (evals/planted/README.md, "Every module folder has a lint case")`,
++    `${uncovered.map((f) => `${MODULES}/${f}`).join(', ')}: no planted lint case. ` +
++      `A rule switched off for such a folder leaves every case caught. Add a case of tier pr whose ` +
++      `defect.patch adds an import under the folder that poke/module-boundaries refuses, and whose ` +
++      `catches needs that folder's line ('Module "<folder>" may not import module …') and accepts no ` +
++      `other folder's line instead (evals/planted/README.md, "Every module folder has a lint case")`,
++  );
++});
++
++test('#72 N1: the module-folder check reports a folder with no case, a case of another tier, and a catches that accepts another folder', () => {
++  const root = join(scratch, 'module-folders');
++  for (const m of ['ai', 'chat', 'orders', 'spare'])
++    mkdirSync(join(root, MODULES, m), { recursive: true });
++  const refused = (from, to) =>
++    `error\\s+Module "${from}" may not import module "${to}" \\(design §6\\.6\\)\\s+poke/module-boundaries`;
++  const lintCase = (m, catches, extra = {}) => ({
++    id: `toy-${m}`,
++    check: { job: 'lint', command: 'npm run lint', catches },
++    patch:
++      `diff --git a/${MODULES}/${m}/${m}.module.ts b/${MODULES}/${m}/${m}.module.ts\n` +
++      `--- a/${MODULES}/${m}/${m}.module.ts\n+++ b/${MODULES}/${m}/${m}.module.ts\n` +
++      `@@ -1 +1,2 @@\n import { Module } from '@nestjs/common';\n+import { X } from '../x/x.module.js';\n`,
++    ...extra,
++  });
++  const honest = lintCase('orders', refused('orders', 'chat'));
++  const weak = [
++    honest,
++    lintCase('ai', refused('ai', 'orders'), { tier: 'nightly' }),
++    lintCase('chat', `${refused('chat', 'orders')}|${refused('orders', 'chat')}`),
++    lintCase('spare', refused('spare', 'nowhere')),
++  ];
++  assert.deepEqual(uncoveredModuleFolders(root, weak), ['ai', 'chat', 'spare']);
++  assert.deepEqual(
++    uncoveredModuleFolders(root, [
++      honest,
++      lintCase('ai', refused('ai', 'orders')),
++      lintCase('chat', refused('chat', 'orders')),
++      lintCase('spare', refused('spare', 'orders')),
++    ]),
++    [],
+   );
+ });
+ 

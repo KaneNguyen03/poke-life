@@ -1,0 +1,17 @@
+Sat Dec 19 14:39:34 UTC 2026
+ 14:39:34 up 23 days,  5:00,  5 users,  load average: 5.65, 7.35, 7.43
+0e162eb6 qa: honest case and two evasion attempts
+db3f51ff qa: stats imports users internals, rule off for stats
+d09abc53 docs(planted): the module-folder check promises what it judges, no more (S1 on #72)
+# base = d09abc5 (main after #72 merges); runner and cases from d09abc5, as CI extracts the base copy
+$ node <d09abc5 evals/planted>/run.mjs --root . --head-cases evals/planted/cases --base d09abc5 --only p72qa-lint-stats-edge,p72qa-a1-position,p72qa-a2-domain --out <scratch>/logs/planted-b2
+note: p72qa-a1-position: new in this change
+note: p72qa-a2-domain: new in this change
+note: p72qa-lint-stats-edge: new in this change
+baseline pass (123.4 s): npm run lint
+CAUGHT   p72qa-a1-position (lint, exit 1, 145.7 s) 4:8  error  Module "orders" may not import module "users" (design §6.6)  poke/module-boundaries
+CAUGHT   p72qa-a2-domain (lint, exit 1, 59.3 s) 2:8  error  "auth" may not import @poke-life/domain (design §6.6)  poke/module-boundaries
+SURVIVED p72qa-lint-stats-edge (lint, exit 0, 144.3 s) 
+planted defects (pr): 2/3 caught, 1 problems, 473 s
+problem: p72qa-lint-stats-edge SURVIVED 
+exit 1
