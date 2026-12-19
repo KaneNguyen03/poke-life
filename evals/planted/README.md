@@ -100,9 +100,15 @@ the last two commits, 2 on `98b43e7`) and never with this order. The one other m
 ## Every module folder has a lint case
 
 `run.test.mjs` (job `planted-runner-selftest`) lists the folders under `apps/api/src/modules/` and
-fails when one has no case whose `check.job` is `lint`, whose `defect.patch` adds a line under that
-folder and whose `catches` names `Module "<folder>" may not import`, the message of
-`poke/module-boundaries`. So the rule switched off for a whole module folder leaves a case uncaught.
+fails when one has no case that covers it. A case covers a folder when it is of tier `pr` (the
+tier the required `planted-defects` job runs), its `check.job` is `lint`, its `defect.patch` adds a
+line under the folder, and its `catches`, compiled as the runner compiles it, does not match a
+made-up lint output with a `Module "<other>" may not import module "<m>"` line of
+`poke/module-boundaries` for every other folder and a `src/common may not import a module` line,
+but matches once the folder's own lines are added. So with the rule switched off for a whole module
+folder, that case is uncaught unless its `catches` matches some other line lint prints: the test
+judges it against those made-up lines only, and leaves whether the defect makes lint print the
+folder's line to `planted-defects`.
 `p65-lint-module-edges-every-folder` covers the ten folders of #65; the PR that adds a folder
 (`stats` in plan PR 16, later `chat`, `ai` and `ops`) adds a case for it and names it under
 `## Scope`, and a case new in a PR runs with its own definition. The folders come from the file
