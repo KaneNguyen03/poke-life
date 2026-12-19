@@ -37,6 +37,7 @@ every relative link in this file and in the documents below resolves (`node scri
 | Document | What it holds |
 | --- | --- |
 | [Skill trials](../evals/skills/README.md) | Each skill given to a fresh agent without and with it, and what the first one missed |
+| [Review cases](../evals/review/README.md) | Pull requests with known defects and the findings a correct review must report, and the scorer that reads a review's verdict record |
 | [Quality: logs and QA log](quality/README.md) | Where every test, review and live-scenario log is kept, for how long, and how, and the scored eval results (`evals/planted-<tier>/`) with their format |
 | [QA log](https://github.com/KaneNguyen03/poke-life/blob/qa-logs/qa-log.md) | One row per PR: verdict, reviewed commit, `qa-review` status, CI runs, kept logs. Lives on the `qa-logs` branch, regenerated on every merge |
 

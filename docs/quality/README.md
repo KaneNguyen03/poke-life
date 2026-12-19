@@ -212,6 +212,16 @@ gives no folder; a run with none, and every other workflow, gives none and exits
 `results.json` is ignored. **Never save a `planted-*` folder by hand**: the archive job is their
 only writer. The older folders `planted-defects`, `review-eval` and `skill-trials` stay as they are.
 
+**Review cases.** `evals/review/cases/` holds pull requests with known defects, each with the
+findings a correct review must report ([Review cases](../../evals/review/README.md)).
+`node evals/review/score.mjs <reviews-dir> --store <dir> --model <id> --prompt <file>` reads the
+verdict record of each review, scores every case, and writes one `results.json` in `<dir>`: suite
+`review`, the server shape (`event` `manual`, the evaluated branch as `ref`), `metrics` with the
+Blocker recall and the false Blockers, and `subject` with the model and the blob ids of the review
+skill, the prompt and each case file. `--allure-report` adds `allure_report`, and a value outside
+the format stores nothing. The runner that calls a model, and saves its folder under
+`evals/review/` on `qa-logs`, comes in a later pull request; no folder is written until then.
+
 **The format.** Required in every file: `schema` (1), `suite` and every outcome `id` (`[a-z0-9-]+`),
 `commit` (40 hex characters: the commit that was tested), `event` (`[a-z_]+`), `ref` (the branch),
 `started` (UTC, `YYYY-MM-DDTHH:MM:SSZ`), `cases`, `passed`, `failed`, and `outcomes`, one
