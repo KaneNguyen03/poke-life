@@ -1,0 +1,53 @@
+T2 the board's badge no longer breaks a long word
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+className={`${statusBadgeClass(order.status, { wrap: true })} wrap-anywhere`}
+--- new
+className={statusBadgeClass(order.status, { wrap: true })}
+command: vitest run src/shared/ui/classes.test.ts src/features/orders/OrdersPage.test.tsx src/features/orders/OrderPage.test.tsx src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 159ms
+   ❯ large text on a narrow phone (1)
+     × lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 16ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 55 passed (56)
+   Start at  09:52:27
+   Duration  3.89s (import 55%, tests 33%, transform 10%, worker 1%)
+
+    Isolate  5 workers spawned · ~191ms startup each (spawn + environment, per file)
+             at least ~763ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > large text on a narrow phone > lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px
+AssertionError: expected [ false, [ true, true ], …(2) ] to deeply equal [ true, [ true, true ], …(2) ]
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  [
+-   true,
++   false,
+    [
+      true,
+      true,
+    ],
+    [
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:283:8
+    281|         .map(([, list = '']) => list.split(' ').includes('max-[400px]:…
+    282|       dialogButtons.length > 0,
+    283|     ]).toEqual([true, [true, true], [true, true], true]);
+       |        ^
+    284|   });
+    285| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,39 @@
+T1 the shared wrap option breaks inside a word again (S1 undone)
+file apps/web/src/shared/ui/classes.ts
+--- old
+${wrap ? 'whitespace-normal' : 'whitespace-nowrap'}
+--- new
+${wrap ? 'whitespace-normal wrap-anywhere' : 'whitespace-nowrap'}
+command: vitest run src/shared/ui/classes.test.ts src/features/orders/OrdersPage.test.tsx src/features/orders/OrderPage.test.tsx src/features/admin/orders/OrdersBoard.test.tsx src/features/admin/orders/board-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/orders/OrdersPage.test.tsx (10 tests | 1 failed) 111ms
+   ❯ the badges and the classes of /orders (1)
+     × let every status badge wrap between words but never inside one, and no class ends in ! 12ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 55 passed (56)
+   Start at  09:52:23
+   Duration  3.81s (import 57%, tests 34%, transform 8%, worker 1%)
+
+    Isolate  5 workers spawned · ~198ms startup each (spawn + environment, per file)
+             at least ~792ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the badges and the classes of /orders > let every status badge wrap between words but never inside one, and no class ends in !
+AssertionError: expected [ Array(16) ] to not include 'wrap-anywhere'
+ ❯ src/features/orders/OrdersPage.test.tsx:207:25
+    205|       expect(badge).toContain('whitespace-normal');
+    206|       expect(badge).not.toContain('whitespace-nowrap');
+    207|       expect(badge).not.toContain('wrap-anywhere');
+       |                         ^
+    208|     }
+    209|     expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

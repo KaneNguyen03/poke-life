@@ -1,0 +1,53 @@
+T3 connect_error not reported to subscribers (S2 undone)
+file apps/web/src/shared/realtime/realtime.ts
+--- old
+  socket.on('connect_error', (error) => {
+    for (const listener of listeners()) listener.onDisconnect();
+
+--- new
+  socket.on('connect_error', (error) => {
+
+command: vitest run src/shared/realtime/realtime.test.ts src/features/orders/order-live.test.ts (in apps/web)
+exit 1
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (11 tests | 1 failed) 60ms
+   ❯ the slot socket (11)
+     × tells every subscriber when the socket cannot connect, from the very first attempt 19ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 17 passed (18)
+   Start at  09:52:32
+   Duration  2.68s (tests 46%, import 42%, transform 11%, worker 1%)
+
+    Isolate  2 workers spawned · ~337ms startup each (spawn + environment, per file)
+             at least ~337ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber when the socket cannot connect, from the very first attempt
+AssertionError: expected [ 'a connected', 'b connected' ] to deeply equal [ 'a down', 'b down', …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "a down",
+-   "b down",
+    "a connected",
+    "b connected",
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:219:18
+    217|     fake.sockets[0]?.fire('connect_error', new Error('FORBIDDEN'));
+    218|     fake.sockets[0]?.fire('connect');
+    219|     expect(seen).toEqual(['a down', 'b down', 'a connected', 'b connec…
+       |                  ^
+    220|   });
+    221|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
