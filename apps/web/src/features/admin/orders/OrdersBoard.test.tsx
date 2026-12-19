@@ -5,7 +5,7 @@ import type { Parser } from '../../../shared/api/client.js';
 import { I18nProvider } from '../../../shared/i18n/i18n.js';
 import type { Locale } from '../../../shared/i18n/messages.js';
 import { orderView, solidActions } from '../../checkout/test-orders.js';
-import { boardQuery } from './board-live.js';
+import { boardQuery, type BoardState } from './board-live.js';
 import { adminMoves, BoardView, reasonFrom } from './OrdersBoard.js';
 
 const STATUSES = ['PLACED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;
@@ -32,11 +32,29 @@ const card = (status: OrderView['status'], number: number) =>
 
 const render = (
   board: readonly (readonly OrderView[])[] | undefined,
-  { error = null, locale = 'en' }: { error?: unknown; locale?: Locale } = {},
+  {
+    error = null,
+    locale = 'en',
+    stale = false,
+    moving = [],
+    failures = {},
+  }: {
+    error?: unknown;
+    locale?: Locale;
+    stale?: boolean;
+    moving?: string[];
+    failures?: BoardState['failures'];
+  } = {},
 ) =>
   renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
-      <BoardView board={board} error={error} onMove={() => Promise.resolve()} />
+      <BoardView
+        board={board}
+        error={error}
+        stale={stale}
+        state={{ moving, failures }}
+        onMove={() => Promise.resolve()}
+      />
     </I18nProvider>,
   ).replaceAll('<!-- -->', '');
 
@@ -138,6 +156,32 @@ describe('the orders board', () => {
     const query = boardQuery(client, 'admin');
     await query.queryFn?.({} as never);
     expect(asked).toEqual(STATUSES.map((status) => `/admin/orders?status=${status}`));
+  });
+});
+
+describe('a board that is out of date', () => {
+  it('says so above the columns while stale, in English and Vietnamese, and not otherwise', () => {
+    const line = (html: string) =>
+      /^<p role="alert"[^>]*>([^<]*)<\/p><div class="grid/.exec(html)?.[1];
+    expect([
+      line(render(oneOf('PLACED'), { stale: true })),
+      line(render(oneOf('PLACED'), { stale: true, locale: 'vi' })),
+      line(render(oneOf('PLACED'))),
+    ]).toEqual([
+      'This board may be out of date. It reconnects and updates by itself.',
+      'Bảng này có thể chưa được cập nhật. Bảng sẽ tự kết nối lại và cập nhật.',
+      undefined,
+    ]);
+  });
+
+  it("shows a refused move's message on that order's card, wherever it now is", () => {
+    const moved = card('PREPARING', 7);
+    const html = render(oneOf('PREPARING'), {
+      failures: { [moved.id]: 'admin.orders.movedMeanwhile' },
+    });
+    expect(/role="alert"[^>]*>([^<]*)</.exec(cardOf(html))?.[1]).toBe(
+      'This order moved meanwhile: the board shows where it is now.',
+    );
   });
 });
 

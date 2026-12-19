@@ -1,10 +1,11 @@
 import type { OrderUpdated, OrderView } from '@poke-life/contracts';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../../shared/api/api-error.js';
 import type { ApiClient } from '../../../shared/api/client.js';
 import type { Subscriber } from '../../../shared/realtime/realtime.js';
 import { orderView } from '../../checkout/test-orders.js';
-import { boardQuery, followBoard } from './board-live.js';
+import { boardQuery, createBoard } from './board-live.js';
 
 const realtime = vi.hoisted(() => ({
   subscribers: [] as Subscriber<OrderUpdated>[],
@@ -30,6 +31,7 @@ describe('following the board', () => {
   let paths: string[];
   let answer: (path: string) => Promise<OrderView[]>;
   let queryClient: QueryClient;
+  let board: ReturnType<typeof createBoard>;
   let stop: () => void = () => undefined;
 
   const client = {
@@ -41,7 +43,7 @@ describe('following the board', () => {
 
   const subscriber = () => {
     const [only] = realtime.subscribers;
-    if (!only) throw new Error('followBoard did not subscribe');
+    if (!only) throw new Error('the board did not subscribe');
     return only;
   };
   const placedFetches = () => paths.filter((path) => path === PLACED_PATH).length;
@@ -55,7 +57,8 @@ describe('following the board', () => {
     answer = () => Promise.resolve([]);
     realtime.subscribers.splice(0);
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    followBoard(client, queryClient, VIEWER);
+    board = createBoard(client, queryClient, VIEWER);
+    board.follow();
   });
 
   const load = () => {
@@ -95,5 +98,42 @@ describe('following the board', () => {
     await vi.waitFor(() => {
       expect([placedFetches(), queryClient.isFetching(), paths.length]).toEqual([3, 0, 15]);
     });
+  });
+
+  it('says the board may be out of date from a dropped socket until a fetch after the reconnection', async () => {
+    load();
+    await vi.waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
+    subscriber().onDisconnect?.();
+    const whileDown = board.getState().socketDown;
+    subscriber().onConnect();
+    const beforeTheFetch = board.getState().socketDown;
+    await vi.waitFor(() => {
+      expect([placedFetches(), board.getState().socketDown]).toEqual([2, false]);
+    });
+    expect([whileDown, beforeTheFetch]).toEqual([true, true]);
+  });
+
+  it("keeps a refused move's message under its order's id, also after the refetch moved it", async () => {
+    load();
+    const refusals = [
+      new ApiError(409, 'ORDER_INVALID_TRANSITION'),
+      new ApiError(409, 'ORDER_CONFLICT'),
+      new ApiError(500, 'INTERNAL'),
+    ];
+    const seen: unknown[] = [];
+    for (const refusal of refusals) {
+      answer = (path) =>
+        path.endsWith('/transition') ? Promise.reject(refusal) : Promise.resolve([]);
+      await board.move(ARRIVED, 'PREPARING');
+      seen.push(board.getState().failures[ARRIVED.id]);
+    }
+    expect(seen).toEqual([
+      'admin.orders.movedMeanwhile',
+      'admin.orders.movedMeanwhile',
+      'errors.generic',
+    ]);
+    expect(placedFetches()).toBe(4);
   });
 });

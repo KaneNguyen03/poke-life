@@ -1,7 +1,7 @@
 import { orderUpdatedSchema, type MeResponse, type OrderUpdated } from '@poke-life/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient, SessionState } from '../api/client.js';
-import { subscribe } from './realtime.js';
+import { subscribe, type Subscriber } from './realtime.js';
 
 const fake = vi.hoisted(() => {
   type Handler = (...args: never[]) => void;
@@ -146,7 +146,10 @@ const signedIn = (visitor: MeResponse): SessionState => ({ status: 'signed-in', 
 
 describe('the slot socket', () => {
   const stops: (() => void)[] = [];
-  const follow = (client: ApiClient, subscriber = recorder().subscriber) => {
+  const follow = (
+    client: ApiClient,
+    subscriber: Subscriber<OrderUpdated> = recorder().subscriber,
+  ) => {
     const stop = subscribe(client, 'order.updated', orderUpdatedSchema, subscriber);
     stops.push(stop);
     return stop;
@@ -199,6 +202,29 @@ describe('the slot socket', () => {
     socket?.serverSends('order.updated', { id: ORDER });
     socket?.serverSends('order.updated', UPDATE);
     expect(seen.events).toEqual([UPDATE]);
+  });
+
+  it('tells every subscriber when the connection drops, until it connects again', () => {
+    const { client } = fakeClient(signedIn(VISITOR_A));
+    const drops: string[] = [];
+    const record = (name: string) => ({
+      onEvent: () => undefined,
+      onConnect: () => drops.push(`${name} connected`),
+      onDisconnect: () => drops.push(`${name} dropped`),
+    });
+    follow(client, record('a'));
+    follow(client, record('b'));
+    fake.sockets[0]?.fire('connect');
+    fake.sockets[0]?.fire('disconnect', 'transport close');
+    fake.sockets[0]?.fire('connect');
+    expect(drops).toEqual([
+      'a connected',
+      'b connected',
+      'a dropped',
+      'b dropped',
+      'a connected',
+      'b connected',
+    ]);
   });
 
   it('tells every subscriber on each connection, the first and every reconnect', () => {

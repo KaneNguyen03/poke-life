@@ -1,12 +1,15 @@
-import {
-  orderSchema,
-  transitionBodySchema,
-  type OrderStatusView,
-  type OrderView,
-} from '@poke-life/contracts';
+import type { OrderStatusView, OrderView } from '@poke-life/contracts';
 import { ORDER_TRANSITIONS } from '@poke-life/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 import { clientFor } from '../../../shared/api/browser.js';
 import { formatDateTime, formatVnd } from '../../../shared/i18n/format.js';
 import { useI18n } from '../../../shared/i18n/i18n.js';
@@ -18,7 +21,13 @@ import { errorMessageKey } from '../../auth/error-message.js';
 import { useSession } from '../../auth/session.js';
 import { localName } from '../../bowl-builder/violations.js';
 import { ERROR_LINE, viewerOf } from '../../orders/OrderPlacedPage.js';
-import { BOARD_COLUMNS, boardQuery, followBoard } from './board-live.js';
+import {
+  BOARD_COLUMNS,
+  boardQuery,
+  createBoard,
+  type BoardState,
+  type Move,
+} from './board-live.js';
 
 const MOVE_LABELS: Partial<Record<OrderStatusView, MessageKey>> = {
   PREPARING: 'admin.orders.startPreparing',
@@ -41,8 +50,6 @@ export function adminMoves(status: OrderStatusView): AdminMove[] {
       : [];
   });
 }
-
-export type Move = (order: OrderView, to: OrderStatusView, reason?: string) => Promise<void>;
 
 export function reasonFrom(form: FormData): string | null {
   return formText(form, 'reason').trim() || null;
@@ -119,25 +126,22 @@ function ReasonDialog({
   );
 }
 
-function BoardCard({ order, onMove }: { order: OrderView; onMove: Move }) {
+function BoardCard({
+  order,
+  moving,
+  failure,
+  onMove,
+}: {
+  order: OrderView;
+  moving: boolean;
+  failure: MessageKey | undefined;
+  onMove: Move;
+}) {
   const { t, locale } = useI18n();
   const numberId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<MessageKey | null>(null);
   const moves = adminMoves(order.status);
   const reasoned = moves.find((move) => move.needsReason);
-  const run = async (to: OrderStatusView, reason?: string) => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      await onMove(order, to, reason);
-    } catch (error) {
-      setFailure(errorMessageKey(error));
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <li
       data-order-id={order.id}
@@ -173,11 +177,11 @@ function BoardCard({ order, onMove }: { order: OrderView; onMove: Move }) {
               type="button"
               aria-describedby={numberId}
               aria-haspopup={move.needsReason ? 'dialog' : undefined}
-              disabled={busy}
+              disabled={moving}
               className={buttonClass(move.to === 'CANCELLED' ? 'danger-quiet' : 'quiet')}
               onClick={() => {
                 if (move.needsReason) dialog.current?.showModal();
-                else void run(move.to);
+                else void onMove(order, move.to);
               }}
             >
               {t(move.label)}
@@ -195,7 +199,7 @@ function BoardCard({ order, onMove }: { order: OrderView; onMove: Move }) {
           order={order}
           dialog={dialog}
           onConfirm={(reason) => {
-            void run(reasoned.to, reason);
+            void onMove(order, reasoned.to, reason);
           }}
         />
       ) : null}
@@ -206,10 +210,14 @@ function BoardCard({ order, onMove }: { order: OrderView; onMove: Move }) {
 export function BoardView({
   board,
   error,
+  stale,
+  state,
   onMove,
 }: {
   board: readonly (readonly OrderView[])[] | undefined;
   error: unknown;
+  stale: boolean;
+  state: Pick<BoardState, 'moving' | 'failures'>;
   onMove: Move;
 }) {
   const { t } = useI18n();
@@ -224,25 +232,38 @@ export function BoardView({
       </p>
     );
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      {BOARD_COLUMNS.map((status, column) => {
-        const orders = board[column] ?? [];
-        return (
-          <section key={status} data-status={status} className="flex flex-col gap-3">
-            <h3 className="text-lg font-semibold">{t(`order.status.${status}`)}</h3>
-            {orders.length === 0 ? (
-              <p className="text-sm text-muted">{t('admin.orders.none')}</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {orders.map((order) => (
-                  <BoardCard key={order.id} order={order} onMove={onMove} />
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
-    </div>
+    <>
+      {stale ? (
+        <p role="alert" className={ERROR_LINE}>
+          {t('admin.orders.stale')}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {BOARD_COLUMNS.map((status, column) => {
+          const orders = board[column] ?? [];
+          return (
+            <section key={status} data-status={status} className="flex flex-col gap-3">
+              <h3 className="text-lg font-semibold">{t(`order.status.${status}`)}</h3>
+              {orders.length === 0 ? (
+                <p className="text-sm text-muted">{t('admin.orders.none')}</p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {orders.map((order) => (
+                    <BoardCard
+                      key={order.id}
+                      order={order}
+                      moving={state.moving.includes(order.id)}
+                      failure={state.failures[order.id]}
+                      onMove={onMove}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -250,26 +271,21 @@ export function OrdersBoard() {
   const { t } = useI18n();
   const admin = clientFor('admin');
   const viewer = viewerOf(useSession(admin));
-  const query = boardQuery(admin, viewer);
-  const board = useQuery(query);
   const queryClient = useQueryClient();
-  useEffect(() => followBoard(admin, queryClient, viewer), [admin, queryClient, viewer]);
-
-  const move: Move = async (order, to, reason) => {
-    try {
-      await admin.request(`/admin/orders/${encodeURIComponent(order.id)}/transition`, orderSchema, {
-        method: 'POST',
-        body: JSON.stringify(transitionBodySchema.parse({ to, reason })),
-      });
-    } finally {
-      await queryClient.invalidateQueries({ queryKey: query.queryKey });
-    }
-  };
-
+  const live = useMemo(() => createBoard(admin, queryClient, viewer), [admin, queryClient, viewer]);
+  const state = useSyncExternalStore(live.listen, live.getState, live.getState);
+  const orders = useQuery(boardQuery(admin, viewer));
+  useEffect(() => live.follow(), [live]);
   return (
     <section className="flex flex-col gap-5 wrap-break-word">
       <h2 className="text-2xl">{t('admin.orders.title')}</h2>
-      <BoardView board={board.data} error={board.error} onMove={move} />
+      <BoardView
+        board={orders.data}
+        error={orders.error}
+        stale={orders.isError || state.socketDown}
+        state={state}
+        onMove={live.move}
+      />
     </section>
   );
 }
