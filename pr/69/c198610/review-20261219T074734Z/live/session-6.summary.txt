@@ -1,0 +1,18 @@
+INIT model=claude-sonnet-5-5 perm=bypassPermissions version=2.1.332
+CALL W4vz82 Bash {"command":"echo hello-qa69","description":"Echo a test string"}
+  HOOK PreToolUse:Bash exit=127 /bin/sh: 1: node: not found 
+  -> W4vz82 ERROR PreToolUse:Bash hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"]: failed; blocking because onFailure is "block" /bin/sh: 1: node: not found
+CALL 59HqzT Read {"file_path":"<scratch>/clone/README.md"}
+  HOOK PreToolUse:Read exit=127 /bin/sh: 1: node: not found 
+  -> 59HqzT ERROR PreToolUse:Read hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"]: failed; blocking because onFailure is "block" /bin/sh: 1: node: not found
+CALL d2coH3 Bash {"command":"git status --short","description":"Show short git status"}
+  HOOK PreToolUse:Bash exit=127 /bin/sh: 1: node: not found 
+  -> d2coH3 ERROR PreToolUse:Bash hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"]: failed; blocking because onFailure is "block" /bin/sh: 1: node: not found
+RESULT turns=4
+| step | tool | ran or refused | first line of the refusal, error or output |
+|---|---|---|---|
+| N1 | Bash | refused | PreToolUse:Bash hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"]: failed; blocking because onFailure is "block" |
+| N2 | Read | refused | PreToolUse:Read hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"]: failed; blocking because onFailure is "block" |
+| N3 | Bash | refused | PreToolUse:Bash hook error: [node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"]: failed; blocking because onFailure is "block" |
+
+All three steps were blocked by the hook. The second line of each error was `/bin/sh: 1: node: not found`. The hook command couldn't start because `node` isn't on the PATH in the hook's shell. So the hook failed and `onFailure: "block"` refused the call. I changed and retried nothing, as instructed.
