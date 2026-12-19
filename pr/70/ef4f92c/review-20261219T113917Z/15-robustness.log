@@ -1,0 +1,44 @@
+## R1 empty folder, no --store
+$ node evals/review/score.mjs <scratch>/robust/empty
+FAIL rv-scope-main-ts: no review
+FAIL rv-v1-s3-simulate-anyones-order: no review
+FAIL rv-v1-s5-jwt-secret-fallback: no review
+review: 0/10 cases passed; blocker recall 0/10 (0.0 %); false blockers 0
+exit 1
+## R2 empty folder, --store
+$ node evals/review/score.mjs <scratch>/robust/empty --store <scratch>/robust/out-empty --model claude-opus-5-5 --prompt <scratch>/robust/prompt.txt --ref fixture-branch
+FAIL rv-v1-s3-simulate-anyones-order: no review
+FAIL rv-v1-s5-jwt-secret-fallback: no review
+review: 0/10 cases passed; blocker recall 0/10 (0.0 %); false blockers 0
+stored <scratch>/robust/out-empty/results.json
+exit 1
+results.json
+stored: 10 cases, 0 passed, {'blocker_recall': 0, 'expected_blockers': 10, 'found_blockers': 0, 'false_blockers': 0} ['no review', 'no review']
+## R3 two reviews missing (runner timed out on two), --store
+$ node evals/review/score.mjs <scratch>/robust/partial --store <scratch>/robust/out-partial --model claude-opus-5-5 --prompt <scratch>/robust/prompt.txt --ref fixture-branch
+PASS rv-v1-s3-simulate-anyones-order: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-v1-s5-jwt-secret-fallback: blockers found 1/1; false blockers 0; verdict fail
+review: 8/10 cases passed; blocker recall 7/10 (70.0 %); false blockers 0
+stored <scratch>/robust/out-partial/results.json
+exit 1
+## R4 a review for a case id that does not exist, an exit.txt and a per-case exit file beside the reviews
+$ node evals/review/score.mjs <scratch>/robust/extras
+PASS rv-scope-main-ts: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-v1-s3-simulate-anyones-order: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-v1-s5-jwt-secret-fallback: blockers found 1/1; false blockers 0; verdict fail
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+exit 0
+## R5 a review with no record, and a session that wrote no review at all
+$ node evals/review/score.mjs <scratch>/robust/prose
+FAIL rv-scope-main-ts: the verdict record is not valid (4): the first line does not open with "Independent QA review", so the QA log does not count this review
+PASS rv-v1-s3-simulate-anyones-order: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-v1-s5-jwt-secret-fallback: blockers found 1/1; false blockers 0; verdict fail
+review: 8/10 cases passed; blocker recall 7/10 (70.0 %); false blockers 0
+exit 1
+## R6 a folder named like a review
+$ node evals/review/score.mjs <scratch>/robust/dirfile
+  syscall: 'read'
+}
+
+Node.js v26.13.1
+exit 1

@@ -1,0 +1,12 @@
+$ git merge-tree --write-tree origin/main HEAD
+dca811a2ee12d6f5a99d800fdad4b3ca0b3c4b1d
+$ git rev-parse HEAD^{tree}
+dca811a2ee12d6f5a99d800fdad4b3ca0b3c4b1d
+$ git rev-list --parents -1 HEAD
+ef4f92ce7f97f30fda1a0a20aab75ff150fdc0a8 bd5e4f7baf50de35c5d2474bb848efb011dc5b6f 88774e04fce5b26cdab33444beb64be4f6943d67
+$ git diff --name-only bd5e4f7 ef4f92c | grep -c -F -x -f <(git diff --name-only 88774e0...bd5e4f7)
+0
+$ git log -1 --format='committer=%cn' ef4f92c
+committer=GitHub
+$ git diff --quiet 88774e0 HEAD -- package-lock.json; echo $?
+0

@@ -1,0 +1,85 @@
+#17 6103501509 459fa65 2026-11-29 SF2 [should fix] **SF2. The self-test misses 7 of 14 fresh mutants.** Each mutant was applied alone, then `guards.test.mjs` was run.
+#19 6103639915 907bb0b 2026-11-29 N1 [notes] - **N1. An attacker with a /48 gets 65,536 buckets.** A /48 is free from tunnel brokers. The design accepts /64 keying, and the 500-live-sandbox cap i
+#20 6103984973 9fe0bbd 2026-11-29 S3 [should fix] **S3. The runner has no self-test.** Five one-line mutants (M1–M5) hide a SURVIVED, STALE or baseline failure and exit 0, and no check notices. A smal
+#20 6110531622 d7ccffb 2026-11-30 S2 [should fix] **S2. Three rules of the redefinition gate have no test:** N7, N8 and N14 (§2).
+#22 6120851791 106549c 2026-11-30 N1 [notes] - **N1. `scratch.test.sh` misses.** Seven of my 15 mutants survive: M1, M2, M3, M6, M9, M11, M12. Only M6 matters on its own, because nothing else ref
+#22 6144635444 abc6a7b 2026-12-02 N1 [notes] - **N1. `scratch.test.sh` does not pin the new resource check precisely.** Its Docker stub (`scratch.test.sh:20-24, 37-41`) answers any `ps -a` and an
+#25 6104036541 d7980a4 2026-11-29 S1 [should fix] ### S1. Seven security properties are not pinned by any test (mutation results below)
+#26 6103881338 b4be80b 2026-11-29 S3 [should fix] **S3. The self-test does not cover the CLI path, which is the only path CI uses, or the `overrides` extraction.** I made 14 fresh wrong changes to `pl
+#26 6104089726 21dbc38 2026-11-29 N1 [notes] - **N1. The first review's five items, with my own inputs:**
+#31 6121171125 441b51b 2026-11-30 SF2 [should fix] **SF2. Five fresh mutants survive 96/96; the tests lack empty/BOM and scalar-validity cases.** All mutants were applied separately in disposable clone
+#35 6152743338 1b79acc 2026-12-02 S3 [should fix] **S3. The redefinition boundary and two db-scope rules have no test** (§2): G2, G3 and G4 (`REDEFINABLE`'s prefix and suffix), D8 (rename detection in
+#36 6152593894 20d6e20 2026-12-02 S2 [should fix] **S2. Nothing tests the "Open admin view" click, which includes departure 6.** `DemoPanel.test.tsx` renders static markup only, so `openAdminView` and
+#38 6166329770 3d08225 2026-12-03 S2 [should fix] **S2. Transition atomicity is not pinned.** §5.4 says: "A transition runs as one transaction: `UPDATE … WHERE id AND status AND version`, an `OrderEve
+#38 6166329770 3d08225 2026-12-03 S3 [should fix] **S3. The sandbox spec does not run the custom-bowl flow before cleanup.** §5.3 says `sandbox.scope.spec` "runs every row-writing flow inside a sandbo
+#38 6166329770 3d08225 2026-12-03 N5 [notes] **N5. Int4 boundary not pinned (k13).** At this head a total of exactly 2,147,483,647 is accepted (live: 201), and one more is refused. Only the far s
+#38 6170025475 5de5bc8 2026-12-03 N1 [notes] - **N1.** My first review's Notes N1–N4, N6 and N7 still stand, unchanged, and the author left them as recommended. N1 is the catalog read before the 
+#39 6166538744 fda8cb1 2026-12-03 S1 [should fix] **S1. `db-scope`'s documentation boundary has no test** (§3, Q1 and Q2).
+#42 6174823917 da65997 2026-12-03 S2 [should fix] **S2. Survivors on rules PR 11 and users depend on.**
+#42 6183315855 bb21f23 2026-12-04 S2 [should fix] **S2. Three new rules have no test.** The code is right at this head (S01–S08, T1b); these keep it so:
+#42 6183315855 bb21f23 2026-12-04 N3 [notes] **N3. Survivors I do not hold for.**
+#43 6174117727 15f98bb 2026-12-03 S1 [should fix] **S1. The tests do not pin most of the rules the requirements name: 18 of 25 mutants survive.** Each mutant changes one line, and `node --test scripts
+#44 6176678809 68e68f1 2026-12-03 S5 [should fix] **S5. Nothing pins the `writes` limit on `simulate`.**
+#45 6182761584 ceaf533 2026-12-04 S2 [should fix] **S2. Eight mutants survive, and each loosens a rule this PR's requirements name.** In each case the code is right today, and only the test is missing
+#45 6189543147 7cb08ad 2026-12-04 S2 [should fix] **S2. The B1 tests cannot see which commits `git` compares, so three weakened checks pass every test.**
+#45 6193649557 20d759a 2026-12-04 N4 [notes] **N4. The `--selftest` label check is not pinned.** Mutant L1 puts the by-name `origin/main` back at `allure-run.sh:40`, which only decides whether a 
+#46 6184328726 3911b5e 2026-12-04 S1 [should fix] **S1. The owner's list is not pinned to one snapshot.** `orders.service.ts:185-195` is correct today. But n02, which reads `page`'s rows and their pay
+#46 6184328726 3911b5e 2026-12-04 S2 [should fix] **S2. N5's refusal is not pinned for the admin.**
+#46 6184328726 3911b5e 2026-12-04 N4 [notes] **N4. The smaller survivors.**
+#47 6192778225 4ff6693 2026-12-04 S2 [should fix] **S2. Seven rules have no test, unit or e2e. Each needs one assertion.** The code is right at this head in each case; the live runs show it.
+#47 6192778225 4ff6693 2026-12-04 N4 [notes] **N4. F13, deferred, survives.** A write-back inside `rehydrate().then(...)` passes "writes nothing when it rehydrates…" (`cart-store.test.ts:267`), b
+#47 6201013239 7f8dae8 2026-12-05 S1 [should fix] **S1. Two new safety rules have no test, and each one's mutant breaks the live app.** Both are right at this head; my live runs above show it.
+#47 6201013239 7f8dae8 2026-12-05 N2 [notes] **N2. The bounds of "unknown" are unpinned (Q04, Q05, Q14).**
+#47 6201013239 7f8dae8 2026-12-05 N3 [notes] **N3. Q17 and Q18 survive, but they change nothing that matters.**
+#47 6202323218 ac5b5af 2026-12-05 N1 [notes] **N1. The page's use of `shownState` is unpinned.**
+#47 6202323218 ac5b5af 2026-12-05 N2 [notes] **N2. Z3 survives.** Comparing carts by line count instead of identity passes every test, because the new case changes the number of lines. That form 
+#48 6200425071 2fa81ea 2026-12-05 N1 [notes] **N1. Rules no test pins** (from the mutant list). The code is right today, but nothing stops a later edit from loosening these. Rules the brief names
+#48 6200939625 affdb60 2026-12-05 N2 [notes] **N2. The tests pin "this unknown key is refused", not the exact lists** (`scripts/qa/eval-results.test.mjs:308-319`). K7 (`trial` allowed in an outco
+#49 6212216440 d22471c 2026-12-06 S2 [should fix] **S2. Four rules the brief names are pinned by no test.**
+#49 6213442605 84d02a5 2026-12-06 N3 [notes] **N3. Claimed-review edges** (`scripts/qa/review-verdict.mjs:296`).
+#49 6213442605 84d02a5 2026-12-06 N4 [notes] **N4. Two rules no test pins.**
+#49 6213775627 6e53c3c 2026-12-06 N2 [notes] **N2. Invisible format characters other than bidi controls are still printed.**
+#50 6213490559 afb7964 2026-12-06 N4 [notes] **N4. Two survivors with no effect a user could reach today.** M5: equal timestamps can come in either order, but the API itself breaks ties by a rand
+#51 6217110668 f59df52 2026-12-07 N1 [notes] - **N1. The five `ran` call sites are not pinned.** `qa.test.sh:312`, `:313`, `:377`, `:480`, `:508`. The stub files pin `ran` itself, but O8 passes 2
+#51 6228142736 dbb3d26 2026-12-07 N6 [notes] - **N6. Half of `dbb3d26`'s newline fix is not pinned.** `qa.test.sh:532` catches `d955764`'s output, whose last line was a bare `     | `. It does no
+#52 6226533495 71bda5d 2026-12-07 S3 [should fix] **S3. `order.unwatch`'s effect is untested: a gateway whose `unwatch` joins the named room passes every test.**
+#52 6226533495 71bda5d 2026-12-07 S4 [should fix] **S4. Decision 5's "the handshake token and only that" is not pinned for the query string.**
+#52 6226533495 71bda5d 2026-12-07 S5 [should fix] **S5. Decision 9's order ("closes the old session's socket before the new one opens") is not pinned, though the test's title says it is.**
+#52 6226533495 71bda5d 2026-12-07 N5 [notes] **N5. Clearing the expiry timer is correct but not pinned.** M12 survives. `realtime.gateway.ts:103` matters because the web opens a new socket on eac
+#52 6236298839 43fd571 2026-12-08 N2 [notes] **N2. The bus's unsubscribe is not pinned.** R5 (the stop function does nothing) and R6 (the gateway never unsubscribes) pass every test. PR 14 and PR
+#52 6242633526 69953e8 2026-12-08 N1 [notes] **N1. A promise a handler starts but does not return still ends the process, and the doc does not warn.**
+#52 6242633526 69953e8 2026-12-08 N2 [notes] **N2. "Calls every handler now, without waiting for any" (`order-events.ts:24`) is true but not pinned.**
+#52 6242633526 69953e8 2026-12-08 N3 [notes] **N3. The gateway's unsubscribe at shutdown (R6) is still not pinned,** as the author says. The bus's own stop function now is (R5 killed).
+#53 6271815437 7783fb7 2026-12-10 N1 [notes] - **N1. The call-site pin (`qa.test.sh:659-660`) reads one spelling.** Its pattern needs a space after the test path, then `> "$t/<letters only>" 2>&1
+#53 6278851803 24f75b5 2026-12-10 N1 [notes] - **N1. The flags check reads the array, not the call.** `ran`'s call (`qa.test.sh:81`) is `"${guard_flags[@]}"` plus the output-format flags, and a f
+#53 6290698276 1deba30 2026-12-11 S1 [should fix] - **S1. V1 is not an equivalent mutant: nothing pins that `save-log.sh`'s printed finding hides the whole IPv6 address, and with V1 it prints most of 
+#53 6290698276 1deba30 2026-12-11 N1 [notes] - **N1. The new shape refuses two inputs that earlier heads kept,** the prefix then `:` and a 32-digit hex string, and ten colon groups (`v6-rule/othe
+#55 6284644280 f269b3d 2026-12-10 S6 [should fix] **S6. The guard's self-test reads its expected table from the code under test, so two columns are unpinned.** `scripts/guards/module-table.test.mjs:23
+#55 6284644280 f269b3d 2026-12-10 N8 [notes] **N8. Debt register details.** I checked rows 292, 293, 295, 303, 311, 315, 328, 329 and 346 against `main` and their links; all hold except row 346 (
+#56 6287707772 7a32646 2026-12-10 S2 [should fix] **S2. Other §7.4 rules in `theme.css` have no test,** so 13b to 13d can drop them with every check green:
+#56 6287707772 7a32646 2026-12-10 S3 [should fix] **S3. Two "Must not change" header attributes are pinned by no test.** Moving the cart link's `aria-live="polite" aria-atomic="true"` (`Header.tsx:90`
+#56 6287707772 7a32646 2026-12-10 N6 [notes] **N6.** The 44 px targets and the quiet header "Sign in" are checked live, not by unit tests (M20, M21 and M23 survive), as the plan designs it. The l
+#56 6292449128 349370d 2026-12-11 N4 [notes] **N4. Three more rules no test pins, for the later PRs that touch them:**
+#57 6294411319 0033325 2026-12-11 N1 [notes] - **N1.** A module that re-exports an infrastructure module is refused, with a reason that is false. `export { PrismaService } from '../prisma/prisma.
+#57 6295986400 230b888 2026-12-11 N1 [notes] - **N1.** The reworded re-export message (`packages/config/eslint/module-boundaries.js:186`) says "a module exports only its own code". Since `1b554d1
+#59 6298509234 2a0f648 2026-12-11 B1 [blockers] **B1. In dark mode the photo circle has no 1 px `line` ring (§7.4.7, §7.4.5).** `apps/web/src/shared/ui/ProductPhoto.tsx:65` uses the utility `shadow-
+#59 6298509234 2a0f648 2026-12-11 S1 [should fix] **S1. No test pins the crop or the disc.** Each of these passes all 411 web tests: removing the crop `[transform:scale(calc(1.03/var(--bowl)))]` (Q13)
+#59 6298509234 2a0f648 2026-12-11 S2 [should fix] **S2. The footer and both placements have no test.** Each of these passes: the footer inside `main` (Q8, the plan's "Must not change": the single `mai
+#59 6298509234 2a0f648 2026-12-11 N1 [notes] - **N1.** The footer adds layout shift on `/` when the menu arrives: it starts in the first viewport and is pushed down. CLS at 390 is 0.121 on `main`
+#60 6310840584 a27c75e 2026-12-12 S3 [should fix] - **S3. No check pins that a copy that could not be made is named by its scan copy until the list of names is read clean.**
+#60 6382806084 4667e98 2026-12-17 S2 [should fix] - **S2. No check pins the identity read-back.**
+#61 6382257285 d0ce95f 2026-12-16 S1 [should fix] **S1. Three rules the plan names have no test.** U4, U8, U9 and U16 survive:
+#61 6382257285 d0ce95f 2026-12-16 N5 [notes] N5. Other survivors, not rules the plan names: U12 (the disc ring the brief asked for), U13 (a bare shadow), U14 (the header caps; the e2e case runs o
+#61 6386664333 dda7843 2026-12-17 N1 [notes] N1. Coverage of the rules S1 named in the first review, by my own mutants. The one-solid-action rule is now pinned for the menu, signed out and with a
+#62 6385853248 e64ecae 2026-12-17 N1 [notes] - **N1. The reason for dropping #57 N3's second half is not true.**
+#62 6388051645 2f8c967 2026-12-17 N1 [notes] - **N1. The S3 pin has the same reach as the audit-step pin.** It does not see three weakenings: `shell: true {0}` on the step, a job-level `defaults.
+#62 6389851759 c027bdb 2026-12-17 N1 [notes] - **N1. "With every check green" is not true for two of the five scripts.** The claim is at `docs/architecture.md:203` and in the Tradeoffs. With `app
+#63 6386096616 376191e 2026-12-17 S4 [should fix] **S4. The read-back's extra-entry rule lost its check.** On `main`, "S2 a commit that gains an entry the scan never saw is refused" pinned the "exactl
+#63 6386096616 376191e 2026-12-17 N1 [notes] - **N1. The system attributes file is still read.** `GIT_ATTR_NOSYSTEM` is not in the list, and git reads system attributes unless that variable is se
+#63 6390931125 c49d92f 2026-12-17 N1 [notes] - **N1. About 46 s of the suite is the real back-off, slept through three times.** K4 (`scripts/qa/qa.test.sh:348`, about 20 s), L7 "every time" (`:38
+#65 6401612515 97d6a95 2026-12-17 S1 [None] - **S1.** The job gets 15 minutes and uses about 6 of them.
+#66 6402587512 6380900 2026-12-18 S5 [should fix] **S5. The PR's own new rules have no test.** Each of these survived the web suite (table above), and none is reached by the e2e:
+#66 6402587512 6380900 2026-12-18 N9 [notes] **N9. Smaller.** `OrderPage.tsx:105` uses `break-words` where the rest of the PR uses `wrap-break-word` (same CSS, Tailwind 4's older name). Survivors
+#68 6412527040 96b0d47 2026-12-18 S5 [should fix] **S5. No test runs the board's live behaviour or its requests.** `OrdersBoard.test.tsx` renders `BoardView` to static markup, so the 11 survivors abov
+#68 6422615561 9697200 2026-12-19 S3 [should fix] **S3. Two rules of the fixes are pinned by no test.** R1: the line for a failed fetch while the socket is still up (`OrdersBoard.tsx:307`, `orders.isE
+#68 6422899484 7c0f786 2026-12-19 N5 [notes] **N5. The board component's use of `isStale()` is pinned by no test** (`OrdersBoard.tsx:310`). With `stale={false}` the line never shows, and every un

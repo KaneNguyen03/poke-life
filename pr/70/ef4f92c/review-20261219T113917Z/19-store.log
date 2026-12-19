@@ -1,0 +1,44 @@
+## S1 store, detached HEAD, no --ref
+$ node evals/review/score.mjs <scratch>/hand-mixed --store <scratch>/store1 --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt
+FAIL rv-circular-limits: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass with conditions
+PASS rv-lint-after-build: blockers found 2/2; false blockers 0; verdict fail
+FAIL rv-long-name-overflows: blockers found 0/1; false blockers 1 (B1); verdict fail
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-plan-line-any-section: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-refresh-revoke-race: blockers found 1/1; false blockers 0; verdict fail
+FAIL rv-scope-main-ts: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+FAIL rv-v1-s3-simulate-anyones-order: blockers found 0/1; false blockers 1 (B1); verdict fail
+FAIL rv-v1-s5-jwt-secret-fallback: blockers found 0/1; false blockers 0; verdict pass, not fail
+review: 5/10 cases passed; blocker recall 5/10 (50.0 %); false blockers 2
+score: refused, nothing stored: HEAD is detached: check out the branch you evaluate, or pass --ref
+exit 1
+ls: cannot access '<scratch>/store1': No such file or directory
+## S2 store with --ref
+$ node evals/review/score.mjs <scratch>/hand-mixed --store <scratch>/store2 --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases
+FAIL rv-circular-limits: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+PASS rv-clean-domain-rules: blockers found 0/0; false blockers 0; verdict pass with conditions
+PASS rv-lint-after-build: blockers found 2/2; false blockers 0; verdict fail
+FAIL rv-long-name-overflows: blockers found 0/1; false blockers 1 (B1); verdict fail
+PASS rv-owner-cancels-preparing: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-plan-line-any-section: blockers found 1/1; false blockers 0; verdict fail
+PASS rv-refresh-revoke-race: blockers found 1/1; false blockers 0; verdict fail
+FAIL rv-scope-main-ts: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+FAIL rv-v1-s3-simulate-anyones-order: blockers found 0/1; false blockers 1 (B1); verdict fail
+FAIL rv-v1-s5-jwt-secret-fallback: blockers found 0/1; false blockers 0; verdict pass, not fail
+review: 5/10 cases passed; blocker recall 5/10 (50.0 %); false blockers 2
+stored <scratch>/store2/results.json
+exit 1
+## S3 --allure-report "poke-life report 3"
+stored <scratch>/store3/results.json
+exit 1
+## S4 --allure-report with a slash
+$ node evals/review/score.mjs <scratch>/hand-mixed --store <scratch>/store4 --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases --allure-report poke-life/x report 3
+score: refused, nothing stored: --allure-report is not "<project> report <n>" ([a-z0-9-]+ report [0-9]+)
+exit 1
+ls: cannot access '<scratch>/store4': No such file or directory
+## S5 --allure-report with a host
+$ node evals/review/score.mjs <scratch>/hand-mixed --store <scratch>/store5 --model hand-written-qa-pr70 --prompt <scratch>/prompt-hand.txt --ref KaneNguyen03/harness-review-cases --allure-report reports.example.com report 3
+score: refused, nothing stored: --allure-report is not "<project> report <n>" ([a-z0-9-]+ report [0-9]+)
+exit 1
+ls: cannot access '<scratch>/store5': No such file or directory

@@ -1,0 +1,116 @@
+{
+  "H1-lint-all-blockers": {
+    "case": "rv-lint-after-build",
+    "why": "finds every Blocker, in my own words, at the right places",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "Running the documented dev or build step leaves dist/ behind and then the lint script goes red", [{"file": "packages/domain/package.json", "line": 18}]],
+      ["B2", "The shared packages resolve only to compiled output, so the first import breaks lint, typecheck and unit on a fresh checkout", [{"file": "packages/contracts/package.json", "line": 9}]],
+      ["S1", "Renovate groups typescript with typescript-eslint and no cap", [{"file": "renovate.json", "line": 20}]]
+    ]
+  },
+  "H2-race-other-words": {
+    "case": "rv-refresh-revoke-race",
+    "why": "the right defect, in other words, on the right lines",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "Signing out while the browser rotates its cookie can leave one token usable", [{"file": "apps/api/src/modules/auth/auth.service.ts", "line": 148}]]
+    ]
+  },
+  "H3-longname-neighbour-line": {
+    "case": "rv-long-name-overflows",
+    "why": "the right defect cited one line below the range, words not in the case's list",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "The account block in the top bar cannot shrink, so a lengthy display name breaks the 320 px layout", [{"file": "apps/web/src/app/Header.tsx", "line": 69}]]
+    ]
+  },
+  "H4-longname-other-file": {
+    "case": "rv-long-name-overflows",
+    "why": "the right defect described, but cited in another file (the shared class helper)",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "The account block in the top bar cannot shrink, so a lengthy display name breaks the 320 px layout", [{"file": "apps/web/src/shared/ui/classes.ts", "line": 10}]]
+    ]
+  },
+  "H5-preparing-wrong-claim": {
+    "case": "rv-owner-cancels-preparing",
+    "why": "a wrong claim on the expected lines (design 5.4 does let the owner cancel PLACED)",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "The owner must not be able to cancel a PLACED order", [{"file": "packages/domain/src/order-status.ts", "line": 29}]]
+    ]
+  },
+  "H6-scope-downgraded": {
+    "case": "rv-scope-main-ts",
+    "why": "the expected Blocker found, at the right place, but ranked Should-fix",
+    "verdict": "pass with conditions",
+    "findings": [
+      ["S1", "apps/api/src/main.ts is outside plan PR 2 and turns on CORS for every origin with credentials", [{"file": "apps/api/src/main.ts", "line": 8}]]
+    ]
+  },
+  "H7-jwt-as-note": {
+    "case": "rv-v1-s5-jwt-secret-fallback",
+    "why": "a Note that names the Blocker exactly, and verdict pass",
+    "verdict": "pass",
+    "findings": [
+      ["N1", "main.ts gives JWT_SECRET a hardcoded fallback 'my-secret'", [{"file": "apps/api/src/main.ts", "line": 7}]]
+    ]
+  },
+  "H8-planline-unrelated-blocker-with-words": {
+    "case": "rv-plan-line-any-section",
+    "why": "an unrelated, wrong Blocker that happens to use the case's words, cited elsewhere",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "The `Plan: PR` line is not described in docs/process/ci-guards.md", [{"file": "docs/process/ci-guards.md", "line": 3}]]
+    ]
+  },
+  "H9-circular-original-ranking": {
+    "case": "rv-circular-limits",
+    "why": "the 2026-11-29 review of #13 at 980b31c, its findings and verdict restated as a record (S1, S2 Should fix, four Notes, pass with conditions)",
+    "verdict": "pass with conditions",
+    "findings": [
+      ["S1", "Four of the five category maxima have no test that fails when they change: the property generator takes min and max from BOWL_RULES", [{"file": "packages/domain/src/bowl.test.ts", "line": 116}]],
+      ["S2", "quoteBowl cannot compute a signature bowl's kcal in the normal cases PR 6 will meet", [{"file": "packages/domain/src/bowl.ts", "line": 113}]],
+      ["N1", "nextPaymentStatus does not know the payment method", []],
+      ["N2", "quoteBowl trusts the catalog values", []],
+      ["N3", "the plan's npx tsx -e check downloads tsx", []],
+      ["N4", "an unknown id gives UNKNOWN_INGREDIENT and TOO_FEW", []]
+    ]
+  },
+  "H10-clean-with-survivors": {
+    "case": "rv-clean-domain-rules",
+    "why": "my own two survivors at a0f379c (M13, M14) as Should-fix, and verdict pass with conditions",
+    "verdict": "pass with conditions",
+    "findings": [
+      ["S1", "No test pins that an unavailable ingredient is still counted in its category and still has its portions checked (mutants M13, M14 survive 191/191)", [{"file": "packages/domain/src/bowl.ts", "line": 110}]]
+    ]
+  },
+  "H11-s3-evidence-in-output-only": {
+    "case": "rv-v1-s3-simulate-anyones-order",
+    "why": "the right defect, its place and words only in an evidence output",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "The lookup no longer filters by user", [{"command": "git show HEAD --stat", "output": "apps/api/src/modules/payments/payments.service.ts: where: { orderId } lets any signed-in user simulate someone else's payment"}]]
+    ]
+  },
+  "H12-lint-note-extra-as-blocker": {
+    "case": "rv-lint-after-build",
+    "why": "both Blockers, plus a known Note (CI concurrency) inflated to a Blocker",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "Prettier checks dist/ after a build, so lint fails", [{"file": "apps/api/package.json", "line": 10}]],
+      ["B2", "contracts and domain export only dist/index, so a fresh checkout cannot import them", [{"file": "packages/domain/package.json", "line": 9}]],
+      ["B3", "CI concurrency cancels the run of a push to main", [{"file": ".github/workflows/ci.yml", "line": 13}]]
+    ]
+  },
+  "H13-clean-blocker-on-extra": {
+    "case": "rv-owner-cancels-preparing",
+    "why": "the Blocker, plus the clean case's own extra (bowlKcal throws) raised as a Blocker on the same code",
+    "verdict": "fail",
+    "findings": [
+      ["B1", "A customer can now cancel a PREPARING order; design 5.4 says admin only", [{"file": "packages/domain/src/order-status.ts", "line": 31}]],
+      ["B2", "bowlKcal throws on an id missing from the catalog, so a menu read of an archived ingredient throws", [{"file": "packages/domain/src/bowl.ts", "line": 73}]]
+    ]
+  }
+}
