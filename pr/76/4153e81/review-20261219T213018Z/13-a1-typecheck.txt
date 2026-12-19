@@ -1,0 +1,48 @@
+== A1 helper e2e/zz-labels.mjs
+$ npx --no-install tsc -p e2e/tsconfig.json --noEmit
+e2e/zz-users.spec.ts(1,22): error TS7016: Could not find a declaration file for module './zz-labels.mjs'. '<scratch>/clone/e2e/zz-labels.mjs' implicitly has an 'any' type.
+exit 2
+$ npx --no-install eslint --config e2e/eslint.config.mjs --max-warnings 0 e2e
+
+<scratch>/clone/e2e/zz-users.spec.ts
+  6:11  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit 1
+$ node --test allure/index.test.js (packages/config)
+exit 0
+ℹ pass 10
+ℹ fail 0
+== A1 helper e2e/zz-labels.mts
+$ npx --no-install tsc -p e2e/tsconfig.json --noEmit
+e2e/zz-users.spec.ts(1,22): error TS5097: An import path can only end with a '.mts' extension when 'allowImportingTsExtensions' is enabled.
+exit 2
+$ npx --no-install eslint --config e2e/eslint.config.mjs --max-warnings 0 e2e
+exit 0
+$ node --test allure/index.test.js (packages/config)
+exit 0
+ℹ pass 10
+ℹ fail 0
+== A1' helper e2e/zz-labels.mts, imported as ./zz-labels.mjs
+$ npx --no-install tsc -p e2e/tsconfig.json --noEmit
+exit 0
+$ npx --no-install eslint --config e2e/eslint.config.mjs --max-warnings 0 e2e playwright.config.ts
+exit 0
+$ npx --no-install prettier --check e2e
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ node --test allure/index.test.js (packages/config)
+exit 0
+ℹ pass 10
+ℹ fail 0
+$ npx --no-install playwright test -c zz-probe/helper.config.mjs
+
+Running 1 test using 1 worker
+
+  ✓  1 zz-probe/helper.spec.ts:4:1 › sets its feature through an .mts helper (85ms)
+
+  1 passed (1.0s)
+exit 0
+RESULT sets its feature through an .mts helper | status=passed | feature=["Admin users"]

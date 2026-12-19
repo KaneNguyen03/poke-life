@@ -1,0 +1,49 @@
+diff --git a/packages/config/allure/index.test.js b/packages/config/allure/index.test.js
+index d884cfee..b82ddd9a 100644
+--- a/packages/config/allure/index.test.js
++++ b/packages/config/allure/index.test.js
+@@ -44,6 +44,7 @@ test('every row of the map, through a real test path', () => {
+     ['apps/api/test/demo/demo.int.test.ts', 'Demo sandboxes'],
+     ['apps/web/src/features/menu/MenuPage.test.tsx', 'Menu and demo entry'],
+     ['apps/web/src/features/demo/DemoPanel.test.tsx', 'Menu and demo entry'],
++    ['apps/web/src/features/admin/page-without-a-row/Page.test.tsx', 'Menu and demo entry'],
+     ['apps/web/src/features/admin/layout/AdminLayout.test.tsx', 'Auth and session slots'],
+     ['apps/web/src/features/admin/orders/OrdersBoard.test.tsx', 'Orders'],
+     ['apps/web/src/features/admin/catalog/CatalogPage.test.tsx', 'Catalog'],
+@@ -67,26 +68,26 @@ test('every row of the map, through a real test path', () => {
+   for (const [path = '', feature] of rows) assert.equal(featureFor(path), feature, path);
+ });
+ 
+-test('every feature label an e2e spec declares is a value of FEATURES', () => {
++test('an e2e file names Allure only in a feature annotation whose label is a value of FEATURES', () => {
+   const values = new Set(Object.values(FEATURES));
+   const dir = join(repoRoot, 'e2e');
+-  const specs = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) =>
+-    f.endsWith('.spec.ts'),
++  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) =>
++    f.endsWith('.ts'),
+   );
+-  assert.ok(specs.length > 0, 'no e2e spec found');
+-  const declared = specs.flatMap((spec) => {
+-    const text = readFileSync(join(dir, spec), 'utf8');
++  assert.ok(files.length > 0, 'no e2e file found');
++  const declared = files.flatMap((file) => {
++    const text = readFileSync(join(dir, file), 'utf8');
+     const labels = [
+       ...text.matchAll(/type:\s*(['"`])allure\.label\.feature\1,\s*description:\s*(['"`])(.*?)\2/g),
+     ].map((m) => m[3] ?? '');
+     assert.equal(
+       labels.length,
+-      text.split('allure.label.feature').length - 1,
+-      `e2e/${spec} declares a feature label in a form this test cannot read`,
++      text.split(/allure/i).length - 1,
++      `e2e/${file} names Allure outside a feature annotation this test reads`,
+     );
+-    return labels.map((label) => ({ spec: `e2e/${spec}`, label }));
++    return labels.map((label) => ({ file: `e2e/${file}`, label }));
+   });
+-  assert.ok(declared.length > 0, 'no e2e spec declares a feature label');
++  assert.ok(declared.length > 0, 'no e2e file declares a feature label');
+   assert.deepEqual(
+     declared.filter((d) => !values.has(d.label)),
+     [],

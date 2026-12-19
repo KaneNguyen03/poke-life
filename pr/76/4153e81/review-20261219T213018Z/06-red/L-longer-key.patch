@@ -1,0 +1,35 @@
+diff --git a/packages/config/allure/index.test.js b/packages/config/allure/index.test.js
+index b82ddd9a0..1c1a4b416 100644
+--- a/packages/config/allure/index.test.js
++++ b/packages/config/allure/index.test.js
+@@ -44,7 +44,6 @@ test('every row of the map, through a real test path', () => {
+     ['apps/api/test/demo/demo.int.test.ts', 'Demo sandboxes'],
+     ['apps/web/src/features/menu/MenuPage.test.tsx', 'Menu and demo entry'],
+     ['apps/web/src/features/demo/DemoPanel.test.tsx', 'Menu and demo entry'],
+-    ['apps/web/src/features/admin/page-without-a-row/Page.test.tsx', 'Menu and demo entry'],
+     ['apps/web/src/features/admin/layout/AdminLayout.test.tsx', 'Auth and session slots'],
+     ['apps/web/src/features/admin/orders/OrdersBoard.test.tsx', 'Orders'],
+     ['apps/web/src/features/admin/catalog/CatalogPage.test.tsx', 'Catalog'],
+@@ -95,13 +94,19 @@ test('an e2e file names Allure only in a feature annotation whose label is a val
+ });
+ 
+ test('no file of an admin page is filed under the menu', () => {
+-  const admin = join(repoRoot, 'apps/web/src/features/admin');
+-  const files = readdirSync(admin, { recursive: true, withFileTypes: true })
++  const admin = 'apps/web/src/features/admin';
++  const root = join(repoRoot, admin);
++  const files = readdirSync(root, { recursive: true, withFileTypes: true })
+     .filter((e) => e.isFile())
+     .map((e) => relative(repoRoot, join(e.parentPath, e.name)).split('\\').join('/'));
+   assert.ok(files.length > 0, 'no file under apps/web/src/features/admin');
+   assert.deepEqual(
+-    files.filter((f) => featureFor(f) === 'Menu and demo entry'),
++    files.filter(
++      (f) =>
++        !Object.keys(FEATURES).some(
++          (k) => k.startsWith(admin + '/') && k.length > admin.length + 1 && f.startsWith(k),
++        ),
++    ),
+     [],
+   );
+ });
