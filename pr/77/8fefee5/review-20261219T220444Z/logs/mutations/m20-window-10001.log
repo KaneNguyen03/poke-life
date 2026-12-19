@@ -1,0 +1,59 @@
+# m20-window-10001: rate window 10,001 ms
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 2.61 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index f9b8f58fe..70185e12f 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -19,7 +19,7 @@ import {
+ } from '../realtime/realtime.gateway.js';
+ import { ChatService } from './chat.service.js';
+ 
+-const SENDS_PER_USER = { limit: 5, windowMs: 10_000 };
++const SENDS_PER_USER = { limit: 5, windowMs: 10_001 };
+ 
+ /**
+  * `chat.send` on `/rt`, whose handshake the realtime gateway authenticates. A stored message goes
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 2841ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first 374ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  22:00:19
+   Duration  4.18s (tests 72%, import 20%, transform 7%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first
+AssertionError: expected { ok: false, code: 'RATE_LIMITED' } to match object { ok: true }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "ok": true,
++   "ok": false,
+  }
+
+ ❯ src/modules/chat/chat.int.test.ts:336:63
+    334|       expect(admin.map(({ body }) => body)).not.toContain('sixth');
+    335|       clock.ms += 1;
+    336|       expect(await send(first, { body: 'after the window' })).toMatchO…
+       |                                                               ^
+    337|     });
+    338|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

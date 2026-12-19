@@ -1,0 +1,74 @@
+# m19-thread-sandbox-from-token: thread filed under the token's sandbox, not the user row's
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 2.75 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..29ec14e9e 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -51,7 +51,7 @@ export class ChatService {
+   ) {}
+ 
+   async ownThread(actor: Actor): Promise<ChatThreadView> {
+-    const thread = await this.openThread(customerOf(actor));
++    const thread = await this.openThread(customerOf(actor), actor.sandboxId);
+     return {
+       id: thread.id,
+       lastMessageAt: iso(thread.lastMessageAt),
+@@ -147,7 +147,7 @@ export class ChatService {
+     });
+   }
+ 
+-  private async openThread(customerId: string): Promise<ChatThread> {
++  private async openThread(customerId: string, tokenSandbox?: string | null): Promise<ChatThread> {
+     const open = await this.prisma.chatThread.findUnique({ where: { customerId } });
+     if (open) return open;
+     const { sandboxId } = await this.prisma.user.findUniqueOrThrow({
+@@ -155,7 +155,7 @@ export class ChatService {
+       select: { sandboxId: true },
+     });
+     await this.prisma.chatThread.createMany({
+-      data: { id: randomUUID(), customerId, sandboxId },
++      data: { id: randomUUID(), customerId, sandboxId: tokenSandbox === undefined ? sandboxId : tokenSandbox },
+       skipDuplicates: true,
+     });
+     return this.prisma.chatThread.findUniqueOrThrow({ where: { customerId } });
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 3017ms
+   ❯ chat (13)
+     ❯ HTTP (6)
+       × files the thread under the user row’s sandbox even when the token names none 23ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  22:00:14
+   Duration  4.38s (tests 72%, import 19%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > files the thread under the user row’s sandbox even when the token names none
+AssertionError: expected null to be 'bdbac13b-b06d-4858-a4cf-ef911f5f6209' // Object.is equality
+
+- Expected:
+"bdbac13b-b06d-4858-a4cf-ef911f5f6209"
+
++ Received:
+null
+
+ ❯ src/modules/chat/chat.int.test.ts:453:32
+    451|         where: { customerId: guest.userId },
+    452|       });
+    453|       expect(thread.sandboxId).toBe(sandbox2);
+       |                                ^
+    454|     });
+    455|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

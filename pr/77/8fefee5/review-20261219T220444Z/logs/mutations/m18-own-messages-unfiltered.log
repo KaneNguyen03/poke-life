@@ -1,0 +1,75 @@
+# m18-own-messages-unfiltered: customer messages route not filtered by customer
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 2.56 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..f387429a7 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -66,7 +66,7 @@ export class ChatService {
+       data: { customerReadAt: this.clock.now() },
+     });
+     const messages = await this.prisma.chatMessage.findMany({
+-      where: { thread: { customerId } },
++      where: {},
+       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+       ...page(query),
+     });
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 2 failed) 2969ms
+   ❯ chat (13)
+     ❯ HTTP (6)
+       × gives each customer their own thread and messages only, refuses admins the customer routes with 403 and anonymous callers with 401 60ms
+       × lists messages newest first, at most limit a page, and continues after the cursor 52ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 11 passed (13)
+   Start at  22:00:09
+   Duration  4.07s (tests 76%, import 17%, transform 7%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > gives each customer their own thread and messages only, refuses admins the customer routes with 403 and anonymous callers with 401
+AssertionError: expected '[{"id":"32cdddc6-8fd6-4f66-ac40-1a5ba…' not to contain 'only for A'
+
+Expected: "only for A"
+Received: "[{"id":"32cdddc6-8fd6-4f66-ac40-1a5bade3248f","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"only for A","createdAt":"2026-12-19T22:01:26.422Z"},{"id":"d1a4ea86-f423-4885-be00-a2b8a4a88e3f","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"after the window","createdAt":"2026-12-19T22:01:15.422Z"},{"id":"ca90e38d-7d24-4f75-a5b0-0761abf5bf2f","threadId":"c234d9ca-8478-4b9c-8a79-1e91ad69e14e","fromStaff":false,"body":"B is not limited","createdAt":"2026-12-19T22:01:05.422Z"},{"id":"a99e26c7-42e8-40ec-a81e-b45141c3c52d","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"message 4","createdAt":"2026-12-19T22:01:05.422Z"},{"id":"a64fcc51-fb91-4638-b5dc-34add53f658b","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"message 1","createdAt":"2026-12-19T22:01:05.422Z"},{"id":"5d05f385-bff5-477f-935c-3a782b8cace6","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"message 5","createdAt":"2026-12-19T22:01:05.422Z"},{"id":"3cfb5a1d-978d-41d3-958e-a67dd4d8a603","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"message 3","createdAt":"2026-12-19T22:01:05.422Z"},{"id":"1afe4ca5-7d1b-48d4-a796-93f35f10a45c","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"message 2","createdAt":"2026-12-19T22:01:05.422Z"},{"id":"c7524e0a-6419-49ac-8877-45c2a4535172","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"spoofed as B","createdAt":"2026-12-19T22:00:54.422Z"},{"id":"04d03f9c-32a3-4bda-b7f6-f32f1d1bd662","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"spoofed as A","createdAt":"2026-12-19T22:00:54.422Z"},{"id":"fcb98242-152d-4cab-80a1-6650331e1ec8","threadId":"c234d9ca-8478-4b9c-8a79-1e91ad69e14e","fromStaff":false,"body":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","createdAt":"2026-12-19T22:00:43.422Z"},{"id":"89543b23-c217-4c84-b5d2-11b250c5eb55","threadId":"c234d9ca-8478-4b9c-8a79-1e91ad69e14e","fromStaff":false,"body":"hello","createdAt":"2026-12-19T22:00:43.422Z"},{"id":"f8dc8410-e108-4ec8-bdad-3a588be5d236","threadId":"c234d9ca-8478-4b9c-8a79-1e91ad69e14e","fromStaff":false,"body":"mine","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"e8f2b206-02e8-442a-af0e-96a1cd888c03","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"to A","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"c421173c-0d76-4418-aef5-c2cc38aa47b2","threadId":"05bdbd7f-23c0-4ed3-814c-b255bad4c267","fromStaff":true,"body":"to the seed sandbox","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"8acb29e0-449b-41d1-b47b-63ce7ed4e688","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"mine","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"79add9ef-d43f-4f86-a23a-cd99ec7449a6","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"to A","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"615496a8-4c59-469c-952b-e148325da553","threadId":"ae32c6ad-c643-4a3e-8e16-44b605325e57","fromStaff":true,"body":"to sandbox 1","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"4bfadff7-4283-42c1-9691-b4ad9c2d6f31","threadId":"ae32c6ad-c643-4a3e-8e16-44b605325e57","fromStaff":true,"body":"to sandbox 1","createdAt":"2026-12-19T22:00:32.422Z"},{"id":"5569d2b1-bd5b-4639-92d2-29f2f5d66f83","threadId":"93f79944-196a-4c45-878c-c721d674f4cc","fromStaff":true,"body":"Hello from A","createdAt":"2026-12-19T22:00:21.422Z"},{"id":"9dc42f84-04ac-4480-8aa7-4ae47c340536","threadId":"ae32c6ad-c643-4a3e-8e16-44b605325e57","fromStaff":true,"body":"Is the salmon fresh today?","createdAt":"2026-12-19T22:00:10.422Z"},{"id":"75e9183d-ac16-405c-907d-ca64f9e57d39","threadId":"ae32c6ad-c643-4a3e-8e16-44b605325e57","fromStaff":true,"body":"Caught this morning.","createdAt":"2026-12-19T22:00:10.422Z"}]"
+
+ ❯ src/modules/chat/chat.int.test.ts:349:50
+    347|       const bMessages = await get(actors.customerB, '/chat/thread/mess…
+    348|       expect(bMessages.status).toBe(200);
+    349|       expect(JSON.stringify(bMessages.body)).not.toContain('only for A…
+       |                                                  ^
+    350|       expect((await get(actors.customerA, '/chat/thread/messages')).bo…
+    351|         expect.arrayContaining([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > lists messages newest first, at most limit a page, and continues after the cursor
+AssertionError: expected [ 'one', 'Hello' ] to deeply equal [ 'one' ]
+
+- Expected
++ Received
+
+  [
+    "one",
++   "Hello",
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:434:72
+    432|         `/chat/thread/messages?limit=2&cursor=${first[1]?.id ?? ''}`,
+    433|       );
+    434|       expect((rest.body as ChatMessageView[]).map(({ body }) => body))…
+       |                                                                        ^
+    435|       expect((await get(customer, '/chat/thread/messages?limit=51')).s…
+    436|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit 1 (killed) 4s

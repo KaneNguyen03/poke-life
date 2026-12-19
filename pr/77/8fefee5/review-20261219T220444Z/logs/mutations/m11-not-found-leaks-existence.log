@@ -1,0 +1,193 @@
+# m11-not-found-leaks-existence: NOT_FOUND becomes FORBIDDEN when the thread exists
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 4.05 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index f9b8f58fe..71838f0e9 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -48,7 +48,8 @@ export class ChatGateway {
+     if (!this.limiter.hit(actor.userId, SENDS_PER_USER).allowed)
+       return { ok: false, code: 'RATE_LIMITED' };
+     const sent = await this.chat.send(actor, parsed.data);
+-    if (!sent) return { ok: false, code: 'NOT_FOUND' };
++    if (!sent)
++      return { ok: false, code: (await this.chat.exists(parsed.data.threadId)) ? 'FORBIDDEN' : 'NOT_FOUND' };
+     const { customerId, sandboxId } = sent.thread;
+     const scopes = sandboxId === null ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
+     this.server
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..c747c5319 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -135,6 +135,10 @@ export class ChatService {
+     return { thread, message: messageView(message, thread.customerId) };
+   }
+ 
++  async exists(id: string | undefined): Promise<boolean> {
++    return id !== undefined && (await this.prisma.chatThread.count({ where: { id } })) > 0;
++  }
++
+   private async customerThread(customerId: string, threadId: string | undefined) {
+     const thread = await this.openThread(customerId);
+     return threadId === undefined || threadId === thread.id ? thread : null;
+diff --git a/packages/contracts/src/chat.ts b/packages/contracts/src/chat.ts
+index 6bd0a4cbb..67cf965c1 100644
+--- a/packages/contracts/src/chat.ts
++++ b/packages/contracts/src/chat.ts
+@@ -56,7 +56,7 @@ export const chatSendAckSchema = z.discriminatedUnion('ok', [
+   z.strictObject({ ok: z.literal(true), message: chatMessageSchema }),
+   z.strictObject({
+     ok: z.literal(false),
+-    code: z.enum(['VALIDATION_FAILED', 'NOT_FOUND', 'RATE_LIMITED']),
++    code: z.enum(['VALIDATION_FAILED', 'NOT_FOUND', 'RATE_LIMITED', 'FORBIDDEN']),
+   }),
+ ]);
+ export type ChatSendAck = z.infer<typeof chatSendAckSchema>;
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 2824ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token 256ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:59:15
+   Duration  4.05s (tests 73%, import 18%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token
+AssertionError: expected [ Array(55) ] to deeply equal [ Array(55) ]
+
+- Expected
++ Received
+
+@@ -11,19 +11,19 @@
+    ],
+    [
+      "a sandbox-1 thread",
+      "customerA",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a seed-sandbox thread, which sandbox admins read but may not write",
+      "customerA",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a thread that does not exist",
+@@ -88,27 +88,27 @@
+    ],
+    [
+      "customer A’s thread",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a sandbox-1 thread",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a seed-sandbox thread, which sandbox admins read but may not write",
+      "customerB",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a thread that does not exist",
+@@ -255,11 +255,11 @@
+    ],
+    [
+      "customer A’s thread",
+      "sandbox1Admin",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a sandbox-1 thread",
+@@ -268,11 +268,11 @@
+    ],
+    [
+      "a seed-sandbox thread, which sandbox admins read but may not write",
+      "sandbox1Admin",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a thread that does not exist",
+@@ -340,27 +340,27 @@
+    ],
+    [
+      "customer A’s thread",
+      "sandbox2Admin",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a sandbox-1 thread",
+      "sandbox2Admin",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a seed-sandbox thread, which sandbox admins read but may not write",
+      "sandbox2Admin",
+      {
+-       "code": "NOT_FOUND",
++       "code": "FORBIDDEN",
+        "ok": false,
+      },
+    ],
+    [
+      "a thread that does not exist",
+
+ ❯ src/modules/chat/chat.int.test.ts:261:23
+    259|         }
+    260|       }
+    261|       expect(answers).toEqual(expected);
+       |                       ^
+    262|       const accepted = expected.filter(([, , answer]) => answer === ok…
+    263|       expect(await schema.prisma.chatMessage.count()).toBe(before + ac…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 4s

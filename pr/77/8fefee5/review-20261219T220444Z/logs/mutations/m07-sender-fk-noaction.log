@@ -1,0 +1,58 @@
+# m07-sender-fk-noaction: sender FK Cascade changed to NO ACTION
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.13 waited 0s
+
+diff --git a/apps/api/prisma/migrations/20261219195646_chat/migration.sql b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+index a5cfc1fdb..156285668 100644
+--- a/apps/api/prisma/migrations/20261219195646_chat/migration.sql
++++ b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+@@ -42,6 +42,6 @@ ALTER TABLE "chat_threads" ADD CONSTRAINT "chat_threads_sandbox_id_fkey" FOREIGN
+ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_thread_id_fkey" FOREIGN KEY ("thread_id") REFERENCES "chat_threads"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ 
+ -- AddForeignKey
+-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
++ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
+ 
+ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (char_length("body") BETWEEN 1 AND 2000);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 3461ms
+   ❯ chat (13)
+     × cleanup of a sandbox whose customer, guest admin and the real admin have all sent messages succeeds and leaves no rows behind 117ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:58:41
+   Duration  4.80s (tests 79%, import 15%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > cleanup of a sandbox whose customer, guest admin and the real admin have all sent messages succeeds and leaves no rows behind
+PrismaClientKnownRequestError: 
+Invalid `prisma.sandbox.deleteMany()` invocation:
+
+
+Foreign key constraint violated on the constraint: `chat_messages_sender_id_fkey`
+ ❯ vn.handleRequestError ../../node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+ ❯ vn.handleAndLogRequestError ../../node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12
+ ❯ vn.request ../../node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12
+ ❯ a ../../node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24
+ ❯ deleted.prisma.$transaction.maxWait src/modules/demo/sandbox-cleanup.ts:25:24
+     23|       async (tx) => {
+     24|         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SANDBOX_CL…
+     25|         const result = await tx.sandbox.deleteMany({
+       |                        ^
+     26|           where: { expiresAt: { lt: cutoff }, id: { not: SEED_SANDBOX_…
+     27|         });
+ ❯ Proxy._transactionWithCallback ../../node_modules/@prisma/client/src/runtime/getPrismaClient.ts:859:18
+ ❯ SandboxCleanup.run src/modules/demo/sandbox-cleanup.ts:22:21
+ ❯ src/modules/chat/chat.int.test.ts:499:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

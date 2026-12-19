@@ -1,0 +1,31 @@
+# m22-message-view-extra-key: chat.message / messages carry a key the strict contract refuses (senderId)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 1.87 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..d12356f36 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -40,7 +40,8 @@ function messageView(message: ChatMessage, customerId: string): ChatMessageView
+     fromStaff: message.senderId !== customerId,
+     body: message.body,
+     createdAt: message.createdAt.toISOString(),
+-  };
++    senderId: message.senderId,
++  } as ChatMessageView;
+ }
+ 
+ @Injectable()
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  22:00:45
+   Duration  5.03s (tests 77%, import 15%, transform 8%)
+
+
+exit 0 (SURVIVED) 5s

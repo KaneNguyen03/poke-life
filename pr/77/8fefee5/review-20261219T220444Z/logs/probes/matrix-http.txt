@@ -1,0 +1,19 @@
+$ probe.mjs http
+┌─────────┬────────┬───────────────────────┬───────────────────────┬───────────────────────┬───────────────────────┬───────────────────────┬───────────────────────┬───────────────────────┬─────────────────────────┐
+│ (index) │ caller │ thread                │ messages              │ adminList             │ msgs tA               │ msgs tB               │ msgs tR               │ msgs tX               │ msgs bad                │
+├─────────┼────────┼───────────────────────┼───────────────────────┼───────────────────────┼───────────────────────┼───────────────────────┼───────────────────────┼───────────────────────┼─────────────────────────┤
+│ 0       │ 'anon' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED' │ '401 UNAUTHENTICATED'   │
+│ 1       │ 'A'    │ '200 tA'              │ '200 tA'              │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'         │
+│ 2       │ 'B'    │ '200 tB'              │ '200 tB'              │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'         │
+│ 3       │ 'R'    │ '200 tR'              │ '200 tR'              │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '403 FORBIDDEN'         │
+│ 4       │ 'adm1' │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '200 tA'              │ '200(7)'              │ '404 NOT_FOUND'       │ '404 NOT_FOUND'       │ '404 NOT_FOUND'       │ '400 VALIDATION_FAILED' │
+│ 5       │ 'adm2' │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '200 tB'              │ '404 NOT_FOUND'       │ '200(4)'              │ '404 NOT_FOUND'       │ '404 NOT_FOUND'       │ '400 VALIDATION_FAILED' │
+│ 6       │ 'real' │ '403 FORBIDDEN'       │ '403 FORBIDDEN'       │ '200 tA+tB+tR'        │ '200(7)'              │ '200(4)'              │ '200(7)'              │ '404 NOT_FOUND'       │ '400 VALIDATION_FAILED' │
+└─────────┴────────┴───────────────────────┴───────────────────────┴───────────────────────┴───────────────────────┴───────────────────────┴───────────────────────┴───────────────────────┴─────────────────────────┘
+spoofed query: adm2 ?sandboxId=sandbox1 400 VALIDATION_FAILED | B GET /chat/thread?customerId=A 200 B's own | B messages?customerId=A 400 VALIDATION_FAILED
+exit=0
+$ psql: spoofed message sender and per-customer thread counts
+spoofed message sender|cec0b09b-d5e2-4b30-87e6-b7d6687660ec|guest-bd19e8134606065a@<sandbox>
+threads per customer|0193f000-0000-7000-8000-0000000cc001|1
+threads per customer|63b3f280-67e9-4e6b-999d-ea16bae2882a|1
+threads per customer|cec0b09b-d5e2-4b30-87e6-b7d6687660ec|1

@@ -1,0 +1,23 @@
+$ psql: rows per sandbox before
+        label        | sandboxes | users | threads | messages | senders | by_real_admin 
+---------------------+-----------+-------+---------+----------+---------+---------------
+ sandbox 1 (expired) |         1 |     2 |       1 |        7 |       3 |             1
+ sandbox 2           |         1 |     2 |       1 |        4 |       3 |             1
+ seed                |         1 |     6 |       1 |        2 |       2 |             1
+ real (no sandbox)   |           |     4 |       1 |       21 |         |             4
+(4 rows)
+
+$ psql: expire sandbox 1 only, 20 minutes ago
+UPDATE 1
+$ npm run -s demo:cleanup -w @poke-life/api
+{"event":"sandbox_cleanup","cutoff":"2026-12-19T21:39:26.372Z","deleted":1}
+exit=0
+$ psql: rows per sandbox after
+        label        | sandboxes | users | threads | messages | senders | by_real_admin 
+---------------------+-----------+-------+---------+----------+---------+---------------
+ sandbox 1 (expired) |         0 |     0 |       0 |        0 |       0 |             0
+ sandbox 2           |         1 |     2 |       1 |        4 |       3 |             1
+ seed                |         1 |     6 |       1 |        2 |       2 |             1
+ real (no sandbox)   |           |     4 |       1 |       21 |         |             3
+(4 rows)
+

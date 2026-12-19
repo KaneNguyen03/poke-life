@@ -1,0 +1,27 @@
+# m06-check-octet-length: CHECK counts bytes: octet_length instead of char_length
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma/schema.int.test.ts src/modules/chat/chat.int.test.ts
+load 5.14 waited 0s
+
+diff --git a/apps/api/prisma/migrations/20261219195646_chat/migration.sql b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+index a5cfc1fdb..8539ab974 100644
+--- a/apps/api/prisma/migrations/20261219195646_chat/migration.sql
++++ b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+@@ -44,4 +44,4 @@ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_thread_id_fkey" FOREIG
+ -- AddForeignKey
+ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ 
+-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (char_length("body") BETWEEN 1 AND 2000);
++ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (octet_length("body") BETWEEN 1 AND 2000);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  45 passed (45)
+   Start at  21:58:35
+   Duration  5.24s (tests 78%, import 17%, transform 5%)
+
+
+exit 0 (SURVIVED) 6s

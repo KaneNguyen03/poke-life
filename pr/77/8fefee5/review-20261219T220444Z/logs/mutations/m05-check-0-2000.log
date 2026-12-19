@@ -1,0 +1,59 @@
+# m05-check-0-2000: CHECK bounds changed: BETWEEN 0 AND 2000
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma/schema.int.test.ts src/modules/chat/chat.int.test.ts
+load 4.8 waited 0s
+
+diff --git a/apps/api/prisma/migrations/20261219195646_chat/migration.sql b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+index a5cfc1fdb..11435c513 100644
+--- a/apps/api/prisma/migrations/20261219195646_chat/migration.sql
++++ b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+@@ -44,4 +44,4 @@ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_thread_id_fkey" FOREIG
+ -- AddForeignKey
+ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ 
+-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (char_length("body") BETWEEN 1 AND 2000);
++ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (char_length("body") BETWEEN 0 AND 2000);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (32 tests | 1 failed) 907ms
+   ❯ CHECK constraints (design §5.3) (31)
+     × rejects a row that breaks chat_messages_body_length 51ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 44 passed (45)
+   Start at  21:58:29
+   Duration  4.94s (tests 79%, import 16%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks chat_messages_body_length
+AssertionError: promise resolved "{ …(5) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "body": "",
++   "createdAt": 2026-12-19T21:58:34.165Z,
++   "id": "d54a21e5-d98f-400a-85d9-addc7c7d8a8b",
++   "senderId": "0e018ac7-e525-47dd-acd1-e71c1ba0f748",
++   "threadId": "64a05e36-ab09-431f-b419-75ae99540d2e",
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:253:18
+    251|
+    252|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    253|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    254|   });
+    255| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

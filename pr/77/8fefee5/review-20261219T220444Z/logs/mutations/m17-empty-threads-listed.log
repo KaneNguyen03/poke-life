@@ -1,0 +1,30 @@
+# m17-empty-threads-listed: admin inbox lists threads with no message
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 2.78 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..a4b59f5d3 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -75,7 +75,7 @@ export class ChatService {
+ 
+   async adminThreads(actor: Actor, query: ChatPageQuery): Promise<AdminChatThreadView[]> {
+     const threads = await this.prisma.chatThread.findMany({
+-      where: { ...scopeFor(actor, 'read'), lastMessageAt: { not: null } },
++      where: { ...scopeFor(actor, 'read') },
+       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+       include: { customer: { select: { id: true, name: true } } },
+       ...page(query),
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  22:00:04
+   Duration  4.25s (tests 70%, import 21%, transform 8%)
+
+
+exit 0 (SURVIVED) 5s

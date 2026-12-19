@@ -1,0 +1,63 @@
+# m02-broadcast-real-only: broadcast to admins:real only
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.4 waited 15s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index f9b8f58fe..453cc973a 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -50,7 +50,7 @@ export class ChatGateway {
+     const sent = await this.chat.send(actor, parsed.data);
+     if (!sent) return { ok: false, code: 'NOT_FOUND' };
+     const { customerId, sandboxId } = sent.thread;
+-    const scopes = sandboxId === null ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
++    const scopes = [REAL_SCOPE];
+     this.server
+       .to([userRoom(customerId), ...scopes.map(adminRoom)])
+       .emit(CHAT_MESSAGE, sent.message);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 4495ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing 2178ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:58:11
+   Duration  5.65s (tests 83%, import 12%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing
+AssertionError: expected [ 1, +0, 1 ] to deeply equal [ 1, 1, 1 ]
+
+- Expected
++ Received
+
+  [
+    1,
+-   1,
++   0,
+    1,
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:149:10
+    147|       await expect
+    148|         .poll(() => [customer.length, ownAdminSeen.length, realAdmin.l…
+    149|         .toEqual([1, 1, 1]);
+       |          ^
+    150|       expect(realAdmin).toEqual(ownAdminSeen);
+    151|       expect(customer).toEqual(ownAdminSeen);
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/modules/chat/chat.int.test.ts:147:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 6s

@@ -1,0 +1,94 @@
+# m21-no-skip-duplicates: thread opened without ON CONFLICT DO NOTHING (skipDuplicates dropped)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 1.95 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..3ffdd6e85 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -156,7 +156,6 @@ export class ChatService {
+     });
+     await this.prisma.chatThread.createMany({
+       data: { id: randomUUID(), customerId, sandboxId },
+-      skipDuplicates: true,
+     });
+     return this.prisma.chatThread.findUniqueOrThrow({ where: { customerId } });
+   }
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 2748ms
+   ❯ chat (13)
+     ❯ HTTP (6)
+       × opens one thread for a customer whose first calls arrive together 168ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  22:00:40
+   Duration  4.17s (tests 70%, import 18%, transform 11%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > opens one thread for a customer whose first calls arrive together
+AssertionError: expected [ 'fulfilled', 'rejected', …(18) ] to deeply equal [ 'fulfilled', 'fulfilled', …(18) ]
+
+- Expected
++ Received
+
+  [
+    "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
+-   "fulfilled",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
++   "rejected",
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:444:51
+    442|         Array.from({ length: 20 }, () => service.ownThread(customer)),
+    443|       );
+    444|       expect(threads.map(({ status }) => status)).toEqual(Array(20).fi…
+       |                                                   ^
+    445|     });
+    446|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 4s

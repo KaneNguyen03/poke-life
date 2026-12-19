@@ -1,0 +1,38 @@
+# m15-seed-broadcast-real-only: a seed-sandbox thread is broadcast to admins:real only
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 2.83 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index f9b8f58fe..b008379f2 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -8,6 +8,7 @@ import {
+ import { CHAT_MESSAGE, CHAT_SEND, chatSendSchema, type ChatSendAck } from '@poke-life/contracts';
+ import { Clock } from '../../common/clock.js';
+ import { REAL_SCOPE } from '../../common/order-watch.js';
++import { SEED_SANDBOX_ID } from '../demo/sandbox.constants.js';
+ import { RateLimiter } from '../http/rate-limiter.js';
+ import {
+   adminRoom,
+@@ -50,7 +51,7 @@ export class ChatGateway {
+     const sent = await this.chat.send(actor, parsed.data);
+     if (!sent) return { ok: false, code: 'NOT_FOUND' };
+     const { customerId, sandboxId } = sent.thread;
+-    const scopes = sandboxId === null ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
++    const scopes = sandboxId === null || sandboxId === SEED_SANDBOX_ID ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
+     this.server
+       .to([userRoom(customerId), ...scopes.map(adminRoom)])
+       .emit(CHAT_MESSAGE, sent.message);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  21:59:54
+   Duration  4.04s (tests 72%, import 22%, transform 6%)
+
+
+exit 0 (SURVIVED) 5s

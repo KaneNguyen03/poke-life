@@ -1,0 +1,58 @@
+# m12-no-ack-on-refusal: ack dropped on refusal (NOT_FOUND returns nothing)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 3.96 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index f9b8f58fe..cf3dfd73c 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -41,14 +41,14 @@ export class ChatGateway {
+   async send(
+     @ConnectedSocket() socket: RealtimeSocket,
+     @Unparsed() body: unknown,
+-  ): Promise<ChatSendAck> {
++  ): Promise<ChatSendAck | undefined> {
+     const parsed = chatSendSchema.safeParse(body);
+     if (!parsed.success) return { ok: false, code: 'VALIDATION_FAILED' };
+     const { actor } = socket.data;
+     if (!this.limiter.hit(actor.userId, SENDS_PER_USER).allowed)
+       return { ok: false, code: 'RATE_LIMITED' };
+     const sent = await this.chat.send(actor, parsed.data);
+-    if (!sent) return { ok: false, code: 'NOT_FOUND' };
++    if (!sent) return undefined;
+     const { customerId, sandboxId } = sent.thread;
+     const scopes = sandboxId === null ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
+     this.server
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 22685ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token 20007ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:59:20
+   Duration  23.85s (tests 96%, import 3%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token
+TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/chat/chat.int.test.ts:176:5
+    174|     });
+    175|
+    176|     it('answers chat.send for every caller and thread as its row says,…
+       |     ^
+    177|       const handled = new GatewayMetadataExplorer(new MetadataScanner(…
+    178|         .explore(app.get(ChatGateway))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 24s

@@ -1,0 +1,56 @@
+# m13-staff-read-on-read-scope: staffReadAt set by any admin who may read (seed thread marked read by every sandbox admin)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 2.68 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..f9857c37b 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -98,7 +98,7 @@ export class ChatService {
+     });
+     if (!thread) throw new AppError('NOT_FOUND', 'No such thread.');
+     await this.prisma.chatThread.updateMany({
+-      where: { id: threadId, ...scopeFor(actor, 'write') },
++      where: { id: threadId, ...scopeFor(actor, 'read') },
+       data: { staffReadAt: this.clock.now() },
+     });
+     const messages = await this.prisma.chatMessage.findMany({
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 2566ms
+   ❯ chat (13)
+     ❯ HTTP (6)
+       × shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404 83ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:59:45
+   Duration  3.71s (tests 73%, import 19%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404
+AssertionError: expected 2026-12-19T22:01:14.148Z to deeply equal 2026-12-19T22:00:08.148Z
+
+- Expected
++ Received
+
+- 2026-12-19T22:00:08.148Z
++ 2026-12-19T22:01:14.148Z
+
+ ❯ src/modules/chat/chat.int.test.ts:383:35
+    381|       clock.ms += 1_000;
+    382|       expect((await messages('sandbox2Admin', seed)).status).toBe(200);
+    383|       expect(await staffReadAt()).toEqual(before);
+       |                                   ^
+    384|       expect((await messages('realAdmin', seed)).status).toBe(200);
+    385|       expect(await staffReadAt()).toEqual(new Date(clock.ms));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 4s

@@ -1,0 +1,32 @@
+# m10b-admin-list-unscoped-authz-only: scopeFor dropped from the admin list, authz matrix alone
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int test/authz/authz-matrix.int.test.ts
+load 3.96 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..6314145d1 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -75,7 +75,7 @@ export class ChatService {
+ 
+   async adminThreads(actor: Actor, query: ChatPageQuery): Promise<AdminChatThreadView[]> {
+     const threads = await this.prisma.chatThread.findMany({
+-      where: { ...scopeFor(actor, 'read'), lastMessageAt: { not: null } },
++      where: { lastMessageAt: { not: null } },
+       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+       include: { customer: { select: { id: true, name: true } } },
+       ...page(query),
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  21:59:09
+   Duration  5.52s (tests 81%, import 15%, transform 4%)
+
+(node:1354587) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+exit 0 (SURVIVED) 6s

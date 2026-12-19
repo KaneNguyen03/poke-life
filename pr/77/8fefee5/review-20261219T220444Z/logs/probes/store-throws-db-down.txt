@@ -1,0 +1,38 @@
+$ scripts/docker.sh compose -f infra/compose.dev.yml stop db
+ Container <db-project>-db-1 Stopping 
+ Container <db-project>-db-1 Stopped 
+exit=0
+$ probe.mjs storefail (R sends while the database is stopped, waits 8 s for an ack)
+ack {"noAck":"operation has timed out"} after ms 8008
+exception events [{"status":"error","message":"Internal server error","cause":{"pattern":"chat.send","data":{"body":"QA-DB-DOWN-91c2"}}}]
+still connected true
+next send {"noAck":"operation has timed out"}
+exit=0
+$ scripts/docker.sh compose -f infra/compose.dev.yml start db
+ Container <db-project>-db-1 Starting 
+ Container <db-project>-db-1 Started 
+exit=0
+--- API log lines during the probe (first 12):
+[Nest] 1327542  - 12/19/2026, 9:53:08 PM   ERROR [PaymentExpiryScheduler] payment_expiry_failed
+PrismaClientKnownRequestError: 
+Invalid `prisma.payment.findMany()` invocation:
+
+
+Can't reach database server at <host>:<port>
+    at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async PaymentExpiry.run (file://<scratch>/clone/apps/api/dist/modules/payments/payment-expiry.js:40:24)
+--- body in API log: 0 line(s)
+$ after db start: readyz
+{"status":"ok"}
+$ probe.mjs storefail with a normal body (recovery)
+ack {"ok":true,"message":{"id":"fe46e9ef-16d2-4d1a-b230-d0d948517ea8","threadId":"369a9076-0ab5-4de3-8e23-5fb08a9c3eb4","fromStaff":false,"body":"QA-after-restart","createdAt":"2026-12-19T21:53:45.626Z"}} after ms 61
+exception events []
+still connected true
+next send ok:369a9076
+$ psql: rows with the probe bodies
+after the failure|2
+QA-after-restart|1

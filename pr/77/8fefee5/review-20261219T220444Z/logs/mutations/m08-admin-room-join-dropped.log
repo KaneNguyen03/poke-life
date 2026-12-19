@@ -1,0 +1,114 @@
+# m08-admin-room-join-dropped: room join dropped: admins join no admin room
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.04 waited 0s
+
+diff --git a/apps/api/src/modules/realtime/realtime.gateway.ts b/apps/api/src/modules/realtime/realtime.gateway.ts
+index 2476f6bce..e288ed68b 100644
+--- a/apps/api/src/modules/realtime/realtime.gateway.ts
++++ b/apps/api/src/modules/realtime/realtime.gateway.ts
+@@ -108,7 +108,7 @@ export class RealtimeGateway
+   handleConnection(socket: RealtimeSocket): void {
+     const { actor, expiresAt } = socket.data;
+     const admins = actor.role === 'ADMIN' ? this.watching.adminScopes(actor).map(adminRoom) : [];
+-    void socket.join([userRoom(actor.userId), ...admins]);
++    void socket.join([userRoom(actor.userId)]);
+     const expiry = setTimeout(() => {
+       socket.disconnect(true);
+     }, expiresAt.getTime() - this.clock.now().getTime());
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 3 failed) 7787ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing 2216ms
+       × delivers a real customer’s message to the real admin and to no sandbox admin 2041ms
+       × refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first 2065ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 10 passed (13)
+   Start at  21:58:47
+   Duration  9.16s (tests 87%, import 10%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing
+AssertionError: expected [ 1, +0, +0 ] to deeply equal [ 1, 1, 1 ]
+
+- Expected
++ Received
+
+  [
+    1,
+-   1,
+-   1,
++   0,
++   0,
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:149:10
+    147|       await expect
+    148|         .poll(() => [customer.length, ownAdminSeen.length, realAdmin.l…
+    149|         .toEqual([1, 1, 1]);
+       |          ^
+    150|       expect(realAdmin).toEqual(ownAdminSeen);
+    151|       expect(customer).toEqual(ownAdminSeen);
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/modules/chat/chat.int.test.ts:147:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a real customer’s message to the real admin and to no sandbox admin
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ settle src/modules/chat/chat.int.test.ts:82:49
+     80|
+     81|   async function settle(seen: () => number, count = 1): Promise<void> {
+     82|     await expect.poll(seen, { timeout: 2_000 }).toBe(count);
+       |                                                 ^
+     83|     await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+     84|   }
+ ❯ src/modules/chat/chat.int.test.ts:172:13
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ settle src/modules/chat/chat.int.test.ts:82:5
+ ❯ src/modules/chat/chat.int.test.ts:172:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first
+AssertionError: expected +0 to be 6 // Object.is equality
+
+- Expected
++ Received
+
+- 6
++ 0
+
+ ❯ settle src/modules/chat/chat.int.test.ts:82:49
+     80|
+     81|   async function settle(seen: () => number, count = 1): Promise<void> {
+     82|     await expect.poll(seen, { timeout: 2_000 }).toBe(count);
+       |                                                 ^
+     83|     await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+     84|   }
+ ❯ src/modules/chat/chat.int.test.ts:332:13
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ settle src/modules/chat/chat.int.test.ts:82:5
+ ❯ src/modules/chat/chat.int.test.ts:332:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+exit 1 (killed) 10s

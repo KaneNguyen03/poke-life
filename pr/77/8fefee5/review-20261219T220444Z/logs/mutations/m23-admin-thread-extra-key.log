@@ -1,0 +1,31 @@
+# m23-admin-thread-extra-key: admin thread rows carry a key the strict contract refuses (sandboxId)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts test/authz/authz-matrix.int.test.ts
+load 1.88 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..3e29fe462 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -85,6 +85,7 @@ export class ChatService {
+       lastMessageAt: iso(thread.lastMessageAt),
+       unread: unread(thread.lastMessageAt, thread.staffReadAt),
+       customer: thread.customer,
++      sandboxId: thread.sandboxId,
+     }));
+   }
+ 
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+   Start at  22:00:51
+   Duration  9.17s (tests 82%, import 14%, transform 3%)
+
+(node:1360011) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+exit 0 (SURVIVED) 10s

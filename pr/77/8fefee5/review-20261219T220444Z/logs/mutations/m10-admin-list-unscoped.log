@@ -1,0 +1,60 @@
+# m10-admin-list-unscoped: scopeFor dropped from the admin list
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 4.14 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..6314145d1 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -75,7 +75,7 @@ export class ChatService {
+ 
+   async adminThreads(actor: Actor, query: ChatPageQuery): Promise<AdminChatThreadView[]> {
+     const threads = await this.prisma.chatThread.findMany({
+-      where: { ...scopeFor(actor, 'read'), lastMessageAt: { not: null } },
++      where: { lastMessageAt: { not: null } },
+       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+       include: { customer: { select: { id: true, name: true } } },
+       ...page(query),
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 2700ms
+   ❯ chat (13)
+     ❯ HTTP (6)
+       × shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404 57ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:59:04
+   Duration  3.88s (tests 73%, import 18%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404
+AssertionError: expected [ …(4) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "41880afd-0f31-40c6-a177-d12fad3c8596",
++   "6a6ac26c-353c-46eb-8b91-d1e260b71989",
++   "99f8a223-426b-40a5-b885-71f3f236f5a6",
+    "b399a62c-03c1-43bd-9174-0c3ec5281720",
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:374:45
+    372|           .sort();
+    373|       expect(await listed('realAdmin')).toEqual(expect.arrayContaining…
+    374|       expect(await listed('sandbox1Admin')).toEqual([thread1, seed].so…
+       |                                             ^
+    375|       expect(await listed('sandbox2Admin')).toEqual([seed]);
+    376|       const messages = (admin: Caller | undefined, thread: string) =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 4s

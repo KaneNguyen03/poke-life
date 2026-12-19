@@ -1,0 +1,83 @@
+# m03-sender-from-event: senderId taken from the event
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.13 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..67ed97cee 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -110,7 +110,7 @@ export class ChatService {
+   }
+ 
+   /** Null when the actor may not write to that thread: another's, outside the scope, or none named. */
+-  async send(actor: Actor, { threadId, body }: ChatSend): Promise<SentMessage | null> {
++  async send(actor: Actor, { threadId, body, senderId: claimed }: ChatSend): Promise<SentMessage | null> {
+     const fromStaff = actor.role === 'ADMIN';
+     const thread = fromStaff
+       ? await this.writableThread(actor, threadId)
+@@ -122,7 +122,7 @@ export class ChatService {
+         data: {
+           id: randomUUID(),
+           threadId: thread.id,
+-          senderId: actor.userId,
++          senderId: claimed ?? actor.userId,
+           body,
+           createdAt: at,
+         },
+diff --git a/packages/contracts/src/chat.ts b/packages/contracts/src/chat.ts
+index 6bd0a4cbb..d5f7de8f8 100644
+--- a/packages/contracts/src/chat.ts
++++ b/packages/contracts/src/chat.ts
+@@ -41,6 +41,7 @@ export type ChatPageQuery = z.infer<typeof chatPageQuerySchema>;
+  * the thread. Unknown keys such as `senderId` are dropped: the sender is the socket's user.
+  */
+ export const chatSendSchema = z.object({
++  senderId: z.uuid().optional(),
+   threadId: z.uuid().optional(),
+   body: z
+     .string()
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 3464ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × ignores a spoofed senderId: the sender is the socket’s user 63ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:58:18
+   Duration  4.75s (tests 76%, import 16%, transform 8%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > ignores a spoofed senderId: the sender is the socket’s user
+AssertionError: expected { ok: true, message: { …(5) } } to match object { ok: true, …(1) }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "message": {
+-     "fromStaff": true,
++     "fromStaff": false,
+    },
+    "ok": true,
+  }
+
+ ❯ src/modules/chat/chat.int.test.ts:304:25
+    302|         senderId: actors.customerA.userId,
+    303|       });
+    304|       expect(fromAdmin).toMatchObject({ ok: true, message: { fromStaff…
+       |                         ^
+    305|       const ids = [fromCustomer, fromAdmin].map((ack) => (ack.ok ? ack…
+    306|       const stored = await schema.prisma.chatMessage.findMany({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

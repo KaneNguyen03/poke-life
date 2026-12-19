@@ -1,0 +1,9 @@
+$ scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -d <db> -c select (select count(*) from sandboxes where id='214a28da-db49-4928-8638-ae2de22d4a02') sandboxes, (select count(*) from users where sandbox_id='214a28da-db49-4928-8638-ae2de22d4a02') users, (select count(*) from chat_threads where sandbox_id='214a28da-db49-4928-8638-ae2de22d4a02') threads, (select count(*) from chat_messages m join chat_threads t on t.id=m.thread_id where t.sandbox_id='214a28da-db49-4928-8638-ae2de22d4a02') messages, (select count(*) from chat_messages m where m.thread_id=(select thread_id from chat_messages where body='Is the salmon fresh today?' limit 1)) messages_by_thread_id;
+ sandboxes | users | threads | messages | messages_by_thread_id 
+-----------+-------+---------+----------+-----------------------
+         0 |     0 |       0 |        0 |                     0
+(1 row)
+
+exit=0
+thread rows by id|0
+message rows by thread id|0

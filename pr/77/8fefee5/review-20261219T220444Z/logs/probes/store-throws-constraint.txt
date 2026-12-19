@@ -1,0 +1,51 @@
+$ psql: ALTER TABLE chat_messages ADD CONSTRAINT qa_probe_fail CHECK (body <> 'QA-STORE-FAIL-7f3a') NOT VALID
+ALTER TABLE
+$ probe.mjs storefail (R sends the body the probe constraint refuses, waits 8 s for an ack)
+ack {"noAck":"operation has timed out"} after ms 8008
+exception events [{"status":"error","message":"Internal server error","cause":{"pattern":"chat.send","data":{"body":"QA-STORE-FAIL-7f3a"}}}]
+still connected true
+next send ok:369a9076
+exit=0
+rows stored with that body: 0
+$ psql: ALTER TABLE chat_messages DROP CONSTRAINT qa_probe_fail
+ALTER TABLE
+--- API log lines written during the probe:
+[Nest] 1327542  - 12/19/2026, 9:52:17 PM   ERROR [WsExceptionsHandler] PrismaClientKnownRequestError: 
+Invalid `prisma.chatMessage.create()` invocation:
+
+
+Database error. Code: `23514`. Message: `new row for relation "chat_messages" violates check constraint "qa_probe_fail"`
+    at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:99:6921) {
+  code: 'P2039',
+  meta: {
+    modelName: 'ChatMessage',
+    driverAdapterError: DriverAdapterError: new row for relation "chat_messages" violates check constraint "qa_probe_fail"
+        at PgTransaction.onError (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+        at PgTransaction.performIO (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async PgTransaction.queryRaw (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:595:30)
+        at async <scratch>/clone/node_modules/@prisma/client/runtime/client.js:11:70479
+        at async e.run (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:11:69220)
+        at async e.execute (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:57:815)
+        at async yr.requestBatch (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:58:3742)
+        at async <scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:6606 {
+      cause: {
+        originalCode: '23514',
+        originalMessage: 'new row for relation "chat_messages" violates check constraint "qa_probe_fail"',
+        kind: 'postgres',
+        code: '23514',
+        severity: 'ERROR',
+        message: 'new row for relation "chat_messages" violates check constraint "qa_probe_fail"',
+        detail: 'Failing row contains (1d5a8c21-982e-44de-b56e-eb7ad1960bee, 369a9076-0ab5-4de3-8e23-5fb08a9c3eb4, 0193f000-0000-7000-8000-0000000cc001, QA-STORE-FAIL-7f3a, 2026-12-19 21:52:17.348).',
+        column: undefined,
+        hint: undefined
+      }
+    }
+  },
+  clientVersion: '7.10.1'
+}
+--- does the API log hold the message body? 1 line(s)

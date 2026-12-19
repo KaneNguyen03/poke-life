@@ -1,0 +1,66 @@
+# m01-limit-6: rate limit off by one: 6 per 10 s
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.87 waited 45s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index f9b8f58fe..5fedb2d6e 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -19,7 +19,7 @@ import {
+ } from '../realtime/realtime.gateway.js';
+ import { ChatService } from './chat.service.js';
+ 
+-const SENDS_PER_USER = { limit: 5, windowMs: 10_000 };
++const SENDS_PER_USER = { limit: 6, windowMs: 10_000 };
+ 
+ /**
+  * `chat.send` on `/rt`, whose handshake the realtime gateway authenticates. A stored message goes
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 4297ms
+   ❯ chat (13)
+     ❯ chat.send and chat.message (6)
+       × refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first 77ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:57:49
+   Duration  6.59s (tests 68%, import 20%, transform 12%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first
+AssertionError: expected { ok: true, message: { …(5) } } to deeply equal { ok: false, code: 'RATE_LIMITED' }
+
+- Expected
++ Received
+
+  {
+-   "code": "RATE_LIMITED",
+-   "ok": false,
++   "message": {
++     "body": "sixth",
++     "createdAt": "2026-12-19T21:58:46.572Z",
++     "fromStaff": false,
++     "id": "eba7a05d-a612-4a51-9a77-24399eaf2afc",
++     "threadId": "168c7bcb-5462-43ba-85ab-0a3b186b4b41",
++   },
++   "ok": true,
+  }
+
+ ❯ src/modules/chat/chat.int.test.ts:326:53
+    324|         answers.push(await send(socket, { body: `message ${String(answ…
+    325|       expect(answers.map(({ ok }) => ok)).toEqual([true, true, true, t…
+    326|       expect(await send(second, { body: 'sixth' })).toEqual(RATE_LIMIT…
+       |                                                     ^
+    327|       expect(await send(await connected(actors.customerB), { body: 'B …
+    328|         expect.objectContaining({ ok: true }),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 8s

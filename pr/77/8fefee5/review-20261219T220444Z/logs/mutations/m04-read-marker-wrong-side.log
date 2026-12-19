@@ -1,0 +1,59 @@
+# m04-read-marker-wrong-side: read marker set on send for the wrong side
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 4.96 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 8f3c66162..2c80c8ade 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -129,7 +129,7 @@ export class ChatService {
+       }),
+       this.prisma.chatThread.update({
+         where: { id: thread.id },
+-        data: { lastMessageAt: at, ...(fromStaff ? { staffReadAt: at } : { customerReadAt: at }) },
++        data: { lastMessageAt: at, ...(fromStaff ? { customerReadAt: at } : { staffReadAt: at }) },
+       }),
+     ]);
+     return { thread, message: messageView(message, thread.customerId) };
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (13 tests | 1 failed) 3068ms
+   ❯ chat (13)
+     ❯ HTTP (6)
+       × marks a thread unread for the side that has not read the latest message, and read once that side reads the messages 49ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  21:58:23
+   Duration  4.52s (tests 71%, import 20%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > marks a thread unread for the side that has not read the latest message, and read once that side reads the messages
+AssertionError: expected [ false, true ] to deeply equal [ true, false ]
+
+- Expected
++ Received
+
+  [
+-   true,
+    false,
++   true,
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:407:67
+    405|       const threadId = await threadOf(customer);
+    406|       expect(await send(await connected(customer), { body: 'Hi' })).to…
+    407|       expect([await unreadForStaff(), await unreadForCustomer()]).toEq…
+       |                                                                   ^
+    408|       clock.ms += 1_000;
+    409|       await get(actors.realAdmin, `/admin/chat/threads/${threadId}/mes…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

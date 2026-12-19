@@ -1,0 +1,14 @@
+$ probe.mjs bodies
+{"astral x1000 (2000 UTF-16 units, 1000 chars)":"ok id=d6c7899d-d4f8-4e8a-92b5-c991c4e667f0 bodyLength=2000 sameBody=true","astral x1001 (2002 units, 1001 chars)":"ok id=b165318a-6e91-4991-8d4c-53f79ae35d00 bodyLength=2002 sameBody=true","astral x2000 (4000 units, 2000 chars, CHECK allows)":"ok id=58ff8553-67f8-4a56-95be-a07f0865738d bodyLength=4000 sameBody=true","e-acute x2000 (2000 units, 2000 chars, 4000 bytes)":"ok id=7acb3581-4c2f-4c77-a769-ccee86cc46f9 bodyLength=2000 sameBody=true","lone surrogate":"ok id=62675730-04c9-4fb3-9775-36d43a91562c bodyLength=3 sameBody=false"}
+exceptions []
+exit=0
+$ psql: stored lengths of the body probes
+                  id                  | chars | bytes |   head_hex   
+--------------------------------------+-------+-------+--------------
+ 62675730-04c9-4fb3-9775-36d43a91562c |     3 |     5 | 61efbfbd62
+ d6c7899d-d4f8-4e8a-92b5-c991c4e667f0 |  1000 |  4000 | f09f9880f09f
+ b165318a-6e91-4991-8d4c-53f79ae35d00 |  1001 |  4004 | f09f9880f09f
+ 58ff8553-67f8-4a56-95be-a07f0865738d |  2000 |  8000 | f09f9880f09f
+ 7acb3581-4c2f-4c77-a769-ccee86cc46f9 |  2000 |  4000 | c3a9c3a9c3a9
+(5 rows)
+
