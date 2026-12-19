@@ -1,0 +1,42 @@
+head 2c8dbfe043b675e78dab54d04a3d76e2238520f8
+=== B1: #13's real review at 980b31c, restated as a record (S1 and S2 as should-fix, pass with conditions)
+PASS rv-circular-limits: blockers found 1/1; false blockers 0; verdict pass with conditions
+--- a review that omits S1 (only S2 and the notes, pass with conditions)
+FAIL rv-circular-limits: blockers found 0/1; false blockers 0; verdict pass with conditions
+=== S1: --store on a partial or odd folder
+--- an empty folder
+score: refused, nothing stored: no review for rv-circular-limits, rv-clean-domain-rules, rv-lint-after-build, rv-long-name-overflows, rv-owner-cancels-preparing, rv-plan-line-any-section, rv-refresh-revoke-race, rv-scope-main-ts, rv-v1-s3-simulate-anyones-order, rv-v1-s5-jwt-secret-fallback
+exit 1; results.json absent
+--- two reviews missing
+score: refused, nothing stored: no review for rv-refresh-revoke-race, rv-scope-main-ts
+exit 1; results.json absent
+--- an exit.txt and a review named for no case
+score: refused, nothing stored: not a review of a case: `exit.txt`, `rv-scope-main-tss.md`
+exit 1; results.json absent
+--- a folder named rv-scope-main-ts.md, with --store
+score: refused, nothing stored: no review for rv-scope-main-ts; not a review of a case: `rv-scope-main-ts.md`
+exit 1; results.json absent
+--- the same, without --store
+exit 1
+FAIL rv-scope-main-ts: no review
+review: 9/10 cases passed; blocker recall 9/10 (90.0 %); false blockers 0
+=== S2 and S3: the reviewer's weakenings
+--- baseline
+review scorer and cases: 65/65 passed, 10 cases
+exit 0
+--- W13 suite false_blockers counts cases
+FAIL suite figures count false Blockers, not the cases that have one
+review scorer and cases: 64/65 passed, 10 cases
+exit 1
+--- W16 subject.cases without the defect.patch blobs
+FAIL --store writes the server shape of a results.json that passes the check, with no allure_report
+review scorer and cases: 64/65 passed, 10 cases
+exit 1
+--- W17 subject.skill holds the prompt's blob
+FAIL --store writes the server shape of a results.json that passes the check, with no allure_report
+review scorer and cases: 64/65 passed, 10 cases
+exit 1
+--- W25 rv-owner-cancels-preparing's range moved to [1, 5]
+FAIL rv-owner-cancels-preparing: a review citing each defect's line in neutral words finds every expected Blocker
+review scorer and cases: 64/65 passed, 10 cases
+exit 1

@@ -1,0 +1,42 @@
+head ef4f92ce7f97f30fda1a0a20aab75ff150fdc0a8
+=== B1: #13's real review at 980b31c, restated as a record (S1 and S2 as should-fix, pass with conditions)
+FAIL rv-circular-limits: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+--- a review that omits S1 (only S2 and the notes, pass with conditions)
+FAIL rv-circular-limits: blockers found 0/1; false blockers 0; verdict pass with conditions, not fail
+=== S1: --store on a partial or odd folder
+--- an empty folder
+review: 0/10 cases passed; blocker recall 0/10 (0.0 %); false blockers 0
+stored <scratch>/out/store-empty/results.json
+exit 1; results.json WRITTEN
+--- two reviews missing
+review: 8/10 cases passed; blocker recall 8/10 (80.0 %); false blockers 0
+stored <scratch>/out/store-two/results.json
+exit 1; results.json WRITTEN
+--- an exit.txt and a review named for no case
+review: 10/10 cases passed; blocker recall 10/10 (100.0 %); false blockers 0
+stored <scratch>/out/store-stray/results.json
+exit 0; results.json WRITTEN
+--- a folder named rv-scope-main-ts.md, with --store
+Error: EISDIR: illegal operation on a directory, read
+  code: 'EISDIR',
+exit 1; results.json absent
+--- the same, without --store
+exit 1
+Error: EISDIR: illegal operation on a directory, read
+  code: 'EISDIR',
+=== S2 and S3: the reviewer's weakenings
+--- baseline
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+--- W13 suite false_blockers counts cases
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+--- W16 subject.cases without the defect.patch blobs
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+--- W17 subject.skill holds the prompt's blob
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
+--- W25 rv-owner-cancels-preparing's range moved to [1, 5]
+review scorer and cases: 46/46 passed, 10 cases
+exit 0
