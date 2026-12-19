@@ -1,0 +1,6 @@
+$ curl -X POST $API/auth/login -H "x-poke-slot: customer" -H "x-requested-with: poke-web" -d {"email":"customer@dev.poke",...}
+access token received: 227 characters
+$ curl -X POST $API/orders -H "authorization: Bearer <token>" -H "idempotency-key: <uuid>" -d <body>
+body: {"paymentMethod":"CASH_ON_DELIVERY","contactName":"Dev Customer","phone":"0900000000","address":"1 Demo Street, District 1","lines":[{"kind":"CUSTOM_BOWL","selection":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":1},{"ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":1},{"ingredientId":"448ca21d-ab6d-8d0e-9c0c-11cfe269562e","portions":1},{"ingredientId":"ab54f79f-f04b-8429-96f6-c3a4503fd932","portions":1}],"quantity":1}],"expectedTotalVnd":115000}
+{"type":"urn:poke-life:problem:ingredient-unavailable","title":"An ingredient is unavailable","status":409,"code":"INGREDIENT_UNAVAILABLE","detail":"A custom bowl has an ingredient that is unavailable.","errors":[{"path":"lines.0","code":"UNAVAILABLE_INGREDIENT"}],"traceId":"ca83f717-1ee5-4158-8906-e3c3cef65cb5"}
+HTTP 409

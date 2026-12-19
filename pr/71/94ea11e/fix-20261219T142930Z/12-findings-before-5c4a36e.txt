@@ -1,0 +1,15 @@
+## S1. A price typed "45.000" (edit of seaweed salad, stored 12000)
+en: input "(closed)", sent: ["PATCH /api/v1/admin/ingredients/:id {\"slug\":\"seaweed-salad\",\"nameEn\":\"Seaweed salad\",\"nameVi\":\"Gỏi rong biển\",\"category\":\"TOPPING\",\"kcalPerPortion\":45,\"priceVnd\":45,\"portionGrams\":50,\"maxPortions\":3,\"tags\":[\"vegan\",\"vegetarian\"],\"isAvailable\":true}"] | state: {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\""}
+en: row now: Seaweed salad Gỏi rong biển Toppings 45 kcal 45 ₫ Available Mark unavailable Edit Archive
+vi: input "(closed)", sent: ["PATCH /api/v1/admin/ingredients/:id {\"slug\":\"seaweed-salad\",\"nameEn\":\"Seaweed salad\",\"nameVi\":\"Gỏi rong biển\",\"category\":\"TOPPING\",\"kcalPerPortion\":45,\"priceVnd\":45,\"portionGrams\":50,\"maxPortions\":3,\"tags\":[\"vegan\",\"vegetarian\"],\"isAvailable\":true}"] | state: {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\""}
+vi: row now: Gỏi rong biển Seaweed salad Món phủ 45 kcal 45 ₫ Đang bán Báo tạm hết Sửa Lưu trữ
+## S2 (C6). Enter on cucumber's Archive, then Enter again
+focus when the archive dialog opens: button "Archive"
+requests after the second Enter: ["POST /api/v1/admin/ingredients/:id/archive "]
+cucumber row: Cucumber Dưa leo Toppings 8 kcal 5,000 ₫ Archived 
+## S3. The archive dialog of tempura flakes, which Spicy Tuna holds
+dialog: Archive Tempura flakes? It stops being sold for good, and you cannot bring it back here. Orders already placed keep it. Archive Keep it
+## S4 (C2). Spicy Tuna's recipe saved after tempura flakes was archived (tuna set to 2)
+sent: ["PATCH /api/v1/admin/products/:id/recipe"]
+state: {"open":true,"focus":"button \"Save\"","invalid":[],"fieldMessages":[],"alerts":["Check the fields and try again."]}
+tuna kept: 2

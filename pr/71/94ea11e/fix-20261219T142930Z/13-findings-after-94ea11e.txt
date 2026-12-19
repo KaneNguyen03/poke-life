@@ -1,0 +1,15 @@
+## S1. A price typed "45.000" (edit of seaweed salad, stored 12000)
+en: input "45.000", sent: [] | state: {"open":true,"focus":"input \"\" name=priceVnd","invalid":["priceVnd"],"fieldMessages":["Enter a whole number, 0 or more."],"alerts":[]}
+en: row now: Seaweed salad Gỏi rong biển Toppings 45 kcal 12,000 ₫ Available Mark unavailable Edit Archive
+vi: input "45.000", sent: [] | state: {"open":true,"focus":"input \"\" name=priceVnd","invalid":["priceVnd"],"fieldMessages":["Nhập một số nguyên từ 0 trở lên."],"alerts":[]}
+vi: row now: Gỏi rong biển Seaweed salad Món phủ 45 kcal 12.000 ₫ Đang bán Báo tạm hết Sửa Lưu trữ
+## S2 (C6). Enter on cucumber's Archive, then Enter again
+focus when the archive dialog opens: button "Keep it"
+requests after the second Enter: []
+cucumber row: Cucumber Dưa leo Toppings 8 kcal 5,000 ₫ Available Mark unavailable Edit Archive
+## S3. The archive dialog of tempura flakes, which Spicy Tuna holds
+dialog: Archive Tempura flakes? Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe. Bowls that hold it now: Spicy Tuna. Archive Keep it
+## S4 (C2). Spicy Tuna's recipe saved after tempura flakes was archived (tuna set to 2)
+sent: ["PATCH /api/v1/admin/products/:id/recipe"]
+state: {"open":true,"focus":"input \"\" name=portions.1ecf2ffa-57a6-87b1-9ea8-0e86414f3d15","invalid":["portions.1ecf2ffa-57a6-87b1-9ea8-0e86414f3d15"],"fieldMessages":["Archived: set it to 0."],"alerts":[]}
+tuna kept: 2

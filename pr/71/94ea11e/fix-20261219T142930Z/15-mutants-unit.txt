@@ -1,0 +1,16 @@
+M2 | a demo admin gets the write controls (CatalogPage ignores sandboxId) | apps/web/src/features/admin/catalog/CatalogPage.tsx | exit 1 | red: ["the catalog page > gives the real admin the write controls and a demo admin the banner instead, from the admin slot's session"]
+M19 | the sandbox check inverted | apps/web/src/features/admin/catalog/CatalogPage.tsx | exit 1 | red: ["the catalog page > gives the real admin the write controls and a demo admin the banner instead, from the admin slot's session"]
+M5 | an edit clears the tags it did not show (array values not prefilled) | apps/web/src/features/admin/catalog/CatalogPage.tsx | exit 1 | red: ['the catalog screen > sends the whole rendered edit of an unavailable, tagged ingredient back unchanged']
+M6 | an edit makes an unavailable item available (checkbox always checked) | apps/web/src/features/admin/catalog/CatalogPage.tsx | exit 1 | red: ['the catalog screen > sends the whole rendered edit of an unavailable, tagged ingredient back unchanged']
+M13 | availability sends the current value, not its opposite | apps/web/src/features/admin/catalog/catalog-admin.ts | exit 1 | red: ["the admin catalog > asks for the opposite of an ingredient's availability"]
+M18 | the catalog route moves to /admin/catalogue | apps/web/src/app/routes.tsx | exit 1 | red: ['the admin catalog route > serves /admin/catalog from the catalog page, loaded with the admin chunk']
+S1-red | a price read with Number(text) again | apps/web/src/features/admin/catalog/catalog-admin.ts | exit 1 | red: ['the admin catalog > reads a price or a kcal as digits only: "45.000" is refused on its field, "45 000" is 45000']
+S2-red | no autofocus mark on "Keep it" | apps/web/src/features/admin/catalog/CatalogPage.tsx | exit 1 | red: ['the catalog screen > opens the archive dialog on "Keep it", and a form dialog on no button']
+Traceback (most recent call last):
+  File "<scratch>/mutants2.py", line 67, in <module>
+    assert original.count(old) == 1, (mid, original.count(old))
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('S3-red', 0)
+S3-red | every archive shows the product sentence | apps/web/src/features/admin/catalog/CatalogPage.tsx | exit 1 | red: ['the catalog screen > says what archiving an ingredient does, naming the signature bowls that hold it']
+S4-red-a | a refused recipe marks no field | apps/web/src/features/admin/catalog/catalog-admin.ts | exit 1 | red: ['the admin catalog > marks the portion of an ingredient the API refuses in a recipe, with what to do']
+S4-red-b | ApiError.from drops the problem's field errors | apps/web/src/shared/api/api-error.ts | exit 1 | red: ['the admin catalog > marks the portion of an ingredient the API refuses in a recipe, with what to do']
