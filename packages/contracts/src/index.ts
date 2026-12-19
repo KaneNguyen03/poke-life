@@ -137,3 +137,11 @@ export {
   type WatchAck,
   type WatchOrder,
 } from './socket.js';
+export {
+  MAX_STATS_DAYS,
+  statsQuerySchema,
+  statsSchema,
+  type RankedView,
+  type StatsQuery,
+  type StatsView,
+} from './stats.js';

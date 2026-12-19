@@ -58,6 +58,12 @@ export const routes: RouteObject[] = [
               Component: (await import('../features/admin/catalog/CatalogPage.js')).CatalogPage,
             }),
           },
+          {
+            path: 'stats',
+            lazy: async () => ({
+              Component: (await import('../features/admin/stats/StatsPage.js')).StatsPage,
+            }),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
