@@ -42,4 +42,10 @@ describe('the orders pages signed out', () => {
       { h1: ['Your orders'], signIn: true },
     ]);
   });
+
+  it('give /orders/:id one h1 during the session check', () => {
+    visitor.session = { status: 'unknown' };
+    expect(headingsOfLevelOne(render(<OrderPage />))).toEqual(['Your order']);
+    visitor.session = { status: 'signed-out' };
+  });
 });

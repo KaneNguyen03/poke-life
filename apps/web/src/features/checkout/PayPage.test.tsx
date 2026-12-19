@@ -1,12 +1,28 @@
 import type { OrderView } from '@poke-life/contracts';
+import type * as ReactQuery from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../shared/api/api-error.js';
+import { clientFor } from '../../shared/api/browser.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
+import type * as Session from '../auth/session.js';
 import { afterPayRefetch, payStateOf, simulateFailureOf } from './pay-state.js';
-import { PayView } from './PayPage.js';
-import { event, orderView, solidActions } from './test-orders.js';
+import { PayPage, PayView } from './PayPage.js';
+import { event, headingsOfLevelOne, orderView, solidActions } from './test-orders.js';
+
+const fetched = vi.hoisted((): { error: unknown } => ({ error: null }));
+
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof ReactQuery>()),
+  useQuery: () => ({ data: undefined, error: fetched.error }),
+  useQueryClient: () => ({}),
+}));
+
+vi.mock('../auth/session.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof Session>()),
+  useSession: () => ({ status: 'unknown' }),
+}));
 
 const card = (
   status: OrderView['status'],
@@ -190,5 +206,29 @@ describe('the one main action of each pay state (design §7.4.1)', () => {
       ['Try again'],
       [],
     ]);
+  });
+});
+
+describe('the pay page before its order shows', () => {
+  afterAll(() => {
+    clientFor('customer').close();
+  });
+
+  it('has exactly one h1 while loading and on an error, not found or another', () => {
+    const page = (error: unknown) => {
+      fetched.error = error;
+      return renderToStaticMarkup(
+        <I18nProvider initialLocale="en">
+          <MemoryRouter>
+            <PayPage />
+          </MemoryRouter>
+        </I18nProvider>,
+      );
+    };
+    expect(
+      [null, new ApiError(404, 'NOT_FOUND'), new ApiError(500, 'INTERNAL')].map((error) =>
+        headingsOfLevelOne(page(error)),
+      ),
+    ).toEqual([['Your order'], ['Your order'], ['Your order']]);
   });
 });

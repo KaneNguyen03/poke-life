@@ -112,6 +112,7 @@ function Detail({ term, field, children }: { term: string; field: string; childr
 export function OrderDetail({ order, cancel }: { order: OrderView; cancel: CancelControls }) {
   const { t, locale } = useI18n();
   const arrived = useArrivedEvent(order.events);
+  const [loadedStatus] = useState(order.status);
   return (
     <section
       data-testid="order"
@@ -125,7 +126,7 @@ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: Cance
         </h1>
         <span
           data-field="status"
-          className={`${statusBadgeClass(order.status)} min-h-8.5 whitespace-normal! before:size-4`}
+          className={`${statusBadgeClass(order.status, { wrap: true })} min-h-8.5 before:size-4`}
         >
           {t(`order.status.${order.status}`)}
         </span>
@@ -135,6 +136,9 @@ export function OrderDetail({ order, cancel }: { order: OrderView; cancel: Cance
           </Link>
         ) : null}
       </div>
+      <p aria-live="polite" className="sr-only">
+        {order.status === loadedStatus ? '' : t(`order.status.${order.status}`)}
+      </p>
       <CancelControl status={order.status} {...cancel} />
       <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
         <section className={SUMMARY_PANEL}>
@@ -295,9 +299,10 @@ export function OrderPage() {
     );
   if (session.status === 'unknown')
     return (
-      <div className={LOADING_ORDER}>
+      <section className={`${LOADING_ORDER} flex flex-col gap-4`}>
+        <h1>{t('order.heading')}</h1>
         <SignInFirst session={session} intro="orders.signInIntro" />
-      </div>
+      </section>
     );
   const viewer = viewerOf(session);
   return <OrderFlow key={`${viewer}:${orderId}`} viewer={viewer} orderId={orderId} />;

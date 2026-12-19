@@ -42,14 +42,19 @@ export const ERROR_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm
 
 export function OrderPending({ error }: { error: unknown }) {
   const { t } = useI18n();
-  return error ? (
-    <p role="alert" data-testid="order-error" className="text-muted">
-      {t(orderErrorKey(error))}
-    </p>
-  ) : (
-    <p role="status" className="text-muted">
-      {t('order.loading')}
-    </p>
+  return (
+    <section className="flex flex-col gap-4 wrap-break-word">
+      <h1>{t('order.heading')}</h1>
+      {error ? (
+        <p role="alert" data-testid="order-error" className="text-muted">
+          {t(orderErrorKey(error))}
+        </p>
+      ) : (
+        <p role="status" className="text-muted">
+          {t('order.loading')}
+        </p>
+      )}
+    </section>
   );
 }
 

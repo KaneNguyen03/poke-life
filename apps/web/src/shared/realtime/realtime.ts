@@ -10,12 +10,15 @@ export interface Subscriber<T> {
   onEvent: (payload: T) => void;
   /** Runs on every connection, the first included, so the subscriber fetches what it missed. */
   onConnect: () => void;
+  /** Runs when the connection drops; events are missed until the next `onConnect`. */
+  onDisconnect?: () => void;
 }
 
 interface Listener {
   event: string;
   deliver: (payload: unknown) => void;
   onConnect: () => void;
+  onDisconnect: () => void;
 }
 
 interface Live {
@@ -72,12 +75,14 @@ function connect(hub: Hub, client: ApiClient, userId: string): Live {
     for (const listener of listeners()) if (listener.event === event) listener.deliver(payload);
   });
   socket.on('connect_error', (error) => {
+    for (const listener of listeners()) listener.onDisconnect();
     if (socket.active || retried || error.message !== RETRY_WITH_A_FRESH_TOKEN) return;
     retried = true;
     rejected = sent;
     socket.connect();
   });
   socket.on('disconnect', (reason) => {
+    for (const listener of listeners()) listener.onDisconnect();
     if (reason !== 'io server disconnect') return;
     rejected = sent;
     socket.connect();
@@ -118,6 +123,9 @@ export function subscribe<T>(
     },
     onConnect: () => {
       subscriber.onConnect();
+    },
+    onDisconnect: () => {
+      subscriber.onDisconnect?.();
     },
   };
   const hub = hubs.get(client) ?? start(client);
