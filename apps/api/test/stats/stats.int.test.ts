@@ -104,8 +104,8 @@ describe('GET /admin/stats (design §7.3)', () => {
       [guest1, [side('gyoza', 1)], 60_000, 'DELIVERED', '2026-12-02T04:00:00Z'],
       [
         guest2,
-        [side('gyoza', 2), bowl(greensShrimp, 1)],
-        202_000,
+        [side('gyoza', 2), bowl(greensShrimp, 2)],
+        299_000,
         'DELIVERED',
         '2026-12-02T05:00:00Z',
       ],
@@ -127,8 +127,8 @@ describe('GET /admin/stats (design §7.3)', () => {
 
   it('revenue counts only DELIVERED orders and matches a hand-computed total', async () => {
     const view = await stats(realAdmin);
-    expect(revenue(view)).toEqual(['2026-12-01 607000', '2026-12-02 512000', '2026-12-03 289000']);
-    expect(view.revenueByDay.reduce((sum, day) => sum + day.revenueVnd, 0)).toBe(1_408_000);
+    expect(revenue(view)).toEqual(['2026-12-01 607000', '2026-12-02 609000', '2026-12-03 289000']);
+    expect(view.revenueByDay.reduce((sum, day) => sum + day.revenueVnd, 0)).toBe(1_505_000);
   });
 
   it('an order at 23:30 UTC falls on the next local day, and a range ends at local midnight', async () => {
@@ -136,7 +136,7 @@ describe('GET /admin/stats (design §7.3)', () => {
       '2026-12-01 607000',
     ]);
     expect(revenue(await stats(realAdmin, '?from=2026-12-02&to=2026-12-02'))).toEqual([
-      '2026-12-02 512000',
+      '2026-12-02 609000',
     ]);
     expect((await stats(realAdmin, '?from=2026-12-04&to=2026-12-04')).ordersByStatus).toEqual({
       ...ZERO_STATUSES,
@@ -154,11 +154,11 @@ describe('GET /admin/stats (design §7.3)', () => {
       averageBowlKcal: null,
     });
     expect(named(await stats(admin2))).toEqual({
-      revenueByDay: ['2026-12-01 0', '2026-12-02 202000', '2026-12-03 40000'],
+      revenueByDay: ['2026-12-01 0', '2026-12-02 299000', '2026-12-03 40000'],
       ordersByStatus: { ...ZERO_STATUSES, DELIVERED: 2 },
-      averageOrderVnd: 121_000,
+      averageOrderVnd: 169_500,
       topProducts: ['Vegetable gyoza 2', 'Miso soup 1'],
-      topIngredients: ['Mango 1', 'Mixed greens 1', 'Ponzu 1', 'Shrimp 1'],
+      topIngredients: ['Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2'],
       averageBowlKcal: 195,
     });
   });
@@ -171,7 +171,7 @@ describe('GET /admin/stats (design §7.3)', () => {
       DELIVERED: 8,
       CANCELLED: 1,
     });
-    expect(view.averageOrderVnd).toBe(176_000);
+    expect(view.averageOrderVnd).toBe(188_125);
   });
 
   it('ranks the top 5 products and custom-bowl ingredients by quantity, and averages kcal per custom bowl (not per order), from DELIVERED orders', async () => {
@@ -184,13 +184,13 @@ describe('GET /admin/stats (design §7.3)', () => {
       'Matcha mochi 1',
     ]);
     expect(ranked(view.topIngredients)).toEqual([
-      'Ponzu 3',
+      'Ponzu 4',
       'Salmon 3',
       'Avocado 2',
       'Brown rice 2',
       'Cucumber 2',
     ]);
-    expect(view.averageBowlKcal).toBe(456);
+    expect(view.averageBowlKcal).toBe(413);
   });
 
   it('answers a range without orders with zeros and no averages', async () => {
