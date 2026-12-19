@@ -5,10 +5,12 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { isValidResults } from '../../scripts/qa/eval-results.mjs';
 import { validate } from '../../scripts/qa/review-verdict.mjs';
 
@@ -47,6 +49,7 @@ export class Refused extends Error {}
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isPositive = (v) => Number.isInteger(v) && v > 0;
+const fits = (pattern, v) => typeof v === 'string' && pattern.test(v);
 
 function specProblems(spec, at) {
   if (!isObject(spec)) return [`${at} is not an object`];
@@ -63,7 +66,7 @@ function specProblems(spec, at) {
   where.forEach((w, i) => {
     const [from, to, ...more] = Array.isArray(w?.lines) ? w.lines : [];
     if (
-      !/^[^\s:]+$/.test(w?.file ?? '') ||
+      !fits(/^[^\s:]+$/, w?.file) ||
       !isPositive(from) ||
       !isPositive(to) ||
       from > to ||
@@ -84,13 +87,13 @@ export function caseProblems(c, folder, ownPatch) {
   const out = Object.keys(c)
     .filter((k) => !CASE_KEYS.includes(k))
     .map((k) => `unknown key ${k}`);
-  if (!ID.test(c.id ?? '') || c.id !== folder) out.push(`id is not the folder name ${folder}`);
+  if (!fits(ID, c.id) || c.id !== folder) out.push(`id is not the folder name ${folder}`);
   for (const k of ['source', 'title']) if (!isText(c[k])) out.push(`${k} is missing`);
   if (typeof c.body !== 'string') out.push('body is not a string');
-  if (!/^https:\/\/\S+$/.test(c.link ?? '')) out.push('link is not an https link');
+  if (!fits(/^https:\/\/\S+$/, c.link)) out.push('link is not an https link');
   for (const k of ['base', 'head'])
-    if (!COMMIT.test(c[k] ?? '')) out.push(`${k} is not a 40-character commit`);
-  if (c.planted !== undefined && !ID.test(c.planted)) out.push('planted is not a case id');
+    if (!fits(COMMIT, c[k])) out.push(`${k} is not a 40-character commit`);
+  if (c.planted !== undefined && !fits(ID, c.planted)) out.push('planted is not a case id');
   if (c.planted !== undefined && ownPatch)
     out.push('names a planted case and has its own defect.patch');
   const patched = c.planted !== undefined || ownPatch;
@@ -119,7 +122,10 @@ export function caseProblems(c, folder, ownPatch) {
 
 export function loadCases(dir = CASES) {
   const problems = [];
-  const cases = readdirSync(dir, { withFileTypes: true })
+  const entries = readdirSync(dir, { withFileTypes: true });
+  for (const e of entries)
+    if (!e.isDirectory()) problems.push(`${e.name}: not a plain folder, so not a case`);
+  const cases = entries
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
     .sort()
@@ -163,6 +169,19 @@ const inWords = (finding, spec) =>
   spec.words.every((group) => group.some((w) => wordsOf(finding).includes(w.toLowerCase())));
 export const matches = (finding, spec) => atPlace(finding, spec) || inWords(finding, spec);
 
+function distinctMatches(specs, findings) {
+  const specOf = new Map();
+  const claim = (s, seen) =>
+    findings.some((f, i) => {
+      if (seen.has(i) || !matches(f, specs[s])) return false;
+      seen.add(i);
+      if (specOf.has(i) && !claim(specOf.get(i), seen)) return false;
+      specOf.set(i, s);
+      return true;
+    });
+  return specs.filter((_, s) => claim(s, new Set())).length;
+}
+
 export function scoreCase(c, review) {
   const wanted = c.expected.filter((s) => s.severity === 'blocker');
   const missed = (detail) => ({
@@ -178,18 +197,18 @@ export function scoreCase(c, review) {
   if (problems.length)
     return missed(`the verdict record is not valid (${problems.length}): ${problems[0]}`);
   const reported = record.findings.filter((f) => f.severity === 'blocker');
-  const found = wanted.filter((s) => reported.some((f) => matches(f, s)));
+  const found = distinctMatches(wanted, reported);
   const allowed = [...c.expected, ...(c.extras ?? [])];
   const unmatched = reported.filter((f) => !allowed.some((s) => matches(f, s)));
   const verdictOk = c.verdicts.includes(record.verdict);
   return {
     id: c.id,
-    passed: found.length === wanted.length && !unmatched.length && verdictOk,
+    passed: found === wanted.length && !unmatched.length && verdictOk,
     expected: wanted.length,
-    found: found.length,
+    found,
     falseBlockers: unmatched.length,
     detail: [
-      `blockers found ${found.length}/${wanted.length}`,
+      `blockers found ${found}/${wanted.length}`,
       `false blockers ${unmatched.length}${unmatched.length ? ` (${unmatched.map((f) => f.id).join(', ')})` : ''}`,
       `verdict ${record.verdict}${verdictOk ? '' : `, not ${c.verdicts.join(' or ')}`}`,
     ].join('; '),
@@ -243,41 +262,35 @@ function resultsFile({ scored, metrics }, opts) {
     subject: {
       model: opts.model,
       skill: blobOf(join(ROOT, SKILL)),
-      prompt: blobOf(opts.prompt),
+      prompt: blobOf(resolve(opts.prompt)),
       cases: Object.fromEntries(filesUnder(CASES).map((f) => [relative(CASES, f), blobOf(f)])),
     },
     ...(opts.allure === undefined ? {} : { allure_report: opts.allure }),
   };
 }
 
-function parseArgs(argv) {
-  const takes = {
-    '--store': 'store',
-    '--model': 'model',
-    '--prompt': 'prompt',
-    '--ref': 'ref',
-    '--allure-report': 'allure',
-  };
-  const opts = {};
-  const rest = [];
-  for (let i = 0; i < argv.length; i++) {
-    if (!(argv[i] in takes)) {
-      rest.push(argv[i]);
-      continue;
-    }
-    if (i + 1 >= argv.length) return null;
-    opts[takes[argv[i]]] = argv[++i];
+const OPTIONS = Object.fromEntries(
+  ['store', 'model', 'prompt', 'ref', 'allure-report'].map((name) => [name, { type: 'string' }]),
+);
+
+function optionsOf(argv) {
+  let parsed;
+  try {
+    parsed = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  } catch {
+    return null;
   }
-  if (rest.length !== 1 || rest[0].startsWith('-')) return null;
-  const storing = opts.store !== undefined;
-  if (storing !== (opts.model !== undefined && opts.prompt !== undefined)) return null;
-  if (!storing && (opts.ref !== undefined || opts.allure !== undefined)) return null;
-  return { ...opts, reviews: rest[0] };
+  const { values, positionals } = parsed;
+  if (positionals.length !== 1) return null;
+  const storing = values.store !== undefined;
+  if (storing !== (values.model !== undefined && values.prompt !== undefined)) return null;
+  if (!storing && (values.ref !== undefined || values['allure-report'] !== undefined)) return null;
+  return { ...values, allure: values['allure-report'], reviews: positionals[0] };
 }
 
 function main(argv) {
   const started = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-  const opts = parseArgs(argv);
+  const opts = optionsOf(argv);
   if (!opts) {
     console.error(USAGE);
     process.exit(2);
@@ -286,6 +299,14 @@ function main(argv) {
     console.error(
       `score: refused, nothing stored: --allure-report is not "<project> report <n>" ([a-z0-9-]+ report [0-9]+)`,
     );
+    process.exit(1);
+  }
+  if (!statSync(opts.reviews, { throwIfNoEntry: false })?.isDirectory()) {
+    console.error(`score: cannot score: ${opts.reviews} is not a folder of reviews`);
+    process.exit(2);
+  }
+  if (opts.prompt !== undefined && !statSync(opts.prompt, { throwIfNoEntry: false })?.isFile()) {
+    console.error('score: refused, nothing stored: --prompt names no file');
     process.exit(1);
   }
   let cases;

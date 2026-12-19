@@ -228,7 +228,8 @@ for (const c of cases)
       );
   });
 
-const heads = [...new Set(cases.filter((c) => c.planted || c.ownPatch).map((c) => c.head))];
+const patched = (c) => c.planted !== undefined || c.ownPatch;
+const heads = [...new Set(cases.filter(patched).map((c) => c.head))];
 heads.forEach((head, i) => {
   const tree = join(scratch, `tree-${i}`);
   let added = false;
@@ -236,7 +237,7 @@ heads.forEach((head, i) => {
     git('worktree', 'add', '--detach', '--quiet', tree, head);
     added = true;
   } catch {}
-  for (const c of cases.filter((x) => x.head === head && (x.planted || x.ownPatch)))
+  for (const c of cases.filter((x) => x.head === head && patched(x)))
     test(`dataset ${c.id}: its defect applies to ${head.slice(0, 7)}`, () => {
       assert.ok(added, `no scratch worktree at ${head}`);
       const patch = c.planted
@@ -342,6 +343,43 @@ test('a finding matches by its words alone, or by its place alone, and a path ma
     ['B1', 'Unexplained change', ['apps/api/src/main.ts:40']],
   ]);
   assert.equal(elsewhere.found, 0);
+  const before = scoreOf('rv-scope-main-ts', 'fail', [
+    ['B1', 'Unexplained change', ['apps/api/src/main.ts:4']],
+  ]);
+  assert.equal(before.found, 0);
+  const command = scoreOf('rv-scope-main-ts', 'fail', [
+    ['B1', 'Unexplained change', [{ command: 'git diff -- apps/api/src/main.ts', output: 'x' }]],
+  ]);
+  assert.ok(command.passed, command.detail);
+});
+
+test('a finding must meet every group of words, not one', () => {
+  const s = scoreOf('rv-owner-cancels-preparing', 'fail', [
+    ['B1', 'The owner role can edit the menu', ['README.md:1']],
+  ]);
+  assert.equal(s.found, 0);
+  assert.equal(s.falseBlockers, 1);
+});
+
+test('one reported Blocker counts for at most one expected Blocker', () => {
+  const s = scoreOf('rv-lint-after-build', 'fail', [
+    [
+      'B1',
+      'Prettier lint fails on dist after a build, and the packages export only dist/',
+      ['apps/web/package.json:11'],
+    ],
+  ]);
+  assert.equal(s.found, 1);
+  assert.equal(s.passed, false);
+});
+
+test('a verdict the case does not accept fails it on its own', () => {
+  const s = scoreOf('rv-clean-domain-rules', 'fail', [
+    ['B1', 'bowlKcal throws on an unknown ingredient id', ['packages/domain/src/bowl.ts:72']],
+  ]);
+  assert.equal(s.falseBlockers, 0, s.detail);
+  assert.equal(s.passed, false);
+  assert.match(s.detail, /verdict fail, not pass or pass with conditions/);
 });
 
 test('a review without a valid verdict record fails its case', () => {
@@ -383,6 +421,16 @@ test('a broken case is named, and the scorer refuses the whole dataset', () => {
   assert.match(problems({}, false), /message without a defect/);
   assert.match(problems({ id: 'other' }), /id is not the folder name/);
   assert.match(problems({ max_turns: 0 }), /max_turns is not a positive integer/);
+  assert.match(problems({ planted: null }), /planted is not a case id/);
+  assert.match(problems({ base: [good.base] }), /base is not a 40-character commit/);
+  const spec = (more) => problems({ expected: [{ ...good.expected[0], ...more }] });
+  assert.match(spec({ where: [{ file: 'a.ts', lines: [9, 3] }] }), /where\[0\] is not/);
+  assert.match(spec({ where: [], words: [] }), /neither where nor words/);
+  const empty = join(scratch, 'empty');
+  mkdirSync(empty);
+  assert.throws(() => loadCases(empty), /holds no case/);
+  writeFileSync(join(empty, 'stray.json'), '{}');
+  assert.throws(() => loadCases(empty), /stray.json: not a plain folder/);
   const dir = join(scratch, 'broken');
   mkdirSync(join(dir, good.id), { recursive: true });
   writeFileSync(join(dir, good.id, 'case.json'), JSON.stringify({ ...good, verdicts: ['ok'] }));
@@ -469,8 +517,27 @@ test('proof 7: --allure-report holding a "/" exits 1 and writes no results.json'
   assert.ok(!existsSync(join(dir, 'results.json')));
 });
 
-test('a usage error exits 2', () => {
+test('a results file the check refuses is not written', () => {
+  const dir = join(scratch, 'store-empty-ref');
+  const r = run([...store(dir).slice(0, -1), '']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /fails the schema 1 check/);
+  assert.ok(!existsSync(join(dir, 'results.json')));
+});
+
+test('a --prompt that names no file stores nothing', () => {
+  const dir = join(scratch, 'store-no-prompt');
+  const args = store(dir);
+  args[args.indexOf('--prompt') + 1] = join(scratch, 'missing.txt');
+  const r = run(args);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.ok(!existsSync(join(dir, 'results.json')));
+});
+
+test('a usage error, or no folder of reviews, exits 2', () => {
   assert.equal(run([]).status, 2);
+  assert.equal(run([join(scratch, 'no-such-folder')]).status, 2);
+  assert.equal(run([reviews, '__proto__', '--store', join(scratch, 'y')]).status, 2);
   assert.equal(run([reviews, '--store', join(scratch, 'x')]).status, 2);
   assert.equal(run([reviews, '--allure-report', 'poke-life report 1']).status, 2);
 });
