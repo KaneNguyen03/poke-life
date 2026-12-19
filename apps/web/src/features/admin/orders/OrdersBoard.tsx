@@ -307,7 +307,7 @@ export function OrdersBoard() {
       <BoardView
         board={orders.data}
         error={orders.error}
-        stale={orders.isError || state.socketDown}
+        stale={live.isStale()}
         state={state}
         onMove={live.move}
         onFocused={live.focused}

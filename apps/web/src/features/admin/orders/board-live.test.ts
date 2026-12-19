@@ -109,6 +109,26 @@ describe('following the board', () => {
     expect([atStart, board.getState().socketDown]).toEqual([false, true]);
   });
 
+  it('says the board may be out of date after a failed fetch while its socket is up, until a good fetch', async () => {
+    load();
+    await vi.waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
+    const loaded = board.isStale();
+    answer = () => Promise.reject(new ApiError(429, 'RATE_LIMITED'));
+    subscriber().onEvent({ id: ARRIVED.id, status: 'PLACED', at: ARRIVED.createdAt });
+    await vi.waitFor(() => {
+      expect([placedFetches(), queryClient.isFetching()]).toEqual([2, 0]);
+    });
+    const afterFailure = [board.isStale(), board.getState().socketDown];
+    answer = () => Promise.resolve([]);
+    subscriber().onEvent({ id: ARRIVED.id, status: 'PLACED', at: ARRIVED.createdAt });
+    await vi.waitFor(() => {
+      expect([placedFetches(), queryClient.isFetching()]).toEqual([3, 0]);
+    });
+    expect([loaded, afterFailure, board.isStale()]).toEqual([false, [true, false], false]);
+  });
+
   it('says the board may be out of date from a dropped socket until a fetch after the reconnection', async () => {
     load();
     await vi.waitFor(() => {

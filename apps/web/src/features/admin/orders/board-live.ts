@@ -113,6 +113,7 @@ export function createBoard(client: ApiClient, queryClient: QueryClient, viewer:
         },
       }),
     move,
+    isStale: () => queryClient.getQueryState(queryKey)?.status === 'error' || state.socketDown,
     focused: () => {
       set({ focus: null });
     },

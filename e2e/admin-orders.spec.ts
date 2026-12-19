@@ -6,13 +6,13 @@ test.describe(
   'the orders board',
   { annotation: { type: 'allure.label.feature', description: 'Orders' } },
   () => {
-    test('an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card', async ({
+    test('an order placed in the customer tab appears in the admin tab’s Placed column without a reload, a move by keyboard leaves focus on its card, and a later move elsewhere leaves focus where it is', async ({
       page,
       shop,
     }) => {
       await page.goto('/');
       await shop.startDemo();
-      const { adminPage } = await shop.openAdminView();
+      const { adminPage, adminPost } = await shop.openAdminView();
       const joined = new Promise<void>((resolve) => {
         adminPage.on('websocket', (socket) => {
           if (!isSocket(socket)) return;
@@ -44,6 +44,23 @@ test.describe(
       await adminPage.keyboard.press('Enter');
       const moved = adminPage.locator(`section[data-status="PREPARING"] li[data-order-id="${id}"]`);
       await expect(moved.getByRole('heading', { level: 4 })).toBeFocused();
+
+      const boardLink = adminPage.getByRole('link', { name: 'Orders board' });
+      await boardLink.focus();
+      const sent = await adminPost(`/api/v1/admin/orders/${id}/transition`, {
+        to: 'OUT_FOR_DELIVERY',
+      });
+      expect(sent.status).toBe(200);
+      await expect(
+        adminPage.locator(`section[data-status="OUT_FOR_DELIVERY"] li[data-order-id="${id}"]`),
+      ).toBeVisible();
+      await adminPage.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+          }),
+      );
+      expect(await boardLink.evaluate((link) => link === document.activeElement)).toBe(true);
       expect(navigations).toEqual([]);
     });
   },
