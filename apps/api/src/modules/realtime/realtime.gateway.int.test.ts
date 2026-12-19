@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { MetadataScanner } from '@nestjs/core';
+import { MetadataScanner, ModulesContainer } from '@nestjs/core';
+import { GATEWAY_METADATA } from '@nestjs/websockets/constants.js';
 import { GatewayMetadataExplorer } from '@nestjs/websockets/gateway-metadata-explorer.js';
 import {
   ORDER_UNWATCH,
@@ -298,7 +299,7 @@ describe('the /rt socket', () => {
     });
     const MATRIX: {
       name: string;
-      event: keyof typeof SOCKET_EVENT_POLICIES;
+      event: typeof ORDER_WATCH | typeof ORDER_UNWATCH;
       body: () => WatchOrder;
       expect: Omit<Record<Caller, Answer>, 'anonymous'>;
     }[] = [
@@ -358,13 +359,18 @@ describe('the /rt socket', () => {
       },
     ];
 
-    it('lists every event the gateway handles in SOCKET_EVENT_POLICIES, and nothing it lacks', () => {
-      const handled = new GatewayMetadataExplorer(new MetadataScanner())
-        .explore(client.app.get(RealtimeGateway))
-        .map(({ message }) => String(message))
-        .sort();
-      expect(handled).toEqual(Object.keys(SOCKET_EVENT_POLICIES).sort());
-      expect([...new Set(MATRIX.map(({ event }) => event))].sort()).toEqual(handled);
+    it('lists every event a gateway of the app handles in SOCKET_EVENT_POLICIES, and nothing they lack', () => {
+      const explorer = new GatewayMetadataExplorer(new MetadataScanner());
+      const eventsOf = (gateway: object) =>
+        explorer.explore(gateway).map(({ message }) => String(message));
+      const gateways = [...client.app.get(ModulesContainer).values()]
+        .flatMap((module) => [...module.providers.values()])
+        .filter(({ metatype }) => metatype && Reflect.hasMetadata(GATEWAY_METADATA, metatype))
+        .map(({ instance }) => instance as object);
+      expect(gateways.flatMap(eventsOf).sort()).toEqual(Object.keys(SOCKET_EVENT_POLICIES).sort());
+      expect([...new Set(MATRIX.map(({ event }) => event))].sort()).toEqual(
+        eventsOf(client.app.get(RealtimeGateway)).sort(),
+      );
     });
 
     it('answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins', async () => {

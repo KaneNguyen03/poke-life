@@ -13,6 +13,7 @@ let sideId: string;
 let bowlId: string;
 let ingredientId: string;
 let customLineId: string;
+let threadId: string;
 
 beforeAll(async () => {
   userId = (await db.prisma.user.create({ data: user() })).id;
@@ -23,6 +24,8 @@ beforeAll(async () => {
   customLineId = (
     await db.prisma.orderLine.create({ data: line({ kind: 'CUSTOM_BOWL', productId: null }) })
   ).id;
+  threadId = (await db.prisma.chatThread.create({ data: { id: randomUUID(), customerId: userId } }))
+    .id;
 });
 
 // Valid rows. Each rejection case below changes one field, so only the named CHECK can fail.
@@ -98,6 +101,9 @@ function lineIngredient(data: Partial<Prisma.OrderLineIngredientUncheckedCreateI
 function payment(data: Partial<Prisma.PaymentUncheckedCreateInput> = {}) {
   const fields = { method: 'CASH_ON_DELIVERY' as const, status: 'PENDING' as const };
   return { id: randomUUID(), orderId: randomUUID(), ...fields, amountVnd: 115_000, ...data };
+}
+function chatMessage(data: Partial<Prisma.ChatMessageUncheckedCreateInput> = {}) {
+  return { id: randomUUID(), threadId, senderId: userId, body: 'Hello', ...data };
 }
 
 /** One bad row per CHECK in design §5.3, both ends of every range. */
@@ -194,6 +200,18 @@ const REJECTED: [constraint: string, write: () => Promise<unknown>][] = [
     'payments_amount_vnd_nonneg',
     () => db.prisma.payment.create({ data: payment({ orderId, amountVnd: -1 }) }),
   ],
+  [
+    'chat_messages_body_length',
+    () => db.prisma.chatMessage.create({ data: chatMessage({ body: '' }) }),
+  ],
+  [
+    'chat_messages_body_length',
+    () => db.prisma.chatMessage.create({ data: chatMessage({ body: 'x'.repeat(2001) }) }),
+  ],
+  [
+    'chat_messages_body_length',
+    () => db.prisma.chatMessage.create({ data: chatMessage({ body: 'ệ'.repeat(2001) }) }),
+  ],
 ];
 
 /** Every CHECK constraint the migrations must create. A new CHECK needs a row here and a case above. */
@@ -231,6 +249,9 @@ describe('CHECK constraints (design §5.3)', () => {
       }),
     );
     await accept(db.prisma.payment.create({ data: payment({ orderId: freshOrder.id }) }));
+    await accept(db.prisma.chatMessage.create({ data: chatMessage({ body: 'x' }) }));
+    await accept(db.prisma.chatMessage.create({ data: chatMessage({ body: 'x'.repeat(2000) }) }));
+    await accept(db.prisma.chatMessage.create({ data: chatMessage({ body: 'ệ'.repeat(2000) }) }));
   });
 
   it.each(REJECTED)('rejects a row that breaks %s', async (constraint, write) => {

@@ -16,7 +16,7 @@ the lint rule on every pull request; the rest is kept by review.
 | Web features | `apps/web/src/features/*` | One folder per screen family: `auth`, `demo`, `menu`, `bowl-builder`, `cart`, `checkout`, `orders`, `admin/layout`. Pages also export the query factories other features reuse (`menuQuery`, `orderQuery`) |
 | Web shared | `apps/web/src/shared/` | `api/`: one API client per session slot, which parses every response with `packages/contracts`, holds the access token in memory and serialises refreshes; `realtime/`: one socket per slot; `ui/`, `i18n/` (en and vi, VND and kcal formatters) |
 | Cart | `apps/web/src/features/cart/cart-store.ts` | A Zustand store persisted to `localStorage`: product ids, bowl selections and quantities, never prices |
-| API modules | `apps/api/src/modules/*` | One NestJS module per area, each owning its tables and routes: `auth` (refresh tokens, slot sessions), `users`, `demo` (sandboxes, `scopeFor`, cleanup), `catalog`, `orders` (orders, lines, events, and the payment rows), `payments` (simulate route, expiry job), `realtime` (the socket gateway), `stats` (read-only SQL over orders), and the infrastructure `config`, `prisma`, `http` (validation pipe, problem filter, policy guard and boot check, client IP, rate limits) |
+| API modules | `apps/api/src/modules/*` | One NestJS module per area, each owning its tables and routes: `auth` (refresh tokens, slot sessions), `users`, `demo` (sandboxes, `scopeFor`, cleanup), `catalog`, `orders` (orders, lines, events, and the payment rows), `payments` (simulate route, expiry job), `realtime` (the socket gateway), `chat` (support threads and messages, and the `chat.send` socket event), `stats` (read-only SQL over orders), and the infrastructure `config`, `prisma`, `http` (validation pipe, problem filter, policy guard and boot check, client IP, rate limits) |
 | API common | `apps/api/src/common/` | What crosses modules without an edge: the `Actor` and `ACTOR_RESOLVER`/`TOKEN_VERIFIER` ports, `SESSION_ISSUER`, `ORDER_WATCH_POLICY`, the `OrderEvents` bus, `Clock`, `AppError`, the `Policy` decorators, `zodDto` |
 | API outside modules | `apps/api/src/health/`, `openapi/`, `app.module.ts`, `app.setup.ts`, `main.ts` | `/api/v1/healthz` and `/api/v1/readyz`, the OpenAPI document at `/api/docs` (outside the prefix), wiring, the `/api/v1` prefix and CORS |
 | Contracts | `packages/contracts` | Every request, response, error code and socket event as a Zod schema; depends on `zod` only |
@@ -28,8 +28,8 @@ the lint rule on every pull request; the rest is kept by review.
 
 Not built yet: the "Market Table" look of design §7.4, with its tokens, self-hosted fonts, product
 photos and ingredient drawings (plan PRs 13a to 13d,
-[ADR 0010](adr/0010-market-table-direction-and-ai-dish-photos.md)); the `chat` and `ai`
-modules and their web features; and `infra/` beyond `compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
+[ADR 0010](adr/0010-market-table-direction-and-ai-dish-photos.md)); the chat's web screens, the
+`ai` module and its web feature; and `infra/` beyond `compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
 rule's infrastructure list, but no plan PR builds it.
 
 ## Layers and allowed directions
@@ -97,16 +97,18 @@ fails CI (workflow `docs`, job `docs-links`) when it and `EDGES` disagree, and
 | `orders` | product | yes | `config`, `prisma`, `logger`, `http`, `demo`, `catalog` | yes |
 | `payments` | product | yes | `config`, `prisma`, `logger`, `http`, `orders` | no |
 | `realtime` | product | yes | `config`, `prisma`, `logger`, `http` | no |
-| `chat` | product | no | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | no |
+| `chat` | product | yes | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | no |
 | `stats` | product | yes | `config`, `prisma`, `logger`, `http`, `demo` | no |
 | `ai` | product | no | `config`, `prisma`, `logger`, `http`, `catalog` | yes |
 | `src/common` | shared ports | yes | none | no |
 
 The edges in use on `main` are a subset: `auth → users`, `demo → users`, `orders → catalog`,
-`orders → demo` and `stats → demo` (the pure `scope.ts` only) and `payments → orders` (`OrdersService.applyEvent`
-only). `realtime` imports no product module; it reaches `auth` through `TOKEN_VERIFIER`, `orders`
+`orders → demo`, `stats → demo` and `chat → demo` (the pure `scope.ts` only), `chat → realtime`
+(the gateway's options, room names, socket types and `Unparsed`: `ChatGateway` handles `chat.send` on the same
+`/rt` namespace, whose handshake `RealtimeGateway` authenticates) and `payments → orders`
+(`OrdersService.applyEvent` only). `realtime` imports no product module; it reaches `auth` through `TOKEN_VERIFIER`, `orders`
 through `ORDER_WATCH_POLICY` and the bus. `demo` reaches `auth` through `SESSION_ISSUER`, and
-`demo`, `payments` and `realtime` get `Clock` from auth's global module. These ports are bound in
+`demo`, `payments`, `realtime` and `chat` get `Clock` from auth's global module. These ports are bound in
 global Nest modules, so the dependency is real at run time even where no
 import shows it.
 
@@ -260,6 +262,9 @@ The code is right about what runs; these are the places a reader of the design w
 - `orders` writes the `Payment` rows as well as `Order`, as §5.3 and §5.5 describe, so §6.6's
   `payments` row (which owns `Payment` and a `PaymentProvider`) does not hold: there is no
   `PaymentProvider` interface, and `payments` owns the simulate route and the expiry job (§3).
+- There is no `chat.message_created` bus event (§6.6): `chat`'s own gateway stores a `chat.send`
+  and emits `chat.message` to the customer's room and the admin rooms of the thread's scope.
+  `chat.send` carries a `threadId`, which an admin must give (§8 shows `{body}` only).
 - The `Policy` decorators live in `src/common/policy.ts` and the guard in `http`, not in `auth`
   (§6.6). There is no `logger` module and no pino; logging uses Nest's `Logger` (§6.1).
 - `scopeFor(actor, access)` returns `{}` for a real admin (§6.5 says `{ sandboxId: null }`) and

@@ -75,6 +75,8 @@ model User {
   refreshTokens RefreshToken[]
   orders        Order[]
   orderEvents   OrderEvent[]
+  chatThread    ChatThread?
+  chatMessages  ChatMessage[]
 
   @@index([sandboxId])
   @@map("users")
@@ -106,8 +108,9 @@ model Sandbox {
   expiresAt DateTime @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
 
-  users  User[]
-  orders Order[]
+  users       User[]
+  orders      Order[]
+  chatThreads ChatThread[]
 
   @@index([expiresAt])
   @@map("sandboxes")
@@ -273,4 +276,36 @@ model Payment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("payments")
+}
+
+model ChatThread {
+  id             String    @id @db.Uuid
+  customerId     String    @unique @map("customer_id") @db.Uuid
+  sandboxId      String?   @map("sandbox_id") @db.Uuid
+  lastMessageAt  DateTime? @map("last_message_at")
+  customerReadAt DateTime? @map("customer_read_at")
+  staffReadAt    DateTime? @map("staff_read_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  customer User          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sandbox  Sandbox?      @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([sandboxId, lastMessageAt])
+  @@map("chat_threads")
+}
+
+model ChatMessage {
+  id        String   @id @db.Uuid
+  threadId  String   @map("thread_id") @db.Uuid
+  senderId  String   @map("sender_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@map("chat_messages")
 }
