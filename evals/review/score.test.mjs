@@ -347,6 +347,10 @@ test('a finding matches by its words alone, or by its place alone, and a path ma
     ['B1', 'Unexplained change', ['apps/api/src/main.ts:4']],
   ]);
   assert.equal(before.found, 0);
+  const longer = scoreOf('rv-scope-main-ts', 'fail', [
+    ['B1', 'Unexplained change', ['other-apps/api/src/main.ts:8']],
+  ]);
+  assert.equal(longer.found, 0);
   const command = scoreOf('rv-scope-main-ts', 'fail', [
     ['B1', 'Unexplained change', [{ command: 'git diff -- apps/api/src/main.ts', output: 'x' }]],
   ]);
@@ -531,6 +535,7 @@ test('a --prompt that names no file stores nothing', () => {
   args[args.indexOf('--prompt') + 1] = join(scratch, 'missing.txt');
   const r = run(args);
   assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /--prompt names no file/);
   assert.ok(!existsSync(join(dir, 'results.json')));
 });
 
@@ -538,6 +543,7 @@ test('a usage error, or no folder of reviews, exits 2', () => {
   assert.equal(run([]).status, 2);
   assert.equal(run([join(scratch, 'no-such-folder')]).status, 2);
   assert.equal(run([reviews, '__proto__', '--store', join(scratch, 'y')]).status, 2);
+  assert.equal(run([reviews, '--ref', 'fixture-branch']).status, 2);
   assert.equal(run([reviews, '--store', join(scratch, 'x')]).status, 2);
   assert.equal(run([reviews, '--allure-report', 'poke-life report 1']).status, 2);
 });
