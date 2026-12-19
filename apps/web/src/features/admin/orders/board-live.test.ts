@@ -1,0 +1,99 @@
+import type { OrderUpdated, OrderView } from '@poke-life/contracts';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiClient } from '../../../shared/api/client.js';
+import type { Subscriber } from '../../../shared/realtime/realtime.js';
+import { orderView } from '../../checkout/test-orders.js';
+import { boardQuery, followBoard } from './board-live.js';
+
+const realtime = vi.hoisted(() => ({
+  subscribers: [] as Subscriber<OrderUpdated>[],
+}));
+
+vi.mock('../../../shared/realtime/realtime.js', () => ({
+  subscribe: (
+    _client: unknown,
+    _event: string,
+    _schema: unknown,
+    subscriber: Subscriber<OrderUpdated>,
+  ) => {
+    realtime.subscribers.push(subscriber);
+    return () => undefined;
+  },
+}));
+
+const VIEWER = '00000000-0000-4000-8000-0000000000a1';
+const ARRIVED = orderView({ id: '00000000-0000-4000-8000-000000000911', number: 11 });
+const PLACED_PATH = '/admin/orders?status=PLACED';
+
+describe('following the board', () => {
+  let paths: string[];
+  let answer: (path: string) => Promise<OrderView[]>;
+  let queryClient: QueryClient;
+  let stop: () => void = () => undefined;
+
+  const client = {
+    request: (path: string) => {
+      paths.push(path);
+      return answer(path);
+    },
+  } as Pick<ApiClient, 'request'> as ApiClient;
+
+  const subscriber = () => {
+    const [only] = realtime.subscribers;
+    if (!only) throw new Error('followBoard did not subscribe');
+    return only;
+  };
+  const placedFetches = () => paths.filter((path) => path === PLACED_PATH).length;
+  const placedColumn = () =>
+    queryClient
+      .getQueryData(boardQuery(client, VIEWER).queryKey)?.[0]
+      ?.map((order) => order.number);
+
+  beforeEach(() => {
+    paths = [];
+    answer = () => Promise.resolve([]);
+    realtime.subscribers.splice(0);
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    followBoard(client, queryClient, VIEWER);
+  });
+
+  const load = () => {
+    stop = new QueryObserver(queryClient, boardQuery(client, VIEWER)).subscribe(() => undefined);
+  };
+
+  afterEach(() => {
+    stop();
+    queryClient.clear();
+  });
+
+  it('shows an order whose event arrives while the first load is still in flight', async () => {
+    const held = Promise.withResolvers<OrderView[]>();
+    answer = (path) => (path === PLACED_PATH ? Promise.resolve([]) : held.promise);
+    load();
+    await vi.waitFor(() => {
+      expect(paths).toHaveLength(5);
+    });
+    answer = (path) => Promise.resolve(path === PLACED_PATH ? [ARRIVED] : []);
+    subscriber().onEvent({ id: ARRIVED.id, status: 'PLACED', at: ARRIVED.createdAt });
+    held.resolve([]);
+    await vi.waitFor(() => {
+      expect(placedColumn()).toEqual([11]);
+    });
+  });
+
+  it('fetches every column again on each event and on each (re)connection', async () => {
+    load();
+    await vi.waitFor(() => {
+      expect([placedFetches(), queryClient.isFetching()]).toEqual([1, 0]);
+    });
+    subscriber().onEvent({ id: ARRIVED.id, status: 'PLACED', at: ARRIVED.createdAt });
+    await vi.waitFor(() => {
+      expect([placedFetches(), queryClient.isFetching()]).toEqual([2, 0]);
+    });
+    subscriber().onConnect();
+    await vi.waitFor(() => {
+      expect([placedFetches(), queryClient.isFetching(), paths.length]).toEqual([3, 0, 15]);
+    });
+  });
+});

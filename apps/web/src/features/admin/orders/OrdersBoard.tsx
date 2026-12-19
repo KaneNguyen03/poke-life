@@ -1,35 +1,24 @@
 import {
-  ORDER_UPDATED,
   orderSchema,
-  orderUpdatedSchema,
   transitionBodySchema,
   type OrderStatusView,
   type OrderView,
 } from '@poke-life/contracts';
 import { ORDER_TRANSITIONS } from '@poke-life/domain';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { clientFor } from '../../../shared/api/browser.js';
-import type { ApiClient } from '../../../shared/api/client.js';
 import { formatDateTime, formatVnd } from '../../../shared/i18n/format.js';
 import { useI18n } from '../../../shared/i18n/i18n.js';
 import type { MessageKey } from '../../../shared/i18n/messages.js';
-import { subscribe } from '../../../shared/realtime/realtime.js';
 import { cardClass, priceClass, statusBadgeClass } from '../../../shared/ui/classes.js';
 import { buttonClass, Field } from '../../../shared/ui/Field.js';
 import { formText } from '../../auth/AuthForm.js';
 import { errorMessageKey } from '../../auth/error-message.js';
 import { useSession } from '../../auth/session.js';
 import { localName } from '../../bowl-builder/violations.js';
-import { ERROR_LINE, retryOnlyServerErrors, viewerOf } from '../../orders/OrderPlacedPage.js';
-
-export const BOARD_COLUMNS = [
-  'PLACED',
-  'PREPARING',
-  'OUT_FOR_DELIVERY',
-  'DELIVERED',
-  'CANCELLED',
-] as const satisfies readonly OrderStatusView[];
+import { ERROR_LINE, viewerOf } from '../../orders/OrderPlacedPage.js';
+import { BOARD_COLUMNS, boardQuery, followBoard } from './board-live.js';
 
 const MOVE_LABELS: Partial<Record<OrderStatusView, MessageKey>> = {
   PREPARING: 'admin.orders.startPreparing',
@@ -52,18 +41,6 @@ export function adminMoves(status: OrderStatusView): AdminMove[] {
       : [];
   });
 }
-
-export const boardQuery = (client: Pick<ApiClient, 'request'>, viewer: string) =>
-  queryOptions({
-    queryKey: ['admin-orders', viewer],
-    queryFn: () =>
-      Promise.all(
-        BOARD_COLUMNS.map((status) =>
-          client.request(`/admin/orders?status=${status}`, orderSchema.array()),
-        ),
-      ),
-    retry: retryOnlyServerErrors,
-  });
 
 export type Move = (order: OrderView, to: OrderStatusView, reason?: string) => Promise<void>;
 
@@ -276,15 +253,7 @@ export function OrdersBoard() {
   const query = boardQuery(admin, viewer);
   const board = useQuery(query);
   const queryClient = useQueryClient();
-  useEffect(() => {
-    const fetchAgain = () => {
-      void queryClient.invalidateQueries({ queryKey: boardQuery(admin, viewer).queryKey });
-    };
-    return subscribe(admin, ORDER_UPDATED, orderUpdatedSchema, {
-      onEvent: fetchAgain,
-      onConnect: fetchAgain,
-    });
-  }, [admin, queryClient, viewer]);
+  useEffect(() => followBoard(admin, queryClient, viewer), [admin, queryClient, viewer]);
 
   const move: Move = async (order, to, reason) => {
     try {
