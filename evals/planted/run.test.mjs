@@ -10,6 +10,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -247,6 +248,16 @@ test('uncommitted work is what the cases run against, and it is neither touched 
   assert.equal(readFileSync(join(toy.dir, 'src/limits.txt'), 'utf8'), mine);
   assert.equal(clean(toy.dir), ' M src/limits.txt\n?? src/untracked.txt\n');
   assert.deepEqual(leftInTmp(toy), []);
+});
+
+test('#73 N1: a file whose index stat is stale but whose content is unchanged, as add-case leaves it after git apply -R, runs', () => {
+  const toy = toyRepo();
+  const past = new Date('2026-01-01T00:00:00Z');
+  utimesSync(join(toy.dir, 'src/limits.txt'), past, past);
+  const r = run(toy, '--only', 'p1-caught');
+  assert.equal(label(r.out, 'p1-caught'), 'CAUGHT', r.out);
+  assert.equal(r.status, 0, r.out);
+  assert.equal(clean(toy.dir), '');
 });
 
 test('db-tier checks get the checkout’s own database, not one derived from the worktree path; others get none', () => {
