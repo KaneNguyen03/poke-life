@@ -35,7 +35,7 @@ if (!/^p\d+-[a-z0-9-]+$/.test(id)) {
   process.exit(2);
 }
 if (!/^\d+$/.test(flag('pr'))) {
-  console.error('--pr is the number of the PR whose review made the break');
+  console.error('--pr is the number of the PR whose review made the break or asked for the case');
   process.exit(2);
 }
 try {
@@ -81,4 +81,6 @@ if (r.status !== 0) {
   );
   process.exit(1);
 }
-console.log(`saved ${id}; commit evals/planted/cases/${id}/ in a harness PR`);
+console.log(
+  `saved ${id}; commit evals/planted/cases/${id}/ in the plan PR whose section lists it (a new module folder's lint case), or else in a harness PR`,
+);
