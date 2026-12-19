@@ -63,6 +63,25 @@ export {
   type SlugParams,
 } from './catalog.js';
 export {
+  adminChatThreadSchema,
+  CHAT_MESSAGE,
+  CHAT_SEND,
+  chatMessageSchema,
+  chatPageQuerySchema,
+  chatSendAckSchema,
+  chatSendSchema,
+  chatThreadSchema,
+  MAX_CHAT_BODY,
+  type AdminChatThreadView,
+  type ChatClientToServerEvents,
+  type ChatMessageView,
+  type ChatPageQuery,
+  type ChatSend,
+  type ChatSendAck,
+  type ChatServerToClientEvents,
+  type ChatThreadView,
+} from './chat.js';
+export {
   idParamsSchema,
   MAX_PAGE_SIZE,
   pageQuerySchema,

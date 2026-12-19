@@ -9,6 +9,7 @@ import {
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
+  type GatewayMetadata,
   type OnGatewayConnection,
   type OnGatewayInit,
 } from '@nestjs/websockets';
@@ -20,6 +21,8 @@ import {
   SOCKET_PATH,
   socketAuthSchema,
   watchOrderSchema,
+  type ChatClientToServerEvents,
+  type ChatServerToClientEvents,
   type ClientToServerEvents,
   type ServerToClientEvents,
   type SocketRefusal,
@@ -32,21 +35,23 @@ import { OrderEvents, type OrderStatusChanged } from '../../common/order-events.
 import { ORDER_WATCH_POLICY, REAL_SCOPE, type OrderWatchPolicy } from '../../common/order-watch.js';
 import { AppConfig } from '../config/app-config.js';
 
-type RealtimeSocket = Socket<
-  ClientToServerEvents,
-  ServerToClientEvents,
+type InboundEvents = ClientToServerEvents & ChatClientToServerEvents;
+type OutboundEvents = ServerToClientEvents & ChatServerToClientEvents;
+export type RealtimeSocket = Socket<
+  InboundEvents,
+  OutboundEvents,
   Record<string, never>,
   VerifiedToken
 >;
-type RealtimeNamespace = Namespace<
-  ClientToServerEvents,
-  ServerToClientEvents,
+export type RealtimeNamespace = Namespace<
+  InboundEvents,
+  OutboundEvents,
   Record<string, never>,
   VerifiedToken
 >;
 
-const userRoom = (userId: string) => `user:${userId}`;
-const adminRoom = (scope: string) => `admins:${scope}`;
+export const userRoom = (userId: string) => `user:${userId}`;
+export const adminRoom = (scope: string) => `admins:${scope}`;
 const orderRoom = (orderId: string) => `order:${orderId}`;
 const refusal = (code: SocketRefusal) => new Error(code);
 const refuseEveryHandshake = (_socket: Socket, next: (error: Error) => void) => {
@@ -55,17 +60,20 @@ const refuseEveryHandshake = (_socket: Socket, next: (error: Error) => void) => 
 
 // Nest runs global pipes on a message body param (https://docs.nestjs.com/websockets/pipes), and
 // the HTTP body pipe refuses one without a zodDto; a custom param reaches the handler as sent.
-const Unparsed = createParamDecorator((_data: unknown, context: ExecutionContext): unknown =>
+export const Unparsed = createParamDecorator((_data: unknown, context: ExecutionContext): unknown =>
   context.switchToWs().getData(),
 );
 
-/** The `/rt` namespace (design §8): handshake auth, rooms checked for ownership and scope. */
-@WebSocketGateway({
+/** Every gateway on `/rt` shares one server, so each declares the same options. */
+export const REALTIME_GATEWAY: GatewayMetadata = {
   namespace: SOCKET_NAMESPACE,
   path: SOCKET_PATH,
   transports: ['websocket'],
   serveClient: false,
-})
+};
+
+/** The `/rt` namespace (design §8): handshake auth, rooms checked for ownership and scope. */
+@WebSocketGateway(REALTIME_GATEWAY)
 export class RealtimeGateway
   implements OnGatewayInit<RealtimeNamespace>, OnGatewayConnection<RealtimeSocket>, OnModuleDestroy
 {
