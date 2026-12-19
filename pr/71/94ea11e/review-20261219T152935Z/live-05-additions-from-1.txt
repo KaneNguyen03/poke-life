@@ -1,0 +1,63 @@
+## B1. New ingredient
+dialog name: New ingredient
+sent: [{"method":"POST","path":"/admin/ingredients","body":{"slug":"yuzu-pearls","nameEn":"Yuzu pearls","nameVi":"Trân châu yuzu","category":"TOPPING","kcalPerPortion":35,"priceVnd":9000,"portionGrams":30,"maxPortions":2,"tags":["vegan","vegetarian"],"isAvailable":true}}]
+focus after save: th "Yuzu pearlsTrân châu yuzu" @yuzu-pearls
+/build yuzu card: Yuzu pearls 35 kcal · 9,000 ₫ Vegan Add
+## B2. Edit an ingredient (salmon), changing only its price to 46000
+sent: [{"method":"PATCH","path":"/admin/ingredients/819587ec-36e1-839a-92d8-55bd46cc020f","body":{"slug":"salmon","nameEn":"Salmon","nameVi":"Cá hồi","category":"PROTEIN","kcalPerPortion":180,"priceVnd":46000,"portionGrams":100,"maxPortions":3,"tags":["seafood"],"isAvailable":true}}]
+focus after save: th "SalmonCá hồi" @salmon
+## B3. New side, kcal 90
+sent: [{"method":"POST","path":"/admin/products","body":{"kind":"SIDE","slug":"seaweed-crackers","nameEn":"Seaweed crackers","nameVi":"Bánh rong biển","descEn":"Crisp nori crackers.","descVi":"Bánh rong biển giòn.","priceVnd":28000,"isAvailable":true,"kcal":90}}]
+focus after save: h4 "Seaweed crackersBánh rong biển" @seaweed-crackers
+menu card: Seaweed crackers Crisp nori crackers. 90 kcal 28,000 ₫ Add to cart
+## B4. Edit a side (miso-soup): kcal 40 -> 45
+fields: ["slug","nameEn","nameVi","descEn","descVi","priceVnd","isAvailable","kcal"]
+sent: [{"method":"PATCH","path":"/admin/products/f8c23912-6f31-8e40-ace8-b5a85908f5c5","body":{"slug":"miso-soup","nameEn":"Miso soup","nameVi":"Súp miso","descEn":"Miso broth with tofu and wakame.","descVi":"Súp miso với đậu hũ và rong wakame.","priceVnd":25000,"kcal":45,"isAvailable":true}}]
+menu card: Miso soup Miso broth with tofu and wakame. 45 kcal 25,000 ₫ Add to cart
+## B5. Edit a bowl (classic-salmon) that has a photo: rename to "Classic Salmon Deluxe"
+fields: ["slug","nameEn","nameVi","descEn","descVi","priceVnd","isAvailable"]
+sent: [{"method":"PATCH","path":"/admin/products/964511d7-e3cc-87e9-b401-7c7a2e2c102c","body":{"slug":"classic-salmon","nameEn":"Classic Salmon Deluxe","nameVi":"Cá hồi truyền thống","descEn":"Salmon on sushi rice with edamame, cucumber, avocado and shoyu.","descVi":"Cá hồi trên cơm sushi với đậu nành Nhật, dưa leo, bơ và nước tương.","priceVnd":159000,"isAvailable":true}}]
+focus after save: h4 "Classic Salmon DeluxeCá hồi truyền thống" @classic-salmon
+stored imageUrl: /images/products/classic-salmon-1024.webp
+menu hero alt/src: ["Salmon poke bowl, from above","/images/products/classic-salmon-1024.webp"]
+menu card alts: ["Classic Salmon Deluxe poke bowl, from above","Garden Tofu poke bowl, from above","Salmon & Tuna Duo poke bowl, from above","Spicy Tuna poke bowl, from above","Teriyaki Chicken poke bowl, from above","Tropical Shrimp poke bowl, from above","Vegetable gyoza, from above","Matcha mochi, from above","Miso soup, from above","Salted edamame, from above"]
+## B6. New bowl with its recipe: rice 1, salmon 2, shoyu 1
+editor kcal before save: 645 kcal
+sent: [{"method":"POST","path":"/admin/products","body":{"kind":"SIGNATURE_BOWL","slug":"qa-bowl","nameEn":"QA bowl","nameVi":"Bát QA","descEn":"A bowl.","descVi":"Một bát.","priceVnd":120000,"isAvailable":true,"recipe":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":1},{"ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":2},{"ingredientId":"ab54f79f-f04b-8429-96f6-c3a4503fd932","portions":1}]}}]
+stored kcal: 645
+## B7. Recipes: the editor against quoteBowl, POST /bowls/quote, the list and the menu
+b7a spicy-tuna {"cucumber":1,"rice":1,"seaweed-salad":1,"spicy-mayo":1,"tempura-flakes":1,"tuna":1}
+  editor: 593 kcal | sent: [{"method":"PATCH","path":"/admin/products/27ce6a21-e9f2-8b28-a912-2c0655512fb5/recipe","body":{"recipe":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":1},{"ingredientId":"a83f4b9a-7c4a-8abd-8a5e-ba4a8c40756f","portions":1},{"ingredientId":"82e1c705-b772-8139-9b26-180ed3c0211f","portions":1},{"ingredientId":"b2fb1aa5-fce9-8897-b808-1e9dca941707","portions":1},{"ingredientId":"0ba22e2a-c070-80b7-8edc-6bb9d7b82f13","portions":1},{"ingredientId":"1ecf2ffa-57a6-87b1-9ea8-0e86414f3d15","portions":1}]}}] | dialog still open: 0 []
+  API stores kcal: 593 | list row: Spicy Tuna Cá ngừ cay Signature bowl 169,000 ₫ 593 kcal Available Cucumber × 1, Sushi rice × 1, Seaweed salad × 1, Spicy mayo × 1, Tempura flakes × 1, Tuna × 1 
+  POST /bowls/quote: {"ok":true,"kcal":593,"priceVnd":121000}
+  menu card: Spicy Tuna Tuna with seaweed salad, cucumber, spicy mayo and tempura flakes. 593 kcal 169,000 ₫ Add to cart
+b7b garden-tofu {"rice":2,"salmon":3,"tuna":3,"avocado":3,"mango":3,"cucumber":3,"seaweed-salad":3,"pickled-ginger":3,"shoyu":2,"spicy-mayo":2,"sesame":2,"crispy-onion":2}
+  editor: 2,539 kcal | sent: [{"method":"PATCH","path":"/admin/products/d1195ff7-ee54-80d2-a2a1-3806134e6e4e/recipe","body":{"recipe":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":2},{"ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":3},{"ingredientId":"a83f4b9a-7c4a-8abd-8a5e-ba4a8c40756f","portions":3},{"ingredientId":"344bef83-35c7-8c24-8ac1-13a450f52728","portions":3},{"ingredientId":"82e1c705-b772-8139-9b26-180ed3c0211f","portions":3},{"ingredientId":"6d009f85-978f-8483-bee5-835080d95137","portions":3},{"ingredientId":"03ba0464-d61c-8f2c-8772-fdb795081155","portions":3},{"ingredientId":"b2fb1aa5-fce9-8897-b808-1e9dca941707","portions":3},{"ingredientId":"ab54f79f-f04b-8429-96f6-c3a4503fd932","portions":2},{"ingredientId":"0ba22e2a-c070-80b7-8edc-6bb9d7b82f13","portions":2},{"ingredientId":"c92eba42-1746-834f-87ad-d044becc6fc3","portions":2},{"ingredientId":"cb6c4bf9-6642-893e-a46d-55fb9ac21279","portions":2}]}}] | dialog still open: 0 []
+  API stores kcal: 2539 | list row: Garden Tofu Đậu hũ vườn xanh Signature bowl 119,000 ₫ 2,539 kcal Available Avocado × 3, Crispy onion × 2, Cucumber × 3, Mango × 3, Pickled ginger × 3, Sushi ric
+  POST /bowls/quote: {"ok":true,"kcal":2539,"priceVnd":531000}
+  menu card: Garden Tofu Tofu on mixed greens with edamame, cucumber, avocado and shoyu. 2,539 kcal 119,000 ₫ Add to cart
+b7c teriyaki-chicken {"avocado":5,"brown-rice":5,"crispy-onion":5,"cucumber":5,"edamame":5,"mango":5,"mixed-greens":5,"pickled-ginger":5,"ponzu":5,"rice":5,"salmon":5,"seaweed-salad":5,"sesame":5,"shoyu":5,"shrimp":5,"spicy-mayo":5,"tempura-flakes":5,"teriyaki-chicken":5,"tofu":5,"tuna":5}
+  editor: 9,065 kcal | sent: [{"method":"PATCH","path":"/admin/products/ecfad8f6-944a-8cb5-9a1c-0bf461695a12/recipe","body":{"recipe":[{"ingredientId":"eff04a27-e1ae-8002-922a-e78e16bd46e5","portions":5},{"ingredientId":"1b445854-0879-8a35-8886-c20acce51407","portions":5},{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":5},{"ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":5},{"ingredientId":"83b43641-6669-899c-8e81-8c2c216607a2","portions":5},{"ingredientId":"c2e4e916-031f-86b3-bc6e-f6f8e88d0bce","portions":5},{"ingredientId":"0e029e8c-1b9a-8a9d-8a71-bcfa38d16c77","portions":5},{"ingredientId":"a83f4b9a-7c4a-8abd-8a5e-ba4a8c40756f","portions":5},{"ingredientId":"344bef83-35c7-8c24-8ac1-13a450f52728","portions":5},{"ingredientId":"82e1c705-b772-8139-9b26-180ed3c0211f","portions":5},{"ingredientId":"448ca21d-ab6d-8d0e-9c0c-11cfe269562e","portions":5},{"ingredientId":"6d009f85-978f-8483-bee5-835080d95137","portions":5},{"ingredientId":"03ba0464-d61c-8f2c-8772-fdb795081155","portions":5},{"ingredientId":"b2fb1aa5-fce9-8897-b808-1e9dca941707","portions":5},{"ingredientId":"c9f55a4d-28f8-8e36-8ab3-2f21ac4bca9b","portions":5},{"ingredientId":"ab54f79f-f04b-8429-96f6-c3a4503fd932","portions":5},{"ingredientId":"0ba22e2a-c070-80b7-8edc-6bb9d7b82f13","portions":5},{"ingredientId":"c92eba42-1746-834f-87ad-d044becc6fc3","portions":5},{"ingredientId":"cb6c4bf9-6642-893e-a46d-55fb9ac21279","portions":5},{"ingredientId":"1ecf2ffa-57a6-87b1-9ea8-0e86414f3d15","portions":5}]}}] | dialog still open: 0 []
+  API stores kcal: 9065 | list row: Teriyaki Chicken Gà teriyaki Signature bowl 139,000 ₫ 9,065 kcal Available Avocado × 5, Brown rice × 5, Crispy onion × 5, Cucumber × 5, Edamame × 5, Mango × 5, 
+  POST /bowls/quote: {"ok":false,"violations":[{"code":"INVALID_PORTIONS","ingredientId":"344bef83-35c7-8c24-8ac1-13a450f52728","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"eff04a27-e1ae-8002-922a-e78e16bd46e5","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"c92eba42-1746-834f-87ad-d044becc6fc3","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"82e1c705-b772-8139-9b26-180ed3c0211f","portions":5,"maxPortions":3},{"code":"UNAVAILABLE_INGREDIENT","ingredientId":"448ca21d-ab6d-8d0e-9c0c-11cfe269562e"},{"code":"INVALID_PORTIONS","ingredientId":"448ca21d-ab6d-8d0e-9c0c-11cfe269562e","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"6d009f85-978f-8483-bee5-835080d95137","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"1b445854-0879-8a35-8886-c20acce51407","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"03ba0464-d61c-8f2c-8772-fdb795081155","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"c9f55a4d-28f8-8e36-8ab3-2f21ac4bca9b","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"b2fb1aa5-fce9-8897-b808-1e9dca941707","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"cb6c4bf9-6642-893e-a46d-55fb9ac21279","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"ab54f79f-f04b-8429-96f6-c3a4503fd932","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"83b43641-6669-899c-8e81-8c2c216607a2","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"0ba22e2a-c070-80b7-8edc-6bb9d7b82f13","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"1ecf2ffa-57a6-87b1-9ea8-0e86414f3d15","portions":5,"maxPortions":2},{"code":"INVALID_PORTIONS","ingredientId":"c2e4e916-031f-86b3-bc6e-f6f8e88d0bce","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"0e029e8c-1b9a-8a9d-8a71-bcfa38d16c77","portions":5,"maxPortions":3},{"code":"INVALID_PORTIONS","ingredientId":"a83f4b9a-7c4a-8abd-8a5e-ba4a8c40756f","portions":5,"maxPortions":3},{"code":"TOO_MANY","category":"BASE","count":3,"max":1},{"code":"TOO_MANY","category":"PROTEIN","count":5,"max":2},{"code":"TOO_MANY","category":"TOPPING","count":6,"max":5},{"code":"TOO_MANY","category":"SAUCE","count":3,"max":2},{"code":"TOO_MANY","category":"CRUNCH","count":3,"max":2}]}
+  menu card: Teriyaki Chicken Teriyaki chicken on brown rice with edamame, mango and crispy onion. 9,065 kcal 139,000 ₫ Add to cart
+## B8. Archive gyoza
+dialog name: Archive Vegetable gyoza?
+dialog text: Archive Vegetable gyoza? It stops being sold for good, and you cannot bring it back here. Orders already placed keep it. Archive Keep it
+buttons: ["Archive [border-[1.5px] icon-before icon-x border-line-strong bg-surface text-sm text-danger]","Keep it [border-[1.5px] border-line-strong bg-surface text-sm text-ink]"]
+focus on open: in-dialog button "Keep it"
+sent: [{"method":"POST","path":"/admin/products/a458cc13-9b9f-8c23-a0f0-ca2809814a31/archive","body":null}]
+focus after archive: h4 "Vegetable gyozaHá cảo chay" @gyoza
+gyoza row: Vegetable gyoza Há cảo chay Side 45,000 ₫ 210 kcal Archived
+menu card: (not on the menu)
+## B9. Every write this run sent: an imageUrl key in any?
+POST /admin/ingredients no imageUrl
+PATCH /admin/ingredients/819587ec-36e1-839a-92d8-55bd46cc020f no imageUrl
+POST /admin/products no imageUrl
+PATCH /admin/products/f8c23912-6f31-8e40-ace8-b5a85908f5c5 no imageUrl
+PATCH /admin/products/964511d7-e3cc-87e9-b401-7c7a2e2c102c no imageUrl
+POST /admin/products no imageUrl
+PATCH /admin/products/27ce6a21-e9f2-8b28-a912-2c0655512fb5/recipe no imageUrl
+PATCH /admin/products/d1195ff7-ee54-80d2-a2a1-3806134e6e4e/recipe no imageUrl
+PATCH /admin/products/ecfad8f6-944a-8cb5-9a1c-0bf461695a12/recipe no imageUrl
+POST /admin/products/a458cc13-9b9f-8c23-a0f0-ca2809814a31/archive no imageUrl

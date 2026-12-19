@@ -1,0 +1,48 @@
+# old: S1 to S4, the review's cases and the re-review's
+## S1. Prices and kcal typed with separators, on an edit of seaweed-salad (12000 ₫, 45 kcal)
+en page: priceVnd typed "45.000" [type=number inputmode=null] -> value "45.000" -> sent [45] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45, kcal 45
+en page: priceVnd typed "45 000" [type=number inputmode=null] -> value "45000" -> sent [45000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: priceVnd typed "45,000" [type=number inputmode=null] -> value "45000" -> sent [45000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: priceVnd typed "045000" [type=number inputmode=null] -> value "045000" -> sent [45000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: priceVnd typed "-5" [type=number inputmode=null] -> value "-5" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Enter a whole number, 0 or more."]} | stored price 45000, kcal 45
+en page: priceVnd typed "" [type=number inputmode=null] -> value "" -> sent ["(no priceVnd key)"] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: kcalPerPortion typed "1.000" [type=number inputmode=null] -> value "1.000" -> sent [1] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 1
+en page: priceVnd typed "12000" [type=number inputmode=null] -> value "12000" -> sent [12000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 12000, kcal 1
+vi page: priceVnd typed "45.000" [type=number inputmode=null] -> value "45.000" -> sent [45] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45, kcal 1
+vi page: priceVnd typed "45 000" [type=number inputmode=null] -> value "45000" -> sent [45000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 1
+vi page: priceVnd typed "45,000" [type=number inputmode=null] -> value "45000" -> sent [45000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 1
+vi page: priceVnd typed "045000" [type=number inputmode=null] -> value "045000" -> sent [45000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 1
+vi page: priceVnd typed "-5" [type=number inputmode=null] -> value "-5" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Nhập một số nguyên từ 0 trở lên."]} | stored price 45000, kcal 1
+vi page: priceVnd typed "" [type=number inputmode=null] -> value "" -> sent ["(no priceVnd key)"] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 1
+vi page: kcalPerPortion typed "1.000" [type=number inputmode=null] -> value "1.000" -> sent [1] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 1
+vi page: priceVnd typed "12000" [type=number inputmode=null] -> value "12000" -> sent [12000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 12000, kcal 1
+a new side typed "45.000" (create):
+  sent: 1 | {"open":false,"focus":"h4 \"QA sideMón QA\" @qa-side"}
+## S2. Enter on cucumber's Archive, then Enter
+focus when the archive dialog opens: in-dialog button "Archive"
+requests sent: ["POST /admin/ingredients/:id/archive"] | dialog open: 0 | focus: th "CucumberDưa leo" @cucumber
+cucumber archived: true
+Escape and Tab order in the archive dialog of avocado:
+  on open: in-dialog button "Archive"
+  Shift+Tab: body
+  Escape: open 0 | focus: button "Archive" @avocado
+## S3. The archive sentence, en and vi: an ingredient no bowl holds, one bowl, several; a product
+created qa-yuzu (held by no bowl): 201
+en no bowl (qa-yuzu): It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+en one bowl (tempura-flakes): It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+en two bowls (tuna): It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+en three bowls (edamame): It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+en a product (gyoza): It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+vi no bowl (qa-yuzu): Mục này sẽ ngừng bán vĩnh viễn và không thể khôi phục tại đây. Các đơn đã đặt vẫn giữ nguyên.
+vi one bowl (tempura-flakes): Mục này sẽ ngừng bán vĩnh viễn và không thể khôi phục tại đây. Các đơn đã đặt vẫn giữ nguyên.
+vi two bowls (tuna): Mục này sẽ ngừng bán vĩnh viễn và không thể khôi phục tại đây. Các đơn đã đặt vẫn giữ nguyên.
+vi three bowls (edamame): Mục này sẽ ngừng bán vĩnh viễn và không thể khôi phục tại đây. Các đơn đã đặt vẫn giữ nguyên.
+vi a product (gyoza): Mục này sẽ ngừng bán vĩnh viễn và không thể khôi phục tại đây. Các đơn đã đặt vẫn giữ nguyên.
+an archived bowl and an unavailable one: archive garden-tofu, mark teriyaki-chicken unavailable (API), then edamame's sentence
+  en edamame: It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+## S4. A recipe saved after two of its ingredients were archived (tempura-flakes, seaweed-salad in spicy-tuna)
+  archive tempura-flakes: 200
+  archive seaweed-salad: 200
+sent: ["PATCH /admin/products/:id/recipe"]
+state: {"open":true,"focus":"in-dialog button \"Save\"","invalid":[],"alerts":["Check the fields and try again."],"fieldErrors":["Check the fields and try again."]}
+Tuna kept: 1

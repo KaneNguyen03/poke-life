@@ -1,0 +1,50 @@
+# new: S1 to S4, the review's cases and the re-review's
+## S1. Prices and kcal typed with separators, on an edit of seaweed-salad (12000 ₫, 45 kcal)
+en page: priceVnd typed "45.000" [type=text inputmode=numeric] -> value "45.000" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Enter a whole number, 0 or more."]} | stored price 12000, kcal 45
+en page: priceVnd typed "45 000" [type=text inputmode=numeric] -> value "45 000" -> sent [45000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: priceVnd typed "45,000" [type=text inputmode=numeric] -> value "45,000" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Enter a whole number, 0 or more."]} | stored price 45000, kcal 45
+en page: priceVnd typed "045000" [type=text inputmode=numeric] -> value "045000" -> sent [45000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: priceVnd typed "-5" [type=text inputmode=numeric] -> value "-5" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Enter a whole number, 0 or more."]} | stored price 45000, kcal 45
+en page: priceVnd typed "" [type=text inputmode=numeric] -> value "" -> sent ["(no priceVnd key)"] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 45000, kcal 45
+en page: kcalPerPortion typed "1.000" [type=text inputmode=numeric] -> value "1.000" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=kcalPerPortion","invalid":["kcalPerPortion"],"alerts":[],"fieldErrors":["Enter a whole number, 0 or more."]} | stored price 45000, kcal 45
+en page: priceVnd typed "12000" [type=text inputmode=numeric] -> value "12000" -> sent [12000] | {"open":false,"focus":"th \"Seaweed saladGỏi rong biển\" @seaweed-salad"} | stored price 12000, kcal 45
+vi page: priceVnd typed "45.000" [type=text inputmode=numeric] -> value "45.000" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Nhập một số nguyên từ 0 trở lên."]} | stored price 12000, kcal 45
+vi page: priceVnd typed "45 000" [type=text inputmode=numeric] -> value "45 000" -> sent [45000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 45
+vi page: priceVnd typed "45,000" [type=text inputmode=numeric] -> value "45,000" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Nhập một số nguyên từ 0 trở lên."]} | stored price 45000, kcal 45
+vi page: priceVnd typed "045000" [type=text inputmode=numeric] -> value "045000" -> sent [45000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 45
+vi page: priceVnd typed "-5" [type=text inputmode=numeric] -> value "-5" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Nhập một số nguyên từ 0 trở lên."]} | stored price 45000, kcal 45
+vi page: priceVnd typed "" [type=text inputmode=numeric] -> value "" -> sent ["(no priceVnd key)"] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 45000, kcal 45
+vi page: kcalPerPortion typed "1.000" [type=text inputmode=numeric] -> value "1.000" -> sent [] | {"open":true,"focus":"in-dialog input \"\" name=kcalPerPortion","invalid":["kcalPerPortion"],"alerts":[],"fieldErrors":["Nhập một số nguyên từ 0 trở lên."]} | stored price 45000, kcal 45
+vi page: priceVnd typed "12000" [type=text inputmode=numeric] -> value "12000" -> sent [12000] | {"open":false,"focus":"th \"Gỏi rong biểnSeaweed salad\" @seaweed-salad"} | stored price 12000, kcal 45
+a new side typed "45.000" (create):
+  sent: 0 | {"open":true,"focus":"in-dialog input \"\" name=priceVnd","invalid":["priceVnd"],"alerts":[],"fieldErrors":["Enter a whole number, 0 or more."]}
+## S2. Enter on cucumber's Archive, then Enter
+focus when the archive dialog opens: in-dialog button "Keep it"
+requests sent: [] | dialog open: 0 | focus: button "Archive" @cucumber
+cucumber archived: false
+Escape and Tab order in the archive dialog of avocado:
+  on open: in-dialog button "Keep it"
+  Shift+Tab: in-dialog button "Archive"
+  Escape: open 0 | focus: button "Archive" @avocado
+## S3. The archive sentence, en and vi: an ingredient no bowl holds, one bowl, several; a product
+created qa-yuzu (held by no bowl): 201
+en no bowl (qa-yuzu): Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe.
+en one bowl (tempura-flakes): Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe. Bowls that hold it now: Spicy Tuna.
+en two bowls (tuna): Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe. Bowls that hold it now: Salmon & Tuna Duo, Spicy Tuna.
+en three bowls (edamame): Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe. Bowls that hold it now: Classic Salmon, Garden Tofu, Teriyaki Chicken.
+en a product (gyoza): It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.
+vi no bowl (qa-yuzu): Khách không thể thêm nguyên liệu này vào bát nữa, và bạn không thể khôi phục tại đây. Các bát đặc trưng có nguyên liệu này vẫn giữ nó cho đến khi bạn sửa công thức.
+vi one bowl (tempura-flakes): Khách không thể thêm nguyên liệu này vào bát nữa, và bạn không thể khôi phục tại đây. Các bát đặc trưng có nguyên liệu này vẫn giữ nó cho đến khi bạn sửa công thức. Các bát đang có nguyên liệu này: Cá ngừ cay.
+vi two bowls (tuna): Khách không thể thêm nguyên liệu này vào bát nữa, và bạn không thể khôi phục tại đây. Các bát đặc trưng có nguyên liệu này vẫn giữ nó cho đến khi bạn sửa công thức. Các bát đang có nguyên liệu này: Song ngư cá hồi cá ngừ, Cá ngừ cay.
+vi three bowls (edamame): Khách không thể thêm nguyên liệu này vào bát nữa, và bạn không thể khôi phục tại đây. Các bát đặc trưng có nguyên liệu này vẫn giữ nó cho đến khi bạn sửa công thức. Các bát đang có nguyên liệu này: Cá hồi truyền thống, Đậu hũ vườn xanh, Gà teriyaki.
+vi a product (gyoza): Mục này sẽ ngừng bán vĩnh viễn và không thể khôi phục tại đây. Các đơn đã đặt vẫn giữ nguyên.
+an archived bowl and an unavailable one: archive garden-tofu, mark teriyaki-chicken unavailable (API), then edamame's sentence
+  en edamame: Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe. Bowls that hold it now: Classic Salmon, Teriyaki Chicken.
+## S4. A recipe saved after two of its ingredients were archived (tempura-flakes, seaweed-salad in spicy-tuna)
+  archive tempura-flakes: 200
+  archive seaweed-salad: 200
+sent: ["PATCH /admin/products/:id/recipe"]
+state: {"open":true,"focus":"in-dialog input \"\" name=portions.b2fb1aa5-fce9-8897-b808-1e9dca941707","invalid":["portions(Seaweed salad (Archived))","portions(Tempura flakes (Archived))"],"alerts":[],"fieldErrors":["Archived: set it to 0.","Archived: set it to 0."]}
+Tuna kept: 1
+the error is tied to its field: ["Archived: set it to 0."]
+after setting both to 0 and saving: sent 1 | state: {"open":false,"focus":"h4 \"Spicy TunaCá ngừ cay\" @spicy-tuna"} | stored recipe items: 4 | kcal 488

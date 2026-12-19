@@ -1,0 +1,8 @@
+## Refusals on the pages that read ApiError, after the api-error.ts change
+### /login with a wrong password (INVALID_CREDENTIALS)
+API: ["401 INVALID_CREDENTIALS"] | page alert: ["Wrong email or password."] | still on /login
+### /checkout after the price changed (CART_STALE, read through ApiError.totals)
+miso price before: 25000
+admin raises the price by 5,000 ₫: 200
+API: ["409 CART_STALE"] | page: [" Prices changed since you filled your cart."]
+after confirming: ["409 CART_STALE"] | at /order-placed/:id
