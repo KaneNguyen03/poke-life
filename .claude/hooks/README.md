@@ -33,9 +33,8 @@ line ends outside quotes, drops comments and the body of a here-document (a comm
 body is data), judges an unquoted `$(…)` or backtick command on its own and keeps the words around
 it, takes quotes off each word, skips `VAR=value`, `if` and their like, and `sudo`, `env`,
 `timeout`, `nice`, `time` and their options at the start, and matches each command against the
-rules below. For a push with no target, or with `HEAD`, a `cd` earlier in the line sets the
-folder, and a `git checkout` or `git switch` earlier in the line (`-b`, `-c` and `--track` too)
-sets the branch; a subshell `( … )` keeps both to itself. `gh` and `git` are known by their name
+rules below. A push with no target, or with `HEAD`, is judged on the branch checked out, when the
+hook runs, in the folder a `cd` earlier in the line names. `gh` and `git` are known by their name
 with or without a path.
 
 ## What it refuses
@@ -44,7 +43,7 @@ with or without a path.
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | `merge`          | `gh pr merge` (`-R` anywhere); a `gh api` write to `pulls/<n>/merge` or `merges`; the GraphQL `mergePullRequest`, `enablePullRequestAutoMerge`, `mergeBranch`                                                                                                                                                                                                                                                                                                                                                                                                                                                          | the coordinator                             |
 | `review-verdict` | `gh pr review --approve` or `--request-changes` (`-a`, `-r`); a review with `event=APPROVE` or `REQUEST_CHANGES` through the API (`AGENTS.md`, Rules)                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | the coordinator; reviewers post `--comment` |
-| `push-protected` | `git push` to `main` or `qa-logs` (`main`, `HEAD:main`, `refs/heads/main`, quoted or not, `--dry-run` too), `--all`, and a push with no target, or with `HEAD`, from a checkout on either or after a `git checkout` or `git switch` to either in the same line                                                                                                                                                                                                                                                                                                                                                         | the coordinator; `scripts/qa/save-log.sh`   |
+| `push-protected` | `git push` to `main` or `qa-logs` (`main`, `HEAD:main`, `refs/heads/main`, quoted or not, `--dry-run` too), `--all`, and a push with no target, or with `HEAD`, from a checkout on either                                                                                                                                                                                                                                                                                                                                                                                                                              | the coordinator; `scripts/qa/save-log.sh`   |
 | `force-push`     | `--force`, `-f` (also inside `-uf`), `--force-with-lease`, `--force-if-includes`, `--mirror`, `--delete`, `-d`, `--prune`, a `+` or `:` refspec; a write to `git/refs` through the API, the GraphQL `updateRef`, `updateRefs`, `deleteRef`                                                                                                                                                                                                                                                                                                                                                                             | the coordinator                             |
 | `deploy`         | `wrangler` `deploy`, `publish`, `dev` in every form (`--tunnel`, `--remote`), `versions`, `rollback`, `triggers`, `pages`, `secret`, `delete`, run directly or through `npx`, `npm exec`, `pnpm`, `yarn`, `bunx` (`--help` is let through); `cloudflared`, and its image under `docker run`; `infra/deploy.sh` with any first argument but `local-<tag>`; `docker push`, `image push`, `build --push`, `compose push`; `npm publish`; `gh release create`; an API write to `releases` or `deployments`; a `v*` tag (bare or under `refs/tags/`) or `--tags` pushed; `vercel`, `netlify`, `flyctl`, `railway`, `heroku` | Kane                                        |
 | `repo-settings`  | `gh repo edit`, `delete`, `rename`, `archive`; `gh repo deploy-key` but `list`; `gh secret` and `gh variable` `set` or `delete`; `gh workflow enable` or `disable`; an API write to the repository itself, branch protection, rulesets, secrets, variables, Actions permissions, environments, collaborators, webhooks, keys, Pages, topics, transfer or security settings; the GraphQL branch-protection, ruleset and repository mutations                                                                                                                                                                            | Kane                                        |
@@ -107,6 +106,12 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
   holds a commit without `.claude/settings.json` runs unguarded, calls already queued included
   (shown live on #69). After this merges, that means a checkout of an older commit, and every
   branch cut before it until it merges `main`.
+- Change state the hook does not follow: a push after a `git checkout` or `git switch` in the same
+  command line is judged on the branch the line started on, and a `cd` inside a subshell `( … )`
+  is taken as still in force after it. Either can let a push to `main` through, or refuse an
+  ordinary push (`(cd <main checkout> && git status); git push`). GitHub's branch protection
+  refuses the push to `main` either way. Following that state was tried on #69 and misjudged its
+  own neighbours in both directions, so it was removed.
 - Use another client for the API: `curl` or a script with a token. Use a tool the hook does not
   see: Edit and Write, WebFetch, an MCP tool, a skill's injected
   commands ([PreSkillShellCommand](https://code.claude.com/docs/en/hooks#preskillshellcommand)).
@@ -150,5 +155,6 @@ to `guard.mjs` that adds the command to `allowed-corpus.json`. **When it blocks 
 broken `guard.mjs` fails closed): Edit and Write still work, so restore the file with them, or with
 `git checkout origin/main -- .claude/hooks/guard.mjs` from a terminal outside the session. **When
 `node` is missing** from the hook's `PATH`, every Bash, Monitor and Read call is refused as well,
-and restoring the file does not help: from a terminal outside the session, repair `PATH`, or write
+and restoring the file does not help: from a terminal outside the session, repair `PATH` and
+restart the session (a running session keeps the environment it started with), or write
 `{"disableAllHooks": true}` into `.claude/settings.local.json` and remove it once `node` is back.
