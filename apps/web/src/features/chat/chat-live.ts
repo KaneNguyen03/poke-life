@@ -186,7 +186,9 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
       take([sent]);
     } else
       set({
-        outgoing: state.outgoing.map((each) => (each.key === item.key ? { ...each, failure } : each)),
+        outgoing: state.outgoing.map((each) =>
+          each.key === item.key ? { ...each, failure } : each,
+        ),
       });
   };
 
@@ -204,12 +206,11 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
         onEvent,
         onConnect: () => {
           const openId = state.openId;
-          void Promise.all([
-            loadThreads(),
-            openId === null ? null : loadMessages(openId),
-          ]).then(() => {
-            set({ stale: false });
-          });
+          void Promise.all([loadThreads(), openId === null ? null : loadMessages(openId)]).then(
+            () => {
+              set({ stale: false });
+            },
+          );
         },
         onDisconnect: () => {
           set({ stale: true });

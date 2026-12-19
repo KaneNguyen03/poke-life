@@ -10,7 +10,12 @@ const realtime = vi.hoisted(() => ({
 }));
 
 vi.mock('../../shared/realtime/realtime.js', () => ({
-  subscribe: (_client: unknown, _event: string, _schema: unknown, subscriber: Subscriber<unknown>) => {
+  subscribe: (
+    _client: unknown,
+    _event: string,
+    _schema: unknown,
+    subscriber: Subscriber<unknown>,
+  ) => {
     realtime.subscribers.push(subscriber);
     return () => undefined;
   },
@@ -25,7 +30,12 @@ const THREAD = '00000000-0000-4000-8000-00000000a001';
 const OTHER = '00000000-0000-4000-8000-00000000a002';
 const CUSTOMER = { id: '00000000-0000-4000-8000-00000000c001', name: 'Demo guest' };
 
-const message = (n: number, fromStaff: boolean, body: string, threadId = THREAD): ChatMessageView => ({
+const message = (
+  n: number,
+  fromStaff: boolean,
+  body: string,
+  threadId = THREAD,
+): ChatMessageView => ({
   id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
   threadId,
   fromStaff,
@@ -71,7 +81,9 @@ describe('the customer’s drawer', () => {
   let ownThread: AdminChatThreadView;
   const start = () => {
     answer = (path) =>
-      Promise.resolve(path === '/chat/thread' ? ownThread : path.includes('messages') ? history : []);
+      Promise.resolve(
+        path === '/chat/thread' ? ownThread : path.includes('messages') ? history : [],
+      );
     const chat = createChat(client, 'customer');
     chat.follow();
     return chat;
@@ -227,7 +239,9 @@ describe('the admin inbox', () => {
   const order = (chat: ReturnType<typeof createChat>) =>
     chat.getState().threads.map((each) => `${each.id.slice(-4)}${each.unread ? ' unread' : ''}`);
   const twenty = (from: number) =>
-    Array.from({ length: 20 }, (_, n) => thread(`00000000-0000-4000-8000-0000000b${String(from - n).padStart(4, '0')}`, 50 - n));
+    Array.from({ length: 20 }, (_, n) =>
+      thread(`00000000-0000-4000-8000-0000000b${String(from - n).padStart(4, '0')}`, 50 - n),
+    );
 
   beforeEach(() => {
     pages = {};

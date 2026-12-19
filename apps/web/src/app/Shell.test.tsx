@@ -31,7 +31,9 @@ describe('the shell footer', () => {
   it('mounts the chat drawer beside the one main, not inside it', () => {
     const html = renderShell('en');
     expect(/<main[ >].*<\/main>/s.exec(html)?.[0]).not.toContain('data-chat-drawer');
-    expect(html).toMatch(/<\/main><footer[^>]*>[^<]*<\/footer><div data-chat-drawer="true"><\/div><\/div>$/);
+    expect(html).toMatch(
+      /<\/main><footer[^>]*>[^<]*<\/footer><div data-chat-drawer="true"><\/div><\/div>$/,
+    );
   });
 
   it('sets the credits in muted --text-xs', () => {

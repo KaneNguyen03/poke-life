@@ -30,7 +30,9 @@ test.describe(
         await page.keyboard.press('Tab');
         const outside = await page.evaluate(() => {
           const focused = document.activeElement;
-          return focused === document.body || focused?.closest('dialog') ? null : focused?.outerHTML;
+          return focused === document.body || focused?.closest('dialog')
+            ? null
+            : focused?.outerHTML;
         });
         if (outside) focusedBehindTheDrawer.push(outside);
       }

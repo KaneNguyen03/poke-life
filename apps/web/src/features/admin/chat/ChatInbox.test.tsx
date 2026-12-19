@@ -41,7 +41,11 @@ const inbox = (state: ChatState) =>
 const threadButtons = (html: string) =>
   [...html.matchAll(/<button type="button" data-thread-id="[^"]*"([^>]*)>(.*?)<\/button>/g)].map(
     ([, attributes = '', inner = '']) =>
-      `${inner.replace(/<time.*<\/time>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}${attributes.includes('aria-current="true"') ? ' (open)' : ''}`,
+      `${inner
+        .replace(/<time.*<\/time>/, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()}${attributes.includes('aria-current="true"') ? ' (open)' : ''}`,
   );
 
 describe('the inbox’s one main action (design §7.4.1)', () => {

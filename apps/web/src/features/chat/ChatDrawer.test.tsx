@@ -9,7 +9,7 @@ import { solidActions } from '../checkout/test-orders.js';
 import { ChatDrawer, DrawerView } from './ChatDrawer.js';
 import { OWN_THREAD, type ChatState, type Outgoing } from './chat-live.js';
 
-const session = vi.hoisted(() => ({ state: { status: 'signed-out' } as SessionState }));
+const session = vi.hoisted((): { state: SessionState } => ({ state: { status: 'signed-out' } }));
 
 vi.mock('../../shared/api/browser.js', () => ({
   clientFor: (slot: string) => ({ slot, getState: () => session.state }),

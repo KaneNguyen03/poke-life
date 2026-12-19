@@ -56,7 +56,10 @@ export function InboxView({
                       <span className={unreadPillClass}>{t('admin.chat.unread')}</span>
                     ) : null}
                     {thread.lastMessageAt ? (
-                      <time dateTime={thread.lastMessageAt} className="basis-full text-sm text-muted">
+                      <time
+                        dateTime={thread.lastMessageAt}
+                        className="basis-full text-sm text-muted"
+                      >
                         {formatDateTime(thread.lastMessageAt, locale)}
                       </time>
                     ) : null}
