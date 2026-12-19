@@ -60,7 +60,9 @@ evals/planted/cases/<id>/case.json      what the case is
 evals/planted/cases/<id>/defect.patch   the defect, and where it applies
 ```
 
-`case.json` fields: `id`; `source` `{pr, review, finding}` (the review that made the break);
+`case.json` fields: `id`; `source` `{pr, review, finding}` (the review that made the break, or,
+for a case that a review asked for and a later PR makes, the review that asked for it: a `p72-*`
+module-folder case carries #72 S1, and its id starts with `p72`);
 `defect` (what the change does, in words); `check` `{job, command, catches}`, where `job` is the CI
 job that guards it, `command` runs from the repository root, and `catches` is a regular expression
 (flags `im`) naming the test that must fail as Vitest prints it (`FAIL <file> > <describe> > <test>`),
@@ -109,9 +111,9 @@ but matches once the folder's own lines are added. So with the rule switched off
 folder, that case is uncaught unless its `catches` matches some other line lint prints: the test
 judges it against those made-up lines only, and leaves whether the defect makes lint print the
 folder's line to `planted-defects`.
-`p65-lint-module-edges-every-folder` covers the ten folders of #65; the PR that adds a folder
-(`stats` in plan PR 16, later `chat`, `ai` and `ops`) adds a case for it and names it under
-`## Scope`, and a case new in a PR runs with its own definition. The folders come from the file
+`p65-lint-module-edges-every-folder` covers the ten folders of #65; the plan PR that adds a folder
+(`stats` in 16, later `chat` in 17, `ai` in 19 and `ops` in 21b) adds a case for it, as its section
+lists it, and a case new in a PR runs with its own definition. The folders come from the file
 system, not from the lint config: the config is what switches a rule off, so a folder it leaves
 out is the one to find, and the job runs without `npm ci`, so ESLint is not there to load it. The
 test is this PR's copy, as `guards-selftest` is, so a PR that edits it is labelled `harness`.

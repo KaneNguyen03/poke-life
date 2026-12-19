@@ -291,6 +291,7 @@ export function makeRun(root, { rev: at } = {}) {
   writeFileSync(join(parent, 'pid'), String(process.pid));
   const wt = join(parent, 'tree');
   try {
+    if (!at) tryGit(root, 'update-index', '-q', '--refresh');
     const rev = at
       ? git(root, 'rev-parse', at).trim()
       : git(root, 'stash', 'create').trim() || git(root, 'rev-parse', 'HEAD').trim();

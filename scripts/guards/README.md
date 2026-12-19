@@ -171,9 +171,13 @@ store, no custom-bowl product, no Customers table); a path it reads that does no
 
 - **Renaming or moving a tagged test** (any route): keep the tag in the title. Nothing else changes:
   a case's `catches` matches the tag, not the title's words (D5's also names its test file).
-- **Who adds what**: a product PR (any route) may tag a test; a planted case comes from a harness
-  PR, which changes no product path and needs no route. The `fix` route refuses harness files, so a
-  fix PR that tags a test leaves the case to a harness PR. The one exception is the next bullet.
+- **Who adds what**: a product PR (any route) may tag a test. A plan PR that adds a folder under
+  `apps/api/src/modules/` brings that folder's planted lint case, as its section lists it (16, 17,
+  19 and 21b; `evals/planted/README.md`, "Every module folder has a lint case"): the case alone in a
+  harness PR is `STALE`, since the folder does not exist yet, and the plan PR without it fails
+  `planted-runner-selftest`. A `v1-*` case comes from its plan PR (the next bullet). Every other
+  planted case comes from a harness PR, which changes no product path and needs no route; the `fix`
+  route refuses harness files, so a fix PR that tags a test leaves the case to a harness PR.
 - **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
   (`case.json` with `"v1"` and `"tier": "v1"`, and `defect.patch`; see `evals/planted/README.md`),
   then `node scripts/guards/defect-register.mjs --write`. The plan route allows those files without
