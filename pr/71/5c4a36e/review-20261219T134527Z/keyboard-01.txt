@@ -1,0 +1,71 @@
+## Page, real admin, 390 px
+solid brand actions: []
+targets: {"checked":89,"under44":[]}
+nav: ["Home /admin ","Orders board /admin/orders ","Catalog /admin/catalog page"]
+headings: ["H1 Admin","H2 Catalog","H3 Ingredients","H3 Menu items","H4 Classic Salmon DeluxeCá hồi tr","H4 Garden TofuĐậu hũ vườn xanh","H4 Vegetable gyozaHá cảo chay","H4 Matcha mochiBánh mochi trà xan"]
+## New ingredient: reached with 9 Tabs; ring on the opener: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+  dialog name: New ingredient | focus on open: in-dialog input "" name=slug
+  solid brand actions: ["Save"] | targets: {"checked":12,"under44":[]}
+  New ingredient: 40 Tabs -> {"in the dialog":37,"outside the page (browser UI) or body":3}
+  Escape: dialog open? 0 | focus: button "New ingredient"
+## New menu item: reached with 58 Tabs; ring on the opener: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+  dialog name: New menu item | focus on open: in-dialog select "Signature bowlSide" name=kind
+  solid brand actions: ["Save"] | targets: {"checked":29,"under44":[]}
+  New menu item: 40 Tabs -> {"in the dialog":39,"outside the page (browser UI) or body":1}
+  Escape: dialog open? 0 | focus: button "New menu item"
+## Edit (ingredient avocado): reached with 39 Tabs; ring on the opener: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+  dialog name: Edit Avocado | focus on open: in-dialog input "" name=slug
+  solid brand actions: ["Save"] | targets: {"checked":12,"under44":[]}
+  Edit (ingredient avocado): 40 Tabs -> {"in the dialog":37,"outside the page (browser UI) or body":3}
+  Escape: dialog open? 0 | focus: button "Edit" @avocado
+## Edit (side miso-soup): reached with 63 Tabs; ring on the opener: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+  dialog name: Edit Miso soup | focus on open: in-dialog input "" name=slug
+  solid brand actions: ["Save"] | targets: {"checked":10,"under44":[]}
+  Edit (side miso-soup): 40 Tabs -> {"in the dialog":37,"outside the page (browser UI) or body":3}
+  Escape: dialog open? 0 | focus: button "Edit" @miso-soup
+## Edit recipe (classic-salmon): reached with 90 Tabs; ring on the opener: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+  dialog name: Recipe of Classic Salmon Deluxe | focus on open: in-dialog input "" name=portions.eff04a27-e1ae-8002-922a-e78e16bd46e5
+  solid brand actions: ["Save"] | targets: {"checked":22,"under44":[]}
+  Edit recipe (classic-salmon): 40 Tabs -> {"in the dialog":39,"outside the page (browser UI) or body":1}
+  Escape: dialog open? 0 | focus: button "Edit recipe" @classic-salmon
+## Archive (ingredient pickled-ginger): reached with 56 Tabs; ring on the opener: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+  dialog name: Archive Pickled ginger? | focus on open: in-dialog button "Archive"
+  solid brand actions: [] | targets: {"checked":2,"under44":[]}
+  Archive (ingredient pickled-ginger): 40 Tabs -> {"in the dialog":27,"outside the page (browser UI) or body":13}
+  Escape: dialog open? 0 | focus: button "Archive" @pickled-ginger
+## Save an edit by keyboard alone: avocado, price 15500, Enter in the field
+focus after save: th "AvocadoBơ" @avocado | ring: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+## Archive by keyboard: pickled-ginger, Tab to "Archive" in the dialog, Enter
+  focus before confirming: in-dialog button "Archive"
+focus after archive: th "Pickled gingerGừng hồng" @pickled-ginger | ring: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+## Availability by keyboard: shoyu
+focus after availability: button "Mark available" @shoyu | ring: solid 3px offset 3px rgb(31, 90, 166) focus-visible=true
+## The accessibility tree of the new-ingredient dialog after a taken slug
+- dialog "New ingredient":
+  - heading "New ingredient" [level=2]
+  - text: Slug
+  - textbox "Slug" [invalid]: tofu
+  - paragraph: Lower-case letters, digits and hyphens, as in miso-soup.
+  - paragraph: This slug is in use. Choose another.
+  - text: Name in English
+  - textbox "Name in English": Tofu two
+  - text: Name in Vietnamese
+  - textbox "Name in Vietnamese": Đậu hũ hai
+  - text: Category
+  - combobox "Category":
+    - option "Base" [selected]
+    - option "Proteins"
+## The demo admin: the banner in the accessibility tree
+- main:
+  - heading "Admin" [level=1]
+  - paragraph: Demo admin admin-3908d0a006b3cbd4@sandbox.invalid
+  - navigation "Admin":
+    - link "Home":
+      - /url: /admin
+    - link "Orders board":
+      - /url: /admin/orders
+    - link "Catalog":
+      - /url: /admin/catalog
+  - heading "Catalog" [level=2]
+  - paragraph: This demo admin can look through the catalog but not change it. Only the real admin edits the menu.
+solid brand actions on the demo admin page: []

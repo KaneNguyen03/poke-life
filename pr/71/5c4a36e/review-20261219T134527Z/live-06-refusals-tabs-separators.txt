@@ -1,0 +1,45 @@
+(qa-probe/live-c.mjs, steps C1-C9 in English; the run stopped at the Vietnamese sign-in, a selector of the reviewer's; the Vietnamese part, the cleared price and C10 were run again in live-c2.mjs, see live-06b-separators-side-kcal.txt)
+## C1. A taken slug on a new ingredient
+state: {"open":true,"focus":"in-dialog input \"\" name=slug","invalid":["slug"],"alerts":[],"fieldErrors":["This slug is in use. Choose another."]}
+values kept: ["slug=edamame","nameEn=Second edamame","nameVi=Đậu nành thứ hai","category=BASE","kcalPerPortion=60","priceVnd=10000","portionGrams=40","maxPortions=","tags=vegan"]
+slug input describedby -> text: ["Lower-case letters, digits and hyphens, as in miso-soup.","This slug is in use. Choose another."]
+## C2. A server-side validation error: a bowl whose recipe holds an archived ingredient
+editor labels holding a value: ["Sushi rice=1","Tuna=1","Cucumber=1","Seaweed salad=1","Spicy mayo=1","Tempura flakes (Archived)=1"]
+sent: ["PATCH /admin/products/27ce6a21-e9f2-8b28-a912-2c0655512fb5/recipe"]
+state: {"open":true,"focus":"in-dialog button \"Save\"","invalid":[],"alerts":["Check the fields and try again."],"fieldErrors":["Check the fields and try again."]}
+Tuna kept: 2
+spicy-tuna on the menu and in the builder after tempura-flakes was archived:
+  menu: Spicy Tuna Tuna with seaweed salad, cucumber, spicy mayo and tempura flakes. 593 kcal 169,000 ₫ Add to cart
+  /build tempura cards: 0
+## C3. A client-side validation error: an empty English name on an edit
+sent: 0 requests
+state: {"open":true,"focus":"in-dialog input \"\" name=nameEn","invalid":["nameEn"],"alerts":[],"fieldErrors":["Write 1 to 100 characters."]}
+values kept: ["slug=tofu","nameEn=","nameVi=Đậu hũ","category=PROTEIN","kcalPerPortion=120","priceVnd=26000","portionGrams=120","maxPortions=3","tags=vegan, vegetarian"]
+## C4. The API down (the write request fails at the network)
+state: {"open":true,"focus":"in-dialog button \"Save\"","invalid":[],"alerts":["Something went wrong. Try again."],"fieldErrors":["Something went wrong. Try again."]}
+values kept: ["slug=tofu","nameEn=Silken tofu","nameVi=Đậu hũ","category=PROTEIN","kcalPerPortion=120","priceVnd=25000","portionGrams=120","maxPortions=3","tags=vegan, vegetarian"]
+availability with the API down:
+  row: Tofu Đậu hũ Proteins 120 kcal 25,000 ₫ Available Mark unavailable Something went wrong. Try again. Edit Archive | focus: button "Mark unavailable" @tofu
+## C5. Double click on Save (an edit of mango, price 12500)
+requests sent: 1 ["PATCH /admin/ingredients/6d009f85-978f-8483-bee5-835080d95137"]
+state: {"open":false,"focus":"th \"MangoXoài\" @mango"}
+## C6. Double Enter on a row's Archive button (keyboard, as a key repeat would)
+focus when the archive dialog opens: in-dialog button "Archive"
+requests sent: ["POST /admin/ingredients/82e1c705-b772-8139-9b26-180ed3c0211f/archive"]
+cucumber stored archivedAt: ARCHIVED
+## C7. Archived in another tab, then saved here
+sent: [{"method":"PATCH","path":"/admin/products/d4af4150-a5c7-87fb-ab42-f67348cbac86","body":{"slug":"matcha-mochi","nameEn":"Matcha mochi","nameVi":"Bánh mochi trà xanh","descEn":"Two matcha ice cream mochi.","descVi":"Hai bánh mochi kem trà xanh.","priceVnd":36000,"kcal":160,"isAvailable":true}}]
+state: {"open":false,"focus":"h4 \"Matcha mochiBánh mochi trà xanh\" @matcha-mochi"}
+stored: {"priceVnd":36000,"archivedAt":true}
+## C8. Two tabs: tab 1 opens Edit on salmon; tab 2 changes its price and saves; tab 1 changes its name and saves
+tab 1 sees price: 46000
+after tab 2 saved, stored price: 52000
+tab 1 sent: [{"slug":"salmon","nameEn":"Atlantic salmon","nameVi":"Cá hồi","category":"PROTEIN","kcalPerPortion":180,"priceVnd":46000,"portionGrams":100,"maxPortions":3,"tags":["seafood"],"isAvailable":true}]
+stored after tab 1: {"nameEn":"Atlantic salmon","priceVnd":46000}
+availability toggle from a stale tab: tab 2 marks mango unavailable; tab 1 (not reloaded) clicks its "Mark unavailable" too
+  stored mango isAvailable: false | tab 1 row: Mango Xoài Toppings 50 kcal 12,500 ₫ Unavailable Mark available Edit Archive
+## C9. Prices typed with separators, in English and in Vietnamese (edit of seaweed-salad, price 12000)
+en typed "45,000" -> input value "45000" -> sent priceVnd: [45000] | dialog open: 0 [] | stored: 45000
+en typed "45.000" -> input value "45.000" -> sent priceVnd: [45] | dialog open: 0 [] | stored: 45
+en typed "45 000" -> input value "45000" -> sent priceVnd: [45000] | dialog open: 0 [] | stored: 45000
+en typed "45000.5" -> input value "45000.5" -> sent priceVnd: [] | dialog open: 1 ["Enter a whole number, 0 or more."] | stored: 45000

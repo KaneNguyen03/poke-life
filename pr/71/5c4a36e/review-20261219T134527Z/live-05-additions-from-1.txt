@@ -1,0 +1,17 @@
+(steps B1-B4 of qa-probe/live-b.mjs; the run then stopped at B5 on a selector of the reviewer's, "Edit" matching "Edit recipe"; B5 on were run again with FROM=5, see live-05-additions-from-5.txt)
+## B1. New ingredient
+dialog name: New ingredient
+sent: [{"method":"POST","path":"/admin/ingredients","body":{"slug":"yuzu-pearls","nameEn":"Yuzu pearls","nameVi":"Trân châu yuzu","category":"TOPPING","kcalPerPortion":35,"priceVnd":9000,"portionGrams":30,"maxPortions":2,"tags":["vegan","vegetarian"],"isAvailable":true}}]
+focus after save: th "Yuzu pearlsTrân châu yuzu" @yuzu-pearls
+/build yuzu card: Yuzu pearls 35 kcal · 9,000 ₫ Vegan Add
+## B2. Edit an ingredient (salmon), changing only its price to 46000
+sent: [{"method":"PATCH","path":"/admin/ingredients/<salmon id>","body":{"slug":"salmon","nameEn":"Salmon","nameVi":"Cá hồi","category":"PROTEIN","kcalPerPortion":180,"priceVnd":46000,"portionGrams":100,"maxPortions":3,"tags":["seafood"],"isAvailable":true}}]
+focus after save: th "SalmonCá hồi" @salmon
+## B3. New side, kcal 90
+sent: [{"method":"POST","path":"/admin/products","body":{"kind":"SIDE","slug":"seaweed-crackers","nameEn":"Seaweed crackers","nameVi":"Bánh rong biển","descEn":"Crisp nori crackers.","descVi":"Bánh rong biển giòn.","priceVnd":28000,"isAvailable":true,"kcal":90}}]
+focus after save: h4 "Seaweed crackersBánh rong biển" @seaweed-crackers
+menu card: Seaweed crackers Crisp nori crackers. 90 kcal 28,000 ₫ Add to cart
+## B4. Edit a side (miso-soup): kcal 40 -> 45
+fields: ["slug","nameEn","nameVi","descEn","descVi","priceVnd","isAvailable","kcal"]
+sent: [{"method":"PATCH","path":"/admin/products/<miso-soup id>","body":{"slug":"miso-soup","nameEn":"Miso soup","nameVi":"Súp miso","descEn":"Miso broth with tofu and wakame.","descVi":"Súp miso với đậu hũ và rong wakame.","priceVnd":25000,"kcal":45,"isAvailable":true}}]
+menu card: Miso soup Miso broth with tofu and wakame. 45 kcal 25,000 ₫ Add to cart
