@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './db-scope.mjs';
-import { readCases, REDEFINABLE } from './lib.mjs';
+import { parsePatch, readCases, REDEFINABLE } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
 const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
@@ -800,6 +800,37 @@ test('#35 S2: no v1 case narrows its tests with -t, so a test the config skips i
     assert.doesNotMatch(c.check.command, /(^|\s)(-t|--testNamePattern)(\s|=|$)/, c.id);
     assert.match(c.check.command, /--passWithNoTests/, c.id);
   }
+});
+
+test('#65 S1: every module folder of apps/api has a lint case that plants an import its rule refuses there', () => {
+  const modules = 'apps/api/src/modules';
+  const folders = readdirSync(join(repoRoot, modules), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+  const lintCases = [...readCases(join(repoRoot, 'evals/planted/cases')).values()].filter(
+    (c) => c.check.job === 'lint',
+  );
+  const addsLineUnder = (c, folder) =>
+    parsePatch(c.patch).some(
+      (f) =>
+        f.to?.startsWith(`${modules}/${folder}/`) &&
+        f.hunks.some((h) => h.lines.some((l) => l.startsWith('+'))),
+    );
+  const uncovered = folders.filter(
+    (folder) =>
+      !lintCases.some(
+        (c) =>
+          addsLineUnder(c, folder) && c.check.catches.includes(`Module "${folder}" may not import`),
+      ),
+  );
+  assert.deepEqual(
+    uncovered,
+    [],
+    `${uncovered.map((f) => `${modules}/${f}`).join(', ')}: no planted lint case. ` +
+      `A rule switched off for such a folder leaves every case caught. Add a case whose defect.patch ` +
+      `adds an import under the folder that poke/module-boundaries refuses and whose catches names ` +
+      `'Module "<folder>" may not import' (evals/planted/README.md, "Every module folder has a lint case")`,
+  );
 });
 
 test('#35 S2: a v1 case whose tagged test did not fail is SURVIVED, even when another test fails', () => {

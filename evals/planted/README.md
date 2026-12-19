@@ -97,6 +97,19 @@ context lines. Replayed against every first-parent commit of `main` from `28c643
 the last two commits, 2 on `98b43e7`) and never with this order. The one other miss,
 `p12-prettier-format` on `28c643a`, is a commit older than the code the case patches.
 
+## Every module folder has a lint case
+
+`run.test.mjs` (job `planted-runner-selftest`) lists the folders under `apps/api/src/modules/` and
+fails when one has no case whose `check.job` is `lint`, whose `defect.patch` adds a line under that
+folder and whose `catches` names `Module "<folder>" may not import`, the message of
+`poke/module-boundaries`. So the rule switched off for a whole module folder leaves a case uncaught.
+`p65-lint-module-edges-every-folder` covers the ten folders of #65; the PR that adds a folder
+(`stats` in plan PR 16, later `chat`, `ai` and `ops`) adds a case for it and names it under
+`## Scope`, and a case new in a PR runs with its own definition. The folders come from the file
+system, not from the lint config: the config is what switches a rule off, so a folder it leaves
+out is the one to find, and the job runs without `npm ci`, so ESLint is not there to load it. The
+test is this PR's copy, as `guards-selftest` is, so a PR that edits it is labelled `harness`.
+
 ## When your PR breaks a case
 
 The failure message prints the command. Commit only the rewritten `defect.patch`: the `plan` and
