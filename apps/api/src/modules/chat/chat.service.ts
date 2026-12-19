@@ -148,14 +148,16 @@ export class ChatService {
   }
 
   private async openThread(customerId: string): Promise<ChatThread> {
+    const open = await this.prisma.chatThread.findUnique({ where: { customerId } });
+    if (open) return open;
     const { sandboxId } = await this.prisma.user.findUniqueOrThrow({
       where: { id: customerId },
       select: { sandboxId: true },
     });
-    return this.prisma.chatThread.upsert({
-      where: { customerId },
-      create: { id: randomUUID(), customerId, sandboxId },
-      update: {},
+    await this.prisma.chatThread.createMany({
+      data: { id: randomUUID(), customerId, sandboxId },
+      skipDuplicates: true,
     });
+    return this.prisma.chatThread.findUniqueOrThrow({ where: { customerId } });
   }
 }
