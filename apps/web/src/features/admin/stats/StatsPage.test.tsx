@@ -178,7 +178,7 @@ describe('the statistics dashboard (design §7.3)', () => {
     expect([...html.matchAll(/<rect [^>]*height="([^"]*)"/g)].map(([, h]) => Number(h))).toEqual([
       50, 0, 100,
     ]);
-    const table = /<table class="sr-only">(.*?)<\/table>/s.exec(html)?.[1] ?? '';
+    const table = /<div class="sr-only"><table>(.*?)<\/table><\/div>/s.exec(html)?.[1] ?? '';
     expect(table).toContain('<caption>Revenue per day</caption>');
     expect(
       [...table.matchAll(/<th scope="row">([^<]*)<\/th><td>([^<]*)<\/td>/g)].map(

@@ -72,23 +72,25 @@ function RevenueChart({ days }: { days: Stats['revenueByDay'] }) {
         <span>{formatDay(days[0]?.day ?? '', locale)}</span>
         <span>{formatDay(days.at(-1)?.day ?? '', locale)}</span>
       </p>
-      <table className="sr-only">
-        <caption>{t('admin.stats.revenueByDay')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('admin.stats.day')}</th>
-            <th scope="col">{t('admin.stats.revenue')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map(({ day, revenueVnd }) => (
-            <tr key={day}>
-              <th scope="row">{formatDay(day, locale)}</th>
-              <td>{formatVnd(revenueVnd, locale)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{t('admin.stats.revenueByDay')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('admin.stats.day')}</th>
+              <th scope="col">{t('admin.stats.revenue')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map(({ day, revenueVnd }) => (
+              <tr key={day}>
+                <th scope="row">{formatDay(day, locale)}</th>
+                <td>{formatVnd(revenueVnd, locale)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
