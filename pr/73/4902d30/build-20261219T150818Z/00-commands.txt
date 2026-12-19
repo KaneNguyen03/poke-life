@@ -1,0 +1,21 @@
+PR 73 author evidence, head 4902d30 (base f045848), run from the repository root of a clone of the branch.
+01 node scripts/guards/guards.test.mjs
+02 node scripts/guards/doc-links.mjs
+03 node scripts/guards/pr-title.mjs --title <this PR's title>
+04 node scripts/guards/plan-scope.mjs --title <this PR's title> --body-file <this PR's body> --base origin/main --head HEAD
+05 node scripts/guards/harness-change.mjs --base origin/main --head HEAD
+06 plan-scope.mjs --title 'feat(admin): statistics' --body-file <body with no Scope> --base 4902d30 --head scratch-pr16-accept
+07 the same with --head scratch-pr16-refuse
+08 06 again with docs/process/plan-scope.json taken from origin/main (control)
+09 npx --no-install prettier --check docs/v2-plan.md docs/process/plan-scope.json
+
+Scratch branches (local only, never pushed):
+scratch-pr16-accept: 5efbd46
+  A	apps/api/src/modules/stats/stats.module.ts
+  A	evals/planted/cases/p72-lint-module-edge-stats/case.json
+  A	evals/planted/cases/p72-lint-module-edge-stats/defect.patch
+scratch-pr16-refuse: 5d89d4a
+  A	apps/api/src/modules/stats/stats.module.ts
+  A	evals/planted/cases/p72-lint-module-edge-chat/case.json
+  A	evals/planted/cases/p72-lint-module-edge-stats/case.json
+  A	evals/planted/cases/p72-lint-module-edge-stats/defect.patch
