@@ -1,0 +1,12 @@
+$ node <scratch>/live.mjs <checkout> http://<host>:<port> http://<host>:<port> <scratch>/ids.json
+POST /demo/sandboxes: {"status":201,"role":"CUSTOMER","sandboxId":"814e15e3-e599-423d-883e-0e4e93d91844"}
+POST /demo/sandboxes/current/admin-session: {"status":204}
+POST /auth/refresh (admin slot): {"status":200,"role":"ADMIN","sandboxId":"814e15e3-e599-423d-883e-0e4e93d91844"}
+customer socket: "connected"
+admin socket: "connected"
+customer chat.send ack: {"ok":true,"message":{"id":"01a29074-85fc-73fb-aaf9-fbb06a44b688","threadId":"01a29074-85e4-7cc4-9d97-0a715e22bb5a","fromStaff":false,"body":"Is the salmon fresh today?","createdAt":"2026-12-19T22:38:05.308Z"}}
+admin client received: {"body":"Is the salmon fresh today?","fromStaff":false,"ms":78}
+GET /admin/chat/threads (admin): {"status":200,"body":[{"id":"01a29074-85e4-7cc4-9d97-0a715e22bb5a","lastMessageAt":"2026-12-19T22:38:05.308Z","unread":true,"customer":{"id":"1b59e2b3-4c39-4950-b3cf-483774d8c909","name":"Demo guest"}}]}
+admin chat.send ack: {"ok":true,"message":{"id":"01a29074-8646-763c-a690-a61fda11b64b","threadId":"01a29074-85e4-7cc4-9d97-0a715e22bb5a","fromStaff":true,"body":"Yes, it came in this morning.","createdAt":"2026-12-19T22:38:05.382Z"}}
+customer client received: {"body":"Yes, it came in this morning.","fromStaff":true,"ms":17}
+exit=0
