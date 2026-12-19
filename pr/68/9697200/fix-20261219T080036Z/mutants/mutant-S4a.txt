@@ -1,0 +1,128 @@
+S4a a Placed or Preparing cancel sent at once again
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+                if (move === cancel) dialog.current?.showModal();
+--- new
+                if (move.needsReason) dialog.current?.showModal();
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 217ms
+   ❯ a card's requests (4)
+     × sends nothing when Cancel is pressed on a Placed or Preparing card: it only opens the dialog 17ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:44:31
+   Duration  1.01s (import 52%, tests 27%, transform 20%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > sends nothing when Cancel is pressed on a Placed or Preparing card: it only opens the dialog
+AssertionError: expected [ [ { …(17) }, 'CANCELLED' ], …(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     {
++       "address": "1 Demo Street, District 1, Ho Chi Minh City",
++       "contactName": "Demo guest",
++       "createdAt": "2026-12-04T00:00:00.000Z",
++       "deliveryFeeVnd": 15000,
++       "events": [
++         {
++           "at": "2026-12-04T00:00:00.000Z",
++           "by": "system",
++           "from": null,
++           "reason": null,
++           "to": "PLACED",
++         },
++       ],
++       "id": "00000000-0000-4000-8000-000000000907",
++       "lines": [
++         {
++           "id": "00000000-0000-4000-8000-000000000a07",
++           "ingredients": [],
++           "kind": "PRODUCT",
++           "nameEn": "Miso soup",
++           "nameVi": "Súp miso",
++           "productId": "00000000-0000-4000-8000-000000000b01",
++           "quantity": 2,
++           "unitKcal": 80,
++           "unitPriceVnd": 25000,
++         },
++       ],
++       "note": null,
++       "number": 7,
++       "paymentMethod": "CASH_ON_DELIVERY",
++       "paymentStatus": "PENDING",
++       "phone": "0900000000",
++       "status": "PLACED",
++       "subtotalVnd": 100000,
++       "totalKcal": 525,
++       "totalVnd": 115000,
++       "updatedAt": "2026-12-04T00:00:00.000Z",
++     },
++     "CANCELLED",
++   ],
++   [
++     {
++       "address": "1 Demo Street, District 1, Ho Chi Minh City",
++       "contactName": "Demo guest",
++       "createdAt": "2026-12-04T00:00:00.000Z",
++       "deliveryFeeVnd": 15000,
++       "events": [
++         {
++           "at": "2026-12-04T00:00:00.000Z",
++           "by": "system",
++           "from": null,
++           "reason": null,
++           "to": "PLACED",
++         },
++       ],
++       "id": "00000000-0000-4000-8000-000000000907",
++       "lines": [
++         {
++           "id": "00000000-0000-4000-8000-000000000a07",
++           "ingredients": [],
++           "kind": "PRODUCT",
++           "nameEn": "Miso soup",
++           "nameVi": "Súp miso",
++           "productId": "00000000-0000-4000-8000-000000000b01",
++           "quantity": 2,
++           "unitKcal": 80,
++           "unitPriceVnd": 25000,
++         },
++       ],
++       "note": null,
++       "number": 7,
++       "paymentMethod": "CASH_ON_DELIVERY",
++       "paymentStatus": "PENDING",
++       "phone": "0900000000",
++       "status": "PREPARING",
++       "subtotalVnd": 100000,
++       "totalKcal": 525,
++       "totalVnd": 115000,
++       "updatedAt": "2026-12-04T00:00:00.000Z",
++     },
++     "CANCELLED",
++   ],
++ ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:233:19
+    231|         .find((node) => node.type === 'button' && node.props.children …
+    232|         ?.props.onClick?.();
+    233|     expect(calls).toEqual([]);
+       |                   ^
+    234|   });
+    235|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

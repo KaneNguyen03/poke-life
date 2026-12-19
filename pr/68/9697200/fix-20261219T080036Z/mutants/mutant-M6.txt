@@ -1,0 +1,70 @@
+M6 an arrival dropped (onEvent does nothing)
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+onEvent: () => {
+          void fetchAgain();
+        },
+--- new
+onEvent: () => undefined,
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 2 failed) 2209ms
+   ❯ following the board (7)
+     × shows an order whose event arrives while the first load is still in flight 1030ms
+     × fetches every column again on each event and on each (re)connection 1063ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  07:43:46
+   Duration  3.16s (tests 86%, import 11%, transform 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > shows an order whose event arrives while the first load is still in flight
+AssertionError: expected [] to deeply equal [ 11 ]
+
+- Expected
++ Received
+
+- [
+-   11,
+- ]
++ []
+
+ ❯ src/features/admin/orders/board-live.test.ts:87:30
+     85|     held.resolve([]);
+     86|     await vi.waitFor(() => {
+     87|       expect(placedColumn()).toEqual([11]);
+       |                              ^
+     88|     });
+     89|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > fetches every column again on each event and on each (re)connection
+AssertionError: expected [ 1, +0 ] to deeply equal [ 2, +0 ]
+
+- Expected
++ Received
+
+  [
+-   2,
++   1,
+    0,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:98:59
+     96|     subscriber().onEvent({ id: ARRIVED.id, status: 'PLACED', at: ARRIV…
+     97|     await vi.waitFor(() => {
+     98|       expect([placedFetches(), queryClient.isFetching()]).toEqual([2, …
+       |                                                           ^
+     99|     });
+    100|     subscriber().onConnect();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

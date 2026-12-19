@@ -1,0 +1,332 @@
+[
+ {
+  "id": "M3",
+  "mutant": "the dialog confirm drops the reason",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× sends a move from its button, and a cancel with the reason typed in its dialog 47ms"
+  ]
+ },
+ {
+  "id": "M4",
+  "mutant": "the move request drops the reason",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after 13ms"
+  ]
+ },
+ {
+  "id": "M5a",
+  "mutant": "buttons not disabled while a move is in flight",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× disables a card's buttons while its move is in flight, and only that card's 20ms"
+  ]
+ },
+ {
+  "id": "M5b",
+  "mutant": "no guard against a second press while a move is in flight",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after 13ms"
+  ]
+ },
+ {
+  "id": "M6",
+  "mutant": "an arrival dropped (onEvent does nothing)",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× shows an order whose event arrives while the first load is still in flight 1030ms",
+   "× fetches every column again on each event and on each (re)connection 1063ms"
+  ]
+ },
+ {
+  "id": "M7",
+  "mutant": "no catch-up on (re)connect",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× fetches every column again on each event and on each (re)connection 1117ms",
+   "× says the board may be out of date from a dropped socket until a fetch after the reconnection 1060ms"
+  ]
+ },
+ {
+  "id": "M8a",
+  "mutant": "a failed move's error swallowed",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× keeps a refused move's message under its order's id, also after the refetch moved it 38ms",
+   "× aims focus at the moved order after a move that went through, and not after a refused one 11ms"
+  ]
+ },
+ {
+  "id": "M8b",
+  "mutant": "a failure kept but not shown on the card",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× shows a refused move's message on that order's card, wherever it now is 8ms"
+  ]
+ },
+ {
+  "id": "M11",
+  "mutant": "the live region gains a second status role",
+  "file": "apps/web/src/features/orders/OrderPage.tsx",
+  "tests": [
+   "src/features/orders/OrderPage.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× is a polite paragraph with no role, so the page keeps one status region 48ms"
+  ]
+ },
+ {
+  "id": "M16",
+  "mutant": "the board's cache shared between admins",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× keys each admin's board apart 16ms"
+  ]
+ },
+ {
+  "id": "M17",
+  "mutant": "the card's Cancel drawn quiet",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× is none: empty, with an order in every column, and with the reason dialog open 21ms"
+  ]
+ },
+ {
+  "id": "M19",
+  "mutant": "the dialog loses its name",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× names its dialog after the order it cancels 25ms"
+  ]
+ },
+ {
+  "id": "M20",
+  "mutant": "no refetch after a move",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× keeps a refused move's message under its order's id, also after the refetch moved it 15ms"
+  ]
+ },
+ {
+  "id": "S1",
+  "mutant": "invalidate without cancelling a pending fetch",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× shows an order whose event arrives while the first load is still in flight 1021ms",
+   "× keeps a refused move's message under its order's id, also after the refetch moved it 6ms"
+  ]
+ },
+ {
+  "id": "S2a",
+  "mutant": "no out-of-date line",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× says so above the columns while stale, in English and Vietnamese, and not otherwise 21ms"
+  ]
+ },
+ {
+  "id": "S2b",
+  "mutant": "a dropped socket not noticed",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× says the board may be out of date from a dropped socket until a fetch after the reconnection 118ms"
+  ]
+ },
+ {
+  "id": "S2c",
+  "mutant": "the line cleared before the catch-up fetch",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× says the board may be out of date from a dropped socket until a fetch after the reconnection 116ms"
+  ]
+ },
+ {
+  "id": "S2d",
+  "mutant": "a refusal because the order moved reads as a generic error",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× keeps a refused move's message under its order's id, also after the refetch moved it 15ms"
+  ]
+ },
+ {
+  "id": "S2e",
+  "mutant": "the realtime client does not tell a subscriber the socket dropped",
+  "file": "apps/web/src/shared/realtime/realtime.ts",
+  "tests": [
+   "src/shared/realtime/realtime.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× tells every subscriber when the connection drops, until it connects again 9ms"
+  ]
+ },
+ {
+  "id": "S3a",
+  "mutant": "no focus target after a move",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× aims focus at the moved order after a move that went through, and not after a refused one 24ms"
+  ]
+ },
+ {
+  "id": "S3b",
+  "mutant": "focus moved after a refused move too",
+  "file": "apps/web/src/features/admin/orders/board-live.ts",
+  "tests": [
+   "src/features/admin/orders/board-live.test.ts"
+  ],
+  "exit": 1,
+  "failed": [
+   "× aims focus at the moved order after a move that went through, and not after a refused one 31ms"
+  ]
+ },
+ {
+  "id": "S4a",
+  "mutant": "a Placed or Preparing cancel sent at once again",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× sends nothing when Cancel is pressed on a Placed or Preparing card: it only opens the dialog 17ms"
+  ]
+ },
+ {
+  "id": "S4b",
+  "mutant": "the reason required on every cancel",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× asks before every cancel, and an OUT_FOR_DELIVERY cancel needs a reason: its dialog alone requires one, and a blank reason is refused 33ms"
+  ]
+ },
+ {
+  "id": "S4c",
+  "mutant": "the reason optional from Out for delivery",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× asks before every cancel, and an OUT_FOR_DELIVERY cancel needs a reason: its dialog alone requires one, and a blank reason is refused 77ms"
+  ]
+ },
+ {
+  "id": "S6a",
+  "mutant": "the wrap option no longer breaks inside a long word",
+  "file": "apps/web/src/shared/ui/classes.ts",
+  "tests": [
+   "src/shared/ui/classes.test.ts",
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 17ms",
+   "× lets a badge wrap with the wrap option, inside a long word too: whitespace-normal and wrap-anywhere, not whitespace-nowrap 8ms"
+  ]
+ },
+ {
+  "id": "S6b",
+  "mutant": "a card's buttons no longer break inside a long word",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 12ms"
+  ]
+ },
+ {
+  "id": "S6c",
+  "mutant": "the dialog's confirm not full width below 400 px",
+  "file": "apps/web/src/features/admin/orders/OrdersBoard.tsx",
+  "tests": [
+   "src/features/admin/orders/OrdersBoard.test.tsx"
+  ],
+  "exit": 1,
+  "failed": [
+   "× lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 16ms"
+  ]
+ }
+]

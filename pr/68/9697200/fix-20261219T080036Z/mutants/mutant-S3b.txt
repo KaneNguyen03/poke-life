@@ -1,0 +1,47 @@
+S3b focus moved after a refused move too
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+focus: failure ? state.focus : order.id,
+--- new
+focus: order.id,
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 372ms
+   ❯ following the board (7)
+     × aims focus at the moved order after a move that went through, and not after a refused one 31ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:44:29
+   Duration  1.08s (tests 52%, import 39%, transform 8%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > aims focus at the moved order after a move that went through, and not after a refused one
+AssertionError: expected [ …(3) ] to deeply equal [ null, …(2) ]
+
+- Expected
++ Received
+
+  [
+-   null,
++   "00000000-0000-4000-8000-000000000911",
+    "00000000-0000-4000-8000-000000000911",
+    null,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:155:63
+    153|     const afterMove = board.getState().focus;
+    154|     board.focused();
+    155|     expect([afterRefusal, afterMove, board.getState().focus]).toEqual(…
+       |                                                               ^
+    156|   });
+    157|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

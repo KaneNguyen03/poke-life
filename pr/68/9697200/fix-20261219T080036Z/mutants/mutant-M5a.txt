@@ -1,0 +1,56 @@
+M5a buttons not disabled while a move is in flight
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+              disabled={moving}
+
+--- new
+
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 154ms
+   ❯ a card's requests (4)
+     × disables a card's buttons while its move is in flight, and only that card's 20ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:43:41
+   Duration  1.23s (import 61%, transform 21%, tests 17%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > disables a card's buttons while its move is in flight, and only that card's
+AssertionError: expected [ [ '01', [ false, false ] ], …(2) ] to deeply equal [ [ '01', [ true, true ] ], …(2) ]
+
+- Expected
++ Received
+
+@@ -1,11 +1,11 @@
+  [
+    [
+      "01",
+      [
+-       true,
+-       true,
++       false,
++       false,
+      ],
+    ],
+    [
+      "02",
+      [
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:251:81
+    249|         ),
+    250|       ]);
+    251|     expect(disabled.filter(([, buttons]) => (buttons as boolean[]).len…
+       |                                                                                 ^
+    252|       ['01', [true, true]],
+    253|       ['02', [false, false]],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

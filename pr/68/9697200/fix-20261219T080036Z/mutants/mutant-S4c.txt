@@ -1,0 +1,54 @@
+S4c the reason optional from Out for delivery
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+required={cancel.needsReason}
+--- new
+required={false}
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 404ms
+   ❯ the orders board (7)
+     × asks before every cancel, and an OUT_FOR_DELIVERY cancel needs a reason: its dialog alone requires one, and a blank reason is refused 77ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:44:35
+   Duration  1.25s (import 42%, tests 40%, transform 18%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > the orders board > asks before every cancel, and an OUT_FOR_DELIVERY cancel needs a reason: its dialog alone requires one, and a blank reason is refused
+AssertionError: expected [ { opensDialog: true, …(2) }, …(2) ] to deeply equal [ { opensDialog: true, …(2) }, …(2) ]
+
+- Expected
++ Received
+
+@@ -8,10 +8,10 @@
+      "label": "Reason (optional)",
+      "opensDialog": true,
+      "required": false,
+    },
+    {
+-     "label": "Reason",
++     "label": "Reason (optional)",
+      "opensDialog": true,
+-     "required": true,
++     "required": false,
+    },
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:104:75
+    102|       };
+    103|     };
+    104|     expect([asks('PLACED'), asks('PREPARING'), asks('OUT_FOR_DELIVERY'…
+       |                                                                           ^
+    105|       { opensDialog: true, label: 'Reason (optional)', required: false…
+    106|       { opensDialog: true, label: 'Reason (optional)', required: false…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

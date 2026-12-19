@@ -1,0 +1,43 @@
+M8b a failure kept but not shown on the card
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+      {failure ? (
+--- new
+      {false ? (
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 129ms
+   ❯ a board that is out of date (2)
+     × shows a refused move's message on that order's card, wherever it now is 8ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:43:59
+   Duration  1.07s (import 57%, transform 24%, tests 18%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > a board that is out of date > shows a refused move's message on that order's card, wherever it now is
+AssertionError: expected undefined to be 'This order moved meanwhile: the board…' // Object.is equality
+
+- Expected:
+"This order moved meanwhile: the board shows where it is now."
+
++ Received:
+undefined
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:307:66
+    305|       failures: { [moved.id]: 'admin.orders.movedMeanwhile' },
+    306|     });
+    307|     expect(/role="alert"[^>]*>([^<]*)</.exec(cardOf(html))?.[1]).toBe(
+       |                                                                  ^
+    308|       'This order moved meanwhile: the board shows where it is now.',
+    309|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

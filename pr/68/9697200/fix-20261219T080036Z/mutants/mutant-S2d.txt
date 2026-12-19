@@ -1,0 +1,50 @@
+S2d a refusal because the order moved reads as a generic error
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+    ? 'admin.orders.movedMeanwhile'
+
+--- new
+    ? errorMessageKey(error)
+
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 365ms
+   ❯ following the board (7)
+     × keeps a refused move's message under its order's id, also after the refetch moved it 15ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:44:22
+   Duration  982ms (tests 48%, import 43%, transform 9%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it
+AssertionError: expected [ 'errors.generic', …(2) ] to deeply equal [ 'admin.orders.movedMeanwhile', …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "admin.orders.movedMeanwhile",
+-   "admin.orders.movedMeanwhile",
++   "errors.generic",
++   "errors.generic",
+    "errors.generic",
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:135:18
+    133|       seen.push(board.getState().failures[ARRIVED.id]);
+    134|     }
+    135|     expect(seen).toEqual([
+       |                  ^
+    136|       'admin.orders.movedMeanwhile',
+    137|       'admin.orders.movedMeanwhile',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

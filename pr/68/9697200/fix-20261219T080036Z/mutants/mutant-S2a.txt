@@ -1,0 +1,48 @@
+S2a no out-of-date line
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+      {stale ? (
+--- new
+      {false ? (
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 194ms
+   ❯ a board that is out of date (2)
+     × says so above the columns while stale, in English and Vietnamese, and not otherwise 21ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:44:16
+   Duration  970ms (import 53%, tests 25%, transform 21%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > a board that is out of date > says so above the columns while stale, in English and Vietnamese, and not otherwise
+AssertionError: expected [ undefined, undefined, undefined ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+-   "This board may be out of date. It reconnects and updates by itself.",
+-   "Bảng này có thể chưa được cập nhật. Bảng sẽ tự kết nối lại và cập nhật.",
++   undefined,
++   undefined,
+    undefined,
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:295:8
+    293|       line(render(oneOf('PLACED'), { stale: true, locale: 'vi' })),
+    294|       line(render(oneOf('PLACED'))),
+    295|     ]).toEqual([
+       |        ^
+    296|       'This board may be out of date. It reconnects and updates by its…
+    297|       'Bảng này có thể chưa được cập nhật. Bảng sẽ tự kết nối lại và c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

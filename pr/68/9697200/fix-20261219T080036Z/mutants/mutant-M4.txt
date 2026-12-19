@@ -1,0 +1,52 @@
+M4 the move request drops the reason
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+transitionBodySchema.parse({ to, reason })
+--- new
+transitionBodySchema.parse({ to })
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 352ms
+   ❯ following the board (7)
+     × posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after 13ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:43:38
+   Duration  1.01s (tests 47%, import 43%, transform 10%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+@@ -1,10 +1,9 @@
+  {
+    "after": [],
+    "bodies": [
+      {
+-       "reason": "The rider fell ill",
+        "to": "CANCELLED",
+      },
+    ],
+    "posted": [
+      "/admin/orders/00000000-0000-4000-8000-000000000911/transition",
+
+ ❯ src/features/admin/orders/board-live.test.ts:172:8
+    170|       whileInFlight,
+    171|       after: board.getState().moving,
+    172|     }).toEqual({
+       |        ^
+    173|       posted: [`/admin/orders/${ARRIVED.id}/transition`],
+    174|       bodies: [{ to: 'CANCELLED', reason: 'The rider fell ill' }],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,60 @@
+
+Running 1 test using 1 worker
+
+[WebServer] (node:1977662) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card (14.6s)
+
+
+  1) [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('section[data-status="PLACED"]').locator('li[data-order-id="01a28d40-9d26-790a-adb9-bd3d7ed33619"]')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('section[data-status="PLACED"]').locator('li[data-order-id="01a28d40-9d26-790a-adb9-bd3d7ed33619"]') with timeout 10000ms
+      - waiting for locator('section[data-status="PLACED"]').locator('li[data-order-id="01a28d40-9d26-790a-adb9-bd3d7ed33619"]')
+
+
+      38 |       const id = await shop.checkOut('cash');
+      39 |       const card = placed.locator(`li[data-order-id="${id}"]`);
+    > 40 |       await expect(card).toBeVisible();
+         |                          ^
+      41 |       expect(navigations).toEqual([]);
+      42 |
+      43 |       await card.getByRole('button', { name: 'Start preparing', exact: true }).focus();
+        at <repo>/e2e/admin-orders.spec.ts:40:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card 
+exit=1

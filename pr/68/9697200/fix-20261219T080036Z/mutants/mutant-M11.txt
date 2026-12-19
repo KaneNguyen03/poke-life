@@ -1,0 +1,40 @@
+M11 the live region gains a second status role
+file apps/web/src/features/orders/OrderPage.tsx
+--- old
+<p aria-live="polite" className="sr-only">
+--- new
+<p aria-live="polite" role="status" className="sr-only">
+command: npx vitest run --root apps/web src/features/orders/OrderPage.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/orders/OrderPage.test.tsx (20 tests | 1 failed) 239ms
+   ❯ the live region of the order page (3)
+     × is a polite paragraph with no role, so the page keeps one status region 48ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  07:44:01
+   Duration  913ms (import 55%, tests 34%, transform 11%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrderPage.test.tsx > the live region of the order page > is a polite paragraph with no role, so the page keeps one status region
+AssertionError: expected '<section data-testid="order" data-ord…' to contain '<p aria-live="polite" class="sr-only"…'
+
+Expected: "<p aria-live="polite" class="sr-only">Preparing</p>"
+Received: "<section data-testid="order" data-order-id="00000000-0000-4000-8000-000000000901" data-status="PREPARING" class="-mt-3 flex flex-col wrap-break-word lg:mt-2"><div class="flex flex-wrap items-center gap-x-4 gap-y-2.5"><h1 class="text-3xl lg:text-4xl">Order #42</h1><span data-field="status" class="inline-flex items-center rounded-full whitespace-normal wrap-anywhere gap-1.5 py-1 pr-3.5 pl-2.5 text-sm font-semibold icon-before icon-pan bg-accent text-on-accent min-h-8.5 before:size-4">Preparing</span></div><p aria-live="polite" role="status" class="sr-only">Preparing</p><div class="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2"><section class="rounded-xl bg-surface shadow-(--shadow-md) px-5 py-5.5 lg:p-7"><h2 class="text-xl">Timeline</h2><div class="mt-3.5"><ol data-testid="timeline"><li data-status="PLACED" class="relative isolate -mx-3 grid grid-cols-[2rem_minmax(0,1fr)] gap-3.5 rounded-md px-3 py-2.5 not-last:after:absolute not-last:after:top-11.5 not-last:after:-bottom-1.5 not-last:after:left-6.75 not-last:after:w-0.5 not-last:after:rounded-full not-last:after:bg-brand "><span aria-hidden="true" class="icon-before icon-check grid size-8 place-items-center rounded-full text-on-brand before:size-4.5 bg-brand "></span><div class="min-w-0 pt-1 wrap-break-word"><p><strong data-field="event-status">Placed</strong> <span data-field="event-by" class="text-muted">automatically</span></p><time data-field="event-at" dateTime="2026-12-04T00:00:00.000Z" class="mt-0.5 block text-sm text-muted tabular-nums">Dec 4, 2026, 7:00 AM GMT+7</time></div></li><li data-status="PREPARING" data-arrived="" class="relative isolate -mx-3 grid grid-cols-[2rem_minmax(0,1fr)] gap-3.5 rounded-md px-3 py-2.5 not-last:after:absolute not-last:after:top-11.5 not-last:after:-bottom-1.5 not-last:after:left-6.75 not-last:after:w-0.5 not-last:after:rounded-full not-last:after:bg-brand before:absolute before:inset-0 before:-z-10 before:rounded-md before:bg-highlight motion-safe:supports-[transition-behavior:allow-discrete]:before:opacity-0 motion-safe:supports-[transition-behavior:allow-discrete]:before:transition-opacity motion-safe:supports-[transition-behavior:allow-discrete]:before:delay-(--duration-highlight-hold) motion-safe:supports-[transition-behavior:allow-discrete]:before:duration-(--duration-highlight) motion-safe:supports-[transition-behavior:allow-discrete]:before:ease-(--ease-in-out) motion-safe:supports-[transition-behavior:allow-discrete]:starting:before:opacity-100"><span aria-hidden="true" class="icon-before icon-ring grid size-8 place-items-center rounded-full text-on-brand before:size-4.5 bg-brand ring-4 ring-brand-soft"></span><div class="min-w-0 pt-1 wrap-break-word"><p><strong data-field="event-status">Preparing</strong> <span data-field="event-by" class="text-muted">by the restaurant</span></p><time data-field="event-at" dateTime="2026-12-04T00:05:00.000Z" class="mt-0.5 block text-sm text-muted tabular-nums">Dec 4, 2026, 7:05 AM GMT+7</time></div></li></ol></div></section><section class="rounded-xl bg-surface shadow-(--shadow-md) px-5 py-5.5 lg:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1"><h2 class="text-xl">Items</h2><ul class="mt-2.5"></ul><dl class="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2"><dt class="text-muted">Subtotal</dt><dd data-field="subtotal" class="pl-4 text-right whitespace-nowrap tabular-nums">100,000 ₫</dd><dt class="text-muted">Delivery</dt><dd data-field="delivery" class="pl-4 text-right whitespace-nowrap tabular-nums">15,000 ₫</dd><dt class="mt-1 border-t border-line pt-3 font-display text-xl font-semibold">Total</dt><dd data-field="total" class="mt-1 border-t border-line pt-3 pl-4 text-right font-display font-semibold whitespace-nowrap text-ink tabular-nums text-xl">115,000 ₫</dd><dt class="text-muted">Calories</dt><dd data-field="kcal" class="pl-4 text-right whitespace-nowrap tabular-nums">525 kcal</dd></dl></section><dl class="rounded-xl bg-surface-muted grid gap-x-6 gap-y-4 px-5 py-5.5 sm:grid-cols-2 lg:gap-y-5 lg:p-7"><div><dt class="text-xs font-medium tracking-wide text-muted">Payment</dt><dd data-field="payment" class="mt-0.75 break-words">Cash on delivery</dd></div><div><dt class="text-xs font-medium tracking-wide text-muted">Payment status</dt><dd data-field="payment-status" class="mt-0.75 break-words">Not paid yet</dd></div><div><dt class="text-xs font-medium tracking-wide text-muted">Name</dt><dd data-field="contact-name" class="mt-0.75 break-words">Demo guest</dd></div><div><dt class="text-xs font-medium tracking-wide text-muted">Phone</dt><dd data-field="phone" class="mt-0.75 break-words">0900000000</dd></div><div><dt class="text-xs font-medium tracking-wide text-muted">Delivery address</dt><dd data-field="address" class="mt-0.75 break-words">1 Demo Street, District 1, Ho Chi Minh City</dd></div></dl></div></section>"
+
+ ❯ src/features/orders/OrderPage.test.tsx:404:18
+    402|       </I18nProvider>,
+    403|     );
+    404|     expect(html).toContain('<p aria-live="polite" class="sr-only">Prep…
+       |                  ^
+    405|   });
+    406|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

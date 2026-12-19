@@ -1,0 +1,54 @@
+S6b a card's buttons no longer break inside a long word
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+'quiet')} wrap-anywhere`}
+--- new
+'quiet')}`}
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 139ms
+   ❯ large text on a narrow phone (1)
+     × lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 12ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:44:40
+   Duration  1.06s (import 57%, transform 25%, tests 18%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > large text on a narrow phone > lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px
+AssertionError: expected [ true, [ false, false ], …(2) ] to deeply equal [ true, [ true, true ], …(2) ]
+
+- Expected
++ Received
+
+@@ -1,10 +1,10 @@
+  [
+    true,
+    [
+-     true,
+-     true,
++     false,
++     false,
+    ],
+    [
+      true,
+      true,
+    ],
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:283:8
+    281|         .map(([, list = '']) => list.split(' ').includes('max-[400px]:…
+    282|       dialogButtons.length > 0,
+    283|     ]).toEqual([true, [true, true], [true, true], true]);
+       |        ^
+    284|   });
+    285| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

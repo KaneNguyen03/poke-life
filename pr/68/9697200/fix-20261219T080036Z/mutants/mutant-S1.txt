@@ -1,0 +1,65 @@
+S1 invalidate without cancelling a pending fetch
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+queryClient.cancelQueries({ queryKey }).then(() => queryClient.invalidateQueries({ queryKey }))
+--- new
+queryClient.invalidateQueries({ queryKey })
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 2 failed) 1298ms
+   ❯ following the board (7)
+     × shows an order whose event arrives while the first load is still in flight 1021ms
+     × keeps a refused move's message under its order's id, also after the refetch moved it 6ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  07:44:12
+   Duration  2.01s (tests 74%, import 20%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > shows an order whose event arrives while the first load is still in flight
+AssertionError: expected [] to deeply equal [ 11 ]
+
+- Expected
++ Received
+
+- [
+-   11,
+- ]
++ []
+
+ ❯ src/features/admin/orders/board-live.test.ts:87:30
+     85|     held.resolve([]);
+     86|     await vi.waitFor(() => {
+     87|       expect(placedColumn()).toEqual([11]);
+       |                              ^
+     88|     });
+     89|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it
+AssertionError: expected 3 to be 4 // Object.is equality
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ src/features/admin/orders/board-live.test.ts:140:29
+    138|       'errors.generic',
+    139|     ]);
+    140|     expect(placedFetches()).toBe(4);
+       |                             ^
+    141|   });
+    142|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

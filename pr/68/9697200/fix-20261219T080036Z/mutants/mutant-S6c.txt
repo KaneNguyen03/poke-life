@@ -1,0 +1,53 @@
+S6c the dialog's confirm not full width below 400 px
+file apps/web/src/features/admin/orders/OrdersBoard.tsx
+--- old
+${buttonClass('danger-quiet')} max-[400px]:w-full
+--- new
+${buttonClass('danger-quiet')}
+command: npx vitest run --root apps/web src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 152ms
+   ❯ large text on a narrow phone (1)
+     × lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 16ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  07:44:43
+   Duration  994ms (import 53%, transform 26%, tests 20%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > large text on a narrow phone > lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px
+AssertionError: expected [ true, [ true, true ], …(2) ] to deeply equal [ true, [ true, true ], …(2) ]
+
+- Expected
++ Received
+
+@@ -3,10 +3,10 @@
+    [
+      true,
+      true,
+    ],
+    [
+-     true,
++     false,
+      true,
+    ],
+    true,
+  ]
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:283:8
+    281|         .map(([, list = '']) => list.split(' ').includes('max-[400px]:…
+    282|       dialogButtons.length > 0,
+    283|     ]).toEqual([true, [true, true], [true, true], true]);
+       |        ^
+    284|   });
+    285| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,50 @@
+S2e the realtime client does not tell a subscriber the socket dropped
+file apps/web/src/shared/realtime/realtime.ts
+--- old
+    for (const listener of listeners()) listener.onDisconnect();
+
+--- new
+
+command: npx vitest run --root apps/web src/shared/realtime/realtime.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (10 tests | 1 failed) 27ms
+   ❯ the slot socket (10)
+     × tells every subscriber when the connection drops, until it connects again 9ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  07:44:24
+   Duration  563ms (import 71%, tests 13%, transform 13%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber when the connection drops, until it connects again
+AssertionError: expected [ 'a connected', 'b connected', …(2) ] to deeply equal [ 'a connected', 'b connected', …(4) ]
+
+- Expected
++ Received
+
+  [
+    "a connected",
+    "b connected",
+-   "a dropped",
+-   "b dropped",
+    "a connected",
+    "b connected",
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:220:19
+    218|     fake.sockets[0]?.fire('disconnect', 'transport close');
+    219|     fake.sockets[0]?.fire('connect');
+    220|     expect(drops).toEqual([
+       |                   ^
+    221|       'a connected',
+    222|       'b connected',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

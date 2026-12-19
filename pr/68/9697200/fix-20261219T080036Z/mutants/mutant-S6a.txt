@@ -1,0 +1,65 @@
+S6a the wrap option no longer breaks inside a long word
+file apps/web/src/shared/ui/classes.ts
+--- old
+'whitespace-normal wrap-anywhere'
+--- new
+'whitespace-normal'
+command: npx vitest run --root apps/web src/shared/ui/classes.test.ts src/features/admin/orders/OrdersBoard.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx (15 tests | 1 failed) 191ms
+   ❯ large text on a narrow phone (1)
+     × lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 17ms
+ ❯ src/shared/ui/classes.test.ts (2 tests | 1 failed) 11ms
+   ❯ statusBadgeClass (2)
+     × lets a badge wrap with the wrap option, inside a long word too: whitespace-normal and wrap-anywhere, not whitespace-nowrap 8ms
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 15 passed (17)
+   Start at  07:44:38
+   Duration  1.25s (import 54%, tests 24%, transform 20%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/classes.test.ts > statusBadgeClass > lets a badge wrap with the wrap option, inside a long word too: whitespace-normal and wrap-anywhere, not whitespace-nowrap
+AssertionError: expected [ Array(14) ] to include 'wrap-anywhere'
+ ❯ src/shared/ui/classes.test.ts:10:22
+      8|     const wrapping = classesOf(statusBadgeClass('OUT_FOR_DELIVERY', { …
+      9|     expect(wrapping).toContain('whitespace-normal');
+     10|     expect(wrapping).toContain('wrap-anywhere');
+       |                      ^
+     11|     expect(wrapping).not.toContain('whitespace-nowrap');
+     12|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/admin/orders/OrdersBoard.test.tsx > large text on a narrow phone > lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px
+AssertionError: expected [ false, [ true, true ], …(2) ] to deeply equal [ true, [ true, true ], …(2) ]
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  [
+-   true,
++   false,
+    [
+      true,
+      true,
+    ],
+    [
+
+ ❯ src/features/admin/orders/OrdersBoard.test.tsx:283:8
+    281|         .map(([, list = '']) => list.split(' ').includes('max-[400px]:…
+    282|       dialogButtons.length > 0,
+    283|     ]).toEqual([true, [true, true], [true, true], true]);
+       |        ^
+    284|   });
+    285| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

@@ -1,0 +1,49 @@
+S2b a dropped socket not noticed
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+onDisconnect: () => {
+          set({ socketDown: true });
+        },
+--- new
+onDisconnect: () => undefined,
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (7 tests | 1 failed) 350ms
+   ❯ following the board (7)
+     × says the board may be out of date from a dropped socket until a fetch after the reconnection 118ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:44:18
+   Duration  879ms (tests 51%, import 39%, transform 9%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > says the board may be out of date from a dropped socket until a fetch after the reconnection
+AssertionError: expected [ false, false ] to deeply equal [ true, true ]
+
+- Expected
++ Received
+
+  [
+-   true,
+-   true,
++   false,
++   false,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:118:41
+    116|       expect([placedFetches(), board.getState().socketDown]).toEqual([…
+    117|     });
+    118|     expect([whileDown, beforeTheFetch]).toEqual([true, true]);
+       |                                         ^
+    119|   });
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,62 @@
+
+Running 1 test using 1 worker
+
+[WebServer] (node:1975885) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card (15.5s)
+
+
+  1) [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('section[data-status="PREPARING"] li[data-order-id="01a28d40-45e5-7f98-a555-33e30836215d"]').getByRole('heading', { level: 4 })
+    Expected: focused
+    Received: inactive
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('section[data-status="PREPARING"] li[data-order-id="01a28d40-45e5-7f98-a555-33e30836215d"]').getByRole('heading', { level: 4 }) with timeout 10000ms
+      - waiting for locator('section[data-status="PREPARING"] li[data-order-id="01a28d40-45e5-7f98-a555-33e30836215d"]').getByRole('heading', { level: 4 })
+        19 × locator resolved to <h4 id="_r_3_" tabindex="-1" class="font-display text-xl font-semibold tabular-nums">#46</h4>
+           - unexpected value "inactive"
+
+
+      44 |       await adminPage.keyboard.press('Enter');
+      45 |       const moved = adminPage.locator(`section[data-status="PREPARING"] li[data-order-id="${id}"]`);
+    > 46 |       await expect(moved.getByRole('heading', { level: 4 })).toBeFocused();
+         |                                                              ^
+      47 |       expect(navigations).toEqual([]);
+      48 |     });
+      49 |   },
+        at <repo>/e2e/admin-orders.spec.ts:46:62
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/admin-orders-the-orders-bo-30c7e-rd-leaves-focus-on-its-card-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, and a move by keyboard leaves focus on its card 
+exit=1
