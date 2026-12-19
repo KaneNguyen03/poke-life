@@ -71,7 +71,7 @@ describe('AdminLayout', () => {
     expect(html).not.toContain('navigate:');
   });
 
-  it('links its navigation to the admin home, the orders board, the catalog and the statistics dashboard, marking the page shown', () => {
+  it('links its navigation to the admin home, the orders board, the catalog, the statistics dashboard and the support inbox, marking the page shown', () => {
     const html = renderAdmin({ customer: SIGNED_OUT, admin: signedIn(ADMIN) });
     const nav = /<nav aria-label="Admin"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? '';
     expect(
@@ -84,6 +84,7 @@ describe('AdminLayout', () => {
       'Orders board /admin/orders',
       'Catalog /admin/catalog',
       'Statistics /admin/stats',
+      'Support inbox /admin/chat',
     ]);
   });
 

@@ -116,6 +116,15 @@ describe('the admin catalog route', () => {
   });
 });
 
+describe('the admin support inbox route', () => {
+  it('serves /admin/chat from the inbox, loaded with the admin chunk', async () => {
+    const route = matchRoutes(routes, '/admin/chat')?.at(-1)?.route;
+    const loaded = typeof route?.lazy === 'function' ? await route.lazy() : undefined;
+    const { ChatInbox } = await import('../features/admin/chat/ChatInbox.js');
+    expect([route?.path, loaded?.Component]).toEqual(['chat', ChatInbox]);
+  });
+});
+
 describe('the order routes', () => {
   it('resolves /orders and /orders/:orderId to their pages, eagerly', () => {
     const id = '00000000-0000-4000-8000-000000000901';

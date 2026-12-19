@@ -1,7 +1,7 @@
 import { orderUpdatedSchema, type MeResponse, type OrderUpdated } from '@poke-life/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient, SessionState } from '../api/client.js';
-import { subscribe, type Subscriber } from './realtime.js';
+import { emitWithAck, subscribe, type Subscriber } from './realtime.js';
 
 const fake = vi.hoisted(() => {
   type Handler = (...args: never[]) => void;
@@ -14,7 +14,9 @@ const fake = vi.hoisted(() => {
     readonly handlers = new Map<string, Handler[]>();
     readonly anyHandlers: ((event: string, payload: unknown) => void)[] = [];
     active = true;
+    connected = false;
     closed = false;
+    readonly sent: { timeoutMs: number; event: string; payload: unknown }[] = [];
     reconnects = 0;
     openedWithAnEarlierOneOpen = false;
     constructor(
@@ -36,6 +38,14 @@ const fake = vi.hoisted(() => {
     disconnect() {
       this.closed = true;
       return this;
+    }
+    timeout(timeoutMs: number) {
+      return {
+        emitWithAck: (event: string, payload: unknown) => {
+          this.sent.push({ timeoutMs, event, payload });
+          return Promise.resolve({ ok: true });
+        },
+      };
     }
     fire(event: 'connect'): void;
     fire(event: 'disconnect', reason: string): void;
@@ -320,5 +330,20 @@ describe('the slot socket', () => {
     await late.promise;
     await Promise.resolve();
     expect(sent).toBe(false);
+  });
+
+  it('sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected', async () => {
+    const { client } = fakeClient(signedIn(VISITOR_A));
+    await expect(emitWithAck(client, 'chat.send', { body: 'Hi' }, 10_000)).rejects.toThrow();
+    follow(client);
+    const [socket] = fake.sockets;
+    await expect(emitWithAck(client, 'chat.send', { body: 'Hi' }, 10_000)).rejects.toThrow();
+    if (socket) socket.connected = true;
+    await expect(emitWithAck(client, 'chat.send', { body: 'Hi' }, 10_000)).resolves.toEqual({
+      ok: true,
+    });
+    expect(socket?.sent).toEqual([
+      { timeoutMs: 10_000, event: 'chat.send', payload: { body: 'Hi' } },
+    ]);
   });
 });
