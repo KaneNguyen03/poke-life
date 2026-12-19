@@ -1,0 +1,56 @@
+mutation M12: sr-only revenue table removed (wrapper shown)
+file apps/web/src/features/admin/stats/StatsPage.tsx
+--- old
+<div className="sr-only">
++++ new
+<div>
+command npm test -w @poke-life/web -- src/features/admin/stats
+load at start 4.56 waited 0s, ran 2s
+exit 1
+
+
+> @poke-life/web@0.0.0 test
+> vitest run src/features/admin/stats
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/stats/StatsPage.test.tsx (7 tests | 1 failed) 37ms
+   ❯ the statistics dashboard (design §7.3) (7)
+     × draws revenue per day as bars scaled to the best day, at least 30 days wide, hidden from assistive technology, with a table that reads the same figures 9ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 9 passed (10)
+   Start at  18:11:58
+   Duration  1.44s (import 72%, transform 20%, tests 6%, worker 2%)
+
+
+--- stderr
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > draws revenue per day as bars scaled to the best day, at least 30 days wide, hidden from assistive technology, with a table that reads the same figures
+AssertionError: expected '' to contain '<caption>Revenue per day</caption>'
+
+- Expected
++ Received
+
+- <caption>Revenue per day</caption>
+
+ ❯ src/features/admin/stats/StatsPage.test.tsx:182:19
+    180|     ]);
+    181|     const table = /<div class="sr-only"><table>(.*?)<\/table><\/div>/s…
+    182|     expect(table).toContain('<caption>Revenue per day</caption>');
+       |                   ^
+    183|     expect(
+    184|       [...table.matchAll(/<th scope="row">([^<]*)<\/th><td>([^<]*)<\/t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location <scratch>/clone/apps/web
+npm error command failed
+npm error command sh -c vitest run src/features/admin/stats

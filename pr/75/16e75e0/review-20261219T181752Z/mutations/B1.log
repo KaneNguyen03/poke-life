@@ -1,0 +1,46 @@
+mutation B1: job typecheck: a type error in the stats service
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+const LOCAL_DAY = Prisma.sql`
++++ new
+export const BROKEN: number = 'not a number';
+const LOCAL_DAY = Prisma.sql`
+command bash -c npm run typecheck
+load at start 5.46 waited 0s, ran 32s
+exit 2
+
+
+> poke-life@2.0.0 typecheck
+> npm run typecheck --workspaces && tsc -p e2e/tsconfig.json
+
+
+> @poke-life/config@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/contracts@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/domain@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @poke-life/api@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+src/modules/stats/stats.service.ts(8,14): error TS2322: Type 'string' is not assignable to type 'number'.
+
+> @poke-life/web@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+--- stderr
+npm error Lifecycle script `typecheck` failed with error:
+npm error code 2
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c tsc -p tsconfig.json
+

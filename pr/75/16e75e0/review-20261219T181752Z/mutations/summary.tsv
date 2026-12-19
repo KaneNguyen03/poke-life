@@ -1,0 +1,25 @@
+M1	a CANCELLED order counted in revenue (revenue query only)	KILLED	exit=1	× revenue counts only DELIVERED orders and matches a hand-computed total 99ms | × an order at 23:30 UTC falls on the next local day, and a range ends at local midnight 92ms | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > revenue counts only DELIVERED orders and matches a hand-computed total | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > an order at 23:30 UTC falls on the next local day, and a range ends at local midnight	tree_clean=True
+M2	day bucket in UTC	KILLED	exit=1	× revenue counts only DELIVERED orders and matches a hand-computed total 77ms | × an order at 23:30 UTC falls on the next local day, and a range ends at local midnight 56ms | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > revenue counts only DELIVERED orders and matches a hand-computed total | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > an order at 23:30 UTC falls on the next local day, and a range ends at local midnight	tree_clean=True
+M3	range start bound in UTC (from = UTC midnight)	KILLED	exit=1	× an order at 23:30 UTC falls on the next local day, and a range ends at local midnight 56ms | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > an order at 23:30 UTC falls on the next local day, and a range ends at local midnight	tree_clean=True
+M4	scopeFor dropped from averageOrderVnd only	SURVIVED	exit=0		tree_clean=True
+M5	scopeFor dropped from topProducts only	SURVIVED	exit=0		tree_clean=True
+M6	scopeFor dropped from topIngredients only	SURVIVED	exit=0		tree_clean=True
+M7	scopeFor dropped from averageBowlKcal only	SURVIVED	exit=0		tree_clean=True
+M8	top-5 products limit off by one (LIMIT 6)	SURVIVED	exit=0		tree_clean=True
+M9	top-5 products limit off by one (LIMIT 4)	SURVIVED	exit=0		tree_clean=True
+M10	custom bowl kcal from the order's total_kcal	SURVIVED	exit=0		tree_clean=True
+M11	seed's dates fixed instead of relative to the run	KILLED	exit=1	× a seed run with the clock 40 days ahead still fills the last 30 days, and replaces the older run 1829ms | FAIL  |int| prisma/seed/orders.int.test.ts > seed orders: 60 days of fictional orders in the seed sandbox > a seed run with the clock 40 days ahead still fills the last 30 days, and replaces the older run	tree_clean=True
+M12	sr-only revenue table removed (wrapper shown)	KILLED	exit=1	× draws revenue per day as bars scaled to the best day, at least 30 days wide, hidden from assistive technology, with a table that reads the same figures 9ms | FAIL  src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > draws revenue per day as bars scaled to the best day, at least 30 days wide, hidden from assistive technology, with a table that reads the same figures	tree_clean=True
+M13	nav entry points elsewhere	KILLED	exit=1	× links its navigation to the admin home, the orders board, the catalog and the statistics dashboard, marking the page shown 14ms | FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > links its navigation to the admin home, the orders board, the catalog and the statistics dashboard, marking the page shown	tree_clean=True
+M14	range check widened to 367 days	KILLED	exit=1	× takes up to 366 days and refuses a longer range or one that ends before it starts 67ms | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > takes up to 366 days and refuses a longer range or one that ends before it starts | "VALIDATION_FAILED",	tree_clean=True
+M15	planted case catches widened to any folder	KILLED	exit=1	FAIL #65 S1, #72 S1: every module folder of apps/api has a pr lint case that needs that folder’s own line	tree_clean=True
+M16	repeatable-read isolation dropped	SURVIVED	exit=0		tree_clean=True
+M17	bars drawn in accent (not a §7.4.3 pair) instead of brand	SURVIVED	exit=0		tree_clean=True
+M18	Show replaces the history entry (back button lost)	SURVIVED	exit=0		tree_clean=True
+M19	route path stats renamed (nav and route disagree)	SURVIVED	exit=0		tree_clean=True
+M20	seed cancels nothing (every seed order DELIVERED)	SURVIVED	exit=0		tree_clean=True
+M21	empty state keyed on revenue instead of order count	SURVIVED	exit=0		tree_clean=True
+M22	ordersByStatus ignores the range end (counts after to)	KILLED	exit=1	× counts every order of the range by status, and averages the DELIVERED ones 23ms | × answers a range without orders with zeros and no averages 13ms | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > counts every order of the range by status, and averages the DELIVERED ones | FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > answers a range without orders with zeros and no averages	tree_clean=True
+B1	job typecheck: a type error in the stats service	KILLED	exit=2		tree_clean=True
+B2	job build: a broken import in the stats page	KILLED	exit=1	✗ Build failed in 849ms	tree_clean=True
+B3	job e2e: the route renamed (nav and route disagree), web rebuilt	KILLED	exit=1		tree_clean=True

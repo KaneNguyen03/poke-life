@@ -1,0 +1,25 @@
+mutation M20: seed cancels nothing (every seed order DELIVERED)
+file apps/api/prisma/seed/orders.ts
+--- old
+const steps = n % 13 === 5 ? CANCELLED_STEPS : DELIVERED_STEPS;
++++ new
+const steps = DELIVERED_STEPS;
+command npm run test:int -w @poke-life/api -- prisma/seed/orders.int.test.ts
+load at start 5.56 waited 0s, ran 7s
+exit 0
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int prisma/seed/orders.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:15:25
+   Duration  6.55s (tests 93%, import 4%, transform 3%)
+
+
+--- stderr

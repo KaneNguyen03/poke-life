@@ -1,0 +1,55 @@
+mutation B2: job build: a broken import in the stats page
+file apps/web/src/features/admin/stats/StatsPage.tsx
+--- old
+import { rangeOf, statsQuery } from './stats.js';
++++ new
+import { rangeOf, statsQuery } from './stats-missing.js';
+command bash -c npm run build -w @poke-life/web
+load at start 4.82 waited 0s, ran 1s
+exit 1
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 344 modules transformed.
+
+--- stderr
+✗ Build failed in 849ms
+error during build:
+Build failed with 1 error:
+
+[UNRESOLVED_IMPORT] Could not resolve './stats-missing.js' in src/features/admin/stats/StatsPage.tsx
+    ╭─[ src/features/admin/stats/StatsPage.tsx:13:37 ]
+    │
+ 13 │ import { rangeOf, statsQuery } from "./stats-missing.js";
+    │                                     ──────────┬─────────  
+    │                                               ╰─────────── Module not found.
+    │ 
+    │ Help: 'src/features/admin/stats/StatsPage.tsx' is imported by the following path:
+    │         - src/features/admin/stats/StatsPage.tsx
+    │         - src/app/routes.tsx
+    │         - src/app/router.tsx
+    │         - src/app/App.tsx
+    │         - src/main.tsx
+    │         - index.html
+────╯
+
+    at aggregateBindingErrorsIntoJsError (file://<scratch>/clone/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:110:18)
+    at unwrapBindingResult (file://<scratch>/clone/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:78:128)
+    at #build (file://<scratch>/clone/node_modules/rolldown/dist/shared/rolldown-CiTwiklC.mjs:121:26)
+    at async buildEnvironment (file://<scratch>/clone/node_modules/vite/dist/node/chunks/node.js:35414:66)
+    at async Object.build (file://<scratch>/clone/node_modules/vite/dist/node/chunks/node.js:35850:19)
+    at async Object.buildApp (file://<scratch>/clone/node_modules/vite/dist/node/chunks/node.js:35847:153)
+    at async CAC.<anonymous> (file://<scratch>/clone/node_modules/vite/dist/node/cli.js:1032:3) {
+  errors: [Getter/Setter]
+}
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location <scratch>/clone/apps/web
+npm error command failed
+npm error command sh -c vite build

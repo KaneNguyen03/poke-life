@@ -1,0 +1,29 @@
+mutation M6: scopeFor dropped from topIngredients only
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+JOIN ingredients i ON i.id = li.ingredient_id
+            WHERE ${delivered}
++++ new
+JOIN ingredients i ON i.id = li.ingredient_id
+            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.7 waited 0s, ran 4s
+exit 0
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  18:11:26
+   Duration  3.75s (tests 69%, import 24%, transform 7%)
+
+
+--- stderr
+(node:708933) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

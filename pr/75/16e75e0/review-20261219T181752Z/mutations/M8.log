@@ -1,0 +1,27 @@
+mutation M8: top-5 products limit off by one (LIMIT 6)
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 5
++++ new
+GROUP BY p.id ORDER BY count DESC, p.name_en LIMIT 6
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.38 waited 0s, ran 4s
+exit 0
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  18:11:36
+   Duration  3.62s (tests 72%, import 21%, transform 6%)
+
+
+--- stderr
+(node:709795) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

@@ -1,0 +1,173 @@
+## 1. who sees what: GET /admin/stats for the last 30 days
+real_admin: HTTP 200 
+demoA_admin: HTTP 200 
+demoB_admin: HTTP 200 
+demoA_customer: HTTP 403 FORBIDDEN
+signed_out: HTTP 401 UNAUTHENTICATED
+[30d/real_admin] 2026-11-21..2026-12-20 revenueByDay: EQUAL: 30 days, total mine 42886000 api 42886000, per-day equal=True
+[30d/real_admin] 2026-11-21..2026-12-20 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 170, 'CANCELLED': 14} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 14, 'DELIVERED': 170, 'AWAITING_PAYMENT': 0}
+[30d/real_admin] 2026-11-21..2026-12-20 averageOrderVnd: EQUAL: mine 252271 | api 252271
+[30d/real_admin] 2026-11-21..2026-12-20 topProducts: EQUAL: mine ['Classic Salmon 52', 'Miso soup 52', 'Spicy Tuna 36', 'Vegetable gyoza 34', 'Matcha mochi 17'] | api ['Classic Salmon 52', 'Miso soup 52', 'Spicy Tuna 36', 'Vegetable gyoza 34', 'Matcha mochi 17']
+[30d/real_admin] 2026-11-21..2026-12-20 topIngredients: EQUAL: mine ['Salmon 55', 'Sushi rice 52', 'Mango 49', 'Ponzu 49', 'Cucumber 48'] | api ['Salmon 55', 'Sushi rice 52', 'Mango 49', 'Ponzu 49', 'Cucumber 48']
+[30d/real_admin] 2026-11-21..2026-12-20 averageBowlKcal: EQUAL: mine 515 | api 515
+[30d/real_admin] 2026-11-21..2026-12-20 bowl lines whose unit_kcal differs from their ingredients: 0
+[30d/demoA_admin] 2026-11-21..2026-12-20 revenueByDay: EQUAL: 30 days, total mine 42886000 api 42886000, per-day equal=True
+[30d/demoA_admin] 2026-11-21..2026-12-20 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 170, 'CANCELLED': 14} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 14, 'DELIVERED': 170, 'AWAITING_PAYMENT': 0}
+[30d/demoA_admin] 2026-11-21..2026-12-20 averageOrderVnd: EQUAL: mine 252271 | api 252271
+[30d/demoA_admin] 2026-11-21..2026-12-20 topProducts: EQUAL: mine ['Classic Salmon 52', 'Miso soup 52', 'Spicy Tuna 36', 'Vegetable gyoza 34', 'Matcha mochi 17'] | api ['Classic Salmon 52', 'Miso soup 52', 'Spicy Tuna 36', 'Vegetable gyoza 34', 'Matcha mochi 17']
+[30d/demoA_admin] 2026-11-21..2026-12-20 topIngredients: EQUAL: mine ['Salmon 55', 'Sushi rice 52', 'Mango 49', 'Ponzu 49', 'Cucumber 48'] | api ['Salmon 55', 'Sushi rice 52', 'Mango 49', 'Ponzu 49', 'Cucumber 48']
+[30d/demoA_admin] 2026-11-21..2026-12-20 averageBowlKcal: EQUAL: mine 515 | api 515
+[30d/demoA_admin] 2026-11-21..2026-12-20 bowl lines whose unit_kcal differs from their ingredients: 0
+[30d/demoB_admin] 2026-11-21..2026-12-20 revenueByDay: EQUAL: 30 days, total mine 42736000 api 42736000, per-day equal=True
+[30d/demoB_admin] 2026-11-21..2026-12-20 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 169, 'CANCELLED': 14} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 14, 'DELIVERED': 169, 'AWAITING_PAYMENT': 0}
+[30d/demoB_admin] 2026-11-21..2026-12-20 averageOrderVnd: EQUAL: mine 252876 | api 252876
+[30d/demoB_admin] 2026-11-21..2026-12-20 topProducts: EQUAL: mine ['Classic Salmon 52', 'Miso soup 52', 'Spicy Tuna 36', 'Vegetable gyoza 34', 'Matcha mochi 17'] | api ['Classic Salmon 52', 'Miso soup 52', 'Spicy Tuna 36', 'Vegetable gyoza 34', 'Matcha mochi 17']
+[30d/demoB_admin] 2026-11-21..2026-12-20 topIngredients: EQUAL: mine ['Salmon 53', 'Sushi rice 51', 'Mango 49', 'Ponzu 49', 'Cucumber 48'] | api ['Salmon 53', 'Sushi rice 51', 'Mango 49', 'Ponzu 49', 'Cucumber 48']
+[30d/demoB_admin] 2026-11-21..2026-12-20 averageBowlKcal: EQUAL: mine 513 | api 513
+[30d/demoB_admin] 2026-11-21..2026-12-20 bowl lines whose unit_kcal differs from their ingredients: 0
+
+## 2. sandbox B delivers an order; A must not see it
+B order total 105000
+A: before {'revenue': 150000, 'DELIVERED': 1, 'avg': 150000, 'top': [], 'kcal': 645}
+A: after  {'revenue': 150000, 'DELIVERED': 1, 'avg': 150000, 'top': [], 'kcal': 645}
+B: before {'revenue': 0, 'avg': None, 'top': [], 'kcal': None}
+B: after  {'revenue': 105000, 'DELIVERED': 1, 'avg': 105000, 'top': ['Vegetable gyoza 2'], 'kcal': None}
+real: before {'revenue': 150000, 'DELIVERED': 1, 'avg': 150000, 'top': [], 'kcal': 645}
+real: after  {'revenue': 255000, 'DELIVERED': 2, 'avg': 127500, 'top': ['Vegetable gyoza 2'], 'kcal': 645}
+A admin transitions B order: 404
+
+## 3. which metrics move (demo A, today)
+start: {'revenue': 150000, 'DELIVERED': 1, 'avg': 150000, 'top': [], 'kcal': 645}
+after DELIVERED 40000: {'revenue': 190000, 'DELIVERED': 2, 'avg': 95000, 'top': ['Miso soup 1'], 'kcal': 645}
+after CANCELLED 60000: {'revenue': 190000, 'DELIVERED': 2, 'CANCELLED': 1, 'avg': 95000, 'top': ['Miso soup 1'], 'kcal': 645}
+after AWAITING_PAYMENT 50000 (AWAITING_PAYMENT): {'revenue': 190000, 'AWAITING_PAYMENT': 1, 'DELIVERED': 2, 'CANCELLED': 1, 'avg': 95000, 'top': ['Miso soup 1'], 'kcal': 645}
+
+## 4. boundary orders in sandbox A (created_at moved with SQL)
+moved 379 DELIVERED miso-soup 1 40000 to 2026-11-30T16:59:59Z
+moved 380 DELIVERED gyoza 1 60000 to 2026-11-30T17:00:00Z
+moved 381 DELIVERED matcha-mochi 3 120000 to 2026-11-30T23:30:00Z
+moved 382 CANCELLED salted-edamame 1 45000 to 2026-12-01T23:30:00Z
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 revenueByDay: EQUAL: 5 days, total mine 8109000 api 8109000, per-day equal=True
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 35, 'CANCELLED': 4} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 4, 'DELIVERED': 35, 'AWAITING_PAYMENT': 0}
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 averageOrderVnd: EQUAL: mine 231686 | api 231686
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 topProducts: EQUAL: mine ['Classic Salmon 12', 'Miso soup 11', 'Matcha mochi 7', 'Vegetable gyoza 7', 'Garden Tofu 4'] | api ['Classic Salmon 12', 'Miso soup 11', 'Matcha mochi 7', 'Vegetable gyoza 7', 'Garden Tofu 4']
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 topIngredients: EQUAL: mine ['Mango 12', 'Ponzu 12', 'Cucumber 11', 'Mixed greens 8', 'Shrimp 8'] | api ['Mango 12', 'Ponzu 12', 'Cucumber 11', 'Mixed greens 8', 'Shrimp 8']
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 averageBowlKcal: EQUAL: mine 471 | api 471
+[2026-11-28..2026-12-02/real_admin] 2026-11-28..2026-12-02 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 revenueByDay: EQUAL: 5 days, total mine 8109000 api 8109000, per-day equal=True
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 35, 'CANCELLED': 4} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 4, 'DELIVERED': 35, 'AWAITING_PAYMENT': 0}
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 averageOrderVnd: EQUAL: mine 231686 | api 231686
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 topProducts: EQUAL: mine ['Classic Salmon 12', 'Miso soup 11', 'Matcha mochi 7', 'Vegetable gyoza 7', 'Garden Tofu 4'] | api ['Classic Salmon 12', 'Miso soup 11', 'Matcha mochi 7', 'Vegetable gyoza 7', 'Garden Tofu 4']
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 topIngredients: EQUAL: mine ['Mango 12', 'Ponzu 12', 'Cucumber 11', 'Mixed greens 8', 'Shrimp 8'] | api ['Mango 12', 'Ponzu 12', 'Cucumber 11', 'Mixed greens 8', 'Shrimp 8']
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 averageBowlKcal: EQUAL: mine 471 | api 471
+[2026-11-28..2026-12-02/demoA_admin] 2026-11-28..2026-12-02 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 revenueByDay: EQUAL: 5 days, total mine 7889000 api 7889000, per-day equal=True
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 32, 'CANCELLED': 3} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 3, 'DELIVERED': 32, 'AWAITING_PAYMENT': 0}
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 averageOrderVnd: EQUAL: mine 246531 | api 246531
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 topProducts: EQUAL: mine ['Classic Salmon 12', 'Miso soup 10', 'Vegetable gyoza 6', 'Garden Tofu 4', 'Matcha mochi 4'] | api ['Classic Salmon 12', 'Miso soup 10', 'Vegetable gyoza 6', 'Garden Tofu 4', 'Matcha mochi 4']
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 topIngredients: EQUAL: mine ['Mango 12', 'Ponzu 12', 'Cucumber 11', 'Mixed greens 8', 'Shrimp 8'] | api ['Mango 12', 'Ponzu 12', 'Cucumber 11', 'Mixed greens 8', 'Shrimp 8']
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 averageBowlKcal: EQUAL: mine 471 | api 471
+[2026-11-28..2026-12-02/demoB_admin] 2026-11-28..2026-12-02 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 revenueByDay: EQUAL: 1 days, total mine 1764000 api 1764000, per-day equal=True
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 8, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 8, 'CANCELLED': 1}
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 averageOrderVnd: EQUAL: mine 220500 | api 220500
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 topProducts: EQUAL: mine ['Miso soup 4', 'Classic Salmon 3', 'Salmon & Tuna Duo 1', 'Tropical Shrimp 1', 'Vegetable gyoza 1'] | api ['Miso soup 4', 'Classic Salmon 3', 'Salmon & Tuna Duo 1', 'Tropical Shrimp 1', 'Vegetable gyoza 1']
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 topIngredients: EQUAL: mine ['Cucumber 4', 'Mango 4', 'Mixed greens 4', 'Ponzu 4', 'Shrimp 4'] | api ['Cucumber 4', 'Mango 4', 'Mixed greens 4', 'Ponzu 4', 'Shrimp 4']
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 averageBowlKcal: EQUAL: mine 392 | api 392
+[2026-11-30..2026-11-30/real_admin] 2026-11-30..2026-11-30 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 revenueByDay: EQUAL: 1 days, total mine 1764000 api 1764000, per-day equal=True
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 8, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 8, 'CANCELLED': 1}
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 averageOrderVnd: EQUAL: mine 220500 | api 220500
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 topProducts: EQUAL: mine ['Miso soup 4', 'Classic Salmon 3', 'Salmon & Tuna Duo 1', 'Tropical Shrimp 1', 'Vegetable gyoza 1'] | api ['Miso soup 4', 'Classic Salmon 3', 'Salmon & Tuna Duo 1', 'Tropical Shrimp 1', 'Vegetable gyoza 1']
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 topIngredients: EQUAL: mine ['Cucumber 4', 'Mango 4', 'Mixed greens 4', 'Ponzu 4', 'Shrimp 4'] | api ['Cucumber 4', 'Mango 4', 'Mixed greens 4', 'Ponzu 4', 'Shrimp 4']
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 averageBowlKcal: EQUAL: mine 392 | api 392
+[2026-11-30..2026-11-30/demoA_admin] 2026-11-30..2026-11-30 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 revenueByDay: EQUAL: 1 days, total mine 1724000 api 1724000, per-day equal=True
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 7, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 7, 'CANCELLED': 1}
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 averageOrderVnd: EQUAL: mine 246286 | api 246286
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 topProducts: EQUAL: mine ['Classic Salmon 3', 'Miso soup 3', 'Salmon & Tuna Duo 1', 'Tropical Shrimp 1', 'Vegetable gyoza 1'] | api ['Classic Salmon 3', 'Miso soup 3', 'Salmon & Tuna Duo 1', 'Tropical Shrimp 1', 'Vegetable gyoza 1']
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 topIngredients: EQUAL: mine ['Cucumber 4', 'Mango 4', 'Mixed greens 4', 'Ponzu 4', 'Shrimp 4'] | api ['Cucumber 4', 'Mango 4', 'Mixed greens 4', 'Ponzu 4', 'Shrimp 4']
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 averageBowlKcal: EQUAL: mine 392 | api 392
+[2026-11-30..2026-11-30/demoB_admin] 2026-11-30..2026-11-30 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 revenueByDay: EQUAL: 1 days, total mine 1355000 api 1355000, per-day equal=True
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 7, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 7, 'CANCELLED': 1}
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 averageOrderVnd: EQUAL: mine 193571 | api 193571
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 topProducts: EQUAL: mine ['Matcha mochi 5', 'Spicy Tuna 2', 'Vegetable gyoza 2', 'Garden Tofu 1', 'Salted edamame 1'] | api ['Matcha mochi 5', 'Spicy Tuna 2', 'Vegetable gyoza 2', 'Garden Tofu 1', 'Salted edamame 1']
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 topIngredients: EQUAL: mine ['Tofu 4', 'Brown rice 2', 'Edamame 2', 'Mango 2', 'Ponzu 2'] | api ['Tofu 4', 'Brown rice 2', 'Edamame 2', 'Mango 2', 'Ponzu 2']
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 averageBowlKcal: EQUAL: mine 594 | api 594
+[2026-12-01..2026-12-01/real_admin] 2026-12-01..2026-12-01 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 revenueByDay: EQUAL: 1 days, total mine 1355000 api 1355000, per-day equal=True
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 7, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 7, 'CANCELLED': 1}
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 averageOrderVnd: EQUAL: mine 193571 | api 193571
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 topProducts: EQUAL: mine ['Matcha mochi 5', 'Spicy Tuna 2', 'Vegetable gyoza 2', 'Garden Tofu 1', 'Salted edamame 1'] | api ['Matcha mochi 5', 'Spicy Tuna 2', 'Vegetable gyoza 2', 'Garden Tofu 1', 'Salted edamame 1']
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 topIngredients: EQUAL: mine ['Tofu 4', 'Brown rice 2', 'Edamame 2', 'Mango 2', 'Ponzu 2'] | api ['Tofu 4', 'Brown rice 2', 'Edamame 2', 'Mango 2', 'Ponzu 2']
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 averageBowlKcal: EQUAL: mine 594 | api 594
+[2026-12-01..2026-12-01/demoA_admin] 2026-12-01..2026-12-01 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 revenueByDay: EQUAL: 1 days, total mine 1175000 api 1175000, per-day equal=True
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 1}
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 averageOrderVnd: EQUAL: mine 235000 | api 235000
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 topProducts: EQUAL: mine ['Matcha mochi 2', 'Spicy Tuna 2', 'Garden Tofu 1', 'Salted edamame 1', 'Teriyaki Chicken 1'] | api ['Matcha mochi 2', 'Spicy Tuna 2', 'Garden Tofu 1', 'Salted edamame 1', 'Teriyaki Chicken 1']
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 topIngredients: EQUAL: mine ['Tofu 4', 'Brown rice 2', 'Edamame 2', 'Mango 2', 'Ponzu 2'] | api ['Tofu 4', 'Brown rice 2', 'Edamame 2', 'Mango 2', 'Ponzu 2']
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 averageBowlKcal: EQUAL: mine 594 | api 594
+[2026-12-01..2026-12-01/demoB_admin] 2026-12-01..2026-12-01 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 revenueByDay: EQUAL: 1 days, total mine 1456000 api 1456000, per-day equal=True
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 1}
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 averageOrderVnd: EQUAL: mine 291200 | api 291200
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 topProducts: EQUAL: mine ['Classic Salmon 5', 'Vegetable gyoza 2', 'Miso soup 1', 'Tropical Shrimp 1'] | api ['Classic Salmon 5', 'Vegetable gyoza 2', 'Miso soup 1', 'Tropical Shrimp 1']
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 topIngredients: EQUAL: mine ['Cucumber 2', 'Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2'] | api ['Cucumber 2', 'Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2']
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 averageBowlKcal: EQUAL: mine 354 | api 354
+[2026-12-02..2026-12-02/real_admin] 2026-12-02..2026-12-02 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 revenueByDay: EQUAL: 1 days, total mine 1456000 api 1456000, per-day equal=True
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 1} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 1}
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 averageOrderVnd: EQUAL: mine 291200 | api 291200
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 topProducts: EQUAL: mine ['Classic Salmon 5', 'Vegetable gyoza 2', 'Miso soup 1', 'Tropical Shrimp 1'] | api ['Classic Salmon 5', 'Vegetable gyoza 2', 'Miso soup 1', 'Tropical Shrimp 1']
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 topIngredients: EQUAL: mine ['Cucumber 2', 'Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2'] | api ['Cucumber 2', 'Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2']
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 averageBowlKcal: EQUAL: mine 354 | api 354
+[2026-12-02..2026-12-02/demoA_admin] 2026-12-02..2026-12-02 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 revenueByDay: EQUAL: 1 days, total mine 1456000 api 1456000, per-day equal=True
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 0} | api {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 5, 'CANCELLED': 0}
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 averageOrderVnd: EQUAL: mine 291200 | api 291200
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 topProducts: EQUAL: mine ['Classic Salmon 5', 'Vegetable gyoza 2', 'Miso soup 1', 'Tropical Shrimp 1'] | api ['Classic Salmon 5', 'Vegetable gyoza 2', 'Miso soup 1', 'Tropical Shrimp 1']
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 topIngredients: EQUAL: mine ['Cucumber 2', 'Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2'] | api ['Cucumber 2', 'Mango 2', 'Mixed greens 2', 'Ponzu 2', 'Shrimp 2']
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 averageBowlKcal: EQUAL: mine 354 | api 354
+[2026-12-02..2026-12-02/demoB_admin] 2026-12-02..2026-12-02 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 revenueByDay: EQUAL: 9 days, total mine 12596000 api 12596000, per-day equal=True
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 52, 'CANCELLED': 5} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 5, 'DELIVERED': 52, 'AWAITING_PAYMENT': 0}
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 averageOrderVnd: EQUAL: mine 242231 | api 242231
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 topProducts: EQUAL: mine ['Classic Salmon 17', 'Miso soup 16', 'Vegetable gyoza 12', 'Matcha mochi 8', 'Spicy Tuna 8'] | api ['Classic Salmon 17', 'Miso soup 16', 'Vegetable gyoza 12', 'Matcha mochi 8', 'Spicy Tuna 8']
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 topIngredients: EQUAL: mine ['Cucumber 15', 'Mango 15', 'Ponzu 15', 'Salmon 15', 'Sushi rice 15'] | api ['Cucumber 15', 'Mango 15', 'Ponzu 15', 'Salmon 15', 'Sushi rice 15']
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 averageBowlKcal: EQUAL: mine 507 | api 507
+[2026-11-26..2026-12-04/real_admin] 2026-11-26..2026-12-04 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 revenueByDay: EQUAL: 9 days, total mine 12596000 api 12596000, per-day equal=True
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 52, 'CANCELLED': 5} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 5, 'DELIVERED': 52, 'AWAITING_PAYMENT': 0}
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 averageOrderVnd: EQUAL: mine 242231 | api 242231
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 topProducts: EQUAL: mine ['Classic Salmon 17', 'Miso soup 16', 'Vegetable gyoza 12', 'Matcha mochi 8', 'Spicy Tuna 8'] | api ['Classic Salmon 17', 'Miso soup 16', 'Vegetable gyoza 12', 'Matcha mochi 8', 'Spicy Tuna 8']
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 topIngredients: EQUAL: mine ['Cucumber 15', 'Mango 15', 'Ponzu 15', 'Salmon 15', 'Sushi rice 15'] | api ['Cucumber 15', 'Mango 15', 'Ponzu 15', 'Salmon 15', 'Sushi rice 15']
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 averageBowlKcal: EQUAL: mine 507 | api 507
+[2026-11-26..2026-12-04/demoA_admin] 2026-11-26..2026-12-04 bowl lines whose unit_kcal differs from their ingredients: 0
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 revenueByDay: EQUAL: 9 days, total mine 12376000 api 12376000, per-day equal=True
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 ordersByStatus: EQUAL: mine {'AWAITING_PAYMENT': 0, 'PLACED': 0, 'PREPARING': 0, 'OUT_FOR_DELIVERY': 0, 'DELIVERED': 49, 'CANCELLED': 4} | api {'PREPARING': 0, 'PLACED': 0, 'OUT_FOR_DELIVERY': 0, 'CANCELLED': 4, 'DELIVERED': 49, 'AWAITING_PAYMENT': 0}
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 averageOrderVnd: EQUAL: mine 252571 | api 252571
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 topProducts: EQUAL: mine ['Classic Salmon 17', 'Miso soup 15', 'Vegetable gyoza 11', 'Spicy Tuna 8', 'Garden Tofu 5'] | api ['Classic Salmon 17', 'Miso soup 15', 'Vegetable gyoza 11', 'Spicy Tuna 8', 'Garden Tofu 5']
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 topIngredients: EQUAL: mine ['Cucumber 15', 'Mango 15', 'Ponzu 15', 'Salmon 15', 'Sushi rice 15'] | api ['Cucumber 15', 'Mango 15', 'Ponzu 15', 'Salmon 15', 'Sushi rice 15']
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 averageBowlKcal: EQUAL: mine 507 | api 507
+[2026-11-26..2026-12-04/demoB_admin] 2026-11-26..2026-12-04 bowl lines whose unit_kcal differs from their ingredients: 0
+
+## 5. ranges and inputs (real admin)
+from=2026-12-19&to=2026-12-19: HTTP 200 1 days
+from=2025-12-21&to=2026-12-20: HTTP 200 365 days
+from=2025-12-20&to=2026-12-20: HTTP 200 366 days
+from=2026-12-03&to=2026-12-01: HTTP 400 VALIDATION_FAILED
+from=2026-12-01&to=2026-13-01: HTTP 400 VALIDATION_FAILED
+from=2026-02-30&to=2026-03-01: HTTP 400 VALIDATION_FAILED
+from=garbage&to=2026-12-01: HTTP 400 VALIDATION_FAILED
+from=2026-12-01: HTTP 400 VALIDATION_FAILED
+from=2026-12-01&to=2026-12-02&sandbox=x: HTTP 400 VALIDATION_FAILED
+from=0000-01-01&to=0000-01-02: HTTP 500 INTERNAL
+from=0001-01-01&to=0001-01-01: HTTP 200 1 days
+from=9999-12-31&to=9999-12-31: HTTP 200 1 days
+from=1975-06-12&to=1975-06-14: HTTP 200 3 days
+from=2026-03-08&to=2026-03-08: HTTP 200 1 days
+from=2026-10-25&to=2026-10-25: HTTP 200 1 days
+from=2026-12-01'--&to=2026-12-02: HTTP 400 VALIDATION_FAILED
+from=2026-12-01&from=2026-12-02&to=2026-12-03: HTTP 400 VALIDATION_FAILED

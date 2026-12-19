@@ -1,0 +1,62 @@
+mutation M13: nav entry points elsewhere
+file apps/web/src/features/admin/layout/AdminLayout.tsx
+--- old
+<NavLink to="/admin/stats" className={ADMIN_LINK}>
++++ new
+<NavLink to="/admin/catalog" className={ADMIN_LINK}>
+command npm test -w @poke-life/web -- src/features/admin/layout
+load at start 4.56 waited 0s, ran 1s
+exit 1
+
+
+> @poke-life/web@0.0.0 test
+> vitest run src/features/admin/layout
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx (5 tests | 1 failed) 46ms
+   ❯ AdminLayout (5)
+     × links its navigation to the admin home, the orders board, the catalog and the statistics dashboard, marking the page shown 14ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  18:12:00
+   Duration  538ms (import 56%, transform 31%, tests 12%, worker 1%)
+
+
+--- stderr
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > links its navigation to the admin home, the orders board, the catalog and the statistics dashboard, marking the page shown
+AssertionError: expected [ 'Home /admin current', …(3) ] to deeply equal [ 'Home /admin current', …(3) ]
+
+- Expected
++ Received
+
+  [
+    "Home /admin current",
+    "Orders board /admin/orders",
+    "Catalog /admin/catalog",
+-   "Statistics /admin/stats",
++   "Statistics /admin/catalog",
+  ]
+
+ ❯ src/features/admin/layout/AdminLayout.test.tsx:82:7
+     80|           `${label} ${/href="([^"]*)"/.exec(attributes)?.[1] ?? 'no hr…
+     81|       ),
+     82|     ).toEqual([
+       |       ^
+     83|       'Home /admin current',
+     84|       'Orders board /admin/orders',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location <scratch>/clone/apps/web
+npm error command failed
+npm error command sh -c vitest run src/features/admin/layout

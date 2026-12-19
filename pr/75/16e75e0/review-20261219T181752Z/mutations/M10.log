@@ -1,0 +1,27 @@
+mutation M10: custom bowl kcal from the order's total_kcal
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+SELECT round(sum(l.unit_kcal * l.quantity)::numeric / sum(l.quantity))::int AS kcal
++++ new
+SELECT round(sum(o.total_kcal)::numeric / sum(l.quantity))::int AS kcal
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.19 waited 0s, ran 5s
+exit 0
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  18:11:45
+   Duration  4.86s (tests 69%, import 23%, transform 8%)
+
+
+--- stderr
+(node:710674) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

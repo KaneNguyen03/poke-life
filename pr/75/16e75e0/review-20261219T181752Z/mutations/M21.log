@@ -1,0 +1,25 @@
+mutation M21: empty state keyed on revenue instead of order count
+file apps/web/src/features/admin/stats/StatsPage.tsx
+--- old
+if (orders === 0) return
++++ new
+if (stats.revenueByDay.every((day) => day.revenueVnd === 0)) return
+command npm test -w @poke-life/web -- src/features/admin/stats
+load at start 5.85 waited 0s, ran 2s
+exit 0
+
+
+> @poke-life/web@0.0.0 test
+> vitest run src/features/admin/stats
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  18:15:33
+   Duration  1.63s (import 65%, transform 27%, tests 6%, worker 1%)
+
+
+--- stderr

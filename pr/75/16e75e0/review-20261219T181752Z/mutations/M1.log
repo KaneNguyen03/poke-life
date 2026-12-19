@@ -1,0 +1,85 @@
+mutation M1: a CANCELLED order counted in revenue (revenue query only)
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+LEFT JOIN orders o ON ${delivered} AND ${LOCAL_DAY} = d.day::date
++++ new
+LEFT JOIN orders o ON o.status IN ('DELIVERED', 'CANCELLED') AND ${orders} AND ${LOCAL_DAY} = d.day::date
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 4.42 waited 0s, ran 18s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 2 failed) 9143ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × revenue counts only DELIVERED orders and matches a hand-computed total 99ms
+     × an order at 23:30 UTC falls on the next local day, and a range ends at local midnight 92ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  18:08:53
+   Duration  13.15s (tests 74%, import 18%, transform 7%)
+
+
+--- stderr
+(node:699994) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > revenue counts only DELIVERED orders and matches a hand-computed total
+AssertionError: expected [ '2026-12-01 115000', …(2) ] to deeply equal [ '2026-12-01 115000', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "2026-12-01 115000",
+-   "2026-12-02 380000",
++   "2026-12-02 665000",
+    "2026-12-03 289000",
+  ]
+
+ ❯ test/stats/stats.int.test.ts:109:27
+    107|   it('revenue counts only DELIVERED orders and matches a hand-computed…
+    108|     const view = await stats(realAdmin);
+    109|     expect(revenue(view)).toEqual(['2026-12-01 115000', '2026-12-02 38…
+       |                           ^
+    110|     expect(view.revenueByDay.reduce((sum, day) => sum + day.revenueVnd…
+    111|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > an order at 23:30 UTC falls on the next local day, and a range ends at local midnight
+AssertionError: expected [ '2026-12-02 665000' ] to deeply equal [ '2026-12-02 380000' ]
+
+- Expected
++ Received
+
+  [
+-   "2026-12-02 380000",
++   "2026-12-02 665000",
+  ]
+
+ ❯ test/stats/stats.int.test.ts:117:79
+    115|       '2026-12-01 115000',
+    116|     ]);
+    117|     expect(revenue(await stats(realAdmin, '?from=2026-12-02&to=2026-12…
+       |                                                                               ^
+    118|       '2026-12-02 380000',
+    119|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts

@@ -1,0 +1,84 @@
+mutation B3: job e2e: the route renamed (nav and route disagree), web rebuilt
+file apps/web/src/app/routes.tsx
+--- old
+path: 'stats',
++++ new
+path: 'statistics',
+command bash -c npm run build -w @poke-life/web && npx --no-install playwright test e2e/stats.spec.ts
+load at start 4.82 waited 0s, ran 21s
+exit 1
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 345 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.68 kB │ gzip:   0.34 kB
+dist/assets/index-BCnVyKuM.css        58.14 kB │ gzip:  11.66 kB
+dist/assets/AdminLayout-D307Epfb.js    1.88 kB │ gzip:   0.78 kB
+dist/assets/StatsPage-CApKvXmt.js      5.77 kB │ gzip:   2.13 kB
+dist/assets/OrdersBoard-DhK6qTPj.js    6.12 kB │ gzip:   2.63 kB
+dist/assets/CatalogPage-DFnvQhis.js   17.24 kB │ gzip:   5.83 kB
+dist/assets/index-C6EuyAKo.js        627.09 kB │ gzip: 188.97 kB
+
+✓ built in 1.15s
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/stats.spec.ts:19:5 › the statistics dashboard › the real admin opens it from the admin navigation and sees the API’s revenue and delivered count for the last 30 days (12.8s)
+
+
+  1) [chromium] › e2e/stats.spec.ts:19:5 › the statistics dashboard › the real admin opens it from the admin navigation and sees the API’s revenue and delivered count for the last 30 days 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Revenue per day' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Revenue per day' }) with timeout 10000ms
+      - waiting for getByRole('heading', { name: 'Revenue per day' })
+
+
+      33 |         .getByRole('link', { name: 'Statistics' })
+      34 |         .click();
+    > 35 |       await expect(page.getByRole('heading', { name: 'Revenue per day' })).toBeVisible();
+         |                                                                            ^
+      36 |
+      37 |       const from = await page.getByLabel('From').inputValue();
+      38 |       const to = await page.getByLabel('To').inputValue();
+        at <scratch>/clone/e2e/stats.spec.ts:35:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/stats-the-statistics-dashb-2239b--count-for-the-last-30-days-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/stats-the-statistics-dashb-2239b--count-for-the-last-30-days-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/stats-the-statistics-dashb-2239b--count-for-the-last-30-days-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/stats-the-statistics-dashb-2239b--count-for-the-last-30-days-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/stats-the-statistics-dashb-2239b--count-for-the-last-30-days-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/stats.spec.ts:19:5 › the statistics dashboard › the real admin opens it from the admin navigation and sees the API’s revenue and delivered count for the last 30 days 
+
+--- stderr
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

@@ -1,0 +1,31 @@
+mutation M7: scopeFor dropped from averageBowlKcal only
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+JOIN order_lines l ON l.order_id = o.id AND l.kind = 'CUSTOM_BOWL'
+            WHERE ${delivered}`,
+        ],
++++ new
+JOIN order_lines l ON l.order_id = o.id AND l.kind = 'CUSTOM_BOWL'
+            WHERE o.status = 'DELIVERED' AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AND o.created_at < ((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'`,
+        ],
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.64 waited 0s, ran 5s
+exit 0
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  18:11:31
+   Duration  3.63s (tests 67%, import 23%, transform 10%)
+
+
+--- stderr
+(node:709431) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

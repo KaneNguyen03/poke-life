@@ -1,0 +1,102 @@
+mutation M22: ordersByStatus ignores the range end (counts after to)
+file apps/api/src/modules/stats/stats.service.ts
+--- old
+LEFT JOIN orders o ON o.status = s.status AND ${orders}
++++ new
+LEFT JOIN orders o ON o.status = s.status AND ${scopeSql(actor)} AND o.created_at >= (${from}::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC'
+command npm run test:int -w @poke-life/api -- test/stats/stats.int.test.ts
+load at start 5.85 waited 0s, ran 6s
+exit 1
+
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
+
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/stats/stats.int.test.ts (7 tests | 2 failed) 4195ms
+   ❯ GET /admin/stats (design §7.3) (7)
+     × counts every order of the range by status, and averages the DELIVERED ones 23ms
+     × answers a range without orders with zeros and no averages 13ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  18:15:35
+   Duration  5.77s (tests 75%, import 17%, transform 8%)
+
+
+--- stderr
+(node:726271) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > counts every order of the range by status, and averages the DELIVERED ones
+AssertionError: expected { AWAITING_PAYMENT: +0, …(5) } to deeply equal { AWAITING_PAYMENT: +0, …(5) }
+
+- Expected
++ Received
+
+  {
+    "AWAITING_PAYMENT": 0,
+    "CANCELLED": 1,
+-   "DELIVERED": 7,
++   "DELIVERED": 8,
+    "OUT_FOR_DELIVERY": 0,
+    "PLACED": 1,
+    "PREPARING": 0,
+  }
+
+ ❯ test/stats/stats.int.test.ts:142:33
+    140|   it('counts every order of the range by status, and averages the DELI…
+    141|     const view = await stats(realAdmin);
+    142|     expect(view.ordersByStatus).toEqual({
+       |                                 ^
+    143|       ...ZERO_STATUSES,
+    144|       PLACED: 1,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/stats/stats.int.test.ts > GET /admin/stats (design §7.3) > answers a range without orders with zeros and no averages
+AssertionError: expected { revenueByDay: [ { …(2) } ], …(5) } to deeply equal { revenueByDay: [ { …(2) } ], …(5) }
+
+- Expected
++ Received
+
+@@ -1,14 +1,14 @@
+  {
+    "averageBowlKcal": null,
+    "averageOrderVnd": null,
+    "ordersByStatus": {
+      "AWAITING_PAYMENT": 0,
+-     "CANCELLED": 0,
+-     "DELIVERED": 0,
++     "CANCELLED": 1,
++     "DELIVERED": 9,
+      "OUT_FOR_DELIVERY": 0,
+-     "PLACED": 0,
++     "PLACED": 1,
+      "PREPARING": 0,
+    },
+    "revenueByDay": [
+      {
+        "day": "2026-11-29",
+
+ ❯ test/stats/stats.int.test.ts:165:70
+    163|
+    164|   it('answers a range without orders with zeros and no averages', asyn…
+    165|     expect(await stats(realAdmin, '?from=2026-11-29&to=2026-11-29')).t…
+       |                                                                      ^
+    166|       revenueByDay: [{ day: '2026-11-29', revenueVnd: 0 }],
+    167|       ordersByStatus: ZERO_STATUSES,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int test/stats/stats.int.test.ts
