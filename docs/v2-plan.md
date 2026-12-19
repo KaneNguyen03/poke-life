@@ -542,7 +542,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Verification:**
   - Unit: forms match the contracts. The recipe editor's kcal equals `quoteBowl`. Save controls are hidden for sandbox admins. No request a form of 15 sends holds an `imageUrl` key. The admin navigation links to the catalog. The menu's hero alt is "Salmon poke bowl, from above" in English and "Bát cá hồi, nhìn từ trên xuống" in Vietnamese.
   - Live: `npm run db:reset`.
-    - As `admin@dev.poke` at `/admin/login`, mark edamame unavailable. Edamame must disappear from `/build` after a reload, and a curl order containing edamame must return 409 `INGREDIENT_UNAVAILABLE`.
+    - As `admin@dev.poke` at `/admin/login`, mark edamame unavailable. After a reload, `/build` must still list edamame, marked "Unavailable" with its "Add" disabled (design §7.4.6), and a curl order containing edamame must return 409 `INGREDIENT_UNAVAILABLE` ([#71 N1](https://github.com/KaneNguyen03/poke-life/pull/71#pullrequestreview-6424012920)).
     - A sandbox admin's tab must show the catalog read-only.
     - Pass when both hold.
 
@@ -550,11 +550,12 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 - **Depends on:** 13c and 13d (the design track), and so on 7 and 9b.
 - **Design:** it builds its screens from the design system of design §7.4: the tokens and fonts in `theme.css`, the components in `apps/web/src/shared/ui/`, the product photos and ingredient drawings. It adds no package.
-- **May touch:** `apps/api/src/modules/stats/**`, `packages/contracts/src/stats.ts`, `apps/web/src/features/admin/stats/**`, `apps/api/test/**`, the seed (60 days of fictional orders in the seed sandbox).
+- **May touch:** `apps/api/src/modules/stats/**`, `packages/contracts/src/stats.ts`, `apps/web/src/features/admin/stats/**`, `apps/api/test/**`, the seed (60 days of fictional orders in the seed sandbox), `evals/planted/cases/p72-lint-module-edge-stats/{case.json,defect.patch}`.
 - **Change:**
   - `GET /admin/stats?from&to` with the §7.3 metrics: one SQL query per metric, `Asia/Ho_Chi_Minh` day buckets, and `scopeFor`.
   - The dashboard page, a child route of `admin` in `apps/web/src/app/routes.tsx`, with its entry in the admin navigation in `apps/web/src/features/admin/layout/AdminLayout.tsx` (plan PR 14: whichever of 14, 15 and 16 merges first creates it), and the strings of both in `apps/web/src/shared/i18n/locales/en.json` and `apps/web/src/shared/i18n/locales/vi.json`. The four files are outside 16's paths: its body names them under `## Scope`.
   - Seed orders dated relative to the time the seed runs.
+  - **The planted lint case for `stats`**, a new folder under `apps/api/src/modules/`: 16 adds `p72-lint-module-edge-stats` (an id is `p<PR>-<name>`, `<PR>` being the PR whose review asked for the case, here [#72 S1](https://github.com/KaneNguyen03/poke-life/pull/72#pullrequestreview-6424021515)), of tier `pr` and job `lint`, whose `defect.patch` adds an import under the folder that `poke/module-boundaries` refuses and whose `catches` needs the folder's own line, `Module "stats" may not import module "<m>"` with another folder of `apps/api/src/modules/` as `<m>`, and accepts no other folder's line instead (the check in `evals/planted/run.test.mjs`; `evals/planted/README.md`, "Every module folder has a lint case"), and it is `CAUGHT` in 16's own planted run.
 - **Visible result:** a dashboard with 60 days of history.
 - **Verification:**
   - Unit:
@@ -563,6 +564,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - Sandbox 1's admin does not see sandbox 2's revenue.
     - A seed run with the clock 40 days ahead still fills the last 30 days.
     - The admin navigation links to the dashboard.
+  - Planted: `node evals/planted/run.test.mjs` passes, its module-folder check included (job `planted-runner-selftest`), and `node evals/planted/run.mjs --only p72-lint-module-edge-stats` reports the case `CAUGHT` (job `planted-defects`, where a case new in the PR runs with its own definition).
   - Live: `npm run db:reset`.
     - Start a demo, open the admin view, and note today's revenue.
     - Deliver one cash order of 150,000 ₫ from the customer tab, then reload the dashboard.
@@ -572,11 +574,12 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 
 - **Depends on:** 13 (and so on 5).
 - **Design:** it adds no screen. PR 18 builds the chat screens from the design system of design §7.4.
-- **May touch:** `apps/api/src/modules/chat/**`, `apps/api/src/modules/realtime/**` (chat events), the Prisma schema and a new migration (`ChatThread`, `ChatMessage` with its CHECK; the sender FK is **Cascade**, §5.2), `packages/contracts/src/chat.ts`, `apps/api/test/**`.
+- **May touch:** `apps/api/src/modules/chat/**`, `apps/api/src/modules/realtime/**` (chat events), the Prisma schema and a new migration (`ChatThread`, `ChatMessage` with its CHECK; the sender FK is **Cascade**, §5.2), `packages/contracts/src/chat.ts`, `apps/api/test/**`, `evals/planted/cases/p72-lint-module-edge-chat/{case.json,defect.patch}`.
 - **Change:**
   - Threads and messages, `GET /chat/thread(/messages)`, the admin thread endpoints through `scopeFor`, `chat.send` with ack, validation and rate limit, and read markers.
   - **The migration's comment lines.** It keeps every header Prisma writes (`-- CreateTable` and the like) and, if Prisma writes one, its `/* Warnings: … */` block, both unedited. The hand-written `CHECK` block after them has no comment line. The init migration's `-- Row rules Prisma cannot express …` (`20261129114534_init/migration.sql:250`) is a hand-written comment, which `AGENTS.md` ("Rules") and CodeRabbit flag, not a header to copy ([#62 N11](https://github.com/KaneNguyen03/poke-life/pull/62#pullrequestreview-6385853248)).
   - **The models** `ChatThread` and `ChatMessage` are copied from `docs/v2-schema.prisma` (design §5.2) without its `//` comments (`:286`, `:305`, `:314`). Copied, they would be new comments in `apps/api/prisma/schema.prisma`. The `CHECK` that `:305` describes goes into the migration's hand-written block.
+  - **The planted lint case for `chat`**, a new folder under `apps/api/src/modules/`: 17 adds `p72-lint-module-edge-chat`, of tier `pr` and job `lint`, whose `defect.patch` adds an import under the folder that `poke/module-boundaries` refuses and whose `catches` needs the folder's own line, `Module "chat" may not import module "<m>"` with another folder of `apps/api/src/modules/` as `<m>`, and accepts no other folder's line instead (the check in `evals/planted/run.test.mjs`; the id as in plan PR 16), and it is `CAUGHT` in 17's own planted run.
 - **Visible result:** a chat round trip with socket clients.
 - **Verification:**
   - Unit:
@@ -584,6 +587,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - Customer B cannot read A's thread over HTTP (404) or over the socket, and sandbox 2's admin cannot see sandbox 1's threads.
     - The 6th message in 10 s is rejected.
     - **Cleanup of a sandbox whose customer, guest admin and the real admin have all sent messages succeeds and leaves no rows behind.** This is the regression test for the NoAction failure found in PR #11.
+  - Planted: `node evals/planted/run.test.mjs` passes, its module-folder check included (job `planted-runner-selftest`), and `node evals/planted/run.mjs --only p72-lint-module-edge-chat` reports the case `CAUGHT` (job `planted-defects`, where a case new in the PR runs with its own definition).
   - Live: `npm run db:reset`.
     - Start a demo and its admin session. With two small Node socket clients, the customer sends "Is the salmon fresh today?".
     - The admin's `GET /admin/chat/threads` must list the thread as unread, and the admin client must receive the message within 2 s.
@@ -611,7 +615,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 19 — `feat(ai): bowl suggestions API`
 
 - **Depends on:** 6. It merges after 18, because AI is the last phase. Ask open question 1 (key and cap) before it starts. The PR needs no key.
-- **May touch:** `apps/api/src/modules/ai/**`, `packages/domain/src/{solver,repair}.ts`, `packages/contracts/src/ai.ts`, the Prisma schema and a new migration (`AiUsage`, `AiSuggestionCache`), `apps/api/test/**`, `.env.example`.
+- **May touch:** `apps/api/src/modules/ai/**`, `packages/domain/src/{solver,repair}.ts`, `packages/contracts/src/ai.ts`, the Prisma schema and a new migration (`AiUsage`, `AiSuggestionCache`), `apps/api/test/**`, `.env.example`, `evals/planted/cases/p72-lint-module-edge-ai/{case.json,defect.patch}`.
 - **Change:**
   - `POST /ai/bowl-suggestions` with the `AiClient` interface.
   - The Anthropic client: `claude-opus-5-5`, effort low, `max_tokens` 3,000, structured output with enum ids, and `fallbacks: "default"` on the beta endpoint with `server-side-fallback-2026-07-01`.
@@ -620,6 +624,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
   - Rate limits, counted before the cache.
   - The monthly cap with a $0.16 reservation per call.
   - The cache, and fallback-only mode with no key (§9).
+  - **The planted lint case for `ai`**, a new folder under `apps/api/src/modules/`: 19 adds `p72-lint-module-edge-ai`, of tier `pr` and job `lint`, whose `defect.patch` adds an import under the folder that `poke/module-boundaries` refuses and whose `catches` needs the folder's own line, `Module "ai" may not import module "<m>"` with another folder of `apps/api/src/modules/` as `<m>`, and accepts no other folder's line instead (the check in `evals/planted/run.test.mjs`; the id as in plan PR 16), and it is `CAUGHT` in 19's own planted run.
 - **Visible result:** suggestions come back even with no key.
 - **Verification:**
   - Unit (CI, no network):
@@ -629,6 +634,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - With the cap reached, the response is `source: "fallback"` and the client is never called.
     - A fallback-served fixture is priced at $5/$25.
     - A snapshot of the prompt and the schema.
+  - Planted: `node evals/planted/run.test.mjs` passes, its module-folder check included (job `planted-runner-selftest`), and `node evals/planted/run.mjs --only p72-lint-module-edge-ai` reports the case `CAUGHT` (job `planted-defects`, where a case new in the PR runs with its own definition).
   - Live:
     - `npm run db:reset`, start a demo, and with no key POST `{targetKcal: 600, diet: ["no-seafood"], locale: "en"}`. The response must be `source: "fallback"`, with 1–3 bowls of 560–640 kcal and nothing tagged `seafood`.
     - The 4th request in a minute must return 429.
@@ -674,12 +680,13 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 ## PR 21b — `chore(ops): backups, housekeeping jobs, monitoring and runbook`
 
 - **Depends on:** 21a.
-- **May touch:** `infra/backup.sh`, `infra/restore.sh`, `infra/systemd/**` (timers), `infra/latency.sh`, `.github/workflows/uptime.yml`, `apps/api/src/modules/ops/**` (Sentry wiring behind `SENTRY_DSN`), `docs/runbook.md`.
+- **May touch:** `infra/backup.sh`, `infra/restore.sh`, `infra/systemd/**` (timers), `infra/latency.sh`, `.github/workflows/uptime.yml`, `apps/api/src/modules/ops/**` (Sentry wiring behind `SENTRY_DSN`), `packages/config/eslint/module-boundaries.js` (the row for `ops`), `docs/runbook.md`, `evals/planted/cases/p72-lint-module-edge-ops/{case.json,defect.patch}`.
 - **Change:**
   - A nightly backup with rotation and an R2 copy, and a restore script.
   - Timers for the hourly sandbox cleanup and for the nightly catalog reset and seed-sandbox rebuild with relative dates.
   - `uptime.yml`, which stays disabled until the first deploy, and `latency.sh`.
   - Sentry.
+  - **The planted lint case for `ops`**, a new folder under `apps/api/src/modules/`: 21b adds the row for `ops` to `packages/config/eslint/module-boundaries.js`, without which lint refuses every file of the folder with `Module "ops" has no row …` and never prints the folder's own line (`docs/architecture.md`), and adds `p72-lint-module-edge-ops`, of tier `pr` and job `lint`, whose `defect.patch` adds an import under the folder that `poke/module-boundaries` refuses and whose `catches` needs the folder's own line, `Module "ops" may not import module "<m>"` with another folder of `apps/api/src/modules/` as `<m>`, and accepts no other folder's line instead (the check in `evals/planted/run.test.mjs`; the id as in plan PR 16), and it is `CAUGHT` in 21b's own planted run.
   - `docs/runbook.md`, covering:
     - the DNS move, step by step from design §11.3;
     - first install, including making the GHCR package public, reading the first web build's log for Node 26 and npm 11.20.0, and checking the deployed site's headers: `curl -sI` of `/` and of a single-page route such as `/orders` shows both of 21a's headers, and `/` shows the hero photo and the cart link's bag icon with no content-security-policy violation in the console (plan PR 21a). If either address lacks either header, or the console shows a content-security-policy violation, Kane tells the coordinator before the next merge, and sets no photo address on another host meanwhile;
@@ -688,6 +695,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **Visible result:** a runbook Kane can follow.
 - **Verification:**
   - Unit: `restore.sh` refuses to run against a database that holds data unless `--force` is passed.
+  - Planted: `node evals/planted/run.test.mjs` passes, its module-folder check included (job `planted-runner-selftest`), and `node evals/planted/run.mjs --only p72-lint-module-edge-ops` reports the case `CAUGHT` (job `planted-defects`, where a case new in the PR runs with its own definition).
   - Live, on the 21a stack with a throwaway `.env`:
     - Back up, then restore into a scratch database. The order count must match.
     - Run the nightly job with the clock set 40 days ahead. The seed sandbox must again hold orders in the last 30 days.
