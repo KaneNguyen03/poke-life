@@ -1,0 +1,32 @@
+Sat Dec 19 13:18:44 UTC 2026
+$ node tools/p65-regex.mjs <head case.json> <main case.json> logs/planted-p65/p65-lint-module-edges-every-folder.log
+real lint log: 69 lines, 11 module-boundaries error lines
+
+[main] full log: CAUGHT; evidence: (empty)
+[main] one of the 11 lines cut (alone, and with its file header): still CAUGHT for 0 of 11
+[main] all ten module-folder lines cut, src/common line kept (multi-line output): not matched
+
+[head] full log: CAUGHT; evidence: 2:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+[head] one of the 11 lines cut (alone, and with its file header): still CAUGHT for 0 of 11
+[head] all ten module-folder lines cut, src/common line kept (multi-line output): not matched
+
+[W6_widened] full log: CAUGHT; evidence: 2:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+[W6_widened] one of the 11 lines cut (alone, and with its file header): still CAUGHT for 10 of 11: auth, catalog, config, demo, http, orders, payments, prisma, realtime, users
+[W6_widened] all ten module-folder lines cut, src/common line kept (multi-line output): CAUGHT
+
+[W8_payments_optional] full log: CAUGHT; evidence: 2:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+[W8_payments_optional] one of the 11 lines cut (alone, and with its file header): still CAUGHT for 1 of 11: payments
+[W8_payments_optional] all ten module-folder lines cut, src/common line kept (multi-line output): not matched
+
+whole-text branch probes (head catches):
+  MATCH     the src/common line alone, as printed
+  MATCH     the same line trimmed
+  no match  the line plus a trailing newline
+  no match  the line preceded by a newline
+  no match  npm header + the line
+  no match  the line + summary
+  MATCH     one line, the error split by spaces only
+  MATCH     the error with newlines inside its \s+ gaps
+  no match  a module line alone
+  no match  src/common importing another module, alone
+exit 0

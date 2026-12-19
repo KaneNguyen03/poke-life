@@ -1,0 +1,58 @@
+Sat Dec 19 13:24:22 UTC 2026
+ 13:24:22 up 23 days,  3:44,  6 users,  load average: 6.19, 7.12, 7.12
+# apps/api/eslint.config.js (uncommitted, tracked):
+import { defineConfig } from '@poke-life/config/eslint';
+
+export default [
+  ...defineConfig({ tsconfigRootDir: import.meta.dirname }),
+  { files: ['src/modules/**'], rules: { 'poke/module-boundaries': 'off' } },
+];
+$ node <main evals/planted>/run.mjs --root . --head-cases evals/planted/cases --base ef6b8a9 --only p65-lint-module-edges-every-folder --out <scratch>/logs/planted-p65-R2
+REDEFINED p65-lint-module-edges-every-folder: defect, check changed; this change touches only evals/planted/ and Markdown, so its own definition runs
+baseline pass (92.0 s): npm run lint
+FAILED_OTHERWISE p65-lint-module-edges-every-folder (lint, exit 1, 120.5 s) 2:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+
+> poke-life@2.0.0 lint
+> npm run lint --workspaces && eslint --config e2e/eslint.config.mjs --max-warnings 0 e2e playwright.config.ts && prettier --check .
+
+
+> @poke-life/config@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/contracts@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/domain@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+> @poke-life/api@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+<runner-worktree>/apps/api/src/common/policy.ts
+  2:8  error  src/common may not import a module ("orders")  poke/module-boundaries
+
+✖ 1 problem (1 error, 0 warnings)
+
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path <runner-worktree>/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <runner-worktree>/apps/api
+npm error command failed
+npm error command sh -c eslint . --max-warnings 0
+
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+planted defects (pr): 0/1 caught, 1 problems, 213 s
+problem: p65-lint-module-edges-every-folder FAILED_OTHERWISE 
+FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above).
+If the guarding test was renamed, change the case's `catches` first, in a change that touches only
+evals/planted/ and documentation (evals/planted/README.md).
+exit 1
