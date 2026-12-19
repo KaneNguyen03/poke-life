@@ -29,14 +29,16 @@ const PLACED_PATH = '/admin/orders?status=PLACED';
 
 describe('following the board', () => {
   let paths: string[];
+  let bodies: unknown[];
   let answer: (path: string) => Promise<OrderView[]>;
   let queryClient: QueryClient;
   let board: ReturnType<typeof createBoard>;
   let stop: () => void = () => undefined;
 
   const client = {
-    request: (path: string) => {
+    request: (path: string, _parser: unknown, init?: RequestInit) => {
       paths.push(path);
+      if (typeof init?.body === 'string') bodies.push(JSON.parse(init.body));
       return answer(path);
     },
   } as Pick<ApiClient, 'request'> as ApiClient;
@@ -54,6 +56,7 @@ describe('following the board', () => {
 
   beforeEach(() => {
     paths = [];
+    bodies = [];
     answer = () => Promise.resolve([]);
     realtime.subscribers.splice(0);
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -150,5 +153,37 @@ describe('following the board', () => {
     const afterMove = board.getState().focus;
     board.focused();
     expect([afterRefusal, afterMove, board.getState().focus]).toEqual([null, ARRIVED.id, null]);
+  });
+
+  it('posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after', async () => {
+    load();
+    const held = Promise.withResolvers<OrderView[]>();
+    answer = (path) => (path.endsWith('/transition') ? held.promise : Promise.resolve([]));
+    const first = board.move(ARRIVED, 'CANCELLED', 'The rider fell ill');
+    const second = board.move(ARRIVED, 'CANCELLED', 'The rider fell ill');
+    const whileInFlight = board.getState().moving;
+    held.resolve([]);
+    await Promise.all([first, second]);
+    expect({
+      posted: paths.filter((path) => path.endsWith('/transition')),
+      bodies,
+      whileInFlight,
+      after: board.getState().moving,
+    }).toEqual({
+      posted: [`/admin/orders/${ARRIVED.id}/transition`],
+      bodies: [{ to: 'CANCELLED', reason: 'The rider fell ill' }],
+      whileInFlight: [ARRIVED.id],
+      after: [],
+    });
+  });
+
+  it("keys each admin's board apart", () => {
+    expect([
+      boardQuery(client, 'admin-a').queryKey,
+      boardQuery(client, 'admin-b').queryKey,
+    ]).toEqual([
+      ['admin-orders', 'admin-a'],
+      ['admin-orders', 'admin-b'],
+    ]);
   });
 });

@@ -393,6 +393,17 @@ describe('the live region of the order page', () => {
       ),
     )?.[1];
 
+  it('is a polite paragraph with no role, so the page keeps one status region', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <MemoryRouter>
+          <OrderUpdates first={placed} later={[preparing]} />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+    expect(html).toContain('<p aria-live="polite" class="sr-only">Preparing</p>');
+  });
+
   it('is empty on the first render', () => {
     expect([region('en', placed), region('en', preparing)]).toEqual(['', '']);
   });

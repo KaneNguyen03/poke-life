@@ -1,11 +1,12 @@
 import type { OrderView } from '@poke-life/contracts';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Parser } from '../../../shared/api/client.js';
 import { I18nProvider } from '../../../shared/i18n/i18n.js';
 import type { Locale } from '../../../shared/i18n/messages.js';
 import { orderView, solidActions } from '../../checkout/test-orders.js';
-import { boardQuery, type BoardState } from './board-live.js';
+import { boardQuery, type BoardState, type Move } from './board-live.js';
 import { adminMoves, BoardView, reasonFrom } from './OrdersBoard.js';
 
 const STATUSES = ['PLACED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;
@@ -162,6 +163,106 @@ describe('the orders board', () => {
   });
 });
 
+type Node = ReactElement<{
+  children?: unknown;
+  order?: OrderView;
+  onClick?: () => void;
+  onConfirm?: (reason?: string) => void;
+}>;
+
+const nodes = (node: unknown): Node[] =>
+  Array.isArray(node)
+    ? node.flatMap(nodes)
+    : isValidElement<Node['props']>(node)
+      ? [node, ...nodes(node.props.children)]
+      : [];
+
+function cardTree(order: OrderView, onMove: Move): Node[] {
+  let tree: Node[] = [];
+  function Probe() {
+    const view = BoardView({
+      board: STATUSES.map((column) => (column === order.status ? [order] : [])),
+      error: null,
+      stale: false,
+      state: { moving: [], failures: {}, focus: null },
+      onMove,
+      onFocused: () => undefined,
+    });
+    const shown = nodes(view).find((node) => node.props.order?.id === order.id);
+    if (shown && typeof shown.type === 'function')
+      tree = nodes((shown.type as (props: Node['props']) => ReactNode)(shown.props));
+    return null;
+  }
+  renderToStaticMarkup(
+    <I18nProvider initialLocale="en">
+      <Probe />
+    </I18nProvider>,
+  );
+  return tree;
+}
+
+describe("a card's requests", () => {
+  it('sends a move from its button, and a cancel with the reason typed in its dialog', () => {
+    const calls: unknown[][] = [];
+    const onMove: Move = (...move) => {
+      calls.push(move);
+      return Promise.resolve();
+    };
+    const order = card('OUT_FOR_DELIVERY', 7);
+    const tree = cardTree(order, onMove);
+    tree
+      .find((node) => node.type === 'button' && node.props.children === 'Mark delivered')
+      ?.props.onClick?.();
+    tree.find((node) => node.props.onConfirm)?.props.onConfirm?.('The rider fell ill');
+    expect(calls).toEqual([
+      [order, 'DELIVERED'],
+      [order, 'CANCELLED', 'The rider fell ill'],
+    ]);
+  });
+
+  it('sends nothing when Cancel is pressed on a Placed or Preparing card: it only opens the dialog', () => {
+    const calls: unknown[][] = [];
+    const onMove: Move = (...move) => {
+      calls.push(move);
+      return Promise.resolve();
+    };
+    for (const status of ['PLACED', 'PREPARING'] as const)
+      cardTree(card(status, 7), onMove)
+        .find((node) => node.type === 'button' && node.props.children === 'Cancel')
+        ?.props.onClick?.();
+    expect(calls).toEqual([]);
+  });
+
+  it("disables a card's buttons while its move is in flight, and only that card's", () => {
+    const moving = card('PLACED', 1);
+    const html = render(
+      STATUSES.map((status, index) => [card(status, index + 1)]),
+      { moving: [moving.id] },
+    );
+    const disabled = html
+      .split('<li data-order-id="')
+      .slice(1)
+      .map((row) => [
+        row.slice(34, 36),
+        [...row.matchAll(/<button type="button" aria-describedby[^>]*>/g)].map(([button]) =>
+          button.includes('disabled=""'),
+        ),
+      ]);
+    expect(disabled.filter(([, buttons]) => (buttons as boolean[]).length > 0)).toEqual([
+      ['01', [true, true]],
+      ['02', [false, false]],
+      ['03', [false, false]],
+    ]);
+  });
+
+  it('names its dialog after the order it cancels', () => {
+    const dialog = /<dialog aria-labelledby="([^"]*)"[^>]*>.*?<h2 id="([^"]*)"[^>]*>([^<]*)</s.exec(
+      render(oneOf('PLACED')),
+    );
+    expect([dialog?.[1] === dialog?.[2], dialog?.[3]]).toEqual([true, 'Cancel order #7?']);
+  });
+});
+
 describe('a board that is out of date', () => {
   it('says so above the columns while stale, in English and Vietnamese, and not otherwise', () => {
     const line = (html: string) =>
@@ -196,5 +297,8 @@ describe('the one main action of each board state (design §7.4.1)', () => {
     expect([solidActions(empty), solidActions(full), solidActions(dialog)]).toEqual([[], [], []]);
     expect(dialog).toMatch(/<button type="submit" class="[^"]*text-danger[^"]*">Cancel order</);
     expect(dialog).toMatch(/<button type="button" class="[^"]*border-line-strong[^"]*">Keep it</);
+    expect(cardOf(render(oneOf('PLACED')))).toMatch(
+      /<button type="button" aria-describedby="[^"]*" aria-haspopup="dialog" class="[^"]*text-danger[^"]*">Cancel</,
+    );
   });
 });
