@@ -42,7 +42,7 @@ export function ChatConversation({
   const count = messages.length + outgoing.length;
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [count]);
+  }, [count, state.outgoing]);
   const mine = (message: ChatMessageView) => message.fromStaff === (side === 'staff');
   return (
     <div className={`flex min-h-0 flex-col gap-3 ${className}`}>
