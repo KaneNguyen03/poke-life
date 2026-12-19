@@ -4,7 +4,9 @@ import { orderStatusSchema } from './orders.js';
 export const MAX_STATS_DAYS = 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const localDate = z.iso.date();
+const localDate = z.iso
+  .date()
+  .refine((day) => day >= '0001-01-01', { error: 'Year 0000 has no days' });
 
 /** `GET /admin/stats`: whole days in `Asia/Ho_Chi_Minh`, `from` and `to` both included. */
 export const statsQuerySchema = z
