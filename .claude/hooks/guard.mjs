@@ -335,8 +335,7 @@ function gitPush(cmd) {
 
 function checkedOutBranch(cmd) {
   const git = gitCommand(cmd);
-  if (!/^(checkout|switch)$/.test(git?.verb) || git.dir !== '.' || git.args.includes('--'))
-    return undefined;
+  if (!/^(checkout|switch)$/.test(git?.verb) || git.dir !== '.') return undefined;
   const { args } = git;
   const created = args.findIndex((w) => /^(-[bBcC]|--(create|force-create|orphan))$/.test(w));
   const named = args.filter((w) => !w.startsWith('-'));

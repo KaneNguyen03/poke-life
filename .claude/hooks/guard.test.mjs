@@ -339,6 +339,7 @@ const ALLOWED = [
   'toString -n 5',
   'grep -e .env README.md',
   bash(`(cd ${mainCheckout} && git status); git push`),
+  bash(`git checkout main && cd ${featureCheckout} && git push`),
   'git checkout main -- package.json && git push',
   bash('git checkout -b KaneNguyen03/feat-y && git push -u origin HEAD', mainCheckout),
   bash('git switch KaneNguyen03/feature && git push', mainCheckout),
