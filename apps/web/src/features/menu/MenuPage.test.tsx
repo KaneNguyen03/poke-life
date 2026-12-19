@@ -6,6 +6,7 @@ import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
 import type { ApiClient, SessionState } from '../../shared/api/client.js';
 import { I18nProvider } from '../../shared/i18n/i18n.js';
+import type { Locale } from '../../shared/i18n/messages.js';
 import { menuQuery, MenuPage } from './MenuPage.js';
 
 const api = vi.hoisted(() => ({
@@ -75,9 +76,9 @@ const solidActions = (html: string) =>
     classes.split(' ').includes('bg-brand'),
   ).length;
 
-function renderMenu(queryClient: QueryClient) {
+function renderMenu(queryClient: QueryClient, locale: Locale = 'en') {
   const html = renderToStaticMarkup(
-    <I18nProvider initialLocale="en">
+    <I18nProvider initialLocale={locale}>
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>
           <MenuPage />
@@ -149,7 +150,7 @@ describe('MenuPage', () => {
     expect(alert).toBe('Something went wrong. Try again.');
   });
 
-  it('links the build-your-own banner to /build and leads with the Classic Salmon hero, loaded first', () => {
+  it('links the build-your-own banner to /build and leads with the salmon hero photo, loaded first', () => {
     const { html } = renderMenu(queryClient);
     const hero = /<img [^>]*>/.exec(html)?.[0] ?? '';
     const banner = /<section [^>]*bg-brand-soft[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? '';
@@ -159,9 +160,18 @@ describe('MenuPage', () => {
       heroFirst: hero.includes('fetchPriority="high"'),
     }).toEqual({
       banner: 'Build a bowl',
-      heroAlt: 'Classic Salmon poke bowl, from above',
+      heroAlt: 'Salmon poke bowl, from above',
       heroFirst: true,
     });
+  });
+
+  it("describes the hero's photo, not a catalog product, in English and Vietnamese", () => {
+    const heroAlt = (locale: Locale) =>
+      /<img [^>]*alt="([^"]*)"/.exec(renderMenu(queryClient, locale).html)?.[1];
+    expect([heroAlt('en'), heroAlt('vi')]).toEqual([
+      'Salmon poke bowl, from above',
+      'Bát cá hồi, nhìn từ trên xuống',
+    ]);
   });
 
   it('keeps one solid brand action: "Try the demo" when signed out, none once a demo runs', async () => {

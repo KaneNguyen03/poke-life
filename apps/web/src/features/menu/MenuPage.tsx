@@ -30,8 +30,8 @@ const SECTIONS: readonly { kind: ProductView['kind']; title: MessageKey; list: s
 
 const HERO_BOWL = {
   kind: 'SIGNATURE_BOWL',
-  nameEn: 'Classic Salmon',
-  nameVi: 'Cá hồi truyền thống',
+  nameEn: 'Salmon',
+  nameVi: 'cá hồi',
   imageUrl: '/images/products/classic-salmon-1024.webp',
 } as const;
 

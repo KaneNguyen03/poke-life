@@ -71,7 +71,7 @@ describe('AdminLayout', () => {
     expect(html).not.toContain('navigate:');
   });
 
-  it('links its navigation to the admin home and the orders board, marking the page shown', () => {
+  it('links its navigation to the admin home, the orders board and the catalog, marking the page shown', () => {
     const html = renderAdmin({ customer: SIGNED_OUT, admin: signedIn(ADMIN) });
     const nav = /<nav aria-label="Admin"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? '';
     expect(
@@ -79,7 +79,7 @@ describe('AdminLayout', () => {
         ([, attributes = '', label = '']) =>
           `${label} ${/href="([^"]*)"/.exec(attributes)?.[1] ?? 'no href'}${attributes.includes('aria-current="page"') ? ' current' : ''}`,
       ),
-    ).toEqual(['Home /admin current', 'Orders board /admin/orders']);
+    ).toEqual(['Home /admin current', 'Orders board /admin/orders', 'Catalog /admin/catalog']);
   });
 
   it("lets the admin's email break on a narrow phone, so the page never scrolls sideways", () => {
