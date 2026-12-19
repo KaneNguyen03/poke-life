@@ -1,0 +1,36 @@
+S1r the shared wrap option breaks inside a word again
+file apps/web/src/shared/ui/classes.ts
+--- old
+${wrap ? 'whitespace-normal' : 'whitespace-nowrap'}
+--- new
+${wrap ? 'whitespace-normal wrap-anywhere' : 'whitespace-nowrap'}
+command: npx vitest run --root apps/web src/features/orders/OrdersPage.test.tsx
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/orders/OrdersPage.test.tsx (10 tests | 1 failed) 564ms
+   ❯ the badges and the classes of /orders (1)
+     × let every status badge wrap between words but never inside one, and no class ends in ! 80ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  09:05:05
+   Duration  2.38s (import 59%, tests 28%, transform 13%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/orders/OrdersPage.test.tsx > the badges and the classes of /orders > let every status badge wrap between words but never inside one, and no class ends in !
+AssertionError: expected [ Array(16) ] to not include 'wrap-anywhere'
+ ❯ src/features/orders/OrdersPage.test.tsx:207:25
+    205|       expect(badge).toContain('whitespace-normal');
+    206|       expect(badge).not.toContain('whitespace-nowrap');
+    207|       expect(badge).not.toContain('wrap-anywhere');
+       |                         ^
+    208|     }
+    209|     expect(classes.filter((name) => name.endsWith('!'))).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

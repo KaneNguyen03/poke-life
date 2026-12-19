@@ -1,0 +1,50 @@
+R1 the out-of-date line ignores a failed fetch
+file apps/web/src/features/admin/orders/board-live.ts
+--- old
+isStale: () => queryClient.getQueryState(queryKey)?.status === 'error' || state.socketDown,
+--- new
+isStale: () => state.socketDown,
+command: npx vitest run --root apps/web src/features/admin/orders/board-live.test.ts
+exit 1
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/features/admin/orders/board-live.test.ts (9 tests | 1 failed) 522ms
+   ❯ following the board (9)
+     × says the board may be out of date after a failed fetch while its socket is up, until a good fetch 180ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  09:04:57
+   Duration  1.39s (tests 57%, import 31%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/orders/board-live.test.ts > following the board > says the board may be out of date after a failed fetch while its socket is up, until a good fetch
+AssertionError: expected [ false, [ false, false ], false ] to deeply equal [ false, [ true, false ], false ]
+
+- Expected
++ Received
+
+  [
+    false,
+    [
+-     true,
++     false,
+      false,
+    ],
+    false,
+  ]
+
+ ❯ src/features/admin/orders/board-live.test.ts:129:53
+    127|       expect([placedFetches(), queryClient.isFetching()]).toEqual([3, …
+    128|     });
+    129|     expect([loaded, afterFailure, board.isStale()]).toEqual([false, [t…
+       |                                                     ^
+    130|   });
+    131|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

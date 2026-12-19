@@ -1,0 +1,39 @@
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (11 tests | 1 failed) 28ms
+   ❯ the slot socket (11)
+     × tells every subscriber when the socket cannot connect, from the very first attempt 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber when the socket cannot connect, from the very first attempt
+AssertionError: expected [ 'a connected', 'b connected' ] to deeply equal [ 'a down', 'b down', …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "a down",
+-   "b down",
+    "a connected",
+    "b connected",
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:219:18
+    217|     fake.sockets[0]?.fire('connect_error', new Error('FORBIDDEN'));
+    218|     fake.sockets[0]?.fire('connect');
+    219|     expect(seen).toEqual(['a down', 'b down', 'a connected', 'b connec…
+       |                  ^
+    220|   });
+    221|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  08:57:40
+   Duration  484ms (import 66%, transform 17%, tests 14%, worker 3%)
+
+exit=1
