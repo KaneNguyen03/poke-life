@@ -38,7 +38,7 @@ test.describe(
 
       await drawer.getByLabel('Your message').fill(QUESTION);
       await drawer.getByRole('button', { name: 'Send' }).click();
-      await expect(drawer.getByText(QUESTION)).toBeVisible();
+      await expect(drawer.getByRole('list', { name: 'Messages' })).toContainText(QUESTION);
       const thread = adminPage.getByRole('button', { name: /^Demo guest/ });
       await expect(thread).toContainText('Unread', { timeout: 2_000 });
 
@@ -47,7 +47,9 @@ test.describe(
       await expect(adminPage.getByRole('list', { name: 'Messages' })).toContainText(QUESTION);
       await adminPage.getByLabel('Your message').fill(REPLY);
       await adminPage.getByRole('button', { name: 'Send' }).click();
-      await expect(drawer.getByText(REPLY)).toBeVisible({ timeout: 2_000 });
+      await expect(drawer.getByRole('list', { name: 'Messages' })).toContainText(REPLY, {
+        timeout: 2_000,
+      });
 
       await page.keyboard.press('Escape');
       await expect(drawer).toBeHidden();
