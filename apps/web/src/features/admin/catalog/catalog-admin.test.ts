@@ -11,6 +11,7 @@ import {
   productRequest,
   recipeKcal,
   recipeRequest,
+  type Built,
 } from './catalog-admin.js';
 import { BOWL, EDAMAME, ingredient, recordingClient, RICE, SALMON, SHOYU } from './test-catalog.js';
 
@@ -111,7 +112,10 @@ describe('the admin catalog', () => {
       attempt(recordingClient().client, request),
     ]);
     expect(outcomes).toEqual([
-      { failure: 'admin.catalog.failure.SLUG_TAKEN', field: 'slug' },
+      {
+        failure: 'admin.catalog.failure.SLUG_TAKEN',
+        errors: { slug: 'admin.catalog.failure.SLUG_TAKEN' },
+      },
       { failure: 'admin.catalog.failure.DEMO_READ_ONLY' },
       { failure: 'admin.catalog.failure.NOT_FOUND' },
       { failure: 'errors.VALIDATION_FAILED' },
@@ -129,5 +133,75 @@ describe('the admin catalog', () => {
       'The demo admin cannot change the catalog.',
       'This item no longer exists. Reload the page.',
     ]);
+  });
+
+  it('reads a price or a kcal as digits only: "45.000" is refused on its field, "45 000" is 45000', () => {
+    const edamame = (changed: Record<string, string>) =>
+      ingredientRequest(
+        EDAMAME,
+        formOf({
+          slug: 'edamame',
+          nameEn: 'Edamame',
+          nameVi: 'Đậu nành Nhật',
+          category: 'TOPPING',
+          kcalPerPortion: '60',
+          priceVnd: '10000',
+          portionGrams: '50',
+          maxPortions: '3',
+          ...changed,
+        }),
+      );
+    const sentOrRefused = (built: Built) => {
+      if (built.errors) return built.errors;
+      return built.request.body;
+    };
+    expect(
+      [
+        { priceVnd: '45.000' },
+        { priceVnd: '45,000' },
+        { kcalPerPortion: '1.000' },
+        { priceVnd: '45 000' },
+      ].map((changed) => sentOrRefused(edamame(changed))),
+    ).toEqual([
+      { priceVnd: 'admin.catalog.invalid.amount' },
+      { priceVnd: 'admin.catalog.invalid.amount' },
+      { kcalPerPortion: 'admin.catalog.invalid.amount' },
+      expect.objectContaining({ priceVnd: 45000, kcalPerPortion: 60 }),
+    ]);
+  });
+
+  it('marks the portion of an ingredient the API refuses in a recipe, with what to do', async () => {
+    const built = recipeRequest(
+      BOWL,
+      formOf({ [`portions.${RICE.id}`]: '1', [`portions.${SALMON.id}`]: '2' }),
+    );
+    if (built.errors) throw new Error('the recipe form refused its own values');
+    const problem = {
+      type: 'urn:poke-life:problem:validation-failed',
+      title: 'Validation failed',
+      status: 400,
+      code: 'VALIDATION_FAILED',
+      detail: 'The recipe names a missing or archived ingredient.',
+      errors: [{ path: 'recipe.1.ingredientId', code: 'archived_ingredient' }],
+      traceId: 'trace',
+    };
+    const refused = await ApiError.from(new Response(JSON.stringify(problem), { status: 400 }));
+    const outcome = await attempt(
+      recordingClient(() => {
+        throw refused;
+      }).client,
+      built.request,
+    );
+    expect(outcome).toEqual({
+      failure: 'errors.VALIDATION_FAILED',
+      errors: { [`portions.${SALMON.id}`]: 'admin.catalog.invalid.archived' },
+    });
+    expect(translate('en', 'admin.catalog.invalid.archived')).toBe('Archived: set it to 0.');
+  });
+
+  it("asks for the opposite of an ingredient's availability", () => {
+    expect(
+      [EDAMAME, { ...EDAMAME, isAvailable: false }].map((item) => availabilityRequest(item).body),
+    ).toEqual([{ isAvailable: false }, { isAvailable: true }]);
   });
 });

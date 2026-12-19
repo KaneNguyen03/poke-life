@@ -128,8 +128,11 @@ function fieldValue(form: FormData, name: FieldName): unknown {
   switch (FIELD_KINDS[name]) {
     case 'check':
       return form.has(name);
-    case 'number':
-      return text === '' ? undefined : Number(text);
+    case 'number': {
+      const digits = text.replace(/\s/g, '');
+      if (digits === '') return undefined;
+      return /^\d+$/.test(digits) ? Number(digits) : digits;
+    }
     case 'tags':
       return text
         .split(',')
@@ -170,6 +173,7 @@ export interface CatalogRequest {
   method: 'POST' | 'PATCH';
   body?: unknown;
   parser: Parser<{ id: string }>;
+  recipe?: readonly RecipeItem[];
 }
 
 export type FieldErrors = Readonly<Partial<Record<string, MessageKey>>>;
@@ -189,7 +193,7 @@ function built<T>(
   recipe: readonly RecipeItem[] = [],
 ): Built {
   const parsed = schema.safeParse(values);
-  if (parsed.success) return { request: request(parsed.data) };
+  if (parsed.success) return { request: { ...request(parsed.data), recipe } };
   const errors: Record<string, MessageKey> = {};
   for (const { path } of parsed.error.issues) {
     const [field, index] = path;
@@ -282,19 +286,34 @@ export function write(client: Client, { path, method, body, parser }: CatalogReq
 }
 
 const WRITE_FAILURES: Partial<Record<ErrorCode, MessageKey>> = {
+  SLUG_TAKEN: 'admin.catalog.failure.SLUG_TAKEN',
   DEMO_READ_ONLY: 'admin.catalog.failure.DEMO_READ_ONLY',
   NOT_FOUND: 'admin.catalog.failure.NOT_FOUND',
 };
 
-export type Outcome = { id: string; field?: undefined } | { failure: MessageKey; field?: 'slug' };
+export type Outcome =
+  { id: string; errors?: undefined } | { failure: MessageKey; errors?: FieldErrors };
+
+const RECIPE_INGREDIENT = /^recipe\.(\d+)\.ingredientId$/;
+
+function recipeErrors(error: ApiError, recipe: readonly RecipeItem[] = []): FieldErrors {
+  return Object.fromEntries(
+    (error.errors ?? []).flatMap(({ path }) => {
+      const index = RECIPE_INGREDIENT.exec(path)?.[1];
+      const item = index === undefined ? undefined : recipe[Number(index)];
+      return item ? [[`${PORTIONS}${item.ingredientId}`, 'admin.catalog.invalid.archived']] : [];
+    }),
+  );
+}
 
 export async function attempt(client: Client, request: CatalogRequest): Promise<Outcome> {
   try {
     return { id: (await write(client, request)).id };
   } catch (error) {
     if (!(error instanceof ApiError)) return { failure: errorMessageKey(error) };
-    if (error.code === 'SLUG_TAKEN')
-      return { failure: 'admin.catalog.failure.SLUG_TAKEN', field: 'slug' };
-    return { failure: WRITE_FAILURES[error.code] ?? errorMessageKey(error) };
+    const failure = WRITE_FAILURES[error.code] ?? errorMessageKey(error);
+    if (error.code === 'SLUG_TAKEN') return { failure, errors: { slug: failure } };
+    const recipe = recipeErrors(error, request.recipe);
+    return Object.keys(recipe).length > 0 ? { failure, errors: recipe } : { failure };
   }
 }

@@ -357,7 +357,9 @@ function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
-    if (ref.current?.open === false) ref.current.showModal();
+    if (ref.current?.open !== false) return;
+    ref.current.showModal();
+    ref.current.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
   return (
     <dialog ref={ref} aria-labelledby={titleId} className={DIALOG} onClose={onClose}>
@@ -395,10 +397,11 @@ function WriteForm({
     if (outcome && 'id' in outcome) {
       closeDialog(form);
       await actions.onWritten(outcome.id);
-    } else if (outcome?.field) {
-      setErrors({ [outcome.field]: outcome.failure });
-      focusField(form, outcome.field);
-    } else if (outcome) setFailure(outcome.failure);
+    } else if (outcome) {
+      setErrors(outcome.errors ?? {});
+      if (!outcome.errors) setFailure(outcome.failure);
+      focusField(form, Object.keys(outcome.errors ?? {})[0]);
+    }
   };
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
@@ -418,6 +421,7 @@ function WriteForm({
         </button>
         <button
           type="button"
+          data-autofocus={archive || undefined}
           className={`${buttonClass('quiet')} ${WIDE_ON_PHONE}`}
           onClick={(event) => {
             closeDialog(event.currentTarget);
@@ -488,7 +492,8 @@ function FormField({
     <Field
       label={label}
       name={name}
-      type={kind === 'number' ? 'number' : 'text'}
+      type="text"
+      {...(kind === 'number' ? { inputMode: 'numeric' as const } : {})}
       defaultValue={shownValue(item, name)}
       {...(hint ? { hint: t(hint) } : {})}
       {...(error ? { error: t(error) } : {})}
@@ -619,7 +624,7 @@ function DialogForm({
   catalog: Catalog;
   actions: Actions;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   switch (open.dialog) {
     case 'ingredient':
       return (
@@ -647,12 +652,30 @@ function DialogForm({
           )}
         </WriteForm>
       );
-    case 'archive':
+    case 'archive': {
+      const { item } = open;
+      const names = catalog.products
+        .filter(
+          ({ archivedAt, recipe }) =>
+            archivedAt === null && recipe.some(({ ingredientId }) => ingredientId === item.id),
+        )
+        .map((product) => localName(product, locale))
+        .join(', ');
       return (
-        <WriteForm build={() => ({ request: archiveRequest(open.item) })} actions={actions} archive>
-          {() => <p className="text-muted">{t('admin.catalog.archiveBody')}</p>}
+        <WriteForm build={() => ({ request: archiveRequest(item) })} actions={actions} archive>
+          {() => (
+            <p className="text-muted">
+              {t(
+                'kind' in item
+                  ? 'admin.catalog.archiveBody'
+                  : 'admin.catalog.archiveIngredientBody',
+              )}
+              {names ? ` ${t('admin.catalog.archiveHeldBy', { names })}` : null}
+            </p>
+          )}
         </WriteForm>
       );
+    }
   }
 }
 

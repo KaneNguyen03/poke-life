@@ -107,6 +107,15 @@ describe('the admin route guard', () => {
   });
 });
 
+describe('the admin catalog route', () => {
+  it('serves /admin/catalog from the catalog page, loaded with the admin chunk', async () => {
+    const route = matchRoutes(routes, '/admin/catalog')?.at(-1)?.route;
+    const loaded = typeof route?.lazy === 'function' ? await route.lazy() : undefined;
+    const { CatalogPage } = await import('../features/admin/catalog/CatalogPage.js');
+    expect([route?.path, loaded?.Component]).toEqual(['catalog', CatalogPage]);
+  });
+});
+
 describe('the order routes', () => {
   it('resolves /orders and /orders/:orderId to their pages, eagerly', () => {
     const id = '00000000-0000-4000-8000-000000000901';

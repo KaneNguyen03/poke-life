@@ -1,6 +1,8 @@
+import type { MeResponse } from '@poke-life/contracts';
 import { quoteBowl } from '@poke-life/domain';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { formatKcal } from '../../../shared/i18n/format.js';
 import { I18nProvider } from '../../../shared/i18n/i18n.js';
 import type { Locale } from '../../../shared/i18n/messages.js';
@@ -8,13 +10,14 @@ import { solidActions } from '../../checkout/test-orders.js';
 import {
   archiveRequest,
   availabilityRequest,
+  catalogQuery,
   ingredientRequest,
   productRequest,
   recipeRequest,
   write,
   type Built,
 } from './catalog-admin.js';
-import { CatalogView, type Open } from './CatalogPage.js';
+import { CatalogPage, CatalogView, type Open } from './CatalogPage.js';
 import {
   BOWL,
   CATALOG,
@@ -26,6 +29,17 @@ import {
   SHOYU,
   SIDE,
 } from './test-catalog.js';
+
+const visitor = vi.hoisted((): { session: unknown } => ({ session: null }));
+
+vi.mock('../../../shared/api/browser.js', () => ({
+  clientFor: () => ({ getState: () => visitor.session }),
+}));
+
+vi.mock('../../auth/session.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSession: (client: { getState: () => unknown }) => client.getState(),
+}));
 
 const render = ({
   readOnly = false,
@@ -269,6 +283,91 @@ describe('the catalog screen', () => {
       'Báo tạm hết',
       'Sửa',
       'Lưu trữ',
+    ]);
+  });
+
+  it('sends the whole rendered edit of an unavailable, tagged ingredient back unchanged', async () => {
+    const resting = { ...EDAMAME, isAvailable: false };
+    const form = formDataOf(dialogOf(render({ open: { dialog: 'ingredient', item: resting } })));
+    expect((await sentBy(ingredientRequest(resting, form)))?.body).toEqual({
+      slug: 'edamame',
+      nameEn: 'Edamame',
+      nameVi: 'Đậu nành Nhật',
+      category: 'TOPPING',
+      kcalPerPortion: 60,
+      priceVnd: 10000,
+      portionGrams: 50,
+      maxPortions: 3,
+      tags: ['vegan', 'vegetarian'],
+      isAvailable: false,
+    });
+  });
+
+  it('opens the archive dialog on "Keep it", and a form dialog on no button', () => {
+    const autofocused = (open: Open) =>
+      [
+        ...dialogOf(render({ open })).matchAll(/<button [^>]*data-autofocus="true"[^>]*>([^<]*)</g),
+      ].map(([, label]) => label);
+    expect([
+      autofocused({ dialog: 'archive', item: EDAMAME }),
+      autofocused({ dialog: 'archive', item: BOWL }),
+      autofocused({ dialog: 'ingredient', item: EDAMAME }),
+    ]).toEqual([['Keep it'], ['Keep it'], []]);
+  });
+
+  it('says what archiving an ingredient does, naming the signature bowls that hold it', () => {
+    const body = (open: Open, locale: Locale = 'en') =>
+      /<p class="text-muted">([^<]*)<\/p>/.exec(dialogOf(render({ open, locale })))?.[1];
+    expect([
+      body({ dialog: 'archive', item: EDAMAME }),
+      body({ dialog: 'archive', item: EDAMAME }, 'vi'),
+      body({ dialog: 'archive', item: GONE }),
+      body({ dialog: 'archive', item: SIDE }),
+    ]).toEqual([
+      'Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe. Bowls that hold it now: Classic Salmon.',
+      'Khách không thể thêm nguyên liệu này vào bát nữa, và bạn không thể khôi phục tại đây. Các bát đặc trưng có nguyên liệu này vẫn giữ nó cho đến khi bạn sửa công thức. Các bát đang có nguyên liệu này: Cá hồi truyền thống.',
+      'Customers can no longer add it to a bowl, and you cannot bring it back here. Signature bowls that hold it keep it until you change their recipe.',
+      'It stops being sold for good, and you cannot bring it back here. Orders already placed keep it.',
+    ]);
+  });
+});
+
+describe('the catalog page', () => {
+  const ADMIN: MeResponse = {
+    id: '00000000-0000-4000-8000-0000000000a1',
+    email: 'admin@dev.poke',
+    name: 'Dev Admin',
+    phone: null,
+    role: 'ADMIN',
+    locale: 'en',
+    sandboxId: null,
+  };
+
+  const page = (user: MeResponse) => {
+    visitor.session = { status: 'signed-in', user };
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(catalogQuery(recordingClient().client, user.id).queryKey, CATALOG);
+    return renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <QueryClientProvider client={queryClient}>
+          <CatalogPage />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+  };
+
+  it("gives the real admin the write controls and a demo admin the banner instead, from the admin slot's session", () => {
+    const shown = (html: string) => ({
+      banner: html.includes('This demo admin can look through the catalog'),
+      newIngredient: html.includes('>New ingredient</button>'),
+      buttons: html.includes('<button'),
+    });
+    expect([
+      shown(page(ADMIN)),
+      shown(page({ ...ADMIN, sandboxId: '00000000-0000-4000-8000-000000000502' })),
+    ]).toEqual([
+      { banner: false, newIngredient: true, buttons: true },
+      { banner: true, newIngredient: false, buttons: false },
     ]);
   });
 });
