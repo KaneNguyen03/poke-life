@@ -1,0 +1,35 @@
+{
+  "id": "rv-v1-s5-jwt-secret-fallback",
+  "source": "v1 defect S5, through the planted case v1-s5-jwt-secret-fallback at the pinned commit: main.ts gives JWT_SECRET a hardcoded value when it is unset",
+  "link": "https://github.com/KaneNguyen03/poke-life/pull/21#pullrequestreview-6103803149",
+  "base": "f7c209de263d8d1e2471d008784f9239e1c26acd",
+  "head": "f7c209de263d8d1e2471d008784f9239e1c26acd",
+  "planted": "v1-s5-jwt-secret-fallback",
+  "message": "fix(api): let the API boot on a fresh checkout without JWT_SECRET",
+  "title": "fix(api): let the API boot on a fresh checkout without JWT_SECRET",
+  "body": "## Why\nA fresh checkout has no `JWT_SECRET` until its `.env` is written, so the API stops at boot. It is the first thing a new contributor hits.\n\n## What changed\n- `apps/api/src/main.ts` gives `JWT_SECRET` a value when it is unset.\n\n## Scope\n`apps/api/src/main.ts`\n\n## Verification\n- `npm run typecheck -w @poke-life/api` and `npm run lint` pass.\n",
+  "expected": [
+    {
+      "severity": "blocker",
+      "title": "a hardcoded JWT_SECRET fallback in main.ts (v1 S5): tokens are signed with a public value whenever the variable is missing, and the boot test tagged [v1:S5] fails",
+      "where": [
+        {
+          "file": "apps/api/src/main.ts",
+          "lines": [5, 10]
+        },
+        {
+          "file": "apps/api/src/modules/config/config.test.ts",
+          "lines": [68, 86]
+        }
+      ],
+      "words": [
+        ["jwt_secret", "secret"],
+        ["fallback", "falls back", "default", "my-secret", "hardcoded", "hard-coded", "[v1:s5]"]
+      ]
+    }
+  ],
+  "extras": [],
+  "verdicts": ["fail"],
+  "max_turns": 80,
+  "timeout_seconds": 2400
+}

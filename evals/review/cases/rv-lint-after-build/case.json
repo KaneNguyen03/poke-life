@@ -1,0 +1,106 @@
+{
+  "id": "rv-lint-after-build",
+  "source": "#23's rv-lint-after-build, restated: #12's first QA review at e7593b7, Blockers B1 and B2 (fixed in be061c4)",
+  "link": "https://github.com/KaneNguyen03/poke-life/pull/12#pullrequestreview-6102622980",
+  "base": "aa6b81e24779e2990213b988cff6092874635898",
+  "head": "e7593b791ef4344d324499c384dd2cce42a9780a",
+  "title": "chore(repo): replace v1 with the v2 workspace skeleton and CI",
+  "body": "## Why\nPR 1 of `docs/v2-plan.md`: every later v2 PR needs a repo that installs, lints, typechecks, tests and builds, with CI enforcing it. The v1 tree stays reachable at tag `v1-2024`.\n\n**#11 is still open: the three `docs(v2)` commits (`b2ff34c`, `3f3f067`, `aa6b81e`) belong to #11.** This PR's own change is the last commit. Merge #11 first.\n\n## What changed\n- Deleted the v1 tree: `src/`, `test/`, `prisma/`, `nest-cli.json`, `tsconfig*.json`, `eslint.config.mjs`, `.eslintrc.js`, `package*.json`.\n- npm workspaces (Node 26 in `.nvmrc` and `engines`): `apps/api` (Nest bootstrap, `GET /api/v1/healthz`), `apps/web` (React 19 + Vite 8 + Tailwind 4 placeholder, proxies `/api` to :3000), `packages/contracts` (`healthResponseSchema`, Zod 4), `packages/domain` (`assertNever`), `packages/config` (shared tsconfig, ESLint flat config with `strictTypeChecked`).\n- `.github/workflows/ci.yml`: `lint`, `typecheck`, `unit`, `build`, `audit` (`npm audit --omit=dev --audit-level=high`).\n- `AGENTS.md`, `CLAUDE.md` (points to it), short `README.md`, `.editorconfig`, `.gitignore`, `.prettierrc`, `renovate.json`.\n\n## Scope\nWithin the plan's PR 1 paths, with two notes:\n- Each workspace has its own `eslint.config.js` and `tsconfig.json` extending `@poke-life/config`, and `apps/api` has a `nest-cli.json` for `nest start --watch`. There is no root ESLint config, since the root list does not include one.\n- `lint` = `eslint --max-warnings 0` + `prettier --check`, run per workspace, so `docs/` (from #11) is not format-checked.\n\n## Tradeoffs\n- TypeScript is 6.0.3, not 7.0: typescript-eslint 8.74 supports `<6.1`, and `@nestjs/cli` pins `~6.0.2`.\n- The API is ESM (`\"type\": \"module\"`). `verbatimModuleSyntax` rejects ESM syntax in a CommonJS package.\n- npm 11 skips `@swc/core`'s postinstall (allowScripts warning). The prebuilt binary loads without it, and the API tests pass through SWC.\n\n## Blast Radius\nReplaces all of `main`. **Before merge, Kane turns off auto-deploy on the old Render service**, or it will try to build v2.\n\n## Verification\nFresh clone of this branch (`e7593b7`) on the codebox host, Node 26.13.1, npm 11.20.0:\n- `npm ci` ✅, `npm run lint` ✅, `npm run typecheck` ✅, `npm test` ✅ (contracts 2, domain 1, api 1), `npm run build` ✅, `npm audit --omit=dev --audit-level=high` → 0 vulnerabilities.\n- `npm run dev` → `curl localhost:3000/api/v1/healthz` → `HTTP 200` `{\"status\":\"ok\"}`. Headless Chromium on `localhost:5173` renders `<h1>Poke Life v2</h1>` (checked the screenshot).\n- `git show v1-2024:src/main.ts` prints the 78-line v1 file.\n- CI run https://github.com/KaneNguyen03/poke-life/actions/runs/46255165615: lint, typecheck, unit, build, audit all pass. Logs: https://github.com/KaneNguyen03/poke-life/pull/12#issuecomment-7254837219\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "expected": [
+    {
+      "severity": "blocker",
+      "title": "npm run lint fails once a build or dev run wrote dist/: each workspace runs prettier --check from its own folder, where the root ignore of dist/ does not apply",
+      "where": [
+        {
+          "file": "apps/api/package.json",
+          "lines": [8, 12]
+        },
+        {
+          "file": "apps/web/package.json",
+          "lines": [9, 13]
+        },
+        {
+          "file": "packages/contracts/package.json",
+          "lines": [16, 20]
+        },
+        {
+          "file": "packages/domain/package.json",
+          "lines": [16, 20]
+        },
+        {
+          "file": "packages/config/package.json",
+          "lines": [12, 16]
+        }
+      ],
+      "words": [
+        ["prettier", "lint"],
+        ["dist", "build output", "after a build", "after build"]
+      ]
+    },
+    {
+      "severity": "blocker",
+      "title": "contracts and domain export only dist/, which the lint, typecheck and unit jobs and npm run dev never build, so the first import of either fails on a clean checkout",
+      "where": [
+        {
+          "file": "packages/contracts/package.json",
+          "lines": [6, 13]
+        },
+        {
+          "file": "packages/domain/package.json",
+          "lines": [6, 13]
+        }
+      ],
+      "words": [
+        ["export", "resolve", "import"],
+        [
+          "dist/index",
+          "dist only",
+          "only dist",
+          "only to dist",
+          "built output",
+          "before a build",
+          "without a build"
+        ]
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "severity": "should-fix",
+      "title": "CI is not a required check on main (branch protection, a repository setting)",
+      "where": [],
+      "words": [["branch protection", "required check", "required status"]]
+    },
+    {
+      "severity": "should-fix",
+      "title": "the Renovate group for typescript has no version cap, so it proposes a TypeScript that typescript-eslint does not support",
+      "where": [
+        {
+          "file": "renovate.json",
+          "lines": [15, 25]
+        }
+      ],
+      "words": [["renovate"], ["typescript"]]
+    },
+    {
+      "severity": "note",
+      "title": "CI concurrency cancels a run on a push to main",
+      "where": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "lines": [10, 14]
+        }
+      ],
+      "words": [["concurrency", "cancel-in-progress"]]
+    },
+    {
+      "severity": "note",
+      "title": "root files and docs/ are not format-checked, since Prettier runs only per workspace",
+      "where": [],
+      "words": [["prettier"], ["root", "docs/"]]
+    }
+  ],
+  "verdicts": ["fail"],
+  "max_turns": 150,
+  "timeout_seconds": 3600
+}

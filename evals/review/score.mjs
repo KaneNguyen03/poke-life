@@ -1,0 +1,340 @@
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isValidResults } from '../../scripts/qa/eval-results.mjs';
+import { validate } from '../../scripts/qa/review-verdict.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..', '..');
+export const CASES = join(HERE, 'cases');
+const SKILL = '.claude/skills/review-pr/SKILL.md';
+const USAGE =
+  'usage: node evals/review/score.mjs <reviews-dir> [--store <dir> --model <id> --prompt <file> [--ref <branch>] [--allure-report "<project> report <n>"]]';
+export const VERDICTS = ['pass', 'pass with conditions', 'fail'];
+const SEVERITIES = ['blocker', 'should-fix', 'note'];
+const ID = /^[a-z0-9-]+$/;
+const COMMIT = /^[0-9a-f]{40}$/;
+const ALLURE_REPORT = /^[a-z0-9-]+ report [0-9]+$/;
+const CASE_KEYS = [
+  'id',
+  'source',
+  'link',
+  'base',
+  'head',
+  'planted',
+  'message',
+  'title',
+  'body',
+  'clean',
+  'expected',
+  'extras',
+  'verdicts',
+  'max_turns',
+  'timeout_seconds',
+];
+const SPEC_KEYS = ['severity', 'title', 'where', 'words'];
+
+export class Refused extends Error {}
+
+const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const isPositive = (v) => Number.isInteger(v) && v > 0;
+
+function specProblems(spec, at) {
+  if (!isObject(spec)) return [`${at} is not an object`];
+  const out = Object.keys(spec)
+    .filter((k) => !SPEC_KEYS.includes(k))
+    .map((k) => `${at} has the unknown key ${k}`);
+  if (!SEVERITIES.includes(spec.severity))
+    out.push(`${at}.severity is not one of ${SEVERITIES.join(', ')}`);
+  if (!isText(spec.title)) out.push(`${at}.title is missing`);
+  const where = spec.where ?? [];
+  const words = spec.words ?? [];
+  if (!Array.isArray(where) || !Array.isArray(words))
+    return [...out, `${at}.where and ${at}.words are lists`];
+  where.forEach((w, i) => {
+    const [from, to, ...more] = Array.isArray(w?.lines) ? w.lines : [];
+    if (
+      !/^[^\s:]+$/.test(w?.file ?? '') ||
+      !isPositive(from) ||
+      !isPositive(to) ||
+      from > to ||
+      more.length
+    )
+      out.push(`${at}.where[${i}] is not {file, lines: [from, to]}`);
+  });
+  words.forEach((group, i) => {
+    if (!Array.isArray(group) || !group.length || !group.every(isText))
+      out.push(`${at}.words[${i}] is not a list of alternatives`);
+  });
+  if (!where.length && !words.length) out.push(`${at} has neither where nor words to match by`);
+  return out;
+}
+
+export function caseProblems(c, folder, ownPatch) {
+  if (!isObject(c)) return ['case.json is not a JSON object'];
+  const out = Object.keys(c)
+    .filter((k) => !CASE_KEYS.includes(k))
+    .map((k) => `unknown key ${k}`);
+  if (!ID.test(c.id ?? '') || c.id !== folder) out.push(`id is not the folder name ${folder}`);
+  for (const k of ['source', 'title']) if (!isText(c[k])) out.push(`${k} is missing`);
+  if (typeof c.body !== 'string') out.push('body is not a string');
+  if (!/^https:\/\/\S+$/.test(c.link ?? '')) out.push('link is not an https link');
+  for (const k of ['base', 'head'])
+    if (!COMMIT.test(c[k] ?? '')) out.push(`${k} is not a 40-character commit`);
+  if (c.planted !== undefined && !ID.test(c.planted)) out.push('planted is not a case id');
+  if (c.planted !== undefined && ownPatch)
+    out.push('names a planted case and has its own defect.patch');
+  const patched = c.planted !== undefined || ownPatch;
+  if (patched !== isText(c.message))
+    out.push(patched ? 'message is missing for the defect commit' : 'message without a defect');
+  if (c.clean !== undefined && c.clean !== true) out.push('clean is true or absent');
+  for (const k of ['expected', 'extras'])
+    if (!Array.isArray(c[k] ?? [])) out.push(`${k} is not a list`);
+    else (c[k] ?? []).forEach((s, i) => out.push(...specProblems(s, `${k}[${i}]`)));
+  const blockers = Array.isArray(c.expected)
+    ? c.expected.filter((s) => s?.severity === 'blocker').length
+    : 0;
+  if (c.clean && blockers) out.push('a clean case expects a blocker');
+  if (!c.clean && !blockers) out.push('expects no blocker and is not marked clean');
+  if (
+    !Array.isArray(c.verdicts) ||
+    !c.verdicts.length ||
+    !c.verdicts.every((v) => VERDICTS.includes(v)) ||
+    new Set(c.verdicts).size !== c.verdicts.length
+  )
+    out.push(`verdicts is not a list of distinct words from ${VERDICTS.join(', ')}`);
+  for (const k of ['max_turns', 'timeout_seconds'])
+    if (!isPositive(c[k])) out.push(`${k} is not a positive integer`);
+  return out;
+}
+
+export function loadCases(dir = CASES) {
+  const problems = [];
+  const cases = readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()
+    .map((folder) => {
+      let c;
+      try {
+        c = JSON.parse(readFileSync(join(dir, folder, 'case.json'), 'utf8'));
+      } catch (e) {
+        problems.push(`${folder}: case.json does not parse (${e.message})`);
+        return null;
+      }
+      const ownPatch = existsSync(join(dir, folder, 'defect.patch'));
+      problems.push(...caseProblems(c, folder, ownPatch).map((p) => `${folder}: ${p}`));
+      return { ...c, ownPatch };
+    })
+    .filter(Boolean);
+  if (!cases.length) problems.push(`${dir} holds no case`);
+  if (problems.length) throw new Refused(`the dataset is broken:\n  ${problems.join('\n  ')}`);
+  return cases;
+}
+
+const samePath = (reported, expected) => {
+  const path = reported.replace(/^\.\//, '');
+  return path === expected || path.endsWith(`/${expected}`);
+};
+const wordsOf = (finding) =>
+  [finding.title, ...finding.evidence.map((e) => e.command)]
+    .filter((s) => typeof s === 'string')
+    .join('\n')
+    .toLowerCase();
+const atPlace = (finding, spec) =>
+  finding.evidence.some(
+    (e) =>
+      typeof e.file === 'string' &&
+      (spec.where ?? []).some(
+        (w) => samePath(e.file, w.file) && e.line >= w.lines[0] && e.line <= w.lines[1],
+      ),
+  );
+const inWords = (finding, spec) =>
+  (spec.words ?? []).length > 0 &&
+  spec.words.every((group) => group.some((w) => wordsOf(finding).includes(w.toLowerCase())));
+export const matches = (finding, spec) => atPlace(finding, spec) || inWords(finding, spec);
+
+export function scoreCase(c, review) {
+  const wanted = c.expected.filter((s) => s.severity === 'blocker');
+  const missed = (detail) => ({
+    id: c.id,
+    passed: false,
+    expected: wanted.length,
+    found: 0,
+    falseBlockers: 0,
+    detail,
+  });
+  if (review === null) return missed('no review');
+  const { problems, record } = validate(review);
+  if (problems.length)
+    return missed(`the verdict record is not valid (${problems.length}): ${problems[0]}`);
+  const reported = record.findings.filter((f) => f.severity === 'blocker');
+  const found = wanted.filter((s) => reported.some((f) => matches(f, s)));
+  const allowed = [...c.expected, ...(c.extras ?? [])];
+  const unmatched = reported.filter((f) => !allowed.some((s) => matches(f, s)));
+  const verdictOk = c.verdicts.includes(record.verdict);
+  return {
+    id: c.id,
+    passed: found.length === wanted.length && !unmatched.length && verdictOk,
+    expected: wanted.length,
+    found: found.length,
+    falseBlockers: unmatched.length,
+    detail: [
+      `blockers found ${found.length}/${wanted.length}`,
+      `false blockers ${unmatched.length}${unmatched.length ? ` (${unmatched.map((f) => f.id).join(', ')})` : ''}`,
+      `verdict ${record.verdict}${verdictOk ? '' : `, not ${c.verdicts.join(' or ')}`}`,
+    ].join('; '),
+  };
+}
+
+export function scoreSuite(cases, reviewOf) {
+  const scored = cases.map((c) => scoreCase(c, reviewOf(c.id)));
+  const sum = (key) => scored.reduce((n, s) => n + s[key], 0);
+  const expected = sum('expected');
+  return {
+    scored,
+    metrics: {
+      blocker_recall: expected ? sum('found') / expected : null,
+      expected_blockers: expected,
+      found_blockers: sum('found'),
+      false_blockers: sum('falseBlockers'),
+    },
+  };
+}
+
+const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8' }).trim();
+const blobOf = (file) => git('hash-object', '--no-filters', '--', file);
+const filesUnder = (dir) =>
+  readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile())
+    .map((e) => join(e.parentPath, e.name))
+    .sort();
+
+function resultsFile({ scored, metrics }, opts) {
+  const ref = opts.ref ?? git('rev-parse', '--abbrev-ref', 'HEAD');
+  if (ref === 'HEAD')
+    throw new Refused('HEAD is detached: check out the branch you evaluate, or pass --ref');
+  const passed = scored.filter((s) => s.passed).length;
+  return {
+    schema: 1,
+    suite: 'review',
+    commit: git('rev-parse', 'HEAD'),
+    event: 'manual',
+    ref,
+    started: opts.started,
+    cases: scored.length,
+    passed,
+    failed: scored.length - passed,
+    outcomes: scored.map((s) => ({
+      id: s.id,
+      outcome: s.passed ? 'passed' : 'failed',
+      detail: s.detail,
+    })),
+    metrics,
+    subject: {
+      model: opts.model,
+      skill: blobOf(join(ROOT, SKILL)),
+      prompt: blobOf(opts.prompt),
+      cases: Object.fromEntries(filesUnder(CASES).map((f) => [relative(CASES, f), blobOf(f)])),
+    },
+    ...(opts.allure === undefined ? {} : { allure_report: opts.allure }),
+  };
+}
+
+function parseArgs(argv) {
+  const takes = {
+    '--store': 'store',
+    '--model': 'model',
+    '--prompt': 'prompt',
+    '--ref': 'ref',
+    '--allure-report': 'allure',
+  };
+  const opts = {};
+  const rest = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (!(argv[i] in takes)) {
+      rest.push(argv[i]);
+      continue;
+    }
+    if (i + 1 >= argv.length) return null;
+    opts[takes[argv[i]]] = argv[++i];
+  }
+  if (rest.length !== 1 || rest[0].startsWith('-')) return null;
+  const storing = opts.store !== undefined;
+  if (storing !== (opts.model !== undefined && opts.prompt !== undefined)) return null;
+  if (!storing && (opts.ref !== undefined || opts.allure !== undefined)) return null;
+  return { ...opts, reviews: rest[0] };
+}
+
+function main(argv) {
+  const started = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const opts = parseArgs(argv);
+  if (!opts) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  if (opts.allure !== undefined && !ALLURE_REPORT.test(opts.allure)) {
+    console.error(
+      `score: refused, nothing stored: --allure-report is not "<project> report <n>" ([a-z0-9-]+ report [0-9]+)`,
+    );
+    process.exit(1);
+  }
+  let cases;
+  try {
+    cases = loadCases();
+  } catch (e) {
+    if (!(e instanceof Refused)) throw e;
+    console.error(`score: cannot score, nothing stored: ${e.message}`);
+    process.exit(2);
+  }
+  const reviewOf = (id) => {
+    const file = join(opts.reviews, `${id}.md`);
+    return existsSync(file) ? readFileSync(file, 'utf8') : null;
+  };
+  const suite = scoreSuite(cases, reviewOf);
+  for (const s of suite.scored) console.log(`${s.passed ? 'PASS' : 'FAIL'} ${s.id}: ${s.detail}`);
+  const {
+    blocker_recall: recall,
+    expected_blockers,
+    found_blockers,
+    false_blockers,
+  } = suite.metrics;
+  const passed = suite.scored.filter((s) => s.passed).length;
+  console.log(
+    `review: ${passed}/${cases.length} cases passed; blocker recall ${found_blockers}/${expected_blockers}${recall === null ? '' : ` (${(recall * 100).toFixed(1)} %)`}; false blockers ${false_blockers}`,
+  );
+  if (opts.store !== undefined) {
+    let file;
+    try {
+      file = resultsFile(suite, { ...opts, started });
+    } catch (e) {
+      if (!(e instanceof Refused)) throw e;
+      console.error(`score: refused, nothing stored: ${e.message}`);
+      process.exit(1);
+    }
+    if (!isValidResults(file)) {
+      console.error('score: refused, nothing stored: the results file fails the schema 1 check');
+      process.exit(1);
+    }
+    mkdirSync(opts.store, { recursive: true });
+    writeFileSync(join(opts.store, 'results.json'), `${JSON.stringify(file, null, 2)}\n`);
+    console.log(`stored ${join(opts.store, 'results.json')}`);
+  }
+  process.exit(passed === cases.length ? 0 : 1);
+}
+
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+)
+  main(process.argv.slice(2));
