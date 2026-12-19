@@ -44,6 +44,7 @@ test('every row of the map, through a real test path', () => {
     ['apps/api/test/demo/demo.int.test.ts', 'Demo sandboxes'],
     ['apps/web/src/features/menu/MenuPage.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/features/demo/DemoPanel.test.tsx', 'Menu and demo entry'],
+    ['apps/web/src/features/admin/page-without-a-row/Page.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/features/admin/layout/AdminLayout.test.tsx', 'Auth and session slots'],
     ['apps/web/src/features/admin/orders/OrdersBoard.test.tsx', 'Orders'],
     ['apps/web/src/features/admin/catalog/CatalogPage.test.tsx', 'Catalog'],
