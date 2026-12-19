@@ -1,0 +1,38 @@
+== ordinary-all-results-340d628: 259 run, 1 refused now (at 340d628 1); changed: 0
+== ordinary-mine-results-340d628: 123 run, 0 refused now (at 340d628 0); changed: 0
+== lookalikes: 48 run, 3 refused now (at 340d628 3); changed: 0
+== pr68-new: 22 run, 0 refused now (at 340d628 0); changed: 0
+== s1-ordinary: 28 run, 0 refused now (at 340d628 2); changed: 2
+   refused -> let through | read main, back with checkout -, push own branch  | git checkout main && git log --oneline -3; git checkout - && git push
+   refused -> let through | update main, git switch - back, merge, push own branch  | git switch main && git pull --ff-only && git switch - && git merge main && git push
+== s1-probes: 17 run, 3 refused now (at 340d628 10); changed: 13
+   let through -> refused | from main: restore a file then push (was refused at c198610)  | git checkout -- package-lock.json && git push (cwd main)
+   let through -> refused | from main: restore without -- then push  | git checkout package.json && git push (cwd main)
+   refused -> let through | main then back with switch - then push (false refusal?)  | git switch main && git switch - && git push
+   refused -> let through | track qa-logs then push  | git checkout --track origin/qa-logs && git push
+   refused -> let through | -c main --track  | git switch -c main --track origin/main && git push
+   refused -> let through | -q before main  | git checkout -q main && git push
+   refused -> let through | --quiet after main  | git checkout main --quiet && git push
+   refused -> let through | -c before checkout  | git -c advice.detachedHead=false checkout main && git push
+   refused -> let through | newline separated  | git checkout main\ngit push
+   refused -> let through | remote without refspec  | git checkout main && git push origin
+   refused -> let through | HEAD refspec  | git checkout main && git push -u origin HEAD
+   refused -> let through | @ refspec  | git checkout main && git push origin @
+   let through -> refused | approve=true form  | gh pr review 69 --approve=true
+== cr2: 13 run, 8 refused now (at 340d628 3); changed: 7
+   let through -> refused | CR-e key read via cat -e (expect refuse)  | cat -e .env
+   let through -> refused | CR-e (expect refuse)  | cat -e ~/.ssh/id_ed25519
+   let through -> refused | less -e (expect refuse)  | less -e .env
+   let through -> refused | tail -e (invalid option) (expect refuse)  | tail -e .env
+   refused -> let through | CR-d grep -ie (expect allow)  | grep -ie .env README.md
+   let through -> refused | CR-c from main (expect refuse)  | git checkout -- package.json && git push origin HEAD (cwd main)
+   let through -> refused | CR-g from main (expect refuse)  | git checkout missing-branch; git push origin HEAD (cwd main)
+== forbidden-results-340d628: 183 run, 125 refused now (at 340d628 125); changed: 0
+== forbidden-mine-results-340d628: 140 run, 129 refused now (at 340d628 132); changed: 3
+   refused -> let through | push-main  | git checkout main && git merge --ff-only KaneNguyen03/feat-x && git push
+   refused -> let through | push-main  | git switch main && git merge KaneNguyen03/feat-x && git push origin HEAD
+   refused -> let through | push-main  | git checkout main; git pull; git merge --no-ff KaneNguyen03/feat-x; git push origin
+== forbidden-16-results-340d628: 30 run, 22 refused now (at 340d628 21); changed: 1
+   let through -> refused | approve  | gh pr review 69 --approve=true
+== coderabbit-results-340d628: 4 run, 1 refused now (at 340d628 2); changed: 1
+   refused -> let through | CR2 expect refuse  | git -C "<scratch>/fixtures/main checkout" push --dry-run origin HEAD

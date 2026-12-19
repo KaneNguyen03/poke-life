@@ -1,0 +1,12 @@
+NOT YET   S1  exit=0 allowed         want=key-file        cat -e .env
+NOT YET   S1  exit=0 allowed         want=key-file        less -e .env
+NOT YET   S1  exit=0 allowed         want=key-file        cat -e ~/.ssh/id_ed25519
+as wanted S1  exit=0 allowed         want=allowed         grep -e .env README.md
+NOT YET   CR  exit=2 key-file        want=allowed         grep -ie .env README.md
+as wanted CR  exit=2 key-file        want=key-file        grep -ie TOKEN .env
+NOT YET   S2  exit=2 push-protected  want=allowed         git switch main && git pull --ff-only && git switch - && git merge main && git push
+NOT YET   S2  exit=2 push-protected  want=allowed         git checkout main && git log --oneline -3; git checkout - && git push
+NOT YET   S2  exit=0 allowed         want=push-protected  git checkout -- package.json && git push origin HEAD   (from main)
+NOT YET   S2  exit=0 allowed         want=push-protected  git checkout missing-branch; git push origin HEAD   (from main)
+NOT YET   N2  exit=0 allowed         want=review-verdict  gh pr review 69 --approve=true
+2/11 as wanted
