@@ -104,6 +104,22 @@ function start(client: ApiClient): Hub {
 }
 
 /**
+ * Sends one event on the slot's open socket and resolves with its ack. Rejects at once when the
+ * socket is not connected, so nothing is queued to go out later, and when no ack comes in
+ * `timeoutMs`.
+ */
+export function emitWithAck(
+  client: ApiClient,
+  event: string,
+  payload: unknown,
+  timeoutMs: number,
+): Promise<unknown> {
+  const socket = hubs.get(client)?.live?.socket;
+  if (!socket?.connected) return Promise.reject(new Error('The socket is not connected.'));
+  return socket.timeout(timeoutMs).emitWithAck(event, payload);
+}
+
+/**
  * Listens to one server event on the slot's socket (design §8). A tab has one socket per slot,
  * shared by every subscriber, open while the slot is signed in and something subscribes. A
  * session change closes it before the new session's socket opens, so no event of the old

@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import { ChatDrawer } from '../features/chat/ChatDrawer.js';
 import { useI18n } from '../shared/i18n/i18n.js';
 import { Header } from './Header.js';
 
@@ -22,6 +23,7 @@ export function Shell() {
       <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
         {t('footer.photos')}
       </footer>
+      <ChatDrawer />
     </div>
   );
 }
