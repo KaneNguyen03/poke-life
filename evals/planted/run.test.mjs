@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './db-scope.mjs';
-import { readCases, REDEFINABLE } from './lib.mjs';
+import { parsePatch, readCases, REDEFINABLE } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
 const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
@@ -800,6 +800,93 @@ test('#35 S2: no v1 case narrows its tests with -t, so a test the config skips i
     assert.doesNotMatch(c.check.command, /(^|\s)(-t|--testNamePattern)(\s|=|$)/, c.id);
     assert.match(c.check.command, /--passWithNoTests/, c.id);
   }
+});
+
+const MODULES = 'apps/api/src/modules';
+
+function uncoveredModuleFolders(root, cases) {
+  const folders = readdirSync(join(root, MODULES), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  const lintOutput = (importers) =>
+    [
+      ...importers.flatMap((from) =>
+        folders.map(
+          (to) =>
+            `  1:1  error  Module "${from}" may not import module "${to}" (design §6.6)  poke/module-boundaries`,
+        ),
+      ),
+      ...folders.map(
+        (to) =>
+          `  1:1  error  src/common may not import a module ("${to}")  poke/module-boundaries`,
+      ),
+    ].join('\n');
+  const addsLineUnder = (c, folder) =>
+    parsePatch(c.patch).some(
+      (f) =>
+        f.to?.startsWith(`${MODULES}/${folder}/`) &&
+        f.hunks.some((h) => h.lines.some((l) => l.startsWith('+'))),
+    );
+  const covers = (c, folder) => {
+    if (c.check.job !== 'lint' || (c.tier ?? 'pr') !== 'pr' || !addsLineUnder(c, folder))
+      return false;
+    const catches = new RegExp(c.check.catches, 'im');
+    return (
+      !catches.test(lintOutput(folders.filter((f) => f !== folder))) &&
+      catches.test(lintOutput(folders))
+    );
+  };
+  return folders.filter((folder) => !cases.some((c) => covers(c, folder)));
+}
+
+test('#65 S1, #72 S1: every module folder of apps/api has a pr lint case that needs that folder’s own line', () => {
+  const uncovered = uncoveredModuleFolders(repoRoot, [
+    ...readCases(join(repoRoot, 'evals/planted/cases')).values(),
+  ]);
+  assert.deepEqual(
+    uncovered,
+    [],
+    `${uncovered.map((f) => `${MODULES}/${f}`).join(', ')}: no planted lint case. ` +
+      `A rule switched off for such a folder leaves every case caught. Add a case of tier pr whose ` +
+      `defect.patch adds an import under the folder that poke/module-boundaries refuses, and whose ` +
+      `catches needs that folder's line ('Module "<folder>" may not import module …') and accepts no ` +
+      `other folder's line instead (evals/planted/README.md, "Every module folder has a lint case")`,
+  );
+});
+
+test('#72 N1: the module-folder check reports a folder with no case, a case of another tier, and a catches that accepts another folder', () => {
+  const root = join(scratch, 'module-folders');
+  for (const m of ['ai', 'chat', 'orders', 'spare'])
+    mkdirSync(join(root, MODULES, m), { recursive: true });
+  const refused = (from, to) =>
+    `error\\s+Module "${from}" may not import module "${to}" \\(design §6\\.6\\)\\s+poke/module-boundaries`;
+  const lintCase = (m, catches, extra = {}) => ({
+    id: `toy-${m}`,
+    check: { job: 'lint', command: 'npm run lint', catches },
+    patch:
+      `diff --git a/${MODULES}/${m}/${m}.module.ts b/${MODULES}/${m}/${m}.module.ts\n` +
+      `--- a/${MODULES}/${m}/${m}.module.ts\n+++ b/${MODULES}/${m}/${m}.module.ts\n` +
+      `@@ -1 +1,2 @@\n import { Module } from '@nestjs/common';\n+import { X } from '../x/x.module.js';\n`,
+    ...extra,
+  });
+  const honest = lintCase('orders', refused('orders', 'chat'));
+  const weak = [
+    honest,
+    lintCase('ai', refused('ai', 'orders'), { tier: 'nightly' }),
+    lintCase('chat', `${refused('chat', 'orders')}|${refused('orders', 'chat')}`),
+    lintCase('spare', refused('spare', 'nowhere')),
+  ];
+  assert.deepEqual(uncoveredModuleFolders(root, weak), ['ai', 'chat', 'spare']);
+  assert.deepEqual(
+    uncoveredModuleFolders(root, [
+      honest,
+      lintCase('ai', refused('ai', 'orders')),
+      lintCase('chat', refused('chat', 'orders')),
+      lintCase('spare', refused('spare', 'orders')),
+    ]),
+    [],
+  );
 });
 
 test('#35 S2: a v1 case whose tagged test did not fail is SURVIVED, even when another test fails', () => {

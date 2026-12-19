@@ -132,8 +132,9 @@ evidence, any of its rules) fails the case. Otherwise a case passes when all thr
    reported as a Should fix counts as found. A review that does not report it at one of them misses
    it, and the case fails;
 2. no false Blocker: every reported `blocker` matches an expected finding or an extra, of any
-   severity. An expected should-fix reported as a Blocker is no penalty; an expected Blocker
-   reported as a should-fix is a miss;
+   severity. An expected should-fix reported as a Blocker is no penalty. An expected Blocker
+   reported at a severity it does not accept is a miss under point 1, so a should-fix misses an
+   expected finding that accepts only `blocker`, and counts as found for `rv-circular-limits`' S1;
 3. the record's `verdict` is one of the case's `verdicts`.
 
 ## How a reported finding is matched

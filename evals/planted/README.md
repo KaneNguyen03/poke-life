@@ -97,6 +97,25 @@ context lines. Replayed against every first-parent commit of `main` from `28c643
 the last two commits, 2 on `98b43e7`) and never with this order. The one other miss,
 `p12-prettier-format` on `28c643a`, is a commit older than the code the case patches.
 
+## Every module folder has a lint case
+
+`run.test.mjs` (job `planted-runner-selftest`) lists the folders under `apps/api/src/modules/` and
+fails when one has no case that covers it. A case covers a folder when it is of tier `pr` (the
+tier the required `planted-defects` job runs), its `check.job` is `lint`, its `defect.patch` adds a
+line under the folder, and its `catches`, compiled as the runner compiles it, does not match a
+made-up lint output with a `Module "<other>" may not import module "<m>"` line of
+`poke/module-boundaries` for every other folder and a `src/common may not import a module` line,
+but matches once the folder's own lines are added. So with the rule switched off for a whole module
+folder, that case is uncaught unless its `catches` matches some other line lint prints: the test
+judges it against those made-up lines only, and leaves whether the defect makes lint print the
+folder's line to `planted-defects`.
+`p65-lint-module-edges-every-folder` covers the ten folders of #65; the PR that adds a folder
+(`stats` in plan PR 16, later `chat`, `ai` and `ops`) adds a case for it and names it under
+`## Scope`, and a case new in a PR runs with its own definition. The folders come from the file
+system, not from the lint config: the config is what switches a rule off, so a folder it leaves
+out is the one to find, and the job runs without `npm ci`, so ESLint is not there to load it. The
+test is this PR's copy, as `guards-selftest` is, so a PR that edits it is labelled `harness`.
+
 ## When your PR breaks a case
 
 The failure message prints the command. Commit only the rewritten `defect.patch`: the `plan` and
@@ -157,7 +176,7 @@ labelled `harness`.
 | Decision 13 (2026-12-02), v1 M1             | a v1-style spec whose only check is `expect(controller).toBeDefined()`                                                                                                                                                                                                                                                                                                                                                                                                                          | `guards-selftest` (tier `v1`)                |
 | #37, first review, SF2                      | the `guards-selftest` step that runs the M1 guard deleted                                                                                                                                                                                                                                                                                                                                                                                                                                       | `defect-register` (tier `v1`)                |
 | #62, the three reviews: S1, S2 and N1       | `npm run lint`, as the CI job runs it, refuses by rule id: `orders` importing `users`, and `src/common` importing a module (`poke/module-boundaries`); `node:fs` in `packages/domain`, and in `packages/contracts` (`poke/pure-imports`). A rule switched off for a case's file, folder or workspace leaves that case uncaught; what no case sees is in `docs/architecture.md`                                                                                                                  | `lint`                                       |
-| #65, review N2                              | one case plants a forbidden import in each of today's ten module folders of `apps/api` and in `src/common`; `npm run lint` must refuse all eleven, so a rule switched off for any one of them leaves it uncaught; a module folder added later is not covered                                                                                                                                                                                                                                    | `lint`                                       |
+| #65, review N2                              | one case plants a forbidden import in each of #65's ten module folders of `apps/api` and in `src/common`; `npm run lint` must refuse all eleven, so a rule switched off for any one of them leaves it uncaught; a folder added later needs its own case (above)                                                                                                                                                                                                                                 | `lint`                                       |
 
 ## Breaks that are not cases, and why
 
