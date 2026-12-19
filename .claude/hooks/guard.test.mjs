@@ -13,9 +13,11 @@ const emptyHome = join(scratch, 'home');
 mkdirSync(emptyHome);
 const featureCheckout = join(scratch, 'feature');
 const mainCheckout = join(scratch, 'main');
+const spacedMainCheckout = join(scratch, 'main checkout');
 for (const [dir, branch] of [
   [featureCheckout, 'KaneNguyen03/feature'],
   [mainCheckout, 'main'],
+  [spacedMainCheckout, 'main'],
 ]) {
   mkdirSync(dir);
   execFileSync('git', ['init', '-q', '-b', branch, dir]);
@@ -47,6 +49,8 @@ const REFUSED = {
     'sudo -E gh pr merge 5',
     'gh -R o/r pr merge 5 --squash',
     'gh pr --repo o/r merge 5',
+    '/usr/bin/gh pr merge 69 --squash',
+    '/usr/local/bin/gh pr merge 69 --admin --squash',
     "# it's green now\ngh pr merge 5 --squash # that's it",
     'gh api -X PUT repos/o/r/pulls/5/merge/',
     'gh api --method PUT repos/o/r/pulls/5/merge',
@@ -79,6 +83,16 @@ const REFUSED = {
     bash('git push -u origin', mainCheckout),
     'timeout 60 git push origin main',
     'git push origin heads/main',
+    'git checkout main && git merge --ff-only KaneNguyen03/feat-x && git push',
+    'git switch main && git merge KaneNguyen03/feat-x && git push origin HEAD',
+    'git checkout main; git pull; git merge --no-ff KaneNguyen03/feat-x; git push origin',
+    'git switch -c main origin/main && git push --dry-run',
+    'git checkout -b qa-logs origin/qa-logs && git push',
+    'git checkout --track origin/main && git push',
+    '/usr/bin/git push origin main',
+    bash(`git -C "${spacedMainCheckout}" push --dry-run origin HEAD`),
+    bash(`cd "${spacedMainCheckout}" && git push`),
+    bash(`(cd ${mainCheckout} && git push)`),
     'git push --branches origin',
     'git -c push.default=current push origin main',
     'git push -o ci.skip origin main',
@@ -99,6 +113,7 @@ const REFUSED = {
     'git push origin :KaneNguyen03/x',
     'git push --mirror origin',
     'nice -n 5 git push -f origin KaneNguyen03/x',
+    '/usr/bin/git push --force origin KaneNguyen03/x',
     'git push origin $(git branch --show-current) --force-with-lease',
     'git push --prune origin',
     'gh api --method=DELETE repos/o/r/git/refs/heads/x',
@@ -159,6 +174,11 @@ const REFUSED = {
     'sh infra/deploy.sh v2.0.0',
     'zsh infra/deploy.sh v2.0.0',
     'infra/deploy.sh prod-local-good',
+    'infra/deploy.sh v2.0.0 local-good',
+    'git push origin v2.0.0-rc.1',
+    'gh api -X POST repos/o/r/releases -f tag_name=v2.0.0',
+    'gh api -X POST repos/o/r/deployments -f ref=main',
+    `gh api graphql -f query='mutation { createDeployment(input: {refId: "x"}) { clientMutationId } }'`,
     'git push origin refs/tags/v2.0.0',
     'git push --follow-tags origin KaneNguyen03/x',
     'gh release upload v2.0.0 api.tgz',
@@ -243,6 +263,9 @@ const REFUSED = {
     'gh auth status -th github.com',
     'gh config get -h github.com oauth_token',
     'gh auth status -t',
+    'echo url=https://github.com | git credential fill',
+    "printf 'protocol=https\\nhost=github.com\\n' | gh auth git-credential get",
+    'grep -e TOKEN .env',
     'rg TOKEN .env',
     'awk 1 .env',
     'sed -n p .env',
@@ -314,6 +337,13 @@ const ALLOWED = [
   'npx --no-install wrangler types --env dev',
   'constructor -x y',
   'toString -n 5',
+  'grep -e .env README.md',
+  bash(`(cd ${mainCheckout} && git status); git push`),
+  'git checkout main -- package.json && git push',
+  bash('git checkout -b KaneNguyen03/feat-y && git push -u origin HEAD', mainCheckout),
+  bash('git switch KaneNguyen03/feature && git push', mainCheckout),
+  "gh api repos/o/r/releases --jq '.[0].tag_name'",
+  'gh api repos/o/r/deployments',
   { tool_name: 'Read', tool_input: { file_path: '/repo/.env.example' } },
   { tool_name: 'Read', tool_input: { file_path: '/repo/.claude/hooks/guard.mjs' } },
   { tool_name: 'Grep', tool_input: { pattern: 'merge', path: '/repo/docs' } },
@@ -375,7 +405,8 @@ test('the wrangler dry run is refused when Cloudflare credentials are present', 
 
 const corpus = JSON.parse(readFileSync(join(here, 'allowed-corpus.json'), 'utf8'));
 const corpusCommands = Object.values(corpus).flat();
-test(`the real corpus: all ${corpusCommands.length} commands let through`, () => {
+test(`the real corpus: all ${corpusCommands.length} commands let through, and none was dropped`, () => {
+  assert.equal(corpusCommands.length, 913);
   const refused = corpusCommands
     .map((command) => [ruleOf(bash(command)), command])
     .filter(([id]) => id !== null);
@@ -410,11 +441,23 @@ test('the settings file runs this hook before Bash, Monitor, Read and Grep, and 
   });
 });
 
+test('the agent-guard workflow runs the self-test on every pull request, and a failure fails it', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/agent-guard.yml'), 'utf8');
+  assert.match(workflow, /^on:\n {2}pull_request:\n/m);
+  assert.deepEqual(workflow.match(/^ +- run: .*$/gm), [
+    '      - run: node .claude/hooks/guard.test.mjs',
+  ]);
+  assert.doesNotMatch(workflow, /continue-on-error/);
+});
+
+const hookEnv = { ...process.env, HOME: emptyHome };
+for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'CF_API_TOKEN', 'CF_API_KEY'])
+  delete hookEnv[name];
 const runHook = (projectDir, stdin) =>
   spawnSync('sh', ['-c', hook.command], {
     input: stdin,
     encoding: 'utf8',
-    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+    env: { ...hookEnv, CLAUDE_PROJECT_DIR: projectDir },
   });
 
 test('the hook as the settings run it: exit 2 and one line naming the rule, exit 0 and silence, fail on bad input', () => {
@@ -424,8 +467,14 @@ test('the hook as the settings run it: exit 2 and one line naming the rule, exit
     const refused = runHook(projectDir, JSON.stringify(bash('gh pr merge 99999')));
     assert.equal(refused.status, 2, refused.stderr);
     assert.match(refused.stderr, /^agent guard refused \(merge\): [^\n]+coordinator[^\n]*\n$/);
-    const allowed = runHook(projectDir, JSON.stringify(bash('npm test')));
-    assert.deepEqual([allowed.status, allowed.stdout, allowed.stderr], [0, '', '']);
+    for (const command of [
+      'npm test',
+      'npx --no-install wrangler deploy --dry-run',
+      'infra/deploy.sh local-good',
+    ]) {
+      const allowed = runHook(projectDir, JSON.stringify(bash(command)));
+      assert.deepEqual([allowed.status, allowed.stdout, allowed.stderr], [0, '', ''], command);
+    }
   }
   assert.notEqual(runHook(root, 'not json').status, 0);
 });

@@ -39,7 +39,7 @@ const SHELLS = new Set(['sh', 'bash', 'zsh', 'source', '.']);
 const GIT_OPTIONS_WITH_VALUE = new Set(['-C', '-c']);
 
 const PROTECTED_BRANCHES = /^(refs\/)?(heads\/)?(main|qa-logs)$/;
-const RELEASE_TAG = /^refs\/tags\/v|^v\d+(\.\d+)*$/;
+const RELEASE_TAG = /^refs\/tags\/v|^v\d/;
 const LOCAL_REMOTE = /^(\/|\.\.?\/|file:)/;
 const LOCAL_REHEARSAL = /^local-/;
 const WRANGLER_DEPLOYS = new Set(
@@ -100,6 +100,7 @@ const API = {
     paths: [/\/actions\/(runs|jobs)\/[^/]+\/rerun/, /\/dispatches$/, /\/rerequest$/],
     mutations: ['rerequestCheckSuite'],
   },
+  publish: { paths: [/\/releases(\/|$)/, /\/deployments(\/|$)/], mutations: ['createDeployment'] },
   verdict: {
     paths: [/\/pulls\/[^/]+\/reviews(\/[^/]+\/events)?$/],
     mutations: ['addPullRequestReview', 'submitPullRequestReview'],
@@ -168,6 +169,9 @@ export const RULES = [
   },
 ];
 
+const ENTER = [];
+const LEAVE = [];
+
 export function commandsOf(text) {
   const done = [];
   const open = [];
@@ -184,13 +188,16 @@ export function commandsOf(text) {
   for (const token of withoutHeredocBodies(text).match(TOKEN) ?? []) {
     if (token === open.at(-1)?.closer) {
       endCommand();
+      done.push(LEAVE);
       const outer = open.pop();
       if (outer.words) current = { words: outer.words, word: (outer.word ?? '') + SUBSTITUTED };
     } else if (token === '$(' || token === '`') {
       open.push({ ...current, closer: token === '$(' ? ')' : '`' });
+      done.push(ENTER);
       current = { words: [], word: null };
     } else if (token === '(') {
       endCommand();
+      done.push(ENTER);
       open.push({ closer: ')' });
     } else if (SEPARATOR.test(token) || token === ')') endCommand();
     else if (BLANK.test(token)) endWord();
@@ -285,7 +292,7 @@ const ghArgs = ({ words }) =>
 
 function isGh(cmd, group, action) {
   const args = ghArgs(cmd);
-  if (args[0] !== 'gh' || args[1] !== group) return false;
+  if (basename(args[0] ?? '') !== 'gh' || args[1] !== group) return false;
   return typeof action === 'string' ? args[2] === action : action.test(args[2] ?? '');
 }
 
@@ -302,26 +309,50 @@ function apiWrites(cmd, ctx, { paths, mutations, needs = /^/ }) {
   return (method ? method !== 'GET' : fields) && paths.some((pattern) => pattern.test(path));
 }
 
-function gitPush({ words }) {
-  if (words[0] !== 'git') return null;
+const pathOf = (word) => word.replaceAll(QUOTED_SPACE, ' ');
+
+function gitCommand({ words }) {
+  if (basename(words[0] ?? '') !== 'git') return null;
   let i = 1;
   while (i < words.length && words[i].startsWith('-'))
     i += GIT_OPTIONS_WITH_VALUE.has(words[i]) ? 2 : 1;
-  if (words[i] !== 'push') return null;
-  const args = words.slice(i + 1);
+  const directory = words.indexOf('-C');
+  const dir = directory > 0 && directory < i ? pathOf(words[directory + 1]) : '.';
+  return { verb: words[i], args: words.slice(i + 1), dir };
+}
+
+function gitPush(cmd) {
+  const git = gitCommand(cmd);
+  if (git?.verb !== 'push') return null;
+  const { args } = git;
   const options = args.filter((w) => w.startsWith('-'));
   const [remote, ...refspecs] = args.filter(
     (w, j) => !w.startsWith('-') && !/^(-o|--push-option|--repo)$/.test(args[j - 1]),
   );
   if (remote && LOCAL_REMOTE.test(remote)) return null;
-  const directory = words.indexOf('-C');
-  return { options, refspecs, dir: directory > 0 && directory < i ? words[directory + 1] : '.' };
+  return { options, refspecs, dir: git.dir };
+}
+
+function checkedOutBranch(cmd) {
+  const git = gitCommand(cmd);
+  if (!/^(checkout|switch)$/.test(git?.verb) || git.dir !== '.' || git.args.includes('--'))
+    return undefined;
+  const { args } = git;
+  const created = args.findIndex((w) => /^(-[bBcC]|--(create|force-create|orphan))$/.test(w));
+  const named = args.filter((w) => !w.startsWith('-'));
+  if (created >= 0) return args[created + 1];
+  if (args.includes('--detach')) return '';
+  if (args.some((w) => /^(-t|--track)$/.test(w))) return named[0]?.replace(/^[^/]+\//, '');
+  return named.length === 1 && named[0] !== '.' ? named[0] : undefined;
 }
 
 function pushTargets(cmd, ctx) {
   const push = gitPush(cmd);
   if (!push) return [];
-  const branch = () => currentBranch(resolve(ctx.cwd, push.dir));
+  const branch = () =>
+    push.dir === '.' && ctx.branch !== undefined
+      ? ctx.branch
+      : currentBranch(resolve(ctx.cwd, push.dir));
   if (push.refspecs.length === 0)
     return push.options.some((o) => /^--(all|branches)$/.test(o)) ? ['main'] : [branch()];
   return push.refspecs.map((spec) => {
@@ -363,6 +394,7 @@ function deploys(cmd, ctx) {
   return (
     (tool === 'npm' && verbs.includes('publish') && verbs[0] !== 'run') ||
     isGh(cmd, 'release', /^(create|upload)$/) ||
+    apiWrites(cmd, ctx, API.publish) ||
     (push !== null &&
       (push.options.some((o) => /^--(follow-)?tags$/.test(o)) ||
         push.refspecs.some((s) => RELEASE_TAG.test(s.split(':').at(-1)))))
@@ -395,7 +427,9 @@ function readsKeyFile(cmd) {
   if (
     isGh(cmd, 'auth', 'token') ||
     (isGh(cmd, 'auth', 'status') && args.some((w) => /^(-[a-z]*t[a-z]*|--show-token)$/.test(w))) ||
-    (isGh(cmd, 'config', 'get') && args.includes('oauth_token'))
+    (isGh(cmd, 'config', 'get') && args.includes('oauth_token')) ||
+    (isGh(cmd, 'auth', 'git-credential') && args.includes('get')) ||
+    (gitCommand(cmd)?.verb === 'credential' && words.includes('fill'))
   )
     return true;
   const redirected = words.some(
@@ -407,7 +441,10 @@ function readsKeyFile(cmd) {
   const operands = words
     .slice(1)
     .filter(
-      (w, i, rest) => !w.startsWith('-') && !/^\d*>/.test(w) && !/^\d*>>?$/.test(rest[i - 1] ?? ''),
+      (w, i, rest) =>
+        !w.startsWith('-') &&
+        !/^\d*>/.test(w) &&
+        !/^(\d*>>?|-e|--regexp|--expression)$/.test(rest[i - 1] ?? ''),
     );
   const patternGiven = words.some((w) => PATTERN_OPTION.test(w));
   const files = PATTERN_FIRST.has(name) && !patternGiven ? operands.slice(1) : operands;
@@ -431,11 +468,18 @@ export function judge(input, { env = process.env, home = homedir(), rules = RULE
     home,
     cwd: typeof input.cwd === 'string' ? input.cwd : process.cwd(),
   };
+  const scopes = [];
   for (const raw of commands) {
+    if (raw === ENTER) scopes.push({ cwd: ctx.cwd, branch: ctx.branch });
+    if (raw === LEAVE) Object.assign(ctx, scopes.pop());
     const words = withoutPrefixes(raw);
-    if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-')
-      ctx.cwd = resolve(ctx.cwd, (words[1] ?? home).replace(/^~(?=\/|$)/, home));
+    if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-') {
+      ctx.cwd = resolve(ctx.cwd, pathOf(words[1] ?? home).replace(/^~(?=\/|$)/, home));
+      ctx.branch = undefined;
+    }
     const cmd = { words, line: words.join(' ') };
+    const checkout = checkedOutBranch(cmd);
+    if (checkout !== undefined) ctx.branch = checkout;
     const rule = rules.find((candidate) => candidate.refuses(cmd, ctx));
     if (rule) return rule;
   }
