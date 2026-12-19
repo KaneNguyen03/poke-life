@@ -41,6 +41,9 @@ export function AdminLayout() {
           <NavLink to="/admin/orders" className={ADMIN_LINK}>
             {t('admin.orders.title')}
           </NavLink>
+          <NavLink to="/admin/catalog" className={ADMIN_LINK}>
+            {t('admin.catalog.title')}
+          </NavLink>
         </nav>
       </div>
       <Outlet />
