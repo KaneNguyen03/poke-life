@@ -1,0 +1,69 @@
+# m06-check-octet-length: CHECK counts bytes (octet_length)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma/schema.int.test.ts
+load 3.7 waited 0s
+
+diff --git a/apps/api/prisma/migrations/20261219195646_chat/migration.sql b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+index a5cfc1fd..8539ab97 100644
+--- a/apps/api/prisma/migrations/20261219195646_chat/migration.sql
++++ b/apps/api/prisma/migrations/20261219195646_chat/migration.sql
+@@ -44,4 +44,4 @@ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_thread_id_fkey" FOREIG
+ -- AddForeignKey
+ ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ 
+-ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (char_length("body") BETWEEN 1 AND 2000);
++ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_body_length" CHECK (octet_length("body") BETWEEN 1 AND 2000);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (33 tests | 1 failed) 2769ms
+   ❯ CHECK constraints (design §5.3) (32)
+     × accepts the valid rows the rejection cases start from 479ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 32 passed (33)
+   Start at  23:04:56
+   Duration  3.18s (tests 94%, import 5%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > accepts the valid rows the rejection cases start from
+AssertionError: promise rejected "PrismaClientKnownRequestError{ …(7) }" instead of resolving
+ ❯ accept src/modules/prisma/schema.int.test.ts:235:56
+    233|   // Controls use keys of their own, so a dropped CHECK lets the match…
+    234|   it('accepts the valid rows the rejection cases start from', async ()…
+    235|     const accept = (write: Promise<unknown>) => expect(write).resolves…
+       |                                                        ^
+    236|     const fresh = await db.prisma.ingredient.create({ data: ingredient…
+    237|     const freshOrder = await db.prisma.order.create({ data: order() });
+ ❯ src/modules/prisma/schema.int.test.ts:254:11
+
+Caused by: PrismaClientKnownRequestError: 
+Invalid `prisma.chatMessage.create()` invocation:
+
+
+Database error. Code: `23514`. Message: `new row for relation "chat_messages" violates check constraint "chat_messages_body_length"`
+ ❯ vn.handleRequestError ../../node_modules/@prisma/client/runtime/client.js:65:8640
+ ❯ vn.handleAndLogRequestError ../../node_modules/@prisma/client/runtime/client.js:65:7929
+ ❯ vn.request ../../node_modules/@prisma/client/runtime/client.js:65:7636
+ ❯ a ../../node_modules/@prisma/client/runtime/client.js:99:6921
+ ❯ src/modules/prisma/schema.int.test.ts:254:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'P2039', meta: { modelName: 'ChatMessage', driverAdapterError: { stack: 'DriverAdapterError: new row for relation "chat_messages" violates check constraint "chat_messages_body_length"
+    at PrismaPgAdapter.onError (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:666:11)
+    at PrismaPgAdapter.performIO (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:661:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PrismaPgAdapter.queryRaw (file://<scratch>/clone/node_modules/@prisma/adapter-pg/dist/index.mjs:595:30)
+    at async <scratch>/clone/node_modules/@prisma/client/runtime/client.js:11:70479
+    at async e.interpretNode (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:11:70920)
+    at async e.interpretNode (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:11:71857)
+    at async e.run (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:11:69273)
+    at async e.execute (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:57:815)
+    at async yr.request (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:58:2425)', message: 'new row for relation "chat_messages" violates check constraint "chat_messages_body_length"', name: 'DriverAdapterError', cause: { originalCode: '23514', originalMessage: 'new row for relation "chat_messages" violates check constraint "chat_messages_body_length"', kind: 'postgres', code: '23514', severity: 'ERROR', message: 'new row for relation "chat_messages" violates check constraint "chat_messages_body_length"', detail: 'Failing row contains (44388868-478a-4c0d-9936-ed494b1a9ead, fc45e798-0cf5-4e52-8e72-36b15c3117a0, 9276e302-743f-4d28-93c2-09bee627fba5, ệệệệệệệệệệệệệệệệệệệệệ..., 2026-12-19 23:04:59.207).', column: undefined, hint: undefined }, constructor: 'Function<DriverAdapterError>', toString: 'Function<toString>' } }, clientVersion: '7.10.1', batchRequestIdx: undefined }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 5s

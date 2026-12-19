@@ -1,0 +1,57 @@
+# m17-empty-threads-listed: inbox lists threads with no message
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.03 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 08be2186..eaea302d 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -96,7 +96,6 @@ export class ChatService {
+     const threads = await this.prisma.chatThread.findMany({
+       where: {
+         ...scopeFor(actor, 'read'),
+-        lastMessageAt: { not: null },
+         ...(after.length > 0 && { OR: after }),
+       },
+       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 1 failed) 4953ms
+   ❯ chat (17)
+     ❯ HTTP (7)
+       × shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404 190ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  23:05:11
+   Duration  7.02s (tests 75%, import 16%, transform 8%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "01a2908d-6674-7cc6-a4bd-a6c05c203207",
++   "01a2908d-6c91-7ec9-a5db-299bed44249e",
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:433:45
+    431|       expect(await listed('realAdmin')).toEqual(expect.arrayContaining…
+    432|       expect(await listed('sandbox1Admin')).toEqual([thread1, seed].so…
+    433|       expect(await listed('sandbox2Admin')).toEqual([seed]);
+       |                                             ^
+    434|       const messages = (admin: Caller | undefined, thread: string) =>
+    435|         get(admin && actors[admin], `/admin/chat/threads/${thread}/mes…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 8s

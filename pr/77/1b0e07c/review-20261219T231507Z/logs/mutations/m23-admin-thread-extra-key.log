@@ -1,0 +1,212 @@
+# m23-admin-thread-extra-key: admin thread rows carry an extra sandboxId
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.75 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 08be2186..5bd45110 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -108,6 +108,7 @@ export class ChatService {
+       lastMessageAt: iso(thread.lastMessageAt),
+       unread: unread(thread.lastMessageAt, thread.staffReadAt),
+       customer: thread.customer,
++      sandboxId: thread.sandboxId,
+     }));
+   }
+ 
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 3 failed) 5420ms
+   ❯ chat (17)
+     ❯ HTTP (7)
+       × shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404 115ms
+       × marks a thread unread for the side that has not read the latest message, and read once that side reads the messages 99ms
+       × pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice 251ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 14 passed (17)
+   Start at  23:05:26
+   Duration  7.43s (tests 79%, import 14%, transform 7%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      0
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      1
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      2
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      3
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      4
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  }
+]
+ ❯ inboxOf src/modules/chat/chat.int.test.ts:92:35
+     90|     chatMessageSchema.array().parse((await get(actor, path)).body);
+     91|   const inboxOf = async (admin: Actor, query = '') =>
+     92|     adminChatThreadSchema.array().parse((await get(admin, `/admin/chat…
+       |                                   ^
+     93|
+     94|   async function threadOf(customer: Actor): Promise<string> {
+ ❯ listed src/modules/chat/chat.int.test.ts:430:10
+ ❯ src/modules/chat/chat.int.test.ts:431:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > marks a thread unread for the side that has not read the latest message, and read once that side reads the messages
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      0
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      1
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      2
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      3
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      4
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      5
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  }
+]
+ ❯ inboxOf src/modules/chat/chat.int.test.ts:92:35
+     90|     chatMessageSchema.array().parse((await get(actor, path)).body);
+     91|   const inboxOf = async (admin: Actor, query = '') =>
+     92|     adminChatThreadSchema.array().parse((await get(admin, `/admin/chat…
+       |                                   ^
+     93|
+     94|   async function threadOf(customer: Actor): Promise<string> {
+ ❯ unreadForStaff src/modules/chat/chat.int.test.ts:460:10
+ ❯ src/modules/chat/chat.int.test.ts:466:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      0
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "sandboxId"
+    ],
+    "path": [
+      1
+    ],
+    "message": "Unrecognized key: \"sandboxId\""
+  }
+]
+ ❯ inboxOf src/modules/chat/chat.int.test.ts:92:35
+     90|     chatMessageSchema.array().parse((await get(actor, path)).body);
+     91|   const inboxOf = async (admin: Actor, query = '') =>
+     92|     adminChatThreadSchema.array().parse((await get(admin, `/admin/chat…
+       |                                   ^
+     93|
+     94|   async function threadOf(customer: Actor): Promise<string> {
+ ❯ src/modules/chat/chat.int.test.ts:509:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+exit 1 (killed) 8s

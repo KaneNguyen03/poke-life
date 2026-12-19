@@ -1,0 +1,13 @@
+$ psql: ALTER TABLE chat_messages ADD CONSTRAINT qa_probe_fail CHECK (body <> 'QA-STORE-FAIL-7f3a') NOT VALID
+ALTER TABLE
+$ probe.mjs storefail (R sends the refused body, waits up to 8 s for the ack)
+ack {"ok":false,"code":"INTERNAL"} after ms 18
+exception events []
+still connected true
+next send ok:01a29090
+exit=0
+rows stored with that body: 0
+ALTER TABLE
+--- API log lines written during the probe:
+[Nest] 1554055  - 12/19/2026, 11:11:18 PM   ERROR [ChatGateway] chat_send_failed code=P2039 error=PrismaClientKnownRequestError
+--- body in API log: 0 line(s); driver detail (Failing row / violates): 0 line(s)

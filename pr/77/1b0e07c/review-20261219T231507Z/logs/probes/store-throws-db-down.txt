@@ -1,0 +1,28 @@
+$ scripts/docker.sh compose -f infra/compose.dev.yml stop db
+ Container <db-project>-db-1 Stopping 
+ Container <db-project>-db-1 Stopped 
+exit=0
+$ probe.mjs storefail (R sends while the database is stopped, waits up to 8 s for the ack)
+ack {"ok":false,"code":"INTERNAL"} after ms 4
+exception events []
+still connected true
+next send INTERNAL
+exit=0
+$ scripts/docker.sh compose -f infra/compose.dev.yml start db
+ Container <db-project>-db-1 Starting 
+ Container <db-project>-db-1 Started 
+exit=0
+--- API log lines from ChatGateway during the probe:
+[Nest] 1554055  - 12/19/2026, 11:11:37 PM   ERROR [ChatGateway] chat_send_failed code=P1001 error=PrismaClientKnownRequestError
+[Nest] 1554055  - 12/19/2026, 11:11:37 PM   ERROR [ChatGateway] chat_send_failed code=P1001 error=PrismaClientKnownRequestError
+--- body in API log: 0 line(s)
+$ after db start: readyz
+{"status":"ok"}
+$ probe.mjs storefail with a normal body (recovery)
+ack {"ok":true,"message":{"id":"01a29093-866c-7f8a-8a97-cb0f4f893e28","threadId":"01a29090-f275-7f8e-9ce2-8be81efa0d2c","fromStaff":false,"body":"QA-after-restart","createdAt":"2026-12-19T23:11:57.036Z"}} after ms 36
+exception events []
+still connected true
+next send ok:01a29090
+$ psql: rows with the probe bodies
+after the failure|2
+QA-after-restart|1

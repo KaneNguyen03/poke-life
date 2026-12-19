@@ -1,0 +1,30 @@
+# n3-fresh-generator-per-message: each message id from a fresh ascendingIds() (plain v7)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int --project unit src/modules/chat/chat.int.test.ts src/modules/chat/chat.service.test.ts
+load 5.49 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 08be2186..6c6c9332 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -143,7 +143,7 @@ export class ChatService {
+     const [message] = await this.prisma.$transaction([
+       this.prisma.chatMessage.create({
+         data: {
+-          id: this.nextMessageId(),
++          id: ascendingIds()(),
+           threadId: thread.id,
+           senderId: actor.userId,
+           body,
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Start at  23:06:26
+   Duration  7.50s (tests 73%, import 20%, transform 7%)
+
+
+exit 0 (SURVIVED) 8s

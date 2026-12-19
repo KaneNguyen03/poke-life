@@ -1,0 +1,60 @@
+# n2-failure-log-holds-message: the failure log line carries the error's message
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.53 waited 30s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index 29ed9e16..e9f8e9c4 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -59,7 +59,7 @@ export class ChatGateway {
+     try {
+       sent = await this.chat.send(actor, parsed.data);
+     } catch (error) {
+-      this.logger.error(failure(error));
++      this.logger.error(`${failure(error)} ${error instanceof Error ? error.message : String(error)}`);
+       return { ok: false, code: 'INTERNAL' };
+     }
+     if (!sent) return { ok: false, code: 'NOT_FOUND' };
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 1 failed) 3912ms
+   ❯ chat (17)
+     ❯ chat.send and chat.message (9)
+       × acks INTERNAL when the store fails, stores and sends nothing, and logs no part of the message 340ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  23:06:19
+   Duration  5.87s (tests 70%, import 20%, transform 10%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > acks INTERNAL when the store fails, stores and sends nothing, and logs no part of the message
+AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    [
+-     "chat_send_failed code=P2010 error=PrismaClientKnownRequestError",
++     "chat_send_failed code=P2010 error=PrismaClientKnownRequestError Failing row contains (QA-SECRET-BODY).",
+    ],
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:218:33
+    216|       expect(await schema.prisma.chatMessage.count()).toBe(before);
+    217|       expect(admin).toEqual([]);
+    218|       expect(logged.mock.calls).toEqual([
+       |                                 ^
+    219|         ['chat_send_failed code=P2010 error=PrismaClientKnownRequestEr…
+    220|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 6s

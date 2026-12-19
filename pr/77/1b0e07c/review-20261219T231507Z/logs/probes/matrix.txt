@@ -1,0 +1,45 @@
+$ probe.mjs matrix
+signed-out socket connect_error UNAUTHENTICATED | bad token socket connect_error UNAUTHENTICATED
+A logout 204 | A refresh after logout 401 REFRESH_REUSED
+A new socket with the same access token after logout connected
+waiting 10.5 s so no sender has a hit in the window
+┌─────────┬────────┬────────┬─────────────┬─────────────┬──────────────────────────────┬──────────────────────────────┬────────┐
+│ (index) │ sender │ target │ ack         │ expect      │ received                     │ expectReceived               │ result │
+├─────────┼────────┼────────┼─────────────┼─────────────┼──────────────────────────────┼──────────────────────────────┼────────┤
+│ 0       │ 'A'    │ 'none' │ 'tA'        │ 'tA'        │ 'A A-after-logout adm1 real' │ 'A A-after-logout adm1 real' │ 'pass' │
+│ 1       │ 'A'    │ 'tA'   │ 'tA'        │ 'tA'        │ 'A A-after-logout adm1 real' │ 'A A-after-logout adm1 real' │ 'pass' │
+│ 2       │ 'A'    │ 'tB'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 3       │ 'A'    │ 'tR'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 4       │ 'A'    │ 'tX'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 5       │ 'B'    │ 'none' │ 'tB'        │ 'tB'        │ 'B adm2 real'                │ 'B adm2 real'                │ 'pass' │
+│ 6       │ 'B'    │ 'tA'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 7       │ 'B'    │ 'tB'   │ 'tB'        │ 'tB'        │ 'B adm2 real'                │ 'B adm2 real'                │ 'pass' │
+│ 8       │ 'B'    │ 'tR'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 9       │ 'B'    │ 'tX'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 10      │ 'R'    │ 'none' │ 'tR'        │ 'tR'        │ 'R real'                     │ 'R real'                     │ 'pass' │
+│ 11      │ 'R'    │ 'tA'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 12      │ 'R'    │ 'tB'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 13      │ 'R'    │ 'tR'   │ 'tR'        │ 'tR'        │ 'R real'                     │ 'R real'                     │ 'pass' │
+│ 14      │ 'R'    │ 'tX'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 15      │ 'adm1' │ 'none' │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 16      │ 'adm1' │ 'tA'   │ 'tA'        │ 'tA'        │ 'A A-after-logout adm1 real' │ 'A A-after-logout adm1 real' │ 'pass' │
+│ 17      │ 'adm1' │ 'tB'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 18      │ 'adm1' │ 'tR'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 19      │ 'adm1' │ 'tX'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 20      │ 'adm2' │ 'none' │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 21      │ 'adm2' │ 'tA'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 22      │ 'adm2' │ 'tB'   │ 'tB'        │ 'tB'        │ 'B adm2 real'                │ 'B adm2 real'                │ 'pass' │
+│ 23      │ 'adm2' │ 'tR'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 24      │ 'adm2' │ 'tX'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 25      │ 'real' │ 'none' │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+│ 26      │ 'real' │ 'tA'   │ 'tA'        │ 'tA'        │ 'A A-after-logout adm1 real' │ 'A A-after-logout adm1 real' │ 'pass' │
+│ 27      │ 'real' │ 'tB'   │ 'tB'        │ 'tB'        │ 'B adm2 real'                │ 'B adm2 real'                │ 'pass' │
+│ 28      │ 'real' │ 'tR'   │ 'tR'        │ 'tR'        │ 'R real'                     │ 'R real'                     │ 'pass' │
+│ 29      │ 'real' │ 'tX'   │ 'NOT_FOUND' │ 'NOT_FOUND' │ ''                           │ ''                           │ 'pass' │
+└─────────┴────────┴────────┴─────────────┴─────────────┴──────────────────────────────┴──────────────────────────────┴────────┘
+chat.send x receivers rows 30 fails 0
+anon/garbage sockets received 0
+A socket after logout chat.send ok:01a29090
+spoof acks {"AasB":"ok:01a29090","adm2AsSandbox1":"NOT_FOUND","BintoA":"NOT_FOUND"}
+spoof receipts ["A:spoof A as B","A-after-logout:spoof A as B","real:spoof A as B","adm1:spoof A as B"]
+exit=0

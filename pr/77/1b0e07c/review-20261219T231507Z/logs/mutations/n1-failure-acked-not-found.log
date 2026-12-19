@@ -1,0 +1,59 @@
+# n1-failure-acked-not-found: a failed store acks NOT_FOUND instead of INTERNAL
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.88 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index 29ed9e16..46de2933 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -60,7 +60,7 @@ export class ChatGateway {
+       sent = await this.chat.send(actor, parsed.data);
+     } catch (error) {
+       this.logger.error(failure(error));
+-      return { ok: false, code: 'INTERNAL' };
++      return { ok: false, code: 'NOT_FOUND' };
+     }
+     if (!sent) return { ok: false, code: 'NOT_FOUND' };
+     const { customerId, sandboxId } = sent.thread;
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 1 failed) 9485ms
+   ❯ chat (17)
+     ❯ chat.send and chat.message (9)
+       × acks INTERNAL when the store fails, stores and sends nothing, and logs no part of the message 612ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  23:05:36
+   Duration  12.33s (tests 80%, import 14%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > acks INTERNAL when the store fails, stores and sends nothing, and logs no part of the message
+AssertionError: expected { ok: false, code: 'NOT_FOUND' } to deeply equal { ok: false, code: 'INTERNAL' }
+
+- Expected
++ Received
+
+  {
+-   "code": "INTERNAL",
++   "code": "NOT_FOUND",
+    "ok": false,
+  }
+
+ ❯ src/modules/chat/chat.int.test.ts:211:71
+    209|       const admin = received(await connected(actors.realAdmin));
+    210|       const before = await schema.prisma.chatMessage.count();
+    211|       expect(await send(await connected(actors.customerA), { body })).…
+       |                                                                       ^
+    212|         ok: false,
+    213|         code: 'INTERNAL',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 14s

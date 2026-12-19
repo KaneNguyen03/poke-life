@@ -1,0 +1,72 @@
+# m15-seed-broadcast-real-only: a seed thread's chat.message to admins:real only
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 4.28 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.gateway.ts b/apps/api/src/modules/chat/chat.gateway.ts
+index 29ed9e16..a35888aa 100644
+--- a/apps/api/src/modules/chat/chat.gateway.ts
++++ b/apps/api/src/modules/chat/chat.gateway.ts
+@@ -9,6 +9,7 @@ import { CHAT_MESSAGE, CHAT_SEND, chatSendSchema, type ChatSendAck } from '@poke
+ import { Prisma } from '@prisma/client';
+ import { Clock } from '../../common/clock.js';
+ import { REAL_SCOPE } from '../../common/order-watch.js';
++import { SEED_SANDBOX_ID } from '../demo/sandbox.constants.js';
+ import { RateLimiter } from '../http/rate-limiter.js';
+ import {
+   adminRoom,
+@@ -64,7 +65,7 @@ export class ChatGateway {
+     }
+     if (!sent) return { ok: false, code: 'NOT_FOUND' };
+     const { customerId, sandboxId } = sent.thread;
+-    const scopes = sandboxId === null ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
++    const scopes = sandboxId === null || sandboxId === SEED_SANDBOX_ID ? [REAL_SCOPE] : [REAL_SCOPE, sandboxId];
+     this.server
+       .to([userRoom(customerId), ...scopes.map(adminRoom)])
+       .emit(CHAT_MESSAGE, sent.message);
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 1 failed) 6663ms
+   ❯ chat (17)
+     ❯ chat.send and chat.message (9)
+       × delivers a seed-sandbox customer’s message to the real admin and to every sandbox admin, whose read scope covers it, and to no other customer 2161ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  23:05:01
+   Duration  8.89s (tests 82%, import 13%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a seed-sandbox customer’s message to the real admin and to every sandbox admin, whose read scope covers it, and to no other customer
+AssertionError: expected [ 1, +0, +0 ] to deeply equal [ 1, 1, 1 ]
+
+- Expected
++ Received
+
+  [
+    1,
+-   1,
+-   1,
++   0,
++   0,
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:195:10
+    193|       await expect
+    194|         .poll(() => admins.map(({ length }) => length), { timeout: 2_0…
+    195|         .toEqual([1, 1, 1]);
+       |          ^
+    196|       await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+    197|       expect(customers).toEqual([[], []]);
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/modules/chat/chat.int.test.ts:193:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 10s

@@ -1,0 +1,437 @@
+# m22-message-view-extra-key: messages carry an extra senderId
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.03 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 08be2186..581d12af 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -51,7 +51,8 @@ function messageView(message: ChatMessage, customerId: string): ChatMessageView
+     fromStaff: message.senderId !== customerId,
+     body: message.body,
+     createdAt: message.createdAt.toISOString(),
+-  };
++    senderId: message.senderId,
++  } as ChatMessageView;
+ }
+ 
+ @Injectable()
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 14 failed) 3081ms
+   ❯ chat (17)
+     ❯ chat.send and chat.message (9)
+       × delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing 494ms
+       × delivers a real customer’s message to the real admin and to no sandbox admin 231ms
+       × delivers a seed-sandbox customer’s message to the real admin and to every sandbox admin, whose read scope covers it, and to no other customer 165ms
+       × lists messages stored in one millisecond in the order they were sent 24ms
+       × answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token 93ms
+       × accepts a body of exactly 2,000 characters and trims the spaces around it 37ms
+       × ignores a spoofed senderId: the sender is the socket’s user 42ms
+       × refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first 36ms
+     ❯ HTTP (7)
+       × gives each customer their own thread and messages only, refuses admins the customer routes with 403 and anonymous callers with 401 22ms
+       × shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404 12ms
+       × marks a thread unread for the side that has not read the latest message, and read once that side reads the messages 22ms
+       × lists messages newest first, at most limit a page, and continues after the cursor 27ms
+       × pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice 32ms
+     × cleanup of a sandbox whose customer, guest admin and the real admin have all sent messages succeeds and leaves no rows behind 28ms
+
+ Test Files  1 failed (1)
+      Tests  14 failed | 3 passed (17)
+     Errors  1 error
+   Start at  23:05:19
+   Duration  5.24s (tests 62%, import 27%, transform 11%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:151:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a real customer’s message to the real admin and to no sandbox admin
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:177:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > delivers a seed-sandbox customer’s message to the real admin and to every sandbox admin, whose read scope covers it, and to no other customer
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:192:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > lists messages stored in one millisecond in the order they were sent
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:227:41
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:315:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > accepts a body of exactly 2,000 characters and trims the spaces around it
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:345:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > ignores a spoofed senderId: the sender is the socket’s user
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:354:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > chat.send and chat.message > refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:383:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > gives each customer their own thread and messages only, refuses admins the customer routes with 403 and anonymous callers with 401
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:402:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:422:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > marks a thread unread for the side that has not read the latest message, and read once that side reads the messages
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:465:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > lists messages newest first, at most limit a page, and continues after the cursor
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:484:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:507:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/14]⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > cleanup of a sandbox whose customer, guest admin and the real admin have all sent messages succeeds and leaves no rows behind
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [
+      "message"
+    ],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ send src/modules/chat/chat.int.test.ts:80:23
+     78|
+     79|   const send = async (socket: ClientSocket, body: unknown): Promise<An…
+     80|     chatSendAckSchema.parse(await socket.timeout(5_000).emitWithAck(CH…
+       |                       ^
+     81|
+     82|   async function settle(seen: () => number, count = 1): Promise<void> {
+ ❯ src/modules/chat/chat.int.test.ts:547:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/14]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+ZodError: [
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]
+ ❯ Socket.<anonymous> src/modules/chat/chat.int.test.ts:75:70
+     73|   function received(socket: ClientSocket): ChatMessageView[] {
+     74|     const seen: ChatMessageView[] = [];
+     75|     socket.on(CHAT_MESSAGE, (message) => seen.push(chatMessageSchema.p…
+       |                                                                      ^
+     76|     return seen;
+     77|   }
+ ❯ Emitter.emit ../../node_modules/@socket.io/component-emitter/lib/cjs/index.js:143:20
+ ❯ Socket.emitEvent ../../node_modules/socket.io-client/build/esm-debug/socket.js:551:20
+ ❯ Socket.onevent ../../node_modules/socket.io-client/build/esm-debug/socket.js:538:18
+ ❯ Socket.onpacket ../../node_modules/socket.io-client/build/esm-debug/socket.js:507:22
+ ❯ Emitter.emit ../../node_modules/@socket.io/component-emitter/lib/cjs/index.js:143:20
+ ❯ ../../node_modules/socket.io-client/build/esm-debug/manager.js:217:18
+ ❯ process.processTicksAndRejections node:internal/process/task_queues:89:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { _zod: { def: [ { code: 'unrecognized_keys', keys: [ 'senderId' ], path: [], message: 'Unrecognized key: "senderId"' } ], constr: 'Function<ZodError>', traits: { constructor: 'Function<Set>', has: 'Function<has>', add: 'Function<add>', delete: 'Function<delete>', difference: 'Function<difference>', clear: 'Function<clear>', entries: 'Function<entries>', forEach: 'Function<forEach>', intersection: 'Function<intersection>', isSubsetOf: 'Function<isSubsetOf>', isSupersetOf: 'Function<isSupersetOf>', isDisjointFrom: 'Function<isDisjointFrom>', size: 2, symmetricDifference: 'Function<symmetricDifference>', union: 'Function<union>', values: 'Function<values>', keys: 'Function<values>' }, message: '[
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "senderId"
+    ],
+    "path": [],
+    "message": "Unrecognized key: \"senderId\""
+  }
+]' }, issues: [ { code: 'unrecognized_keys', keys: [ 'senderId' ], path: [], message: 'Unrecognized key: "senderId"' } ], format: 'Function<anonymous>', flatten: 'Function<anonymous>', addIssue: 'Function<anonymous>', addIssues: 'Function<anonymous>', isEmpty: false }
+This error originated in "src/modules/chat/chat.int.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+exit 1 (killed) 6s

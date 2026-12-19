@@ -1,0 +1,58 @@
+# n6-cursor-ignored: inbox cursor parsed but ignored
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.07 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 08be2186..c993d6ab 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -97,7 +97,7 @@ export class ChatService {
+       where: {
+         ...scopeFor(actor, 'read'),
+         lastMessageAt: { not: null },
+-        ...(after.length > 0 && { OR: after }),
++        ...(after.length < 0 && { OR: after }),
+       },
+       orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+       include: { customer: { select: { id: true, name: true } } },
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| src/modules/chat/chat.int.test.ts (17 tests | 1 failed) 4947ms
+   ❯ chat (17)
+     ❯ HTTP (7)
+       × pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice 202ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 16 passed (17)
+   Start at  23:06:54
+   Duration  6.56s (tests 78%, import 16%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/chat/chat.int.test.ts > chat > HTTP > pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice
+AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+-   "fa85a252-40e7-4ff3-978f-c96b3f897c11",
++   "af7bb7ec-3dba-4e12-ad41-e0d6132a3e6e",
+  ]
+
+ ❯ src/modules/chat/chat.int.test.ts:516:55
+    514|       const cursor = encodeURIComponent(`${last?.lastMessageAt ?? ''}_…
+    515|       const next = await inboxOf(admin, `?limit=1&cursor=${cursor}`);
+    516|       expect(next.map(({ customer }) => customer.id)).toEqual([oldest.…
+       |                                                       ^
+    517|       expect((await get(admin, '/admin/chat/threads?cursor=not-a-curso…
+    518|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1 (killed) 7s

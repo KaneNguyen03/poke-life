@@ -1,0 +1,30 @@
+# n4-cursor-lte: inbox cursor keeps rows at the cursor time (lt -> lte)
+$ cd apps/api && node ../../scripts/dev-env.mjs vitest run --project int src/modules/chat/chat.int.test.ts
+load 5.11 waited 0s
+
+diff --git a/apps/api/src/modules/chat/chat.service.ts b/apps/api/src/modules/chat/chat.service.ts
+index 08be2186..af54f6cd 100644
+--- a/apps/api/src/modules/chat/chat.service.ts
++++ b/apps/api/src/modules/chat/chat.service.ts
+@@ -92,7 +92,7 @@ export class ChatService {
+   ): Promise<AdminChatThreadView[]> {
+     const [at, id] = cursor ?? [];
+     const after =
+-      at && id ? [{ lastMessageAt: { lt: at } }, { lastMessageAt: at, id: { lt: id } }] : [];
++      at && id ? [{ lastMessageAt: { lte: at } }, { lastMessageAt: at, id: { lt: id } }] : [];
+     const threads = await this.prisma.chatThread.findMany({
+       where: {
+         ...scopeFor(actor, 'read'),
+
+---- output
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  23:06:35
+   Duration  6.98s (tests 80%, import 14%, transform 5%)
+
+
+exit 0 (SURVIVED) 7s
