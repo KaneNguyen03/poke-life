@@ -1,0 +1,33 @@
+control-2 exit=0 self-test: 349/349 passed seconds=404 start-load=5.53
+control-3 exit=0 self-test: 349/349 passed seconds=452 start-load=4.40
+Q4 exit=1 self-test: 348/349 passed seconds=441 start-load=5.48
+    Q4 | FAIL S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it (got 0 0, want 3 1)
+Q6 exit=1 self-test: 348/349 passed seconds=495 start-load=5.09
+    Q6 | FAIL S3 a fixture search that can never succeed stops at its bound and fails the suite by name, within seconds (got FAIL fx could not build the zlibtail fixture (exit 124)
+    Q6 | FAIL fx could not build the zlibtail fixture (exit 1)
+Q7 exit=1 self-test: 348/349 passed seconds=670 start-load=6.00
+    Q7 | FAIL S3 the fixture never depends on the token it is given: one that no deflate can carry without a NUL still builds (got fx zlibtail: no NUL-free deflate in 1000 tries
+    Q7 | FAIL fx could not build the zlibtail fixture (exit 1)
+Q8 exit=1 self-test: 348/349 passed seconds=612 start-load=5.14
+    Q8 | FAIL S3 a fixture build that hangs is stopped at fx's time limit and fails the suite by name (got fail=0 0, want FAIL fx could not build the zlibtail fixture (exit 124)
+S1-out exit=1 self-test: 329/349 passed seconds=536 start-load=5.09
+    S1-out | FAIL M2 saving other content to an existing folder exits 1: it is never overwritten (got 1 0, want 1 1)
+    S1-out | FAIL saving the same files to a folder that holds them byte for byte reports saved (exit 0) and commits nothing (got 1 0 0, want 0 1 0)
+    S1-out | FAIL N3 a folder whose own .gitignore hides every file is refused, not reported as nothing changed: what git would commit is compared with what the scan read (got 0 0, want 3 1)
+    S1-out | FAIL S1 a pre-commit hook set through the caller's environment to rewrite a file after the scan never runs: the save is clean (got 3 0, want 0 0)
+    S1-out | FAIL S1 a commit-msg hook set through the caller's environment to append to the message never runs (got 3 0, want 0 0)
+    S1-out | FAIL S1 a pre-commit hook set through the caller's environment to add an entry the scan never saw never runs (got 3 0, want 0 0)
+    S1-out | FAIL S1 a pre-push hook set through the caller's environment never runs: it cannot push a commit of its own, and the remote holds no token (got 1 1, want 0 0)
+    S1-out | FAIL S1 a post-commit hook set through the caller's environment never runs: it cannot hide a commit behind a replace ref, and the remote holds no token (got 0 1, want 0 0)
+    S1-out | FAIL S1 GIT_EXEC_PATH from the caller's environment never reaches git: a git-receive-pack of its own does not run, and the remote holds no token (got 0 1, want 0 0)
+    S1-out | FAIL N1 an honest CRLF log is saved byte for byte when the caller's environment carries core.autocrlf=true (got 3 1, want 0 0)
+    S1-out | FAIL N1 an honest .log file is saved when the caller's environment carries an ignore rule (got 0 1, want 0 0)
+    S1-out | FAIL a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked (got 0 1 0, want 1 0 1)
+    S1-out | FAIL K4 a push that lands while the remote then cannot be read exits 1 and says the remote could not be asked, not that it does not hold the commit (got 0 0 0 landed, want 1 1 0 landed)
+    S1-out | FAIL K4 and the same save run again reports saved (exit 0): the folder is there byte for byte (got 1 0 1, want 0 1 1)
+    S1-out | FAIL L7 a fetch that the server answers with 503 every time after a landed push exits 1 and says the remote could not be asked (got 128 0 , want 1 1 landed)
+    S1-out | FAIL a commit with a parent besides the tip it was made on is refused: a git that adds one holding a token stands in for any route to it (got 0 0 1, want 3 1 0)
+    S1-out | FAIL S4 a commit whose file is not the one scanned is refused: a git that changes a staged file stands in for any route to it (got 3 1 1, want 3 1 0)
+    S1-out | FAIL S4 a commit that gains an entry the scan never saw is refused: a git that stages one holding a token stands in for any route to it (got 3 1 1, want 3 1 0)
+    S1-out | FAIL S3 outside GitHub Actions git gets the gh login from the caller's own gh folder, through the GH_CONFIG_DIR the script passes (stopped before any push) (got 9 0, want 9 1)
+    S1-out | FAIL SF-A no fake token made by this test is in any of them (got 1, want 0)
