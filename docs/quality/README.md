@@ -218,8 +218,9 @@ findings a correct review must report ([Review cases](../../evals/review/README.
 verdict record of each review, scores every case, and writes one `results.json` in `<dir>`: suite
 `review`, the server shape (`event` `manual`, the evaluated branch as `ref`), `metrics` with the
 Blocker recall and the false Blockers, and `subject` with the model and the blob ids of the review
-skill, the prompt and each case file. `--allure-report` adds `allure_report`, and a value outside
-the format stores nothing. The runner that calls a model, and saves its folder under
+skill, the prompt and each case file. `--allure-report` adds `allure_report`. An
+`--allure-report` value outside the format, a case with no review, or an entry of `<reviews-dir>`
+that is not a case's review stores nothing. The runner that calls a model, and saves its folder under
 `evals/review/` on `qa-logs`, comes in a later pull request; no folder is written until then.
 
 **The format.** Required in every file: `schema` (1), `suite` and every outcome `id` (`[a-z0-9-]+`),

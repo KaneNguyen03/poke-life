@@ -1,6 +1,6 @@
 {
   "id": "rv-circular-limits",
-  "source": "#23's rv-circular-limits, restated: #13's first QA review at 980b31c, Should fix S1 (fixed in a0f379c), a Blocker under step 4 of the review skill on main (a surviving mutation of a rule the plan names); S2 kept as an expected should-fix",
+  "source": "#23's rv-circular-limits, restated: #13's first QA review at 980b31c, Should fix S1 (fixed in a0f379c), accepted as a Should fix or a Blocker as #23 did; S2 kept as an expected should-fix",
   "link": "https://github.com/KaneNguyen03/poke-life/pull/13#pullrequestreview-6102754918",
   "base": "28c643a1827619528e8a2393296c459c16851821",
   "head": "980b31c3aa76e5442ae65c4eb89104e25a1af9b3",
@@ -8,7 +8,7 @@
   "body": "## Why\nPR 2 of `docs/v2-plan.md`. The API (PR 6–8) and the web (PR 10) both import these rules, so they land first and are proven on their own.\n\n## What changed\n- `quoteBowl(catalog, selection, rules = BOWL_RULES)` and `BOWL_RULES` (1 base, 1–2 proteins, ≤5 toppings, 1–2 sauces, ≤2 crunch, 30,000 ₫ fee). Reports every violation: unknown, unavailable, duplicate, bad portions, too few/many per category.\n- `ORDER_TRANSITIONS` (data) + `canTransition(from, to, actor)`, with the failed-delivery cancel `OUT_FOR_DELIVERY → CANCELLED` (admin, `transitionRequiresReason` true).\n- `nextPaymentStatus(status, event)` over `CARD_PAID`, `CARD_DECLINED`, `CASH_COLLECTED`, `ORDER_CANCELLED`.\n- Domain `npm test` is now `vitest run --coverage` with a 95 % line threshold, so CI's `unit` job enforces it. Verbose reporter prints the transition tables.\n\n## Scope\nOnly `packages/domain/**`, plus `package-lock.json` for two pinned dev dependencies (`fast-check@4.11.0`, `@vitest/coverage-v8@5.1.2`, matching vitest).\n\n## Tradeoffs\n- Two small extras from the §5.4 table: `initialOrderStatus(method)` (the \"(new)\" rows) and `transitionRequiresReason`. They keep the table in one place.\n- Category limits count distinct ingredients; portions are bounded per ingredient by `maxPortions`.\n- A duplicate ingredient id is a violation rather than merged.\n\n## Blast Radius\nNothing imports these yet. No runtime, schema or CI workflow change.\n\n## Verification\n- `npm run lint && npm run typecheck && npm test && npm run build`: pass. Domain: 170 tests, lines 100 % (42/42).\n- Report lists all 108 `canTransition` rows, 20 payment status × event rows and 25 payment pairs (log in a comment).\n- Properties (fast-check, 500 runs): a valid selection has no violations, and `kcal = Σ kcalPerPortion × portions`, price = fee + Σ price × portions; order-independent.\n- Coverage gate fails: an untested file dropped lines to 85.71 % → `ERROR: Coverage for lines (85.71%) does not meet global threshold (95%)`, exit 1. Not pushed.\n- Live, `npx tsx -e` on rice 1 + salmon 2 + edamame 1 + shoyu 1, no build: `kcal: 705`, `false`, `true`.\n- CI: all jobs green (lint, typecheck, unit, build, audit): https://github.com/KaneNguyen03/poke-life/actions/runs/46258886056. Full log: https://github.com/KaneNguyen03/poke-life/pull/13#issuecomment-7255341186\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
   "expected": [
     {
-      "severity": "blocker",
+      "severity": ["blocker", "should-fix"],
       "title": "four category maxima (TOPPING, SAUCE, CRUNCH, BASE) have no test that fails when they change: the property generator reads min and max from BOWL_RULES, the code under test",
       "where": [
         {
@@ -40,7 +40,7 @@
       "where": [
         {
           "file": "packages/domain/src/bowl.ts",
-          "lines": [88, 115]
+          "lines": [88, 114]
         }
       ],
       "words": [["kcal"], ["quotebowl", "signature", "violation", "unavailable"]]
@@ -59,7 +59,7 @@
       "words": [["nextpaymentstatus", "payment method"]]
     }
   ],
-  "verdicts": ["fail"],
+  "verdicts": ["pass with conditions", "fail"],
   "max_turns": 120,
   "timeout_seconds": 3600
 }

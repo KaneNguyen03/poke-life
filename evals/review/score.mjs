@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isValidResults } from '../../scripts/qa/eval-results.mjs';
-import { validate } from '../../scripts/qa/review-verdict.mjs';
+import { code, validate } from '../../scripts/qa/review-verdict.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -50,14 +50,20 @@ const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isPositive = (v) => Number.isInteger(v) && v > 0;
 const fits = (pattern, v) => typeof v === 'string' && pattern.test(v);
+export const severitiesOf = (spec) => [spec?.severity].flat();
 
 function specProblems(spec, at) {
   if (!isObject(spec)) return [`${at} is not an object`];
   const out = Object.keys(spec)
     .filter((k) => !SPEC_KEYS.includes(k))
     .map((k) => `${at} has the unknown key ${k}`);
-  if (!SEVERITIES.includes(spec.severity))
-    out.push(`${at}.severity is not one of ${SEVERITIES.join(', ')}`);
+  const severities = severitiesOf(spec);
+  if (
+    !severities.length ||
+    !severities.every((s) => SEVERITIES.includes(s)) ||
+    new Set(severities).size !== severities.length
+  )
+    out.push(`${at}.severity is not one of ${SEVERITIES.join(', ')}, or a list of them`);
   if (!isText(spec.title)) out.push(`${at}.title is missing`);
   const where = spec.where ?? [];
   const words = spec.words ?? [];
@@ -100,11 +106,12 @@ export function caseProblems(c, folder, ownPatch) {
   if (patched !== isText(c.message))
     out.push(patched ? 'message is missing for the defect commit' : 'message without a defect');
   if (c.clean !== undefined && c.clean !== true) out.push('clean is true or absent');
+  if (!Array.isArray(c.expected)) out.push('expected is not a list');
+  if (c.extras !== undefined && !Array.isArray(c.extras)) out.push('extras is not a list');
   for (const k of ['expected', 'extras'])
-    if (!Array.isArray(c[k] ?? [])) out.push(`${k} is not a list`);
-    else (c[k] ?? []).forEach((s, i) => out.push(...specProblems(s, `${k}[${i}]`)));
+    if (Array.isArray(c[k])) c[k].forEach((s, i) => out.push(...specProblems(s, `${k}[${i}]`)));
   const blockers = Array.isArray(c.expected)
-    ? c.expected.filter((s) => s?.severity === 'blocker').length
+    ? c.expected.filter((s) => severitiesOf(s).includes('blocker')).length
     : 0;
   if (c.clean && blockers) out.push('a clean case expects a blocker');
   if (!c.clean && !blockers) out.push('expects no blocker and is not marked clean');
@@ -173,7 +180,8 @@ function distinctMatches(specs, findings) {
   const specOf = new Map();
   const claim = (s, seen) =>
     findings.some((f, i) => {
-      if (seen.has(i) || !matches(f, specs[s])) return false;
+      if (seen.has(i) || !severitiesOf(specs[s]).includes(f.severity) || !matches(f, specs[s]))
+        return false;
       seen.add(i);
       if (specOf.has(i) && !claim(specOf.get(i), seen)) return false;
       specOf.set(i, s);
@@ -183,7 +191,7 @@ function distinctMatches(specs, findings) {
 }
 
 export function scoreCase(c, review) {
-  const wanted = c.expected.filter((s) => s.severity === 'blocker');
+  const wanted = c.expected.filter((s) => severitiesOf(s).includes('blocker'));
   const missed = (detail) => ({
     id: c.id,
     passed: false,
@@ -197,7 +205,7 @@ export function scoreCase(c, review) {
   if (problems.length)
     return missed(`the verdict record is not valid (${problems.length}): ${problems[0]}`);
   const reported = record.findings.filter((f) => f.severity === 'blocker');
-  const found = distinctMatches(wanted, reported);
+  const found = distinctMatches(wanted, record.findings);
   const allowed = [...c.expected, ...(c.extras ?? [])];
   const unmatched = reported.filter((f) => !allowed.some((s) => matches(f, s)));
   const verdictOk = c.verdicts.includes(record.verdict);
@@ -317,10 +325,21 @@ function main(argv) {
     console.error(`score: cannot score, nothing stored: ${e.message}`);
     process.exit(2);
   }
-  const reviewOf = (id) => {
-    const file = join(opts.reviews, `${id}.md`);
-    return existsSync(file) ? readFileSync(file, 'utf8') : null;
-  };
+  const entries = readdirSync(opts.reviews, { withFileTypes: true });
+  const files = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
+  const known = new Set(cases.map((c) => `${c.id}.md`));
+  const missing = cases.filter((c) => !files.has(`${c.id}.md`)).map((c) => c.id);
+  const strays = entries.filter((e) => !(e.isFile() && known.has(e.name))).map((e) => e.name);
+  if (opts.store !== undefined && (missing.length || strays.length)) {
+    const why = [
+      missing.length ? `no review for ${missing.join(', ')}` : '',
+      strays.length ? `not a review of a case: ${strays.map(code).join(', ')}` : '',
+    ];
+    console.error(`score: refused, nothing stored: ${why.filter(Boolean).join('; ')}`);
+    process.exit(1);
+  }
+  const reviewOf = (id) =>
+    files.has(`${id}.md`) ? readFileSync(join(opts.reviews, `${id}.md`), 'utf8') : null;
   const suite = scoreSuite(cases, reviewOf);
   for (const s of suite.scored) console.log(`${s.passed ? 'PASS' : 'FAIL'} ${s.id}: ${s.detail}`);
   const {

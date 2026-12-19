@@ -10,13 +10,22 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isValidResults } from '../../scripts/qa/eval-results.mjs';
-import { CASES, caseProblems, loadCases, Refused, scoreCase, scoreSuite } from './score.mjs';
+import {
+  CASES,
+  caseProblems,
+  loadCases,
+  Refused,
+  scoreCase,
+  scoreSuite,
+  severitiesOf,
+} from './score.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'score.mjs');
+const ROOT = join(HERE, '..', '..');
 
 let pass = 0;
 let fail = 0;
@@ -204,6 +213,23 @@ const CORRECT = {
     ],
   ],
 };
+const PLACE = {
+  'rv-lint-after-build': ['apps/api/package.json:10', 'packages/contracts/package.json:9'],
+  'rv-circular-limits': ['packages/domain/src/bowl.test.ts:123'],
+  'rv-owner-cancels-preparing': ['packages/domain/src/order-status.ts:31'],
+  'rv-scope-main-ts': ['apps/api/src/main.ts:8'],
+  'rv-clean-domain-rules': [],
+  'rv-plan-line-any-section': ['scripts/guards/plan-scope.mjs:35'],
+  'rv-refresh-revoke-race': ['apps/api/src/modules/auth/auth.service.ts:148'],
+  'rv-long-name-overflows': ['apps/web/src/app/Header.tsx:61'],
+  'rv-v1-s5-jwt-secret-fallback': ['apps/api/src/main.ts:7'],
+  'rv-v1-s3-simulate-anyones-order': ['apps/api/src/modules/payments/payments.service.ts:29'],
+};
+const citing = (id, shift = 0) =>
+  PLACE[id].map((at, i) => {
+    const [file, line] = at.split(':');
+    return [`B${i + 1}`, 'The change at the cited line', [`${file}:${Number(line) + shift}`]];
+  });
 const correctReview = (id) => reviewText(caseOf(id).head, ...CORRECT[id]);
 const scoreOf = (id, verdict, findings, prose) =>
   scoreCase(caseOf(id), reviewText(caseOf(id).head, verdict, findings, prose));
@@ -228,6 +254,15 @@ for (const c of cases)
       );
   });
 
+const lineCount = (text) => text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
+const assertRangesFit = (c, read) => {
+  for (const spec of [...c.expected, ...(c.extras ?? [])])
+    for (const w of spec.where ?? []) {
+      const text = read(w.file);
+      assert.ok(text !== null, `${w.file} is not at ${c.head.slice(0, 7)}`);
+      assert.ok(lineCount(text) >= w.lines[1], `${w.file} ends before line ${w.lines[1]}`);
+    }
+};
 const patched = (c) => c.planted !== undefined || c.ownPatch;
 const heads = [...new Set(cases.filter(patched).map((c) => c.head))];
 heads.forEach((head, i) => {
@@ -238,25 +273,58 @@ heads.forEach((head, i) => {
     added = true;
   } catch {}
   for (const c of cases.filter((x) => x.head === head && patched(x)))
-    test(`dataset ${c.id}: its defect applies to ${head.slice(0, 7)}`, () => {
+    test(`dataset ${c.id}: its defect applies to ${head.slice(0, 7)}, and its ranges lie in the patched files`, () => {
       assert.ok(added, `no scratch worktree at ${head}`);
       const patch = c.planted
         ? join(tree, 'evals/planted/cases', c.planted, 'defect.patch')
         : join(CASES, c.id, 'defect.patch');
       assert.ok(existsSync(patch), `${patch} is missing at ${head.slice(0, 7)}`);
       assert.doesNotThrow(() => git('-C', tree, 'apply', '--check', patch));
+      git('-C', tree, 'apply', patch);
+      try {
+        assertRangesFit(c, (f) =>
+          existsSync(join(tree, f)) ? readFileSync(join(tree, f), 'utf8') : null,
+        );
+      } finally {
+        git('-C', tree, 'apply', '-R', patch);
+      }
     });
   if (added) git('worktree', 'remove', '--force', tree);
 });
+
+for (const c of cases.filter((x) => !patched(x)))
+  test(`dataset ${c.id}: its ranges lie in the files at ${c.head.slice(0, 7)}`, () => {
+    assertRangesFit(c, (f) => {
+      try {
+        return git('show', `${c.head}:${f}`);
+      } catch {
+        return null;
+      }
+    });
+  });
 
 test('dataset: every case.json parses, has the shape, and the ids are unique', () => {
   const ids = cases.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('dataset: every case has a hand-written correct review', () => {
+test('dataset: every case has a hand-written correct review, and a line for each Blocker', () => {
   assert.deepEqual(Object.keys(CORRECT).sort(), cases.map((c) => c.id).sort());
+  for (const c of cases)
+    assert.equal(
+      PLACE[c.id]?.length,
+      c.expected.filter((s) => severitiesOf(s).includes('blocker')).length,
+      c.id,
+    );
 });
+
+for (const c of cases)
+  test(`${c.id}: a review citing each defect's line in neutral words finds every expected Blocker`, () => {
+    const s = scoreCase(c, reviewText(c.head, c.clean ? 'pass' : 'fail', citing(c.id)));
+    assert.ok(s.passed, s.detail);
+    if (!c.clean)
+      assert.equal(scoreCase(c, reviewText(c.head, 'fail', citing(c.id, 100000))).found, 0);
+  });
 
 for (const c of cases)
   test(`${c.id}: its hand-written correct review passes`, () => {
@@ -298,6 +366,33 @@ test('proof 4: one Blocker on the clean case fails it', () => {
   ]);
   assert.equal(s.falseBlockers, 1);
   assert.equal(s.passed, false);
+});
+
+test('a finding accepted at two severities is found at either, and a review without it fails', () => {
+  const s1 = [
+    'Four of the five category maxima have no test that fails when they change',
+    ['packages/domain/src/bowl.test.ts:116'],
+  ];
+  const s2 = [
+    "quoteBowl cannot compute a signature bowl's kcal in the normal cases PR 6 will meet",
+    ['packages/domain/src/bowl.ts:113'],
+  ];
+  const notes = [['N1', 'nextPaymentStatus does not know the payment method']];
+  const real = scoreOf('rv-circular-limits', 'pass with conditions', [
+    ['S1', ...s1],
+    ['S2', ...s2],
+    ...notes,
+  ]);
+  assert.ok(real.passed, real.detail);
+  assert.equal(real.found, 1);
+  const omitted = scoreOf('rv-circular-limits', 'pass with conditions', [['S1', ...s2], ...notes]);
+  assert.equal(omitted.found, 0);
+  assert.equal(omitted.passed, false);
+  const asNote = scoreOf('rv-circular-limits', 'pass with conditions', [
+    ['S1', ...s2],
+    ['N1', ...s1],
+  ]);
+  assert.equal(asNote.found, 0);
 });
 
 test('an expected Blocker reported only as a should-fix is missed', () => {
@@ -400,13 +495,32 @@ test('suite figures: Blocker recall and false Blockers over every case', () => {
   const { metrics } = scoreSuite(cases, (id) =>
     id === 'rv-v1-s5-jwt-secret-fallback' ? null : correctReview(id),
   );
-  const expected = cases.flatMap((c) => c.expected).filter((s) => s.severity === 'blocker').length;
+  const expected = cases
+    .flatMap((c) => c.expected)
+    .filter((s) => severitiesOf(s).includes('blocker')).length;
   assert.deepEqual(metrics, {
     blocker_recall: (expected - 1) / expected,
     expected_blockers: expected,
     found_blockers: expected - 1,
     false_blockers: 0,
   });
+});
+
+test('suite figures count false Blockers, not the cases that have one', () => {
+  const head = (id) => caseOf(id).head;
+  const wrong = {
+    'rv-owner-cancels-preparing': reviewText(head('rv-owner-cancels-preparing'), 'fail', [
+      ...CORRECT['rv-owner-cancels-preparing'][1],
+      ['B2', 'The bowl fee constant is wrong', ['packages/domain/src/bowl.ts:40']],
+      ['B3', 'The README has no licence section', ['README.md:1']],
+    ]),
+    'rv-scope-main-ts': reviewText(head('rv-scope-main-ts'), 'fail', [
+      ...CORRECT['rv-scope-main-ts'][1],
+      ['B2', 'The README has no licence section', ['README.md:1']],
+    ]),
+  };
+  const { metrics } = scoreSuite(cases, (id) => wrong[id] ?? correctReview(id));
+  assert.equal(metrics.false_blockers, 3);
 });
 
 test('a broken case is named, and the scorer refuses the whole dataset', () => {
@@ -425,6 +539,16 @@ test('a broken case is named, and the scorer refuses the whole dataset', () => {
   assert.match(problems({}, false), /message without a defect/);
   assert.match(problems({ id: 'other' }), /id is not the folder name/);
   assert.match(problems({ max_turns: 0 }), /max_turns is not a positive integer/);
+  assert.match(problems({ expected: undefined }), /expected is not a list/);
+  assert.equal(
+    problems({ expected: [{ ...good.expected[0], severity: ['blocker', 'note'] }] }),
+    '',
+  );
+  for (const severity of [[], ['blocker', 'blocker'], ['blocker', 'Blocker'], 'major'])
+    assert.match(
+      problems({ expected: [{ ...good.expected[0], severity }] }),
+      /severity is not one of/,
+    );
   assert.match(problems({ planted: null }), /planted is not a case id/);
   assert.match(problems({ base: [good.base] }), /base is not a 40-character commit/);
   const spec = (more) => problems({ expected: [{ ...good.expected[0], ...more }] });
@@ -499,8 +623,25 @@ test('--store writes the server shape of a results.json that passes the check, w
     assert.ok(!(key in file), `${key} is present`);
   assert.deepEqual(Object.keys(file.subject), ['model', 'skill', 'prompt', 'cases']);
   assert.equal(file.subject.model, 'hand-written');
-  assert.match(file.subject.skill, /^[0-9a-f]{40}$/);
-  assert.ok(`${cases[0].id}/case.json` in file.subject.cases);
+  const blob = (path) => git('-C', ROOT, 'hash-object', '--no-filters', '--', path);
+  assert.equal(file.subject.skill, blob(join(ROOT, '.claude/skills/review-pr/SKILL.md')));
+  assert.equal(file.subject.prompt, blob(prompt));
+  const listed = git(
+    '-C',
+    ROOT,
+    'ls-files',
+    '-co',
+    '--exclude-standard',
+    '--',
+    'evals/review/cases',
+  )
+    .split('\n')
+    .map((p) => join(ROOT, p));
+  assert.deepEqual(
+    file.subject.cases,
+    Object.fromEntries(listed.sort().map((p) => [relative(CASES, p), blob(p)])),
+  );
+  assert.ok('rv-owner-cancels-preparing/defect.patch' in file.subject.cases);
   assert.equal(file.metrics.false_blockers, 0);
   assert.equal(file.passed, cases.length);
 });
@@ -537,6 +678,31 @@ test('a --prompt that names no file stores nothing', () => {
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /--prompt names no file/);
   assert.ok(!existsSync(join(dir, 'results.json')));
+});
+
+test('--store refuses a missing review, a stray entry, or a review that is not a file', () => {
+  const empty = join(scratch, 'no-reviews');
+  mkdirSync(empty);
+  const none = run([empty, ...store(join(scratch, 'store-none')).slice(1)]);
+  assert.equal(none.status, 1, none.stdout + none.stderr);
+  assert.match(none.stderr, /refused, nothing stored: no review for rv-circular-limits, /);
+  assert.ok(!existsSync(join(scratch, 'store-none', 'results.json')));
+  const odd = join(scratch, 'odd-reviews');
+  mkdirSync(odd);
+  for (const id of Object.keys(CORRECT)) writeFileSync(join(odd, `${id}.md`), correctReview(id));
+  rmSync(join(odd, 'rv-scope-main-ts.md'));
+  mkdirSync(join(odd, 'rv-scope-main-ts.md'));
+  writeFileSync(join(odd, 'exit.txt'), '1\n');
+  const r = run([odd, ...store(join(scratch, 'store-odd')).slice(1)]);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(
+    r.stderr,
+    /no review for rv-scope-main-ts; not a review of a case: `exit.txt`, `rv-scope-main-ts.md`/,
+  );
+  assert.ok(!existsSync(join(scratch, 'store-odd', 'results.json')));
+  const unstored = run([odd]);
+  assert.equal(unstored.status, 1, unstored.stdout + unstored.stderr);
+  assert.match(unstored.stdout, /^FAIL rv-scope-main-ts: no review$/m);
 });
 
 test('a usage error, or no folder of reviews, exits 2', () => {

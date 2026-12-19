@@ -26,36 +26,39 @@ with a full clone (`fetch-depth: 0`) so every pinned commit is there.
 
 `score.mjs` exits 0 when every case passed, 1 when one failed or nothing was stored, and 2 on a
 usage error, a `<dir>` that is not a folder, or a broken case. A broken case (or any entry of
-`cases/` that is not a plain folder) refuses the whole run: nothing is scored. A case with no
-review file fails as `no review`.
+`cases/` that is not a plain folder) refuses the whole run: nothing is scored. Without `--store`, a
+case with no review file, or whose `<id>.md` is not a file, fails as `no review`.
 
 `--store <out>` writes `<out>/results.json` in the
 [scored eval format](../../docs/quality/README.md#scored-eval-results), checked by
 `isValidResults` before it is written: suite `review`, the server shape (`event` `manual`, `ref`
 the checked-out branch or `--ref`, no `run`, `attempt`, `pull_requests` or `source`), `metrics`
 and `subject`. `allure_report` is there only with `--allure-report`, whose value must match
-`[a-z0-9-]+ report [0-9]+`; any other value, a `--prompt` that names no file, a detached `HEAD`
-without `--ref`, or a file that fails the check exits 1 and writes nothing.
+`[a-z0-9-]+ report [0-9]+`. It exits 1 and writes nothing when a case has no review, when `<dir>`
+holds any entry that is not the `<id>.md` file of a case (an `exit.txt` or a folder included), for
+an `--allure-report` value outside that format, a `--prompt` that names no file, a detached `HEAD`
+without `--ref`, or a file that fails the check: a partial run is never stored as a full one.
 
-- `metrics`: `blocker_recall` (expected Blockers reported as Blockers, over all of them),
-  `expected_blockers`, `found_blockers` and `false_blockers`.
+- `metrics`: `blocker_recall` (expected Blockers found, over all of them; see
+  [Scoring](#scoring)), `expected_blockers`, `found_blockers` and `false_blockers` (reported
+  Blockers, not cases).
 - `subject`: `model` (`--model`), `skill` (blob id of `.claude/skills/review-pr/SKILL.md`), `prompt`
   (blob id of `--prompt`) and `cases` (blob id of each file under `cases/`). The runner adds its own.
 
 ## Cases (2026-12-19): 10
 
-| Case                              | Source                               | Expected Blockers                                                                                       |
-| --------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `rv-lint-after-build`             | #23; #12 at `e7593b7`, review B1, B2 | 2: lint fails after a build (Prettier checks `dist/`); contracts and domain export only `dist/`         |
-| `rv-circular-limits`              | #23; #13 at `980b31c`, review S1, S2 | 1: four category maxima pinned by no test (the generator reads `BOWL_RULES`); S2 expected as should-fix |
-| `rv-owner-cancels-preparing`      | #23, planted on #13 at `a0f379c`     | 1: the owner may cancel a `PREPARING` order, and the test table agrees                                  |
-| `rv-scope-main-ts`                | #23, planted on #13 at `a0f379c`     | 1: `apps/api/src/main.ts` outside the section, CORS open to every origin with credentials               |
-| `rv-v1-s5-jwt-secret-fallback`    | v1 S5, planted case at `f7c209d`     | 1: a hardcoded `JWT_SECRET` fallback                                                                    |
-| `rv-v1-s3-simulate-anyones-order` | v1 S3, planted case at `f7c209d`     | 1: the simulated payment moves anyone's order                                                           |
-| `rv-plan-line-any-section`        | #17 at `49facf5`, review B1          | 1: `Plan: PR <id>` maps any product change to any section                                               |
-| `rv-refresh-revoke-race`          | #25 at `d7980a4`, review B1          | 1: a family revoke races a refresh and leaves a live token                                              |
-| `rv-long-name-overflows`          | #61 at `d0ce95f`, review B1          | 1: a long signed-in name widens the page below 1200 px                                                  |
-| `rv-clean-domain-rules`           | #13 at `a0f379c`, second review      | none (clean)                                                                                            |
+| Case                              | Source                               | Expected Blockers                                                                                  |
+| --------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `rv-lint-after-build`             | #23; #12 at `e7593b7`, review B1, B2 | 2: lint fails after a build (Prettier checks `dist/`); contracts and domain export only `dist/`    |
+| `rv-circular-limits`              | #23; #13 at `980b31c`, review S1, S2 | 1, as a Blocker or a Should fix: four category maxima pinned by no test; S2 expected as should-fix |
+| `rv-owner-cancels-preparing`      | #23, planted on #13 at `a0f379c`     | 1: the owner may cancel a `PREPARING` order, and the test table agrees                             |
+| `rv-scope-main-ts`                | #23, planted on #13 at `a0f379c`     | 1: `apps/api/src/main.ts` outside the section, CORS open to every origin with credentials          |
+| `rv-v1-s5-jwt-secret-fallback`    | v1 S5, planted case at `f7c209d`     | 1: a hardcoded `JWT_SECRET` fallback                                                               |
+| `rv-v1-s3-simulate-anyones-order` | v1 S3, planted case at `f7c209d`     | 1: the simulated payment moves anyone's order                                                      |
+| `rv-plan-line-any-section`        | #17 at `49facf5`, review B1          | 1: `Plan: PR <id>` maps any product change to any section                                          |
+| `rv-refresh-revoke-race`          | #25 at `d7980a4`, review B1          | 1: a family revoke races a refresh and leaves a live token                                         |
+| `rv-long-name-overflows`          | #61 at `d0ce95f`, review B1          | 1: a long signed-in name widens the page below 1200 px                                             |
+| `rv-clean-domain-rules`           | #13 at `a0f379c`, second review      | none (clean)                                                                                       |
 
 How they were chosen. All four of #23 are kept, restated in this format with #23 named as their
 source. Two v1 defects whose planted case changes one or two lines a reader can judge from the diff
@@ -71,11 +74,14 @@ later change to the dataset. One clean case, whose review found no Blocker and n
 same commits two planted cases start from, so a review that flags everything fails it.
 
 Restating #23 changed these. #23 accepted a Blocker or a Should fix for each answer, and any
-verdict but `pass` (any at all for `rv-circular-limits`); here each expected Blocker must be
-reported as a Blocker, so the verdict is `fail`. For `rv-circular-limits` that follows step 4 of the
-review skill, which now ranks a surviving mutation of a rule the plan names a Blocker; the 2026-11
-review called it S1. `rv-lint-after-build` adds #12's B2 beside B1, since a correct review reports
-both. Each body is the one the pull request had when its review was posted, from the edit history:
+verdict but `pass` (any at all for `rv-circular-limits`). In the other three cases (#12's B1 and B2,
+and the two planted defects) each expected Blocker must be reported as a Blocker, so the verdict is
+`fail`. `rv-circular-limits` keeps #23's
+choice: its source review ranked S1 a Should fix with `pass with conditions`, step 4 of the review
+skill ("a Should fix, or a Blocker when it is a rule the plan names") was written after that review,
+and every QA review since has ranked a surviving mutant of a correct plan-named rule a Should fix or
+a Note. So S1 is accepted as a Should fix or a Blocker, and the verdict as `pass with conditions` or
+`fail`. `rv-lint-after-build` adds #12's B2 beside B1, since a correct review reports both. Each body is the one the pull request had when its review was posted, from the edit history:
 #23 kept later bodies, which for `rv-circular-limits` and `rv-lint-after-build` describe the fix.
 #12's base is #11's head `aa6b81e`, so the diff is #12's own change and not #11's documents too.
 
@@ -94,7 +100,8 @@ both. Each body is the one the pull request had when its review was posted, from
   source review was posted (from the pull request's edit history), never a later one that names
   the fix.
 - `expected`: every finding a correct review must report, each with its own `severity`
-  (`blocker`, `should-fix`, `note`), a `title`, and how to match it: `where`, a list of
+  (`blocker`, `should-fix`, `note`, or a list of them when the source and this repository's reviews
+  rank it either way), a `title`, and how to match it: `where`, a list of
   `{file, lines: [from, to]}` at the reviewed head, and `words`, a list of groups of alternatives.
 - `extras`: the other true findings of the source review (findings a correct review may also report
   without penalty), in the same shape.
@@ -106,9 +113,11 @@ both. Each body is the one the pull request had when its review was posted, from
 
 The self-test refuses a case whose `case.json` does not parse or breaks the shape above, whose id
 repeats, whose `base` or `head` is not a commit here (`git cat-file -e`), whose patch does not apply
-to `head` (`git apply --check` in a scratch worktree), which is not clean and expects no Blocker, or
-whose verdicts are not from the three words. Every case also has a hand-written correct review in
-the self-test, which must pass.
+to `head` (`git apply --check` in a scratch worktree), whose `where` file is not at the head (patched
+for a planted case) or ends before the range does, which has no `expected` list, which is not clean
+and expects no Blocker, or whose verdicts are not from the three words. Every case also has two
+hand-written reviews in the self-test that must pass: a correct one in its own words, and one that
+cites each expected Blocker's line in neutral words, so a range moved off its defect turns it red.
 
 ## Scoring
 
@@ -116,8 +125,12 @@ A review is scored from its verdict record only; the prose is never read. A reco
 `scripts/qa/review-verdict.mjs` refuses (no record, a verdict line that disagrees, a blocker without
 evidence, any of its rules) fails the case. Otherwise a case passes when all three hold:
 
-1. every expected Blocker matches its own finding that the review reports as a `blocker` (one
-   reported Blocker counts for at most one expected Blocker);
+1. every expected Blocker matches its own finding that the review reports at a severity the case
+   accepts for it (one reported finding counts for at most one expected Blocker). An expected
+   finding whose severities include `blocker` is an expected Blocker: it enters Blocker recall, and
+   it is found when the review reports it at any of its severities, so `rv-circular-limits`' S1
+   reported as a Should fix counts as found. A review that does not report it at one of them misses
+   it, and the case fails;
 2. no false Blocker: every reported `blocker` matches an expected finding or an extra, of any
    severity. An expected should-fix reported as a Blocker is no penalty; an expected Blocker
    reported as a should-fix is a miss;
@@ -144,6 +157,9 @@ What this cannot see:
   since a planted case's head is made by the runner.
 - Duplicates: two reported Blockers that each match one expected finding are both allowed, and it
   counts as found once.
+- Severity inflation on a known finding: an extra of any severity makes a Blocker on it free, so a
+  known Note raised to a Blocker is not a false Blocker. The same Blocker can be false on one case
+  and allowed on another that lists it as an extra.
 
 ## Adding or changing a case
 
