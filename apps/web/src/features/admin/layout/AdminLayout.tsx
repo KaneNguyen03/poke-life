@@ -1,4 +1,4 @@
-import { Navigate, Outlet, replace } from 'react-router';
+import { Navigate, NavLink, Outlet, replace } from 'react-router';
 import { clientFor } from '../../../shared/api/browser.js';
 import type { SessionState } from '../../../shared/api/client.js';
 import { signInPathFor } from '../../../shared/api/slot.js';
@@ -9,6 +9,9 @@ import { useSession } from '../../auth/session.js';
 type SignedIn = Extract<SessionState, { status: 'signed-in' }>;
 
 const ADMIN_SIGN_IN = signInPathFor('admin');
+
+const ADMIN_LINK =
+  'relative inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold can-hover:text-brand-strong aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-1.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-brand';
 
 function isAdmin(session: SessionState): session is SignedIn {
   return session.status === 'signed-in' && session.user.role === 'ADMIN';
@@ -28,9 +31,17 @@ export function AdminLayout() {
     <div data-testid="admin-layout" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
         <h1 className="text-3xl font-semibold tracking-tight">{t('admin.title')}</h1>
-        <p data-testid="admin-user" className="text-sm text-muted">
+        <p data-testid="admin-user" className="min-w-0 text-sm wrap-break-word text-muted">
           <span className="font-semibold text-ink">{session.user.name}</span> {session.user.email}
         </p>
+        <nav aria-label={t('admin.title')} className="flex basis-full flex-wrap gap-1">
+          <NavLink end to="/admin" className={ADMIN_LINK}>
+            {t('nav.home')}
+          </NavLink>
+          <NavLink to="/admin/orders" className={ADMIN_LINK}>
+            {t('admin.orders.title')}
+          </NavLink>
+        </nav>
       </div>
       <Outlet />
     </div>
