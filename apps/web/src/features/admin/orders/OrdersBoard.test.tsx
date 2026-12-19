@@ -90,18 +90,20 @@ describe('the orders board', () => {
     expect(buttons(render(oneOf('PLACED'), { locale: 'vi' }))).toEqual(['Bắt đầu chuẩn bị', 'Hủy']);
   });
 
-  it('an OUT_FOR_DELIVERY cancel needs a reason: its Cancel opens a dialog with a required Reason, and a blank reason is refused', () => {
+  it('asks before every cancel, and an OUT_FOR_DELIVERY cancel needs a reason: its dialog alone requires one, and a blank reason is refused', () => {
     const asks = (status: OrderView['status']) => {
       const html = cardOf(render(oneOf(status)));
+      const field = /<dialog[^>]*>.*<label[^>]*>([^<]*)<\/label><input([^>]*)>/s.exec(html);
       return {
         opensDialog: /aria-haspopup="dialog"[^>]*>Cancel</.test(html),
-        reason: /<dialog[^>]*>.*<label[^>]*>Reason<\/label><input[^>]*required=""/s.test(html),
+        label: field?.[1],
+        required: field?.[2]?.includes('required=""'),
       };
     };
     expect([asks('PLACED'), asks('PREPARING'), asks('OUT_FOR_DELIVERY')]).toEqual([
-      { opensDialog: false, reason: false },
-      { opensDialog: false, reason: false },
-      { opensDialog: true, reason: true },
+      { opensDialog: true, label: 'Reason (optional)', required: false },
+      { opensDialog: true, label: 'Reason (optional)', required: false },
+      { opensDialog: true, label: 'Reason', required: true },
     ]);
     const form = (reason: string) => {
       const data = new FormData();

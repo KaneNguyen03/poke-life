@@ -60,12 +60,14 @@ const DIALOG =
 
 function ReasonDialog({
   order,
+  required,
   dialog,
   onConfirm,
 }: {
   order: OrderView;
+  required: boolean;
   dialog: RefObject<HTMLDialogElement | null>;
-  onConfirm: (reason: string) => void;
+  onConfirm: (reason: string | undefined) => void;
 }) {
   const { t } = useI18n();
   const titleId = useId();
@@ -87,23 +89,23 @@ function ReasonDialog({
           const form = event.currentTarget;
           const reason = reasonFrom(new FormData(form));
           const field = form.elements.namedItem('reason');
-          if (reason === null) {
+          if (reason === null && required) {
             setMissing(true);
             if (field instanceof HTMLInputElement) field.focus();
             return;
           }
           form.reset();
           dialog.current?.close();
-          onConfirm(reason);
+          onConfirm(reason ?? undefined);
         }}
       >
         <h2 id={titleId} className="text-xl">
           {t('admin.orders.cancelTitle', { number: String(order.number) })}
         </h2>
         <Field
-          label={t('admin.orders.reason')}
+          label={t(required ? 'admin.orders.reason' : 'admin.orders.reasonOptional')}
           name="reason"
-          required
+          required={required}
           maxLength={500}
           {...(missing ? { error: t('admin.orders.reasonMissing') } : {})}
         />
@@ -151,7 +153,7 @@ function BoardCard({
     onFocused();
   }, [focus, onFocused]);
   const moves = adminMoves(order.status);
-  const reasoned = moves.find((move) => move.needsReason);
+  const cancel = moves.find((move) => move.to === 'CANCELLED');
   return (
     <li
       data-order-id={order.id}
@@ -191,11 +193,11 @@ function BoardCard({
               key={move.to}
               type="button"
               aria-describedby={numberId}
-              aria-haspopup={move.needsReason ? 'dialog' : undefined}
+              aria-haspopup={move === cancel ? 'dialog' : undefined}
               disabled={moving}
               className={buttonClass(move.to === 'CANCELLED' ? 'danger-quiet' : 'quiet')}
               onClick={() => {
-                if (move.needsReason) dialog.current?.showModal();
+                if (move === cancel) dialog.current?.showModal();
                 else void onMove(order, move.to);
               }}
             >
@@ -209,12 +211,13 @@ function BoardCard({
           {t(failure)}
         </p>
       ) : null}
-      {reasoned ? (
+      {cancel ? (
         <ReasonDialog
           order={order}
+          required={cancel.needsReason}
           dialog={dialog}
           onConfirm={(reason) => {
-            void onMove(order, reasoned.to, reason);
+            void onMove(order, cancel.to, reason);
           }}
         />
       ) : null}
