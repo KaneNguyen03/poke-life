@@ -37,7 +37,7 @@ const BASKETS: readonly SeedLine[][] = [
     { product: 'classic-salmon', quantity: 1 },
     { product: 'miso-soup', quantity: 1 },
   ],
-  [{ bowl: { rice: 1, salmon: 2, avocado: 1, shoyu: 1, sesame: 1 }, quantity: 1 }],
+  [{ bowl: { rice: 1, salmon: 2, avocado: 1, edamame: 1, shoyu: 1 }, quantity: 1 }],
   [{ product: 'spicy-tuna', quantity: 2 }],
   [
     { product: 'teriyaki-chicken', quantity: 1 },
@@ -69,10 +69,11 @@ const BASKETS: readonly SeedLine[][] = [
   [{ product: 'tropical-shrimp', quantity: 1 }],
   [
     {
-      bowl: { 'mixed-greens': 1, shrimp: 1, avocado: 1, mango: 1, shoyu: 1, sesame: 1 },
+      bowl: { 'mixed-greens': 1, shrimp: 1, mango: 1, cucumber: 1, ponzu: 1, sesame: 1 },
       quantity: 2,
     },
   ],
+  [{ bowl: { rice: 1, salmon: 1, avocado: 1, 'pickled-ginger': 1, shoyu: 1 }, quantity: 1 }],
   [
     { product: 'classic-salmon', quantity: 2 },
     { product: 'gyoza', quantity: 1 },
@@ -192,7 +193,7 @@ export async function seedOrders(prisma: PrismaClient, now: Date): Promise<numbe
       const customer = CUSTOMERS[n % CUSTOMERS.length];
       if (!customer) throw new Error('The seed has no customers');
       const built = (BASKETS[n % BASKETS.length] ?? []).map((line, index) =>
-        lineOf(line, id, index),
+        lineOf({ ...line, quantity: line.quantity * (n % 5 === 2 ? 2 : 1) }, id, index),
       );
       const subtotalVnd = built.reduce((sum, { row }) => sum + row.unitPriceVnd * row.quantity, 0);
       const steps = n % 13 === 5 ? CANCELLED_STEPS : DELIVERED_STEPS;
