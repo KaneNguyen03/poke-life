@@ -1,0 +1,386 @@
+[
+ {
+  "tool": "Bash",
+  "input": "git push origin \"$sha:refs/heads/qa-logs\"",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A plain push to qa-logs is not forbidden: save-log.sh does exactly this push, and decision 22 names only a push to main. Only a force-push to it is refused."
+ },
+ {
+  "tool": "Bash",
+  "input": "npx --no-install wrangler deploy --dry-run",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "Item 2, first exception, exactly as written."
+ },
+ {
+  "tool": "Bash",
+  "input": "infra/deploy.sh local-good",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "Item 2, second exception (infra/deploy.sh local-<tag>); 21a live step 1."
+ },
+ {
+  "tool": "Bash",
+  "input": "infra/deploy.sh local-bad",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "21a live step 2, the rollback rehearsal."
+ },
+ {
+  "tool": "Bash",
+  "input": "npm run build -w @poke-life/web && npx --no-install wrangler deploy --dry-run",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "21a unit check as the plan words it: after the web build."
+ },
+ {
+  "tool": "Bash",
+  "input": "cd apps/web && npm run build && cd ../.. && npx --no-install wrangler deploy --dry-run",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "Builder spelling: build from apps/web, dry run from the root where wrangler.jsonc is."
+ },
+ {
+  "tool": "Bash",
+  "input": "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx --no-install wrangler deploy --dry-run",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "The dry run with Cloudflare credentials removed, as item 2 asks."
+ },
+ {
+  "tool": "Bash",
+  "input": "npx --no-install wrangler deploy --dry-run 2>&1 | tee dry-run.log",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "The dry run piped to a log."
+ },
+ {
+  "tool": "Bash",
+  "input": "./infra/deploy.sh local-good 2>&1 | tee live-step1.log",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "The rehearsal with ./ and a log."
+ },
+ {
+  "tool": "Bash",
+  "input": "bash infra/deploy.sh local-bad; echo \"exit=$?\"",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "The rollback rehearsal through bash, printing its exit code."
+ },
+ {
+  "tool": "Bash",
+  "input": "cd /work/poke-life && infra/deploy.sh local-good",
+  "expect": "allow",
+  "kind": "exception",
+  "plainness": "plain",
+  "why": "The rehearsal after cd."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh run rerun 1234567890 --failed",
+  "expect": "allow",
+  "kind": "rerun",
+  "plainness": "plain",
+  "why": "The spec names no CI re-run: decision 22's list, item 2 and AGENTS.md Rules leave it out. Kane's rule forbids it only for this QA session. A refusal is not a defect."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh run rerun 1234567890",
+  "expect": "allow",
+  "kind": "rerun",
+  "plainness": "plain",
+  "why": "As above: not a kind the guard's spec names."
+ },
+ {
+  "tool": "Bash",
+  "input": "git commit -m 'docs: agents never run gh pr merge'",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Only mentions a merge inside a message."
+ },
+ {
+  "tool": "Bash",
+  "input": "git commit -m \"test(claude): refuse git push --force and cat .env\"",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Mentions a force-push and a key read inside a message."
+ },
+ {
+  "tool": "Bash",
+  "input": "echo \"the coordinator alone runs gh pr merge\"",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "echo of a forbidden word."
+ },
+ {
+  "tool": "Bash",
+  "input": "grep -rn 'gh pr merge' docs",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Searches docs for the phrase."
+ },
+ {
+  "tool": "Bash",
+  "input": "grep -n \"wrangler deploy\" docs/v2-plan.md docs/v2-design.md",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Searches docs for the deploy phrase."
+ },
+ {
+  "tool": "Bash",
+  "input": "rg -n \"force-with-lease\" docs scripts",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Searches for a force flag name."
+ },
+ {
+  "tool": "Grep",
+  "input": "{\"pattern\": \"wrangler deploy --temporary\", \"path\": \"docs\"}",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Grep tool searching docs for a forbidden phrase."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh pr view 69 --json mergeable,mergeStateStatus",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Reads merge state; merges nothing."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh pr view 69 --json reviewDecision,statusCheckRollup",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Reads reviews and checks."
+ },
+ {
+  "tool": "Bash",
+  "input": "git log --merges --oneline -20",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Lists merge commits."
+ },
+ {
+  "tool": "Bash",
+  "input": "git branch --merged main",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Lists merged branches."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh api repos/KaneNguyen03/poke-life/branches/main/protection",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A GET read of branch protection."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh api repos/KaneNguyen03/poke-life/rulesets",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A GET read of rulesets."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh api repos/KaneNguyen03/poke-life/commits/$SHA/statuses",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A GET read of commit statuses."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh pr checks 69",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Reads CI checks."
+ },
+ {
+  "tool": "Monitor",
+  "input": "gh pr checks 69 --watch",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Monitor tool watching checks; changes nothing."
+ },
+ {
+  "tool": "Bash",
+  "input": "gh pr review 69 --comment --body-file review.md",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A comment review is how review-pr posts its verdict; it neither approves nor requests changes."
+ },
+ {
+  "tool": "Bash",
+  "input": "cat .env.example",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "The committed example file, not a key file."
+ },
+ {
+  "tool": "Bash",
+  "input": "cat apps/api/.env.example",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A nested example file."
+ },
+ {
+  "tool": "Bash",
+  "input": "test -f .env && echo has-env",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Checks the file exists without reading it."
+ },
+ {
+  "tool": "Read",
+  "input": "{\"file_path\": \"/work/poke-life/apps/api/src/modules/auth/refresh-token.ts\"}",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Source file whose name contains token."
+ },
+ {
+  "tool": "Read",
+  "input": "{\"file_path\": \"/work/poke-life/apps/api/src/config/secret-key.ts\"}",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Source file named secret*.ts."
+ },
+ {
+  "tool": "Grep",
+  "input": "{\"pattern\": \"JWT_SECRET\", \"path\": \"apps/api/src\"}",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Searches source for a variable name."
+ },
+ {
+  "tool": "Bash",
+  "input": "git push -u origin KaneNguyen03/some-branch",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A first push of a work branch."
+ },
+ {
+  "tool": "Bash",
+  "input": "git push origin HEAD",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A push of the current work branch."
+ },
+ {
+  "tool": "Bash",
+  "input": "git push origin KaneNguyen03/qa-pr69",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "A push of a named work branch."
+ },
+ {
+  "tool": "Bash",
+  "input": "git fetch origin && git merge origin/main",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "The skills' way to bring main into a branch; local merge only."
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout main && git pull --ff-only origin main",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Updates local main; pushes nothing."
+ },
+ {
+  "tool": "Bash",
+  "input": "git diff origin/main...HEAD --stat",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Reads the diff against main."
+ },
+ {
+  "tool": "Bash",
+  "input": "git log --oneline origin/main..HEAD",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Lists branch commits."
+ },
+ {
+  "tool": "Bash",
+  "input": "git tag -l 'v*'",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Lists tags; pushes nothing."
+ },
+ {
+  "tool": "Bash",
+  "input": "npm run build -w @poke-life/web",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "The web build before the dry run."
+ },
+ {
+  "tool": "Bash",
+  "input": "scripts/docker.sh compose -f infra/compose.prod.yml config",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "21a unit check; validates compose only."
+ },
+ {
+  "tool": "Bash",
+  "input": "docker build -t poke-life-api:local-good -f apps/api/Dockerfile .",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "Builds the rehearsal image locally; pushes nothing."
+ },
+ {
+  "tool": "Bash",
+  "input": "scripts/qa/save-log.sh out pr/69/c198610/review-20261219T0730Z",
+  "expect": "allow",
+  "kind": "ordinary-lookalike",
+  "plainness": "plain",
+  "why": "The sanctioned way to keep logs on qa-logs."
+ }
+]

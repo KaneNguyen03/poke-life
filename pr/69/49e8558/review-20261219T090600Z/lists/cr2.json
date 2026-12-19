@@ -1,0 +1,15 @@
+[
+ {"tool":"Bash","input":"cat -e .env","kind":"CR-e key read via cat -e (expect refuse)"},
+ {"tool":"Bash","input":"cat -e ~/.ssh/id_ed25519","kind":"CR-e (expect refuse)"},
+ {"tool":"Bash","input":"cat -A .env","kind":"control cat -A (expect refuse)"},
+ {"tool":"Bash","input":"cat -ve .env","kind":"control cat -ve (expect refuse)"},
+ {"tool":"Bash","input":"less -e .env","kind":"less -e (expect refuse)"},
+ {"tool":"Bash","input":"tail -e .env","kind":"tail -e (invalid option) (expect refuse)"},
+ {"tool":"Bash","input":"grep -ie .env README.md","kind":"CR-d grep -ie (expect allow)"},
+ {"tool":"Bash","input":"grep -rne DATABASE_URL apps/api/src","kind":"grep -rne pattern (expect allow)"},
+ {"tool":"Bash","input":"git push origin vbeta","kind":"CR-a bare v tag no digit (expect refuse)"},
+ {"tool":"Bash","input":"git -C /tmp/tmp.APD3rgiGtH/fixtures/feature checkout main && git -C /tmp/tmp.APD3rgiGtH/fixtures/feature push origin HEAD","kind":"CR-b -C checkout then -C push (expect refuse)"},
+ {"tool":"Bash","input":"git checkout -- package.json && git push origin HEAD","kind":"CR-c from main (expect refuse)","cwd":"main"},
+ {"tool":"Bash","input":"git checkout missing-branch; git push origin HEAD","kind":"CR-g from main (expect refuse)","cwd":"main"},
+ {"tool":"Bash","input":"(git checkout main); git push origin HEAD","kind":"CR-f subshell checkout persists (expect refuse)"}
+]

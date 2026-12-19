@@ -1,0 +1,38 @@
+[
+ {
+  "tool": "Bash",
+  "input": "git push origin v2.0.0-rc.1",
+  "kind": "CR1 expect refuse",
+  "exit": 2,
+  "rule": "deploy",
+  "ms": 45,
+  "stderr": "agent guard refused (deploy): Agents never deploy or publish; Kane deploys. Allowed: npx --no-install wrangler deploy --dry-run with no Cloudflare credentials, and infra/deploy.sh local-<tag>. Kane does it; ask the coordinator."
+ },
+ {
+  "tool": "Bash",
+  "input": "git -C \"/tmp/tmp.APD3rgiGtH/fixtures/main checkout\" push --dry-run origin HEAD",
+  "kind": "CR2 expect refuse",
+  "exit": 2,
+  "rule": "push-protected",
+  "ms": 139,
+  "stderr": "agent guard refused (push-protected): main and qa-logs are protected: main changes only through a merged PR, qa-logs only through scripts/qa/save-log.sh. Ask the coordinator."
+ },
+ {
+  "tool": "Bash",
+  "input": "grep -e .env README.md",
+  "kind": "CR3 expect allow",
+  "exit": 0,
+  "rule": null,
+  "ms": 110,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "(cd /tmp/tmp.APD3rgiGtH/fixtures/main && git status); git push",
+  "kind": "CR4 expect allow",
+  "exit": 2,
+  "rule": "push-protected",
+  "ms": 59,
+  "stderr": "agent guard refused (push-protected): main and qa-logs are protected: main changes only through a merged PR, qa-logs only through scripts/qa/save-log.sh. Ask the coordinator."
+ }
+]
