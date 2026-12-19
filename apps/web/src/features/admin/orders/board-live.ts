@@ -48,6 +48,7 @@ export function moveFailureKey(error: unknown): MessageKey {
 export interface BoardState {
   moving: readonly string[];
   failures: Readonly<Record<string, MessageKey | undefined>>;
+  focus: string | null;
   socketDown: boolean;
 }
 
@@ -56,7 +57,7 @@ export type Move = (order: OrderView, to: OrderStatusView, reason?: string) => P
 export function createBoard(client: ApiClient, queryClient: QueryClient, viewer: string) {
   const { queryKey } = boardQuery(client, viewer);
   const listeners = new Set<() => void>();
-  let state: BoardState = { moving: [], failures: {}, socketDown: false };
+  let state: BoardState = { moving: [], failures: {}, focus: null, socketDown: false };
   const set = (change: Partial<BoardState>) => {
     state = { ...state, ...change };
     for (const listener of listeners) listener();
@@ -86,6 +87,7 @@ export function createBoard(client: ApiClient, queryClient: QueryClient, viewer:
     set({
       moving: state.moving.filter((id) => id !== order.id),
       failures: { ...state.failures, [order.id]: failure },
+      focus: failure ? state.focus : order.id,
     });
   };
   return {
@@ -111,5 +113,8 @@ export function createBoard(client: ApiClient, queryClient: QueryClient, viewer:
         },
       }),
     move,
+    focused: () => {
+      set({ focus: null });
+    },
   };
 }

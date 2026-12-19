@@ -136,4 +136,19 @@ describe('following the board', () => {
     ]);
     expect(placedFetches()).toBe(4);
   });
+
+  it('aims focus at the moved order after a move that went through, and not after a refused one', async () => {
+    load();
+    answer = (path) =>
+      path.endsWith('/transition')
+        ? Promise.reject(new ApiError(409, 'ORDER_CONFLICT'))
+        : Promise.resolve([]);
+    await board.move(ARRIVED, 'PREPARING');
+    const afterRefusal = board.getState().focus;
+    answer = () => Promise.resolve([]);
+    await board.move(ARRIVED, 'PREPARING');
+    const afterMove = board.getState().focus;
+    board.focused();
+    expect([afterRefusal, afterMove, board.getState().focus]).toEqual([null, ARRIVED.id, null]);
+  });
 });

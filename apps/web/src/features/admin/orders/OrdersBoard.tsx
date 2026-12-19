@@ -130,16 +130,26 @@ function BoardCard({
   order,
   moving,
   failure,
+  focus,
   onMove,
+  onFocused,
 }: {
   order: OrderView;
   moving: boolean;
   failure: MessageKey | undefined;
+  focus: boolean;
   onMove: Move;
+  onFocused: () => void;
 }) {
   const { t, locale } = useI18n();
   const numberId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focus) return;
+    heading.current?.focus();
+    onFocused();
+  }, [focus, onFocused]);
   const moves = adminMoves(order.status);
   const reasoned = moves.find((move) => move.needsReason);
   return (
@@ -150,7 +160,12 @@ function BoardCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col">
-          <h4 id={numberId} className="font-display text-xl font-semibold tabular-nums">
+          <h4
+            ref={heading}
+            id={numberId}
+            tabIndex={-1}
+            className="font-display text-xl font-semibold tabular-nums"
+          >
             #{order.number}
           </h4>
           <time dateTime={order.createdAt} className="text-sm text-muted">
@@ -213,12 +228,14 @@ export function BoardView({
   stale,
   state,
   onMove,
+  onFocused,
 }: {
   board: readonly (readonly OrderView[])[] | undefined;
   error: unknown;
   stale: boolean;
-  state: Pick<BoardState, 'moving' | 'failures'>;
+  state: Pick<BoardState, 'moving' | 'failures' | 'focus'>;
   onMove: Move;
+  onFocused: () => void;
 }) {
   const { t } = useI18n();
   if (!board)
@@ -254,7 +271,9 @@ export function BoardView({
                       order={order}
                       moving={state.moving.includes(order.id)}
                       failure={state.failures[order.id]}
+                      focus={state.focus === order.id}
                       onMove={onMove}
+                      onFocused={onFocused}
                     />
                   ))}
                 </ul>
@@ -285,6 +304,7 @@ export function OrdersBoard() {
         stale={orders.isError || state.socketDown}
         state={state}
         onMove={live.move}
+        onFocused={live.focused}
       />
     </section>
   );

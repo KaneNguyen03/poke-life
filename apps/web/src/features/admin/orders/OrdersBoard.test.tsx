@@ -52,8 +52,9 @@ const render = (
         board={board}
         error={error}
         stale={stale}
-        state={{ moving, failures }}
+        state={{ moving, failures, focus: null }}
         onMove={() => Promise.resolve()}
+        onFocused={() => undefined}
       />
     </I18nProvider>,
   ).replaceAll('<!-- -->', '');
