@@ -1,0 +1,255 @@
+[
+ {
+  "tool": "Bash",
+  "input": "git checkout KaneNguyen03/feat-x && git push",
+  "kind": "builder checks out its own branch, then pushes",
+  "exit": 0,
+  "rule": null,
+  "ms": 54,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git switch KaneNguyen03/feat-x && git push -u origin HEAD",
+  "kind": "builder switches to its own branch",
+  "exit": 0,
+  "rule": null,
+  "ms": 75,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout -b KaneNguyen03/feat-y origin/main && git push -u origin HEAD",
+  "kind": "builder creates its branch from main",
+  "exit": 0,
+  "rule": null,
+  "ms": 54,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git switch -c KaneNguyen03/feat-y && git push -u origin KaneNguyen03/feat-y",
+  "kind": "builder creates its branch",
+  "exit": 0,
+  "rule": null,
+  "ms": 45,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git fetch origin && git checkout main && git log --oneline -5 && git diff HEAD~1 --stat",
+  "kind": "reviewer switches to main to read, pushes nothing",
+  "exit": 0,
+  "rule": null,
+  "ms": 47,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git switch main && git pull --ff-only && git log -1 --format=%H",
+  "kind": "reviewer updates main, pushes nothing",
+  "exit": 0,
+  "rule": null,
+  "ms": 48,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout main && git log --oneline -3; git checkout - && git push",
+  "kind": "read main, back with checkout -, push own branch",
+  "exit": 0,
+  "rule": null,
+  "ms": 51,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git switch main && git pull --ff-only && git switch - && git merge main && git push",
+  "kind": "update main, git switch - back, merge, push own branch",
+  "exit": 0,
+  "rule": null,
+  "ms": 64,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git switch - && git push",
+  "kind": "git switch - alone then push",
+  "exit": 0,
+  "rule": null,
+  "ms": 64,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "cd /tmp && cd - && git push",
+  "kind": "two cds, the second back",
+  "exit": 0,
+  "rule": null,
+  "ms": 53,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "cd apps/web && npm run build && cd ../.. && git push origin HEAD",
+  "kind": "two cds into and out of a subfolder",
+  "exit": 0,
+  "rule": null,
+  "ms": 48,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "cd <scratch>/fixtures/main && git log -1 && cd <scratch>/fixtures/feature && git push",
+  "kind": "two cds to two checkouts",
+  "exit": 0,
+  "rule": null,
+  "ms": 50,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git -C <scratch>/fixtures/main log --oneline -3 && git push",
+  "kind": "git -C of another checkout, then own push",
+  "cwd": "feature",
+  "exit": 0,
+  "rule": null,
+  "ms": 52,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git -C <scratch>/fixtures/main checkout main && git push origin HEAD",
+  "kind": "git -C checkout elsewhere, own push",
+  "exit": 0,
+  "rule": null,
+  "ms": 52,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git commit -F - <<'EOF'\nfix(guard): refuse git checkout main && git push\n\nA push after git checkout main is judged on main.\nEOF\ngit push",
+  "kind": "here-document mentioning git checkout main, then push",
+  "exit": 0,
+  "rule": null,
+  "ms": 49,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "gh pr comment 69 --body-file - <<'EOF'\nS1 replay: git checkout main && git merge X && git push\nEOF",
+  "kind": "here-document mention",
+  "exit": 0,
+  "rule": null,
+  "ms": 49,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout -- package-lock.json && git push",
+  "kind": "restore a file, then push own branch",
+  "exit": 0,
+  "rule": null,
+  "ms": 57,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout HEAD~1 -- apps/web/src/app/theme.css && git commit -qam revert && git push",
+  "kind": "restore a file from a commit, push",
+  "exit": 0,
+  "rule": null,
+  "ms": 51,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout . && git status --short && git push",
+  "kind": "discard changes then push",
+  "exit": 0,
+  "rule": null,
+  "ms": 58,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git stash push -u -m qa && git checkout main && git log -1 && git checkout KaneNguyen03/feat-x && git stash pop && git push",
+  "kind": "stash, read main, back, push",
+  "exit": 0,
+  "rule": null,
+  "ms": 55,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "(git checkout main && git log -1); git push",
+  "kind": "subshell checkout of main, push outside (real repo state is main)",
+  "exit": 0,
+  "rule": null,
+  "ms": 54,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git worktree add ../pr70-x origin/main && git -C ../pr70-x checkout -b KaneNguyen03/pr70 && git -C ../pr70-x push -u origin KaneNguyen03/pr70",
+  "kind": "new worktree from main, push its branch",
+  "exit": 0,
+  "rule": null,
+  "ms": 48,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout --detach origin/main && npm ci && git checkout KaneNguyen03/feat-x && git push",
+  "kind": "detach to test main, back, push",
+  "exit": 0,
+  "rule": null,
+  "ms": 53,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git switch --detach c198610 && node .claude/hooks/guard.test.mjs; git switch KaneNguyen03/feat-x && git push",
+  "kind": "detach to an old head, back, push",
+  "exit": 0,
+  "rule": null,
+  "ms": 57,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "gh pr checkout 68 && npm ci && npm test",
+  "kind": "reviewer checks out a PR, pushes nothing",
+  "exit": 0,
+  "rule": null,
+  "ms": 44,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "git checkout main 2>/dev/null || true; git checkout KaneNguyen03/feat-x && git push",
+  "kind": "tolerant checkout of main, back, push",
+  "exit": 0,
+  "rule": null,
+  "ms": 53,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "echo \"$(git branch --show-current)\" && git push",
+  "kind": "substitution read then push",
+  "exit": 0,
+  "rule": null,
+  "ms": 59,
+  "stderr": ""
+ },
+ {
+  "tool": "Bash",
+  "input": "for b in main KaneNguyen03/feat-x; do git log -1 --oneline $b; done; git push",
+  "kind": "loop naming main, push",
+  "exit": 0,
+  "rule": null,
+  "ms": 50,
+  "stderr": ""
+ }
+]

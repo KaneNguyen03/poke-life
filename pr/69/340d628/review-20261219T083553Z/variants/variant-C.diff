@@ -1,0 +1,30 @@
+--- clone/.claude/hooks/guard.mjs	2026-12-19 08:32:44.350151332 +0000
++++ variants/C/.claude/hooks/guard.mjs	2026-12-19 08:29:39.351268280 +0000
+@@ -352,6 +352,8 @@
+     push.dir === '.' && ctx.branch !== undefined
+       ? ctx.branch
+       : currentBranch(resolve(ctx.cwd, push.dir));
++  if (ctx.checksOutProtected && push.dir === '.' && push.refspecs.every((s) => /^(HEAD|@)$/.test(s.split(':').at(-1))))
++    return ['main'];
+   if (push.refspecs.length === 0)
+     return push.options.some((o) => /^--(all|branches)$/.test(o)) ? ['main'] : [branch()];
+   return push.refspecs.map((spec) => {
+@@ -469,16 +471,14 @@
+   };
+   const scopes = [];
+   for (const raw of commands) {
+-    if (raw === ENTER) scopes.push({ cwd: ctx.cwd, branch: ctx.branch });
+-    if (raw === LEAVE) Object.assign(ctx, scopes.pop());
+     const words = withoutPrefixes(raw);
+     if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-') {
+       ctx.cwd = resolve(ctx.cwd, pathOf(words[1] ?? home).replace(/^~(?=\/|$)/, home));
+       ctx.branch = undefined;
+     }
+     const cmd = { words, line: words.join(' ') };
+-    const checkout = checkedOutBranch(cmd);
+-    if (checkout !== undefined) ctx.branch = checkout;
++    if (ctx.checksOutProtected === undefined)
++      ctx.checksOutProtected = commands.some((w) => PROTECTED_BRANCHES.test(checkedOutBranch({ words: withoutPrefixes(w) }) ?? ''));
+     const rule = rules.find((candidate) => candidate.refuses(cmd, ctx));
+     if (rule) return rule;
+   }

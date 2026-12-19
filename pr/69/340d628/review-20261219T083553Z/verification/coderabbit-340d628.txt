@@ -1,0 +1,42 @@
+=== 4987013239 .claude/hooks/guard.mjs:42
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minor** · **Functional Correctness** · **Quick win**
+**Match the documented tag forms consistently.**
+`git push origin vbeta` passes, but `git push origin refs/tags/vbeta` is refused. Both can push the same tag. The bare alternative requires a digit, although `.claude/hooks/README.md:49` promises refusal of `v*` tags.
+Use the same supported tag-name set for both forms and add this pair to the refused examples.
+=== 4987013242 .claude/hooks/guard.mjs:338
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minor** · **Functional Correctness** · **Heavy lift**
+**Track branch checkouts per directory, so `git -C` cannot bypass the protected-push rule.**
+`git -C other checkout main && git -C other push origin HEAD` is allowed when `other` starts on a feature branch. `checkedOutBranch` returns `undefined` for any directory other than `.` (guard.mjs:338), so no branch is recorded. `pushTargets` then reads `other`'s current branch before the shell runs the checkout (guard.mjs:352-354). The push target is therefore the feature branch, and the protected-branch rule does not fire. The README promises refusal for a push after a checkout to `main` in th
+Removing the `git.dir !== '.'` exclusion alone does not fix this. `pushTargets` consults `ctx.branch` only when the push directory is `.` (guard.mjs:352), so the recorded `main` would still be ignored.
+Correct approach: record checkouts against the resolved directory, not against `ctx.branch`. Return the branch and the resolved directory from `checkedOutBranch`, store them in a map keyed by directory in `ctx`, and have `pushTargets` look up that directory before falling back to `currentBranch`. Copy this map into the scope saved on `ENTER` and restore it on `LEAVE`, so that a checkout in a subshell is still undone correctly. Add refused examples for `git -C other checkout main && git -C other 
+As per path instructions, not applicable. As per coding guidelines, not applicable.
+=== 4987013244 .claude/hooks/guard.mjs:345
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Major** · **Functional Correctness** · **Quick win**
+**Do not treat a restored path as a checked-out branch.**
+On `main`, `git checkout -- package.json && git push origin HEAD` passes the guard. This checkout restores a file and leaves the branch unchanged. However, `named` contains only `package.json`, so this helper records that filename as the branch. The later protected-branch check therefore misses `main`.
+Handle path-restoration forms before returning a branch name. Keep actual branch switches supported. A disposable-repository check with Git 2.56.1 confirmed that this checkout succeeds and leaves `main` checked out.
+=== 4987013246 .claude/hooks/guard.mjs:445
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minor** · **Functional Correctness** · **Quick win**
+**Exclude clustered expression options only for pattern-first readers.**
+`grep -ie .env README.md`, `grep -ve .env x`, `grep -re .env .` and `rg -ie .env` are refused as credential reads, although `.env` is their search pattern. `patternGiven` recognises these clusters (Line 448), but Line 446 excludes only the exact words `-e`, `--regexp` and `--expression`. The pattern `.env` therefore stays an operand, and `isKeyFile` matches it (Line 450).
+Exclude the word after a short cluster that ends in `e`, and apply this only to readers in `PATTERN_FIRST`. A broader regex at Line 446 alone would allow `cat -ve .env`. `cat` is not a pattern-first reader, so `-ve` takes no argument and `.env` is a file that must stay checked.
+=== 4987013249 .claude/hooks/guard.mjs:446
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Major** · **Security & Privacy** · **<picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/shield-plus-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/shield-plus.svg" width="16" heigh
+**Restrict expression-argument handling to the relevant readers.**
+This filter also applies to `cat`. For `cat -e ~/.ssh/id_ed25519`, it removes the key filename and allows the command. However, `cat -e` displays line endings; it does not consume the next argument as an expression. A session that can read the key can therefore print it into tool output.
+Apply expression-argument handling per reader. Preserve the allowed `grep -e .env README.md` case, but continue checking filenames after `cat -e`.
+[View Security blast radius](<cr-link>)
+=== 4987013250 .claude/hooks/guard.mjs:473
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Major** · **Functional Correctness** · **Heavy lift**
+**Keep branch changes with the worktree, not the shell scope.**
+A Git checkout changes the worktree even inside a subshell. Restoring `ctx.branch` here therefore loses a real branch change. Clearing it after `cd` on Line 477 causes the same failure.
+Track branch changes per worktree across both transitions. Keep directory changes local to the subshell. Also correct `.claude/hooks/guard.test.mjs:342`: returning to the starting directory does not undo its checkout.
+=== 4987013253 .claude/hooks/guard.mjs:481
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Major** · **Functional Correctness** · **Heavy lift**
+**Do not assume that every checkout succeeds or runs.**
+On `main`, `git checkout missing-branch; git push origin HEAD` passes the guard. The checkout fails, but this assignment records `missing-branch`. The push then escapes the local protected-branch refusal even though Git remains on `main`. Git 2.56.1 confirmed that branch state in a disposable repository.
+Retain enough command-flow information to preserve the original branch when checkout can fail or be skipped. Keep the permitted case where a successful checkout away from `main` is required by `&&` before the push.
+=== 4987013256 .claude/hooks/README.md:153
+**<picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Minor** · **Functional Correctness** · **Quick win**
+**Restart the session after repairing PATH.**
+If the running session inherited a PATH without Node, changing PATH in another terminal does not update that session. Its hook calls remain blocked. Tell the operator to restart the session with the repaired PATH.
