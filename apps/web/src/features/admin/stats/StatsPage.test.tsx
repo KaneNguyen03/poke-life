@@ -7,7 +7,7 @@ import type { Locale } from '../../../shared/i18n/messages.js';
 import { solidActions } from '../../checkout/test-orders.js';
 import { StatsScreen } from './StatsPage.js';
 
-const NBSP = ' ';
+const NBSP = '\u00a0';
 const RANGE = { from: '2026-12-01', to: '2026-12-03' };
 const STATS: StatsView = {
   revenueByDay: [
