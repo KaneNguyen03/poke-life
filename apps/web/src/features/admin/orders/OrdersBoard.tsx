@@ -174,7 +174,10 @@ function BoardCard({
             {formatDateTime(order.createdAt, locale)}
           </time>
         </div>
-        <span data-field="status" className={statusBadgeClass(order.status, { wrap: true })}>
+        <span
+          data-field="status"
+          className={`${statusBadgeClass(order.status, { wrap: true })} wrap-anywhere`}
+        >
           {t(`order.status.${order.status}`)}
         </span>
       </div>
