@@ -1,0 +1,15 @@
+$ node <tmp> <path> http://localhost:<port> <tmp>
+demo A: sandbox f5871031…, customer tab and admin tab open
+demo B: sandbox db7db703…, customer tab and admin tab open
+before: A today revenue=(no figures: empty range) delivered=0; B today revenue=(no figures: empty range) delivered=0
+demo A placed order #374 from the customer tab: CASH_ON_DELIVERY, total 150000 ₫, status PLACED
+demo A admin moved it Placed → Preparing → Out for delivery → Delivered on the board
+after:  A today revenue=150,000 ₫ delivered=1; B today revenue=(no figures: empty range) delivered=0
+ROW	A: today’s revenue rose by exactly 150,000 ₫	expected 150000	actual 150000	PASS
+ROW	A: "Delivered" rose by 1	expected 1	actual 1	PASS
+ROW	A: the API agrees (revenueByDay[today] delta)	expected 150000	actual 150000	PASS
+ROW	B (other sandbox): today’s revenue unchanged	expected 0	actual 0	PASS
+ROW	B: "Delivered" unchanged	expected 0	actual 0	PASS
+yesterday (2026-12-19) as demo A's admin: {"revenueByDay":[{"day":"2026-12-19","revenueVnd":1599000}],"ordersByStatus":{"AWAITING_PAYMENT":0,"PLACED":0,"PREPARING":0,"OUT_FOR_DELIVERY":0,"DELIVERED":6,"CANCELLED":1},"averageOrderVnd":266500,"topProducts":[{"id":"27ce6a21-e9f2-8b28-a912-2c0655512fb5","nameEn":"Spicy Tuna","nameVi":"Cá ngừ cay","count":4},{"id":"964511d7-e3cc-87e9-b401-7c7a2e2c102c","nameEn":"Classic Salmon","nameVi":"Cá hồi truyền thống","count":1},{"id":"d4af4150-a5c7-87fb-ab42-f67348cbac86","nameEn":"Matcha mochi","nameVi":"Bánh mochi trà xanh","count":1},{"id":"f8c23912-6f31-8e40-ace8-b5a85908f5c5","nameEn":"Miso soup","nameVi":"Súp miso","count":1},{"id":"64904572-2844-8964-84da-3cb35272077c","nameEn":"Salted edamame","nameVi":"Đậu nành Nhật muối","count":1}],"topIngredients":[{"id":"448ca21d-ab6d-8d0e-9c0c-11cfe269562e","nameEn":"Edamame","nameVi":"Đậu nành Nhật","count":2},{"id":"819587ec-36e1-839a-92d8-55bd46cc020f","nameEn":"Salmon","nameVi":"Cá hồi","count":2},{"id":"2675e701-156f-8a7e-8b30-7c07fe199900","nameEn":"Sushi rice","nameVi":"Cơm sushi","count":2},{"id":"0e029e8c-1b9a-8a9d-8a71-bcfa38d16c77","nameEn":"Tofu","nameVi":"Đậu hũ","count":2},{"id":"344bef83-35c7-8c24-8ac1-13a450f52728","nameEn":"Avocado","nameVi":"Bơ","count":1}],"averageBowlKcal":659}
+yesterday as demo B's admin is the same seed day: true
+exit=0
