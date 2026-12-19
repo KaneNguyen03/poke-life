@@ -103,6 +103,12 @@ describe('following the board', () => {
     });
   });
 
+  it('starts up to date, and says it may be out of date once its socket reports it is down', () => {
+    const atStart = board.getState().socketDown;
+    subscriber().onDisconnect?.();
+    expect([atStart, board.getState().socketDown]).toEqual([false, true]);
+  });
+
   it('says the board may be out of date from a dropped socket until a fetch after the reconnection', async () => {
     load();
     await vi.waitFor(() => {

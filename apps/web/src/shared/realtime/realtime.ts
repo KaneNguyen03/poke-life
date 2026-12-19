@@ -75,6 +75,7 @@ function connect(hub: Hub, client: ApiClient, userId: string): Live {
     for (const listener of listeners()) if (listener.event === event) listener.deliver(payload);
   });
   socket.on('connect_error', (error) => {
+    for (const listener of listeners()) listener.onDisconnect();
     if (socket.active || retried || error.message !== RETRY_WITH_A_FRESH_TOKEN) return;
     retried = true;
     rejected = sent;

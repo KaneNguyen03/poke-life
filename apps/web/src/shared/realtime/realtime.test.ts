@@ -204,6 +204,21 @@ describe('the slot socket', () => {
     expect(seen.events).toEqual([UPDATE]);
   });
 
+  it('tells every subscriber when the socket cannot connect, from the very first attempt', () => {
+    const { client } = fakeClient(signedIn(VISITOR_A));
+    const seen: string[] = [];
+    const record = (name: string) => ({
+      onEvent: () => undefined,
+      onConnect: () => seen.push(`${name} connected`),
+      onDisconnect: () => seen.push(`${name} down`),
+    });
+    follow(client, record('a'));
+    follow(client, record('b'));
+    fake.sockets[0]?.fire('connect_error', new Error('FORBIDDEN'));
+    fake.sockets[0]?.fire('connect');
+    expect(seen).toEqual(['a down', 'b down', 'a connected', 'b connected']);
+  });
+
   it('tells every subscriber when the connection drops, until it connects again', () => {
     const { client } = fakeClient(signedIn(VISITOR_A));
     const drops: string[] = [];
