@@ -39,7 +39,17 @@ describe('usageOf', () => {
 
   it('prices an attempt that names no model at the served model, and an unknown model at the highest rates', () => {
     const unnamed = message({
-      iterations: [{ ...attempt('message', 'x', 1_000, 100), model: null }],
+      iterations: [
+        {
+          type: 'message',
+          model: null,
+          input_tokens: 1_000,
+          output_tokens: 100,
+          cache_creation: null,
+          cache_creation_input_tokens: 0,
+          cache_read_input_tokens: 0,
+        },
+      ],
     });
     expect(usageOf(unnamed).costMicroUsd).toBe(1_000 * 4 + 100 * 20);
     expect(

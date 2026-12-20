@@ -10,7 +10,7 @@ import { AiModule } from './ai.module.js';
 const built = vi.hoisted((): Anthropic[] => []);
 
 vi.mock('@anthropic-ai/sdk', async (importOriginal) => {
-  const sdk = await importOriginal<typeof import('@anthropic-ai/sdk')>();
+  const sdk = await importOriginal<{ default: typeof Anthropic }>();
   class CountedAnthropic extends sdk.default {
     constructor(...args: ConstructorParameters<typeof sdk.default>) {
       super(...args);
