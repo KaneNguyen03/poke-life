@@ -8,7 +8,7 @@ import { buttonClass } from '../../../shared/ui/Field.js';
 import { useSession } from '../../auth/session.js';
 import { Announcer, ChatConversation, unreadPillClass } from '../../chat/ChatConversation.js';
 import { createChat, type Chat, type ChatState } from '../../chat/chat-live.js';
-import { viewerOf } from '../../orders/OrderPlacedPage.js';
+import { ERROR_LINE, viewerOf } from '../../orders/OrderPlacedPage.js';
 
 const THREAD =
   'flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface p-3 text-left can-hover:border-line-strong aria-[current=true]:border-2 aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft';
@@ -18,7 +18,7 @@ export function InboxView({
   chat,
 }: {
   state: ChatState;
-  chat: Pick<Chat, 'open' | 'loadMore' | 'send' | 'retry'>;
+  chat: Pick<Chat, 'open' | 'loadMore' | 'reload' | 'send' | 'retry'>;
 }) {
   const { t, locale } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -32,13 +32,35 @@ export function InboxView({
     <section className="flex flex-col gap-5 wrap-break-word">
       <h2 className="text-2xl">{t('admin.chat.title')}</h2>
       <Announcer message={state.arrived} name={nameOf(state.arrived?.threadId ?? '')} />
+      {state.stale ? (
+        <p role="alert" className={ERROR_LINE}>
+          {t('chat.stale')}
+        </p>
+      ) : null}
+      {state.listFailed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className={ERROR_LINE}>
+            {t('errors.generic')}
+          </p>
+          <button
+            type="button"
+            className={buttonClass('quiet')}
+            onClick={() => {
+              void chat.reload();
+            }}
+          >
+            {t('chat.retry')}
+          </button>
+        </div>
+      ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
-          {state.threads.length === 0 ? (
+          {state.threads.length > 0 ? null : state.listFailed ? null : (
             <p role="status" className="text-muted">
               {t(state.listed ? 'admin.chat.none' : 'admin.chat.loading')}
             </p>
-          ) : (
+          )}
+          {state.threads.length === 0 ? null : (
             <ul className="flex flex-col gap-2">
               {state.threads.map((thread) => (
                 <li key={thread.id}>
@@ -86,6 +108,7 @@ export function InboxView({
               {shown.customer?.name}
             </h3>
             <ChatConversation
+              key={shown.id}
               side="staff"
               state={state}
               otherName={nameOf}

@@ -14,6 +14,7 @@ export function Shell() {
         {t('nav.skipToContent')}
       </a>
       <Header />
+      <ChatDrawer />
       <main
         id="main"
         className="mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg"
@@ -23,7 +24,6 @@ export function Shell() {
       <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
         {t('footer.photos')}
       </footer>
-      <ChatDrawer />
     </div>
   );
 }

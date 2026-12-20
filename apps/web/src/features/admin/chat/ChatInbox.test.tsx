@@ -132,7 +132,7 @@ describe('announcing a new message (S3)', () => {
   const status = (html: string) => /<p role="status" class="sr-only">([^<]*)<\/p>/.exec(html)?.[1];
 
   it('waits for the sender’s name, so a new conversation is announced once, with it', () => {
-    expect(status(inbox({ ...LISTED, threads: [], arrived }))).toBe(undefined);
+    expect(status(inbox({ ...LISTED, threads: [], arrived }))).toBe('');
     expect(status(inbox({ ...LISTED, arrived }))).toBe('New message from Lan: A question');
   });
 });

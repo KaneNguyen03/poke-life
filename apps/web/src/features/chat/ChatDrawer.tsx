@@ -4,8 +4,12 @@ import type { ApiClient } from '../../shared/api/client.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { useSession, useSlot } from '../auth/session.js';
+import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 import { Announcer, ChatConversation, unreadPillClass } from './ChatConversation.js';
 import { createChat, OWN_THREAD, type Chat, type ChatState } from './chat-live.js';
+
+const LAUNCHER =
+  'fixed right-gutter bottom-4 z-10 md:right-gutter-lg max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30 [html:has(&)]:scroll-pb-20 max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pb-46';
 
 const DRAWER =
   'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md flex-col gap-4 rounded-l-xl bg-surface p-5 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80 open:flex';
@@ -26,11 +30,11 @@ export function DrawerView({
   }, [open]);
   const announcer = <Announcer message={state.arrived} name={t('chat.staff')} />;
   return (
-    <div className="mx-auto flex w-full max-w-page justify-end px-gutter pb-6 md:px-gutter-lg">
+    <aside aria-label={t('chat.title')} className={LAUNCHER}>
       <button
         type="button"
         aria-haspopup="dialog"
-        className={buttonClass('quiet')}
+        className={`${buttonClass('quiet')} shadow-(--shadow-lg)`}
         onClick={() => {
           chat.open(OWN_THREAD);
         }}
@@ -61,6 +65,11 @@ export function DrawerView({
                 {t('chat.close')}
               </button>
             </div>
+            {state.stale ? (
+              <p role="alert" className={ERROR_LINE}>
+                {t('chat.stale')}
+              </p>
+            ) : null}
             <ChatConversation
               side="customer"
               state={state}
@@ -72,7 +81,7 @@ export function DrawerView({
           </>
         ) : null}
       </dialog>
-    </div>
+    </aside>
   );
 }
 

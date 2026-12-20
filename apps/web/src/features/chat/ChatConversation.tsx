@@ -16,7 +16,7 @@ export function Announcer({ message, name }: { message: ChatMessageView | null; 
   const { t } = useI18n();
   return (
     <p role="status" className="sr-only">
-      {message ? t('chat.arrived', { name, body: message.body }) : ''}
+      {message && name ? t('chat.arrived', { name, body: message.body }) : ''}
     </p>
   );
 }
@@ -46,11 +46,6 @@ export function ChatConversation({
   const mine = (message: ChatMessageView) => message.fromStaff === (side === 'staff');
   return (
     <div className={`flex min-h-0 flex-col gap-3 ${className}`}>
-      {state.stale ? (
-        <p role="alert" className={ERROR_LINE}>
-          {t('chat.stale')}
-        </p>
-      ) : null}
       {state.failed ? (
         <p role="alert" className={ERROR_LINE}>
           {t('errors.generic')}
@@ -96,11 +91,12 @@ export function ChatConversation({
             </div>
             {item.failure === null ? null : (
               <>
-                <p role="alert" className={ERROR_LINE}>
+                <p id={`${fieldId}-${String(item.key)}`} role="alert" className={ERROR_LINE}>
                   {t(`chat.failed.${item.failure}`)}
                 </p>
                 <button
                   type="button"
+                  aria-describedby={`${fieldId}-${String(item.key)}`}
                   className={buttonClass('quiet')}
                   onClick={() => {
                     chat.retry(item.key);

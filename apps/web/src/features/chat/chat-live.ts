@@ -36,6 +36,7 @@ export interface ChatState {
   outgoing: readonly Outgoing[];
   arrived: ChatMessageView | null;
   listed: boolean;
+  listFailed: boolean;
   loading: boolean;
   failed: boolean;
   stale: boolean;
@@ -85,6 +86,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
     outgoing: [],
     arrived: null,
     listed: false,
+    listFailed: false,
     loading: false,
     failed: false,
     stale: false,
@@ -100,14 +102,18 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
 
   const take = (messages: readonly ChatMessageView[]) => {
     const known = new Set(state.messages.map((message) => message.id));
-    const landed = messages.filter((message) => !known.has(message.id) && !fromOtherSide(message));
-    set({
-      messages: mergeMessages(state.messages, messages),
-      outgoing: state.outgoing.filter(
+    let outgoing = state.outgoing;
+    for (const message of messages) {
+      if (known.has(message.id) || fromOtherSide(message)) continue;
+      const echoed = outgoing.find(
         (item) =>
-          item.failure !== 'NO_ACK' || !landed.some((message) => message.body === item.body.trim()),
-      ),
-    });
+          (item.failure === null || item.failure === 'NO_ACK') &&
+          (!staff || item.threadId === message.threadId) &&
+          item.body.trim() === message.body,
+      );
+      outgoing = outgoing.filter((item) => item !== echoed);
+    }
+    set({ messages: mergeMessages(state.messages, messages), outgoing });
   };
 
   const loadMessages = async (threadId: string) => {
@@ -116,9 +122,9 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
       : '/chat/thread/messages';
     try {
       take(await client.request(path, chatMessageSchema.array()));
-      if (state.openId === threadId) set({ loading: false, failed: false });
+      if (isOpen(threadId)) set({ loading: false, failed: false });
     } catch {
-      if (state.openId === threadId) set({ loading: false, failed: true });
+      if (isOpen(threadId)) set({ loading: false, failed: true });
     }
   };
 
@@ -142,9 +148,10 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
         ),
         ...(cursor !== undefined || !state.listed ? { more: next } : {}),
         listed: true,
+        listFailed: false,
       });
     } catch {
-      set({ failed: true });
+      set({ listFailed: true });
     }
   };
 
@@ -181,10 +188,12 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
     } catch {
       failure = 'NO_ACK';
     }
-    if (sent) {
-      set({ outgoing: state.outgoing.filter((each) => each.key !== item.key) });
-      take([sent]);
-    } else
+    if (sent)
+      set({
+        outgoing: state.outgoing.filter((each) => each.key !== item.key),
+        messages: mergeMessages(state.messages, [sent]),
+      });
+    else
       set({
         outgoing: state.outgoing.map((each) =>
           each.key === item.key ? { ...each, failure } : each,
@@ -220,6 +229,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
     open: (threadId: string) => {
       set({
         openId: threadId,
+        arrived: null,
         loading: true,
         failed: false,
         threads: state.threads.map((thread) =>
@@ -229,8 +239,9 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
       void loadMessages(threadId);
     },
     close: () => {
-      set({ openId: null });
+      set({ openId: null, arrived: null });
     },
+    reload: () => loadThreads(),
     loadMore: () => (state.more === null ? Promise.resolve() : loadThreads(state.more)),
     send: (body: string) => {
       if (state.openId === null || body.trim() === '') return;

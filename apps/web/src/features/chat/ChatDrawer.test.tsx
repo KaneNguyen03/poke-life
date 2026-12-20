@@ -178,7 +178,7 @@ describe('the launcher', () => {
       expect.arrayContaining([
         'fixed',
         'bottom-4',
-        'max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30',
+        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:bottom-30',
       ]),
     );
     expect(region?.[2]).toMatch(/<button [^>]*aria-haspopup="dialog"[^>]*>Chat with us</);
