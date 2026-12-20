@@ -1,0 +1,29 @@
+Eval plan PR 4, #80, head 61163dbb026d97ae164f93e919746987fb563e2b (branched from main f36253d)
+
+Local checks, each with its exit code:
+  node scripts/guards/guards.test.mjs                 exit 0   94/94    guards-green.log
+  node scripts/qa/review-verdict.test.mjs             exit 0   57/57    rv-green.log
+  node evals/review/score.test.mjs                    exit 0   65/65    score-green.log (score-red.log: 30/65 before its fixture gained the key)
+  bash scripts/qa/qa.test.sh                          exit 0   349/349  qa-test.log
+  node evals/planted/run.test.mjs                     exit 0   30/30    run-test.log (in a scratch clone)
+  npm run lint                                        exit 0            lint.log
+  node scripts/guards/doc-links.mjs                   exit 0   38 Markdown files, 229 relative links
+  node scripts/guards/doc-links.test.mjs              exit 0   15/15
+  node scripts/guards/plan-scope.mjs --title "ci(guards): a fix adds the case for the bug it fixes" --body-file body.md --base origin/main --head HEAD
+                                                      exit 0   Route: none needed (no product path changed).
+  node scripts/guards/pr-title.mjs --title "ci(guards): a fix adds the case for the bug it fixes"
+                                                      exit 0
+  gitleaks git . -c .gitleaks.toml --log-opts="origin/main..HEAD"   exit 0   no leaks found
+
+The plan's five proofs:
+  1  proof-1-3.log: main's plan-scope refuses a fix that adds a case (ok=false route=fix, HARNESS FILE .../case.json),
+     self-test exit 1 (92/94); this commit: ok=true, and ok=false with the new defect.patch not named; exit 0 (94/94)
+  2  proof-2-4.log: mutant "a changed case.json allowed when named" -> self-test exit 1 (90/94); reverted -> exit 0
+  3  proof-2-4.log: mutant "any pair under evals/" -> exit 1 (93/94); reverted -> exit 0
+  4  proof-2-4.log: NEW_PLANTED_CASE widened to evals/** -> exit 1 (93/94); reverted with git checkout -- <file> -> exit 0
+  5  proof-5.log: main's validator passes a record without regression_case (exit 0), its tests exit 1 (53/57);
+     this commit refuses it (exit 1: checklist.regression_case is missing), passes it with the key (exit 0);
+     three mutants of the below-#81 rule each fail the tests (56/57)
+
+add-case.mjs --escaped: escaped-run.log and escaped-case.json, in a scratch clone (removed with scripts/qa/scratch.sh clean).
+Records of #79 (review 6427961615) and #78 (review 6427155764): records.log, under this validator and main's copy.

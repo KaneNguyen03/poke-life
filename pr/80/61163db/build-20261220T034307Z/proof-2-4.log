@@ -1,0 +1,31 @@
+### proof 2 red: a changed (not added) case.json allowed when named
+-        (p) => added.includes(p) && names.includes(p),
++        (p) => names.includes(p),
+node scripts/guards/guards.test.mjs -> exit 1  (guards self-test: 90/94 passed)
+FAIL #21: a plan PR closing a v1 defect adds its case and the register with no ## Scope line
+     The expression evaluated to a falsy value:
+     
+--
+FAIL a fix adds the case for its bug: both files of a new case folder added and named pass
+     only evals/planted/cases/p81-fee-rounding/case.json added
+FAIL a fix that changes an existing case's case.json is refused; its changed defect.patch alone still passes unnamed
+     evals/planted/cases/p13-fee-25000/case.json evals/planted/cases/p13-fee-25000/defect.patch
+ok   a fix may add no other harness file: a review case, the runner, a file beside a new case, a nested or misplaced case
+FAIL the CLI reads the files a fix adds from git
+     Route: fix between plan PRs. 3 changed.
+       re-anchored planted case (allowed): evals/planted/cases/p13-fee-25000/defect.patch
+### proof 3 red: any case.json + defect.patch pair under evals/ allowed
+-      matchesAny(f, NEW_PLANTED_CASE) &&
++      f.startsWith("evals/") &&
+node scripts/guards/guards.test.mjs -> exit 1  (guards self-test: 93/94 passed)
+FAIL a fix may add no other harness file: a review case, the runner, a file beside a new case, a nested or misplaced case
+     evals/review/cases/rv-fee-rounding/case.json evals/review/cases/rv-fee-rounding/defect.patch
+ok   the CLI reads the files a fix adds from git
+### proof 4: the allowance widened to all of evals/
+-export const NEW_PLANTED_CASE = ['evals/planted/cases/*/case.json', ...PLANTED_APPLICATION];
++export const NEW_PLANTED_CASE = ['evals/**'];
+node scripts/guards/guards.test.mjs -> exit 1  (guards self-test: 93/94 passed)
+FAIL a fix may add no other harness file: a review case, the runner, a file beside a new case, a nested or misplaced case
+     evals/review/cases/rv-fee-rounding/case.json evals/review/cases/rv-fee-rounding/defect.patch
+ok   the CLI reads the files a fix adds from git
+after revert: exit 0 (guards self-test: 94/94 passed)

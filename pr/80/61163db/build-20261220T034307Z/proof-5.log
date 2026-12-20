@@ -1,0 +1,20 @@
+### RED: main's review-verdict.mjs (origin/main f36253d)
+review-verdict: ok, `pass` at `2fa81ea` with 0 findings
+node scripts/qa/review-verdict.mjs no-key.md -> exit 0
+node scripts/qa/review-verdict.test.mjs -> exit 1 (review-verdict unit tests: 53/57 passed)
+FAIL each of the seven checklist keys is required
+FAIL a record without regression_case is refused
+FAIL regression_case is pass, fail or n/a, and a fail forbids the verdict pass
+FAIL a review of a pull request below #81 may leave regression_case out; from #81 on it may not
+### GREEN: this commit
+review-verdict: checklist.regression_case is missing
+node scripts/qa/review-verdict.mjs no-key.md -> exit 1
+review-verdict: ok, `pass` at `2fa81ea` with 0 findings
+node scripts/qa/review-verdict.mjs with-key.md -> exit 0
+node scripts/qa/review-verdict.test.mjs -> exit 0 (review-verdict unit tests: 57/57 passed)
+### mutant: -      if (key === 'regression_case' && pr < REGRESSION_CASE_FROM_PR) continue; +      if (key === 'regression_case' && pr <= REGRESSION_CASE_FROM_PR) continue; 
+-> exit 1 (review-verdict unit tests: 56/57 passed); FAIL a review of a pull request below #81 may leave regression_case out; from #81 on it may not 
+### mutant: -      if (key === 'regression_case' && pr < REGRESSION_CASE_FROM_PR) continue; 
+-> exit 1 (review-verdict unit tests: 56/57 passed); FAIL a review of a pull request below #81 may leave regression_case out; from #81 on it may not 
+### mutant: -export const REGRESSION_CASE_FROM_PR = 81; +export const REGRESSION_CASE_FROM_PR = 80; 
+-> exit 1 (review-verdict unit tests: 56/57 passed); FAIL a review of a pull request below #81 may leave regression_case out; from #81 on it may not 
