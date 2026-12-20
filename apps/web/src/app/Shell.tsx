@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import { ChatDrawer } from '../features/chat/ChatDrawer.js';
 import { useI18n } from '../shared/i18n/i18n.js';
 import { Header } from './Header.js';
 
@@ -13,6 +14,7 @@ export function Shell() {
         {t('nav.skipToContent')}
       </a>
       <Header />
+      <ChatDrawer />
       <main
         id="main"
         className="mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg"

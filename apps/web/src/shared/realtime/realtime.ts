@@ -8,7 +8,10 @@ export interface EventSchema<T> {
 
 export interface Subscriber<T> {
   onEvent: (payload: T) => void;
-  /** Runs on every connection, the first included, so the subscriber fetches what it missed. */
+  /**
+   * Runs on every connection, the first included, and at once when the subscriber joins a socket
+   * that is already connected, so the subscriber fetches what it missed.
+   */
   onConnect: () => void;
   /** Runs when the connection drops; events are missed until the next `onConnect`. */
   onDisconnect?: () => void;
@@ -104,6 +107,22 @@ function start(client: ApiClient): Hub {
 }
 
 /**
+ * Sends one event on the slot's open socket and resolves with its ack. Rejects at once when the
+ * socket is not connected, so nothing is queued to go out later, and when no ack comes in
+ * `timeoutMs`.
+ */
+export function emitWithAck(
+  client: ApiClient,
+  event: string,
+  payload: unknown,
+  timeoutMs: number,
+): Promise<unknown> {
+  const socket = hubs.get(client)?.live?.socket;
+  if (!socket?.connected) return Promise.reject(new Error('The socket is not connected.'));
+  return socket.timeout(timeoutMs).emitWithAck(event, payload);
+}
+
+/**
  * Listens to one server event on the slot's socket (design §8). A tab has one socket per slot,
  * shared by every subscriber, open while the slot is signed in and something subscribes. A
  * session change closes it before the new session's socket opens, so no event of the old
@@ -130,6 +149,7 @@ export function subscribe<T>(
   };
   const hub = hubs.get(client) ?? start(client);
   hub.listeners.add(listener);
+  if (hub.live?.socket.connected) listener.onConnect();
   return () => {
     hub.listeners.delete(listener);
     if (hub.listeners.size > 0) return;

@@ -93,10 +93,17 @@ test.describe(
       const transition = async (to: string) => {
         expect((await adminPost(`/api/v1/admin/orders/${id}/transition`, { to })).status).toBe(200);
       };
+      const ofOrder = (socket?: { frames: string[] }) =>
+        socket?.frames.filter((frame) => frame.includes(id)).length;
       await transition('PREPARING');
       await expect
-        .poll(() => sockets[0]?.frames.filter((frame) => frame.includes(id)).length)
+        .poll(
+          () =>
+            sockets[0]?.frames.filter((frame) => frame.includes(id) && frame.includes('PREPARING'))
+              .length,
+        )
         .toBe(1);
+      const firstVisitorFrames = ofOrder(sockets[0]);
 
       const banner = page.getByRole('banner');
       await banner.getByRole('button', { name: 'Sign out' }).click();
@@ -115,9 +122,7 @@ test.describe(
 
       await transition('OUT_FOR_DELIVERY');
       await new Promise((resolve) => setTimeout(resolve, LIVE_WITHIN_MS));
-      expect(
-        sockets.map((socket) => socket.frames.filter((frame) => frame.includes(id)).length),
-      ).toEqual([1, 0]);
+      expect(sockets.map((socket) => ofOrder(socket))).toEqual([firstVisitorFrames, 0]);
       await expect(page.getByTestId('order')).toHaveCount(0);
     });
 
