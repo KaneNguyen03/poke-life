@@ -8,8 +8,14 @@ import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 import { Announcer, ChatConversation, unreadPillClass } from './ChatConversation.js';
 import { createChat, OWN_THREAD, type Chat, type ChatState } from './chat-live.js';
 
-const LAUNCHER =
-  'fixed right-gutter bottom-4 z-10 md:right-gutter-lg max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30 [html:has(&)]:scroll-pb-20 max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pb-46';
+const LAUNCHER = [
+  'fixed right-gutter bottom-4 z-10 md:right-gutter-lg [html:has(&)]:scroll-pb-20',
+  'max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30',
+  'max-lg:[html:has([data-testid=bowl-summary])_&]:[position-anchor:--chat-bar]',
+  'max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-[max(1rem,calc(anchor(top)+0.75rem))]',
+  'max-lg:[html:has(&)_[data-testid=bowl-summary]]:[anchor-name:--chat-bar]',
+  'max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pb-46',
+].join(' ');
 
 const DRAWER =
   'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md flex-col gap-4 rounded-l-xl bg-surface p-5 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80 open:flex';

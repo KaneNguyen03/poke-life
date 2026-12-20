@@ -179,6 +179,9 @@ describe('the launcher', () => {
         'fixed',
         'bottom-4',
         'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:bottom-30',
+        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:[position-anchor:--chat-bar]',
+        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:bottom-[max(1rem,calc(anchor(top)+0.75rem))]',
+        'max-lg:[html:has(&amp;)_[data-testid=bowl-summary]]:[anchor-name:--chat-bar]',
       ]),
     );
     expect(region?.[2]).toMatch(/<button [^>]*aria-haspopup="dialog"[^>]*>Chat with us</);
