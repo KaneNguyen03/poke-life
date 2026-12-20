@@ -20,8 +20,9 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
 | `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
 | `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
-| `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)) | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
+| `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)). `evals/review/<UTC>/` holds one review-eval run: one folder per case (prompt, transcript, review, cost) and the run's scored `results.json` | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
+| `evals/review/trend.md` | The review eval's trend page: Blocker recall and false Blockers of each review-eval run, newest first, marked `STALE` when a watched file changed since the newest run ([Scored eval results](#scored-eval-results)) | `node scripts/qa/eval-trend.mjs --save`: the agent right after it saved a review run, and `.github/workflows/qa-log.yml` on every merge to `main`, after the QA log |
 
 `archive-review.sh` writes a `scope=` value after `?`, `&` or `;` as `scope=masked` in every file it
 saves: CodeRabbit's links carry one shaped like a token, which the secret scan does not flag. A log
@@ -36,13 +37,13 @@ name, size and sha256 (below). Its exit codes:
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived |
 | 1 | Try again later or fix the call: the folder exists already with other content, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
-| 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` | skipped |
+| 2 | A path outside the layout, or `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
 A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
 A refusal prints each finding's rule, file and line from the scan's report, and nothing of the
-line, so a refused secret never reaches a public Actions log. Only `qa-log.md` is ever replaced
-(`QA_LOGS_REPLACE=qa-log.md`). Two saves at once both land
+line, so a refused secret never reaches a public Actions log. Only `qa-log.md` and `evals/review/trend.md` are ever
+replaced, each by itself (`QA_LOGS_REPLACE=qa-log.md`, `QA_LOGS_REPLACE=evals/review/trend.md`). Two saves at once both land
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
 
@@ -218,10 +219,29 @@ findings a correct review must report ([Review cases](../../evals/review/README.
 verdict record of each review, scores every case, and writes one `results.json` in `<dir>`: suite
 `review`, the server shape (`event` `manual`, the evaluated branch as `ref`), `metrics` with the
 Blocker recall and the false Blockers, and `subject` with the model and the blob ids of the review
-skill, the prompt and each case file. `--allure-report` adds `allure_report`. An
-`--allure-report` value outside the format, a case with no review, or an entry of `<reviews-dir>`
-that is not a case's review stores nothing. The runner that calls a model, and saves its folder under
-`evals/review/` on `qa-logs`, comes in a later pull request; no folder is written until then.
+skill, the prompt, each case file and the runner. `--allure-report` adds `allure_report`. An
+`--allure-report` value outside the format, a case with no review, a case whose session left an
+`exit.txt`, or an entry of `<reviews-dir>` that is not a case's review stores nothing.
+`evals/review/run-case.sh <case> <store>` runs one reviewer session on one case, in a container,
+and writes `<store>/<case>/`; an agent on the server runs every case, scores the store in place and
+saves it as `evals/review/<UTC>/` (how, and what it costs: [Review cases](../../evals/review/README.md)).
+
+**The review trend page.** `node scripts/qa/eval-trend.mjs` reads every
+`evals/review/*/results.json` at the tip of `qa-logs` and builds `evals/review/trend.md`: one row per
+review run, newest first, with its start, commit, model, cases passed, Blocker recall, false
+Blockers and `allure_report`. A file that fails the check of a review run gets no row and is listed
+below the table. A run gets **DROP** when its Blocker recall is below, or its count of false
+Blockers above, the run before it, and when it has no case. The page says **STALE** when the review
+skill, `evals/review/prompt.md`, a file under `evals/review/cases/` or `evals/review/run-case.sh`
+(which holds the model id) differs from the blob the newest run recorded, and still shows that run's
+figures. It holds no time of its own, so the same runs give the same bytes and nothing is saved.
+`--save` saves it with `QA_LOGS_REPLACE=evals/review/trend.md`; with no valid review run, or with
+fewer rows than the page on `qa-logs`, it exits 1 and saves nothing. `--check` exits 1 when the page
+is `STALE`, the newest run carries **DROP**, or a file fails the check. No job runs `--check`, and
+nothing blocks a merge on it. Two callers save the page: the agent right after it saved a review
+run, and `qa-log.yml` on every merge to `main`, which is what turns the published page `STALE`
+after a merge changes a watched file. A run saved while that workflow rebuilds the page can be left
+off it until the next rebuild; its folder is kept.
 
 **The format.** Required in every file: `schema` (1), `suite` and every outcome `id` (`[a-z0-9-]+`),
 `commit` (40 hex characters: the commit that was tested), `event` (`[a-z_]+`), `ref` (the branch),
@@ -267,7 +287,7 @@ folder is saved before, so the raw file is kept. Evidence and detail text is nev
 refuse; it is stored as a JSON string, and whoever prints it escapes it.
 
 **Trend and Allure.** The pass/fail trend of test runs is read in Allure, not on `qa-logs`; no page
-here charts the planted suites, and nothing uploads them to Allure today. A scored file is matched with its Allure report by `commit` (an
+here charts the planted suites (the review trend page holds only figures Allure does not hold), and nothing uploads them to Allure today. A scored file is matched with its Allure report by `commit` (an
 Allure run name carries its first seven characters), or by `allure_report` when it has one. How a
 report is opened: [Private Allure reports from codebox](#private-allure-reports-from-codebox).
 
@@ -364,6 +384,12 @@ is there and `CAUGHT` in the pull request's own `planted-defects` run (checklist
 `regression_case`, review-pr skill step 2); a fix with no case and no reason for none in its body
 gets a Blocker. When a QA review let the bug through, a review case follows in a harness pull
 request, never in the fix: a change to that dataset changes what a paid run is measured against.
+
+**When the review eval runs again** (Kane, 4 December 2026): after a merge that changes the review
+skill, `evals/review/prompt.md`, a review case or `evals/review/run-case.sh` (the model is a literal
+in it). The trend page on `qa-logs` then says `STALE` and `node scripts/qa/eval-trend.mjs --check`
+exits 1. A stale run blocks no merge. A full run is a paid model run of every case; the coordinator
+asks for it.
 
 ## The QA log
 

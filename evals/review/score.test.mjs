@@ -630,11 +630,12 @@ test('--store writes the server shape of a results.json that passes the check, w
   assert.equal(file.ref, 'fixture-branch');
   for (const key of ['run', 'attempt', 'pull_requests', 'source', 'allure_report'])
     assert.ok(!(key in file), `${key} is present`);
-  assert.deepEqual(Object.keys(file.subject), ['model', 'skill', 'prompt', 'cases']);
+  assert.deepEqual(Object.keys(file.subject), ['model', 'skill', 'prompt', 'cases', 'runner']);
   assert.equal(file.subject.model, 'hand-written');
   const blob = (path) => git('-C', ROOT, 'hash-object', '--no-filters', '--', path);
   assert.equal(file.subject.skill, blob(join(ROOT, '.claude/skills/review-pr/SKILL.md')));
   assert.equal(file.subject.prompt, blob(prompt));
+  assert.equal(file.subject.runner, blob(join(HERE, 'run-case.sh')));
   const listed = git(
     '-C',
     ROOT,
@@ -712,6 +713,54 @@ test('--store refuses a missing review, a stray entry, or a review that is not a
   const unstored = run([odd]);
   assert.equal(unstored.status, 1, unstored.stdout + unstored.stderr);
   assert.match(unstored.stdout, /^FAIL rv-scope-main-ts: no review$/m);
+});
+
+const runStore = (name) => {
+  const dir = join(scratch, name);
+  for (const id of Object.keys(CORRECT)) {
+    mkdirSync(join(dir, id), { recursive: true });
+    writeFileSync(join(dir, id, 'review.md'), correctReview(id));
+    writeFileSync(join(dir, id, 'transcript.jsonl'), '{}\n');
+  }
+  return dir;
+};
+const storeInto = (dir) => run([dir, ...store(dir).slice(1)]);
+
+test("a run's store, one folder per case holding review.md, is scored and stored in place", () => {
+  const dir = runStore('run-store');
+  const r = storeInto(dir);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8')).passed, cases.length);
+  const again = storeInto(dir);
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+});
+
+test('proof 2: a store without one case folder, or with an exit.txt in one, stores nothing', () => {
+  const gone = runStore('run-store-gone');
+  rmSync(join(gone, 'rv-scope-main-ts'), { recursive: true });
+  const r1 = storeInto(gone);
+  assert.equal(r1.status, 1, r1.stdout + r1.stderr);
+  assert.match(r1.stderr, /refused, nothing stored: no review for rv-scope-main-ts$/m);
+  assert.ok(!existsSync(join(gone, 'results.json')));
+  const ended = runStore('run-store-exit');
+  writeFileSync(join(ended, 'rv-scope-main-ts', 'exit.txt'), 'exit 124\n');
+  const r2 = storeInto(ended);
+  assert.equal(r2.status, 1, r2.stdout + r2.stderr);
+  assert.match(r2.stderr, /did not end cleanly \(exit.txt\) for rv-scope-main-ts/);
+  assert.ok(!existsSync(join(ended, 'results.json')));
+  const unstored = run([ended]);
+  assert.equal(unstored.status, 1, unstored.stdout + unstored.stderr);
+  assert.match(unstored.stdout, /^FAIL rv-scope-main-ts: the session did not end cleanly/m);
+  const both = runStore('run-store-both');
+  writeFileSync(join(both, 'rv-scope-main-ts.md'), correctReview('rv-scope-main-ts'));
+  const r3 = storeInto(both);
+  assert.equal(r3.status, 1, r3.stdout + r3.stderr);
+  assert.match(r3.stderr, /two reviews for rv-scope-main-ts/);
+  const empty = runStore('run-store-empty');
+  rmSync(join(empty, 'rv-scope-main-ts', 'review.md'));
+  const r4 = storeInto(empty);
+  assert.equal(r4.status, 1, r4.stdout + r4.stderr);
+  assert.match(r4.stderr, /no review for rv-scope-main-ts$/m);
 });
 
 test('a usage error, or no folder of reviews, exits 2', () => {

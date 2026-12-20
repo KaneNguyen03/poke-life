@@ -13,6 +13,7 @@
 #   pr/<n>/<sha7>/fix-<UTC>/, build-<UTC>/                   the author's evidence
 #   evals/<name>/<UTC>/                                      one evaluation run
 #   qa-log.md                                                the generated QA log (scripts/qa/qa-log.mjs)
+#   evals/review/trend.md                                    the review eval's trend page (scripts/qa/eval-trend.mjs)
 # Prints the commit and a permanent URL for the folder.
 # Keeps only text (is-text.sh, by content). Each other file in a folder (image, archive, symlink,
 # any binary) is left out and recorded in <path-in-qa-logs>/not-kept.txt with its reason, name,
@@ -27,7 +28,7 @@
 # before the push is not what the scan read; a file holds the value of a token from the environment;
 # or a single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
-# QA_LOGS_REPLACE=qa-log.md lets the regenerated QA log replace itself; nothing else is replaced.
+# QA_LOGS_REPLACE=<path> lets qa-log.md or evals/review/trend.md, regenerated, replace itself; nothing else is replaced.
 # Self-test: scripts/qa/qa.test.sh
 # Example: scripts/qa/save-log.sh /tmp/qa14 "pr/14/$(git rev-parse --short=7 HEAD)/review-$(date -u +%Y%m%dT%H%M%SZ)"
 set -euo pipefail
@@ -36,13 +37,13 @@ src="${1:?source directory}"
 dest="${2:?path in qa-logs}"
 msg="${3:-qa-logs: add $dest}"
 replace="${QA_LOGS_REPLACE:-}"
-if [ -n "$replace" ] && { [ "$replace" != qa-log.md ] || [ "$dest" != qa-log.md ]; }; then
-  echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md; logs are never overwritten" >&2
+if [ -n "$replace" ] && { [ "$replace" != "$dest" ] || ! [[ "$dest" =~ ^(qa-log\.md|evals/review/trend\.md)$ ]]; }; then
+  echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten" >&2
   exit 2
 fi
 [ -e "$src" ] || { echo "save-log: $src does not exist" >&2; exit 2; }
 shown="$src"; [ -d "$src" ] || shown="the file given"
-if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md)$ ]] || [[ "$dest" == *..* ]]; then
+if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md|evals/review/trend\.md)$ ]] || [[ "$dest" == *..* ]]; then
   echo "save-log: '$dest' does not follow the layout (see the header of this script)" >&2
   exit 2
 fi

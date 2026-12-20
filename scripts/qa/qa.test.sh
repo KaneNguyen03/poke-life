@@ -157,6 +157,7 @@ grep -qE '^ *concurrency:' "$repo/.github/workflows/test-logs.yml"; ok $? 1 "B1 
 grep -q -- '--outputFile.junit=reports/junit.xml' "$repo/.github/workflows/ci.yml"; ok $? 0 "M9 the unit job writes JUnit reports"
 grep -q -- '--outputFile.junit=reports/junit-int.xml' "$repo/.github/workflows/ci.yml"; ok $? 0 "M9 the api job writes JUnit reports"
 grep -q 'archive-ci-run.sh "$RUN_ID" "$RUN_ATTEMPT"' "$repo/.github/workflows/test-logs.yml"; ok $? 0 "S3 test-logs passes the run attempt to the archive"
+ok "$(awk '/QA_LOGS_REPLACE=qa-log.md scripts\/qa\/save-log.sh/ {q = NR} /^        run: node scripts\/qa\/eval-trend.mjs --save$/ && q {print "after"}' "$repo/.github/workflows/qa-log.yml")" after "proof 11 qa-log rebuilds the review trend page in a step after the QA log is saved"
 # --- QA review 6103674627 on #18 -------------------------------------------------------------
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
@@ -439,6 +440,15 @@ git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-1
 echo "v1" > "$t/ql.md"; ok "$(save "$t/ql.md" qa-log.md)" 0 "qa-log.md is saved"
 echo "v2" > "$t/ql.md"; ok "$(QA_LOGS_REPLACE=qa-log.md save "$t/ql.md" qa-log.md)" 0 "and QA_LOGS_REPLACE=qa-log.md regenerates it"
 ok "$(git -C "$t/remote.git" show qa-logs:qa-log.md)" v2 "the regenerated copy is the one on the branch"
+mkdir -p "$t/trend" && echo "page 1" > "$t/trend/trend.md"
+ok "$(QA_LOGS_REPLACE=evals/review/trend.md save "$t/logs" "evals/review/20261220T000000Z")" 2 "proof 8 QA_LOGS_REPLACE=evals/review/trend.md on a run folder is refused"
+ok "$(QA_LOGS_REPLACE=evals/review/20261220T000000Z save "$t/logs" "evals/review/20261220T000000Z")" 2 "proof 8 QA_LOGS_REPLACE on a review run folder is refused"
+ok "$(QA_LOGS_REPLACE=evals/review/trend.md save "$t/ql.md" qa-log.md) $(QA_LOGS_REPLACE=qa-log.md save "$t/trend/trend.md" evals/review/trend.md)" "2 2" "proof 8 QA_LOGS_REPLACE names the one file it replaces"
+ok "$(save "$t/trend/trend.md" evals/other/trend.md) $(save "$t/trend/trend.md" evals/review/trend.mdx) $(save "$t/trend/trend.md" evals/review/x/trend.md)" "2 2 2" "proof 8 the layout gains evals/review/trend.md and nothing beside it"
+ok "$(save "$t/trend/trend.md" evals/review/trend.md)" 0 "the review trend page is saved"
+echo "page 2" > "$t/trend/trend.md"
+ok "$(save "$t/trend/trend.md" evals/review/trend.md)" 1 "and without QA_LOGS_REPLACE it is never overwritten"
+ok "$(QA_LOGS_REPLACE=evals/review/trend.md save "$t/trend/trend.md" evals/review/trend.md) $(git -C "$t/remote.git" show qa-logs:evals/review/trend.md)" "0 page 2" "QA_LOGS_REPLACE=evals/review/trend.md replaces it"
 # N4: a push error that is not a race is not retried.
 git init -q --bare "$t/hooked.git" && printf '#!/bin/sh\necho "refused by a hook" >&2\nexit 1\n' > "$t/hooked.git/hooks/pre-receive" && chmod +x "$t/hooked.git/hooks/pre-receive"
 ok "$(QA_LOGS_REMOTE="$t/hooked.git" save "$t/logs" "evals/hooked/20261129T000000Z")" 1 "N4 a push refused by a hook exits 1"
@@ -685,6 +695,7 @@ rvreviews 91:bad
 ok "$(rvrun old "$rvold" 91)" 0 "review-verdict passes, judging no review, when the base commit has no validator"
 grep -q "the base commit $rvold has no validator" "$t/out"; ok $? 0 "review-verdict says the base commit has no validator"
 node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ran $? "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))" "$t/evalunit"
+node "$here/eval-trend.test.mjs" > "$t/trendunit" 2>&1; ran $? "eval-trend.mjs unit tests ($(tail -1 "$t/trendunit"))" "$t/trendunit"
 NT="$(cat "$here/not-text-exit")"
 ok "$NT" 65 "the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits"
 valid_case() {

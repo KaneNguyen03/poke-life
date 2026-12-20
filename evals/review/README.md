@@ -5,18 +5,19 @@ Pull requests of this repository with known defects, each with the findings a co
 [verdict record](../../docs/quality/README.md#the-verdict-record) and says whether the review found
 them. They measure the review skill, not the code.
 
-No model is called here. The self-test scores reviews written by hand. A later pull request adds the
-runner that gives each case to a model under the skill and saves its transcripts and cost on
-`qa-logs`. Kane's decision (4 December 2026): that run happens once, then again whenever the review
-skill, its prompt, the cases or the model change, and it never blocks a merge. A wrong case costs a
-paid run, so every case is checked here first.
+The self-test calls no model: it scores reviews written by hand. `run-case.sh` gives one case to a
+model under the skill, in a container, and a full run of every case is saved on `qa-logs` with its
+prompts, transcripts, reviews and costs ([A full run](#a-full-run)). Kane's decision (4 December
+2026): a full run happens once, then again whenever the review skill, its prompt, the cases or the
+model change, and it never blocks a merge. A wrong case costs a paid run, so every case is checked
+here first.
 
 ## Run
 
 ```sh
 node evals/review/score.test.mjs                    # every case, and the scorer on hand-written reviews
 node evals/review/score.test.mjs --fixtures <dir>   # write those hand-written reviews, <case-id>.md each
-node evals/review/score.mjs <dir>                   # score the reviews in <dir>, one <case-id>.md per case
+node evals/review/score.mjs <dir>                   # score the reviews in <dir>: <case-id>.md or <case-id>/review.md
 node evals/review/score.mjs <dir> --store <out> --model <id> --prompt <file> \
   [--ref <branch>] [--allure-report "<project> report <n>"]
 ```
@@ -35,15 +36,74 @@ case with no review file, or whose `<id>.md` is not a file, fails as `no review`
 the checked-out branch or `--ref`, no `run`, `attempt`, `pull_requests` or `source`), `metrics`
 and `subject`. `allure_report` is there only with `--allure-report`, whose value must match
 `[a-z0-9-]+ report [0-9]+`. It exits 1 and writes nothing when a case has no review, when `<dir>`
-holds any entry that is not the `<id>.md` file of a case (an `exit.txt` or a folder included), for
-an `--allure-report` value outside that format, a `--prompt` that names no file, a detached `HEAD`
-without `--ref`, or a file that fails the check: a partial run is never stored as a full one.
+holds any entry that is not a case's `<id>.md` file or `<id>/` folder (a stray `exit.txt`
+included), when a case's folder holds an `exit.txt` (its session did not end cleanly) or no
+`review.md`, when a case has both forms, for an `--allure-report` value outside that format, a
+`--prompt` that names no file, a detached `HEAD` without `--ref`, or a file that fails the check: a
+partial run is never stored as a full one. A top-level `results.json` is no entry of a case, so a
+run's store can be scored in place.
 
 - `metrics`: `blocker_recall` (expected Blockers found, over all of them; see
   [Scoring](#scoring)), `expected_blockers`, `found_blockers` and `false_blockers` (reported
   Blockers, not cases).
 - `subject`: `model` (`--model`), `skill` (blob id of `.claude/skills/review-pr/SKILL.md`), `prompt`
-  (blob id of `--prompt`) and `cases` (blob id of each file under `cases/`). The runner adds its own.
+  (blob id of `--prompt`), `cases` (blob id of each file under `cases/`) and `runner` (blob id of
+  `run-case.sh`, which holds the model id).
+
+## A full run
+
+Only on the server, never in GitHub Actions, and only when the coordinator asks: it is a paid model
+run of every case. Kane's estimate from the hand-saved run of 29 November 2026 (four cases with the
+skill: 3,428 s and 4.20 dollars) is about ten dollars and two and a half hours for ten cases. Each
+session stops at its case's `max_turns` and `timeout_seconds`. It needs Docker, `jq`, gitleaks and
+the server's Anthropic variables. One session at a time, started when the 1-minute load is 6 or
+less:
+
+```sh
+store="$(mktemp -d)"
+for c in evals/review/cases/*/; do evals/review/run-case.sh "$(basename "$c")" "$store"; done
+node evals/review/score.mjs "$store" --store "$store" --model claude-opus-5-5 --prompt evals/review/prompt.md
+scripts/qa/save-log.sh "$store" "evals/review/$(date -u +%Y%m%dT%H%M%SZ)"
+node scripts/qa/eval-trend.mjs --save
+```
+
+Save only after `score.mjs` printed `stored`: it exits 1 both when a case failed, with the file
+written, and when it stored nothing. A case whose session left an `exit.txt` refuses the whole
+store; remove that case's folder by its path and run the case again. Nothing uploads a review run
+to Allure, so `--allure-report` is not passed. Before the save, read what is about to be published:
+nothing in the store may name an address, a port, a host, a path of the server or a token.
+
+`run-case.sh <case> <store>` writes `<store>/<case>/` and refuses one that exists. It clones this
+repository into a folder from `mktemp -d`, mounted in the container as `/eval`: branch `main` is the
+case's `base`, branch `pr` is its `head` plus the planted patch, committed with the head's author
+and the case's `message`, and every other ref and every unreachable object is dropped, so no later
+commit (and no case) is in the clone. `origin` is a local bare repository holding `main` and `pr`.
+This checkout's review skill is the session's personal skill, which wins over a `review-pr` the
+case's own commit carries, and `/eval/tools` holds this checkout's `review-verdict.mjs`. The session
+is `claude -p` on the model `claude-opus-5-5` (a literal: no variable changes it), in the image
+pinned by digest, with `--setting-sources user,project` (so the case's own `CLAUDE.md` applies), the
+case's `max_turns` and `timeout_seconds`, and `prompt.md` filled with the case's title and body. Only
+the Anthropic variables are passed in: no GitHub login, token or SSH key, no Docker and no
+database. The network is open (the model endpoint, the npm registry); the prompt forbids GitHub,
+nothing else does.
+
+A case folder holds `prompt.txt`, `transcript.jsonl`, `stderr.txt`, `review.md` (the review the
+session wrote), `cost.txt` (dollars), `seconds.txt`, `meta.json` (the case, its commits, the harness
+commit, the blob ids of the runner, the skill and the prompt, the model, the image, the CLI version,
+the start) and, when the session did not end cleanly (a non-zero exit, the time limit, the turn
+limit, any result but `success`), `exit.txt`. Before anything is kept, the values of
+`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`, the value of
+`ANTHROPIC_BASE_URL`, its host with its port and its host alone, the run's temporary path and the
+server user's home are replaced in every stored file. When a stored file still holds one of those
+values, `run-case.sh` removes the case folder and exits 1.
+
+`CASE_PROBE=1 evals/review/run-case.sh <case> <store>` replaces the prompt with a probe of what the
+container can reach (a GitHub login, tokens, SSH keys, a dry-run push) and writes `probe.md`. A
+probe is not a run and is never saved.
+
+The trend page, `evals/review/trend.md` on `qa-logs`, shows every saved run, and says `STALE` when the
+skill, `prompt.md`, a case or `run-case.sh` changed since the newest run
+([Quality](../../docs/quality/README.md#scored-eval-results)).
 
 ## Cases (2026-12-19): 10
 

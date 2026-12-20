@@ -17,7 +17,9 @@ import { code, validate } from '../../scripts/qa/review-verdict.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 export const CASES = join(HERE, 'cases');
-const SKILL = '.claude/skills/review-pr/SKILL.md';
+export const SKILL = join(ROOT, '.claude/skills/review-pr/SKILL.md');
+export const PROMPT = join(HERE, 'prompt.md');
+export const RUNNER = join(HERE, 'run-case.sh');
 const USAGE =
   'usage: node evals/review/score.mjs <reviews-dir> [--store <dir> --model <id> --prompt <file> [--ref <branch>] [--allure-report "<project> report <n>"]]';
 export const VERDICTS = ['pass', 'pass with conditions', 'fail'];
@@ -245,6 +247,14 @@ const filesUnder = (dir) =>
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath, e.name))
     .sort();
+export const caseBlobs = () =>
+  Object.fromEntries(filesUnder(CASES).map((f) => [relative(CASES, f), blobOf(f)]));
+export const watched = () => ({
+  skill: blobOf(SKILL),
+  prompt: blobOf(PROMPT),
+  cases: caseBlobs(),
+  runner: blobOf(RUNNER),
+});
 
 function resultsFile({ scored, metrics }, opts) {
   const ref = opts.ref ?? git('rev-parse', '--abbrev-ref', 'HEAD');
@@ -269,9 +279,10 @@ function resultsFile({ scored, metrics }, opts) {
     metrics,
     subject: {
       model: opts.model,
-      skill: blobOf(join(ROOT, SKILL)),
+      skill: blobOf(SKILL),
       prompt: blobOf(resolve(opts.prompt)),
-      cases: Object.fromEntries(filesUnder(CASES).map((f) => [relative(CASES, f), blobOf(f)])),
+      cases: caseBlobs(),
+      runner: blobOf(RUNNER),
     },
     ...(opts.allure === undefined ? {} : { allure_report: opts.allure }),
   };
@@ -326,22 +337,45 @@ function main(argv) {
     process.exit(2);
   }
   const entries = readdirSync(opts.reviews, { withFileTypes: true });
+  const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
   const files = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
-  const known = new Set(cases.map((c) => `${c.id}.md`));
-  const missing = cases.filter((c) => !files.has(`${c.id}.md`)).map((c) => c.id);
-  const strays = entries.filter((e) => !(e.isFile() && known.has(e.name))).map((e) => e.name);
-  if (opts.store !== undefined && (missing.length || strays.length)) {
+  const folders = new Set(entries.filter((e) => e.isDirectory()).map((e) => e.name));
+  const known = new Set(cases.flatMap((c) => [`${c.id}.md`, c.id]));
+  const reviewFile = (id) =>
+    [join(opts.reviews, `${id}.md`), join(opts.reviews, id, 'review.md')].filter(
+      (path, i) => (i ? folders.has(id) : files.has(`${id}.md`)) && isFile(path),
+    );
+  const ended = (id) => folders.has(id) && existsSync(join(opts.reviews, id, 'exit.txt'));
+  const missing = cases.filter((c) => !reviewFile(c.id).length).map((c) => c.id);
+  const twice = cases.filter((c) => reviewFile(c.id).length > 1).map((c) => c.id);
+  const failed = cases.filter((c) => ended(c.id)).map((c) => c.id);
+  const strays = entries
+    .filter(
+      (e) =>
+        !(known.has(e.name) && (e.name.endsWith('.md') ? e.isFile() : e.isDirectory())) &&
+        !(e.isFile() && e.name === 'results.json'),
+    )
+    .map((e) => e.name);
+  if (
+    opts.store !== undefined &&
+    (missing.length || twice.length || failed.length || strays.length)
+  ) {
     const why = [
       missing.length ? `no review for ${missing.join(', ')}` : '',
+      twice.length ? `two reviews for ${twice.join(', ')}` : '',
+      failed.length ? `the session did not end cleanly (exit.txt) for ${failed.join(', ')}` : '',
       strays.length ? `not a review of a case: ${strays.map(code).join(', ')}` : '',
     ];
     console.error(`score: refused, nothing stored: ${why.filter(Boolean).join('; ')}`);
     process.exit(1);
   }
   const reviewOf = (id) =>
-    files.has(`${id}.md`) ? readFileSync(join(opts.reviews, `${id}.md`), 'utf8') : null;
+    reviewFile(id).length && !ended(id) ? readFileSync(reviewFile(id)[0], 'utf8') : null;
   const suite = scoreSuite(cases, reviewOf);
-  for (const s of suite.scored) console.log(`${s.passed ? 'PASS' : 'FAIL'} ${s.id}: ${s.detail}`);
+  for (const s of suite.scored)
+    console.log(
+      `${s.passed ? 'PASS' : 'FAIL'} ${s.id}: ${ended(s.id) ? 'the session did not end cleanly (exit.txt)' : s.detail}`,
+    );
   const {
     blocker_recall: recall,
     expected_blockers,

@@ -39,6 +39,7 @@ every relative link in this file and in the documents below resolves (`node scri
 | [Skill trials](../evals/skills/README.md) | Each skill given to a fresh agent without and with it, and what the first one missed |
 | [Planted defects](../evals/planted/README.md) | Known-bad changes, each with the check that must catch it, replayed by CI on every PR, and how a case is added |
 | [Review cases](../evals/review/README.md) | Pull requests with known defects and the findings a correct review must report, and the scorer that reads a review's verdict record |
+| [Review eval trend](https://github.com/KaneNguyen03/poke-life/blob/qa-logs/evals/review/trend.md) | Blocker recall and false Blockers of each review-eval run, newest first, marked `STALE` when the review skill, its prompt, the cases or the runner changed since. Lives on the `qa-logs` branch, rebuilt on every merge |
 | [Quality: logs and QA log](quality/README.md) | Where every test, review and live-scenario log is kept, for how long, and how, the scored eval results (`evals/planted-<tier>/`) with their format, the verdict record, and the rule that a fix adds the planted case for its bug |
 | [QA log](https://github.com/KaneNguyen03/poke-life/blob/qa-logs/qa-log.md) | One row per PR: verdict, reviewed commit, `qa-review` status, CI runs, kept logs. Lives on the `qa-logs` branch, regenerated on every merge |
 
