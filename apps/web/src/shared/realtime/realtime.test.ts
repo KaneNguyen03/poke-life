@@ -332,6 +332,18 @@ describe('the slot socket', () => {
     expect(sent).toBe(false);
   });
 
+  it('tells a subscriber that joins an already connected socket at once, and only that one', () => {
+    const { client } = fakeClient(signedIn(VISITOR_A));
+    const first = recorder();
+    follow(client, first.subscriber);
+    const [socket] = fake.sockets;
+    if (socket) socket.connected = true;
+    socket?.fire('connect');
+    const late = recorder();
+    follow(client, late.subscriber);
+    expect([first.connects(), late.connects(), fake.sockets.length]).toEqual([1, 1, 1]);
+  });
+
   it('sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected', async () => {
     const { client } = fakeClient(signedIn(VISITOR_A));
     await expect(emitWithAck(client, 'chat.send', { body: 'Hi' }, 10_000)).rejects.toThrow();

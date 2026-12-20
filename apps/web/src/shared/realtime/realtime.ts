@@ -8,7 +8,10 @@ export interface EventSchema<T> {
 
 export interface Subscriber<T> {
   onEvent: (payload: T) => void;
-  /** Runs on every connection, the first included, so the subscriber fetches what it missed. */
+  /**
+   * Runs on every connection, the first included, and at once when the subscriber joins a socket
+   * that is already connected, so the subscriber fetches what it missed.
+   */
   onConnect: () => void;
   /** Runs when the connection drops; events are missed until the next `onConnect`. */
   onDisconnect?: () => void;
@@ -146,6 +149,7 @@ export function subscribe<T>(
   };
   const hub = hubs.get(client) ?? start(client);
   hub.listeners.add(listener);
+  if (hub.live?.socket.connected) listener.onConnect();
   return () => {
     hub.listeners.delete(listener);
     if (hub.listeners.size > 0) return;
