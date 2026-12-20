@@ -1,0 +1,181 @@
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts   # new tests on the reviewed code (214ab8b)
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (30 tests | 7 failed) 109ms
+   ❯ a sent message and its echo, which 17 emits before the ack (6)
+     × draws one copy when the echo comes before the ack, at every step 9ms
+     × keeps the message, with no "Not confirmed", when the echo came and the ack never does 3ms
+     × takes one echo for one message only, the first of two with the same text 3ms
+   ❯ matching within the thread (N3) (2)
+     × keeps a "Not confirmed" reply when a reply with the same text is acked in another thread 6ms
+     × clears the drawer’s failed history once a later fetch of it succeeds 5ms
+   ❯ announcing a new message once (S3) (1)
+     × clears the announcement when the drawer opens and when it closes 2ms
+   ❯ a failed thread list (S4) (1)
+     × says the first page failed, and a retry that succeeds clears it 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > draws one copy when the echo comes before the ack, at every step
+AssertionError: expected [ 'Fresh?', 'Fresh?  (pending)' ] to deeply equal [ 'Fresh?' ]
+
+- Expected
++ Received
+
+  [
+    "Fresh?",
++   "Fresh?  (pending)",
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:332:25
+    330|     chat.send('Fresh? ');
+    331|     socket().onEvent(ECHO);
+    332|     expect(drawn(chat)).toEqual(['Fresh?']);
+       |                         ^
+    333|     lastSend().ack.resolve({ ok: true, message: ECHO });
+    334|     await settle();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > keeps the message, with no "Not confirmed", when the echo came and the ack never does
+AssertionError: expected [ 'Fresh?', 'Fresh? (NO_ACK)' ] to deeply equal [ 'Fresh?' ]
+
+- Expected
++ Received
+
+  [
+    "Fresh?",
++   "Fresh? (NO_ACK)",
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:358:25
+    356|     lastSend().ack.reject(new Error('operation has timed out'));
+    357|     await settle();
+    358|     expect(drawn(chat)).toEqual(['Fresh?']);
+       |                         ^
+    359|   });
+    360|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > takes one echo for one message only, the first of two with the same text
+AssertionError: expected [ Array(3) ] to deeply equal [ 'ok', 'ok (pending)' ]
+
+- Expected
++ Received
+
+  [
+    "ok",
+    "ok (pending)",
++   "ok (pending)",
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:378:25
+    376|     chat.send('ok');
+    377|     socket().onEvent(message(11, false, 'ok'));
+    378|     expect(drawn(chat)).toEqual(['ok', 'ok (pending)']);
+       |                         ^
+    379|     expect(chat.getState().outgoing.map((each) => each.key)).toEqual([…
+    380|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > matching within the thread (N3) > keeps a "Not confirmed" reply when a reply with the same text is acked in another thread
+AssertionError: expected [] to match object [ { …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "body": "Thanks",
+-     "failure": "NO_ACK",
+-     "threadId": "00000000-0000-4000-8000-00000000a001",
+-   },
+- ]
++ []
+
+ ❯ src/features/chat/chat-live.test.ts:406:38
+    404|     first.ack.resolve({ ok: true, message: message(13, true, 'Thanks',…
+    405|     await settle();
+    406|     expect(chat.getState().outgoing).toMatchObject([
+       |                                      ^
+    407|       { threadId: THREAD, body: 'Thanks', failure: 'NO_ACK' },
+    408|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > matching within the thread (N3) > clears the drawer’s failed history once a later fetch of it succeeds
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/features/chat/chat-live.test.ts:425:36
+    423|     socket().onEvent(message(14, true, 'Back'));
+    424|     await settle();
+    425|     expect(chat.getState().failed).toBe(false);
+       |                                    ^
+    426|   });
+    427| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > announcing a new message once (S3) > clears the announcement when the drawer opens and when it closes
+AssertionError: expected { …(5) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "body": "While closed",
+  "createdAt": "2026-12-20T03:00:20.000Z",
+  "fromStaff": true,
+  "id": "00000000-0000-4000-8000-000000000120",
+  "threadId": "00000000-0000-4000-8000-00000000a001",
+}
+
+ ❯ src/features/chat/chat-live.test.ts:486:37
+    484|     expect(chat.getState().arrived?.body).toBe('While closed');
+    485|     chat.open(OWN_THREAD);
+    486|     expect(chat.getState().arrived).toBeNull();
+       |                                     ^
+    487|     socket().onEvent(message(21, true, 'While open'));
+    488|     expect(chat.getState().arrived?.body).toBe('While open');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a failed thread list (S4) > says the first page failed, and a retry that succeeds clears it
+AssertionError: expected { threads: [], more: null, …(8) } to match object { listed: false, listFailed: true }
+(9 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "listFailed": true,
+    "listed": false,
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:500:29
+    498|     chat.follow();
+    499|     await settle();
+    500|     expect(chat.getState()).toMatchObject({ listed: false, listFailed:…
+       |                             ^
+    501|     answer = (path) =>
+    502|       Promise.resolve(path.startsWith('/admin/chat/threads?') ? [threa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 23 passed (30)
+   Start at  01:41:59
+   Duration  434ms (import 49%, tests 41%, transform 8%, worker 2%)
+
+exit=1

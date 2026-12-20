@@ -1,0 +1,215 @@
+
+> poke-life@2.0.0 pretest:e2e
+> npm run build && npm run db:reset
+
+
+> poke-life@2.0.0 build
+> npm run build --workspaces --if-present
+
+
+> @poke-life/contracts@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/domain@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/api@0.0.0 build
+> tsc -p tsconfig.build.json
+
+
+> @poke-life/web@0.0.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 350 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.68 kB │ gzip:   0.34 kB
+dist/assets/index-B7mzkAOO.css        59.57 kB │ gzip:  11.93 kB
+dist/assets/AdminLayout-D5tckq8V.js    1.96 kB │ gzip:   0.79 kB
+dist/assets/ChatInbox-CZonTiQw.js      2.51 kB │ gzip:   1.11 kB
+dist/assets/StatsPage-B1SVg54L.js      5.78 kB │ gzip:   2.13 kB
+dist/assets/OrdersBoard-CjPh5HlL.js    6.12 kB │ gzip:   2.63 kB
+dist/assets/CatalogPage-BqMEwIwt.js   17.24 kB │ gzip:   5.83 kB
+dist/assets/index-ErF15kPP.js        641.39 kB │ gzip: 193.19 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 799ms
+
+> poke-life@2.0.0 db:reset
+> npm run db:up && scripts/docker.sh compose -f infra/compose.dev.yml exec -T db psql -U poke -v ON_ERROR_STOP=1 -q -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && npm run db:migrate -w @poke-life/api && npm run db:seed -w @poke-life/api
+
+
+> poke-life@2.0.0 db:up
+> node scripts/dev-env.mjs --own-db --free POKE_DB_PORT scripts/docker.sh compose -f infra/compose.dev.yml up -d --wait db
+
+ Network <db>_default Creating 
+ Volume <db>_pgdata Creating 
+ Volume <db>_pgdata Created 
+ Network <db>_default Created 
+ Container <db>-db-1 Creating 
+ Container <db>-db-1 Created 
+ Container <db>-db-1 Starting 
+ Container <db>-db-1 Started 
+ Container <db>-db-1 Waiting 
+ Container <db>-db-1 Healthy 
+
+> @poke-life/api@0.0.0 db:migrate
+> node ../../scripts/dev-env.mjs prisma migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": <masked>
+
+3 migrations found in prisma/migrations
+
+Applying migration `20261129114534_init`
+Applying migration `20261129194343_sandboxes`
+Applying migration `20261219195646_chat`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261129114534_init/
+    └─ migration.sql
+  └─ 20261129194343_sandboxes/
+    └─ migration.sql
+  └─ 20261219195646_chat/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+> @poke-life/api@0.0.0 db:seed
+> node ../../scripts/dev-env.mjs node --env-file-if-exists=../../.env --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+
+Seeded profile dev: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 2,
+  sandboxes: 1,
+  orders: 373
+}
+
+> poke-life@2.0.0 test:e2e
+> playwright test e2e/chat.spec.ts
+
+
+Running 3 tests using 1 worker
+
+[WebServer] 1:44:04 AM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:44:04 AM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+  ✓  1 [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (4.7s)
+  ✘  2 [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen (15.1s)
+  ✘  3 [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone (11.6s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByLabel('Your message')
+    Expected: ""
+    Received: "Draft typed for the first customer"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Your message') with timeout 10000ms
+      - waiting for getByLabel('Your message')
+        24 × locator resolved to <textarea rows="2" id="_r_2_" name="body" required="" maxlength="2000" class="min-h-11 rounded-sm border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-danger py-2">Draft typed for the first customer</textarea>
+           - unexpected value "Draft typed for the first customer"
+
+
+      132 |       await field.fill('Draft typed for the first customer');
+      133 |       await admin.locator(`[data-thread-id="${secondId}"]`).click();
+    > 134 |       await expect(field).toHaveValue('');
+          |                           ^
+      135 |       await field.fill('Reply for the second customer');
+      136 |       await admin.getByRole('button', { name: 'Send' }).click();
+      137 |
+        at <worktree>/e2e/chat.spec.ts:134:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/test-failed-3.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('complementary', { name: 'Support chat' }).getByRole('button', { name: 'Chat with us' })
+    Expected: in viewport
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Support chat' }).getByRole('button', { name: 'Chat with us' }) with timeout 10000ms
+      - waiting for getByRole('complementary', { name: 'Support chat' }).getByRole('button', { name: 'Chat with us' })
+
+
+      156 |         .getByRole('complementary', { name: 'Support chat' })
+      157 |         .getByRole('button', { name: 'Chat with us' });
+    > 158 |       await expect(launcher).toBeInViewport();
+          |                              ^
+      159 |       await page.getByRole('banner').getByRole('link', { name: 'Build a bowl' }).click();
+      160 |       await expect(launcher).toBeInViewport();
+      161 |       const [floating, bar] = await Promise.all([
+        at <worktree>/e2e/chat.spec.ts:158:30
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen 
+    [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone 
+  1 passed (37.2s)
+exit=1

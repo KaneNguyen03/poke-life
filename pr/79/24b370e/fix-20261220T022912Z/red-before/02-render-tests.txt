@@ -1,0 +1,146 @@
+$ npx vitest run --root apps/web src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx src/app/Shell.test.tsx   # new tests on 214ab8b
+
+ RUN  v5.1.2 <worktree>/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (25 tests | 2 failed) 77ms
+   ❯ a message on its way (6)
+     × calls a message with neither ack nor echo "Not confirmed", and its "Try again" says it may send twice 7ms
+   ❯ the launcher (4)
+     × floats in a complementary region named "Support chat", raised above the builder’s bar on phones 3ms
+ ❯ src/features/admin/chat/ChatInbox.test.tsx (12 tests | 3 failed) 66ms
+   ❯ what the inbox says about itself, with no thread open (S4) (2)
+     × says it may be out of date while the socket is down 8ms
+     × says the first page failed, with a quiet "Try again", instead of loading for ever 4ms
+   ❯ announcing a new message (S3) (1)
+     × waits for the sender’s name, so a new conversation is announced once, with it 1ms
+ ❯ src/app/Shell.test.tsx (4 tests | 1 failed) 28ms
+   ❯ the shell footer (4)
+     × mounts the chat drawer beside the one main, before it, so the keyboard reaches it early 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Shell.test.tsx > the shell footer > mounts the chat drawer beside the one main, before it, so the keyboard reaches it early
+AssertionError: expected '<div class="flex min-h-screen flex-co…' to match /…/header><div data-chat-drawer="true"><\
+
+- Expected:
+/<header><\/header><div data-chat-drawer="true"><\/div><main[ >]/
+
++ Received:
+"<div class=\"flex min-h-screen flex-col bg-canvas text-ink\"><a href=\"#main\" class=\"sr-only z-50 rounded-full bg-surface font-semibold shadow-(--shadow-lg) focus:not-sr-only focus:absolute focus:top-2 focus:left-gutter focus:inline-flex focus:min-h-11 focus:items-center focus:px-5\">Skip to content</a><header></header><main id=\"main\" class=\"mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg\"></main><footer class=\"mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg\">Dish photos are AI-generated.</footer><div data-chat-drawer=\"true\"></div></div>"
+
+ ❯ src/app/Shell.test.tsx:34:18
+     32|     const html = renderShell('en');
+     33|     expect(/<main[ >].*<\/main>/s.exec(html)?.[0]).not.toContain('data…
+     34|     expect(html).toMatch(/<header><\/header><div data-chat-drawer="tru…
+       |                  ^
+     35|   });
+     36|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > a message on its way > calls a message with neither ack nor echo "Not confirmed", and its "Try again" says it may send twice
+AssertionError: expected undefined to be 'Not confirmed: no answer came back, s…' // Object.is equality
+
+- Expected:
+"Not confirmed: no answer came back, so it may or may not have arrived. Trying again may send it twice."
+
++ Received:
+undefined
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:148:23
+    146|     const html = drawer(sending('NO_ACK'));
+    147|     const line = /<p id="([^"]+)" role="alert"[^>]*>([^<]*)</.exec(htm…
+    148|     expect(line?.[2]).toBe(
+       |                       ^
+    149|       'Not confirmed: no answer came back, so it may or may not have a…
+    150|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > the launcher > floats in a complementary region named "Support chat", raised above the builder’s bar on phones
+AssertionError: expected undefined to deeply equal ArrayContaining{…}
+
+- Expected:
+ArrayContaining [
+  "fixed",
+  "bottom-4",
+  "max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30",
+]
+
++ Received:
+undefined
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:177:37
+    175|       drawer(CLOSED),
+    176|     );
+    177|     expect(region?.[1]?.split(' ')).toEqual(
+       |                                     ^
+    178|       expect.arrayContaining([
+    179|         'fixed',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  src/features/admin/chat/ChatInbox.test.tsx > what the inbox says about itself, with no thread open (S4) > says it may be out of date while the socket is down
+AssertionError: expected '<section class="flex flex-col gap-5 w…' to match /role="alert"[^>]*>This chat may be ou…/
+
+- Expected:
+/role="alert"[^>]*>This chat may be out of date/
+
++ Received:
+"<section class=\"flex flex-col gap-5 wrap-break-word\"><h2 class=\"text-2xl\">Support inbox</h2><p role=\"status\" class=\"sr-only\"></p><div class=\"grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]\"><div class=\"flex flex-col gap-3\"><ul class=\"flex flex-col gap-2\"><li><button type=\"button\" data-thread-id=\"00000000-0000-4000-8000-00000000a001\" class=\"flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface p-3 text-left can-hover:border-line-strong aria-[current=true]:border-2 aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft\"><span class=\"min-w-0 font-semibold\">Lan</span><span class=\"inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-on-accent\">Unread</span><time dateTime=\"2026-12-20T03:00:00.000Z\" class=\"basis-full text-sm text-muted\">Dec 20, 2026, 10:00 AM GMT+7</time></button></li><li><button type=\"button\" data-thread-id=\"00000000-0000-4000-8000-00000000a002\" class=\"flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface p-3 text-left can-hover:border-line-strong aria-[current=true]:border-2 aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft\"><span class=\"min-w-0 font-semibold\">Minh</span><time dateTime=\"2026-12-20T03:00:00.000Z\" class=\"basis-full text-sm text-muted\">Dec 20, 2026, 10:00 AM GMT+7</time></button></li></ul></div><p class=\"text-muted\">Choose a conversation to read it and reply.</p></div></section>"
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx:110:47
+    108| describe('what the inbox says about itself, with no thread open (S4)',…
+    109|   it('says it may be out of date while the socket is down', () => {
+    110|     expect(inbox({ ...LISTED, stale: true })).toMatch(
+       |                                               ^
+    111|       /role="alert"[^>]*>This chat may be out of date/,
+    112|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  src/features/admin/chat/ChatInbox.test.tsx > what the inbox says about itself, with no thread open (S4) > says the first page failed, with a quiet "Try again", instead of loading for ever
+AssertionError: expected '<section class="flex flex-col gap-5 w…' not to contain 'Loading the conversations'
+
+Expected: "Loading the conversations"
+Received: "<section class="flex flex-col gap-5 wrap-break-word"><h2 class="text-2xl">Support inbox</h2><p role="status" class="sr-only"></p><div class="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"><div class="flex flex-col gap-3"><p role="status" class="text-muted">Loading the conversations…</p></div><p class="text-muted">Choose a conversation to read it and reply.</p></div></section>"
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx:117:22
+    115|   it('says the first page failed, with a quiet "Try again", instead of…
+    116|     const html = inbox({ ...LISTED, threads: [], listed: false, listFa…
+    117|     expect(html).not.toContain('Loading the conversations');
+       |                      ^
+    118|     expect(html).toMatch(/role="alert"[^>]*>Something went wrong/);
+    119|     expect(html).toMatch(/<button type="button" class="[^"]*border-lin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  src/features/admin/chat/ChatInbox.test.tsx > announcing a new message (S3) > waits for the sender’s name, so a new conversation is announced once, with it
+AssertionError: expected 'New message from : A question' to be undefined // Object.is equality
+
+- Expected:
+undefined
+
++ Received:
+"New message from : A question"
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx:135:64
+    133|
+    134|   it('waits for the sender’s name, so a new conversation is announced …
+    135|     expect(status(inbox({ ...LISTED, threads: [], arrived }))).toBe(un…
+       |                                                                ^
+    136|     expect(status(inbox({ ...LISTED, arrived }))).toBe('New message fr…
+    137|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  6 failed | 35 passed (41)
+   Start at  01:42:43
+   Duration  1.58s (import 76%, tests 15%, transform 7%, worker 2%)
+
+    Isolate  3 workers spawned · ~131ms startup each (spawn + environment, per file)
+             at least ~263ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1
