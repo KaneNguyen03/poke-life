@@ -1,0 +1,32 @@
+# Q07b the drawer renders for an admin account signed in on the customer slot
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatDrawer.tsx b/apps/web/src/features/chat/ChatDrawer.tsx
+index 7f45b318..b2d6ff2f 100644
+--- a/apps/web/src/features/chat/ChatDrawer.tsx
++++ b/apps/web/src/features/chat/ChatDrawer.tsx
+@@ -86,7 +86,7 @@ function Drawer({ client }: { client: ApiClient }) {
+ function CustomerChat() {
+   const client = clientFor('customer');
+   const session = useSession(client);
+-  if (session.status !== 'signed-in' || session.user.role !== 'CUSTOMER') return null;
++  if (session.status !== 'signed-in') return null;
+   return <Drawer key={session.user.id} client={client} />;
+ }
+ 
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  01:07:08
+   Duration  1.60s (import 71%, tests 16%, transform 12%, worker 1%)
+
+    Isolate  3 workers spawned · ~141ms startup each (spawn + environment, per file)
+             at least ~282ms faster with isolate: false — reuses workers across files instead of one per file
+

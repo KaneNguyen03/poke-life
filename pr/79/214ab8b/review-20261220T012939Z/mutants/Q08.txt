@@ -1,0 +1,77 @@
+# Q08 "Load more" drops the cursor
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..b7cd523a 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -231,7 +231,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     close: () => {
+       set({ openId: null });
+     },
+-    loadMore: () => (state.more === null ? Promise.resolve() : loadThreads(state.more)),
++    loadMore: () => (state.more === null ? Promise.resolve() : loadThreads()),
+     send: (body: string) => {
+       if (state.openId === null || body.trim() === '') return;
+       const item: Outgoing = { key: nextKey, threadId: state.openId, body, failure: null };
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (15 tests | 2 failed) 73ms
+   ❯ the admin inbox (4)
+     × asks for the next page after the last row’s lastMessageAt and id, and stops after a short page 11ms
+     × reloads the first page for a message on a thread it does not list, and keeps the rows of later pages 4ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 44 passed (46)
+   Start at  01:07:11
+   Duration  1.87s (import 69%, transform 15%, tests 15%, worker 1%)
+
+    Isolate  3 workers spawned · ~133ms startup each (spawn + environment, per file)
+             at least ~266ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the admin inbox > asks for the next page after the last row’s lastMessageAt and id, and stops after a short page
+AssertionError: expected [ { …(4) }, { …(4) }, { …(4) }, …(17) ] to have a length of 21 but got 20
+
+- Expected
++ Received
+
+- 21
++ 20
+
+ ❯ src/features/chat/chat-live.test.ts:260:37
+    258|     pages[`${FIRST}&cursor=${encodeURIComponent(cursor)}`] = [thread(O…
+    259|     await chat.loadMore();
+    260|     expect(chat.getState().threads).toHaveLength(21);
+       |                                     ^
+    261|     expect(chat.getState().more).toBeNull();
+    262|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the admin inbox > reloads the first page for a message on a thread it does not list, and keeps the rows of later pages
+AssertionError: expected [ Array(21) ] to have a length of 22 but got 21
+
+- Expected
++ Received
+
+- 22
++ 21
+
+ ❯ src/features/chat/chat-live.test.ts:284:25
+    282|     socket().onEvent(message(59, false, 'New here', THREAD));
+    283|     await settle();
+    284|     expect(order(chat)).toHaveLength(22);
+       |                         ^
+    285|     expect(order(chat)[0]).toBe('a001 unread');
+    286|     expect(new Set(order(chat)).size).toBe(22);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

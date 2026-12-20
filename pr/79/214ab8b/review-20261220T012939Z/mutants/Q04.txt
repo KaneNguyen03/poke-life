@@ -1,0 +1,31 @@
+# Q04 the read marker is not sent for a message read live in an open thread
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..147d94c1 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -165,7 +165,6 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     else void loadThreads();
+     if (!isOpen(message.threadId)) return;
+     take([message]);
+-    if (fromOtherSide(message)) void loadMessages(message.threadId);
+   };
+ 
+   const deliver = async (item: Outgoing) => {
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  01:06:58
+   Duration  1.69s (import 66%, tests 20%, transform 13%, worker 1%)
+
+    Isolate  3 workers spawned · ~153ms startup each (spawn + environment, per file)
+             at least ~306ms faster with isolate: false — reuses workers across files instead of one per file
+

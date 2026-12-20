@@ -1,0 +1,27 @@
+# E5 a reconnect moves the customer read marker with the drawer closed (Q06), chat e2e
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/chat.spec.ts
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..6ef4cfd3 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -206,7 +206,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+         onEvent,
+         onConnect: () => {
+           const openId = state.openId;
+-          void Promise.all([loadThreads(), openId === null ? null : loadMessages(openId)]).then(
++          void Promise.all([loadThreads(), openId === null ? (staff ? null : loadMessages(OWN_THREAD)) : loadMessages(openId)]).then(
+             () => {
+               set({ stale: false });
+             },
+
+## output
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:10:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (6.0s)
+
+  1 passed (10.3s)

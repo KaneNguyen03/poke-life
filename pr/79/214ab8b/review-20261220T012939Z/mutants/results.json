@@ -1,0 +1,199 @@
+[
+ {
+  "mutant": "Q01 a pending message is not shown until its ack",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× shows as pending until its ack 7ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  1 failed | 45 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q02 an INTERNAL refusal leaves the message pending for ever",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× keeps a message sent before the drawer closed, and shows its refusal when it opens again 6ms",
+   "× keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 11ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  2 failed | 44 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q03 a live chat.message is appended without merging by id (shown twice)",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× marks a message not sent when no ack comes in time, and drops the mark once it lands after all 24ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  1 failed | 45 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q04 the read marker is not sent for a message read live in an open thread",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q05 the inbox hides \"Unread\" once the pointer is over the thread",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q06 a reconnect fetches the customer messages (and moves the read marker) with the drawer closed",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q07a the drawer is hidden only under /admin/ (renders on /admin)",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× renders nothing on /admin, even while the customer slot is signed in 7ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  1 failed | 45 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q07b the drawer renders for an admin account signed in on the customer slot",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q08 \"Load more\" drops the cursor",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× asks for the next page after the last row’s lastMessageAt and id, and stops after a short page 11ms",
+   "× reloads the first page for a message on a thread it does not list, and keeps the rows of later pages 4ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  2 failed | 44 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q09 emitWithAck sends on a socket that exists but is not connected",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected 11ms"
+  ],
+  "summary": [
+   "Test Files  1 failed (1)",
+   "Tests  1 failed | 12 passed (13)"
+  ]
+ },
+ {
+  "mutant": "Q10 the at-once onConnect for a late subscriber is dropped",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× tells a subscriber that joins an already connected socket at once, and only that one 9ms"
+  ],
+  "summary": [
+   "Test Files  1 failed (1)",
+   "Tests  1 failed | 12 passed (13)"
+  ]
+ },
+ {
+  "mutant": "Q12 an own message clears an unread marker",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q13 a list refetch marks the open thread unread again",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q14 a no-ack mark is matched to a landed message without trimming",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× marks a message not sent when no ack comes in time, and drops the mark once it lands after all 26ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  1 failed | 45 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q15 the at-once onConnect wakes every subscriber, not only the new one",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× tells a subscriber that joins an already connected socket at once, and only that one 9ms"
+  ],
+  "summary": [
+   "Test Files  1 failed (1)",
+   "Tests  1 failed | 12 passed (13)"
+  ]
+ },
+ {
+  "mutant": "Q16 a refusal empties the kept text",
+  "exit": 1,
+  "verdict": "killed",
+  "failed": [
+   "× keeps a message sent before the drawer closed, and shows its refusal when it opens again 4ms",
+   "× keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 3ms",
+   "× keeps the text with the reason NOT_FOUND when the server refuses it, and sends it again on retry 3ms",
+   "× keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry 12ms",
+   "× keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry 10ms",
+   "× marks a message not sent when no ack comes in time, and drops the mark once it lands after all 5ms"
+  ],
+  "summary": [
+   "Test Files  1 failed | 2 passed (3)",
+   "Tests  6 failed | 40 passed (46)"
+  ]
+ },
+ {
+  "mutant": "Q03b the acked message is appended without merging by id (shown twice when its own chat.message came first)",
+  "exit": 0,
+  "verdict": "SURVIVED",
+  "failed": [],
+  "summary": [
+   "Test Files  3 passed (3)",
+   "Tests  46 passed (46)"
+  ]
+ }
+]

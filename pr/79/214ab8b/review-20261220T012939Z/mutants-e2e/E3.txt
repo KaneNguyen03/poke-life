@@ -1,0 +1,28 @@
+# E3 the acked message appended without merging by id (Q03b), chat e2e
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/chat.spec.ts
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..cd7c80ec 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -182,8 +182,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       failure = 'NO_ACK';
+     }
+     if (sent) {
+-      set({ outgoing: state.outgoing.filter((each) => each.key !== item.key) });
+-      take([sent]);
++      set({ outgoing: state.outgoing.filter((each) => each.key !== item.key), messages: [...state.messages, sent] });
+     } else
+       set({
+         outgoing: state.outgoing.map((each) =>
+
+## output
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:10:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (5.1s)
+
+  1 passed (10.7s)

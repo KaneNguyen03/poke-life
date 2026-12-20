@@ -1,0 +1,57 @@
+# Q10 the at-once onConnect for a late subscriber is dropped
+$ npx vitest run --root apps/web src/shared/realtime/realtime.test.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 1f4279b3..3d841548 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -149,7 +149,6 @@ export function subscribe<T>(
+   };
+   const hub = hubs.get(client) ?? start(client);
+   hub.listeners.add(listener);
+-  if (hub.live?.socket.connected) listener.onConnect();
+   return () => {
+     hub.listeners.delete(listener);
+     if (hub.listeners.size > 0) return;
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (13 tests | 1 failed) 28ms
+   ❯ the slot socket (13)
+     × tells a subscriber that joins an already connected socket at once, and only that one 9ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  01:07:15
+   Duration  441ms (import 48%, transform 40%, tests 10%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > tells a subscriber that joins an already connected socket at once, and only that one
+AssertionError: expected [ 1, +0, 1 ] to deeply equal [ 1, 1, 1 ]
+
+- Expected
++ Received
+
+  [
+    1,
+-   1,
++   0,
+    1,
+  ]
+
+ ❯ src/shared/realtime/realtime.test.ts:344:70
+    342|     const late = recorder();
+    343|     follow(client, late.subscriber);
+    344|     expect([first.connects(), late.connects(), fake.sockets.length]).t…
+       |                                                                      ^
+    345|   });
+    346|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

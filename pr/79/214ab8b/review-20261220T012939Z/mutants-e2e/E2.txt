@@ -1,0 +1,47 @@
+# E2 the at-once onConnect dropped and openLiveOrder waits for one order fetch, not two
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/tracking.spec.ts e2e/orders.spec.ts e2e/admin-orders.spec.ts
+exit=0
+
+## diff
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 1f4279b3..3d841548 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -149,7 +149,6 @@ export function subscribe<T>(
+   };
+   const hub = hubs.get(client) ?? start(client);
+   hub.listeners.add(listener);
+-  if (hub.live?.socket.connected) listener.onConnect();
+   return () => {
+     hub.listeners.delete(listener);
+     if (hub.listeners.size > 0) return;
+diff --git a/e2e/fixtures.ts b/e2e/fixtures.ts
+index 9186aa53..416019ca 100644
+--- a/e2e/fixtures.ts
++++ b/e2e/fixtures.ts
+@@ -106,7 +106,7 @@ export async function openLiveOrder(
+   await expect.poll(() => openJoinedSocket(page) !== undefined).toBe(true);
+   const socket = openJoinedSocket(page);
+   if (!socket) throw new Error('the order page has no socket');
+-  await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
++  await expect.poll(() => [started >= 1, pending.size]).toEqual([true, 0]);
+   page.off('request', onRequest);
+   page.off('requestfinished', onDone);
+   page.off('requestfailed', onDone);
+
+## output
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, a move by keyboard leaves focus on its card, and a later move elsewhere leaves focus where it is (5.1s)
+  ✓  2 [chromium] › e2e/orders.spec.ts:24:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (4.6s)
+  ✓  3 [chromium] › e2e/orders.spec.ts:96:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load (3.3s)
+  ✓  4 [chromium] › e2e/orders.spec.ts:143:5 › orders › an order the kitchen starts while its cancel is on the way can no longer be cancelled (3.0s)
+  ✓  5 [chromium] › e2e/tracking.spec.ts:45:5 › live order tracking › the order page shows Preparing within 2 s of the admin tab moving the order, with no reload or navigation, and Cancel goes away (4.4s)
+  ✓  6 [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order (7.5s)
+  ✓  7 [chromium] › e2e/tracking.spec.ts:129:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it (3.2s)
+
+  7 passed (35.6s)
+[WebServer] (node:1893523) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)

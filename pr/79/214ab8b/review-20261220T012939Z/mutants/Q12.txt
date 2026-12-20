@@ -1,0 +1,29 @@
+# Q12 an own message clears an unread marker
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..93212219 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -158,7 +158,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+           {
+             ...known,
+             lastMessageAt: message.createdAt,
+-            unread: !isOpen(known.id) && (known.unread || fromOtherSide(message)),
++            unread: !isOpen(known.id) && fromOtherSide(message),
+           },
+         ]),
+       });
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  01:07:16
+   Duration  1.52s (import 69%, tests 15%, transform 14%, worker 2%)
+

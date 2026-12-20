@@ -1,0 +1,185 @@
+# Q16 a refusal empties the kept text
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..5ee5c3c3 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -187,7 +187,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     } else
+       set({
+         outgoing: state.outgoing.map((each) =>
+-          each.key === item.key ? { ...each, failure } : each,
++          each.key === item.key ? { ...each, failure, body: '' } : each,
+         ),
+       });
+   };
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (15 tests | 6 failed) 87ms
+   ❯ the customer’s drawer (11)
+     × keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry 12ms
+     × keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry 10ms
+     × keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 3ms
+     × keeps the text with the reason NOT_FOUND when the server refuses it, and sends it again on retry 3ms
+     × marks a message not sent when no ack comes in time, and drops the mark once it lands after all 5ms
+     × keeps a message sent before the drawer closed, and shows its refusal when it opens again 4ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  6 failed | 40 passed (46)
+   Start at  01:07:26
+   Duration  1.54s (import 68%, tests 20%, transform 11%, worker 2%)
+
+    Isolate  3 workers spawned · ~138ms startup each (spawn + environment, per file)
+             at least ~276ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry
+AssertionError: expected { key: +0, threadId: 'own', …(2) } to match object { body: 'Sixth in ten seconds', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "body": "Sixth in ten seconds",
++   "body": "",
+    "failure": "RATE_LIMITED",
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:126:23
+    124|       await settle();
+    125|       const [refused] = chat.getState().outgoing;
+    126|       expect(refused).toMatchObject({ body: 'Sixth in ten seconds', fa…
+       |                       ^
+    127|       chat.retry(refused?.key ?? -1);
+    128|       expect(chat.getState().outgoing).toMatchObject([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry
+AssertionError: expected { key: +0, threadId: 'own', …(2) } to match object { body: 'Sixth in ten seconds', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "body": "Sixth in ten seconds",
++   "body": "",
+    "failure": "VALIDATION_FAILED",
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:126:23
+    124|       await settle();
+    125|       const [refused] = chat.getState().outgoing;
+    126|       expect(refused).toMatchObject({ body: 'Sixth in ten seconds', fa…
+       |                       ^
+    127|       chat.retry(refused?.key ?? -1);
+    128|       expect(chat.getState().outgoing).toMatchObject([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry
+AssertionError: expected { key: +0, threadId: 'own', …(2) } to match object { body: 'Sixth in ten seconds', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "body": "Sixth in ten seconds",
++   "body": "",
+    "failure": "INTERNAL",
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:126:23
+    124|       await settle();
+    125|       const [refused] = chat.getState().outgoing;
+    126|       expect(refused).toMatchObject({ body: 'Sixth in ten seconds', fa…
+       |                       ^
+    127|       chat.retry(refused?.key ?? -1);
+    128|       expect(chat.getState().outgoing).toMatchObject([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason NOT_FOUND when the server refuses it, and sends it again on retry
+AssertionError: expected { key: +0, threadId: 'own', …(2) } to match object { body: 'Sixth in ten seconds', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "body": "Sixth in ten seconds",
++   "body": "",
+    "failure": "NOT_FOUND",
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:126:23
+    124|       await settle();
+    125|       const [refused] = chat.getState().outgoing;
+    126|       expect(refused).toMatchObject({ body: 'Sixth in ten seconds', fa…
+       |                       ^
+    127|       chat.retry(refused?.key ?? -1);
+    128|       expect(chat.getState().outgoing).toMatchObject([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > marks a message not sent when no ack comes in time, and drops the mark once it lands after all
+AssertionError: expected [ { key: +0, threadId: 'own', …(2) } ] to match object [ { body: 'Hello? ', …(1) } ]
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  [
+    {
+-     "body": "Hello? ",
++     "body": "",
+      "failure": "NO_ACK",
+    },
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:145:38
+    143|     lastSend().ack.reject(new Error('operation has timed out'));
+    144|     await settle();
+    145|     expect(chat.getState().outgoing).toMatchObject([{ body: 'Hello? ',…
+       |                                      ^
+    146|     socket().onEvent(message(2, true, 'Hello?'));
+    147|     socket().onEvent(message(3, false, 'Something else'));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps a message sent before the drawer closed, and shows its refusal when it opens again
+AssertionError: expected [ { key: +0, threadId: 'own', …(2) } ] to match object [ { …(2) } ]
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  [
+    {
+-     "body": "Closing right after sending",
++     "body": "",
+      "failure": "INTERNAL",
+    },
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:210:38
+    208|     await settle();
+    209|     chat.open(OWN_THREAD);
+    210|     expect(chat.getState().outgoing).toMatchObject([
+       |                                      ^
+    211|       { body: 'Closing right after sending', failure: 'INTERNAL' },
+    212|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+

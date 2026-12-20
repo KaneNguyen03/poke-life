@@ -1,0 +1,32 @@
+# Q06 a reconnect fetches the customer messages (and moves the read marker) with the drawer closed
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..6ef4cfd3 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -206,7 +206,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+         onEvent,
+         onConnect: () => {
+           const openId = state.openId;
+-          void Promise.all([loadThreads(), openId === null ? null : loadMessages(openId)]).then(
++          void Promise.all([loadThreads(), openId === null ? (staff ? null : loadMessages(OWN_THREAD)) : loadMessages(openId)]).then(
+             () => {
+               set({ stale: false });
+             },
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  01:07:03
+   Duration  1.58s (import 70%, tests 18%, transform 11%, worker 1%)
+
+    Isolate  3 workers spawned · ~140ms startup each (spawn + environment, per file)
+             at least ~280ms faster with isolate: false — reuses workers across files instead of one per file
+

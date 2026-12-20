@@ -1,0 +1,33 @@
+# Q03b the acked message is appended without merging by id (shown twice when its own chat.message came first)
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..cd7c80ec 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -182,8 +182,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       failure = 'NO_ACK';
+     }
+     if (sent) {
+-      set({ outgoing: state.outgoing.filter((each) => each.key !== item.key) });
+-      take([sent]);
++      set({ outgoing: state.outgoing.filter((each) => each.key !== item.key), messages: [...state.messages, sent] });
+     } else
+       set({
+         outgoing: state.outgoing.map((each) =>
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  01:07:52
+   Duration  1.59s (import 66%, transform 16%, tests 16%, worker 1%)
+
+    Isolate  3 workers spawned · ~128ms startup each (spawn + environment, per file)
+             at least ~256ms faster with isolate: false — reuses workers across files instead of one per file
+

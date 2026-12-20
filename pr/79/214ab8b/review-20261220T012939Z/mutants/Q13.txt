@@ -1,0 +1,32 @@
+# Q13 a list refetch marks the open thread unread again
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..15f4e3cc 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -138,7 +138,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       set({
+         threads: mergeThreads(
+           state.threads,
+-          page.map((thread) => (isOpen(thread.id) ? { ...thread, unread: false } : thread)),
++          page,
+         ),
+         ...(cursor !== undefined || !state.listed ? { more: next } : {}),
+         listed: true,
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  46 passed (46)
+   Start at  01:07:19
+   Duration  1.49s (import 71%, tests 17%, transform 11%, worker 2%)
+
+    Isolate  3 workers spawned · ~133ms startup each (spawn + environment, per file)
+             at least ~266ms faster with isolate: false — reuses workers across files instead of one per file
+

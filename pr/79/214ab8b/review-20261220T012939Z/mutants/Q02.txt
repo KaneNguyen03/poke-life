@@ -1,0 +1,87 @@
+# Q02 an INTERNAL refusal leaves the message pending for ever
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..b5ca8f01 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -177,7 +177,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+         await emitWithAck(client, CHAT_SEND, payload, ackTimeoutMs),
+       );
+       if (ack.ok) sent = ack.message;
+-      else failure = ack.code;
++      else failure = ack.code === 'INTERNAL' ? null : ack.code;
+     } catch {
+       failure = 'NO_ACK';
+     }
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (15 tests | 2 failed) 82ms
+   ❯ the customer’s drawer (11)
+     × keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 11ms
+     × keeps a message sent before the drawer closed, and shows its refusal when it opens again 6ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 44 passed (46)
+   Start at  01:06:53
+   Duration  1.63s (import 70%, tests 18%, transform 11%, worker 2%)
+
+    Isolate  3 workers spawned · ~161ms startup each (spawn + environment, per file)
+             at least ~323ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry
+AssertionError: expected { key: +0, threadId: 'own', …(2) } to match object { body: 'Sixth in ten seconds', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "body": "Sixth in ten seconds",
+-   "failure": "INTERNAL",
++   "failure": null,
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:126:23
+    124|       await settle();
+    125|       const [refused] = chat.getState().outgoing;
+    126|       expect(refused).toMatchObject({ body: 'Sixth in ten seconds', fa…
+       |                       ^
+    127|       chat.retry(refused?.key ?? -1);
+    128|       expect(chat.getState().outgoing).toMatchObject([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > keeps a message sent before the drawer closed, and shows its refusal when it opens again
+AssertionError: expected [ { key: +0, threadId: 'own', …(2) } ] to match object [ { …(2) } ]
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  [
+    {
+      "body": "Closing right after sending",
+-     "failure": "INTERNAL",
++     "failure": null,
+    },
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:210:38
+    208|     await settle();
+    209|     chat.open(OWN_THREAD);
+    210|     expect(chat.getState().outgoing).toMatchObject([
+       |                                      ^
+    211|       { body: 'Closing right after sending', failure: 'INTERNAL' },
+    212|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

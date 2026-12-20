@@ -1,0 +1,57 @@
+# Q09 emitWithAck sends on a socket that exists but is not connected
+$ npx vitest run --root apps/web src/shared/realtime/realtime.test.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 1f4279b3..83eed5cd 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -118,7 +118,7 @@ export function emitWithAck(
+   timeoutMs: number,
+ ): Promise<unknown> {
+   const socket = hubs.get(client)?.live?.socket;
+-  if (!socket?.connected) return Promise.reject(new Error('The socket is not connected.'));
++  if (!socket) return Promise.reject(new Error('The socket is not connected.'));
+   return socket.timeout(timeoutMs).emitWithAck(event, payload);
+ }
+ 
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/realtime/realtime.test.ts (13 tests | 1 failed) 28ms
+   ❯ the slot socket (13)
+     × sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected 11ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  01:07:14
+   Duration  427ms (import 46%, transform 42%, tests 10%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/realtime/realtime.test.ts > the slot socket > sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected
+AssertionError: promise resolved "{ ok: true }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "ok": true,
+  }
+
+ ❯ src/shared/realtime/realtime.test.ts:352:75
+    350|     follow(client);
+    351|     const [socket] = fake.sockets;
+    352|     await expect(emitWithAck(client, 'chat.send', { body: 'Hi' }, 10_0…
+       |                                                                           ^
+    353|     if (socket) socket.connected = true;
+    354|     await expect(emitWithAck(client, 'chat.send', { body: 'Hi' }, 10_0…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

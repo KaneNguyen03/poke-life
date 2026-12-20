@@ -1,0 +1,54 @@
+# Q01 a pending message is not shown until its ack
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index bbc6d539..58421996 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -70,7 +70,7 @@ export function conversation(state: ChatState, side: Side) {
+     messages: state.messages.filter(
+       (message) => side === 'customer' || message.threadId === state.openId,
+     ),
+-    outgoing: state.outgoing.filter((item) => item.threadId === state.openId),
++    outgoing: state.outgoing.filter((item) => item.threadId === state.openId && item.failure !== null),
+   };
+ }
+ 
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (22 tests | 1 failed) 78ms
+   ❯ a message on its way (6)
+     × shows as pending until its ack 7ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 45 passed (46)
+   Start at  01:06:50
+   Duration  1.81s (import 67%, tests 20%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > a message on its way > shows as pending until its ack
+AssertionError: expected '<div class="mx-auto flex w-full max-w…' to match /data-state="pending"[^>]*>.*Is the sa…/
+
+- Expected:
+/data-state="pending"[^>]*>.*Is the salmon fresh today\?.*Sending…/
+
++ Received:
+"<div class=\"mx-auto flex w-full max-w-page justify-end px-gutter pb-6 md:px-gutter-lg\"><button type=\"button\" aria-haspopup=\"dialog\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted\">Chat with us</button><dialog aria-labelledby=\"_R_0_\" class=\"fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md flex-col gap-4 rounded-l-xl bg-surface p-5 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80 open:flex\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3\"><h2 id=\"_R_0_\" class=\"text-xl\">Support chat</h2><button type=\"button\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 icon-before icon-x border-transparent px-2.5 text-sm text-ink underline-offset-4 can-hover:underline\">Close</button></div><div class=\"flex min-h-0 flex-col gap-3 flex-1\"><p role=\"status\" class=\"text-sm text-muted\">No messages yet. Ask us about the menu or your order.</p><ol aria-label=\"Messages\" class=\"flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1.5\"></ol><form class=\"flex flex-col gap-2\"><label for=\"_R_n_\" class=\"text-sm font-medium text-ink\">Your message</label><textarea id=\"_R_n_\" name=\"body\" rows=\"2\" required=\"\" maxLength=\"2000\" class=\"min-h-11 rounded-sm border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-danger py-2\"></textarea><button type=\"submit\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-transparent bg-brand px-6 text-base text-on-brand can-hover:bg-brand-strong self-end\">Send</button></form></div><p role=\"status\" class=\"sr-only\"></p></dialog></div>"
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:122:35
+    120| describe('a message on its way', () => {
+    121|   it('shows as pending until its ack', () => {
+    122|     expect(drawer(sending(null))).toMatch(
+       |                                   ^
+    123|       /data-state="pending"[^>]*>.*Is the salmon fresh today\?.*Sendin…
+    124|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

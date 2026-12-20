@@ -1,0 +1,260 @@
+# E1 the at-once onConnect dropped (Q10), order e2e
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/tracking.spec.ts e2e/orders.spec.ts e2e/admin-orders.spec.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/shared/realtime/realtime.ts b/apps/web/src/shared/realtime/realtime.ts
+index 1f4279b3..3d841548 100644
+--- a/apps/web/src/shared/realtime/realtime.ts
++++ b/apps/web/src/shared/realtime/realtime.ts
+@@ -149,7 +149,6 @@ export function subscribe<T>(
+   };
+   const hub = hubs.get(client) ?? start(client);
+   hub.listeners.add(listener);
+-  if (hub.live?.socket.connected) listener.onConnect();
+   return () => {
+     hub.listeners.delete(listener);
+     if (hub.listeners.size > 0) return;
+
+## output
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/admin-orders.spec.ts:9:5 › the orders board › an order placed in the customer tab appears in the admin tab’s Placed column without a reload, a move by keyboard leaves focus on its card, and a later move elsewhere leaves focus where it is (5.3s)
+  ✓  2 [chromium] › e2e/orders.spec.ts:24:5 › orders › the plan scenario: two cash orders, the first cancelled, and a second sandbox gets "not found" for it (4.5s)
+  ✓  3 [chromium] › e2e/orders.spec.ts:96:5 › orders › the next visitor on the same tab sees nothing of the previous visitor's orders while their own load (3.4s)
+  ✘  4 [chromium] › e2e/orders.spec.ts:143:5 › orders › an order the kitchen starts while its cancel is on the way can no longer be cancelled (13.2s)
+  ✘  5 [chromium] › e2e/tracking.spec.ts:45:5 › live order tracking › the order page shows Preparing within 2 s of the admin tab moving the order, with no reload or navigation, and Cancel goes away (13.3s)
+  ✘  6 [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order (16.0s)
+  ✘  7 [chromium] › e2e/tracking.spec.ts:129:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it (13.0s)
+
+
+  1) [chromium] › e2e/orders.spec.ts:143:5 › orders › an order the kitchen starts while its cancel is on the way can no longer be cancelled 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   true,
+    +   false,
+        0,
+      ]
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+       at fixtures.ts:109
+
+      107 |   const socket = openJoinedSocket(page);
+      108 |   if (!socket) throw new Error('the order page has no socket');
+    > 109 |   await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
+          |                                                         ^
+      110 |   page.off('request', onRequest);
+      111 |   page.off('requestfinished', onDone);
+      112 |   page.off('requestfailed', onDone);
+        at openLiveOrder (<scratch>/clone/e2e/fixtures.ts:109:57)
+        at <scratch>/clone/e2e/orders.spec.ts:153:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/orders-orders-an-order-the-209c7--can-no-longer-be-cancelled-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/tracking.spec.ts:45:5 › live order tracking › the order page shows Preparing within 2 s of the admin tab moving the order, with no reload or navigation, and Cancel goes away 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   true,
+    +   false,
+        0,
+      ]
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+       at fixtures.ts:109
+
+      107 |   const socket = openJoinedSocket(page);
+      108 |   if (!socket) throw new Error('the order page has no socket');
+    > 109 |   await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
+          |                                                         ^
+      110 |   page.off('request', onRequest);
+      111 |   page.off('requestfinished', onDone);
+      112 |   page.off('requestfailed', onDone);
+        at openLiveOrder (<scratch>/clone/e2e/fixtures.ts:109:57)
+        at <scratch>/clone/e2e/tracking.spec.ts:51:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/tracking-live-order-tracki-25d5e-gation-and-Cancel-goes-away-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   true,
+    +   false,
+        0,
+      ]
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+       at fixtures.ts:109
+
+      107 |   const socket = openJoinedSocket(page);
+      108 |   if (!socket) throw new Error('the order page has no socket');
+    > 109 |   await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
+          |                                                         ^
+      110 |   page.off('request', onRequest);
+      111 |   page.off('requestfinished', onDone);
+      112 |   page.off('requestfailed', onDone);
+        at openLiveOrder (<scratch>/clone/e2e/fixtures.ts:109:57)
+        at <scratch>/clone/e2e/tracking.spec.ts:92:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/tracking-live-order-tracki-60d4d-he-previous-visitor-s-order-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/tracking.spec.ts:129:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   true,
+    +   false,
+        0,
+      ]
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+       at fixtures.ts:109
+
+      107 |   const socket = openJoinedSocket(page);
+      108 |   if (!socket) throw new Error('the order page has no socket');
+    > 109 |   await expect.poll(() => [started >= 2, pending.size]).toEqual([true, 0]);
+          |                                                         ^
+      110 |   page.off('request', onRequest);
+      111 |   page.off('requestfinished', onDone);
+      112 |   page.off('requestfailed', onDone);
+        at openLiveOrder (<scratch>/clone/e2e/fixtures.ts:109:57)
+        at <scratch>/clone/e2e/tracking.spec.ts:134:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/tracking-live-order-tracki-21d4c-is-held-is-not-undone-by-it-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/orders.spec.ts:143:5 › orders › an order the kitchen starts while its cancel is on the way can no longer be cancelled 
+    [chromium] › e2e/tracking.spec.ts:45:5 › live order tracking › the order page shows Preparing within 2 s of the admin tab moving the order, with no reload or navigation, and Cancel goes away 
+    [chromium] › e2e/tracking.spec.ts:85:5 › live order tracking › the next visitor on the same tab never receives an event of the previous visitor's order 
+    [chromium] › e2e/tracking.spec.ts:129:5 › live order tracking › after 409 ORDER_CONFLICT the page fetches the order again, and a Cancel pressed while that fetch is held is not undone by it 
+  3 passed (1.3m)
+[WebServer] (node:1890033) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+[WebServer] 1:08:54 AM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:08:54 AM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:09:25 AM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:09:25 AM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
