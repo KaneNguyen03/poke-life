@@ -161,8 +161,8 @@ export const FIXTURES = {
       ]),
     }),
   refusal: () => message({ stopReason: 'refusal', output: 0 }),
-  maxTokens: () =>
-    message({ stopReason: 'max_tokens', output: 3_000, text: '{"suggestions":[{"name":"Tofu' }),
+  maxTokens: (ids: Ids) =>
+    message({ stopReason: 'max_tokens', output: 3_000, text: goodBowls(ids) }),
   timeout: () => new APIConnectionTimeoutError(),
   malformed: () => message({ text: 'Here are three bowls you will love: tofu, rice and shoyu.' }),
   notACandidate: (ids: Ids) =>

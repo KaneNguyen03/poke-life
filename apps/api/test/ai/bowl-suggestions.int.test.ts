@@ -198,7 +198,7 @@ describe('POST /ai/bowl-suggestions', () => {
       expect((await usageRows()).map((row) => row.outcome)).toEqual(['model', 'model', 'capped']);
     });
 
-    it('two concurrent requests at the edge: exactly one reaches the client', async () => {
+    it('two concurrent requests at the edge: the first one’s reservation, taken before its call, caps the second', async () => {
       await spent(4_840_000);
       fake.reply = async () => {
         await new Promise((resolve) => setTimeout(resolve, 200));
