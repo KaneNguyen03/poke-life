@@ -408,6 +408,20 @@ describe('matching within the thread (N3)', () => {
     ]);
   });
 
+  it('keeps a pending reply when the late history of the thread the admin left holds the same text', async () => {
+    const chat = await startStaff([thread(OTHER, 30), thread(THREAD, 20)]);
+    const held = Promise.withResolvers<ChatMessageView[]>();
+    answer = (path) => (path.includes(OTHER) ? held.promise : Promise.resolve([]));
+    chat.open(OTHER);
+    chat.open(THREAD);
+    chat.send('Thanks');
+    held.resolve([message(22, true, 'Thanks', OTHER)]);
+    await settle();
+    expect(chat.getState().outgoing).toMatchObject([
+      { threadId: THREAD, body: 'Thanks', failure: null },
+    ]);
+  });
+
   it('clears the drawer’s failed history once a later fetch of it succeeds', async () => {
     const chat = startCustomer();
     await settle();
