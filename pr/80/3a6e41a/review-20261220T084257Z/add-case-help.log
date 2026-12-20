@@ -1,0 +1,17 @@
+Usage: node evals/planted/add-case.mjs --id p15-short-name --pr 15 \
+  --review https://github.com/KaneNguyen03/poke-life/pull/15#pullrequestreview-N \
+  --finding "what the review said" --defect "what the change does" \
+  --job unit --check "npm test -w @poke-life/domain" \
+  --catches "FAIL .* > quoteBowl category limits .* > TOPPING: 5 \+ 1 is TOO_MANY" [--tier db]
+       node evals/planted/add-case.mjs --id p81-short-name --pr 81 \
+  --escaped "the issue or report that found the bug" --defect ... --job ... --check ... --catches ...
+
+Turns a break you just made in this checkout into a planted-defect case. Start from a tree with no
+other change: every tracked change outside evals/planted is recorded (new files: git add -N).
+--catches names the guarding test as Vitest prints it, or the exact message, never "some test
+failed". The diff is saved with full blob ids as cases/<id>/defect.patch, with case.json; the
+change is taken out of the tree and the case runs once. If it is not CAUGHT, the case is removed
+and the change is put back. See evals/planted/README.md.
+
+--escaped is for a bug found after merge, which no review found: --pr is the pull request that
+fixes it, the case goes in that pull request, and --review and --finding are not needed.
