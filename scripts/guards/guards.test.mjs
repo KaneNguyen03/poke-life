@@ -446,6 +446,124 @@ test('a plan or fix PR may re-anchor a planted case (defect.patch only), and it 
     assert.deepEqual(checkScope({ title: S('2'), body: '', files }).unexplained, [other], other);
   }
 });
+const ESCAPED = [
+  'evals/planted/cases/p81-fee-rounding/case.json',
+  'evals/planted/cases/p81-fee-rounding/defect.patch',
+];
+const FIXED = ['packages/domain/src/bowl.ts', 'packages/domain/src/bowl.test.ts'];
+const fixAdding = (extra, { named = [...FIXED, ...extra], added = [...FIXED, ...extra] } = {}) =>
+  checkScope({
+    title: 'fix(domain): round the fee',
+    body: `## Scope\n${named.map((f) => `\`${f}\``).join(' ')}\n`,
+    files: [...FIXED, ...extra],
+    added,
+  });
+test('a fix adds the case for its bug: both files of a new case folder added and named pass', () => {
+  const r = fixAdding(ESCAPED);
+  assert.ok(r.ok, r.lines.join('\n'));
+  assert.equal(r.route, 'fix');
+  for (const f of ESCAPED)
+    assert.ok(r.lines.includes(`  new planted case (added and named): ${f}`), f);
+  const unnamed = fixAdding(ESCAPED, { named: [...FIXED, ESCAPED[0]] });
+  assert.ok(!unnamed.ok, 'the new defect.patch is not named');
+  assert.deepEqual(unnamed.unexplained, [ESCAPED[1]]);
+  for (const added of [
+    [...FIXED, ESCAPED[0]],
+    [...FIXED, ESCAPED[1]],
+  ]) {
+    const half = fixAdding(ESCAPED, { added });
+    assert.ok(!half.ok, `only ${added.at(-1)} added`);
+  }
+  const lone = fixAdding([ESCAPED[1]]);
+  assert.ok(!lone.ok, 'an added defect.patch with no case.json is not a re-anchored case');
+  assert.ok(
+    lone.lines.includes(`  HARNESS FILE: ${ESCAPED[1]} (harness changes go in their own PR)`),
+  );
+});
+test("a fix that changes an existing case's case.json is refused; its changed defect.patch alone still passes unnamed", () => {
+  const dir = 'evals/planted/cases/p13-fee-25000';
+  for (const extra of [[`${dir}/case.json`], [`${dir}/case.json`, `${dir}/defect.patch`]]) {
+    const r = fixAdding(extra, { added: FIXED });
+    assert.ok(!r.ok, extra.join(' '));
+    assert.ok(
+      r.lines.includes(`  HARNESS FILE: ${dir}/case.json (harness changes go in their own PR)`),
+      r.lines.join('\n'),
+    );
+  }
+  const moved = fixAdding([`${dir}/defect.patch`], { named: FIXED, added: FIXED });
+  assert.ok(moved.ok, moved.lines.join('\n'));
+  assert.ok(moved.lines.includes(`  re-anchored planted case (allowed): ${dir}/defect.patch`));
+});
+test('a fix may add no other harness file: a review case, the runner, a file beside a new case, a nested or misplaced case', () => {
+  for (const extra of [
+    ['evals/review/cases/rv-fee-rounding/case.json'],
+    [
+      'evals/review/cases/rv-fee-rounding/case.json',
+      'evals/review/cases/rv-fee-rounding/defect.patch',
+    ],
+    ['evals/planted/case.json', 'evals/planted/defect.patch'],
+    ['evals/planted/cases/p81-x/nested/case.json', 'evals/planted/cases/p81-x/nested/defect.patch'],
+    [...ESCAPED, 'evals/planted/cases/p81-fee-rounding/notes.md'],
+    [...ESCAPED, 'evals/planted/run.mjs'],
+    [...ESCAPED, '.github/workflows/ci.yml'],
+  ]) {
+    const r = fixAdding(extra);
+    assert.ok(!r.ok, extra.join(' '));
+    assert.ok(
+      r.lines.some((l) => l.startsWith('  HARNESS FILE: ') && !ESCAPED.some((f) => l.includes(f))),
+      r.lines.join('\n'),
+    );
+  }
+});
+test('the CLI reads the files a fix adds from git', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guards-added-'));
+  try {
+    const put = (f, text) => {
+      mkdirSync(join(dir, dirname(f)), { recursive: true });
+      writeFileSync(join(dir, f), text);
+    };
+    const commit = (m) => {
+      git(dir, 'add', '-A');
+      git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', m);
+    };
+    const old = 'evals/planted/cases/p13-fee-25000';
+    git(dir, 'init', '-q', '-b', 'main');
+    put('apps/api/src/main.ts', 'a\n');
+    put(`${old}/case.json`, '{}\n');
+    put(`${old}/defect.patch`, 'a\n');
+    commit('base');
+    put('apps/api/src/main.ts', 'b\n');
+    for (const f of ESCAPED) put(f, 'new\n');
+    commit('the fix and its case');
+    put('apps/api/src/main.ts', 'c\n');
+    put(`${old}/case.json`, '{"changed":true}\n');
+    put(`${old}/defect.patch`, 'b\n');
+    commit('a fix that changes an existing case');
+    const run = (base, head, named) =>
+      spawnSync(process.execPath, [join(here, 'plan-scope.mjs'), '--base', base, '--head', head], {
+        env: {
+          ...process.env,
+          GUARDS_REPO: dir,
+          GUARDS_OFFLINE: '1',
+          PR_TITLE: 'fix(api): x',
+          PR_BODY: `## Scope\n${named.map((f) => `\`${f}\``).join(' ')}\n`,
+        },
+        encoding: 'utf8',
+      });
+    const added = run('HEAD~2', 'HEAD~1', ['apps/api/src/main.ts', ...ESCAPED]);
+    assert.equal(added.status, 0, added.stdout + added.stderr);
+    assert.match(added.stdout, /new planted case \(added and named\): .*\/case\.json/);
+    const changed = run('HEAD~1', 'HEAD', [
+      'apps/api/src/main.ts',
+      `${old}/case.json`,
+      `${old}/defect.patch`,
+    ]);
+    assert.equal(changed.status, 1, changed.stdout + changed.stderr);
+    assert.match(changed.stderr, /HARNESS FILE: evals\/planted\/cases\/p13-fee-25000\/case\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 test('a docs or harness PR with no product path needs no route; the root package.json is product', () => {
   assert.equal(
     checkScope({

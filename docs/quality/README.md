@@ -286,10 +286,14 @@ a finding:
   `should-fix` or `note`; the id is `B<n>`, `S<n>` or `SF<n>`, or `N<n>` to match. `evidence` is a
   list of `{file, line}`, `{link}` (an `https` link to a log) or `{command, output}`; a blocker and
   a should-fix have at least one, a note may have none.
-- `checklist`: `scope`, `tests_added`, `failing_first`, `no_comments`, `no_secrets` and
-  `live_scenario`, each `{result, reason}`, with `result` `pass`, `fail` or `n/a` and a reason.
-  `scope`, `no_comments` and `no_secrets` are never `n/a`. A checklist key outside these six is
-  ignored, so a later key can be added while older bases still judge.
+- `checklist`: `scope`, `tests_added`, `failing_first`, `no_comments`, `no_secrets`,
+  `live_scenario` and `regression_case`, each `{result, reason}`, with `result` `pass`, `fail` or
+  `n/a` and a reason. `scope`, `no_comments` and `no_secrets` are never `n/a`. A checklist key
+  outside these seven is ignored, so a later key can be added while older bases still judge.
+  `regression_case` may be missing only from a review of a pull request numbered below 81, those
+  opened before the key: such a review may follow the older skill, and a push after the key reached
+  `main` moves the pull request's base, so this validator judges it. File mode knows no pull
+  request and always asks for the key.
 
 **The rules** a schema cannot state: `pass` has no blocker and no checklist `fail`;
 `pass with conditions` has a should-fix and no blocker; `fail` has a blocker. Ids are distinct.
@@ -339,6 +343,27 @@ command, in two cases. On a pull request that changes `.github/workflows/review-
 uses `main`'s copy. When a pull request's base has no validator, no run prints an `ok` line: it uses
 `main`'s copy for a pull request branched before the validator merged, and the pull request's own
 copy for the pull request that adds it.
+
+## A fix adds the case for its bug
+
+Two datasets measure the harness, each with its README:
+
+- [Planted defects](../../evals/planted/README.md) (`evals/planted/cases/`): known-bad changes,
+  each with the check that must catch it, replayed by CI on every pull request.
+- [Review cases](../../evals/review/README.md) (`evals/review/cases/`): pull requests with known
+  defects and the findings a correct review reports, scored by a model run of the review skill.
+
+**The rule.** A bug found after merge gets a planted case in the pull request that fixes it. The
+case puts the bug back and must fail the fix's new test. `node evals/planted/add-case.mjs --pr
+<the fix> --escaped "<where it was found>"`, run on the fixed tree with the bug put back, saves the
+case only when it is `CAUGHT`, and `source.escaped` marks it, so escaped bugs can be counted. The
+fix names the case's `case.json` and `defect.patch` under `## Scope`: the `fix` route of
+`plan-scope` then allows both, and still refuses every other harness file
+([CI guards](../../scripts/guards/README.md), "Who adds what"). The reviewer checks that the case
+is there and `CAUGHT` in the pull request's own `planted-defects` run (checklist
+`regression_case`, review-pr skill step 2); a fix with no case and no reason for none in its body
+gets a Blocker. When a QA review let the bug through, a review case follows in a harness pull
+request, never in the fix: a change to that dataset changes what a paid run is measured against.
 
 ## The QA log
 

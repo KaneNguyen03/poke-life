@@ -36,7 +36,7 @@ reviewer sees at a glance how the PR was judged.
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | **plan** | A title that is exactly the title of a plan PR in `docs/v2-plan.md` that has not merged yet (looked up in the merged PRs of the repository) | Its section's "May touch" paths; a test file beside a listed file (`x.test.ts`, `x.int.test.ts` next to `x.ts`); `package-lock.json` when a listed `package.json` changes; the `always` paths of `plan-scope.json` (a new planted case `evals/planted/cases/v1-*` that closes a v1 defect, and the regenerated `docs/quality/v1-defects.md`). Anything else only when the body's `## Scope` names it, or a directory of at least two levels that contains it, in backticks | `feat(api): catalog`                           |
 | **deps** | A title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...` (Renovate's titles)                                                      | Only `package.json`, `apps/*/package.json`, `packages/*/package.json` and `package-lock.json`                                                                                                                                                                                                                                                                                                                                                                              | `chore(deps): update minor and patch updates`  |
-| **fix**  | A title `fix(<scope>): ...` that is not a plan title, and a `## Scope` that names every changed file exactly, in backticks                  | At most 10 files (the lockfile not counted), none of them a harness file                                                                                                                                                                                                                                                                                                                                                                                                   | `fix(api): listen on 127.0.0.1 in development` |
+| **fix**  | A title `fix(<scope>): ...` that is not a plan title, and a `## Scope` that names every changed file exactly, in backticks                  | At most 10 files (the lockfile not counted), none of them a harness file but the planted case the fix adds for its bug: a new folder under `evals/planted/cases/` whose `case.json` and `defect.patch` are both added and both named                                                                                                                                                                                                                                       | `fix(api): listen on 127.0.0.1 in development` |
 
 **The lint configuration and CodeRabbit's instructions are harness files** (`packages/config/**`,
 every `eslint.config` file ESLint loads, at any depth, and `.coderabbit.yaml`; gap 4 of `docs/architecture.md`), so
@@ -91,7 +91,7 @@ fix. A body line cannot map a PR to a section. HTML comments in the body are ign
 `## Scope` names nothing. `exempt` in `plan-scope.json` takes a PR number and a reason; it is empty.
 
 **Re-anchoring a planted-defect case.** On the **plan** and **fix** routes a PR may also change
-`evals/planted/cases/*/defect.patch` (only that file of a case) without naming it: when its change
+`evals/planted/cases/*/defect.patch` (only that file of an existing case) without naming it: when its change
 moves the code under a case, it reruns `node evals/planted/run.mjs --regenerate <id>` and commits
 the new patch. This rule judges the path only. What the patch may contain is the `planted-defects`
 job's to judge: run from the base commit, it refuses a patch whose removed and added lines differ
@@ -176,9 +176,13 @@ store, no custom-bowl product, no Customers table); a path it reads that does no
   19 and 21b; `evals/planted/README.md`, "Every module folder has a lint case"): the case alone in a
   harness PR is `STALE`, since the folder does not exist yet, and the plan PR without it fails
   `planted-runner-selftest`. A `v1-*` case comes from the plan PR that closes its defect (the next
-  bullet), or from a harness PR after a fix PR tags its test (`docs/quality/v1-defects.md`). Every
-  other planted case comes from a harness PR, which changes no product path and needs no route; the
-  `fix` route refuses harness files, so a fix PR that tags a test leaves the case to a harness PR.
+  bullet), or from a harness PR after a fix PR tags its test (`docs/quality/v1-defects.md`). A bug
+  found after merge gets its case in the fix PR that fixes it (`docs/quality/README.md`, "A fix
+  adds the case for its bug"): the `fix` route allows a new folder under `evals/planted/cases/`
+  when its `case.json` and `defect.patch` are both added and both named under `## Scope`, and
+  prints each as `new planted case (added and named)`. A changed `case.json` of an existing case,
+  and every other harness file, is still a `HARNESS FILE` there. Every other planted case comes
+  from a harness PR, which changes no product path and needs no route.
 - **Closing a defect** (its plan PR): tag the new test, add `evals/planted/cases/v1-<id>-<name>/`
   (`case.json` with `"v1"` and `"tier": "v1"`, and `defect.patch`; see `evals/planted/README.md`),
   then `node scripts/guards/defect-register.mjs --write`. The plan route allows those files without

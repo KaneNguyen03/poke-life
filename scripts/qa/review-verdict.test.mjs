@@ -33,6 +33,7 @@ const CHECKLIST = () => ({
   no_comments: item('pass'),
   no_secrets: item('pass'),
   live_scenario: item('n/a', 'the archive step runs only after the merge'),
+  regression_case: item('n/a', 'not a fix pull request'),
 });
 const S1 = {
   id: 'S1',
@@ -189,7 +190,7 @@ test('proof 4: a checklist without failing_first', () => {
     [1, ['review-verdict: checklist.failing_first is missing']],
   );
 });
-test('each of the six checklist keys is required', () => {
+test('each of the seven checklist keys is required', () => {
   for (const key of [
     'scope',
     'tests_added',
@@ -197,11 +198,44 @@ test('each of the six checklist keys is required', () => {
     'no_comments',
     'no_secrets',
     'live_scenario',
+    'regression_case',
   ]) {
     const checklist = CHECKLIST();
     delete checklist[key];
     only(review({ rec: record({ checklist }) }), new RegExp(`^checklist\\.${key} is missing$`));
   }
+});
+const withoutRegressionCase = () => {
+  const checklist = CHECKLIST();
+  delete checklist.regression_case;
+  return review({ rec: record({ checklist }) });
+};
+test('a record without regression_case is refused', () => {
+  const r = cli(withoutRegressionCase());
+  assert.deepEqual(
+    [r.status, r.lines],
+    [1, ['review-verdict: checklist.regression_case is missing']],
+  );
+});
+test('regression_case is pass, fail or n/a, and a fail forbids the verdict pass', () => {
+  for (const result of ['pass', 'fail', 'n/a'])
+    valid(
+      review({ rec: record({ checklist: { ...CHECKLIST(), regression_case: item(result) } }) }),
+    );
+  only(
+    review({ rec: record({ checklist: { ...CHECKLIST(), regression_case: item('missing') } }) }),
+    /^checklist\.regression_case\.result is `"missing"`, not one of pass, fail, n\/a$/,
+  );
+  only(
+    review({
+      rec: record({
+        verdict: 'pass',
+        findings: [],
+        checklist: { ...CHECKLIST(), regression_case: item('fail', 'the fix adds no case') },
+      }),
+    }),
+    /^verdict pass with the checklist fail regression_case$/,
+  );
 });
 test('a checklist value is {result, reason} with a reason', () => {
   for (const [bad, pattern] of [
@@ -546,10 +580,10 @@ const posted = (
   body,
   ...(submitted === null ? {} : { submitted_at: submitted }),
 });
-const ghRun = (reviews, head = HEAD, extra = []) => {
+const ghRun = (reviews, head = HEAD, extra = [], pr = '7') => {
   writeFileSync(reviewsFile, reviews.map((r) => JSON.stringify(r)).join('\n') + '\n');
   writeFileSync(calls, '');
-  const r = spawnSync(process.execPath, [SCRIPT, '--pr', '7', '--head', head, ...extra], {
+  const r = spawnSync(process.execPath, [SCRIPT, '--pr', pr, '--head', head, ...extra], {
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -724,6 +758,32 @@ test('--pr: the record is checked against the commit_id', () => {
   ]);
   assert.equal(r.status, 1);
   assert.match(r.lines[0], /is not `2fa81ea[0-9a-f]+`, the commit the review was posted on$/);
+});
+test('a review of a pull request below #81 may leave regression_case out; from #81 on it may not', () => {
+  for (const pr of ['7', '79', '80'])
+    for (const extra of [[], ['--review', '2']])
+      assert.deepEqual(
+        ghRun([posted(2, withoutRegressionCase())], HEAD, extra, pr).lines,
+        ['review-verdict: review 2: ok, `pass with conditions` at `2fa81ea` with 2 findings'],
+        `#${pr} ${extra.join(' ')}`,
+      );
+  for (const pr of ['81', '120'])
+    for (const extra of [[], ['--review', '2']])
+      assert.deepEqual(
+        ghRun([posted(2, withoutRegressionCase())], HEAD, extra, pr),
+        {
+          status: 1,
+          lines: ['review-verdict: review 2: checklist.regression_case is missing'],
+          stderr: '',
+          calls: `api --paginate repos/o/r/pulls/${pr}/reviews?per_page=100 --jq .[] | tojson\n`,
+        },
+        `#${pr} ${extra.join(' ')}`,
+      );
+  const bad = { ...CHECKLIST(), regression_case: item('missing') };
+  assert.equal(
+    ghRun([posted(2, review({ rec: record({ checklist: bad }) }))], HEAD, [], '80').status,
+    1,
+  );
 });
 rmSync(base, { recursive: true, force: true });
 
