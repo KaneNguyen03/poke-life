@@ -1,0 +1,32 @@
+# R04 an already-known own message takes a pending one (known check dropped)
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..128ced17 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -104,7 +104,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     const known = new Set(state.messages.map((message) => message.id));
+     let outgoing = state.outgoing;
+     for (const message of messages) {
+-      if (known.has(message.id) || fromOtherSide(message)) continue;
++      if (fromOtherSide(message)) continue;
+       const echoed = outgoing.find(
+         (item) =>
+           (item.failure === null || item.failure === 'NO_ACK') &&
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  68 passed (68)
+   Start at  02:52:26
+   Duration  1.58s (import 66%, tests 20%, transform 13%, worker 1%)
+
+    Isolate  3 workers spawned · ~141ms startup each (spawn + environment, per file)
+             at least ~282ms faster with isolate: false — reuses workers across files instead of one per file
+

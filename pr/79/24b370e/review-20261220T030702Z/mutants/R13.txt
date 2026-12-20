@@ -1,0 +1,63 @@
+# R13 the launcher is not sticky
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatDrawer.tsx b/apps/web/src/features/chat/ChatDrawer.tsx
+index 81952eac..44fced52 100644
+--- a/apps/web/src/features/chat/ChatDrawer.tsx
++++ b/apps/web/src/features/chat/ChatDrawer.tsx
+@@ -9,7 +9,7 @@ import { Announcer, ChatConversation, unreadPillClass } from './ChatConversation
+ import { createChat, OWN_THREAD, type Chat, type ChatState } from './chat-live.js';
+ 
+ const LAUNCHER = [
+-  'sticky top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg',
++  'top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg',
+   '[html:has(&)]:scroll-pb-20',
+   'max-lg:[html:has([data-testid=bowl-summary])_&]:top-4',
+   'max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pt-18',
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (25 tests | 1 failed) 80ms
+   ❯ the launcher (4)
+     × floats in a complementary region named "Support chat", at the bottom but never above the header, and at the top on a phone builder 13ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:52
+   Duration  1.84s (import 65%, tests 19%, transform 15%, worker 1%)
+
+    Isolate  3 workers spawned · ~148ms startup each (spawn + environment, per file)
+             at least ~296ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > the launcher > floats in a complementary region named "Support chat", at the bottom but never above the header, and at the top on a phone builder
+AssertionError: expected [ 'top-[calc(100dvh-3.75rem)]', …(12) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+@@ -10,7 +10,6 @@
+    "px-gutter",
+    "md:px-gutter-lg",
+    "[html:has(&amp;)]:scroll-pb-20",
+    "max-lg:[html:has([data-testid=bowl-summary])_&amp;]:top-4",
+    "max-lg:[html:has(&amp;):has([data-testid=bowl-summary])]:scroll-pt-18",
+-   "sticky",
+  ]
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:177:37
+    175|       drawer(CLOSED),
+    176|     );
+    177|     expect(region?.[1]?.split(' ')).toEqual(
+       |                                     ^
+    178|       expect.arrayContaining([
+    179|         'sticky',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

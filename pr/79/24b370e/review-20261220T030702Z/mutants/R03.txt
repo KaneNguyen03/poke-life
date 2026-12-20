@@ -1,0 +1,58 @@
+# R03 echo may take a refused message
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..b1127b42 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -107,7 +107,6 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       if (known.has(message.id) || fromOtherSide(message)) continue;
+       const echoed = outgoing.find(
+         (item) =>
+-          (item.failure === null || item.failure === 'NO_ACK') &&
+           (!staff || item.threadId === message.threadId) &&
+           item.body.trim() === message.body,
+       );
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 112ms
+   ❯ a sent message and its echo, which 17 emits before the ack (6)
+     × never takes a refused message for the echo of the same text 11ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:23
+   Duration  1.58s (import 67%, tests 21%, transform 11%, worker 1%)
+
+    Isolate  3 workers spawned · ~132ms startup each (spawn + environment, per file)
+             at least ~264ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > never takes a refused message for the echo of the same text
+AssertionError: expected [ 'ok' ] to deeply equal [ 'ok', 'ok (RATE_LIMITED)' ]
+
+- Expected
++ Received
+
+  [
+    "ok",
+-   "ok (RATE_LIMITED)",
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:390:25
+    388|     await settle();
+    389|     socket().onEvent(message(12, false, 'ok'));
+    390|     expect(drawn(chat)).toEqual(['ok', 'ok (RATE_LIMITED)']);
+       |                         ^
+    391|   });
+    392| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

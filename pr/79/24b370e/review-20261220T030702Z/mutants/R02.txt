@@ -1,0 +1,62 @@
+# R02 echo matched across threads (thread check dropped)
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..103fe774 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -108,7 +108,6 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       const echoed = outgoing.find(
+         (item) =>
+           (item.failure === null || item.failure === 'NO_ACK') &&
+-          (!staff || item.threadId === message.threadId) &&
+           item.body.trim() === message.body,
+       );
+       outgoing = outgoing.filter((item) => item !== echoed);
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 120ms
+   ❯ matching within the thread (N3) (3)
+     × keeps a pending reply when the late history of the thread the admin left holds the same text 13ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:21
+   Duration  1.65s (import 66%, tests 20%, transform 13%, worker 1%)
+
+    Isolate  3 workers spawned · ~127ms startup each (spawn + environment, per file)
+             at least ~254ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > matching within the thread (N3) > keeps a pending reply when the late history of the thread the admin left holds the same text
+AssertionError: expected [] to match object [ { …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "body": "Thanks",
+-     "failure": null,
+-     "threadId": "00000000-0000-4000-8000-00000000a001",
+-   },
+- ]
++ []
+
+ ❯ src/features/chat/chat-live.test.ts:420:38
+    418|     held.resolve([message(22, true, 'Thanks', OTHER)]);
+    419|     await settle();
+    420|     expect(chat.getState().outgoing).toMatchObject([
+       |                                      ^
+    421|       { threadId: THREAD, body: 'Thanks', failure: null },
+    422|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

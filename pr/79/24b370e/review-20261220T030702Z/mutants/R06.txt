@@ -1,0 +1,59 @@
+# R06 opening keeps the last announcement
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..330cfb1c 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -229,7 +229,6 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     open: (threadId: string) => {
+       set({
+         openId: threadId,
+-        arrived: null,
+         loading: true,
+         failed: false,
+         threads: state.threads.map((thread) =>
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 145ms
+   ❯ announcing a new message once (S3) (1)
+     × clears the announcement when the drawer opens and when it closes 9ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:31
+   Duration  1.61s (import 64%, tests 22%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > announcing a new message once (S3) > clears the announcement when the drawer opens and when it closes
+AssertionError: expected { …(5) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "body": "While closed",
+  "createdAt": "2026-12-20T03:00:20.000Z",
+  "fromStaff": true,
+  "id": "00000000-0000-4000-8000-000000000120",
+  "threadId": "00000000-0000-4000-8000-00000000a001",
+}
+
+ ❯ src/features/chat/chat-live.test.ts:500:37
+    498|     expect(chat.getState().arrived?.body).toBe('While closed');
+    499|     chat.open(OWN_THREAD);
+    500|     expect(chat.getState().arrived).toBeNull();
+       |                                     ^
+    501|     socket().onEvent(message(21, true, 'While open'));
+    502|     expect(chat.getState().arrived?.body).toBe('While open');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

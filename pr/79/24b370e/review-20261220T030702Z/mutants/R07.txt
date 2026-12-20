@@ -1,0 +1,63 @@
+# R07 closing keeps the last announcement
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..9b19a643 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -239,7 +239,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       void loadMessages(threadId);
+     },
+     close: () => {
+-      set({ openId: null, arrived: null });
++      set({ openId: null });
+     },
+     reload: () => loadThreads(),
+     loadMore: () => (state.more === null ? Promise.resolve() : loadThreads(state.more)),
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 111ms
+   ❯ announcing a new message once (S3) (1)
+     × clears the announcement when the drawer opens and when it closes 11ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:33
+   Duration  1.84s (import 69%, tests 19%, transform 10%, worker 2%)
+
+    Isolate  3 workers spawned · ~153ms startup each (spawn + environment, per file)
+             at least ~305ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > announcing a new message once (S3) > clears the announcement when the drawer opens and when it closes
+AssertionError: expected { …(5) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "body": "While open",
+  "createdAt": "2026-12-20T03:00:21.000Z",
+  "fromStaff": true,
+  "id": "00000000-0000-4000-8000-000000000121",
+  "threadId": "00000000-0000-4000-8000-00000000a001",
+}
+
+ ❯ src/features/chat/chat-live.test.ts:504:37
+    502|     expect(chat.getState().arrived?.body).toBe('While open');
+    503|     chat.close();
+    504|     expect(chat.getState().arrived).toBeNull();
+       |                                     ^
+    505|   });
+    506| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

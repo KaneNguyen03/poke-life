@@ -1,0 +1,59 @@
+# Q03b the acked message appended without the merge by id
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..38b2eee8 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -191,7 +191,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     if (sent)
+       set({
+         outgoing: state.outgoing.filter((each) => each.key !== item.key),
+-        messages: mergeMessages(state.messages, [sent]),
++        messages: [...state.messages, sent],
+       });
+     else
+       set({
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 111ms
+   ❯ a sent message and its echo, which 17 emits before the ack (6)
+     × draws one copy when the echo comes before the ack, at every step 11ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:51:59
+   Duration  1.98s (import 68%, tests 19%, transform 12%, worker 1%)
+
+    Isolate  3 workers spawned · ~173ms startup each (spawn + environment, per file)
+             at least ~346ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > draws one copy when the echo comes before the ack, at every step
+AssertionError: expected [ 'Fresh?', 'Fresh?' ] to deeply equal [ 'Fresh?' ]
+
+- Expected
++ Received
+
+  [
+    "Fresh?",
++   "Fresh?",
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:335:25
+    333|     lastSend().ack.resolve({ ok: true, message: ECHO });
+    334|     await settle();
+    335|     expect(drawn(chat)).toEqual(['Fresh?']);
+       |                         ^
+    336|   });
+    337|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

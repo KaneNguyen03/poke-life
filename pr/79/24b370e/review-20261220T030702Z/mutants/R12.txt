@@ -1,0 +1,57 @@
+# R12 no out-of-date line in the drawer
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatDrawer.tsx b/apps/web/src/features/chat/ChatDrawer.tsx
+index 81952eac..7fd97229 100644
+--- a/apps/web/src/features/chat/ChatDrawer.tsx
++++ b/apps/web/src/features/chat/ChatDrawer.tsx
+@@ -69,7 +69,7 @@ export function DrawerView({
+                 {t('chat.close')}
+               </button>
+             </div>
+-            {state.stale ? (
++            {false ? (
+               <p role="alert" className={ERROR_LINE}>
+                 {t('chat.stale')}
+               </p>
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (25 tests | 1 failed) 92ms
+   ❯ the launcher (4)
+     × says in the drawer when the chat is out of date 11ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:49
+   Duration  1.92s (import 60%, tests 24%, transform 14%, worker 1%)
+
+    Isolate  3 workers spawned · ~148ms startup each (spawn + environment, per file)
+             at least ~297ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > the launcher > says in the drawer when the chat is out of date
+AssertionError: expected '<aside aria-label="Support chat" clas…' to match /<dialog [^>]*>.*role="alert"[^>]*>Th…/s
+
+- Expected:
+/<dialog [^>]*>.*role="alert"[^>]*>This chat may be out of date/s
+
++ Received:
+"<aside aria-label=\"Support chat\" class=\"sticky top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg [html:has(&amp;)]:scroll-pb-20 max-lg:[html:has([data-testid=bowl-summary])_&amp;]:top-4 max-lg:[html:has(&amp;):has([data-testid=bowl-summary])]:scroll-pt-18\"><button type=\"button\" aria-haspopup=\"dialog\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted shadow-(--shadow-lg)\">Chat with us</button><dialog aria-labelledby=\"_R_0_\" class=\"fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md flex-col gap-4 rounded-l-xl bg-surface p-5 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80 open:flex\"><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3\"><h2 id=\"_R_0_\" class=\"text-xl\">Support chat</h2><button type=\"button\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 icon-before icon-x border-transparent px-2.5 text-sm text-ink underline-offset-4 can-hover:underline\">Close</button></div><div class=\"flex min-h-0 flex-col gap-3 flex-1\"><p role=\"status\" class=\"text-sm text-muted\">No messages yet. Ask us about the menu or your order.</p><ol aria-label=\"Messages\" class=\"flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1.5\"></ol><form class=\"flex flex-col gap-2\"><label for=\"_R_v_\" class=\"text-sm font-medium text-ink\">Your message</label><textarea id=\"_R_v_\" name=\"body\" rows=\"2\" required=\"\" maxLength=\"2000\" class=\"min-h-11 rounded-sm border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-danger py-2\"></textarea><button type=\"submit\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-transparent bg-brand px-6 text-base text-on-brand can-hover:bg-brand-strong self-end\">Send</button></form></div><p role=\"status\" class=\"sr-only\"></p></dialog></aside>"
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:189:46
+    187|
+    188|   it('says in the drawer when the chat is out of date', () => {
+    189|     expect(drawer({ ...OPEN, stale: true })).toMatch(
+       |                                              ^
+    190|       /<dialog [^>]*>.*role="alert"[^>]*>This chat may be out of date/…
+    191|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

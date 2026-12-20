@@ -1,0 +1,65 @@
+# E4 the phone-builder rule dropped: the launcher stays at the bottom over the bar
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/chat.spec.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatDrawer.tsx b/apps/web/src/features/chat/ChatDrawer.tsx
+index 81952eac..59153b2a 100644
+--- a/apps/web/src/features/chat/ChatDrawer.tsx
++++ b/apps/web/src/features/chat/ChatDrawer.tsx
+@@ -11,7 +11,6 @@ import { createChat, OWN_THREAD, type Chat, type ChatState } from './chat-live.j
+ const LAUNCHER = [
+   'sticky top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg',
+   '[html:has(&)]:scroll-pb-20',
+-  'max-lg:[html:has([data-testid=bowl-summary])_&]:top-4',
+   'max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pt-18',
+ ].join(' ');
+ 
+
+## output
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (4.6s)
+  ✓  2 [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen (4.7s)
+  ✘  3 [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone (1.3s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 734.4375
+    Received:    828
+
+      163 |         page.getByTestId('bowl-summary').boundingBox(),
+      164 |       ]);
+    > 165 |       expect((floating?.y ?? 0) + (floating?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+          |                                                            ^
+      166 |     });
+      167 |   },
+      168 | );
+        at <scratch>/clone/e2e/chat.spec.ts:165:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone 
+  2 passed (14.5s)

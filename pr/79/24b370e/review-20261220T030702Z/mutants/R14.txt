@@ -1,0 +1,71 @@
+# R14 the launcher region is a plain div (no landmark)
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatDrawer.tsx b/apps/web/src/features/chat/ChatDrawer.tsx
+index 81952eac..a43bbbee 100644
+--- a/apps/web/src/features/chat/ChatDrawer.tsx
++++ b/apps/web/src/features/chat/ChatDrawer.tsx
+@@ -34,7 +34,7 @@ export function DrawerView({
+   }, [open]);
+   const announcer = <Announcer message={state.arrived} name={t('chat.staff')} />;
+   return (
+-    <aside aria-label={t('chat.title')} className={LAUNCHER}>
++    <div aria-label={t('chat.title')} className={LAUNCHER}>
+       <button
+         type="button"
+         aria-haspopup="dialog"
+@@ -85,7 +85,7 @@ export function DrawerView({
+           </>
+         ) : null}
+       </dialog>
+-    </aside>
++    </div>
+   );
+ }
+ 
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (25 tests | 1 failed) 77ms
+   ❯ the launcher (4)
+     × floats in a complementary region named "Support chat", at the bottom but never above the header, and at the top on a phone builder 8ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:55
+   Duration  1.89s (import 68%, tests 18%, transform 13%, worker 1%)
+
+    Isolate  3 workers spawned · ~155ms startup each (spawn + environment, per file)
+             at least ~311ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > the launcher > floats in a complementary region named "Support chat", at the bottom but never above the header, and at the top on a phone builder
+AssertionError: expected undefined to deeply equal ArrayContaining{…}
+
+- Expected:
+ArrayContaining [
+  "sticky",
+  "h-0",
+  "top-[calc(100dvh-3.75rem)]",
+  "max-lg:[html:has([data-testid=bowl-summary])_&amp;]:top-4",
+]
+
++ Received:
+undefined
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:177:37
+    175|       drawer(CLOSED),
+    176|     );
+    177|     expect(region?.[1]?.split(' ')).toEqual(
+       |                                     ^
+    178|       expect.arrayContaining([
+    179|         'sticky',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

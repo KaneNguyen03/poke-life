@@ -1,0 +1,57 @@
+# Q12 an own message clears an unread marker
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..e3f8ca75 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -165,7 +165,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+           {
+             ...known,
+             lastMessageAt: message.createdAt,
+-            unread: !isOpen(known.id) && (known.unread || fromOtherSide(message)),
++            unread: !isOpen(known.id) && fromOtherSide(message),
+           },
+         ]),
+       });
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 112ms
+   ❯ the read marker, and unread only until the thread opens (S2) (5)
+     × keeps the badge when the customer’s own message lands while it shows 11ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:13
+   Duration  1.62s (import 67%, tests 19%, transform 12%, worker 1%)
+
+    Isolate  3 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~251ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > keeps the badge when the customer’s own message lands while it shows
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/features/chat/chat-live.test.ts:478:48
+    476|     socket().onEvent(message(18, true, 'A reply'));
+    477|     socket().onEvent(message(19, false, 'Sent from another tab'));
+    478|     expect(chat.getState().threads[0]?.unread).toBe(true);
+       |                                                ^
+    479|   });
+    480|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

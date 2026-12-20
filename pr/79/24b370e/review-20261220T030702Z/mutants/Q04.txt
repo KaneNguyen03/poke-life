@@ -1,0 +1,101 @@
+# Q04 no read marker for a message read live (onEvent refetch removed)
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..6930e419 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -172,7 +172,6 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+     else void loadThreads();
+     if (!isOpen(message.threadId)) return;
+     take([message]);
+-    if (fromOtherSide(message)) void loadMessages(message.threadId);
+   };
+ 
+   const deliver = async (item: Outgoing) => {
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 3 failed) 105ms
+   ❯ matching within the thread (N3) (3)
+     × clears the drawer’s failed history once a later fetch of it succeeds 13ms
+   ❯ the read marker, and unread only until the thread opens (S2) (5)
+     × fetches the drawer’s messages, moving the read marker, for a reply read live 3ms
+     × fetches the open thread’s messages, moving the staff read marker, for a message read live 3ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  3 failed | 65 passed (68)
+   Start at  02:52:02
+   Duration  1.75s (import 67%, tests 18%, transform 14%, worker 1%)
+
+    Isolate  3 workers spawned · ~133ms startup each (spawn + environment, per file)
+             at least ~266ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > matching within the thread (N3) > clears the drawer’s failed history once a later fetch of it succeeds
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/features/chat/chat-live.test.ts:439:36
+    437|     socket().onEvent(message(14, true, 'Back'));
+    438|     await settle();
+    439|     expect(chat.getState().failed).toBe(false);
+       |                                    ^
+    440|   });
+    441| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > fetches the drawer’s messages, moving the read marker, for a reply read live
+AssertionError: expected [] to deeply equal [ '/chat/thread/messages' ]
+
+- Expected
++ Received
+
+- [
+-   "/chat/thread/messages",
+- ]
++ []
+
+ ❯ src/features/chat/chat-live.test.ts:450:19
+    448|     paths = [];
+    449|     socket().onEvent(message(15, true, 'Read as it comes'));
+    450|     expect(paths).toEqual(['/chat/thread/messages']);
+       |                   ^
+    451|   });
+    452|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > fetches the open thread’s messages, moving the staff read marker, for a message read live
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "/admin/chat/threads/00000000-0000-4000-8000-00000000a001/messages",
+- ]
++ []
+
+ ❯ src/features/chat/chat-live.test.ts:459:19
+    457|     paths = [];
+    458|     socket().onEvent(message(16, false, 'Read as it comes'));
+    459|     expect(paths).toEqual([`/admin/chat/threads/${THREAD}/messages`]);
+       |                   ^
+    460|   });
+    461|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

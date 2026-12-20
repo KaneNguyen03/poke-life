@@ -1,0 +1,88 @@
+# E3 the drawer mounted after the footer again (R17), chat e2e
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/chat.spec.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/app/Shell.tsx b/apps/web/src/app/Shell.tsx
+index 2839b41b..e0d070cf 100644
+--- a/apps/web/src/app/Shell.tsx
++++ b/apps/web/src/app/Shell.tsx
+@@ -14,7 +14,6 @@ export function Shell() {
+         {t('nav.skipToContent')}
+       </a>
+       <Header />
+-      <ChatDrawer />
+       <main
+         id="main"
+         className="mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg"
+@@ -24,6 +23,7 @@ export function Shell() {
+       <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
+         {t('footer.photos')}
+       </footer>
++      <ChatDrawer />
+     </div>
+   );
+ }
+
+## output
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (4.9s)
+  ✓  2 [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen (4.8s)
+  ✘  3 [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone (11.4s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Support chat' }).getByRole('button', { name: 'Chat with us' })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Support chat' }).getByRole('button', { name: 'Chat with us' }) with timeout 10000ms
+      - waiting for getByRole('complementary', { name: 'Support chat' }).getByRole('button', { name: 'Chat with us' })
+        24 × locator resolved to <button type="button" aria-haspopup="dialog" class="motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted shadow-(--shadow-lg)">Chat with us</button>
+           - unexpected value "viewport ratio 0"
+
+
+      156 |         .getByRole('complementary', { name: 'Support chat' })
+      157 |         .getByRole('button', { name: 'Chat with us' });
+    > 158 |       await expect(launcher).toBeInViewport();
+          |                              ^
+      159 |       await page.getByRole('banner').getByRole('link', { name: 'Build a bowl' }).click();
+      160 |       await expect(launcher).toBeInViewport();
+      161 |       const [floating, bar] = await Promise.all([
+        at <scratch>/clone/e2e/chat.spec.ts:158:30
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-the--4098d-he-builder’s-bar-on-a-phone-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone 
+  2 passed (25.3s)
+[WebServer] 2:54:43 AM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 2:54:43 AM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)

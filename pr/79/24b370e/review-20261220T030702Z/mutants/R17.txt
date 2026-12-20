@@ -1,0 +1,61 @@
+# R17 the drawer mounted after the footer again
+$ npx vitest run --root apps/web src/app/Shell.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/app/Shell.tsx b/apps/web/src/app/Shell.tsx
+index 2839b41b..e0d070cf 100644
+--- a/apps/web/src/app/Shell.tsx
++++ b/apps/web/src/app/Shell.tsx
+@@ -14,7 +14,6 @@ export function Shell() {
+         {t('nav.skipToContent')}
+       </a>
+       <Header />
+-      <ChatDrawer />
+       <main
+         id="main"
+         className="mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg"
+@@ -24,6 +23,7 @@ export function Shell() {
+       <footer className="mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg">
+         {t('footer.photos')}
+       </footer>
++      <ChatDrawer />
+     </div>
+   );
+ }
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/app/Shell.test.tsx (4 tests | 1 failed) 27ms
+   ❯ the shell footer (4)
+     × mounts the chat drawer beside the one main, before it, so the keyboard reaches it early 6ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  02:53:04
+   Duration  598ms (import 65%, transform 26%, tests 7%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Shell.test.tsx > the shell footer > mounts the chat drawer beside the one main, before it, so the keyboard reaches it early
+AssertionError: expected '<div class="flex min-h-screen flex-co…' to match /…/header><div data-chat-drawer="true"><\
+
+- Expected:
+/<header><\/header><div data-chat-drawer="true"><\/div><main[ >]/
+
++ Received:
+"<div class=\"flex min-h-screen flex-col bg-canvas text-ink\"><a href=\"#main\" class=\"sr-only z-50 rounded-full bg-surface font-semibold shadow-(--shadow-lg) focus:not-sr-only focus:absolute focus:top-2 focus:left-gutter focus:inline-flex focus:min-h-11 focus:items-center focus:px-5\">Skip to content</a><header></header><main id=\"main\" class=\"mx-auto flex w-full max-w-page flex-1 flex-col gap-6 px-gutter py-10 md:px-gutter-lg\"></main><footer class=\"mx-auto w-full max-w-page px-gutter py-6 text-xs text-muted md:px-gutter-lg\">Dish photos are AI-generated.</footer><div data-chat-drawer=\"true\"></div></div>"
+
+ ❯ src/app/Shell.test.tsx:34:18
+     32|     const html = renderShell('en');
+     33|     expect(/<main[ >].*<\/main>/s.exec(html)?.[0]).not.toContain('data…
+     34|     expect(html).toMatch(/<header><\/header><div data-chat-drawer="tru…
+       |                  ^
+     35|   });
+     36|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

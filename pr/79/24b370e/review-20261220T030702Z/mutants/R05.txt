@@ -1,0 +1,64 @@
+# R05 a landed message no longer clears a Not confirmed mark
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..91d66612 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -107,7 +107,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       if (known.has(message.id) || fromOtherSide(message)) continue;
+       const echoed = outgoing.find(
+         (item) =>
+-          (item.failure === null || item.failure === 'NO_ACK') &&
++          (item.failure === null) &&
+           (!staff || item.threadId === message.threadId) &&
+           item.body.trim() === message.body,
+       );
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 108ms
+   ❯ the customer’s drawer (11)
+     × marks a message not sent when no ack comes in time, and drops the mark once it lands after all 25ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:28
+   Duration  1.61s (import 66%, tests 19%, transform 13%, worker 1%)
+
+    Isolate  3 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~252ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the customer’s drawer > marks a message not sent when no ack comes in time, and drops the mark once it lands after all
+AssertionError: expected [ { key: +0, threadId: 'own', …(2) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "body": "Hello? ",
++     "failure": "NO_ACK",
++     "key": 0,
++     "threadId": "own",
++   },
++ ]
+
+ ❯ src/features/chat/chat-live.test.ts:150:38
+    148|     expect(chat.getState().outgoing).toMatchObject([{ body: 'Hello? ',…
+    149|     socket().onEvent(message(4, false, 'Hello?'));
+    150|     expect(chat.getState().outgoing).toEqual([]);
+       |                                      ^
+    151|   });
+    152|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

@@ -1,0 +1,53 @@
+# R15 Try again no longer described by the Not confirmed line
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatConversation.tsx b/apps/web/src/features/chat/ChatConversation.tsx
+index 436c663d..23c436df 100644
+--- a/apps/web/src/features/chat/ChatConversation.tsx
++++ b/apps/web/src/features/chat/ChatConversation.tsx
+@@ -96,7 +96,6 @@ export function ChatConversation({
+                 </p>
+                 <button
+                   type="button"
+-                  aria-describedby={`${fieldId}-${String(item.key)}`}
+                   className={buttonClass('quiet')}
+                   onClick={() => {
+                     chat.retry(item.key);
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (25 tests | 1 failed) 106ms
+   ❯ a message on its way (6)
+     × calls a message with neither ack nor echo "Not confirmed", and its "Try again" says it may send twice 22ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:58
+   Duration  1.91s (import 65%, tests 21%, transform 13%, worker 2%)
+
+    Isolate  3 workers spawned · ~166ms startup each (spawn + environment, per file)
+             at least ~331ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > a message on its way > calls a message with neither ack nor echo "Not confirmed", and its "Try again" says it may send twice
+AssertionError: expected '<aside aria-label="Support chat" clas…' to contain 'aria-describedby="_R_v_-0"'
+
+Expected: "aria-describedby="_R_v_-0""
+Received: "<aside aria-label="Support chat" class="sticky top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg [html:has(&amp;)]:scroll-pb-20 max-lg:[html:has([data-testid=bowl-summary])_&amp;]:top-4 max-lg:[html:has(&amp;):has([data-testid=bowl-summary])]:scroll-pt-18"><button type="button" aria-haspopup="dialog" class="motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted shadow-(--shadow-lg)">Chat with us</button><dialog aria-labelledby="_R_0_" class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md flex-col gap-4 rounded-l-xl bg-surface p-5 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80 open:flex"><div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3"><h2 id="_R_0_" class="text-xl">Support chat</h2><button type="button" class="motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 icon-before icon-x border-transparent px-2.5 text-sm text-ink underline-offset-4 can-hover:underline">Close</button></div><div class="flex min-h-0 flex-col gap-3 flex-1"><ol aria-label="Messages" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1.5"><li data-state="failed" class="flex flex-col items-end gap-1.5"><div class="flex max-w-[85%] flex-col gap-1 rounded-lg px-3.5 py-2.5 bg-brand-soft"><p class="whitespace-pre-wrap wrap-anywhere">Is the salmon fresh today?</p></div><p id="_R_v_-0" role="alert" class="icon-before icon-info flex items-start gap-1.5 text-sm text-danger">Not confirmed: no answer came back, so it may or may not have arrived. Trying again may send it twice.</p><button type="button" class="motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted">Try again</button></li></ol><form class="flex flex-col gap-2"><label for="_R_v_" class="text-sm font-medium text-ink">Your message</label><textarea id="_R_v_" name="body" rows="2" required="" maxLength="2000" class="min-h-11 rounded-sm border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-danger py-2"></textarea><button type="submit" class="motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-transparent bg-brand px-6 text-base text-on-brand can-hover:bg-brand-strong self-end">Send</button></form></div><p role="status" class="sr-only"></p></dialog></aside>"
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:151:18
+    149|       'Not confirmed: no answer came back, so it may or may not have a…
+    150|     );
+    151|     expect(html).toContain(`aria-describedby="${line?.[1] ?? 'none'}"`…
+       |                  ^
+    152|   });
+    153|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

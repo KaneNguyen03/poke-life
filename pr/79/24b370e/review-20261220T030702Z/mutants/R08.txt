@@ -1,0 +1,56 @@
+# R08 announced before the sender name is known
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatConversation.tsx b/apps/web/src/features/chat/ChatConversation.tsx
+index 436c663d..fd88d42e 100644
+--- a/apps/web/src/features/chat/ChatConversation.tsx
++++ b/apps/web/src/features/chat/ChatConversation.tsx
+@@ -16,7 +16,7 @@ export function Announcer({ message, name }: { message: ChatMessageView | null;
+   const { t } = useI18n();
+   return (
+     <p role="status" className="sr-only">
+-      {message && name ? t('chat.arrived', { name, body: message.body }) : ''}
++      {message ? t('chat.arrived', { name, body: message.body }) : ''}
+     </p>
+   );
+ }
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx (12 tests | 1 failed) 75ms
+   ❯ announcing a new message (S3) (1)
+     × waits for the sender’s name, so a new conversation is announced once, with it 9ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:37
+   Duration  2.22s (import 68%, tests 18%, transform 12%, worker 1%)
+
+    Isolate  3 workers spawned · ~217ms startup each (spawn + environment, per file)
+             at least ~434ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/chat/ChatInbox.test.tsx > announcing a new message (S3) > waits for the sender’s name, so a new conversation is announced once, with it
+AssertionError: expected 'New message from : A question' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ New message from : A question
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx:135:64
+    133|
+    134|   it('waits for the sender’s name, so a new conversation is announced …
+    135|     expect(status(inbox({ ...LISTED, threads: [], arrived }))).toBe(''…
+       |                                                                ^
+    136|     expect(status(inbox({ ...LISTED, arrived }))).toBe('New message fr…
+    137|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

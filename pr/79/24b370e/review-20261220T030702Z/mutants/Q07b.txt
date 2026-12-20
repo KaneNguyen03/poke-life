@@ -1,0 +1,56 @@
+# Q07b the drawer renders for an ADMIN account on the customer slot
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/ChatDrawer.tsx b/apps/web/src/features/chat/ChatDrawer.tsx
+index 81952eac..05220227 100644
+--- a/apps/web/src/features/chat/ChatDrawer.tsx
++++ b/apps/web/src/features/chat/ChatDrawer.tsx
+@@ -99,7 +99,7 @@ function Drawer({ client }: { client: ApiClient }) {
+ function CustomerChat() {
+   const client = clientFor('customer');
+   const session = useSession(client);
+-  if (session.status !== 'signed-in' || session.user.role !== 'CUSTOMER') return null;
++  if (session.status !== 'signed-in') return null;
+   return <Drawer key={session.user.id} client={client} />;
+ }
+ 
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/ChatDrawer.test.tsx (25 tests | 1 failed) 78ms
+   ❯ where the drawer shows (10)
+     × renders nothing for an admin account signed in on the customer slot 8ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:10
+   Duration  1.79s (import 68%, tests 21%, transform 10%, worker 1%)
+
+    Isolate  3 workers spawned · ~173ms startup each (spawn + environment, per file)
+             at least ~346ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing for an admin account signed in on the customer slot
+AssertionError: expected '<aside aria-label="Support chat" clas…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ <aside aria-label="Support chat" class="sticky top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg [html:has(&amp;)]:scroll-pb-20 max-lg:[html:has([data-testid=bowl-summary])_&amp;]:top-4 max-lg:[html:has(&amp;):has([data-testid=bowl-summary])]:scroll-pt-18"><button type="button" aria-haspopup="dialog" class="motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted shadow-(--shadow-lg)">Chat with us</button><p role="status" class="sr-only"></p><dialog aria-labelledby="_R_0_" class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md flex-col gap-4 rounded-l-xl bg-surface p-5 text-ink shadow-(--shadow-lg) backdrop:bg-canvas/80 open:flex"></dialog></aside>
+
+ ❯ src/features/chat/ChatDrawer.test.tsx:105:81
+    103|
+    104|   it('renders nothing for an admin account signed in on the customer s…
+    105|     expect(at('/', { status: 'signed-in', user: { ...GUEST, role: 'ADM…
+       |                                                                                 ^
+    106|   });
+    107| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

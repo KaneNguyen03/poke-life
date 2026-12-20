@@ -1,0 +1,57 @@
+# R09 no out-of-date line in the inbox
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/admin/chat/ChatInbox.tsx b/apps/web/src/features/admin/chat/ChatInbox.tsx
+index ba67d121..1ac0ad97 100644
+--- a/apps/web/src/features/admin/chat/ChatInbox.tsx
++++ b/apps/web/src/features/admin/chat/ChatInbox.tsx
+@@ -32,7 +32,7 @@ export function InboxView({
+     <section className="flex flex-col gap-5 wrap-break-word">
+       <h2 className="text-2xl">{t('admin.chat.title')}</h2>
+       <Announcer message={state.arrived} name={nameOf(state.arrived?.threadId ?? '')} />
+-      {state.stale ? (
++      {false ? (
+         <p role="alert" className={ERROR_LINE}>
+           {t('chat.stale')}
+         </p>
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx (12 tests | 1 failed) 71ms
+   ❯ what the inbox says about itself, with no thread open (S4) (2)
+     × says it may be out of date while the socket is down 8ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:40
+   Duration  2.29s (import 67%, tests 16%, transform 16%, worker 1%)
+
+    Isolate  3 workers spawned · ~179ms startup each (spawn + environment, per file)
+             at least ~358ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/admin/chat/ChatInbox.test.tsx > what the inbox says about itself, with no thread open (S4) > says it may be out of date while the socket is down
+AssertionError: expected '<section class="flex flex-col gap-5 w…' to match /role="alert"[^>]*>This chat may be ou…/
+
+- Expected:
+/role="alert"[^>]*>This chat may be out of date/
+
++ Received:
+"<section class=\"flex flex-col gap-5 wrap-break-word\"><h2 class=\"text-2xl\">Support inbox</h2><p role=\"status\" class=\"sr-only\"></p><div class=\"grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]\"><div class=\"flex flex-col gap-3\"><ul class=\"flex flex-col gap-2\"><li><button type=\"button\" data-thread-id=\"00000000-0000-4000-8000-00000000a001\" class=\"flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface p-3 text-left can-hover:border-line-strong aria-[current=true]:border-2 aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft\"><span class=\"min-w-0 font-semibold\">Lan</span><span class=\"inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-on-accent\">Unread</span><time dateTime=\"2026-12-20T03:00:00.000Z\" class=\"basis-full text-sm text-muted\">Dec 20, 2026, 10:00 AM GMT+7</time></button></li><li><button type=\"button\" data-thread-id=\"00000000-0000-4000-8000-00000000a002\" class=\"flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface p-3 text-left can-hover:border-line-strong aria-[current=true]:border-2 aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft\"><span class=\"min-w-0 font-semibold\">Minh</span><time dateTime=\"2026-12-20T03:00:00.000Z\" class=\"basis-full text-sm text-muted\">Dec 20, 2026, 10:00 AM GMT+7</time></button></li></ul></div><p class=\"text-muted\">Choose a conversation to read it and reply.</p></div></section>"
+
+ ❯ src/features/admin/chat/ChatInbox.test.tsx:110:47
+    108| describe('what the inbox says about itself, with no thread open (S4)',…
+    109|   it('says it may be out of date while the socket is down', () => {
+    110|     expect(inbox({ ...LISTED, stale: true })).toMatch(
+       |                                               ^
+    111|       /role="alert"[^>]*>This chat may be out of date/,
+    112|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

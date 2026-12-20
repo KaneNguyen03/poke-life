@@ -1,0 +1,57 @@
+# R16 status guards back to openId === threadId (customer alias)
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..f795a7fe 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -122,7 +122,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+       : '/chat/thread/messages';
+     try {
+       take(await client.request(path, chatMessageSchema.array()));
+-      if (isOpen(threadId)) set({ loading: false, failed: false });
++      if (state.openId === threadId) set({ loading: false, failed: false });
+     } catch {
+       if (isOpen(threadId)) set({ loading: false, failed: true });
+     }
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 115ms
+   ❯ matching within the thread (N3) (3)
+     × clears the drawer’s failed history once a later fetch of it succeeds 13ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:53:01
+   Duration  1.78s (import 65%, tests 20%, transform 14%, worker 2%)
+
+    Isolate  3 workers spawned · ~142ms startup each (spawn + environment, per file)
+             at least ~285ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > matching within the thread (N3) > clears the drawer’s failed history once a later fetch of it succeeds
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/features/chat/chat-live.test.ts:439:36
+    437|     socket().onEvent(message(14, true, 'Back'));
+    438|     await settle();
+    439|     expect(chat.getState().failed).toBe(false);
+       |                                    ^
+    440|   });
+    441| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

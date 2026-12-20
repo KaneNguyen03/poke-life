@@ -1,0 +1,32 @@
+# R10 the failed list's Try again does not refetch
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=0
+
+## diff
+diff --git a/apps/web/src/features/admin/chat/ChatInbox.tsx b/apps/web/src/features/admin/chat/ChatInbox.tsx
+index ba67d121..dc8bbb4b 100644
+--- a/apps/web/src/features/admin/chat/ChatInbox.tsx
++++ b/apps/web/src/features/admin/chat/ChatInbox.tsx
+@@ -46,7 +46,7 @@ export function InboxView({
+             type="button"
+             className={buttonClass('quiet')}
+             onClick={() => {
+-              void chat.reload();
++              void chat.loadMore();
+             }}
+           >
+             {t('chat.retry')}
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  68 passed (68)
+   Start at  02:52:44
+   Duration  2.02s (import 68%, tests 17%, transform 13%, worker 1%)
+
+    Isolate  3 workers spawned · ~165ms startup each (spawn + environment, per file)
+             at least ~331ms faster with isolate: false — reuses workers across files instead of one per file
+

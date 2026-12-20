@@ -1,0 +1,56 @@
+# Q06 a reconnect fetches the customer messages with the drawer closed
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..1a957ca8 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -215,7 +215,7 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+         onEvent,
+         onConnect: () => {
+           const openId = state.openId;
+-          void Promise.all([loadThreads(), openId === null ? null : loadMessages(openId)]).then(
++          void Promise.all([loadThreads(), openId === null ? (staff ? null : loadMessages(OWN_THREAD)) : loadMessages(openId)]).then(
+             () => {
+               set({ stale: false });
+             },
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 137ms
+   ❯ the read marker, and unread only until the thread opens (S2) (5)
+     × fetches no messages on a reconnect while the drawer is closed, so the badge stays 11ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:08
+   Duration  1.55s (import 64%, tests 23%, transform 12%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > fetches no messages on a reconnect while the drawer is closed, so the badge stays
+AssertionError: expected [ '/chat/thread', …(1) ] to deeply equal [ '/chat/thread' ]
+
+- Expected
++ Received
+
+  [
+    "/chat/thread",
++   "/chat/thread/messages",
+  ]
+
+ ❯ src/features/chat/chat-live.test.ts:469:19
+    467|     socket().onConnect();
+    468|     await settle();
+    469|     expect(paths).toEqual(['/chat/thread']);
+       |                   ^
+    470|     expect(chat.getState().threads[0]?.unread).toBe(true);
+    471|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

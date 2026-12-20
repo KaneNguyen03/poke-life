@@ -1,0 +1,82 @@
+# E1 B1 key removed from the inbox conversation (R01), chat e2e
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/chat.spec.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/admin/chat/ChatInbox.tsx b/apps/web/src/features/admin/chat/ChatInbox.tsx
+index ba67d121..3d783721 100644
+--- a/apps/web/src/features/admin/chat/ChatInbox.tsx
++++ b/apps/web/src/features/admin/chat/ChatInbox.tsx
+@@ -108,7 +108,6 @@ export function InboxView({
+               {shown.customer?.name}
+             </h3>
+             <ChatConversation
+-              key={shown.id}
+               side="staff"
+               state={state}
+               otherName={nameOf}
+
+## output
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (5.7s)
+  ✘  2 [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen (14.3s)
+  ✓  3 [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone (1.5s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByLabel('Your message')
+    Expected: ""
+    Received: "Draft typed for the first customer"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Your message') with timeout 10000ms
+      - waiting for getByLabel('Your message')
+        24 × locator resolved to <textarea rows="2" id="_r_2_" name="body" required="" maxlength="2000" class="min-h-11 rounded-sm border-[1.5px] border-line-strong bg-surface px-3 text-base text-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-danger py-2">Draft typed for the first customer</textarea>
+           - unexpected value "Draft typed for the first customer"
+
+
+      132 |       await field.fill('Draft typed for the first customer');
+      133 |       await admin.locator(`[data-thread-id="${secondId}"]`).click();
+    > 134 |       await expect(field).toHaveValue('');
+          |                           ^
+      135 |       await field.fill('Reply for the second customer');
+      136 |       await admin.getByRole('button', { name: 'Send' }).click();
+      137 |
+        at <scratch>/clone/e2e/chat.spec.ts:134:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/test-failed-3.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-a-re-da2dd-oes-to-the-thread-on-screen-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen 
+  2 passed (26.9s)

@@ -1,0 +1,60 @@
+# R11 a list that loads again keeps the failed line
+$ npx vitest run --root apps/web src/features/chat/chat-live.test.ts src/features/chat/ChatDrawer.test.tsx src/features/admin/chat/ChatInbox.test.tsx
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/chat/chat-live.ts b/apps/web/src/features/chat/chat-live.ts
+index 34eaa91f..5f8c1730 100644
+--- a/apps/web/src/features/chat/chat-live.ts
++++ b/apps/web/src/features/chat/chat-live.ts
+@@ -148,7 +148,6 @@ export function createChat(client: ApiClient, side: Side, ackTimeoutMs = ACK_TIM
+         ),
+         ...(cursor !== undefined || !state.listed ? { more: next } : {}),
+         listed: true,
+-        listFailed: false,
+       });
+     } catch {
+       set({ listFailed: true });
+
+## output
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/features/chat/chat-live.test.ts (31 tests | 1 failed) 123ms
+   ❯ a failed thread list (S4) (1)
+     × says the first page failed, and a retry that succeeds clears it 13ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 67 passed (68)
+   Start at  02:52:47
+   Duration  1.81s (import 63%, tests 19%, transform 16%, worker 1%)
+
+    Isolate  3 workers spawned · ~145ms startup each (spawn + environment, per file)
+             at least ~290ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/chat/chat-live.test.ts > a failed thread list (S4) > says the first page failed, and a retry that succeeds clears it
+AssertionError: expected { threads: [ { …(4) } ], …(10) } to match object { listed: true, listFailed: false }
+(9 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "listFailed": false,
++   "listFailed": true,
+    "listed": true,
+  }
+
+ ❯ src/features/chat/chat-live.test.ts:518:29
+    516|       Promise.resolve(path.startsWith('/admin/chat/threads?') ? [threa…
+    517|     await chat.reload();
+    518|     expect(chat.getState()).toMatchObject({ listed: true, listFailed: …
+       |                             ^
+    519|   });
+    520| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

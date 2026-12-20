@@ -1,0 +1,105 @@
+# E2 "Unread" hidden on hover (Q05), chat e2e
+$ npm run build -w @poke-life/web (exit 0)
+$ npx playwright test e2e/chat.spec.ts
+exit=1
+
+## diff
+diff --git a/apps/web/src/features/admin/chat/ChatInbox.tsx b/apps/web/src/features/admin/chat/ChatInbox.tsx
+index ba67d121..9ad18109 100644
+--- a/apps/web/src/features/admin/chat/ChatInbox.tsx
++++ b/apps/web/src/features/admin/chat/ChatInbox.tsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
++import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+ import { clientFor } from '../../../shared/api/browser.js';
+ import type { ApiClient } from '../../../shared/api/client.js';
+ import { formatDateTime } from '../../../shared/i18n/format.js';
+@@ -21,6 +21,7 @@ export function InboxView({
+   chat: Pick<Chat, 'open' | 'loadMore' | 'reload' | 'send' | 'retry'>;
+ }) {
+   const { t, locale } = useI18n();
++  const [hovered, setHovered] = useState<string | null>(null);
+   const heading = useRef<HTMLHeadingElement>(null);
+   const shown = state.threads.find((thread) => thread.id === state.openId);
+   useEffect(() => {
+@@ -69,12 +70,15 @@ export function InboxView({
+                     data-thread-id={thread.id}
+                     aria-current={thread.id === state.openId ? 'true' : undefined}
+                     className={THREAD}
++                    onPointerEnter={() => {
++                      setHovered(thread.id);
++                    }}
+                     onClick={() => {
+                       chat.open(thread.id);
+                     }}
+                   >
+                     <span className="min-w-0 font-semibold">{thread.customer?.name}</span>
+-                    {thread.unread ? (
++                    {thread.unread && hovered !== thread.id ? (
+                       <span className={unreadPillClass}>{t('admin.chat.unread')}</span>
+                     ) : null}
+                     {thread.lastMessageAt ? (
+
+## output
+
+Running 3 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (13.7s)
+  ✓  2 [chromium] › e2e/chat.spec.ts:99:5 › the support chat › a reply typed for one customer stays with that customer: another thread opens with an empty field, and Send goes to the thread on screen (5.2s)
+  ✓  3 [chromium] › e2e/chat.spec.ts:148:5 › the support chat › the launcher floats in its own region on every page and stays above the builder’s bar on a phone (1.7s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('button', { name: /^Demo guest/ })
+    Expected substring: "Unread"
+    Received string:    "Demo guestDec 20, 2026, 9:53 AM GMT+7"
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('button', { name: /^Demo guest/ }) with timeout 10000ms
+      - waiting for getByRole('button', { name: /^Demo guest/ })
+        24 × locator resolved to <button type="button" data-thread-id="01a2915e-bc8f-7d17-b593-4ed359f73c18" class="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface p-3 text-left can-hover:border-line-strong aria-[current=true]:border-2 aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft">…</button>
+           - unexpected value "Demo guestDec 20, 2026, 9:53 AM GMT+7"
+
+
+      72 |
+      73 |       await thread.hover();
+    > 74 |       await expect(thread).toContainText('Unread');
+         |                            ^
+      75 |       await thread.click();
+      76 |       await expect(thread).not.toContainText('Unread');
+      77 |       await expect(adminPage.getByRole('list', { name: 'Messages' })).toContainText(QUESTION);
+        at <scratch>/clone/e2e/chat.spec.ts:74:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:36:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload 
+  2 passed (25.7s)
