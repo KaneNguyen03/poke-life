@@ -1,0 +1,76 @@
+## flags: --escaped without --defect/--job/--check/--catches
+missing: --defect --job --check --catches
+
+Usage: node evals/planted/add-case.mjs --id p15-short-name --pr 15 \
+  --review https://github.com/KaneNguyen03/poke-life/pull/15#pullrequestreview-N \
+  --finding "what the review said" --defect "what the change does" \
+  --job unit --check "npm test -w @poke-life/domain" \
+  --catches "FAIL .* > quoteBowl category limits .* > TOPPING: 5 \+ 1 is TOO_MANY" [--tier db]
+       node evals/planted/add-case.mjs --id p81-short-name --pr 81 \
+  --escaped "the issue or report that found the bug" --defect ... --job ... --check ... --catches ...
+
+Turns a break you just made in this checkout into a planted-defect case. Start from a tree with no
+other change: every tracked change outside evals/planted is recorded (new files: git add -N).
+--catches names the guarding test as Vitest prints it, or the exact message, never "some test
+failed". The diff is saved with full blob ids as cases/<id>/defect.patch, with case.json; the
+change is taken out of the tree and the case runs once. If it is not CAUGHT, the case is removed
+and the change is put back. See evals/planted/README.md.
+
+--escaped is for a bug found after merge, which no review found: --pr is the pull request that
+fixes it, the case goes in that pull request, and --review and --finding are not needed.
+exit 2
+## flags: no --escaped, no --review/--finding
+missing: --review --finding
+
+Usage: node evals/planted/add-case.mjs --id p15-short-name --pr 15 \
+  --review https://github.com/KaneNguyen03/poke-life/pull/15#pullrequestreview-N \
+  --finding "what the review said" --defect "what the change does" \
+  --job unit --check "npm test -w @poke-life/domain" \
+  --catches "FAIL .* > quoteBowl category limits .* > TOPPING: 5 \+ 1 is TOO_MANY" [--tier db]
+       node evals/planted/add-case.mjs --id p81-short-name --pr 81 \
+  --escaped "the issue or report that found the bug" --defect ... --job ... --check ... --catches ...
+
+Turns a break you just made in this checkout into a planted-defect case. Start from a tree with no
+other change: every tracked change outside evals/planted is recorded (new files: git add -N).
+--catches names the guarding test as Vitest prints it, or the exact message, never "some test
+failed". The diff is saved with full blob ids as cases/<id>/defect.patch, with case.json; the
+change is taken out of the tree and the case runs once. If it is not CAUGHT, the case is removed
+and the change is put back. See evals/planted/README.md.
+
+--escaped is for a bug found after merge, which no review found: --pr is the pull request that
+fixes it, the case goes in that pull request, and --review and --finding are not needed.
+exit 2
+cases tree before: 13a5ccf4a4bf54a3085bb17419cc397af6e3835a  -
+ 04:12:07 up 23 days, 18:32,  7 users,  load average: 5.76, 5.74, 6.27
+## add-case --escaped run
+baseline pass (3.5 s): npm test -w @poke-life/domain
+CAUGHT   p81-failed-card-repaid (unit, exit 1, 2.6 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null
+planted defects (pr): 1/1 caught, 0 problems, 7 s
+saved p81-failed-card-repaid; commit evals/planted/cases/p81-failed-card-repaid/ in the fix PR, and name its case.json and defect.patch under ## Scope
+exit 0
+cases tree after: 13a5ccf4a4bf54a3085bb17419cc397af6e3835a  -
+?? evals/planted/cases/p81-failed-card-repaid/
+{
+  "id": "p81-failed-card-repaid",
+  "source": {
+    "pr": 81,
+    "escaped": "QA probe on #80: a declined card payment could be paid again"
+  },
+  "defect": "A FAILED payment accepts CARD_PAID and becomes SUCCEEDED",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/domain",
+    "catches": "FAIL .* > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null"
+  }
+}
+## run.mjs --only p81-failed-card-repaid
+baseline pass (4.6 s): npm test -w @poke-life/domain
+CAUGHT   p81-failed-card-repaid (unit, exit 1, 5.0 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null
+planted defects (pr): 1/1 caught, 0 problems, 10 s
+exit 0
+## main's runner, as CI runs it: --root . --head-cases evals/planted/cases --base origin/main --only p81-failed-card-repaid
+note: p81-failed-card-repaid: new in this change
+baseline pass (4.9 s): npm test -w @poke-life/domain
+CAUGHT   p81-failed-card-repaid (unit, exit 1, 5.3 s) FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null
+planted defects (pr): 1/1 caught, 0 problems, 11 s
+exit 0
