@@ -9,12 +9,10 @@ import { Announcer, ChatConversation, unreadPillClass } from './ChatConversation
 import { createChat, OWN_THREAD, type Chat, type ChatState } from './chat-live.js';
 
 const LAUNCHER = [
-  'fixed right-gutter bottom-4 z-10 md:right-gutter-lg [html:has(&)]:scroll-pb-20',
-  'max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30',
-  'max-lg:[html:has([data-testid=bowl-summary])_&]:[position-anchor:--chat-bar]',
-  'max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-[max(1rem,calc(anchor(top)+0.75rem))]',
-  'max-lg:[html:has(&)_[data-testid=bowl-summary]]:[anchor-name:--chat-bar]',
-  'max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pb-46',
+  'sticky top-[calc(100dvh-3.75rem)] z-10 mx-auto flex h-0 w-full max-w-page justify-end px-gutter md:px-gutter-lg',
+  '[html:has(&)]:scroll-pb-20',
+  'max-lg:[html:has([data-testid=bowl-summary])_&]:top-4',
+  'max-lg:[html:has(&):has([data-testid=bowl-summary])]:scroll-pt-18',
 ].join(' ');
 
 const DRAWER =

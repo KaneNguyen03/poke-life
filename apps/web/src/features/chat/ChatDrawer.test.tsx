@@ -170,18 +170,16 @@ describe('the launcher', () => {
       expect(drawer({ ...state, arrived: REPLY }).split(said)).toHaveLength(2);
   });
 
-  it('floats in a complementary region named "Support chat", raised above the builder’s bar on phones', () => {
+  it('floats in a complementary region named "Support chat", at the bottom but never above the header, and at the top on a phone builder', () => {
     const region = /<aside aria-label="Support chat" class="([^"]*)">(.*?)<\/aside>/s.exec(
       drawer(CLOSED),
     );
     expect(region?.[1]?.split(' ')).toEqual(
       expect.arrayContaining([
-        'fixed',
-        'bottom-4',
-        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:bottom-30',
-        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:[position-anchor:--chat-bar]',
-        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:bottom-[max(1rem,calc(anchor(top)+0.75rem))]',
-        'max-lg:[html:has(&amp;)_[data-testid=bowl-summary]]:[anchor-name:--chat-bar]',
+        'sticky',
+        'h-0',
+        'top-[calc(100dvh-3.75rem)]',
+        'max-lg:[html:has([data-testid=bowl-summary])_&amp;]:top-4',
       ]),
     );
     expect(region?.[2]).toMatch(/<button [^>]*aria-haspopup="dialog"[^>]*>Chat with us</);
