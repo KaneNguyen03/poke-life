@@ -11,19 +11,33 @@ const USAGE = `Usage: node evals/planted/add-case.mjs --id p15-short-name --pr 1
   --finding "what the review said" --defect "what the change does" \\
   --job unit --check "npm test -w @poke-life/domain" \\
   --catches "FAIL .* > quoteBowl category limits .* > TOPPING: 5 \\+ 1 is TOO_MANY" [--tier db]
+       node evals/planted/add-case.mjs --id p81-short-name --pr 81 \\
+  --escaped "the issue or report that found the bug" --defect ... --job ... --check ... --catches ...
 
 Turns a break you just made in this checkout into a planted-defect case. Start from a tree with no
 other change: every tracked change outside evals/planted is recorded (new files: git add -N).
 --catches names the guarding test as Vitest prints it, or the exact message, never "some test
 failed". The diff is saved with full blob ids as cases/<id>/defect.patch, with case.json; the
 change is taken out of the tree and the case runs once. If it is not CAUGHT, the case is removed
-and the change is put back. See evals/planted/README.md.`;
+and the change is put back. See evals/planted/README.md.
+
+--escaped is for a bug found after merge, which no review found: --pr is the pull request that
+fixes it, the case goes in that pull request, and --review and --finding are not needed.`;
 if (argv.includes('--help') || argv.includes('-h')) {
   console.log(USAGE);
   process.exit(0);
 }
 const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : undefined);
-const need = ['id', 'pr', 'review', 'finding', 'defect', 'job', 'check', 'catches'];
+const escaped = argv.includes('--escaped');
+const need = [
+  'id',
+  'pr',
+  ...(escaped ? ['escaped'] : ['review', 'finding']),
+  'defect',
+  'job',
+  'check',
+  'catches',
+];
 const missing = need.filter((n) => !flag(n));
 if (missing.length) {
   console.error(`missing: ${missing.map((m) => `--${m}`).join(' ')}\n\n${USAGE}`);
@@ -35,7 +49,9 @@ if (!/^p\d+-[a-z0-9-]+$/.test(id)) {
   process.exit(2);
 }
 if (!/^\d+$/.test(flag('pr'))) {
-  console.error('--pr is the number of the PR whose review made the break or asked for the case');
+  console.error(
+    '--pr is the number of the PR whose review made the break or asked for the case, or that fixes an escaped bug',
+  );
   process.exit(2);
 }
 try {
@@ -61,7 +77,9 @@ mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'defect.patch'), diff);
 const meta = {
   id,
-  source: { pr: Number(flag('pr')), review: flag('review'), finding: flag('finding') },
+  source: escaped
+    ? { pr: Number(flag('pr')), escaped: flag('escaped') }
+    : { pr: Number(flag('pr')), review: flag('review'), finding: flag('finding') },
   defect: flag('defect'),
   check: { job: flag('job'), command: flag('check'), catches: flag('catches') },
 };
@@ -82,5 +100,7 @@ if (r.status !== 0) {
   process.exit(1);
 }
 console.log(
-  `saved ${id}; commit evals/planted/cases/${id}/ in the plan PR whose section lists it (a new module folder's lint case), or else in a harness PR`,
+  escaped
+    ? `saved ${id}; commit evals/planted/cases/${id}/ in the fix PR, and name its case.json and defect.patch under ## Scope`
+    : `saved ${id}; commit evals/planted/cases/${id}/ in the plan PR whose section lists it (a new module folder's lint case), or else in a harness PR`,
 );

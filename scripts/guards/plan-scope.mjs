@@ -8,7 +8,8 @@
 //   deps  a dependency update: title `chore(deps): ...`, `fix(deps): ...` or `build(deps): ...`.
 //         It changes only package.json files and the lockfile.
 //   fix   a small fix between plan PRs: title `fix(<scope>): ...`. At most 10 files, every one
-//         named exactly in backticks under `## Scope`, none of them a harness file.
+//         named exactly in backticks under `## Scope`, none of them a harness file but the
+//         planted case it adds for the bug it fixes.
 //
 // A PR that changes no product path (docs, the harness) needs no route.
 //
@@ -20,7 +21,7 @@
 // and a product change outside the plan that names no reason at all.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { HARNESS } from './harness-change.mjs';
 import { changedFiles, isMain, matchesAny, prContext, repo, root } from './lib.mjs';
 
@@ -35,6 +36,7 @@ export const DEPS_PATHS = [
 const TEST = /\.(int\.)?test(\.tsx?|\.mjs)$/;
 export const PLANTED_APPLICATION = ['evals/planted/cases/*/defect.patch'];
 const reanchored = (f) => matchesAny(f, PLANTED_APPLICATION);
+export const NEW_PLANTED_CASE = ['evals/planted/cases/*/case.json', ...PLANTED_APPLICATION];
 
 export function loadScope() {
   return JSON.parse(readFileSync(join(root, 'docs/process/plan-scope.json'), 'utf8'));
@@ -205,6 +207,7 @@ export function checkScope({
   packageFields = () => [],
   packageEntries = () => [],
   lockfile = null,
+  added = [],
 }) {
   if (number && scope.exempt[number])
     return {
@@ -323,12 +326,19 @@ export function checkScope({
     };
   }
   if (/^fix(\([a-z0-9-]+\))?!?: /.test(title)) {
-    const counted = files.filter((f) => f !== 'package-lock.json' && !reanchored(f));
-    const harness = counted.filter((f) => matchesAny(f, HARNESS));
+    const moved = (f) => reanchored(f) && !added.includes(f);
+    const newCase = (f) =>
+      matchesAny(f, NEW_PLANTED_CASE) &&
+      [`${dirname(f)}/case.json`, `${dirname(f)}/defect.patch`].every(
+        (p) => added.includes(p) && names.includes(p),
+      );
+    const counted = files.filter((f) => f !== 'package-lock.json' && !moved(f));
+    const harness = counted.filter((f) => matchesAny(f, HARNESS) && !newCase(f));
     const unnamed = counted.filter((f) => !names.includes(f));
     const lines = [
       `Route: fix between plan PRs. ${files.length} changed.`,
-      ...files.filter(reanchored).map((f) => `  re-anchored planted case (allowed): ${f}`),
+      ...files.filter(moved).map((f) => `  re-anchored planted case (allowed): ${f}`),
+      ...counted.filter(newCase).map((f) => `  new planted case (added and named): ${f}`),
     ];
     if (counted.length > FIX_MAX_FILES)
       lines.push(`  ${counted.length} files, more than ${FIX_MAX_FILES}: not a small fix.`);
@@ -338,7 +348,7 @@ export function checkScope({
     const ok = counted.length <= FIX_MAX_FILES && !harness.length && !unnamed.length;
     if (!ok)
       lines.push(
-        'A fix names every file it changes, exactly, under `## Scope`, and touches no harness file.',
+        'A fix names every file it changes, exactly, under `## Scope`, and touches no harness file but the planted case it adds (case.json and defect.patch of a new folder under evals/planted/cases/).',
       );
     return { ok, route: 'fix', unexplained: unnamed, lines };
   }
@@ -429,6 +439,25 @@ export function changedPackageEntries(base, head, file, cwd = repo) {
   return out;
 }
 
+export function addedFiles(base, head, cwd = repo) {
+  return execFileSync(
+    'git',
+    [
+      '-c',
+      'core.quotePath=false',
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=A',
+      '-z',
+      `${base}...${head}`,
+    ],
+    { cwd, encoding: 'utf8' },
+  )
+    .split('\0')
+    .filter(Boolean);
+}
+
 export function lockfileAt(head, cwd = repo) {
   let text;
   try {
@@ -483,6 +512,7 @@ if (isMain(import.meta)) {
     packageFields: (file) => changedPackageFields(ctx.base, ctx.head, file),
     packageEntries: (file) => changedPackageEntries(ctx.base, ctx.head, file),
     lockfile: lockfileAt(ctx.head),
+    added: addedFiles(ctx.base, ctx.head),
   });
   console[result.ok ? 'log' : 'error'](result.lines.join('\n'));
   process.exit(result.ok ? 0 : 1);

@@ -14,8 +14,10 @@ that read their limits from the code under test, so five limit mutations passed 
 reviewer tried them. This dataset keeps those breaks and replays them on every PR: a later PR that
 weakens a test so that one of them slips through goes red.
 
-**Every case comes from a real review or a decision of Kane's.** There is no synthetic case. The review skill adds the
-breaks each review makes (`add-case.mjs`), so the set grows from real findings, not guesses.
+**Every case comes from a real review, a decision of Kane's, or a bug found after merge.** There is
+no synthetic case. The review skill adds the breaks each review makes and each break CI caught
+(`add-case.mjs`), and the pull request that fixes a bug found after merge adds the case that puts
+it back, so the set grows from real findings, not guesses.
 
 ## Run
 
@@ -62,7 +64,9 @@ evals/planted/cases/<id>/defect.patch   the defect, and where it applies
 
 `case.json` fields: `id`; `source` `{pr, review, finding}` (the review that made the break, or,
 for a case that a review asked for and a later PR makes, the review that asked for it: a `p72-*`
-module-folder case carries #72 S1, and its id starts with `p72`);
+module-folder case carries #72 S1, and its id starts with `p72`), or `{pr, escaped}` for a bug
+found after merge, where `pr` is the pull request that fixes it and `escaped` says where the bug
+was found;
 `defect` (what the change does, in words); `check` `{job, command, catches}`, where `job` is the CI
 job that guards it, `command` runs from the repository root, and `catches` is a regular expression
 (flags `im`) naming the test that must fail as Vitest prints it (`FAIL <file> > <describe> > <test>`),
@@ -98,6 +102,22 @@ context lines. Replayed against every first-parent commit of `main` from `28c643
 27 cases as first written (`9fe0bbd`) were stale 8 times under plain `git apply` (3 cases on each of
 the last two commits, 2 on `98b43e7`) and never with this order. The one other miss,
 `p12-prettier-format` on `28c643a`, is a commit older than the code the case patches.
+
+## Adding a case
+
+Make the break in your checkout, then run `node evals/planted/add-case.mjs` (`--help` lists the
+flags). It saves the case only when its run is `CAUGHT`. Where the case goes:
+
+- A break a review made, or one CI caught: a harness PR, with `--review` and `--finding`.
+- A new module folder's lint case: the plan PR that adds the folder (next section).
+- A `v1-*` case: the plan PR that closes its defect (`scripts/guards/README.md`, "Who adds what").
+- **A bug found after merge**, which no review found: the pull request that fixes it, with
+  `--pr <that pull request> --escaped "<where the bug was found>"` (no `--review`, no
+  `--finding`). Put the bug back on the fixed tree; `--catches` names the fix's new test, which
+  must fail. Name the case's `case.json` and `defect.patch` under `## Scope`: only then does the
+  `fix` route of `plan-scope` take them. The case is new, so CI runs it with its own definition,
+  and it must be `CAUGHT`. When a QA review let the bug through, a review case follows in a harness
+  PR (`docs/quality/README.md`, "A fix adds the case for its bug").
 
 ## Every module folder has a lint case
 

@@ -50,6 +50,11 @@ has the `harness` label, note which checks it changes: step 4 applies to them.
 - **Failing first shown** (checklist `failing_first`): the author's log shows each new test failing
   on the code before the change, then passing (the change, the command, its exit code and the
   line of output). `n/a` only when no test was added.
+- **A fix adds the case for its bug** (checklist `regression_case`): on a PR whose `plan-scope`
+  log prints `Route: fix`, a new folder under `evals/planted/cases/` puts the bug back, and the
+  case is `CAUGHT` in this PR's own `planted-defects` run. Name that run in words or by its GitHub
+  URL, never by a `qa-logs` path. No new case and no reason for none in the PR body is a Blocker;
+  with a reason, `n/a` quoting it. `n/a` on every PR that does not take the fix route.
 - `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
   matter, do not trust the green tick alone.
 
@@ -78,6 +83,11 @@ one at a time, run the command CI runs, record the exit code, revert. Push nothi
 
 Keep every break in your log: the change, the command, its exit code and the line of output that
 shows the catch, so the author and the next reviewer can replay it.
+
+**Record what CI caught.** After you post the review, each break that a CI job's command caught
+and no case covers yet becomes a planted case: make it again in a clean checkout of `main`, run
+`node evals/planted/add-case.mjs` with `--review` set to your review's link
+(`evals/planted/README.md`, "Adding a case"), and open one small harness PR with the new cases.
 
 ## 5. Merge result and hygiene
 
@@ -136,7 +146,8 @@ The record states the same review for a machine, with these keys and no other:
     "failing_first": { "result": "pass", "reason": "..." },
     "no_comments": { "result": "pass", "reason": "..." },
     "no_secrets": { "result": "pass", "reason": "..." },
-    "live_scenario": { "result": "n/a", "reason": "..." }
+    "live_scenario": { "result": "n/a", "reason": "..." },
+    "regression_case": { "result": "n/a", "reason": "not a fix pull request" }
   }
 }
 ```
@@ -148,7 +159,8 @@ The record states the same review for a machine, with these keys and no other:
   may have none (`[]`). A `file` is a path with no space and a `line` of 1 or more; a finding
   about a whole file, with no line to name, takes `{ "command", "output" }` instead.
 - Each checklist item is `pass`, `fail` or `n/a` with a reason. `scope`, `no_comments` and
-  `no_secrets` are never `n/a`: you run them on every PR.
+  `no_secrets` are never `n/a`: you run them on every PR. `regression_case` is `n/a` on a PR that
+  does not take the fix route.
 - `pass` has no blocker and no checklist `fail`; `pass with conditions` has a should-fix and no
   blocker; `fail` has a blocker.
 

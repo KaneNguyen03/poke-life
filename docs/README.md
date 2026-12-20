@@ -37,12 +37,14 @@ every relative link in this file and in the documents below resolves (`node scri
 | Document | What it holds |
 | --- | --- |
 | [Skill trials](../evals/skills/README.md) | Each skill given to a fresh agent without and with it, and what the first one missed |
+| [Planted defects](../evals/planted/README.md) | Known-bad changes, each with the check that must catch it, replayed by CI on every PR, and how a case is added |
 | [Review cases](../evals/review/README.md) | Pull requests with known defects and the findings a correct review must report, and the scorer that reads a review's verdict record |
-| [Quality: logs and QA log](quality/README.md) | Where every test, review and live-scenario log is kept, for how long, and how, and the scored eval results (`evals/planted-<tier>/`) with their format |
+| [Quality: logs and QA log](quality/README.md) | Where every test, review and live-scenario log is kept, for how long, and how, the scored eval results (`evals/planted-<tier>/`) with their format, the verdict record, and the rule that a fix adds the planted case for its bug |
 | [QA log](https://github.com/KaneNguyen03/poke-life/blob/qa-logs/qa-log.md) | One row per PR: verdict, reviewed commit, `qa-review` status, CI runs, kept logs. Lives on the `qa-logs` branch, regenerated on every merge |
 
 The golden datasets are added by the harness PRs listed in the
-[agent pipeline](process/agent-pipeline.md#the-harness-pull-requests-and-their-landing-order).
+[agent pipeline](process/agent-pipeline.md#the-harness-pull-requests-and-their-landing-order); a
+fix PR adds the planted case for the bug it fixes ([the rule](quality/README.md#a-fix-adds-the-case-for-its-bug)).
 
 ## Decisions
 

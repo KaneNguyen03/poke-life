@@ -47,9 +47,18 @@ const evidenceOf = (e) => {
   return { file, line: Number(line) };
 };
 const CHECKLIST = Object.fromEntries(
-  ['scope', 'tests_added', 'failing_first', 'no_comments', 'no_secrets', 'live_scenario'].map(
-    (k) => [k, { result: k === 'live_scenario' ? 'n/a' : 'pass', reason: 'hand-written fixture' }],
-  ),
+  [
+    'scope',
+    'tests_added',
+    'failing_first',
+    'no_comments',
+    'no_secrets',
+    'live_scenario',
+    'regression_case',
+  ].map((k) => [
+    k,
+    { result: k === 'live_scenario' ? 'n/a' : 'pass', reason: 'hand-written fixture' },
+  ]),
 );
 function reviewText(commit, verdict, findings, prose = 'A hand-written fixture review.') {
   const record = {

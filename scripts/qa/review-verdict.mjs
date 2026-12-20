@@ -21,7 +21,9 @@ export const CHECKLIST = {
   no_comments: ALWAYS_RUN,
   no_secrets: ALWAYS_RUN,
   live_scenario: ANY_RESULT,
+  regression_case: ANY_RESULT,
 };
+export const REGRESSION_CASE_FROM_PR = 81;
 const CHECKLIST_ITEM_KEYS = ['result', 'reason'];
 const PREFIX_OF_SEVERITY = { blocker: 'B', 'should-fix': 'S', note: 'N' };
 const NEEDS_EVIDENCE = ['blocker', 'should-fix'];
@@ -150,10 +152,11 @@ function fencedBlocks(lines) {
   return { blocks, unclosed: open };
 }
 
-function checklistProblems(checklist) {
+function checklistProblems(checklist, pr) {
   const out = [];
   for (const [key, allowed] of Object.entries(CHECKLIST)) {
     if (!has(checklist, key)) {
+      if (key === 'regression_case' && pr < REGRESSION_CASE_FROM_PR) continue;
       out.push(`checklist.${key} is missing`);
       continue;
     }
@@ -207,7 +210,7 @@ function ruleProblems(record) {
   return out;
 }
 
-export function validate(body, { commitId, schema = loadSchema() } = {}) {
+export function validate(body, { commitId, pr, schema = loadSchema() } = {}) {
   const text = String(body ?? '').replace(/\r\n?/g, '\n');
   const lines = text.split('\n');
   const problems = [];
@@ -264,7 +267,7 @@ export function validate(body, { commitId, schema = loadSchema() } = {}) {
     problems.push(
       `the record's verdict ${show(record.verdict)} is not the last line's ${show(verdict)}`,
     );
-  if (isObject(record.checklist)) problems.push(...checklistProblems(record.checklist));
+  if (isObject(record.checklist)) problems.push(...checklistProblems(record.checklist, pr));
   problems.push(...ruleProblems(record));
   return { problems, record };
 }
@@ -323,7 +326,7 @@ function main(argv) {
         process.exit(
           report(
             `review ${Number(review.id)}${where}: `,
-            validate(review.body, { commitId: review.commit_id, schema }),
+            validate(review.body, { commitId: review.commit_id, pr: Number(pr), schema }),
           ),
         );
       }
@@ -347,7 +350,7 @@ function main(argv) {
       process.exit(
         report(
           `review ${Number(newest.id)}: `,
-          validate(newest.body, { commitId: newest.commit_id, schema }),
+          validate(newest.body, { commitId: newest.commit_id, pr: Number(pr), schema }),
         ),
       );
     }
