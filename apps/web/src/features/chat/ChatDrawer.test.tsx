@@ -47,6 +47,7 @@ const CLOSED: ChatState = {
   outgoing: [],
   arrived: null,
   listed: true,
+  listFailed: false,
   loading: false,
   failed: false,
   stale: false,
@@ -99,6 +100,10 @@ describe('where the drawer shows', () => {
   it('renders nothing for a visitor who is not signed in', () => {
     expect(at('/', { status: 'signed-out' })).toBe('');
   });
+
+  it('renders nothing for an admin account signed in on the customer slot', () => {
+    expect(at('/', { status: 'signed-in', user: { ...GUEST, role: 'ADMIN' } })).toBe('');
+  });
 });
 
 describe('the drawer’s one main action (design §7.4.1)', () => {
@@ -128,12 +133,22 @@ describe('a message on its way', () => {
     ['RATE_LIMITED', 'too many messages in a short time'],
     ['VALIDATION_FAILED', 'a message has 1 to 2,000 characters'],
     ['INTERNAL', 'the message could not be saved'],
-    ['NO_ACK', 'no answer within 10 seconds'],
   ] as const)('keeps its text and says why when %s, with a quiet "Try again"', (failure, why) => {
     const html = drawer(sending(failure));
     expect(html).toMatch(/data-state="failed"[^>]*>.*Is the salmon fresh today\?/);
     expect(html).toMatch(new RegExp(`role="alert"[^>]*>Not sent: ${why}`));
-    expect(html).toMatch(/<button type="button" class="[^"]*border-line-strong[^"]*">Try again</);
+    expect(html).toMatch(
+      /<button type="button"[^>]*class="[^"]*border-line-strong[^"]*"[^>]*>Try again</,
+    );
+  });
+
+  it('calls a message with neither ack nor echo "Not confirmed", and its "Try again" says it may send twice', () => {
+    const html = drawer(sending('NO_ACK'));
+    const line = /<p id="([^"]+)" role="alert"[^>]*>([^<]*)</.exec(html);
+    expect(line?.[2]).toBe(
+      'Not confirmed: no answer came back, so it may or may not have arrived. Trying again may send it twice.',
+    );
+    expect(html).toContain(`aria-describedby="${line?.[1] ?? 'none'}"`);
   });
 
   it('says it in Vietnamese too', () => {
@@ -148,9 +163,30 @@ describe('the launcher', () => {
     expect(drawer(CLOSED)).not.toContain('New reply');
   });
 
-  it('announces a reply that arrived, once, in a status region', () => {
-    expect(drawer({ ...CLOSED, arrived: REPLY })).toContain(
-      '<p role="status" class="sr-only">New message from Poke Life: Yes, caught this morning.</p>',
+  it('announces a reply that arrived in exactly one status region, open or closed', () => {
+    const said =
+      '<p role="status" class="sr-only">New message from Poke Life: Yes, caught this morning.</p>';
+    for (const state of [CLOSED, OPEN])
+      expect(drawer({ ...state, arrived: REPLY }).split(said)).toHaveLength(2);
+  });
+
+  it('floats in a complementary region named "Support chat", raised above the builder’s bar on phones', () => {
+    const region = /<aside aria-label="Support chat" class="([^"]*)">(.*?)<\/aside>/s.exec(
+      drawer(CLOSED),
+    );
+    expect(region?.[1]?.split(' ')).toEqual(
+      expect.arrayContaining([
+        'fixed',
+        'bottom-4',
+        'max-lg:[html:has([data-testid=bowl-summary])_&]:bottom-30',
+      ]),
+    );
+    expect(region?.[2]).toMatch(/<button [^>]*aria-haspopup="dialog"[^>]*>Chat with us</);
+  });
+
+  it('says in the drawer when the chat is out of date', () => {
+    expect(drawer({ ...OPEN, stale: true })).toMatch(
+      /<dialog [^>]*>.*role="alert"[^>]*>This chat may be out of date/s,
     );
   });
 });

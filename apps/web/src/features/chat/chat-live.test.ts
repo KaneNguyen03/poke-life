@@ -298,3 +298,209 @@ describe('the admin inbox', () => {
     expect(lastSend().payload).toEqual({ threadId: THREAD, body: 'Yes, caught this morning.' });
   });
 });
+
+const startCustomer = (history: ChatMessageView[] = []) => {
+  answer = (path) =>
+    Promise.resolve(
+      path === '/chat/thread' ? thread(THREAD, 1) : path.includes('messages') ? history : [],
+    );
+  const chat = createChat(client, 'customer');
+  chat.follow();
+  return chat;
+};
+const startStaff = async (threads: AdminChatThreadView[]) => {
+  answer = (path) => Promise.resolve(path.startsWith('/admin/chat/threads?') ? threads : []);
+  const chat = createChat(client, 'staff');
+  chat.follow();
+  await settle();
+  return chat;
+};
+const drawn = (chat: ReturnType<typeof createChat>) => [
+  ...chat.getState().messages.map((each) => each.body),
+  ...chat.getState().outgoing.map((each) => `${each.body} (${each.failure ?? 'pending'})`),
+];
+
+describe('a sent message and its echo, which 17 emits before the ack', () => {
+  const ECHO = message(10, false, 'Fresh?');
+
+  it('draws one copy when the echo comes before the ack, at every step', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    chat.send('Fresh? ');
+    socket().onEvent(ECHO);
+    expect(drawn(chat)).toEqual(['Fresh?']);
+    lastSend().ack.resolve({ ok: true, message: ECHO });
+    await settle();
+    expect(drawn(chat)).toEqual(['Fresh?']);
+  });
+
+  it('draws one copy when the ack comes before the echo', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    chat.send('Fresh?');
+    lastSend().ack.resolve({ ok: true, message: ECHO });
+    await settle();
+    expect(drawn(chat)).toEqual(['Fresh?']);
+    socket().onEvent(ECHO);
+    expect(drawn(chat)).toEqual(['Fresh?']);
+  });
+
+  it('keeps the message, with no "Not confirmed", when the echo came and the ack never does', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    chat.send('Fresh?');
+    socket().onEvent(ECHO);
+    lastSend().ack.reject(new Error('operation has timed out'));
+    await settle();
+    expect(drawn(chat)).toEqual(['Fresh?']);
+  });
+
+  it('marks it "Not confirmed" when neither the echo nor the ack comes', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    chat.send('Fresh?');
+    lastSend().ack.reject(new Error('operation has timed out'));
+    await settle();
+    expect(drawn(chat)).toEqual(['Fresh? (NO_ACK)']);
+  });
+
+  it('takes one echo for one message only, the first of two with the same text', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    chat.send('ok');
+    chat.send('ok');
+    socket().onEvent(message(11, false, 'ok'));
+    expect(drawn(chat)).toEqual(['ok', 'ok (pending)']);
+    expect(chat.getState().outgoing.map((each) => each.key)).toEqual([1]);
+  });
+
+  it('never takes a refused message for the echo of the same text', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    chat.send('ok');
+    lastSend().ack.resolve({ ok: false, code: 'RATE_LIMITED' });
+    await settle();
+    socket().onEvent(message(12, false, 'ok'));
+    expect(drawn(chat)).toEqual(['ok', 'ok (RATE_LIMITED)']);
+  });
+});
+
+describe('matching within the thread (N3)', () => {
+  it('keeps a "Not confirmed" reply when a reply with the same text is acked in another thread', async () => {
+    const chat = await startStaff([thread(OTHER, 30), thread(THREAD, 20)]);
+    chat.open(OTHER);
+    chat.send('Thanks');
+    const first = lastSend();
+    chat.open(THREAD);
+    chat.send('Thanks');
+    lastSend().ack.reject(new Error('operation has timed out'));
+    await settle();
+    first.ack.resolve({ ok: true, message: message(13, true, 'Thanks', OTHER) });
+    await settle();
+    expect(chat.getState().outgoing).toMatchObject([
+      { threadId: THREAD, body: 'Thanks', failure: 'NO_ACK' },
+    ]);
+  });
+
+  it('clears the drawer’s failed history once a later fetch of it succeeds', async () => {
+    const chat = startCustomer();
+    await settle();
+    answer = (path) =>
+      path.includes('messages')
+        ? Promise.reject(new Error('500'))
+        : Promise.resolve(thread(THREAD, 1));
+    chat.open(OWN_THREAD);
+    await settle();
+    expect(chat.getState().failed).toBe(true);
+    answer = (path) =>
+      Promise.resolve(path.includes('messages') ? [message(14, true, 'Back')] : thread(THREAD, 1));
+    socket().onEvent(message(14, true, 'Back'));
+    await settle();
+    expect(chat.getState().failed).toBe(false);
+  });
+});
+
+describe('the read marker, and unread only until the thread opens (S2)', () => {
+  it('fetches the drawer’s messages, moving the read marker, for a reply read live', async () => {
+    const chat = startCustomer();
+    chat.open(OWN_THREAD);
+    await settle();
+    paths = [];
+    socket().onEvent(message(15, true, 'Read as it comes'));
+    expect(paths).toEqual(['/chat/thread/messages']);
+  });
+
+  it('fetches the open thread’s messages, moving the staff read marker, for a message read live', async () => {
+    const chat = await startStaff([thread(THREAD, 20)]);
+    chat.open(THREAD);
+    await settle();
+    paths = [];
+    socket().onEvent(message(16, false, 'Read as it comes'));
+    expect(paths).toEqual([`/admin/chat/threads/${THREAD}/messages`]);
+  });
+
+  it('fetches no messages on a reconnect while the drawer is closed, so the badge stays', async () => {
+    const chat = startCustomer();
+    await settle();
+    socket().onEvent(message(17, true, 'A reply'));
+    paths = [];
+    socket().onConnect();
+    await settle();
+    expect(paths).toEqual(['/chat/thread']);
+    expect(chat.getState().threads[0]?.unread).toBe(true);
+  });
+
+  it('keeps the badge when the customer’s own message lands while it shows', async () => {
+    const chat = startCustomer();
+    await settle();
+    socket().onEvent(message(18, true, 'A reply'));
+    socket().onEvent(message(19, false, 'Sent from another tab'));
+    expect(chat.getState().threads[0]?.unread).toBe(true);
+  });
+
+  it('keeps the open thread read when a list refetch still says unread', async () => {
+    const chat = await startStaff([thread(THREAD, 20)]);
+    chat.open(THREAD);
+    await settle();
+    answer = (path) =>
+      Promise.resolve(path.startsWith('/admin/chat/threads?') ? [thread(THREAD, 20, true)] : []);
+    socket().onConnect();
+    await settle();
+    expect(chat.getState().threads[0]?.unread).toBe(false);
+  });
+});
+
+describe('announcing a new message once (S3)', () => {
+  it('clears the announcement when the drawer opens and when it closes', async () => {
+    const chat = startCustomer();
+    await settle();
+    socket().onEvent(message(20, true, 'While closed'));
+    expect(chat.getState().arrived?.body).toBe('While closed');
+    chat.open(OWN_THREAD);
+    expect(chat.getState().arrived).toBeNull();
+    socket().onEvent(message(21, true, 'While open'));
+    expect(chat.getState().arrived?.body).toBe('While open');
+    chat.close();
+    expect(chat.getState().arrived).toBeNull();
+  });
+});
+
+describe('a failed thread list (S4)', () => {
+  it('says the first page failed, and a retry that succeeds clears it', async () => {
+    answer = () => Promise.reject(new Error('500'));
+    const chat = createChat(client, 'staff');
+    chat.follow();
+    await settle();
+    expect(chat.getState()).toMatchObject({ listed: false, listFailed: true });
+    answer = (path) =>
+      Promise.resolve(path.startsWith('/admin/chat/threads?') ? [thread(THREAD, 20)] : []);
+    await chat.reload();
+    expect(chat.getState()).toMatchObject({ listed: true, listFailed: false });
+  });
+});

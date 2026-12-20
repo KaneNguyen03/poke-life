@@ -28,12 +28,10 @@ describe('the shell footer', () => {
     expect(/<\/main><footer[^>]*>([^<]*)<\/footer>/.exec(html)?.[1]).toBe(credits);
   });
 
-  it('mounts the chat drawer beside the one main, not inside it', () => {
+  it('mounts the chat drawer beside the one main, before it, so the keyboard reaches it early', () => {
     const html = renderShell('en');
     expect(/<main[ >].*<\/main>/s.exec(html)?.[0]).not.toContain('data-chat-drawer');
-    expect(html).toMatch(
-      /<\/main><footer[^>]*>[^<]*<\/footer><div data-chat-drawer="true"><\/div><\/div>$/,
-    );
+    expect(html).toMatch(/<header><\/header><div data-chat-drawer="true"><\/div><main[ >]/);
   });
 
   it('sets the credits in muted --text-xs', () => {

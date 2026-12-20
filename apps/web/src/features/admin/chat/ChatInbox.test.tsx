@@ -23,13 +23,20 @@ const LISTED: ChatState = {
   outgoing: [],
   arrived: null,
   listed: true,
+  listFailed: false,
   loading: false,
   failed: false,
   stale: false,
 };
 
 const noop = () => undefined;
-const chat = { open: noop, loadMore: () => Promise.resolve(), send: noop, retry: noop };
+const chat = {
+  open: noop,
+  loadMore: () => Promise.resolve(),
+  reload: () => Promise.resolve(),
+  send: noop,
+  retry: noop,
+};
 
 const inbox = (state: ChatState) =>
   renderToStaticMarkup(
@@ -95,5 +102,37 @@ describe('the thread list', () => {
       'Loading the conversations…',
     );
     expect(inbox({ ...LISTED, threads: [] })).toContain('No conversations yet.');
+  });
+});
+
+describe('what the inbox says about itself, with no thread open (S4)', () => {
+  it('says it may be out of date while the socket is down', () => {
+    expect(inbox({ ...LISTED, stale: true })).toMatch(
+      /role="alert"[^>]*>This chat may be out of date/,
+    );
+  });
+
+  it('says the first page failed, with a quiet "Try again", instead of loading for ever', () => {
+    const html = inbox({ ...LISTED, threads: [], listed: false, listFailed: true });
+    expect(html).not.toContain('Loading the conversations');
+    expect(html).toMatch(/role="alert"[^>]*>Something went wrong/);
+    expect(html).toMatch(/<button type="button" class="[^"]*border-line-strong[^"]*">Try again</);
+    expect(solidActions(html)).toEqual([]);
+  });
+});
+
+describe('announcing a new message (S3)', () => {
+  const arrived = {
+    id: '00000000-0000-4000-8000-000000000201',
+    threadId: LAN,
+    fromStaff: false,
+    body: 'A question',
+    createdAt: '2026-12-20T03:00:00.000Z',
+  };
+  const status = (html: string) => /<p role="status" class="sr-only">([^<]*)<\/p>/.exec(html)?.[1];
+
+  it('waits for the sender’s name, so a new conversation is announced once, with it', () => {
+    expect(status(inbox({ ...LISTED, threads: [], arrived }))).toBe(undefined);
+    expect(status(inbox({ ...LISTED, arrived }))).toBe('New message from Lan: A question');
   });
 });
