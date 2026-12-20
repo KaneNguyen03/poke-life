@@ -1,0 +1,14 @@
+{
+  "id": "p72-lint-module-edge-ai",
+  "source": {
+    "pr": 72,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/72#pullrequestreview-6424021515",
+    "finding": "S1: every module folder needs a pr lint case that needs its own line; plan PR 19 adds apps/api/src/modules/ai, so with poke/module-boundaries switched off for that folder alone every other case stays caught"
+  },
+  "defect": "The ai module imports the orders module, which no edge of design §6.6 allows (ai may import only catalog among the product modules)",
+  "check": {
+    "job": "lint",
+    "command": "npm run lint",
+    "catches": "error\\s+Module \"ai\" may not import module \"orders\" \\(design §6\\.6\\)\\s+poke/module-boundaries"
+  }
+}
