@@ -108,7 +108,8 @@ the last two commits, 2 on `98b43e7`) and never with this order. The one other m
 Make the break in your checkout, then run `node evals/planted/add-case.mjs` (`--help` lists the
 flags). It saves the case only when its run is `CAUGHT`. Where the case goes:
 
-- A break a review made, or one CI caught: a harness PR, with `--review` and `--finding`.
+- A break a review made, or one CI caught: once the reviewed PR has merged, a small harness PR
+  from that day's `main`, with `--review` and `--finding`.
 - A new module folder's lint case: the plan PR that adds the folder (next section).
 - A `v1-*` case: the plan PR that closes its defect (`scripts/guards/README.md`, "Who adds what").
 - **A bug found after merge**, which no review found: the pull request that fixes it, with
@@ -116,8 +117,10 @@ flags). It saves the case only when its run is `CAUGHT`. Where the case goes:
   `--finding`). Put the bug back on the fixed tree; `--catches` names the fix's new test, which
   must fail. Name the case's `case.json` and `defect.patch` under `## Scope`: only then does the
   `fix` route of `plan-scope` take them. The case is new, so CI runs it with its own definition,
-  and it must be `CAUGHT`. When a QA review let the bug through, a review case follows in a harness
-  PR (`docs/quality/README.md`, "A fix adds the case for its bug").
+  and it must be `CAUGHT`. The case's two files count toward the fix route's 10, so a fix of 9 or
+  10 other files cannot carry it: split the fix, or give the reason for no case in its body. When a
+  QA review let the bug through, a review case follows in a harness PR (`docs/quality/README.md`,
+  "A fix adds the case for its bug").
 
 ## Every module folder has a lint case
 

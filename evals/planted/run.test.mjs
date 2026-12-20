@@ -208,6 +208,25 @@ const commitFile = (toy, file, text, message = 'change') => {
   git(toy.dir, 'commit', '-qam', message);
 };
 
+test('add-case --escaped needs no --review or --finding and stores source {pr, escaped}', () => {
+  const toy = toyRepo();
+  const planted = join(toy.dir, 'evals/planted');
+  for (const f of ['add-case.mjs', 'run.mjs', 'lib.mjs'])
+    cpSync(join(dirname(runner), f), join(planted, f));
+  writeFileSync(join(toy.dir, 'src/limits.txt'), LIMITS.replace('topping=5', 'topping=6'));
+  const r = spawnSync(
+    process.execPath,
+    [
+      join(planted, 'add-case.mjs'),
+      ...['--id', 'p2-escaped', '--pr', '2', '--escaped', 'issue 9', '--defect', 'topping 6'],
+      ...['--job', 'unit', '--check', CHECK_TOPPING, '--catches', '× limits > topping is 5'],
+    ],
+    { cwd: toy.dir, encoding: 'utf8', env: runnerEnv(toy.runTmp) },
+  );
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+  const saved = JSON.parse(readFileSync(join(planted, 'cases/p2-escaped/case.json'), 'utf8'));
+  assert.deepEqual(saved.source, { pr: 2, escaped: 'issue 9' });
+});
 test('each outcome gets its label and exit code, the tree is untouched, nothing is left in TMPDIR', () => {
   const toy = toyRepo();
   const one = (id) => run(toy, '--only', id);

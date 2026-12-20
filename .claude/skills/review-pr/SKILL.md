@@ -51,10 +51,13 @@ has the `harness` label, note which checks it changes: step 4 applies to them.
   on the code before the change, then passing (the change, the command, its exit code and the
   line of output). `n/a` only when no test was added.
 - **A fix adds the case for its bug** (checklist `regression_case`): on a PR whose `plan-scope`
-  log prints `Route: fix`, a new folder under `evals/planted/cases/` puts the bug back, and the
-  case is `CAUGHT` in this PR's own `planted-defects` run. Name that run in words or by its GitHub
-  URL, never by a `qa-logs` path. No new case and no reason for none in the PR body is a Blocker;
-  with a reason, `n/a` quoting it. `n/a` on every PR that does not take the fix route.
+  log prints `Route: fix`, a new folder under `evals/planted/cases/` puts the bug back. A new case
+  runs with its own definition, so read its `case.json`: `check.command` runs what the CI job it
+  names runs, and `catches` names the fix's new test. The case is `CAUGHT` in this PR's own run of
+  the job of its tier: `planted-defects` (no `tier`), `planted-defects-db` (`db`) or
+  `planted-defects-v1` (`v1`). Name that run in words or by its GitHub URL, never by a `qa-logs`
+  path. No new case and no reason for none in the PR body is a Blocker; with a reason, `n/a`
+  quoting it. `n/a` on every PR that does not take the fix route.
 - `gh pr checks $n`: CI ran on this head and every job passed. Read the logs of the jobs that
   matter, do not trust the green tick alone.
 
@@ -84,10 +87,18 @@ one at a time, run the command CI runs, record the exit code, revert. Push nothi
 Keep every break in your log: the change, the command, its exit code and the line of output that
 shows the catch, so the author and the next reviewer can replay it.
 
-**Record what CI caught.** After you post the review, each break that a CI job's command caught
-and no case covers yet becomes a planted case: make it again in a clean checkout of `main`, run
-`node evals/planted/add-case.mjs` with `--review` set to your review's link
-(`evals/planted/README.md`, "Adding a case"), and open one small harness PR with the new cases.
+**Record what CI caught.** Each break that a CI job's command caught and no case covers yet
+becomes a planted case once this PR has merged: before that, the code it breaks is not on `main`,
+so the case has nothing to apply to. Then, in one small harness PR from that day's `main`, make
+each break again and record it (`evals/planted/README.md`, "Adding a case"), adding `--tier db`
+when its check needs the database:
+
+```sh
+node evals/planted/add-case.mjs --id p<n>-<short-name> --pr <n> \
+  --review <your review's link> --finding "<the finding or the break, as the review says>" \
+  --defect "<what the break does>" --job <the CI job> --check "<the command that job runs>" \
+  --catches "<the failing test or message, as the job prints it>"
+```
 
 ## 5. Merge result and hygiene
 
