@@ -1,0 +1,84 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`suggestionRequest > matches the snapshot of the prompt and the JSON schema, with the candidate ids as the only ingredientId values 1`] = `
+{
+  "betas": [
+    "server-side-fallback-2026-07-01",
+  ],
+  "fallbacks": "default",
+  "max_tokens": 3000,
+  "messages": [
+    {
+      "content": "{"targetKcal":600,"toleranceKcal":40,"language":"English","candidates":[{"id":"00000000-0000-4000-8000-000000000001","name":"rice","category":"BASE","kcalPerPortion":240,"maxPortions":3},{"id":"00000000-0000-4000-8000-000000000003","name":"chicken","category":"PROTEIN","kcalPerPortion":190,"maxPortions":3},{"id":"00000000-0000-4000-8000-000000000004","name":"tofu","category":"PROTEIN","kcalPerPortion":120,"maxPortions":3},{"id":"00000000-0000-4000-8000-000000000005","name":"mayo","category":"SAUCE","kcalPerPortion":110,"maxPortions":3},{"id":"00000000-0000-4000-8000-000000000006","name":"shoyu","category":"SAUCE","kcalPerPortion":45,"maxPortions":3}]}",
+      "role": "user",
+    },
+  ],
+  "model": "claude-opus-5-5",
+  "output_config": {
+    "effort": "low",
+    "format": {
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "suggestions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "ingredientId": {
+                        "enum": [
+                          "00000000-0000-4000-8000-000000000001",
+                          "00000000-0000-4000-8000-000000000003",
+                          "00000000-0000-4000-8000-000000000004",
+                          "00000000-0000-4000-8000-000000000005",
+                          "00000000-0000-4000-8000-000000000006",
+                        ],
+                      },
+                      "portions": {
+                        "description": "{minimum: 1, maximum: 5}",
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "ingredientId",
+                      "portions",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+                "name": {
+                  "type": "string",
+                },
+                "reason": {
+                  "type": "string",
+                },
+              },
+              "required": [
+                "name",
+                "reason",
+                "items",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+        },
+        "required": [
+          "suggestions",
+        ],
+        "type": "object",
+      },
+      "type": "json_schema",
+    },
+  },
+  "system": "You suggest poke bowls for the bowl builder of a poke restaurant.
+Build every bowl only from the candidate ingredients you are given, named by their id.
+Bowl rules: BASE: 1 to 1 different ingredients; PROTEIN: 1 to 2 different ingredients; TOPPING: 0 to 5 different ingredients; SAUCE: 1 to 2 different ingredients; CRUNCH: 0 to 2 different ingredients. Each ingredient appears at most once in a bowl, with 1 to its maxPortions portions.
+A bowl has kcal equal to the sum of kcalPerPortion times portions over its ingredients. Aim every bowl at targetKcal, within toleranceKcal.
+Suggest 1 to 3 bowls that differ in their proteins. Give each a short name and a one-sentence reason, each at most 160 characters, in the language you are given.",
+}
+`;

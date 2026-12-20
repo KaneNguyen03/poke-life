@@ -53,7 +53,10 @@ function outputSchema(ids: readonly string[]) {
         name: z.string(),
         reason: z.string(),
         items: z.array(
-          z.strictObject({ ingredientId: z.enum(ids as [string, ...string[]]), portions: z.int() }),
+          z.strictObject({
+            ingredientId: z.enum(ids as [string, ...string[]]),
+            portions: z.int().min(1).max(5),
+          }),
         ),
       }),
     ),
