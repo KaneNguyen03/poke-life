@@ -1,0 +1,59 @@
+$ npx playwright test e2e/chat.spec.ts
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/chat.spec.ts:10:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload (8.2s)
+
+
+  1) [chromium] › e2e/chat.spec.ts:10:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('button', { name: /^Demo guest/ })
+    Expected substring: "Unread"
+    Timeout: 2000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('button', { name: /^Demo guest/ }) with timeout 2000ms
+      - waiting for getByRole('button', { name: /^Demo guest/ })
+
+
+      43 |       await expect(drawer.getByRole('list', { name: 'Messages' })).toContainText(QUESTION);
+      44 |       const thread = adminPage.getByRole('button', { name: /^Demo guest/ });
+    > 45 |       await expect(thread).toContainText('Unread', { timeout: 2_000 });
+         |                            ^
+      46 |
+      47 |       await thread.click();
+      48 |       await expect(thread).not.toContainText('Unread');
+        at <scratch>/e2e/chat.spec.ts:45:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/video-1.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/chat-the-support-chat-a-cu-86521-stay-after-both-tabs-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:10:5 › the support chat › a customer’s question reaches the admin inbox unread within 2 s, the reply reaches the drawer within 2 s, the drawer works by keyboard, and both messages stay after both tabs reload 
+exit=1

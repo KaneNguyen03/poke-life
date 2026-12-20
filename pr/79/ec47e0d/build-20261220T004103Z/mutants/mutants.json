@@ -1,0 +1,333 @@
+[
+ {
+  "mutant": "m01 nothing shown while sending",
+  "exit": 1,
+  "failed": [
+   "× shows a sent message as pending until its ack, with a 10-second limit, then as sent 33ms",
+   "× keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry 19ms",
+   "× keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry 5ms",
+   "× keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 4ms"
+  ]
+ },
+ {
+  "mutant": "m02 ack time limit 5 s",
+  "exit": 1,
+  "failed": [
+   "× shows a sent message as pending until its ack, with a 10-second limit, then as sent 42ms"
+  ]
+ },
+ {
+  "mutant": "m03 a refused message is dropped",
+  "exit": 1,
+  "failed": [
+   "× keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry 13ms",
+   "× keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry 9ms",
+   "× keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 3ms",
+   "× keeps the text with the reason NOT_FOUND when the server refuses it, and sends it again on retry 5ms"
+  ]
+ },
+ {
+  "mutant": "m04 retry does not resend",
+  "exit": 1,
+  "failed": [
+   "× keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry 31ms",
+   "× keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry 23ms",
+   "× keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 10ms",
+   "× keeps the text with the reason NOT_FOUND when the server refuses it, and sends it again on retry 17ms"
+  ]
+ },
+ {
+  "mutant": "m05 no-ack treated as sent",
+  "exit": 1,
+  "failed": [
+   "× marks a message not sent when no ack comes in time, and drops the mark once it lands after all 26ms"
+  ]
+ },
+ {
+  "mutant": "m06 a no-ack mark stays after the message lands",
+  "exit": 0,
+  "failed": []
+ },
+ {
+  "mutant": "m07 history replaces live messages",
+  "exit": 0,
+  "failed": []
+ },
+ {
+  "mutant": "m08 merge keeps duplicates",
+  "exit": 1,
+  "failed": [
+   "× shows a message that arrives while the history loads once, not twice and not never 53ms"
+  ]
+ },
+ {
+  "mutant": "m09 stale cleared before catching up",
+  "exit": 1,
+  "failed": [
+   "× shows the chat as out of date while the socket is down, and catches up on reconnect before clearing it 25ms"
+  ]
+ },
+ {
+  "mutant": "m10 no catch-up of messages on reconnect",
+  "exit": 1,
+  "failed": [
+   "× shows the chat as out of date while the socket is down, and catches up on reconnect before clearing it 14ms"
+  ]
+ },
+ {
+  "mutant": "m11 opening keeps unread",
+  "exit": 1,
+  "failed": [
+   "× shows the unread badge for a reply while the drawer is closed, and clears it when the drawer opens, and only then 16ms",
+   "× clears the unread marker of the thread it opens, and of no other, and replies to that thread 5ms"
+  ]
+ },
+ {
+  "mutant": "m12 opening clears every thread",
+  "exit": 1,
+  "failed": [
+   "× moves a listed thread to the top on a new message, repeating and dropping none, unread unless it is open 16ms",
+   "× clears the unread marker of the thread it opens, and of no other, and replies to that thread 14ms"
+  ]
+ },
+ {
+  "mutant": "m13 an older server row overwrites a newer local one",
+  "exit": 1,
+  "failed": [
+   "× shows the unread badge for a reply while the drawer is closed, and clears it when the drawer opens, and only then 26ms"
+  ]
+ },
+ {
+  "mutant": "m14 closing drops pending messages",
+  "exit": 1,
+  "failed": [
+   "× keeps a message sent before the drawer closed, and shows its refusal when it opens again 12ms"
+  ]
+ },
+ {
+  "mutant": "m15 own messages announced",
+  "exit": 1,
+  "failed": [
+   "× announces a message from the other side once, and never one of its own 48ms"
+  ]
+ },
+ {
+  "mutant": "m16 a repeated message announced again",
+  "exit": 1,
+  "failed": [
+   "× announces a message from the other side once, and never one of its own 100ms"
+  ]
+ },
+ {
+  "mutant": "m17 cursor is the id alone",
+  "exit": 1,
+  "failed": [
+   "× asks for the next page after the last row’s lastMessageAt and id, and stops after a short page 11ms"
+  ]
+ },
+ {
+  "mutant": "m18 a new message does not move its thread",
+  "exit": 1,
+  "failed": [
+   "× shows the unread badge for a reply while the drawer is closed, and clears it when the drawer opens, and only then 32ms",
+   "× moves a listed thread to the top on a new message, repeating and dropping none, unread unless it is open 10ms"
+  ]
+ },
+ {
+  "mutant": "m19 the open thread is marked unread",
+  "exit": 1,
+  "failed": [
+   "× shows the unread badge for a reply while the drawer is closed, and clears it when the drawer opens, and only then 19ms",
+   "× moves a listed thread to the top on a new message, repeating and dropping none, unread unless it is open 17ms"
+  ]
+ },
+ {
+  "mutant": "m20 an unknown thread is not fetched",
+  "exit": 1,
+  "failed": [
+   "× reloads the first page for a message on a thread it does not list, and keeps the rows of later pages 17ms"
+  ]
+ },
+ {
+  "mutant": "m21 a first-page reload resets load more",
+  "exit": 1,
+  "failed": [
+   "× reloads the first page for a message on a thread it does not list, and keeps the rows of later pages 28ms"
+  ]
+ },
+ {
+  "mutant": "m22 admin reply without its thread",
+  "exit": 1,
+  "failed": [
+   "× clears the unread marker of the thread it opens, and of no other, and replies to that thread 16ms"
+  ]
+ },
+ {
+  "mutant": "m23 the drawer on admin pages",
+  "exit": 1,
+  "failed": [
+   "× renders nothing on /admin/login, even while the customer slot is signed in 17ms",
+   "× renders nothing on /admin, even while the customer slot is signed in 5ms",
+   "× renders nothing on /admin/orders, even while the customer slot is signed in 5ms",
+   "× renders nothing on /admin/chat, even while the customer slot is signed in 4ms"
+  ]
+ },
+ {
+  "mutant": "m24 the drawer for a signed-out visitor",
+  "exit": 1,
+  "failed": [
+   "× renders nothing for a visitor who is not signed in 12ms"
+  ]
+ },
+ {
+  "mutant": "m25 a solid launcher",
+  "exit": 1,
+  "failed": [
+   "× is \"Send\" when open and empty 13ms",
+   "× is \"Send\" when with messages 25ms",
+   "× is \"Send\" when a message pending 4ms",
+   "× is \"Send\" when a message refused 2ms"
+  ]
+ },
+ {
+  "mutant": "m26 a solid \"Try again\"",
+  "exit": 1,
+  "failed": [
+   "× is \"Send\" when a message refused 54ms",
+   "× keeps its text and says why when RATE_LIMITED, with a quiet \"Try again\" 7ms",
+   "× keeps its text and says why when VALIDATION_FAILED, with a quiet \"Try again\" 6ms",
+   "× keeps its text and says why when INTERNAL, with a quiet \"Try again\" 7ms"
+  ]
+ },
+ {
+  "mutant": "m27 a quiet \"Send\"",
+  "exit": 1,
+  "failed": [
+   "× is \"Send\" when open and empty 14ms",
+   "× is \"Send\" when with messages 93ms",
+   "× is \"Send\" when a message pending 5ms",
+   "× is \"Send\" when a message refused 5ms"
+  ]
+ },
+ {
+  "mutant": "m28 no \"Sending...\" line",
+  "exit": 1,
+  "failed": [
+   "× shows as pending until its ack 16ms"
+  ]
+ },
+ {
+  "mutant": "m29 no reason for a refusal",
+  "exit": 1,
+  "failed": [
+   "× keeps its text and says why when RATE_LIMITED, with a quiet \"Try again\" 8ms",
+   "× keeps its text and says why when VALIDATION_FAILED, with a quiet \"Try again\" 2ms",
+   "× keeps its text and says why when INTERNAL, with a quiet \"Try again\" 3ms",
+   "× keeps its text and says why when NO_ACK, with a quiet \"Try again\" 5ms"
+  ]
+ },
+ {
+  "mutant": "m30 the refused text is not shown",
+  "exit": 1,
+  "failed": [
+   "× shows as pending until its ack 9ms",
+   "× keeps its text and says why when RATE_LIMITED, with a quiet \"Try again\" 2ms",
+   "× keeps its text and says why when VALIDATION_FAILED, with a quiet \"Try again\" 2ms",
+   "× keeps its text and says why when INTERNAL, with a quiet \"Try again\" 2ms"
+  ]
+ },
+ {
+  "mutant": "m31 \"New reply\" always",
+  "exit": 1,
+  "failed": [
+   "× is none while closed: the launcher is quiet 12ms",
+   "× shows \"New reply\" only while a reply is unread 13ms"
+  ]
+ },
+ {
+  "mutant": "m32 nothing announced",
+  "exit": 1,
+  "failed": [
+   "× announces a reply that arrived, once, in a status region 36ms"
+  ]
+ },
+ {
+  "mutant": "m33 a solid \"Load more\"",
+  "exit": 1,
+  "failed": [
+   "× is none with more to load 11ms"
+  ]
+ },
+ {
+  "mutant": "m34 \"Unread\" on every thread",
+  "exit": 1,
+  "failed": [
+   "× marks each unread thread with the word \"Unread\", and the open one as current 12ms"
+  ]
+ },
+ {
+  "mutant": "m35 the open thread not marked current",
+  "exit": 1,
+  "failed": [
+   "× marks each unread thread with the word \"Unread\", and the open one as current 110ms"
+  ]
+ },
+ {
+  "mutant": "m36 \"Load more\" always",
+  "exit": 1,
+  "failed": [
+   "× offers \"Load more\" only while the server has more 21ms"
+  ]
+ },
+ {
+  "mutant": "m37 \"No conversations\" while loading",
+  "exit": 1,
+  "failed": [
+   "× says it is loading before the first page, and that there is nothing after it 15ms"
+  ]
+ },
+ {
+  "mutant": "m38 a quiet \"Send\" in the inbox",
+  "exit": 1,
+  "failed": [
+   "× is \"Send\" with a conversation open 14ms",
+   "× is \"Send\" with a conversation with a reply pending 5ms",
+   "× is \"Send\" with a conversation with a reply refused 4ms"
+  ]
+ },
+ {
+  "mutant": "m39 the drawer inside main",
+  "exit": 1,
+  "failed": [
+   "× mounts the chat drawer beside the one main, not inside it 18ms"
+  ]
+ },
+ {
+  "mutant": "m40 no inbox link in the admin nav",
+  "exit": 1,
+  "failed": [
+   "× links its navigation to the admin home, the orders board, the catalog, the statistics dashboard and the support inbox, marking the page shown 18ms"
+  ]
+ },
+ {
+  "mutant": "m41 the inbox route elsewhere",
+  "exit": 1,
+  "failed": [
+   "× serves /admin/chat from the inbox, loaded with the admin chunk 12ms"
+  ]
+ },
+ {
+  "mutant": "m42 send while not connected",
+  "exit": 1,
+  "failed": [
+   "× sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected 18ms"
+  ]
+ },
+ {
+  "mutant": "m43 send with no time limit",
+  "exit": 1,
+  "failed": [
+   "× sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected 7ms"
+  ]
+ }
+]
