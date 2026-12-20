@@ -17,13 +17,11 @@ export function isOnTarget(kcal: number, targetKcal: number): boolean {
   return Math.abs(kcal - targetKcal) <= kcalTolerance(targetKcal);
 }
 
-const ROOT = -1;
+const EMPTY_BOWL = -1;
 const UNREACHED = -2;
 
-interface Pick {
-  index: number;
-  portions: number;
-  prev: number;
+interface Pick extends Selection {
+  rest: number;
 }
 
 function closestBowl(
@@ -35,48 +33,45 @@ function closestBowl(
   const picks: Pick[] = [];
   const unreached = () => new Int32Array(top + 1).fill(UNREACHED);
   let reached = unreached();
-  reached[0] = ROOT;
+  reached[0] = EMPTY_BOWL;
   for (const category of INGREDIENT_CATEGORIES) {
     const { min, max } = rules.categories[category];
-    const layers = [reached, ...Array.from({ length: max }, unreached)];
-    candidates.forEach((ingredient, index) => {
-      if (ingredient.category !== category || !ingredient.isAvailable) return;
+    const byCount = [reached, ...Array.from({ length: max }, unreached)];
+    for (const { id, category: of, isAvailable, kcalPerPortion, maxPortions } of candidates) {
+      if (of !== category || !isAvailable) continue;
       for (let count = max - 1; count >= 0; count--) {
-        const from = layers[count]!;
-        const to = layers[count + 1]!;
+        const from = byCount[count] ?? reached;
+        const to = byCount[count + 1] ?? reached;
         for (let kcal = 0; kcal <= top; kcal++) {
-          const prev = from[kcal]!;
-          if (prev === UNREACHED) continue;
-          for (let portions = 1; portions <= ingredient.maxPortions; portions++) {
-            const next = kcal + ingredient.kcalPerPortion * portions;
+          const rest = from[kcal] ?? UNREACHED;
+          if (rest === UNREACHED) continue;
+          for (let portions = 1; portions <= maxPortions; portions++) {
+            const next = kcal + kcalPerPortion * portions;
             if (next > top) break;
             if (to[next] !== UNREACHED) continue;
             to[next] = picks.length;
-            picks.push({ index, portions, prev });
+            picks.push({ ingredientId: id, portions, rest });
           }
         }
       }
-    });
+    }
     reached = unreached();
-    for (let count = min; count <= max; count++)
-      layers[count]!.forEach((node, kcal) => {
-        if (node !== UNREACHED && reached[kcal] === UNREACHED) reached[kcal] = node;
+    for (const layer of byCount.slice(min))
+      layer.forEach((pick, kcal) => {
+        if (reached[kcal] === UNREACHED) reached[kcal] = pick;
       });
   }
-  let best = -1;
-  for (let kcal = 0; kcal <= top; kcal++)
-    if (
-      reached[kcal] !== UNREACHED &&
-      isOnTarget(kcal, targetKcal) &&
-      (best < 0 || Math.abs(kcal - targetKcal) < Math.abs(best - targetKcal))
-    )
-      best = kcal;
-  if (best < 0) return null;
+  let best = UNREACHED;
+  let bestGap = Number.POSITIVE_INFINITY;
+  reached.forEach((pick, kcal) => {
+    const gap = Math.abs(kcal - targetKcal);
+    if (pick !== UNREACHED && isOnTarget(kcal, targetKcal) && gap < bestGap)
+      [best, bestGap] = [pick, gap];
+  });
+  if (best === UNREACHED) return null;
   const bowl: Selection[] = [];
-  for (let node = reached[best]!; node !== ROOT; node = picks[node]!.prev) {
-    const { index, portions } = picks[node]!;
-    bowl.unshift({ ingredientId: candidates[index]!.id, portions });
-  }
+  for (let pick = picks[best]; pick; pick = picks[pick.rest])
+    bowl.unshift({ ingredientId: pick.ingredientId, portions: pick.portions });
   return bowl;
 }
 

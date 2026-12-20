@@ -60,7 +60,9 @@ describe('repairBowl', () => {
   it('drops a bowl that breaks a rule, even one on target', () => {
     const twoBases = [...bowl(1, 1), { ingredientId: 'greens', portions: 1 }];
     expect(repairBowl(catalog, twoBases, 550)).toBeNull();
-    expect(repairBowl(catalog, [{ ingredientId: 'nope', portions: 1 }, ...bowl(1, 1)], 525)).toBeNull();
+    expect(
+      repairBowl(catalog, [{ ingredientId: 'nope', portions: 1 }, ...bowl(1, 1)], 525),
+    ).toBeNull();
     expect(repairBowl(catalog, bowl(1, 1, 4), 705)).toBeNull();
   });
 
@@ -92,7 +94,10 @@ describe('repairBowl', () => {
             priceVnd: 1_000,
             isAvailable: true,
           }));
-          const items = candidates.map((c, i) => ({ ingredientId: c.id, portions: portions[i]! }));
+          const items = candidates.map((c, i) => ({
+            ingredientId: c.id,
+            portions: portions[i] ?? 1,
+          }));
           const result = repairBowl(candidates, items, targetKcal);
           if (!result) return;
           if (result.repaired) repaired += 1;
@@ -103,9 +108,9 @@ describe('repairBowl', () => {
           });
           expect(isOnTarget(result.kcal, targetKcal)).toBe(true);
           result.items.forEach((item, i) => {
-            expect(item.ingredientId).toBe(items[i]!.ingredientId);
-            if (!['BASE', 'PROTEIN'].includes(candidates[i]!.category))
-              expect(item.portions).toBe(items[i]!.portions);
+            expect(item.ingredientId).toBe(items[i]?.ingredientId);
+            if (!['BASE', 'PROTEIN'].includes(candidates[i]?.category ?? ''))
+              expect(item.portions).toBe(items[i]?.portions);
           });
         },
       ),

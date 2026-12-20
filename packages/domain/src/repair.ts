@@ -36,8 +36,8 @@ export function repairBowl(
     return { items: [...items], kcal: quote.kcal, priceVnd: quote.priceVnd, repaired: false };
   const byId = new Map(candidates.map((ingredient) => [ingredient.id, ingredient]));
   const choices = items.map(({ ingredientId, portions }) => {
-    const ingredient = byId.get(ingredientId)!;
-    if (!ADJUSTABLE.includes(ingredient.category)) return [portions];
+    const ingredient = byId.get(ingredientId);
+    if (!ingredient || !ADJUSTABLE.includes(ingredient.category)) return [portions];
     const most = Math.min(MAX_REPAIR_PORTIONS, ingredient.maxPortions);
     return Array.from({ length: most }, (_, i) => i + 1);
   });
@@ -47,7 +47,7 @@ export function repairBowl(
   );
   let best: RepairedBowl | null = null;
   for (const portions of variants) {
-    const variant = items.map((item, i) => ({ ...item, portions: portions[i]! }));
+    const variant = items.map((item, i) => ({ ...item, portions: portions[i] ?? item.portions }));
     const repaired = quoteBowl(candidates, variant, rules);
     if (!repaired.ok || !isOnTarget(repaired.kcal, targetKcal)) continue;
     if (best && Math.abs(repaired.kcal - targetKcal) >= Math.abs(best.kcal - targetKcal)) continue;

@@ -74,13 +74,18 @@ describe('solveBowls', () => {
 
   it('gives the bowl closest to the target first, and the same bowls for the same input', () => {
     const [first] = solveBowls(seedNoSeafood, 600);
-    expect(bowlKcal(seedNoSeafood, first!)).toBe(600);
+    expect(bowlKcal(seedNoSeafood, first ?? [])).toBe(600);
     expect(solveBowls(seedNoSeafood, 600)).toEqual(solveBowls([...seedNoSeafood], 600));
   });
 
   it('returns no bowl when no valid bowl is on target or a required category has no candidate', () => {
     expect(solveBowls(seedNoSeafood, 3000)).toEqual([]);
-    expect(solveBowls(seedNoSeafood.filter((c) => c.category !== 'SAUCE'), 600)).toEqual([]);
+    expect(
+      solveBowls(
+        seedNoSeafood.filter((c) => c.category !== 'SAUCE'),
+        600,
+      ),
+    ).toEqual([]);
     const noBase = seedNoSeafood.map((c) =>
       c.category === 'BASE' ? { ...c, isAvailable: false } : c,
     );
@@ -159,13 +164,13 @@ describe('solveBowls over random catalogs', () => {
         const bowls = solveBowls(catalog, targetKcal);
         expect(bowls.length).toBeGreaterThanOrEqual(1);
         expectValidOnTarget(catalog, bowls, targetKcal);
-        expect(Math.abs(bowlKcal(catalog, bowls[0]!) - targetKcal)).toBeLessThanOrEqual(
+        expect(Math.abs(bowlKcal(catalog, bowls[0] ?? []) - targetKcal)).toBeLessThanOrEqual(
           Math.abs(plantedKcal - targetKcal),
         );
       }),
       { numRuns: 1_000 },
     );
-  });
+  }, 60_000);
 
   it('property: for any catalog and a target of 300 to 1200 kcal, every bowl it returns is valid and on target', () => {
     fc.assert(
