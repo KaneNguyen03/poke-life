@@ -23,6 +23,8 @@ export {
   type OrderStatus,
   type OrderTransition,
 } from './order-status.js';
+export { repairBowl, type RepairedBowl } from './repair.js';
+export { MAX_SUGGESTIONS, isOnTarget, kcalTolerance, solveBowls } from './solver.js';
 export {
   PAYMENT_EVENTS,
   PAYMENT_STATUSES,

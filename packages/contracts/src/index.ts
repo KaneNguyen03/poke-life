@@ -1,4 +1,18 @@
 export {
+  bowlSuggestionSchema,
+  bowlSuggestionsRequestSchema,
+  bowlSuggestionsSchema,
+  DIETS,
+  dietSchema,
+  MAX_SUGGESTION_TEXT,
+  MAX_TARGET_KCAL,
+  MIN_TARGET_KCAL,
+  type BowlSuggestion,
+  type BowlSuggestionsRequest,
+  type BowlSuggestionsView,
+  type Diet,
+} from './ai.js';
+export {
   CSRF_HEADER,
   CSRF_HEADER_VALUE,
   LOCALES,
