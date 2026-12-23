@@ -239,6 +239,14 @@ test('a case folder that exists, or a case that does not, exits 2', () => {
   assert.equal(none.status, 2, none.stdout + none.stderr);
 });
 
+test('an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs', () => {
+  const r = runCase({ ANTHROPIC_BASE_URL: 'https://not-resolved.invalid:8443/v1' });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /resolves to no address/);
+  assert.ok(!(r.stdout + r.stderr).includes('not-resolved.invalid'), 'the runner printed the host');
+  assert.ok(!existsSync(r.store), 'the runner wrote a store');
+});
+
 if (!process.env.KEEP_SCRATCH) rmSync(scratch, { recursive: true, force: true });
 else console.log(scratch);
 console.log(`run-case: ${pass}/${pass + fail} passed`);

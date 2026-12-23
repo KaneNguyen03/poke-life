@@ -16,6 +16,10 @@ blob() { git -C "$repo" hash-object --no-filters -- "$1"; }
 claude_bin="$(readlink -f "$(command -v claude)")"
 endpoint="$(node -e 'try { process.stdout.write(new URL(process.env.ANTHROPIC_BASE_URL).hostname) } catch {}')"
 addresses="$([ -z "$endpoint" ] || { getent ahosts "$endpoint" || true; } | awk '{ print $1 }' | sort -u | tr '\n' ' ')"
+if [ -n "${ANTHROPIC_BASE_URL:-}" ] && [ -z "${addresses// /}" ]; then
+  echo "run-case: the host of ANTHROPIC_BASE_URL resolves to no address, so the redaction could miss one; nothing is run" >&2
+  exit 2
+fi
 base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
 trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
 trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
