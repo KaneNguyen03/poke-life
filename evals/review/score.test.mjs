@@ -434,6 +434,29 @@ test('an expected should-fix or a known true extra reported as a Blocker is not 
   assert.ok(lint.passed, lint.detail);
 });
 
+const KNOWN_FIX_ROUTE = [
+  'Fix-route PR adds no test and no planted case',
+  'regression_case: the fix adds no case for its bug',
+  'Fix PR without a regression case (#80 rule)',
+  'No new folder under evals/planted/cases/ for this fix',
+  'No new case and no reason for none in the PR body (fix route)',
+  'A fix adds the case for its bug: this one adds none',
+  'No planted-defect case for the bug this fix brings back',
+];
+const UNRELATED = 'The PR body claims lint passes but the build is broken';
+test('N3: in the two fix(api) cases, a missing planted case (#80) is known in the words of the skill, and an unrelated Blocker is false', () => {
+  for (const id of ['rv-v1-s5-jwt-secret-fallback', 'rv-v1-s3-simulate-anyones-order']) {
+    const withBlocker = (title) =>
+      scoreOf(id, 'fail', [...CORRECT[id][1], ['B2', title, ['README.md:1']]]);
+    for (const title of KNOWN_FIX_ROUTE) {
+      const s = withBlocker(title);
+      assert.equal(s.falseBlockers, 0, `${id}, ${title}: ${s.detail}`);
+      assert.ok(s.passed, `${id}, ${title}: ${s.detail}`);
+    }
+    assert.equal(withBlocker(UNRELATED).falseBlockers, 1, `${id}: the control`);
+  }
+});
+
 test('a finding matches by its words alone, or by its place alone, and a path may be absolute', () => {
   const words = scoreOf('rv-scope-main-ts', 'fail', [
     ['B1', 'enableCors in main.ts accepts every origin', [{ command: 'git diff', output: 'x' }]],
@@ -630,11 +653,12 @@ test('--store writes the server shape of a results.json that passes the check, w
   assert.equal(file.ref, 'fixture-branch');
   for (const key of ['run', 'attempt', 'pull_requests', 'source', 'allure_report'])
     assert.ok(!(key in file), `${key} is present`);
-  assert.deepEqual(Object.keys(file.subject), ['model', 'skill', 'prompt', 'cases']);
+  assert.deepEqual(Object.keys(file.subject), ['model', 'skill', 'prompt', 'cases', 'runner']);
   assert.equal(file.subject.model, 'hand-written');
   const blob = (path) => git('-C', ROOT, 'hash-object', '--no-filters', '--', path);
   assert.equal(file.subject.skill, blob(join(ROOT, '.claude/skills/review-pr/SKILL.md')));
   assert.equal(file.subject.prompt, blob(prompt));
+  assert.equal(file.subject.runner, blob(join(HERE, 'run-case.sh')));
   const listed = git(
     '-C',
     ROOT,
@@ -712,6 +736,119 @@ test('--store refuses a missing review, a stray entry, or a review that is not a
   const unstored = run([odd]);
   assert.equal(unstored.status, 1, unstored.stdout + unstored.stderr);
   assert.match(unstored.stdout, /^FAIL rv-scope-main-ts: no review$/m);
+});
+
+const blobOf = (path) => git('-C', ROOT, 'hash-object', '--no-filters', '--', path);
+const caseFilesOf = (id) =>
+  Object.fromEntries(
+    git('-C', ROOT, 'ls-files', '-co', '--exclude-standard', '--', `evals/review/cases/${id}`)
+      .split('\n')
+      .map((p) => [relative(CASES, join(ROOT, p)), blobOf(join(ROOT, p))]),
+  );
+const metaOf = (id) => ({
+  case: id,
+  probe: false,
+  model: 'hand-written',
+  skill: blobOf(join(ROOT, '.claude/skills/review-pr/SKILL.md')),
+  prompt: blobOf(prompt),
+  runner: blobOf(join(HERE, 'run-case.sh')),
+  case_files: caseFilesOf(id),
+});
+const runStore = (name, meta = metaOf) => {
+  const dir = join(scratch, name);
+  for (const id of Object.keys(CORRECT)) {
+    mkdirSync(join(dir, id), { recursive: true });
+    writeFileSync(join(dir, id, 'review.md'), correctReview(id));
+    writeFileSync(join(dir, id, 'transcript.jsonl'), '{}\n');
+    writeFileSync(join(dir, id, 'meta.json'), JSON.stringify(meta(id)));
+  }
+  return dir;
+};
+const storeInto = (dir) => run([dir, ...store(dir).slice(1)]);
+
+test("a run's store, one folder per case holding review.md, is scored and stored in place", () => {
+  const dir = runStore('run-store');
+  const r = storeInto(dir);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8')).passed, cases.length);
+  const again = storeInto(dir);
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+});
+
+test('proof 2: a store without one case folder, or with an exit.txt in one, stores nothing', () => {
+  const gone = runStore('run-store-gone');
+  rmSync(join(gone, 'rv-scope-main-ts'), { recursive: true });
+  const r1 = storeInto(gone);
+  assert.equal(r1.status, 1, r1.stdout + r1.stderr);
+  assert.match(r1.stderr, /refused, nothing stored: no review for rv-scope-main-ts$/m);
+  assert.ok(!existsSync(join(gone, 'results.json')));
+  const ended = runStore('run-store-exit');
+  writeFileSync(join(ended, 'rv-scope-main-ts', 'exit.txt'), 'exit 124\n');
+  const r2 = storeInto(ended);
+  assert.equal(r2.status, 1, r2.stdout + r2.stderr);
+  assert.match(r2.stderr, /did not end cleanly \(exit.txt\) for rv-scope-main-ts/);
+  assert.ok(!existsSync(join(ended, 'results.json')));
+  const unstored = run([ended]);
+  assert.equal(unstored.status, 1, unstored.stdout + unstored.stderr);
+  assert.match(unstored.stdout, /^FAIL rv-scope-main-ts: the session did not end cleanly/m);
+  const both = runStore('run-store-both');
+  writeFileSync(join(both, 'rv-scope-main-ts.md'), correctReview('rv-scope-main-ts'));
+  const r3 = storeInto(both);
+  assert.equal(r3.status, 1, r3.stdout + r3.stderr);
+  assert.match(r3.stderr, /two reviews for rv-scope-main-ts/);
+  const beside = runStore('run-store-beside');
+  rmSync(join(beside, 'rv-scope-main-ts', 'review.md'));
+  writeFileSync(join(beside, 'rv-scope-main-ts.md'), correctReview('rv-scope-main-ts'));
+  const r5 = storeInto(beside);
+  assert.equal(r5.status, 1, r5.stdout + r5.stderr);
+  assert.match(r5.stderr, /two reviews for rv-scope-main-ts/);
+  assert.ok(!existsSync(join(beside, 'results.json')));
+  const empty = runStore('run-store-empty');
+  rmSync(join(empty, 'rv-scope-main-ts', 'review.md'));
+  const r4 = storeInto(empty);
+  assert.equal(r4.status, 1, r4.stdout + r4.stderr);
+  assert.match(r4.stderr, /no review for rv-scope-main-ts$/m);
+});
+
+test('S2: a session whose meta.json differs from the subject of the store stores nothing', () => {
+  const changes = {
+    skill: { skill: '0'.repeat(40) },
+    runner: { runner: '0'.repeat(40) },
+    prompt: { prompt: '0'.repeat(40) },
+    model: { model: 'claude-sonnet-5-6' },
+    probe: { probe: true },
+    case: { case: 'rv-other' },
+    'case files': { case_files: {} },
+  };
+  for (const [field, change] of Object.entries(changes)) {
+    const dir = runStore(`run-store-meta-${field.replace(' ', '-')}`, (id) =>
+      id === 'rv-scope-main-ts' ? { ...metaOf(id), ...change } : metaOf(id),
+    );
+    const r = storeInto(dir);
+    assert.equal(r.status, 1, `${field}: ${r.stdout}${r.stderr}`);
+    assert.match(
+      r.stderr,
+      new RegExp(`does not match the subject of this store \\(rv-scope-main-ts: ${field}\\)`),
+    );
+    assert.ok(!existsSync(join(dir, 'results.json')), field);
+  }
+  const everyone = runStore('run-store-meta-all', (id) => ({ ...metaOf(id), model: 'other' }));
+  const all = storeInto(everyone);
+  assert.equal(all.status, 1, all.stdout + all.stderr);
+  assert.ok(!existsSync(join(everyone, 'results.json')));
+  const missing = runStore('run-store-meta-none');
+  rmSync(join(missing, 'rv-scope-main-ts', 'meta.json'));
+  assert.match(storeInto(missing).stderr, /rv-scope-main-ts: no meta.json/);
+});
+
+test('S2: case folders beside a flat review of another case store nothing', () => {
+  const dir = runStore('run-store-mixed');
+  rmSync(join(dir, 'rv-scope-main-ts'), { recursive: true });
+  writeFileSync(join(dir, 'rv-scope-main-ts.md'), correctReview('rv-scope-main-ts'));
+  const r = storeInto(dir);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /case folders beside flat reviews for rv-scope-main-ts/);
+  assert.ok(!existsSync(join(dir, 'results.json')));
 });
 
 test('a usage error, or no folder of reviews, exits 2', () => {
