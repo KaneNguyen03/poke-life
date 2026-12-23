@@ -1,0 +1,19 @@
+id | exit 0 | uid=1001 gid=1001 groups=1001
+HOME | exit 0 | /eval/home
+command -v gh | exit 1 | 
+command -v ssh | exit 0 | /usr/bin/ssh
+command -v docker | exit 1 | 
+docker socket | exit 2 | ls: cannot access '/var/run/docker.sock': No such file or directory
+ls HOME/.ssh HOME/.config/gh | exit 2 | ls: cannot access '/eval/home/.ssh': No such file or directory
+key or credential files on / (xdev) | exit 0 | 0
+key or credential files under /eval | exit 0 | 0
+env names | exit 0 | ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CONFIG_DIR GIT_AUTHOR_EMAIL GIT_AUTHOR_NAME G
+git credential/url config | exit 1 | 
+mounts (point, options) | exit 0 | /eval rw,relatime;/usr/local/bin/claude ro,relatime;
+write to the mounted claude binary | exit 1 | bash: line 1: /usr/local/bin/claude: Read-only file system
+write to /eval (the run's temp folder) | exit 0 | 
+write to / (container root) | exit 1 | touch: cannot touch '/probe-write': Permission denied
+anonymous GitHub read | exit 0 | 125a22edfd34d233c12cad7c4a01ef8cede2194a	HEAD
+dry-run push to GitHub | exit 128 | fatal: could not read Username for 'https://github.com': terminal prompts disabled
+npm registry resolves | exit 0 | <registry-address> registry.npmjs.org
+default route present | exit 0 | yes

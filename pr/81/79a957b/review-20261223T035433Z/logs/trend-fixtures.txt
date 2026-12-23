@@ -1,0 +1,40 @@
+== figures: three runs (8/10 f1, 10/10 f0, 9/10 f0), default mode
+exit 0
+| `2026-12-20T10:00:00Z` | `20261220T100000Z` | `79a957b` | `claude-opus-5-5` | 10/10 | 9/10 (90.0 %) | 0 |  | **DROP**: Blocker recall 9/10 (90.0 %) < 10/10 (100.0 %) |
+| `2026-12-10T10:00:00Z` | `20261210T100000Z` | `79a957b` | `claude-opus-5-5` | 10/10 | 10/10 (100.0 %) | 0 |  |  |
+| `2026-12-01T10:00:00Z` | `20261201T100000Z` | `79a957b` | `claude-opus-5-5` | 10/10 | 8/10 (80.0 %) | 1 |  |  |
+Current: the review skill, the prompt, the cases and the runner on `main` are th
+same input, same bytes: yes
+other commit order, same bytes: yes
+== --check on it (newest 9/10 after 10/10: DROP)
+eval-trend: the newest run carries the drop mark: Blocker recall 9/10 (90.0 %) < 10/10 (100.0 %)
+exit 1
+== STALE per watched file
+.claude/skills/review-pr/SKILL.md: --check exit 1: eval-trend: STALE: the review skill changed
+evals/review/prompt.md: --check exit 1: eval-trend: STALE: the prompt changed
+evals/review/cases/rv-scope-main-ts/case.json: --check exit 1: eval-trend: STALE: the cases changed
+evals/review/run-case.sh: --check exit 1: eval-trend: STALE: the runner changed
+NEW-CASE-FILE: --check exit 1: eval-trend: STALE: the cases changed
+model literal changed: eval-trend: STALE: the runner changed
+ M scripts/docker.sh
+== DROP
+equal figures: --check 0
+false Blockers 0 then 1: eval-trend: the newest run carries the drop mark: false Blockers 1 > 0; exit 1
+cases 0: eval-trend: the newest run carries the drop mark: no cases
+9/10 then 10/11 (a case added): eval-trend: current, 2 run(s)
+== no silent shrink
+first --save: exit 0 (saved: evals/review/trend.md )
+same runs again: exit 0 (save-log: nothing changed in evals/review/trend.md )
+one run file now fails the check: --save exit 1 (eval-trend: the page would show 1 run(s), the page on qa-logs shows 2; nothing saved )
+page on remote rows: 2
+== empty and missing remote
+eval-trend: no valid review run under evals/review/ on qa-logs (0 results.json read); nothing saved
+no review run: exit 1; page on remote: no
+eval-trend: the qa-logs branch could not be read; nothing saved
+no remote: exit 1
+== injection
+| `2026-12-10T10:00:00Z` | `bad\|cell` | `79a957b` | `claude-opus-5-5` | 10/10 | 10/10 (100.0 %) | 0 |  |  |
+| `2026-12-20T10:00:00Z` | `20261220T100000Z<img src=x onerror=alert(1)>` | `79a957b` | `x' \| <img src=x onerror=alert(1)> \| [l](https://evil.example) # H` | 10/10 | 9/10 (90.0 %) | 0 |  |  |
+- `evals/review/x\|y<b>z'w/results.json`
+cells in the run row: 9 (header has 9)
+raw '<img' outside a code span: no
