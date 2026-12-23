@@ -106,8 +106,10 @@ under a neutral name, because gitleaks skips paths it takes for binaries (`*.png
 scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<id>.log`,
 `failed-jobs.log`) keeps its name for the first of the two relaxations in
 `scripts/qa/gitleaks-logs.toml`. The second, its last `[[allowlists]]` entry, allows the
-`JWT_SECRET` fixture of `config.test.ts` by its exact value in any log: a made-up value the
-repository itself publishes, which #81's first review-eval run found in two transcripts.
+`JWT_SECRET` fixture of `config.test.ts` by its exact value in any log, also behind the `=` that
+gitleaks reads into the assignment (up to five quote, space or `=` characters after it: three `=`
+in `KEY: '…'`): a made-up value the repository itself publishes, which #81's first review-eval run
+found in two transcripts.
 The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
 through a character, or a test that printed a binary byte, does not cost the log.
 
