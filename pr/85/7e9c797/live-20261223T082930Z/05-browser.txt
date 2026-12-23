@@ -1,0 +1,44 @@
+$ node live.cjs (Playwright Chromium; the script is 04-live.cjs)
+== A. signed-out visitor at /build
+panel text: "Bowls for your calorie target\n\nSign in or try the demo to get bowls suggested for your calorie target.\n\nSign in\nTry the demo"
+sliders in panel: 0
+== B. demo, a bowl being built (edamame), ask 700 kcal, use the first card
+builder before: "Your bowl\nPick 1 base\nPick 1 protein\nPick 1 sauce\nAdd to cart"
+slider value after 4 x ArrowRight from 600: 700
+response: 200 {"source":"fallback","suggestions":[{"name":"Salmon bowl","reason":"700 kcal, for a 700 kcal target.","items":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":2},{"ingredientId":"819587ec-36e1-839a-92d8-55bd46cc020f","portions":1},{"ingredientId":"c9f55a4d-28f8-8e36-8ab3-2f21ac4bca9b","portions":2}],"kcal":700,"priceVnd":105000},{"name":"Shrimp & Tofu bowl","reason":"700 kcal, for a 700 kcal target.","items":[{"ingredientId":"eff04a27-e1ae-8002-922a-e78e16bd46e5","portions":1},{"ingredientId":"83b43641-6669-899c-8e81-8c2c216607a2","portions":2},{"ingredientId":"0e029e8c-1b9a-8a9d-8a71-bcfa38d16c77","portions":2},{"ingredientId":"c9f55a4d-28f8-8e36-8ab3-2f21ac4bca9b","portions":2}],"kcal":700,"priceVnd":182000},{"name":"Tuna bowl","reason":"700 kcal, for a 700 kcal target.","items":[{"ingredientId":"2675e701-156f-8a7e-8b30-7c07fe199900","portions":1},{"ingredientId":"a83f4b9a-7c4a-8abd-8a5e-ba4a8c40756f","portions":2},{"ingredientId":"344bef83-35c7-8c24-8ac1-13a450f52728","portions":2},{"ingredientId":"c9f55a4d-28f8-8e36-8ab3-2f21ac4bca9b","portions":2}],"kcal":700,"priceVnd":180000}]}
+status line: Suggestions for 700 kcal: 3
+note: “Use this bowl” replaces the bowl you are building.
+card 1: "Salmon bowl\nChosen by our kitchen’s rules\n\n700 kcal, for a 700 kcal target.\n\n700 kcal\n105,000 ₫\n\nUse this bowl"
+card 2: "Shrimp & Tofu bowl\nChosen by our kitchen’s rules\n\n700 kcal, for a 700 kcal target.\n\n700 kcal\n182,000 ₫\n\nUse this bowl"
+card 3: "Tuna bowl\nChosen by our kitchen’s rules\n\n700 kcal, for a 700 kcal target.\n\n700 kcal\n180,000 ₫\n\nUse this bowl"
+first card kcal: 700 kcal | builder total after use: 700 kcal | equal: true
+builder rows after use: rice x2, salmon x1, ponzu x2
+== C. order it, then read it from the admin tab
+order placed: 01a2a200-c555-7188-b137-b4855c12501f
+admin tab GET /admin/orders?status=PLACED: 200; order 01a2a200-c555-7188-b137-b4855c12501f totalKcal=700 totalVnd=120000
+== D. no valid bowl: every base made unavailable in this checkout's database
+slug     
+--------------
+ rice
+ brown-rice
+ mixed-greens
+(3 rows)
+
+UPDATE 3
+request 1 (600 kcal): 200 | status line: No bowl on the menu fits 600 kcal with this diet right now. Try another target or diet. | cards: 0
+slug     
+--------------
+ rice
+ brown-rice
+ mixed-greens
+(3 rows)
+
+UPDATE 3
+== E. requests 2 to 4 in the same minute (vegan chip on)
+request 2: 200 | status line: Suggestions for 600 kcal: 1
+request 3: 200 | status line: Suggestions for 600 kcal: 1
+request 4: 429 | status line: You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.
+statuses of B's requests, 3 s after the 4th: 200,200,200,429
+after the 429: slider 600, Vegan aria-pressed=true
+seconds from A's first ask to the end: 7
+exit=0
