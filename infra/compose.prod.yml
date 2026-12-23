@@ -1,0 +1,71 @@
+name: poke-life
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: poke
+      POSTGRES_DB: poke
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U poke -d poke']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 1g
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/kanenguyen03/poke-life-api:${API_TAG:-unset}
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgresql://poke:${POSTGRES_PASSWORD}@db:5432/poke
+      JWT_SECRET: ${JWT_SECRET}
+      TRUSTED_PROXY_IPS: 10.88.0.10
+      WEB_ORIGINS: https://poke.kanenguyen.com
+      REGISTRATION_ENABLED: 'false'
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/v1/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    mem_limit: 512m
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+    networks:
+      default:
+        ipv4_address: 10.88.0.10
+    mem_limit: 128m
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.88.0.0/24
+
+volumes:
+  pgdata:
