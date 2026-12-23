@@ -1,0 +1,70 @@
+
+Running 7 tests using 1 worker
+
+[WebServer] (node:2953642) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/ai-suggest.spec.ts:71:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab (9.7s)
+  ✓  2 [chromium] › e2e/ai-suggest.spec.ts:175:5 › AI bowl suggestions in the builder › the 4th request in a minute shows the rate-limit message once, keeps the target and diet, and is not retried (6.6s)
+[WebServer] 1:33:40 PM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:33:40 PM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:33:44 PM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 1:33:44 PM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+  ✓  3 [chromium] › e2e/ai-suggest.spec.ts:211:5 › AI bowl suggestions in the builder › an empty answer says that no bowl fits, a model answer has no fallback badge, and a signed-out visitor is asked to sign in (3.7s)
+  ✓  4 [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, offers that card whole and loads what it shows, and offers no card that is still unknown (3.7s)
+  ✓  5 [chromium] › e2e/ai-suggest.spec.ts:330:5 › AI bowl suggestions in the builder › a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried (8.2s)
+  ✘  6 [chromium] › e2e/ai-suggest.spec.ts:400:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens (14.3s)
+  ✓  7 [chromium] › e2e/ai-suggest.spec.ts:437:5 › AI bowl suggestions in the builder › at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways (4.0s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:400:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('ai-suggest').getByRole('status')
+    Expected: "Suggestions for 600 kcal: 1"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('ai-suggest').getByRole('status') with timeout 10000ms
+      - waiting for getByTestId('ai-suggest').getByRole('status')
+
+
+      426 |       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      427 |       held.resolve(undefined);
+    > 428 |       await expect(panel.getByRole('status')).toHaveText(found);
+          |                                               ^
+      429 |       await expect(panel.getByTestId('suggestion')).toHaveCount(0);
+      430 |       expect(await said()).toEqual(['Finding bowls…', found]);
+      431 |       await toggle.click();
+        at <checkout>/e2e/ai-suggest.spec.ts:428:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-d780a--again-when-the-panel-opens-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-d780a--again-when-the-panel-opens-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-d780a--again-when-the-panel-opens-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-d780a--again-when-the-panel-opens-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-d780a--again-when-the-panel-opens-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ai-suggest.spec.ts:400:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens 
+  6 passed (59.3s)
