@@ -47,6 +47,10 @@ if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)
   echo "save-log: '$dest' does not follow the layout (see the header of this script)" >&2
   exit 2
 fi
+if [ "$dest" = evals/review/trend.md ] && [ -d "$src" ]; then
+  echo "save-log: evals/review/trend.md is one file; a folder is never saved there" >&2
+  exit 2
+fi
 
 for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
   val="${!var:-}"

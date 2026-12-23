@@ -451,6 +451,7 @@ ok "$(QA_LOGS_REPLACE=evals/review/trend.md save "$t/logs" "evals/review/2026122
 ok "$(QA_LOGS_REPLACE=evals/review/20261220T000000Z save "$t/logs" "evals/review/20261220T000000Z")" 2 "proof 8 QA_LOGS_REPLACE on a review run folder is refused"
 ok "$(QA_LOGS_REPLACE=evals/review/trend.md save "$t/ql.md" qa-log.md) $(QA_LOGS_REPLACE=qa-log.md save "$t/trend/trend.md" evals/review/trend.md)" "2 2" "proof 8 QA_LOGS_REPLACE names the one file it replaces"
 ok "$(save "$t/trend/trend.md" evals/other/trend.md) $(save "$t/trend/trend.md" evals/review/trend.mdx) $(save "$t/trend/trend.md" evals/review/x/trend.md)" "2 2 2" "proof 8 the layout gains evals/review/trend.md and nothing beside it"
+ok "$(save "$t/trend" evals/review/trend.md) $(git -C "$t/remote.git" cat-file -e qa-logs:evals/review/trend.md 2>/dev/null; echo $?)" "2 128" "proof 8 a folder is never saved as evals/review/trend.md"
 ok "$(save "$t/trend/trend.md" evals/review/trend.md)" 0 "the review trend page is saved"
 echo "page 2" > "$t/trend/trend.md"
 ok "$(save "$t/trend/trend.md" evals/review/trend.md)" 1 "and without QA_LOGS_REPLACE it is never overwritten"
