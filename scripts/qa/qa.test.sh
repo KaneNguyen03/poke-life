@@ -147,6 +147,8 @@ printf '%s\n' "${jwt_lines//"$jwt"/"x$jwt"}" > "$t/jwt/near/before.txt" && print
 ok "$(save "$t/jwt/near" "pr/86/abcdef0/fix-20261223T000003Z") $(grep -E '^File:' "$t/out" | sort -u | wc -l | tr -d ' ')" "3 $((${#jwt} + 2))" "a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it"
 mkdir -p "$t/jwt/eq" "$t/jwt/eq4" && for e in = == ===; do printf '%s\n' "${jwt_lines//"$jwt"/"$e$jwt"}" > "$t/jwt/eq/${#e}.txt"; done && printf '%s\n' "${jwt_lines//"$jwt"/"====$jwt"}" > "$t/jwt/eq4/out.txt"
 ok "$(save "$t/jwt/eq" "pr/86/abcdef0/fix-20261223T000004Z") $(save "$t/jwt/eq4" "pr/86/abcdef0/fix-20261223T000005Z") $(grep -cxE 'RuleID: +generic-api-key' "$t/out")" "0 3 2" "in KEY: '...', one, two or three = before the fixture are saved, as gitleaks reads them into the assignment, and four are refused"
+mkdir -p "$t/jwt/case" && printf '%s\n' "${jwt_lines//"$jwt"/"${jwt^^}"}" > "$t/jwt/case/out.txt"
+ok "$(save "$t/jwt/case" "pr/86/abcdef0/fix-20261223T000006Z") $(grep -cxE 'RuleID: +generic-api-key' "$t/out")" "3 2" "a log holding the fixture in upper case is refused: the allowance matches its case"
 # Pushes racing each other all land.
 for i in 1 2 3; do (cd "$repo" && "$here/save-log.sh" "$t/logs" "evals/race-test/20261129T00000${i}Z" >/dev/null 2>&1; echo $? > "$t/race$i") & done; wait
 ok "$(cat "$t/race1" "$t/race2" "$t/race3" | tr -d '\n')" 000 "three saves at once all exit 0"
