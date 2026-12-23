@@ -1,0 +1,145 @@
+$ scripts/docker.sh build --file apps/api/Dockerfile --tag ghcr.io/kanenguyen03/poke-life-api:local-good .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 719B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/node:26-bookworm-slim
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [base 1/2] FROM docker.io/library/node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+#4 resolve docker.io/library/node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 1.16MB 0.3s done
+#5 DONE 0.4s
+
+#6 [base 2/2] RUN apt-get update   && apt-get install -y --no-install-recommends openssl   && rm -rf /var/lib/apt/lists/*
+#6 1.049 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#6 1.062 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#6 1.062 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#6 1.440 Get:4 http://deb.debian.org/debian bookworm/main arm64 Packages [8689 kB]
+#6 1.704 Get:5 http://deb.debian.org/debian bookworm-updates/main arm64 Packages [6936 B]
+#6 2.106 Get:6 http://deb.debian.org/debian-security bookworm-security/main arm64 Packages [383 kB]
+#6 3.712 Fetched 9321 kB in 3s (3470 kB/s)
+#6 3.712 Reading package lists...
+#6 4.802 Reading package lists...
+#6 5.889 Building dependency tree...
+#6 6.363 Reading state information...
+#6 6.883 The following additional packages will be installed:
+#6 6.888   libssl3
+#6 6.891 Suggested packages:
+#6 6.891   ca-certificates
+#6 6.997 The following NEW packages will be installed:
+#6 6.997   libssl3 openssl
+#6 7.048 0 upgraded, 2 newly installed, 0 to remove and 18 not upgraded.
+#6 7.048 Need to get 3239 kB of archives.
+#6 7.048 After this operation, 8544 kB of additional disk space will be used.
+#6 7.048 Get:1 http://deb.debian.org/debian-security bookworm-security/main arm64 libssl3 arm64 3.0.22-1~deb12u2 [1829 kB]
+#6 7.078 Get:2 http://deb.debian.org/debian-security bookworm-security/main arm64 openssl arm64 3.0.22-1~deb12u2 [1410 kB]
+#6 7.707 debconf: delaying package configuration, since apt-utils is not installed
+#6 7.868 Fetched 3239 kB in 0s (49.5 MB/s)
+#6 8.110 Selecting previously unselected package libssl3:arm64.
+#6 8.110 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6093 files and directories currently installed.)
+#6 8.191 Preparing to unpack .../libssl3_3.0.22-1~deb12u2_arm64.deb ...
+#6 8.211 Unpacking libssl3:arm64 (3.0.22-1~deb12u2) ...
+#6 8.446 Selecting previously unselected package openssl.
+#6 8.449 Preparing to unpack .../openssl_3.0.22-1~deb12u2_arm64.deb ...
+#6 8.453 Unpacking openssl (3.0.22-1~deb12u2) ...
+#6 8.585 Setting up libssl3:arm64 (3.0.22-1~deb12u2) ...
+#6 8.596 Setting up openssl (3.0.22-1~deb12u2) ...
+#6 8.625 Processing triggers for libc-bin (2.36-9+deb12u14) ...
+#6 DONE 12.9s
+
+#7 [build 1/7] WORKDIR /app
+#7 DONE 4.0s
+
+#8 [build 2/7] COPY package.json package-lock.json ./
+#8 DONE 0.1s
+
+#9 [build 3/7] COPY scripts/dev-env.mjs scripts/
+#9 DONE 0.1s
+
+#10 [build 4/7] COPY packages packages
+#10 DONE 0.1s
+
+#11 [build 5/7] COPY apps/api apps/api
+#11 DONE 0.2s
+
+#12 [build 6/7] COPY apps/web/package.json apps/web/
+#12 DONE 0.0s
+
+#13 [build 7/7] RUN npm ci   && npm run build -w @poke-life/contracts -w @poke-life/domain -w @poke-life/api   && rm .env
+#13 16.87 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+#13 60.72 
+#13 60.72 > poke-life@2.0.0 postinstall
+#13 60.72 > node scripts/dev-env.mjs --sync
+#13 60.72 
+#13 61.09 
+#13 61.09 added 584 packages, and audited 596 packages in 60s
+#13 61.09 
+#13 61.09 142 packages are looking for funding
+#13 61.09   run `npm fund` for details
+#13 61.20 
+#13 61.20 4 vulnerabilities (1 low, 3 high)
+#13 61.20 
+#13 61.20 To address issues that do not require attention, run:
+#13 61.20   npm audit fix
+#13 61.20 
+#13 61.20 To address all issues, run:
+#13 61.20   npm audit fix --force
+#13 61.20 
+#13 61.20 Run `npm audit` for details.
+#13 61.20 npm warn install-scripts 6 packages have install scripts not yet covered by allowScripts:
+#13 61.20 npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+#13 61.20 npm warn install-scripts   @swc/core@1.16.22 (postinstall: node postinstall.js)
+#13 61.20 npm warn install-scripts   argon2@0.45.2 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+#13 61.20 npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+#13 61.20 npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+#13 61.20 npm warn install-scripts   workerd@1.20261129.1 (postinstall: node install.js)
+#13 61.20 npm warn install-scripts
+#13 61.20 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#13 61.20 npm notice
+#13 61.20 npm notice New major version of npm available! 11.20.0 -> 12.2.3
+#13 61.20 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#13 61.20 npm notice To update run: npm install -g npm@12.2.3
+#13 61.20 npm notice
+#13 61.50 
+#13 61.50 > @poke-life/contracts@0.0.0 build
+#13 61.50 > tsc -p tsconfig.build.json
+#13 61.50 
+#13 64.54 
+#13 64.54 > @poke-life/domain@0.0.0 build
+#13 64.54 > tsc -p tsconfig.build.json
+#13 64.54 
+#13 66.39 
+#13 66.39 > @poke-life/api@0.0.0 build
+#13 66.39 > tsc -p tsconfig.build.json
+#13 66.39 
+#13 DONE 75.1s
+
+#14 [stage-2 1/2] COPY --from=build --chown=node:node /app /app
+#14 DONE 19.7s
+
+#15 [stage-2 2/2] WORKDIR /app/apps/api
+#15 DONE 0.4s
+
+#16 exporting to image
+#16 exporting layers
+#16 exporting layers 33.4s done
+#16 exporting manifest sha256:fef203234bbfecdb7ab148acf3617271349843ac7e52ab693a144aed0172bbd3
+#16 exporting manifest sha256:fef203234bbfecdb7ab148acf3617271349843ac7e52ab693a144aed0172bbd3 0.0s done
+#16 exporting config sha256:00cc9f956b0f8e34ece355a5384773a5189ad60992c8d19d03c005c8adac40c8 0.0s done
+#16 exporting attestation manifest sha256:58288a4dc47baed15a556752563b77fb0a641bd9221fea66e431ad35b5117367 0.0s done
+#16 exporting manifest list sha256:58281f5014d70fdb220a4407d00d29c338ad832c14ff9f3ca810590b032b5b19 0.0s done
+#16 naming to ghcr.io/kanenguyen03/poke-life-api:local-good done
+#16 unpacking to ghcr.io/kanenguyen03/poke-life-api:local-good
+#16 unpacking to ghcr.io/kanenguyen03/poke-life-api:local-good 11.8s done
+#16 DONE 45.3s
+exit=0

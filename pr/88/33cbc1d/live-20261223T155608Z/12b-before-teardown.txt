@@ -1,0 +1,8 @@
+$ rehearsal resources before teardown
+container poke-life-rehearsal-api-1 ghcr.io/kanenguyen03/poke-life-api:local-good Up 40 seconds (healthy)
+container poke-life-rehearsal-db-1 postgres:17 Up 2 minutes (healthy)
+network poke-life-rehearsal_default
+volume poke-life-rehearsal_pgdata
+image ghcr.io/kanenguyen03/poke-life-api:local-bad 5be0f351476e
+image ghcr.io/kanenguyen03/poke-life-api:local-good 58281f5014d7
+poke-life-rehearsal_default 10.88.0.0/24 gateway 10.88.0.1
