@@ -61,7 +61,7 @@ less:
 
 ```sh
 store="$(mktemp -d)"
-for c in evals/review/cases/*/; do evals/review/run-case.sh "$(basename "$c")" "$store"; done
+for c in evals/review/cases/*/; do evals/review/run-case.sh "$(basename "$c")" "$store" || break; done
 node evals/review/score.mjs "$store" --store "$store" --model claude-opus-5-5 --prompt evals/review/prompt.md
 scripts/qa/save-log.sh "$store" "evals/review/$(date -u +%Y%m%dT%H%M%SZ)"
 node scripts/qa/eval-trend.mjs --save
@@ -94,8 +94,10 @@ the start) and, when the session did not end cleanly (a non-zero exit, the time 
 limit, any result but `success`), `exit.txt`. Before anything is kept, the values of
 `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`, the value of
 `ANTHROPIC_BASE_URL`, its host with its port and its host alone, the run's temporary path and the
-server user's home are replaced in every stored file. When a stored file still holds one of those
-values, `run-case.sh` removes the case folder and exits 1.
+server user's home are replaced in every stored file. All of this happens in a folder outside the
+store: the case folder enters the store in one rename, only after the check found none of those
+values. When a value is still found, a step fails or a signal stops the runner, it exits non-zero
+and the store gets no folder for that case.
 
 `CASE_PROBE=1 evals/review/run-case.sh <case> <store>` replaces the prompt with a probe of what the
 container can reach (a GitHub login, tokens, SSH keys, a dry-run push) and writes `probe.md`. A

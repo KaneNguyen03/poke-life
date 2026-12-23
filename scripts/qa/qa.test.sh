@@ -696,6 +696,7 @@ ok "$(rvrun old "$rvold" 91)" 0 "review-verdict passes, judging no review, when 
 grep -q "the base commit $rvold has no validator" "$t/out"; ok $? 0 "review-verdict says the base commit has no validator"
 node "$here/eval-results.test.mjs" > "$t/evalunit" 2>&1; ran $? "eval-results.mjs unit tests ($(tail -1 "$t/evalunit"))" "$t/evalunit"
 node "$here/eval-trend.test.mjs" > "$t/trendunit" 2>&1; ran $? "eval-trend.mjs unit tests ($(tail -1 "$t/trendunit"))" "$t/trendunit"
+node "$repo/evals/review/run-case.test.mjs" > "$t/runcaseunit" 2>&1; ran $? "run-case.sh tests with a stub session ($(tail -1 "$t/runcaseunit"))" "$t/runcaseunit"
 NT="$(cat "$here/not-text-exit")"
 ok "$NT" 65 "the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits"
 valid_case() {
