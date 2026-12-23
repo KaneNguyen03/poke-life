@@ -33,6 +33,30 @@ async function recordAnnouncements(panel: Locator) {
   return () => panel.page().evaluate(() => (window as unknown as { said: string[] }).said);
 }
 
+function brokenLayout(section: HTMLElement) {
+  const split: string[] = [];
+  const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent ?? '';
+    for (const word of text.matchAll(/[^ \n]+/g)) {
+      const range = document.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.bottom)));
+      if (lines.size > 1) split.push(word[0]);
+    }
+  }
+  const outside = [...section.querySelectorAll<HTMLElement>('*')]
+    .filter((element) => {
+      const box = (element.parentElement?.closest('li') ?? section).getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && (rect.right > box.right + 0.5 || rect.left < box.left - 0.5);
+    })
+    .map((element) => `${element.tagName} ${element.textContent.slice(0, 30)}`);
+  const page = document.documentElement;
+  return { split, outside, sideways: page.scrollWidth - page.clientWidth };
+}
+
 test.describe(
   'AI bowl suggestions in the builder',
   { annotation: { type: 'allure.label.feature', description: 'AI suggestions' } },
@@ -284,6 +308,52 @@ test.describe(
         { targetKcal: 600, diet: ['vegan'], locale: 'vi' },
         { targetKcal: 600, diet: ['vegan'], locale: 'vi' },
       ]);
+    });
+
+    test('at 320 px and 200 % text, in English and Vietnamese, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const panel = await openPanel(page);
+      const bowl = (name: string) => ({
+        name,
+        reason: '700 kcal, for a 700 kcal target.',
+        items: [],
+        kcal: 700,
+        priceVnd: 182_000,
+      });
+      await page.route(isSuggest, (route) =>
+        route.fulfill({
+          json: {
+            source: 'fallback',
+            suggestions: [bowl('Salmon bowl'), bowl('Shrimp & Tofu bowl'), bowl('Tuna bowl')],
+          },
+        }),
+      );
+      await page.setViewportSize({ width: 320, height: 844 });
+      await panel.getByRole('button', { name: 'Vegan' }).click();
+      const seen: Record<string, unknown> = {};
+      for (const language of ['en', 'vi']) {
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '';
+        });
+        await page
+          .getByRole('group', { name: /Language|Ngôn ngữ/ })
+          .getByRole('button', { name: language })
+          .click();
+        await panel.locator('[data-action="ask"]').click();
+        await expect(panel.getByTestId('suggestion')).toHaveCount(3);
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '200%';
+        });
+        seen[language] = await panel.evaluate(brokenLayout);
+      }
+      expect(seen).toEqual({
+        en: { split: [], outside: [], sideways: 0 },
+        vi: { split: [], outside: [], sideways: 0 },
+      });
     });
   },
 );

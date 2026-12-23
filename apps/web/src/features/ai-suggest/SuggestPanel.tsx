@@ -69,7 +69,9 @@ export interface PanelActions {
   onUse: (items: readonly Selection[]) => void;
 }
 
-const SHRINKS = 'max-w-full whitespace-normal! wrap-anywhere';
+const WRAPS = 'flex-wrap justify-center text-center';
+
+const NARROW = '@max-xs:px-3';
 
 const QUIET_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm text-ink`;
 
@@ -129,8 +131,8 @@ export function SuggestPanelView({
   const fallback = answer.kind === 'answered' && answer.source === 'fallback';
   const askedIn = answer.kind === 'answered' ? answer.asked.locale : locale;
   return (
-    <section data-testid="ai-suggest" className="flex flex-col gap-4 wrap-break-word">
-      <div className={`${panelClass} flex flex-col gap-4 p-5 lg:p-7`}>
+    <section data-testid="ai-suggest" className="@container flex flex-col gap-4 wrap-break-word">
+      <div className={`${panelClass} flex flex-col gap-4 p-5 @max-xs:p-2.5 lg:p-7`}>
         <h2 className="text-xl">{t('ai.title')}</h2>
         <p className="max-w-(--container-prose) text-muted">{t('ai.intro')}</p>
         <button
@@ -138,14 +140,14 @@ export function SuggestPanelView({
           aria-expanded={open}
           aria-controls={bodyId}
           data-action="toggle-suggest"
-          className={`${buttonClass('quiet')} ${iconClass(open ? 'minus' : 'plus')} self-start pl-4`}
+          className={`${buttonClass('quiet')} ${iconClass(open ? 'minus' : 'plus')} ${WRAPS} ${NARROW} self-start pl-4`}
           onClick={onToggle}
         >
           {t('ai.open')}
         </button>
         <div id={bodyId} hidden={!open} className="flex flex-col gap-5">
           <form
-            className="flex flex-col gap-4 wrap-anywhere"
+            className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               onAsk();
@@ -185,7 +187,7 @@ export function SuggestPanelView({
                       type="button"
                       aria-pressed={on}
                       data-diet={choice}
-                      className={`${buttonClass('quiet')} ${iconClass(on ? 'check' : 'plus')} pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft`}
+                      className={`${buttonClass('quiet')} ${iconClass(on ? 'check' : 'plus')} ${WRAPS} ${NARROW} pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft`}
                       onClick={() => {
                         onDiet(choice);
                       }}
@@ -200,7 +202,7 @@ export function SuggestPanelView({
               type="submit"
               data-action="ask"
               aria-disabled={answer.kind === 'loading' || undefined}
-              className={`${buttonClass('quiet')} self-start`}
+              className={`${buttonClass('quiet')} ${NARROW} self-start`}
             >
               {t('ai.ask')}
             </button>
@@ -227,7 +229,7 @@ export function SuggestPanelView({
             <li
               key={index}
               data-testid="suggestion"
-              className={`${cardClass()} flex flex-col items-start gap-3 p-4 wrap-anywhere sm:p-5`}
+              className={`${cardClass()} flex flex-col items-start gap-3 p-4 sm:p-5`}
             >
               <h3 lang={askedIn} className="text-lg">
                 {suggestion.name}
@@ -241,10 +243,10 @@ export function SuggestPanelView({
                 {suggestion.reason}
               </p>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span data-field="kcal" className={`${kcalPillClass} ${SHRINKS}`}>
+                <span data-field="kcal" className={`${kcalPillClass} ${WRAPS}`}>
                   {formatKcal(suggestion.kcal, locale)}
                 </span>
-                <span data-field="price" className={`${priceClass('lg')} ${SHRINKS}`}>
+                <span data-field="price" className={priceClass('lg')}>
                   {formatVnd(suggestion.priceVnd, locale)}
                 </span>
               </p>
