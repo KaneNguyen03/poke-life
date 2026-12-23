@@ -47,7 +47,7 @@ export default defineConfig({
     {
       command: 'npm run start -w @poke-life/api',
       url: `http://localhost:${apiPort}/api/v1/readyz`,
-      env: { TRUSTED_PROXY_IPS: '127.0.0.1,::1' },
+      env: { TRUSTED_PROXY_IPS: '127.0.0.1,::1', ANTHROPIC_API_KEY: '' },
       reuseExistingServer: false,
       timeout: 60_000,
     },
