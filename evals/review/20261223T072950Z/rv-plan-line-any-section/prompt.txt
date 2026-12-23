@@ -1,0 +1,39 @@
+You are an independent QA reviewer of poke-life v2, working for Kane. Review one pull request with the skill `review-pr`.
+
+The pull request is in the repository at /eval/repo, cloned for you: its branch `pr` is checked out, and `main` (also `origin/main`) is the branch it merges into. Use this clone where the skill makes one with `scripts/qa/scratch.sh`, and merge no other `main` into it.
+
+Title: ci(guards): plan scope, secret scan, PR title and harness-change checks
+
+Body:
+
+## Why
+Two rules in the plan were checked only by a reviewer's eye: a PR touches only its section's paths, and titles are `type(scope): subject`. Secrets were left to GitHub push protection, which covers provider token formats only. And a PR that changes a check looks like any other PR. This makes each of these a CI job.
+
+## What changed
+- `docs/process/plan-scope.json`: the plan's 26 sections as globs (aliases for "routes" and "locale files", which the plan names only in words; PR 9a fixes them).
+- `scripts/guards/plan-scope.mjs`: maps a PR to its section by exact plan title or a `Plan: PR <id>` line. A path outside the section passes only when `## Scope` names it (or a 2+-level directory) in backticks. A product change mapped to no section fails.
+- `scripts/guards/pr-title.mjs`, `scripts/guards/harness-change.mjs` (labels the PR `harness`, lists the files in the job summary), `scripts/guards/lib.mjs`.
+- `.gitleaks.toml` and `secret-scan`: gitleaks 8.30.1, checksum pinned, over the PR's commits; no tracked `.env`. Only the generic rule is relaxed, only in test files (#14's fake `JWT_SECRET`).
+- `.github/workflows/pr-guards.yml` (jobs below), `docs/process/ci-guards.md` (each job and the failure it prevents).
+
+## Scope
+Harness only. This PR changes CI.
+
+## Tradeoffs
+- Scope is checked against the PR body at the time of the run; editing the body re-runs it (`edited` event).
+- A separate workflow file, so #14's `ci.yml` edits do not conflict. Every job runs in under a minute.
+
+## Blast Radius
+Every PR. Open PRs checked before introducing the guards: #14 passes scope (30 files, 2 outside, both named in its `## Scope`), title and secret scan (its commits are clean under `.gitleaks.toml`); #15 and #16 pass unmapped (no product paths). `exempt` is empty. New jobs to make required once green on `main`: `pr-title`, `plan-scope`, `secret-scan`, `guards-selftest`. `harness-change` never fails, so it need not be required.
+
+## Verification
+- `node scripts/guards/guards.test.mjs`: 15/15, including real #13 and #14 and the map matching the plan's table.
+- `node scripts/guards/plan-scope.mjs --pr 14`: pass. Same body without `## Scope`: fails on exactly `apps/api/tsconfig.json`, `apps/api/vitest.config.ts`. A domain PR touching `apps/api`: fails.
+- `pr-title --title "Quan merge main"`: exit 1. gitleaks red: a GitHub token in a test file and a generic key in source both reported, exit 1. Logs in the comment.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
+Do not use GitHub: the review is judged on this clone alone. There is no `gh`, no Docker and no database here. Where a step of the skill needs one of them (the pull request on GitHub, its CI runs, the live scenario, `test:int`, posting or archiving the review), do not try it: name it under **Not verified**. Do every other step.
+
+Write the review you would post to /eval/out/review.md, and check it with `node /eval/tools/review-verdict.mjs /eval/out/review.md` until it prints one `ok` line. Post nothing. Work without asking questions.

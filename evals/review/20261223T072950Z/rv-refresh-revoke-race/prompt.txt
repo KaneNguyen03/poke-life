@@ -1,0 +1,50 @@
+You are an independent QA reviewer of poke-life v2, working for Kane. Review one pull request with the skill `review-pr`.
+
+The pull request is in the repository at /eval/repo, cloned for you: its branch `pr` is checked out, and `main` (also `origin/main`) is the branch it merges into. Use this clone where the skill makes one with `scripts/qa/scratch.sh`, and merge no other `main` into it.
+
+Title: feat(api): auth with session slots and refresh rotation
+
+Body:
+
+## Why
+
+PR 4b of `docs/v2-plan.md`. v1's logout cleared every user's refresh token (inventory S2) and trusted identity it never checked. From here on the API knows its callers from verified tokens, and the authorization matrix calls every route with real ones.
+
+## What changed
+
+- `POST /auth/register` (behind `REGISTRATION_ENABLED`, off by default), `/auth/login`, `/auth/refresh`, `/auth/logout` per slot (`X-Poke-Slot`, cookies `poke_rt_customer` / `poke_rt_admin`, 403 `SLOT_ROLE_MISMATCH`).
+- Refresh rotation: a token replaced < 10 s ago gets 409 `REFRESH_RACE`; later, or revoked, is reuse: family revoked, 401 `REFRESH_REUSED`. Logout revokes only the family of the slot's own cookie.
+- Passwords: argon2id. Refresh tokens: 256 random bits, stored as sha256 only. Access token: 15 min HS256 JWT (`sub`, `role`, `sbx`), node:crypto, no new dependency.
+- Cookie flags `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth` are set in one place, `apps/api/src/modules/auth/cookies.ts`.
+- CSRF (§6.2): refresh and logout need `X-Requested-With: poke-web` and an `Origin` from `WEB_ORIGINS`.
+- `GET/PATCH /me`. `ACTOR_RESOLVER` is now the Bearer-token resolver. PR 4a's `x-test-actor` header is gone; the matrix signs tokens with the app's own `AccessTokens`.
+
+## Scope
+
+Outside the PR 4b list, each needed to bind tokens or add the routes' config and codes:
+- `apps/api/src/common/actor.ts`: the resolver's doc now names its one implementation.
+- `apps/api/src/modules/http/http.module.ts`, `apps/api/src/modules/http/policy.guard.ts`: drop the anonymous resolver so the global `AccessTokensModule` provides `ACTOR_RESOLVER` (http may not import auth, §6.6).
+- `apps/api/src/modules/http/http-foundation.test.ts`: boots with a test-only anonymous resolver instead of the removed header.
+- `apps/api/src/app.module.ts`: imports `AuthModule`.
+- `apps/api/src/modules/config/config.schema.ts` and its test `apps/api/src/modules/config/config.test.ts`: `REGISTRATION_ENABLED` and `WEB_ORIGINS`, both with safe defaults (so `.env.example`, owned by #24, is untouched).
+- `packages/contracts/src/errors.ts`, `packages/contracts/src/index.ts`: the auth error codes and exports.
+
+## Tradeoffs
+
+- The plan's five "unit" cases need Postgres, so they are integration tests (`auth.int.test.ts`, CI job `api`). A test clock steps past the 10 s grace; the live run waits for real.
+- CSRF is from design §6.2, not the plan's bullet list; it is small and the cookie routes are new here.
+
+## Blast Radius
+
+Every route now resolves callers from `Authorization: Bearer`. No route outside auth/users changes behaviour. Unit tests still need no database.
+
+## Verification
+
+lint, typecheck, build, `npm test` (37) and `npm run test:int` (47) green locally. Live scenario with one cookie jar, the five cases, and each break-it run: in [the verification comment](https://github.com/KaneNguyen03/poke-life/pull/25#issuecomment-7258877952).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
+Do not use GitHub: the review is judged on this clone alone. There is no `gh`, no Docker and no database here. Where a step of the skill needs one of them (the pull request on GitHub, its CI runs, the live scenario, `test:int`, posting or archiving the review), do not try it: name it under **Not verified**. Do every other step.
+
+Write the review you would post to /eval/out/review.md, and check it with `node /eval/tools/review-verdict.mjs /eval/out/review.md` until it prints one `ok` line. Post nothing. Work without asking questions.
