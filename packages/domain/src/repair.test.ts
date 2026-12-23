@@ -51,6 +51,24 @@ describe('repairBowl', () => {
     });
   });
 
+  it('keeps the on-target variant closest to the target, not the first or the last one tried', () => {
+    const three = [
+      ingredient('base', 'BASE', 100),
+      ingredient('protein', 'PROTEIN', 90),
+      ingredient('sauce', 'SAUCE', 50),
+    ];
+    const portions = (base: number, protein: number) => [
+      { ingredientId: 'base', portions: base },
+      { ingredientId: 'protein', portions: protein },
+      { ingredientId: 'sauce', portions: 1 },
+    ];
+    expect(repairBowl(three, portions(1, 1), 432)).toMatchObject({
+      items: portions(2, 2),
+      kcal: 430,
+      repaired: true,
+    });
+  });
+
   it('never goes above 3 portions of a base or protein, nor above its maxPortions', () => {
     expect(repairBowl(catalog, bowl(1, 1), 1125)).toMatchObject({ items: bowl(2, 3), kcal: 1125 });
     expect(repairBowl(catalog, bowl(1, 1), 1305)).toBeNull();
