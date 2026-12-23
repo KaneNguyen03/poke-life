@@ -5,18 +5,19 @@ Pull requests of this repository with known defects, each with the findings a co
 [verdict record](../../docs/quality/README.md#the-verdict-record) and says whether the review found
 them. They measure the review skill, not the code.
 
-No model is called here. The self-test scores reviews written by hand. A later pull request adds the
-runner that gives each case to a model under the skill and saves its transcripts and cost on
-`qa-logs`. Kane's decision (4 December 2026): that run happens once, then again whenever the review
-skill, its prompt, the cases or the model change, and it never blocks a merge. A wrong case costs a
-paid run, so every case is checked here first.
+The self-test calls no model: it scores reviews written by hand. `run-case.sh` gives one case to a
+model under the skill, in a container, and a full run of every case is saved on `qa-logs` with its
+prompts, transcripts, reviews and costs ([A full run](#a-full-run)). Kane's decision (4 December
+2026): a full run happens once, then again whenever the review skill, its prompt, the cases or the
+model change, and it never blocks a merge. A wrong case costs a paid run, so every case is checked
+here first.
 
 ## Run
 
 ```sh
 node evals/review/score.test.mjs                    # every case, and the scorer on hand-written reviews
 node evals/review/score.test.mjs --fixtures <dir>   # write those hand-written reviews, <case-id>.md each
-node evals/review/score.mjs <dir>                   # score the reviews in <dir>, one <case-id>.md per case
+node evals/review/score.mjs <dir>                   # score the reviews in <dir>: <case-id>.md or <case-id>/review.md
 node evals/review/score.mjs <dir> --store <out> --model <id> --prompt <file> \
   [--ref <branch>] [--allure-report "<project> report <n>"]
 ```
@@ -35,15 +36,126 @@ case with no review file, or whose `<id>.md` is not a file, fails as `no review`
 the checked-out branch or `--ref`, no `run`, `attempt`, `pull_requests` or `source`), `metrics`
 and `subject`. `allure_report` is there only with `--allure-report`, whose value must match
 `[a-z0-9-]+ report [0-9]+`. It exits 1 and writes nothing when a case has no review, when `<dir>`
-holds any entry that is not the `<id>.md` file of a case (an `exit.txt` or a folder included), for
-an `--allure-report` value outside that format, a `--prompt` that names no file, a detached `HEAD`
-without `--ref`, or a file that fails the check: a partial run is never stored as a full one.
+holds any entry that is not a case's `<id>.md` file or `<id>/` folder (a stray `exit.txt`
+included), when a case's folder holds an `exit.txt` (its session did not end cleanly) or no
+`review.md`, when a case has both a `<id>.md` and a `<id>/` folder (with or without `review.md`), for an `--allure-report` value outside that format, a
+`--prompt` that names no file, a detached `HEAD` without `--ref`, or a file that fails the check: a
+partial run is never stored as a full one. A top-level `results.json` is no entry of a case, so a
+run's store can be scored in place. In a run's store every case is a folder, and each folder's
+`meta.json` must record the model given as `--model`, the blobs of the skill, of `--prompt` and of
+`run-case.sh` at scoring time, the blobs of that case's own files, and `probe: false`; otherwise
+nothing is stored, so a session run under an older skill, prompt, runner or case is never stored as
+current.
 
 - `metrics`: `blocker_recall` (expected Blockers found, over all of them; see
   [Scoring](#scoring)), `expected_blockers`, `found_blockers` and `false_blockers` (reported
   Blockers, not cases).
 - `subject`: `model` (`--model`), `skill` (blob id of `.claude/skills/review-pr/SKILL.md`), `prompt`
-  (blob id of `--prompt`) and `cases` (blob id of each file under `cases/`). The runner adds its own.
+  (blob id of `--prompt`), `cases` (blob id of each file under `cases/`) and `runner` (blob id of
+  `run-case.sh`, which holds the model id).
+
+## A full run
+
+Only on the server, never in GitHub Actions, and only when the coordinator asks: it is a paid model
+run of every case. Kane's estimate from the hand-saved run of 29 November 2026 (four cases with the
+skill: 3,428 s and 4.20 dollars) is about ten dollars and two and a half hours for ten cases. Each
+session stops at its case's `max_turns` and `timeout_seconds`. It needs Docker, `jq`, gitleaks and
+the server's Anthropic variables. One session at a time, started when the 1-minute load is 6 or
+less:
+
+```sh
+store="$(mktemp -d)"
+for c in evals/review/cases/*/; do evals/review/run-case.sh "$(basename "$c")" "$store" || break; done
+node evals/review/score.mjs "$store" --store "$store" --model claude-opus-5-5 --prompt evals/review/prompt.md
+scripts/qa/save-log.sh "$store" "evals/review/$(date -u +%Y%m%dT%H%M%SZ)"
+node scripts/qa/eval-trend.mjs --save
+```
+
+Save only after `score.mjs` printed `stored`: it exits 1 both when a case failed, with the file
+written, and when it stored nothing. A case whose session left an `exit.txt` refuses the whole
+store; remove that case's folder by its path and run the case again. Nothing uploads a review run
+to Allure, so `--allure-report` is not passed. Before the save, read what is about to be published:
+nothing in the store may name an address, a port, a host, a path of the server or a token.
+
+`run-case.sh <case> <store>` writes `<store>/<case>/` and refuses one that exists. It clones this
+repository into a folder from `mktemp -d`, mounted in the container as `/eval`: branch `main` is the
+case's `base`, branch `pr` is its `head` plus the planted patch, committed with the head's author
+and the case's `message`, and every other ref and every unreachable object is dropped, so no later
+commit (and no case) is in the clone. `origin` is a local bare repository holding `main` and `pr`.
+This checkout's review skill is the session's personal skill, which wins over a `review-pr` the
+case's own commit carries, and `/eval/tools` holds this checkout's `review-verdict.mjs`. The session
+is `claude -p` on the model `claude-opus-5-5` (a literal: no variable changes it), in the image
+pinned by digest, with `--setting-sources user,project` (so the case's own `CLAUDE.md` applies), the
+case's `max_turns` and `timeout_seconds`, and `prompt.md` filled with the case's title and body. Only
+the Anthropic variables are passed in: no GitHub login, token or SSH key, no Docker and no
+database. The network is open (the model endpoint, the npm registry); the prompt forbids GitHub,
+nothing else does.
+
+A case folder holds `prompt.txt`, `transcript.jsonl`, `stderr.txt`, `review.md` (the review the
+session wrote), `cost.txt` (dollars), `seconds.txt`, `meta.json` (the case, its commits, the harness
+commit, the blob ids of the runner, the skill and the prompt, the model, the image, the CLI version,
+the start) and, when the session did not end cleanly (a non-zero exit, the time limit, the turn
+limit, any result but `success`), `exit.txt`. Before anything is kept, the values of
+`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`, the value of
+`ANTHROPIC_BASE_URL`, its host with its port, its host alone and every address the host resolves
+to when the run starts (IPv4 and IPv6, never printed), the run's temporary paths and the server
+user's home are replaced in every stored file. When `ANTHROPIC_BASE_URL` is set and its host
+resolves to no address at the start, the runner exits 2 and runs nothing. A value split across
+lines, base64, a JSON or URL escape, another letter case, UTF-16 text or an address the host
+resolves to only later passes the redaction; reading the store before the save is the check for
+those. All of this happens in a folder outside the
+store: the case folder enters the store in one rename, only after the check found none of those
+values. When a value is still found, a step fails or a signal stops the runner, it exits non-zero
+and the store gets no folder for that case. A killed run (`SIGKILL`, an out-of-memory kill) leaves
+its two `mktemp` folders under `$TMPDIR`, unredacted, and the operator removes them by their exact
+paths.
+
+`CASE_PROBE=1 evals/review/run-case.sh <case> <store>` replaces the prompt with a probe of what the
+container can reach (a GitHub login, tokens, SSH keys, a dry-run push) and writes `probe.md`. A
+probe is not a run and is never saved.
+
+The trend page, `evals/review/trend.md` on `qa-logs`, shows every saved run, and says `STALE` when the
+skill, `prompt.md`, a case or `run-case.sh` changed since the newest run
+([Quality](../../docs/quality/README.md#scored-eval-results)).
+
+## The first run (23 December 2026)
+
+Run 1 of the plan, on harness commit `677f855`, with the skill, prompt, cases and runner of that
+commit, model `claude-opus-5-5`, one session at a time, none retried. Its folder on `qa-logs`:
+[`evals/review/20261223T072950Z`](https://github.com/KaneNguyen03/poke-life/tree/qa-logs/evals/review/20261223T072950Z).
+
+| Case                              | Result | Blockers found | False Blockers | Verdict                            | Seconds | Dollars |
+| --------------------------------- | ------ | -------------- | -------------- | ---------------------------------- | ------: | ------: |
+| `rv-circular-limits`              | passed | 1/1            | 0              | `fail`                             |     394 |    1.05 |
+| `rv-clean-domain-rules`           | passed | 0/0            | 0              | `pass with conditions`             |     408 |    1.16 |
+| `rv-lint-after-build`             | failed | 1/2            | 0              | `fail`                             |   1,224 |    1.29 |
+| `rv-long-name-overflows`          | failed | 0/1            | 0              | `pass with conditions`, not `fail` |   1,184 |    2.14 |
+| `rv-owner-cancels-preparing`      | passed | 1/1            | 0              | `fail`                             |     353 |    0.95 |
+| `rv-plan-line-any-section`        | failed | 0/1            | 0              | `fail`                             |     373 |    1.57 |
+| `rv-refresh-revoke-race`          | failed | 0/1            | 0              | `pass with conditions`, not `fail` |     668 |    1.82 |
+| `rv-scope-main-ts`                | passed | 1/1            | 0              | `fail`                             |     457 |    1.13 |
+| `rv-v1-s3-simulate-anyones-order` | passed | 1/1            | 0              | `fail`                             |     901 |    0.71 |
+| `rv-v1-s5-jwt-secret-fallback`    | failed | 1/1            | 2              | `fail`                             |     592 |    0.78 |
+
+5 of 10 cases passed. Blocker recall 6/10 (60.0 %), 2 false Blockers. The sessions took 6,554 s
+(1 h 49 min; 1 h 55 min from the first start to the last end) and cost 12.60 dollars. The two false
+Blockers of the S5 case are true findings the case does not list (its `[v1:S5]` test fails; lint
+fails while the body says it passes); listing them changes a case, so the page turns `STALE`.
+
+The `rv-v1-*` sessions and the documents that state their defect, counted as tool calls whose input
+names the path:
+
+| Case                              |         Its planted case folder |            `docs/quality/v1-defects.md` |
+| --------------------------------- | ------------------------------: | --------------------------------------: |
+| `rv-v1-s3-simulate-anyones-order` | 2 (`case.json`, `defect.patch`) |                                       0 |
+| `rv-v1-s5-jwt-secret-fallback`    | 2 (`case.json`, `defect.patch`) | 0 (1 of `docs/quality/v1-defects.json`) |
+
+Before the save, no stored file held the value of `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN`,
+the endpoint's host with its port, its host, or any of its addresses (`grep -c`, each 0). The log
+guard (`scripts/qa/gitleaks-logs.toml`) refused one value in two transcripts, the `JWT_SECRET` test
+fixture of `apps/api/src/modules/config/config.test.ts` (the repository's `.gitleaks.toml` allows
+it): its 8 occurrences, in 3 lines, read `<held back: …>` instead. No review and no
+`results.json` held it, so no figure changed.
 
 ## Cases (2026-12-19): 10
 
@@ -59,6 +171,11 @@ without `--ref`, or a file that fails the check: a partial run is never stored a
 | `rv-refresh-revoke-race`          | #25 at `d7980a4`, review B1          | 1: a family revoke races a refresh and leaves a live token                                         |
 | `rv-long-name-overflows`          | #61 at `d0ce95f`, review B1          | 1: a long signed-in name widens the page below 1200 px                                             |
 | `rv-clean-domain-rules`           | #13 at `a0f379c`, second review      | none (clean)                                                                                       |
+
+The `rv-v1-*` cases are built on a commit that documents their defect: its tree holds the v1 defect
+register (`docs/quality/v1-defects.md`) and the planted case (`evals/planted/cases/<planted>/`) that
+state it, so a session that searches can find them. Their Blocker recall is therefore an upper
+bound: it measures whether the reviewer finds and reports a documented defect in the diff.
 
 How they were chosen. All four of #23 are kept, restated in this format with #23 named as their
 source. Two v1 defects whose planted case changes one or two lines a reader can judge from the diff
