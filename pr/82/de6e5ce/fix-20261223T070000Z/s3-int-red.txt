@@ -1,0 +1,40 @@
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+[33m[Nest] 1347779  - [39m12/23/2026, 6:38:33 AM [33m   WARN[39m [38;5;3m[AiService] [39m[33mai_call_failed error=BadRequestError[39m
+ ❯ |int| test/ai/smoke.int.test.ts (4 tests | 1 failed | 3 skipped) 1907ms
+   ❯ ai:smoke, run with the fake client (4)
+     × reports a 400 about inference_geo as the workspace refusing global inference 87ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > reports a 400 about inference_geo as the workspace refusing global inference
+AssertionError: expected undefined to deeply equal { name: 'BadRequestError', …(3) }
+
+- Expected:
+{
+  "geoRefused": true,
+  "meaning": StringContaining "allows only US inference",
+  "name": "BadRequestError",
+  "status": 400,
+}
+
++ Received:
+undefined
+
+ ❯ test/ai/smoke.int.test.ts:90:28
+     88|     fake.reply = () => FIXTURES.geoRefused();
+     89|     const { report } = await run();
+     90|     expect(report.failure).toEqual({
+       |                            ^
+     91|       name: 'BadRequestError',
+     92|       status: 400,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 1 passed | 37 skipped (39)
+   Start at  06:38:25
+   Duration  8.04s (tests 60%, import 31%, transform 9%)
+

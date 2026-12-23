@@ -1,0 +1,67 @@
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ |unit| src/modules/ai/ai-client.test.ts (4 tests | 1 failed) 422ms
+   ❯ the Anthropic client and the ambient environment (3)
+     × sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was 30ms
+ ❯ |unit| src/modules/ai/ai-prompt.test.ts (6 tests | 1 failed) 35ms
+   ❯ suggestionRequest (3)
+     × sets the model parameters of design §9.3 12ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-client.test.ts > the Anthropic client and the ambient environment > sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was
+AssertionError: expected undefined to be 'global' // Object.is equality
+
+- Expected:
+"global"
+
++ Received:
+undefined
+
+ ❯ src/modules/ai/ai-client.test.ts:127:32
+    125|     const [captured] = sent;
+    126|     const body = JSON.parse((await captured?.text()) ?? '{}') as { inf…
+    127|     expect(body.inference_geo).toBe('global');
+       |                                ^
+    128|   });
+    129| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/ai/ai-prompt.test.ts > suggestionRequest > sets the model parameters of design §9.3
+AssertionError: expected { model: 'claude-opus-5-5', …(6) } to match object { model: 'claude-opus-5-5', …(5) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+@@ -1,11 +1,10 @@
+  {
+    "betas": [
+      "server-side-fallback-2026-07-01",
+    ],
+    "fallbacks": "default",
+-   "inference_geo": "global",
+    "max_tokens": 3000,
+    "model": "claude-opus-5-5",
+    "output_config": {
+      "effort": "low",
+      "format": {
+
+ ❯ src/modules/ai/ai-prompt.test.ts:100:51
+     98|
+     99|   it('sets the model parameters of design §9.3', () => {
+    100|     expect(suggestionRequest(catalog, 600, 'vi')).toMatchObject({
+       |                                                   ^
+    101|       model: 'claude-opus-5-5',
+    102|       max_tokens: 3_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 8 passed (10)
+   Start at  06:38:20
+   Duration  4.39s (import 72%, transform 15%, tests 13%)
+
