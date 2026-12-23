@@ -66,6 +66,8 @@ export interface PanelActions {
   onUse: (items: readonly Selection[]) => void;
 }
 
+const SHRINKS = 'max-w-full whitespace-normal! wrap-anywhere';
+
 const QUIET_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm text-ink`;
 
 function Status({ answer }: { answer: Answer }) {
@@ -112,133 +114,132 @@ export function SuggestPanelView({
   const cards = answer.kind === 'answered' ? answer.suggestions : [];
   const fallback = answer.kind === 'answered' && answer.source === 'fallback';
   return (
-    <section
-      data-testid="ai-suggest"
-      className={`${panelClass} flex flex-col gap-4 p-5 wrap-break-word lg:p-7`}
-    >
-      <h2 className="text-xl">{t('ai.title')}</h2>
-      <p className="max-w-(--container-prose) text-muted">{t('ai.intro')}</p>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={bodyId}
-        data-action="toggle-suggest"
-        className={`${buttonClass('quiet')} ${iconClass(open ? 'minus' : 'plus')} self-start pl-4`}
-        onClick={onToggle}
-      >
-        {t('ai.open')}
-      </button>
-      <div id={bodyId} hidden={!open} className="flex flex-col gap-5">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onAsk();
-          }}
+    <section data-testid="ai-suggest" className="flex flex-col gap-4 wrap-break-word">
+      <div className={`${panelClass} flex flex-col gap-4 p-5 lg:p-7`}>
+        <h2 className="text-xl">{t('ai.title')}</h2>
+        <p className="max-w-(--container-prose) text-muted">{t('ai.intro')}</p>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          data-action="toggle-suggest"
+          className={`${buttonClass('quiet')} ${iconClass(open ? 'minus' : 'plus')} self-start pl-4`}
+          onClick={onToggle}
         >
-          <div className="flex max-w-(--container-prose) flex-col gap-1">
-            <label htmlFor={sliderId} className="text-sm font-medium">
-              {t('ai.target')}
-            </label>
-            <div className="flex flex-wrap items-center gap-x-4">
-              <input
-                id={sliderId}
-                type="range"
-                min={MIN_TARGET_KCAL}
-                max={MAX_TARGET_KCAL}
-                step={KCAL_STEP}
-                value={targetKcal}
-                aria-valuetext={formatKcal(targetKcal, locale)}
-                className="h-11 min-w-0 grow basis-48 cursor-pointer accent-brand"
-                onChange={(event) => {
-                  onTarget(Number(event.target.value));
-                }}
-              />
-              <span data-field="target" className="font-semibold whitespace-nowrap tabular-nums">
-                {formatKcal(targetKcal, locale)}
-              </span>
-            </div>
-          </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium">{t('ai.diet')}</legend>
-            <div className="flex flex-wrap gap-2">
-              {DIETS.map((choice) => {
-                const on = diet.includes(choice);
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    aria-pressed={on}
-                    data-diet={choice}
-                    className={`${buttonClass('quiet')} ${iconClass(on ? 'check' : 'plus')} pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft`}
-                    onClick={() => {
-                      onDiet(choice);
-                    }}
-                  >
-                    {t(`ai.diet.${choice}`)}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          <button
-            type="submit"
-            data-action="ask"
-            aria-disabled={answer.kind === 'loading' || undefined}
-            className={`${buttonClass('quiet')} self-start`}
+          {t('ai.open')}
+        </button>
+        <div id={bodyId} hidden={!open} className="flex flex-col gap-5">
+          <form
+            className="flex flex-col gap-4 wrap-anywhere"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onAsk();
+            }}
           >
-            {t('ai.ask')}
-          </button>
-        </form>
-        <Status answer={answer} />
-        {cards.length > 0 && building ? (
-          <p id={noteId} className={QUIET_LINE}>
-            {t('ai.replaces')}
-          </p>
-        ) : null}
-        {cards.length > 0 ? (
-          <ul
-            aria-label={t('ai.cards')}
-            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4"
-          >
-            {cards.map((suggestion, index) => (
-              <li
-                key={index}
-                data-testid="suggestion"
-                className={`${cardClass()} flex flex-col items-start gap-3 p-5`}
-              >
-                <h3 className="text-lg">{suggestion.name}</h3>
-                {fallback ? (
-                  <span data-field="fallback" className={slotBadgeClass}>
-                    {t('ai.fallback')}
-                  </span>
-                ) : null}
-                <p className="text-sm text-muted">{suggestion.reason}</p>
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span data-field="kcal" className={kcalPillClass}>
-                    {formatKcal(suggestion.kcal, locale)}
-                  </span>
-                  <span data-field="price" className={priceClass('lg')}>
-                    {formatVnd(suggestion.priceVnd, locale)}
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  data-action="use"
-                  aria-label={t('ai.useNamed', { name: suggestion.name })}
-                  aria-describedby={building ? noteId : undefined}
-                  className={`${buttonClass('quiet')} mt-auto`}
-                  onClick={() => {
-                    onUse(suggestion.items);
+            <div className="flex max-w-(--container-prose) flex-col gap-1">
+              <label htmlFor={sliderId} className="text-sm font-medium">
+                {t('ai.target')}
+              </label>
+              <div className="flex flex-wrap items-center gap-x-4">
+                <input
+                  id={sliderId}
+                  type="range"
+                  min={MIN_TARGET_KCAL}
+                  max={MAX_TARGET_KCAL}
+                  step={KCAL_STEP}
+                  value={targetKcal}
+                  aria-valuetext={formatKcal(targetKcal, locale)}
+                  className="h-11 min-w-0 grow basis-48 cursor-pointer accent-brand"
+                  onChange={(event) => {
+                    onTarget(Number(event.target.value));
                   }}
-                >
-                  {t('ai.use')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+                />
+                <span data-field="target" className="font-semibold whitespace-nowrap tabular-nums">
+                  {formatKcal(targetKcal, locale)}
+                </span>
+              </div>
+            </div>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-sm font-medium">{t('ai.diet')}</legend>
+              <div className="flex flex-wrap gap-2">
+                {DIETS.map((choice) => {
+                  const on = diet.includes(choice);
+                  return (
+                    <button
+                      key={choice}
+                      type="button"
+                      aria-pressed={on}
+                      data-diet={choice}
+                      className={`${buttonClass('quiet')} ${iconClass(on ? 'check' : 'plus')} pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft`}
+                      onClick={() => {
+                        onDiet(choice);
+                      }}
+                    >
+                      {t(`ai.diet.${choice}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <button
+              type="submit"
+              data-action="ask"
+              aria-disabled={answer.kind === 'loading' || undefined}
+              className={`${buttonClass('quiet')} self-start`}
+            >
+              {t('ai.ask')}
+            </button>
+          </form>
+          <Status answer={answer} />
+          {cards.length > 0 && building ? (
+            <p id={noteId} className={QUIET_LINE}>
+              {t('ai.replaces')}
+            </p>
+          ) : null}
+        </div>
       </div>
+      {open && cards.length > 0 ? (
+        <ul
+          aria-label={t('ai.cards')}
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4"
+        >
+          {cards.map((suggestion, index) => (
+            <li
+              key={index}
+              data-testid="suggestion"
+              className={`${cardClass()} flex flex-col items-start gap-3 p-4 wrap-anywhere sm:p-5`}
+            >
+              <h3 className="text-lg">{suggestion.name}</h3>
+              {fallback ? (
+                <span data-field="fallback" className={slotBadgeClass}>
+                  {t('ai.fallback')}
+                </span>
+              ) : null}
+              <p className="text-sm text-muted">{suggestion.reason}</p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span data-field="kcal" className={`${kcalPillClass} ${SHRINKS}`}>
+                  {formatKcal(suggestion.kcal, locale)}
+                </span>
+                <span data-field="price" className={`${priceClass('lg')} ${SHRINKS}`}>
+                  {formatVnd(suggestion.priceVnd, locale)}
+                </span>
+              </p>
+              <button
+                type="button"
+                data-action="use"
+                aria-label={t('ai.useNamed', { name: suggestion.name })}
+                aria-describedby={building ? noteId : undefined}
+                className={`${buttonClass('quiet')} mt-auto`}
+                onClick={() => {
+                  onUse(suggestion.items);
+                }}
+              >
+                {t('ai.use')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }
@@ -286,7 +287,7 @@ export function SignedOutPanel() {
   return (
     <section
       data-testid="ai-suggest"
-      className={`${panelClass} flex flex-col items-start gap-3 p-5 wrap-break-word lg:p-7`}
+      className={`${panelClass} flex flex-col items-start gap-3 p-4 wrap-break-word sm:p-5 lg:p-7`}
     >
       <h2 className="text-xl">{t('ai.title')}</h2>
       <p>{t('ai.signedOut')}</p>
