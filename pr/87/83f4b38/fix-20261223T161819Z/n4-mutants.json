@@ -1,0 +1,72 @@
+[
+ {
+  "id": "Q31",
+  "what": "the row names its items in English whatever the page's language",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{localName(ingredient, locale)}",
+  "to": "{localName(ingredient, 'en')}"
+ },
+ {
+  "id": "Q32",
+  "what": "the row names its items in the language the cards were asked in",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{localName(ingredient, locale)}",
+  "to": "{localName(ingredient, askedIn)}"
+ },
+ {
+  "id": "Q19",
+  "what": "a card drops the ×n",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{portions > 1 ? ` ×${String(portions)}` : ''}",
+  "to": "{''}"
+ },
+ {
+  "id": "Q20",
+  "what": "every card draws the first card's items",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{suggestion.items.map(({ ingredientId, portions }) => {",
+  "to": "{(cards[0] ?? suggestion).items.map(({ ingredientId, portions }) => {"
+ },
+ {
+  "id": "Q27",
+  "what": "each card draws the next card's items",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{suggestion.items.map(({ ingredientId, portions }) => {",
+  "to": "{(cards[index + 1] ?? cards[0] ?? suggestion).items.map(({ ingredientId, portions }) => {"
+ },
+ {
+  "id": "Q28",
+  "what": "×n sits on the item after the one with the portions",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{suggestion.items.map(({ ingredientId, portions }) => {",
+  "to": "{suggestion.items.map(({ ingredientId }, at) => {\n                  const portions = suggestion.items[at - 1]?.portions ?? 1;"
+ },
+ {
+  "id": "Q29",
+  "what": "×1 shown for a single portion",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "portions > 1 ?",
+  "to": "portions > 0 ?"
+ },
+ {
+  "id": "Q30",
+  "what": "the row lists its items in reverse order",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{suggestion.items.map(({ ingredientId, portions }) => {",
+  "to": "{[...suggestion.items].reverse().map(({ ingredientId, portions }) => {"
+ },
+ {
+  "id": "Q33",
+  "what": "every extra portion reads ×2",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "` ×${String(portions)}`",
+  "to": "' ×2'"
+ },
+ {
+  "id": "R1",
+  "what": "the row lists its items sorted by ingredient id",
+  "file": "apps/web/src/features/ai-suggest/SuggestPanel.tsx",
+  "from": "{suggestion.items.map(({ ingredientId, portions }) => {",
+  "to": "{[...suggestion.items].sort((a, b) => a.ingredientId.localeCompare(b.ingredientId)).map(({ ingredientId, portions }) => {"
+ }
+]
