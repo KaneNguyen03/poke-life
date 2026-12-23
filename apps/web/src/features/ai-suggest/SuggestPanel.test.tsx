@@ -320,7 +320,7 @@ describe('the suggestions panel', () => {
       [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)</g)].map(([, to, text]) => [to, text]),
     ).toEqual([
       ['/login', 'Sign in'],
-      ['/', 'Try the demo'],
+      ['/', 'Try the demo on the menu'],
     ]);
     expect(solidActions(html)).toEqual([]);
     expect(html).not.toContain('type="range"');

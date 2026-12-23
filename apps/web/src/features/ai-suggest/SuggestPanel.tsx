@@ -378,7 +378,7 @@ export function SignedOutPanel() {
           {t('nav.signIn')}
         </Link>
         <Link to="/" className={buttonClass('quiet')}>
-          {t('demo.try')}
+          {t('ai.demoOnMenu')}
         </Link>
       </div>
     </section>
