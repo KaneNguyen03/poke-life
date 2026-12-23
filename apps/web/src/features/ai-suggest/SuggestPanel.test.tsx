@@ -237,6 +237,20 @@ describe('the suggestions panel', () => {
     expect(fields(panel({ answer: answered('fallback', THREE) }), 'kcal')).toHaveLength(3);
   });
 
+  it('marks the cards’ text with the language it was asked in, and says so in the page’s language after a switch', () => {
+    const switched = panel({ answer: answered('model', THREE) }, 'vi');
+    const line = 'Các gợi ý này bằng tiếng Anh. Bấm “Xem gợi ý” để hỏi lại bằng tiếng Việt.';
+
+    expect(
+      [...switched.matchAll(/<h3 [^>]*lang="(\w+)"[^>]*>Salmon bowl</g)].map(([, lang]) => lang),
+    ).toEqual(['en']);
+    expect(switched).toMatch(/<p [^>]*lang="en"[^>]*>465 kcal, for a 700 kcal target.</);
+    expect(switched).toContain(`>${line}</p>`);
+    expect(panel({ answer: answered('model', THREE) }, 'en')).not.toContain(
+      'These suggestions are in',
+    );
+  });
+
   it('warns that “Use this bowl” replaces a bowl being built, and names the bowl on each button', () => {
     const building = panel({ answer: answered('fallback', THREE), building: true });
     const noteId = /<p id="([^"]+)"[^>]*>“Use this bowl” replaces the bowl you are building.</.exec(

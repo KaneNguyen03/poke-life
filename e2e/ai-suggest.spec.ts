@@ -261,12 +261,21 @@ test.describe(
         .getByRole('button', { name: 'vi' })
         .click();
       await expect(panel.getByRole('button', { name: 'Xem gợi ý' })).toBeVisible();
+      const otherLanguage = panel.getByText(
+        'Các gợi ý này bằng tiếng Anh. Bấm “Xem gợi ý” để hỏi lại bằng tiếng Việt.',
+      );
+      await expect(otherLanguage).toBeVisible();
+      await expect(panel.getByRole('heading', { name: 'Sunny tofu' })).toHaveAttribute(
+        'lang',
+        'en',
+      );
       await page.waitForTimeout(1_000);
       expect(sent).toEqual([{ targetKcal: 600, diet: ['vegan'], locale: 'en' }]);
 
       await panel.getByRole('button', { name: 'Xem gợi ý' }).click();
       await expect.poll(() => sent.length).toBe(2);
       await expect(panel.getByRole('status')).toHaveText('Gợi ý cho 600\u00a0kcal: 1');
+      await expect(otherLanguage).toHaveCount(0);
       await panel.getByRole('button', { name: 'Xem gợi ý' }).click();
       await expect(panel.getByRole('status')).toHaveText('Đã có lỗi xảy ra. Vui lòng thử lại.');
       await page.waitForTimeout(2_000);

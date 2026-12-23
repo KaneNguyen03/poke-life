@@ -127,6 +127,7 @@ export function SuggestPanelView({
       : latest;
   const cards = answer.kind === 'answered' ? answer.suggestions : [];
   const fallback = answer.kind === 'answered' && answer.source === 'fallback';
+  const askedIn = answer.kind === 'answered' ? answer.asked.locale : locale;
   return (
     <section data-testid="ai-suggest" className="flex flex-col gap-4 wrap-break-word">
       <div className={`${panelClass} flex flex-col gap-4 p-5 lg:p-7`}>
@@ -205,6 +206,11 @@ export function SuggestPanelView({
             </button>
           </form>
           <Status answer={answer} />
+          {cards.length > 0 && askedIn !== locale ? (
+            <p className={QUIET_LINE}>
+              {t('ai.otherLanguage', { language: t(`ai.language.${askedIn}`) })}
+            </p>
+          ) : null}
           {cards.length > 0 && building ? (
             <p id={noteId} className={QUIET_LINE}>
               {t('ai.replaces')}
@@ -223,13 +229,17 @@ export function SuggestPanelView({
               data-testid="suggestion"
               className={`${cardClass()} flex flex-col items-start gap-3 p-4 wrap-anywhere sm:p-5`}
             >
-              <h3 className="text-lg">{suggestion.name}</h3>
+              <h3 lang={askedIn} className="text-lg">
+                {suggestion.name}
+              </h3>
               {fallback ? (
                 <span data-field="fallback" className={slotBadgeClass}>
                   {t('ai.fallback')}
                 </span>
               ) : null}
-              <p className="text-sm text-muted">{suggestion.reason}</p>
+              <p lang={askedIn} className="text-sm text-muted">
+                {suggestion.reason}
+              </p>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span data-field="kcal" className={`${kcalPillClass} ${SHRINKS}`}>
                   {formatKcal(suggestion.kcal, locale)}
