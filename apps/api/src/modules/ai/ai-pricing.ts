@@ -22,6 +22,13 @@ const HIGHEST_PRICE: Price = {
   output: Math.max(...Object.values(MODEL_PRICES).map((price) => price.output)),
 };
 
+/** The UTF-8 bytes of the system prompt, the message and the schema a request sends. */
+export function sentBytes(request: AiRequest): number {
+  return Buffer.byteLength(
+    JSON.stringify([request.system, request.messages, request.output_config?.format?.schema]),
+  );
+}
+
 /**
  * An upper bound of what one call can cost, computed for the request about to be sent (design §9.3's
  * worst case): a refused first attempt and a rescue, each writing `max_tokens` and reading at most
@@ -29,10 +36,7 @@ const HIGHEST_PRICE: Price = {
  * attempt's output, every token at the highest rates in the table.
  */
 export function reservationFor(request: AiRequest): number {
-  const sentBytes = Buffer.byteLength(
-    JSON.stringify([request.system, request.messages, request.output_config?.format?.schema]),
-  );
-  const input = sentBytes + API_ADDED_INPUT_TOKENS;
+  const input = sentBytes(request) + API_ADDED_INPUT_TOKENS;
   const output = request.max_tokens;
   const attempt = (read: number) => read * HIGHEST_PRICE.input + output * HIGHEST_PRICE.output;
   return attempt(input) + attempt(input + output);

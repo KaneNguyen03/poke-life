@@ -5,9 +5,9 @@ import type { Clock } from '../../common/clock.js';
 import type { AppConfig } from '../config/app-config.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AiBudget } from './ai-budget.js';
-import type { AiClient, AiResponse } from './ai-client.js';
+import type { AiClient, AiRequest, AiResponse } from './ai-client.js';
 import { AiLimits } from './ai-limits.js';
-import { MODEL_PRICES, usageOf } from './ai-pricing.js';
+import { API_ADDED_INPUT_TOKENS, MODEL_PRICES, sentBytes, usageOf } from './ai-pricing.js';
 import { AiService } from './ai.service.js';
 
 const REQUEST = bowlSuggestionsRequestSchema.parse({
@@ -33,6 +33,7 @@ export async function runSmoke(
   const own: {
     reserved?: number;
     reservationId?: string | null;
+    request?: AiRequest;
     response?: AiResponse;
     failure?: unknown;
   } = {};
@@ -44,6 +45,7 @@ export async function runSmoke(
   };
   const watched: AiClient = {
     create: async (request) => {
+      own.request = request;
       try {
         return (own.response = await client.create(request));
       } catch (error) {
@@ -60,7 +62,7 @@ export async function runSmoke(
   );
   const catalog = await prisma.ingredient.findMany();
   const seafood = new Set(catalog.filter((c) => c.tags.includes('seafood')).map((c) => c.id));
-  const { reserved, reservationId, response, failure } = own;
+  const { reserved, reservationId, request, response, failure } = own;
   const status = failure instanceof APIError ? (failure.status as number | undefined) : undefined;
   const geoRefused =
     status === 400 && failure instanceof Error && /inference_geo/i.test(failure.message);
@@ -91,12 +93,18 @@ export async function runSmoke(
     everyAttemptModelPriced: attempts.every(
       (attempt) => attempt.model !== undefined && attempt.model in MODEL_PRICES,
     ),
-    costIsEachAttemptsTokensTimesItsModelsPrice:
+    rowSettledFromThisResponse:
       usage !== null && response !== undefined && figures(usage) === figures(usageOf(response)),
   };
   return {
     checks,
     report: {
+      inputTokens: request && {
+        sentBytes: sentBytes(request),
+        allowanceForWhatTheApiAdds: API_ADDED_INPUT_TOKENS,
+        boundPerAttempt: sentBytes(request) + API_ADDED_INPUT_TOKENS,
+        realPerAttempt: attempts.map((attempt) => attempt.inputTokens),
+      },
       failure:
         failure === undefined
           ? null

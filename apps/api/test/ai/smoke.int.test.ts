@@ -58,6 +58,40 @@ describe('ai:smoke, run with the fake client', () => {
     expect(fake.calls).toHaveLength(1);
   });
 
+  it('prints the real input tokens of each attempt beside the bound’s input term per attempt', async () => {
+    fake.reply = rescued;
+    const { report } = await run();
+    const [request] = fake.calls;
+    const sentBytes = Buffer.byteLength(
+      JSON.stringify([request?.system, request?.messages, request?.output_config?.format?.schema]),
+    );
+    expect(report.inputTokens).toEqual({
+      sentBytes,
+      allowanceForWhatTheApiAdds: 2_000,
+      boundPerAttempt: sentBytes + 2_000,
+      realPerAttempt: [2_500, 2_500],
+    });
+  });
+
+  it('fails costAtMostReservation when the call cost more than it reserved', async () => {
+    fake.reply = () =>
+      message({
+        text: goodBowls(ids),
+        iterations: [attempt('message', 'claude-opus-5-5', 1_000_000, 1_200)],
+      });
+    expect(await smoke()).toEqual(['costAtMostReservation']);
+  });
+
+  it('fails everyAttemptModelPriced when an attempt ran on a model the price table lacks', async () => {
+    fake.reply = () =>
+      message({
+        text: goodBowls(ids),
+        model: 'claude-unpriced-9',
+        iterations: [attempt('fallback_message', 'claude-unpriced-9', 2_500, 1_200)],
+      });
+    expect(await smoke()).toEqual(['everyAttemptModelPriced']);
+  });
+
   it('checks the row of its own call, whatever another writer adds meanwhile', async () => {
     fake.reply = async () => {
       await schema.prisma.aiUsage.create({
