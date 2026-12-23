@@ -107,7 +107,7 @@ const SLIDER = [
 
 const QUIET_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm text-ink`;
 
-function Status({ answer }: { answer: Answer }) {
+function Status({ answer, open }: { answer: Answer; open: boolean }) {
   const { t, locale } = useI18n();
   const said =
     answer.kind === 'answered'
@@ -131,7 +131,7 @@ function Status({ answer }: { answer: Answer }) {
           changed: { text: t('ai.changed'), look: QUIET_LINE },
         }[answer.kind];
   return (
-    <p role="status" data-answer={answer.kind} className={said.look}>
+    <p role="status" data-answer={answer.kind} className={open ? said.look : 'sr-only'}>
       {said.text}
     </p>
   );
@@ -161,7 +161,7 @@ export function SuggestPanelView({
           diet.some((choice) => !latest.asked.diet.includes(choice))
         ? { kind: 'changed' }
         : { ...latest, suggestions: latest.suggestions.filter(madeOf(ingredients)) };
-  const cards = answer.kind === 'answered' ? answer.suggestions : [];
+  const cards = open && answer.kind === 'answered' ? answer.suggestions : [];
   const fallback = answer.kind === 'answered' && answer.source === 'fallback';
   const askedIn = answer.kind === 'answered' ? answer.asked.locale : locale;
   return (
@@ -179,8 +179,9 @@ export function SuggestPanelView({
         >
           {t('ai.open')}
         </button>
-        <div id={bodyId} hidden={!open} className="flex flex-col gap-5">
+        <div id={bodyId} className={open ? 'flex flex-col gap-5' : 'contents'}>
           <form
+            hidden={!open}
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
@@ -246,7 +247,7 @@ export function SuggestPanelView({
               {t('ai.ask')}
             </button>
           </form>
-          <Status answer={answer} />
+          <Status answer={answer} open={open} />
           {cards.length > 0 && askedIn !== locale ? (
             <p className={QUIET_LINE}>
               {t('ai.otherLanguage', { language: t(`ai.language.${askedIn}`) })}
@@ -259,7 +260,7 @@ export function SuggestPanelView({
           ) : null}
         </div>
       </div>
-      {open && cards.length > 0 ? (
+      {cards.length > 0 ? (
         <ul
           aria-label={t('ai.cards')}
           className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4"

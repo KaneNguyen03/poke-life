@@ -110,6 +110,16 @@ const rowsOf = (html: string) =>
         ),
       ].map(([, slug, text]) => [slug, text?.replaceAll('<!-- -->', '')]),
     );
+const insideHidden = (html: string, marker: string) => {
+  const open: boolean[] = [];
+  for (const [, closing, attributes, selfClosing] of html
+    .slice(0, html.indexOf(marker))
+    .matchAll(/<(\/?)[a-z][^\s/>]*([^>]*?)(\/?)>/g)) {
+    if (closing) open.pop();
+    else if (!selfClosing) open.push(/\shidden=""/.test(attributes ?? ''));
+  }
+  return open.includes(true);
+};
 const NAME_IN = { en: 'nameEn', vi: 'nameVi' } as const;
 const rowsFromCatalog = (suggestions: readonly BowlSuggestion[], page: Locale) =>
   suggestions.map(({ items }) =>
@@ -247,18 +257,17 @@ describe('the suggestions panel', () => {
     },
   );
 
-  it('says each answer in one status region, and keeps that region when the panel closes', () => {
+  it('says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an answer that arrives then is said', () => {
     const cards = panel({ answer: answered('fallback', THREE) });
+    const closed = panel({ open: false, answer: answered('fallback', THREE) });
 
     expect(statusOf(cards)).toEqual(['Suggestions for 700\u00a0kcal: 3']);
     expect(statusOf(panel({ answer: { kind: 'loading' } }))).toEqual(['Finding bowls…']);
-    expect(statusOf(panel({ open: false, answer: answered('fallback', THREE) }))).toEqual([
-      'Suggestions for 700\u00a0kcal: 3',
-    ]);
-    expect(panel({ open: false })).toMatch(
-      /aria-expanded="false"[^>]*>Suggest bowls for my target</,
-    );
-    expect(panel({ open: false })).toMatch(/<div id="[^"]+" hidden=""/);
+    expect(statusOf(closed)).toEqual(['Suggestions for 700\u00a0kcal: 3']);
+    expect(insideHidden(closed, '<p role="status"')).toBe(false);
+    expect(closed).toMatch(/aria-expanded="false"[^>]*>Suggest bowls for my target</);
+    expect(closed).toMatch(/<form hidden=""/);
+    expect(closed).not.toContain('data-testid="suggestion"');
   });
 
   it('takes the cards away, says so, and asks nothing when the target or a diet no longer matches what they were asked for', () => {

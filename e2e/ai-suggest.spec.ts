@@ -397,6 +397,43 @@ test.describe(
       ]);
     });
 
+    test('an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const panel = await openPanel(page);
+      const held = Promise.withResolvers<undefined>();
+      await page.route(isSuggest, async (route) => {
+        await held.promise;
+        await route.fulfill({
+          json: {
+            source: 'model',
+            suggestions: [
+              { name: 'Sunny tofu', reason: 'Light.', items: [], kcal: 612, priceVnd: 99_000 },
+            ],
+          },
+        });
+      });
+      const said = await recordAnnouncements(panel);
+      const toggle = panel.getByRole('button', { name: 'Suggest bowls for my target' });
+      const found = 'Suggestions for 600\u00a0kcal: 1';
+
+      await panel.getByRole('button', { name: 'Show suggestions' }).click();
+      await expect(panel.getByRole('status')).toHaveText('Finding bowls…');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      held.resolve(undefined);
+      await expect(panel.getByRole('status')).toHaveText(found);
+      await expect(panel.getByTestId('suggestion')).toHaveCount(0);
+      expect(await said()).toEqual(['Finding bowls…', found]);
+      await toggle.click();
+      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      await expect(panel.getByRole('status')).toHaveText(found);
+      expect(await said()).toEqual(['Finding bowls…', found]);
+    });
+
     test('at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways', async ({
       page,
       shop,
