@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../../common/clock.js';
 import { parseEnv } from '../config/config.schema.js';
 import { message } from '../../../test/ai/fake-ai-client.js';
-import { AI_CLIENT, ANTHROPIC_BASE_URL, type AiClient } from './ai-client.js';
+import { AI_CLIENT, type AiClient } from './ai-client.js';
 import { suggestionRequest } from './ai-prompt.js';
 import { AiModule } from './ai.module.js';
 
@@ -69,7 +69,7 @@ describe('the Anthropic client and the ambient environment', () => {
       {
         apiKey: 'test-key-from-app-config',
         authToken: null,
-        baseURL: ANTHROPIC_BASE_URL,
+        baseURL: 'https://api.anthropic.com',
         maxRetries: 0,
       },
     ]);
@@ -117,7 +117,7 @@ describe('the Anthropic client and the ambient environment', () => {
       })),
     ).toEqual([
       {
-        url: `${ANTHROPIC_BASE_URL}/v1/messages`,
+        url: 'https://api.anthropic.com/v1/messages',
         authorization: 'Bearer test-key-from-app-config',
         beta: 'server-side-fallback-2026-07-01',
       },
