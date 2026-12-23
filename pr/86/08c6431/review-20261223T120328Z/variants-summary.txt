@@ -1,0 +1,22 @@
+Variants of the JWT_SECRET fixture of config.test.ts (38 characters), each in the same two lines the tests use, saved with save-log.sh (gitleaks 8.30.1) under main's and the head's guard.
+Columns: group, guard, files, files refused, findings, exit
+sub     head   1406  1390  2780 exit 3
+sub     main   1406  1390  2780 exit 3
+del     head     38    37    74 exit 3
+del     main     38    37    74 exit 3
+add     head     80    79   158 exit 3
+add     main     80    80   160 exit 3
+case    head     29    29    58 exit 3
+case    main     29    29    58 exit 3
+twice   head      4     4     8 exit 3
+twice   main      4     4     8 exit 3
+longer  head      7     5    10 exit 3
+longer  main      7     5    10 exit 3
+
+sub: each position replaced by each of [a-z0-9_-] other than its own (37 x 38 = 1406). add: each of [a-z0-9_.=-] before and after (40 x 2). del: each position deleted. case: all upper, title, each letter upper (27). twice: joined plain, with -, _ and . between. longer: 7 wrappings.
+
+Differences between head and main (files refused by one guard only):
+  refused by main only: add/before_EQ.txt
+  (before_EQ = '=' added before the fixture)
+
+Saved by both guards (passes identical on main and head): sub 16 substitutions at 10 of 38 positions; del 1; longer prefix_token.txt suffix_extra.txt. Each holds a 4- or 5-letter stop word of generic-api-key (1446 in gitleaks 8.30.1); none is below the rule's entropy 3.5. With '_' as the replacement, all 38 positions are refused.

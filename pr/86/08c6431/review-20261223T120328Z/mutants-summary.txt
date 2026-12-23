@@ -1,0 +1,24 @@
+Mutants of the new [[allowlists]] entry, each alone, against the four new checks of qa.test.sh run verbatim (bin/mini.sh <guard copy>). mini.sh gives 4/4 on the head's guard and 3/4 on main's, as the full suite does.
+m01-no-caret                 3/4        red: [4 near refused]
+m02-no-dollar                3/4        red: [4 near refused]
+m03-no-anchors               3/4        red: [4 near refused]
+m04-no-regexTarget           4/4        red: 
+m05-no-targetRules           4/4        red: 
+m06-paths-like-repo          3/4        red: [2 fixture saved]
+m07-line-regex-JWT_SECRET    2/4        red: [3 shape refused] [4 near refused]
+m08-entry-removed            3/4        red: [2 fixture saved]
+m09-stopword-instead         3/4        red: [4 near refused]
+m10-regexTarget-match        3/4        red: [2 fixture saved]
+m11-regexTarget-line         3/4        red: [2 fixture saved]
+m12-case-insensitive         4/4        red: 
+m13-hyphen-wildcard          3/4        red: [4 near refused]
+m14-shape-class              3/4        red: [3 shape refused]
+m15-regexTarget-bogus        1/4        red: [2 fixture saved] [3 shape refused] [4 near refused]
+m16-targetRules-unknown      1/4        red: [2 fixture saved] [3 shape refused] [4 near refused]
+m17-match-line-JWT_SECRET    2/4        red: [3 shape refused] [4 near refused]
+main                         3/4        red: [2 fixture saved]
+
+m04 survives as an equivalent mutant: gitleaks 8.30.1 config.go parseAllowlist maps regexTarget "secret" to "", its default.
+m05 survives: no rule of the guard but generic-api-key yields the fixture as a secret; targetRules-probe.txt shows the key is read.
+m12 survives: (?i) would let an upper-case variant through; no check tries a case change (the head's case-sensitive entry refuses 29/29, variants-summary.txt).
+m15, m16: gitleaks refuses the config (unknown regexTarget, unknown target rule ID), save-log.sh exits 1.

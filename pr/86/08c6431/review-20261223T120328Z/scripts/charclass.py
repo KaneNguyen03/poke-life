@@ -1,0 +1,12 @@
+import re
+v=open('<scratch>/priv/fixture').read()
+print('len',len(v))
+print('lower',sum(c.islower() for c in v),'upper',sum(c.isupper() for c in v),'digit',sum(c.isdigit() for c in v))
+others=sorted(set(c for c in v if not c.isalnum()))
+print('other chars',others,[v.count(c) for c in others])
+meta=set('.^$*+?()[]{}|\\')
+print('regex-meta',[c for c in set(v) if c in meta])
+t=open('<scratch>/clone/scripts/qa/gitleaks-logs.toml').read()
+m=re.search(r"regexes = \['''\^(.*)\$'''\]",t)
+print('regex body equals fixture',m.group(1)==v)
+print('fixture lowercase==fixture', v.lower()==v, 'upper==', v.upper()==v)
