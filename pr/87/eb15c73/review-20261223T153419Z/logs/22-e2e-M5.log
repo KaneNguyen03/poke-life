@@ -1,0 +1,59 @@
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/ai-suggest.spec.ts:71:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab (7.4s)
+  ✓  2 [chromium] › e2e/ai-suggest.spec.ts:175:5 › AI bowl suggestions in the builder › the 4th request in a minute shows the rate-limit message once, keeps the target and diet, and is not retried (7.2s)
+  ✓  3 [chromium] › e2e/ai-suggest.spec.ts:211:5 › AI bowl suggestions in the builder › an empty answer says that no bowl fits, a model answer has no fallback badge, and a signed-out visitor is asked to sign in (4.3s)
+  ✘  4 [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, offers that card whole and loads what it shows, and offers no card that is still unknown (3.5s)
+  ✓  5 [chromium] › e2e/ai-suggest.spec.ts:330:5 › AI bowl suggestions in the builder › a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried (7.8s)
+  ✓  6 [chromium] › e2e/ai-suggest.spec.ts:400:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens (3.7s)
+  ✓  7 [chromium] › e2e/ai-suggest.spec.ts:437:5 › AI bowl suggestions in the builder › at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways (4.2s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, offers that card whole and loads what it shows, and offers no card that is still unknown 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "Finding bowls…",
+        "Suggestions for 600 kcal: 1",
+        "Finding bowls…",
+    +   "No bowl on the menu fits 600 kcal with this diet right now. Try another target or diet.",
+        "Suggestions for 600 kcal: 1",
+      ]
+
+      320 |       ]);
+      321 |       expect(reads).toBe(1);
+    > 322 |       expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+          |                            ^
+      323 |       await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+      324 |       await expect(
+      325 |         page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:322:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-9d8bf--card-that-is-still-unknown-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-9d8bf--card-that-is-still-unknown-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-9d8bf--card-that-is-still-unknown-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-9d8bf--card-that-is-still-unknown-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-9d8bf--card-that-is-still-unknown-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, offers that card whole and loads what it shows, and offers no card that is still unknown 
+  6 passed (46.1s)
+[WebServer] (node:3238490) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
