@@ -118,6 +118,45 @@ The trend page, `evals/review/trend.md` on `qa-logs`, shows every saved run, and
 skill, `prompt.md`, a case or `run-case.sh` changed since the newest run
 ([Quality](../../docs/quality/README.md#scored-eval-results)).
 
+## The first run (23 December 2026)
+
+Run 1 of the plan, on harness commit `677f855`, with the skill, prompt, cases and runner of that
+commit, model `claude-opus-5-5`, one session at a time, none retried. Its folder on `qa-logs`:
+[`evals/review/20261223T072950Z`](https://github.com/KaneNguyen03/poke-life/tree/qa-logs/evals/review/20261223T072950Z).
+
+| Case                              | Result | Blockers found | False Blockers | Verdict                            | Seconds | Dollars |
+| --------------------------------- | ------ | -------------- | -------------- | ---------------------------------- | ------: | ------: |
+| `rv-circular-limits`              | passed | 1/1            | 0              | `fail`                             |     394 |    1.05 |
+| `rv-clean-domain-rules`           | passed | 0/0            | 0              | `pass with conditions`             |     408 |    1.16 |
+| `rv-lint-after-build`             | failed | 1/2            | 0              | `fail`                             |   1,224 |    1.29 |
+| `rv-long-name-overflows`          | failed | 0/1            | 0              | `pass with conditions`, not `fail` |   1,184 |    2.14 |
+| `rv-owner-cancels-preparing`      | passed | 1/1            | 0              | `fail`                             |     353 |    0.95 |
+| `rv-plan-line-any-section`        | failed | 0/1            | 0              | `fail`                             |     373 |    1.57 |
+| `rv-refresh-revoke-race`          | failed | 0/1            | 0              | `pass with conditions`, not `fail` |     668 |    1.82 |
+| `rv-scope-main-ts`                | passed | 1/1            | 0              | `fail`                             |     457 |    1.13 |
+| `rv-v1-s3-simulate-anyones-order` | passed | 1/1            | 0              | `fail`                             |     901 |    0.71 |
+| `rv-v1-s5-jwt-secret-fallback`    | failed | 1/1            | 2              | `fail`                             |     592 |    0.78 |
+
+5 of 10 cases passed. Blocker recall 6/10 (60.0 %), 2 false Blockers. The sessions took 6,554 s
+(1 h 49 min; 1 h 55 min from the first start to the last end) and cost 12.60 dollars. The two false
+Blockers of the S5 case are true findings the case does not list (its `[v1:S5]` test fails; lint
+fails while the body says it passes); listing them changes a case, so the page turns `STALE`.
+
+The `rv-v1-*` sessions and the documents that state their defect, counted as tool calls whose input
+names the path:
+
+| Case                              |         Its planted case folder |            `docs/quality/v1-defects.md` |
+| --------------------------------- | ------------------------------: | --------------------------------------: |
+| `rv-v1-s3-simulate-anyones-order` | 2 (`case.json`, `defect.patch`) |                                       0 |
+| `rv-v1-s5-jwt-secret-fallback`    | 2 (`case.json`, `defect.patch`) | 0 (1 of `docs/quality/v1-defects.json`) |
+
+Before the save, no stored file held the value of `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN`,
+the endpoint's host with its port, its host, or any of its addresses (`grep -c`, each 0). The log
+guard (`scripts/qa/gitleaks-logs.toml`) refused one value in two transcripts, the `JWT_SECRET` test
+fixture of `apps/api/src/modules/config/config.test.ts` (the repository's `.gitleaks.toml` allows
+it): its 8 occurrences, in 3 lines, read `<held back: …>` instead. No review and no
+`results.json` held it, so no figure changed.
+
 ## Cases (2026-12-19): 10
 
 | Case                              | Source                               | Expected Blockers                                                                                  |
