@@ -51,8 +51,8 @@ const answered = (
 const THREE = [
   card('Salmon bowl', 465, 90_000),
   card('Tuna bowl', 700, 180_000, [
-    { ingredientId: RICE.id, portions: 2 },
     { ingredientId: SALMON.id, portions: 1 },
+    { ingredientId: RICE.id, portions: 2 },
     { ingredientId: EDAMAME.id, portions: 1 },
   ]),
   card('Tofu bowl', 690, 120_000, [
