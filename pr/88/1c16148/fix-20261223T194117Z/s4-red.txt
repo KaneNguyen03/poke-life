@@ -1,0 +1,107 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (3.596158ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (320.234955ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (255.90578ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (248.541143ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (241.599066ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (244.574904ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (358.87298ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (244.822064ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (245.628304ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (288.958368ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (326.925433ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (216.533795ms)
+  ✔ refuses when it cannot search the tracked files (195.891644ms)
+  ✔ refuses when compose cannot resolve the values (21.977991ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (223.529433ms)
+  ✔ matches a value as text, not as a pattern (218.614474ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (3661.08305ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✖ restores the previous tag on SIGHUP to its process group, and says so (273.541573ms)
+  ✖ restores the previous tag on SIGTERM to its process group, and says so (321.546914ms)
+  ✖ restores the previous tag on SIGINT to its process group, and says so (271.798054ms)
+  ✖ restores the previous tag when its terminal hangs up, though nothing can be printed (20315.332545ms)
+✖ infra/deploy.sh rolls back when it is interrupted during the wait (21184.716886ms)
+ℹ tests 20
+ℹ suites 2
+ℹ pass 16
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25026.475826
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:180:5
+✖ restores the previous tag on SIGHUP to its process group, and says so (273.541573ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 1
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:194:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:180:5
+✖ restores the previous tag on SIGTERM to its process group, and says so (321.546914ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 1
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:194:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:180:5
+✖ restores the previous tag on SIGINT to its process group, and says so (271.798054ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 1
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:194:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:208:3
+✖ restores the previous tag when its terminal hangs up, though nothing can be printed (20315.332545ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(await until(() => callsOf(dir).at(-1) === LOCAL_API_WAIT('local-good')))
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:219:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

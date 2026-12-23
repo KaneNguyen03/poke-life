@@ -1,0 +1,31 @@
+== before N5 (test file at e2d8970)
+Q13 | rollback restores the failed tag | exit=1 fail=4 | red
+Q14 | .current written before readiness | exit=1 fail=4 | red
+Q15 | no --wait on the new API | exit=1 fail=4 | red
+Q16 | migrate after the restart | exit=0 fail=0 | SURVIVED
+Q17 | cloudflared started for local-* | exit=0 fail=0 | SURVIVED
+Q18 | local-* pulls from the registry | exit=1 fail=4 | red
+Q19 | a rollback exits 0 | exit=1 fail=3 | red
+deploy.sh restored: same as HEAD
+== with N5
+Q13 | rollback restores the failed tag | exit=1 fail=6 | red
+Q14 | .current written before readiness | exit=1 fail=7 | red
+Q15 | no --wait on the new API | exit=1 fail=8 | red
+Q16 | migrate after the restart | exit=1 fail=3 | red
+Q17 | cloudflared started for local-* | exit=1 fail=1 | red
+Q18 | local-* pulls from the registry | exit=1 fail=8 | red
+Q19 | a rollback exits 0 | exit=1 fail=4 | red
+P1 | refusal never called | exit=1 fail=15 | red
+P2 | ANTHROPIC_API_KEY not a secret | exit=1 fail=1 | red
+P3 | git grep error lets it through | exit=1 fail=1 | red
+P4 | value printed in the message | exit=1 fail=11 | red
+P5 | compose failure lets it through | exit=1 fail=1 | red
+P6 | empty values not skipped | exit=1 fail=1 | red
+P7 | git grep as a pattern (no -F) | exit=1 fail=1 | red
+T1 | no trap on HUP | exit=1 fail=2 | red
+T2 | no trap on TERM | exit=1 fail=1 | red
+T3 | output kept on a dead terminal | exit=1 fail=1 | red
+deploy.sh restored: same as HEAD
+ M infra/test/deploy.test.mjs
+
+[exited with code 0]

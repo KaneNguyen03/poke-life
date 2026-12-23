@@ -1,0 +1,74 @@
+▶ release.yml publishes only a v<number>.<number>.<number> tag on main
+  ✖ checks the tag before it builds, logs in or pushes (2.4306ms)
+  ✔ passes v1.2.3 on a commit of main (main) (4.678719ms)
+  ✔ passes v10.0.12 on a commit of main (old) (4.750959ms)
+  ✔ fails vnext, saying the form (2.754998ms)
+  ✔ fails v1.2, saying the form (2.691199ms)
+  ✔ fails v1.2.3-rc.1, saying the form (2.905759ms)
+  ✔ fails v1.2.3.4, saying the form (3.266399ms)
+  ✔ fails version1.2.3, saying the form (3.521038ms)
+  ✔ fails v1.x.3, saying the form (5.519438ms)
+  ✔ fails v1.2.3 on a commit that is not on main, saying so (5.988558ms)
+✖ release.yml publishes only a v<number>.<number>.<number> tag on main (40.916624ms)
+ℹ tests 10
+ℹ suites 1
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 196.460643
+
+✖ failing tests:
+
+test at infra/test/release.test.mjs:58:3
+✖ checks the tag before it builds, logs in or pushes (2.4306ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /fetch-depth: 0/. Input:
+  
+  '\n' +
+    '  publish:\n' +
+    "    if: github.ref_type == 'tag'\n" +
+    '    runs-on: ubuntu-24.04-arm\n' +
+    '    timeout-minutes: 30\n' +
+    '    permissions:\n' +
+    '      contents: read\n' +
+    '      packages: write\n' +
+    '    env:\n' +
+    '      IMAGE: ghcr.io/kanenguyen03/poke-life-api:${{ github.ref_name }}\n' +
+    '    steps:\n' +
+    '      - uses: actions/checkout@v5\n' +
+    '        with:\n' +
+    '          persist-credentials: false\n' +
+    '      - name: The tag is v<number>.<number>.<number> on main\n' +
+    '        run: |\n' +
+    '          if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then\n' +
+    '            echo "::error::the tag is not v<number>.<number>.<number>, so nothing is published"\n' +
+    '            exit 1\n' +
+    '          fi\n' +
+    '          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then\n' +
+    '            echo "::error::the tagged commit is not on main, so nothing is published"\n' +
+    '            exit 1\n' +
+    '          fi\n' +
+    '      - run: docker build --file apps/api/Dockerfile --tag "$IMAGE" .\n' +
+    '      - run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin\n' +
+    '        env:\n' +
+    '          GITHUB_TOKEN: ${{ github.token }}\n' +
+    '      - run: docker push "$IMAGE"\n'
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/release.test.mjs:63:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\n  publish:\n    if: github.ref_type == \'tag\'\n    runs-on: ubuntu-24.04-arm\n    timeout-minutes: 30\n    permissions:\n      contents: read\n      packages: write\n    env:\n      IMAGE: ghcr.io/kanenguyen03/poke-life-api:${{ github.ref_name }}\n    steps:\n      - uses: actions/checkout@v5\n        with:\n          persist-credentials: false\n      - name: The tag is v<number>.<number>.<number> on main\n        run: |\n          if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then\n            echo "::error::the tag is not v<number>.<number>.<number>, so nothing is published"\n            exit 1\n          fi\n          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then\n            echo "::error::the tagged commit is not on main, so nothing is published"\n            exit 1\n          fi\n      - run: docker build --file apps/api/Dockerfile --tag "$IMAGE" .\n      - run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n      - run: docker push "$IMAGE"\n',
+    expected: /fetch-depth: 0/,
+    operator: 'match',
+    diff: 'simple'
+  }

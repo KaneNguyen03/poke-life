@@ -1,0 +1,13 @@
+$ bash -c state () 
+{ 
+    echo "infra/.current=$(cat infra/.current 2> /dev/null || echo none)";
+    scripts/docker.sh inspect --format 'container {{.Name}} runs {{.Config.Image}} state {{.State.Status}} health {{.State.Health.Status}}' poke-life-rehearsal-api-1;
+    curl -s -o /dev/null -w 'readyz %{http_code}\n' http://127.0.0.1:3000/api/v1/readyz
+}; state; scripts/docker.sh image inspect --format '{{index .RepoTags 0}} id {{.Id}}' ghcr.io/kanenguyen03/poke-life-api:local-good ghcr.io/kanenguyen03/poke-life-api:local-bad; scripts/docker.sh inspect --format 'container image id {{.Image}}' poke-life-rehearsal-api-1
+infra/.current=local-good
+container /poke-life-rehearsal-api-1 runs ghcr.io/kanenguyen03/poke-life-api:local-good state running health healthy
+readyz 200
+ghcr.io/kanenguyen03/poke-life-api:local-good id sha256:f653c4c5b4c77c30578feb62dba537fa335bb588367f779c1e2c9d219562f802
+ghcr.io/kanenguyen03/poke-life-api:local-bad id sha256:db46be0e3ef03467160edaadf215170fa05d07a79afbdc18c248d7ead4d07a4d
+container image id sha256:f653c4c5b4c77c30578feb62dba537fa335bb588367f779c1e2c9d219562f802
+exit=0

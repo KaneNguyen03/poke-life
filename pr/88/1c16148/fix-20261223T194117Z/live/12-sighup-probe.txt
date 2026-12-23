@@ -1,0 +1,56 @@
+$ sighup_probe
+deploy.sh pid 3310335, process group 3310335, this shell's group 3305376
+before the signal:
+infra/.current=local-good
+container /poke-life-rehearsal-api-1 runs ghcr.io/kanenguyen03/poke-life-api:local-bad state running health starting
+readyz 503
+SIGHUP to process group 3310335 at 19:28:26
+deploy.sh ended 7 s after the signal
+-- its output:
+ Container poke-life-rehearsal-db-1 Running 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-run-eaa23608a579 Creating 
+ Container poke-life-rehearsal-api-run-eaa23608a579 Created 
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+
+4 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+npm notice
+npm notice New major version of npm available! 11.20.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+ Container poke-life-rehearsal-db-1 Running 
+ Container poke-life-rehearsal-api-1 Recreate 
+ Container poke-life-rehearsal-api-1 Recreated 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-1 Starting 
+ Container poke-life-rehearsal-api-1 Started 
+ Container poke-life-rehearsal-api-1 Waiting 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+deploy: local-bad was interrupted by SIGHUP; restoring local-good
+ Container poke-life-rehearsal-db-1 Running 
+ Container poke-life-rehearsal-api-1 Recreate 
+ Container poke-life-rehearsal-api-1 Recreated 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-1 Starting 
+ Container poke-life-rehearsal-api-1 Started 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-api-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-1 Healthy 
+deploy: local-bad was interrupted by SIGHUP; local-good is restored and infra/.current still reads local-good
+-- after:
+infra/.current=local-good
+container /poke-life-rehearsal-api-1 runs ghcr.io/kanenguyen03/poke-life-api:local-good state running health healthy
+readyz 200
+exit=0

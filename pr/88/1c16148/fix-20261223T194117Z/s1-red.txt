@@ -1,0 +1,115 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (2.217959ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (29.614068ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (51.98262ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (114.965995ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (56.326698ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (38.516505ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (32.267267ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (25.87947ms)
+  ✖ refuses the published value written with a colon, as YAML writes it, as compose reads it (43.608383ms)
+  ✖ refuses the published value written with double quotes and an inline comment, as compose reads it (39.484505ms)
+  ✖ refuses the published value written with two variables put together, as compose reads it (68.686013ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (69.699253ms)
+  ✔ refuses when it cannot search the tracked files (37.725465ms)
+  ✖ refuses when compose cannot resolve the values (212.767517ms)
+  ✔ accepts random secrets and goes on to Docker (137.356626ms)
+  ✔ matches a value as text, not as a pattern (293.493925ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (1258.644388ms)
+ℹ tests 16
+ℹ suites 1
+ℹ pass 12
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1477.700661
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:105:5
+✖ refuses the published value written with a colon, as YAML writes it, as compose reads it (43.608383ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: JWT_SECRET is a value published/m. Input:
+  
+  ''
+  
+      at assertRefused (file://<checkout>/infra/test/deploy.test.mjs:77:10)
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:106:7)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /^deploy: JWT_SECRET is a value published/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:105:5
+✖ refuses the published value written with double quotes and an inline comment, as compose reads it (39.484505ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: JWT_SECRET is a value published/m. Input:
+  
+  ''
+  
+      at assertRefused (file://<checkout>/infra/test/deploy.test.mjs:77:10)
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:106:7)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /^deploy: JWT_SECRET is a value published/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:105:5
+✖ refuses the published value written with two variables put together, as compose reads it (68.686013ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: JWT_SECRET is a value published/m. Input:
+  
+  ''
+  
+      at assertRefused (file://<checkout>/infra/test/deploy.test.mjs:77:10)
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:106:7)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /^deploy: JWT_SECRET is a value published/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:121:3
+✖ refuses when compose cannot resolve the values (212.767517ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: compose cannot resolve/m. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:124:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /^deploy: compose cannot resolve/m,
+    operator: 'match',
+    diff: 'simple'
+  }

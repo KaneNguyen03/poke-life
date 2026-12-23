@@ -1,0 +1,53 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (6.486757ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (417.521486ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (361.954038ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (336.445771ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (386.478024ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (278.437925ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (411.82777ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (318.714342ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (328.392336ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (299.011953ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (363.279197ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (382.269627ms)
+  ✔ refuses when it cannot search the tracked files (298.626953ms)
+  ✔ refuses when compose cannot resolve the values (31.001223ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (361.876838ms)
+  ✔ matches a value as text, not as a pattern (485.370529ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (5076.434925ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (495.615723ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (548.549935ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (486.862368ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (526.569747ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (2060.125051ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (55.715169ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (47.660254ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (50.467292ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (58.588807ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (41.386377ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (39.283738ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (53.03609ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (348.407926ms)
+▶ release.yml publishes only a v<number>.<number>.<number> tag on main
+  ✔ checks the tag before it builds, logs in or pushes (1.52784ms)
+  ✔ passes v1.2.3 on a commit of main (main) (5.035917ms)
+  ✔ passes v10.0.12 on a commit of main (old) (4.401078ms)
+  ✔ fails vnext, saying the form (3.034638ms)
+  ✔ fails v1.2, saying the form (2.641279ms)
+  ✔ fails v1.2.3-rc.1, saying the form (2.418238ms)
+  ✔ fails v1.2.3.4, saying the form (4.656598ms)
+  ✔ fails version1.2.3, saying the form (2.843279ms)
+  ✔ fails v1.x.3, saying the form (3.191158ms)
+  ✔ fails v1.2.3 on a commit that is not on main, saying so (6.102636ms)
+✔ release.yml publishes only a v<number>.<number>.<number> tag on main (38.192579ms)
+ℹ tests 37
+ℹ suites 4
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7916.077582

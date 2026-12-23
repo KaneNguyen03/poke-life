@@ -1,0 +1,41 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (4.284799ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (448.678789ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (243.428787ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (424.642877ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (944.742478ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (596.982292ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (406.756764ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (571.406301ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (219.789756ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (421.375399ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (316.376239ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (344.115469ms)
+  ✔ refuses when it cannot search the tracked files (451.921986ms)
+  ✔ refuses when compose cannot resolve the values (20.598152ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (251.715624ms)
+  ✔ matches a value as text, not as a pattern (270.658256ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (5944.607923ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (502.932407ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (470.727699ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (270.332817ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (648.606231ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1894.000114ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (112.128637ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (64.727175ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (63.187416ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (76.46957ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (56.279059ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (116.783395ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (58.666178ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (549.01511ms)
+ℹ tests 27
+ℹ suites 3
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8681.252713
