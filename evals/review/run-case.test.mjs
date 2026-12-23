@@ -36,7 +36,7 @@ const HOST = 'made-up-endpoint.invalid';
 const TOKEN = 'made-up-token-0123456789abcdef';
 const IPV4 = '203.0.113.7';
 const IPV6 = '2001:db8::7';
-const SECRETS = [URL_VALUE, HOST_PORT, HOST, TOKEN];
+const SECRETS = [URL_VALUE, HOST_PORT, HOST, TOKEN, IPV4, IPV6];
 const ID = 'rv-fixture';
 
 const git = (dir, ...args) =>
@@ -154,7 +154,7 @@ const waitFor = (file, ms) => {
   for (let t = 0; t < ms && !existsSync(file); t += 100) pause(100);
 };
 
-test('a clean session: one case folder, every value replaced, none printed', () => {
+test('a clean session: one case folder, every value and resolved address replaced, none printed', () => {
   const r = runCase();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(readdirSync(r.store), [ID]);
@@ -168,6 +168,10 @@ test('a clean session: one case folder, every value replaced, none printed', () 
     'transcript.jsonl',
   ]);
   assert.deepEqual(leaks(r.store), []);
+  assert.match(
+    readFileSync(join(r.dest, 'stderr.txt'), 'utf8'),
+    /<model endpoint>:8443, then \[<model endpoint>\]:8443/,
+  );
   for (const v of SECRETS)
     assert.ok(!(r.stdout + r.stderr).includes(v), 'the runner printed a value');
   const meta = JSON.parse(readFileSync(join(r.dest, 'meta.json'), 'utf8'));

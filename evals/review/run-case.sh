@@ -14,6 +14,8 @@ from="$(field base)"; head="$(field head)"; planted="$(field planted)"
 turns="$(field max_turns)"; secs="$(field timeout_seconds)"
 blob() { git -C "$repo" hash-object --no-filters -- "$1"; }
 claude_bin="$(readlink -f "$(command -v claude)")"
+endpoint="$(node -e 'try { process.stdout.write(new URL(process.env.ANTHROPIC_BASE_URL).hostname) } catch {}')"
+addresses="$([ -z "$endpoint" ] || { getent ahosts "$endpoint" || true; } | awk '{ print $1 }' | sort -u | tr '\n' ' ')"
 base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
 trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
 trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
@@ -68,7 +70,7 @@ if [ ! -e "$stage/exit.txt" ] && { [ "$ended" != success ] || [ "$(result is_err
 fi
 result total_cost_usd > "$stage/cost.txt"
 for f in review.md probe.md; do [ ! -f "$base/out/$f" ] || cp "$base/out/$f" "$stage/$f"; done
-if ! node - "$stage" "$base" <<'EOF'
+if ! RUN_CASE_ADDRESSES="$addresses" node - "$stage" "$base" <<'EOF'
 const { readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join, relative } = require('node:path');
 const [dest, base] = process.argv.slice(2);
@@ -88,6 +90,8 @@ if (url) {
   if (parsed?.host) values.push(['the host and port of ANTHROPIC_BASE_URL', parsed.host, '<model endpoint>']);
   if (parsed?.hostname) values.push(['the host of ANTHROPIC_BASE_URL', parsed.hostname, '<model endpoint>']);
 }
+for (const a of (process.env.RUN_CASE_ADDRESSES ?? '').split(' ').filter(Boolean))
+  values.push(['an address the host of ANTHROPIC_BASE_URL resolves to', a, '<model endpoint>']);
 const paths = [base, dest, process.env.HOME ?? ''].filter((p) => p.length > 1).map((p) => [p, p, '<host path>']);
 const order = (list) => [...list].sort((a, b) => b[1].length - a[1].length);
 const files = readdirSync(dest, { withFileTypes: true, recursive: true })

@@ -93,8 +93,11 @@ commit, the blob ids of the runner, the skill and the prompt, the model, the ima
 the start) and, when the session did not end cleanly (a non-zero exit, the time limit, the turn
 limit, any result but `success`), `exit.txt`. Before anything is kept, the values of
 `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_API_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`, the value of
-`ANTHROPIC_BASE_URL`, its host with its port and its host alone, the run's temporary path and the
-server user's home are replaced in every stored file. All of this happens in a folder outside the
+`ANTHROPIC_BASE_URL`, its host with its port, its host alone and every address the host resolves
+to when the run starts (IPv4 and IPv6, never printed), the run's temporary paths and the server
+user's home are replaced in every stored file. A value split across lines, base64, a JSON or URL
+escape, another letter case or UTF-16 text passes the redaction; reading the store before the save
+is the check for those. All of this happens in a folder outside the
 store: the case folder enters the store in one rename, only after the check found none of those
 values. When a value is still found, a step fails or a signal stops the runner, it exits non-zero
 and the store gets no folder for that case.
