@@ -104,7 +104,10 @@ Every kept file, the list of file names and `not-kept.txt` are scanned by gitlea
 under a neutral name, because gitleaks skips paths it takes for binaries (`*.png`, `*.gif`,
 `*.svg`, `package-lock.json`, `node_modules/` and more, in any case): text named `notes.gif` is
 scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<id>.log`,
-`failed-jobs.log`) keeps its name for the one relaxation in `scripts/qa/gitleaks-logs.toml`.
+`failed-jobs.log`) keeps its name for the first of the two relaxations in
+`scripts/qa/gitleaks-logs.toml`. The second, its last `[[allowlists]]` entry, allows the
+`JWT_SECRET` fixture of `config.test.ts` by its exact value in any log: a made-up value the
+repository itself publishes, which #81's first review-eval run found in two transcripts.
 The archive scripts write run logs as text (NUL bytes and invalid UTF-8 removed), so a 5 MB cut
 through a character, or a test that printed a binary byte, does not cost the log.
 
@@ -172,7 +175,8 @@ line is split by one about once in 3,200 times. The other is gitleaks' default a
 `false` or `abcdefghijklmnopqrstuvwxyz`, or ends with `null`: about once in 280,000 to 1.3 million
 times for a random provider token, but every time for a host named `true…`. Nor does it promise to
 refuse a value whose rule's keyword falls in another chunk, an entropy match in a run log (the
-relaxation), or anything no rule describes.
+first relaxation), the `JWT_SECRET` fixture of `config.test.ts` (the second), or anything no rule
+describes.
 
 | Record | Kept |
 | --- | --- |
