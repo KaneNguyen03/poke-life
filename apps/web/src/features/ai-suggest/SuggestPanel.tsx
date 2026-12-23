@@ -6,9 +6,17 @@ import {
   type BowlSuggestionsRequest,
   type BowlSuggestionsView,
   type Diet,
+  type IngredientView,
 } from '@poke-life/contracts';
 import type { Selection } from '@poke-life/domain';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
@@ -24,6 +32,8 @@ import {
 } from '../../shared/ui/classes.js';
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
+import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
+import { localName } from '../bowl-builder/violations.js';
 import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 
 const KCAL_STEP = 25;
@@ -59,6 +69,7 @@ export interface PanelView {
   diet: readonly Diet[];
   answer: Answer;
   building: boolean;
+  ingredients: readonly IngredientView[];
 }
 
 export interface PanelActions {
@@ -71,7 +82,20 @@ export interface PanelActions {
 
 const WRAPS = 'flex-wrap justify-center text-center';
 
-const NARROW = '@max-xs:px-3';
+const NARROW = '@max-xs:px-3 @max-xs:text-sm';
+
+const SLIDER = [
+  'h-11 min-w-0 grow basis-48 cursor-pointer appearance-none bg-transparent',
+  '[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full',
+  '[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-brand)_var(--filled),var(--color-line-strong)_var(--filled))]',
+  '[&::-webkit-slider-thumb]:-mt-2.25 [&::-webkit-slider-thumb]:size-6 [&::-webkit-slider-thumb]:appearance-none',
+  '[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-surface',
+  '[&::-webkit-slider-thumb]:bg-brand [&::-webkit-slider-thumb]:shadow-(--shadow-sm)',
+  '[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-line-strong',
+  '[&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-brand',
+  '[&::-moz-range-thumb]:size-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2',
+  '[&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-brand',
+].join(' ');
 
 const QUIET_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm text-ink`;
 
@@ -111,6 +135,7 @@ export function SuggestPanelView({
   diet,
   answer: latest,
   building,
+  ingredients,
   onToggle,
   onTarget,
   onDiet,
@@ -166,7 +191,12 @@ export function SuggestPanelView({
                   step={KCAL_STEP}
                   value={targetKcal}
                   aria-valuetext={formatKcal(targetKcal, locale)}
-                  className="h-11 min-w-0 grow basis-48 cursor-pointer accent-brand"
+                  style={
+                    {
+                      '--filled': `${String(((targetKcal - MIN_TARGET_KCAL) / (MAX_TARGET_KCAL - MIN_TARGET_KCAL)) * 100)}%`,
+                    } as CSSProperties
+                  }
+                  className={SLIDER}
                   onChange={(event) => {
                     onTarget(Number(event.target.value));
                   }}
@@ -202,7 +232,7 @@ export function SuggestPanelView({
               type="submit"
               data-action="ask"
               aria-disabled={answer.kind === 'loading' || undefined}
-              className={`${buttonClass('quiet')} ${NARROW} self-start`}
+              className={`${buttonClass('brand-quiet')} ${iconClass('arrow', 'after')} ${WRAPS} ${NARROW} self-start`}
             >
               {t('ai.ask')}
             </button>
@@ -231,7 +261,7 @@ export function SuggestPanelView({
               data-testid="suggestion"
               className={`${cardClass()} flex flex-col items-start gap-3 p-4 sm:p-5`}
             >
-              <h3 lang={askedIn} className="text-lg">
+              <h3 lang={askedIn} className="font-display text-lg font-semibold tracking-snug">
                 {suggestion.name}
               </h3>
               {fallback ? (
@@ -239,9 +269,27 @@ export function SuggestPanelView({
                   {t('ai.fallback')}
                 </span>
               ) : null}
-              <p lang={askedIn} className="text-sm text-muted">
-                {suggestion.reason}
-              </p>
+              {fallback ? null : (
+                <p lang={askedIn} className="text-sm text-muted">
+                  {suggestion.reason}
+                </p>
+              )}
+              <ul aria-label={t('ai.items')} className="flex flex-wrap gap-x-3 gap-y-2">
+                {suggestion.items.map(({ ingredientId, portions }) => {
+                  const ingredient = ingredients.find(({ id }) => id === ingredientId);
+                  return ingredient ? (
+                    <li
+                      key={ingredientId}
+                      data-slug={ingredient.slug}
+                      className="flex items-center gap-2 text-sm font-medium"
+                    >
+                      <IngredientDrawing slug={ingredient.slug} tinted className="size-10" />
+                      {localName(ingredient, locale)}
+                      {portions > 1 ? ` ×${String(portions)}` : ''}
+                    </li>
+                  ) : null;
+                })}
+              </ul>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span data-field="kcal" className={`${kcalPillClass} ${WRAPS}`}>
                   {formatKcal(suggestion.kcal, locale)}
@@ -273,10 +321,12 @@ export function SuggestPanelView({
 function Asker({
   client,
   building,
+  ingredients,
   onUse,
 }: {
   client: ApiClient;
   building: boolean;
+  ingredients: readonly IngredientView[];
   onUse: PanelActions['onUse'];
 }) {
   const { locale } = useI18n();
@@ -292,6 +342,7 @@ function Asker({
       diet={diet}
       answer={answer}
       building={building}
+      ingredients={ingredients}
       onToggle={() => {
         setOpen(!open);
       }}
@@ -338,9 +389,11 @@ const UNKNOWN_SESSION: SessionState = { status: 'unknown' };
 
 export function SuggestPanel({
   building,
+  ingredients,
   onUse,
 }: {
   building: boolean;
+  ingredients: readonly IngredientView[];
   onUse: PanelActions['onUse'];
 }) {
   const client = clientFor('customer');
@@ -350,5 +403,13 @@ export function SuggestPanel({
   const session = useSyncExternalStore(client.subscribe, client.getState, () => UNKNOWN_SESSION);
   if (session.status === 'unknown') return null;
   if (session.status === 'signed-out') return <SignedOutPanel />;
-  return <Asker key={session.user.id} client={client} building={building} onUse={onUse} />;
+  return (
+    <Asker
+      key={session.user.id}
+      client={client}
+      building={building}
+      ingredients={ingredients}
+      onUse={onUse}
+    />
+  );
 }

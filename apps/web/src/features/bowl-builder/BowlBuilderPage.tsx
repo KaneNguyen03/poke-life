@@ -365,6 +365,7 @@ export function BowlBuilderPage() {
       ) : null}
       <SuggestPanel
         building={selection.length > 0}
+        ingredients={ingredients.data ?? []}
         onUse={(items) => {
           dispatch({ type: 'load', selection: items });
         }}

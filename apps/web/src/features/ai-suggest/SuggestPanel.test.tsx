@@ -62,6 +62,7 @@ function panel(state: Partial<PanelView> = {}, locale: Locale = 'en') {
         diet={[]}
         answer={{ kind: 'none' }}
         building={false}
+        ingredients={INGREDIENTS}
         onToggle={noop}
         onTarget={noop}
         onDiet={noop}
@@ -187,6 +188,7 @@ describe('the suggestions panel', () => {
             diet={[]}
             answer={{ kind: 'none' }}
             building
+            ingredients={INGREDIENTS}
             onToggle={noop}
             onTarget={noop}
             onDiet={noop}
@@ -249,6 +251,38 @@ describe('the suggestions panel', () => {
     expect(panel({ answer: answered('model', THREE) }, 'en')).not.toContain(
       'These suggestions are in',
     );
+  });
+
+  it('draws each card’s ingredients with their names, sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
+    const html = panel({ answer: answered('fallback', THREE) });
+    const first = /<li data-testid="suggestion".*?<\/li><\/ul>/s.exec(html)?.[0] ?? '';
+    const items = [
+      ...first.matchAll(
+        /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/span>([^<]*)<\/li>/gs,
+      ),
+    ];
+
+    expect(items.map(([, slug, name]) => [slug, name])).toEqual([
+      ['rice', 'Sushi rice'],
+      ['salmon', 'Salmon'],
+      ['shoyu', 'Shoyu'],
+    ]);
+    expect(first).toMatch(/<h3 [^>]*class="[^"]*font-display[^"]*font-semibold/);
+    expect(html).not.toContain('kcal, for a 700 kcal target.');
+    expect(panel({ answer: answered('model', THREE) })).toContain(
+      '465 kcal, for a 700 kcal target.',
+    );
+  });
+
+  it('sets "Show suggestions" apart from the chips as the panel’s brand-quiet action with an arrow, and colours the slider’s track from the theme', () => {
+    const html = panel();
+    const submit = /<button type="submit"[^>]*>/.exec(html)?.[0] ?? '';
+    const slider = /<input[^>]*type="range"[^>]*>/.exec(html)?.[0] ?? '';
+
+    expect(submit).toMatch(/class="[^"]*border-brand[^"]*icon-arrow/);
+    expect(slider).toContain('appearance-none');
+    expect(slider).toContain('var(--color-line-strong)');
+    expect(slider).toMatch(/style="--filled:44\.4\d*%"/);
   });
 
   it('warns that “Use this bowl” replaces a bowl being built, and names the bowl on each button', () => {
