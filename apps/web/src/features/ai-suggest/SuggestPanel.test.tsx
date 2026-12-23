@@ -277,6 +277,24 @@ describe('the suggestions panel', () => {
     expect(fields(panel({ answer: answered('fallback', THREE) }), 'kcal')).toHaveLength(3);
   });
 
+  it('offers no card that names an ingredient the page does not know, and counts only the cards it offers', () => {
+    const mystery = card('Mystery bowl', 700, 150_000, [
+      ...RICE_SALMON_SHOYU,
+      { ingredientId: '00000000-0000-4000-8000-000000000999', portions: 1 },
+    ]);
+    const html = panel({ answer: answered('model', [mystery, ...THREE]) });
+
+    expect(statusOf(html)).toEqual(['Suggestions for 700\u00a0kcal: 3']);
+    expect([...html.matchAll(/<h3 [^>]*>([^<]*)</g)].map(([, name]) => name)).toEqual([
+      'Salmon bowl',
+      'Tuna bowl',
+      'Tofu bowl',
+    ]);
+    expect(statusOf(panel({ answer: answered('model', [mystery]) }))).toEqual([
+      'No bowl on the menu fits 700\u00a0kcal with this diet right now. Try another target or diet.',
+    ]);
+  });
+
   it('marks the cards’ text with the language it was asked in, and says so in the page’s language after a switch', () => {
     const switched = panel({ answer: answered('model', THREE) }, 'vi');
     const line = 'Các gợi ý này bằng tiếng Anh. Bấm “Xem gợi ý” để hỏi lại bằng tiếng Việt.';
