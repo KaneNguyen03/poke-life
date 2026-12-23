@@ -156,8 +156,10 @@ guard (`scripts/qa/gitleaks-logs.toml`) refused one value in two transcripts, th
 fixture of `apps/api/src/modules/config/config.test.ts` (the repository's `.gitleaks.toml` allows
 it): its 8 occurrences, in 3 lines, read `<held back: …>` instead. No review and no
 `results.json` held it, so no figure changed. Those 8 occurrences were replaced by hand before the
-save; the log guard now allows that one fixture value, by its exact text, so a later run needs no
-such edit.
+save; the log guard now allows that one fixture value, by its exact text, in the forms the first
+run held, so a later run that holds only those forms needs no such edit (after a keyword, the
+fixture directly followed by `.` or `=` is still refused: gitleaks reads that character into the
+value).
 
 ## Cases (2026-12-19): 10
 
