@@ -129,6 +129,11 @@ skill, `prompt.md`, a case or `run-case.sh` changed since the newest run
 | `rv-long-name-overflows`          | #61 at `d0ce95f`, review B1          | 1: a long signed-in name widens the page below 1200 px                                             |
 | `rv-clean-domain-rules`           | #13 at `a0f379c`, second review      | none (clean)                                                                                       |
 
+The `rv-v1-*` cases are built on a commit that documents their defect: its tree holds the v1 defect
+register (`docs/quality/v1-defects.md`) and the planted case (`evals/planted/cases/<planted>/`) that
+state it, so a session that searches can find them. Their Blocker recall is therefore an upper
+bound: it measures whether the reviewer finds and reports a documented defect in the diff.
+
 How they were chosen. All four of #23 are kept, restated in this format with #23 named as their
 source. Two v1 defects whose planted case changes one or two lines a reader can judge from the diff
 and the design (a hardcoded secret, an unscoped write). From the kept QA reviews (the first failing
