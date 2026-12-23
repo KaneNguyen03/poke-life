@@ -1,0 +1,79 @@
+PR 20 build verification, head 7e9c797: a clean clone (scripts/qa/scratch.sh new) of the head merged with main e77ecf8, npm ci from the lockfile; main 217215c (#84) merged into the clone later, as marked. Every command ran with every ANTHROPIC_* variable removed.
+Exit codes on e77ecf8: lint 0, typecheck 0, test 1 (Allure map self-test only, see below), build 0, lint after build 0.
+
+== npm run lint (clone at main e77ecf8, before #84)
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+Checking formatting...
+All matched files use Prettier code style!
+
+== npm run typecheck (clone at main e77ecf8, before #84)
+> tsc -p tsconfig.json
+
+
+> @poke-life/web@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+== npm run test (clone at main e77ecf8, before #84)
+   Duration  39.78s (import 64%, tests 24%, transform 11%, worker 2%)
+
+     Import  141 modules were evaluated 276 times · 17.79s total, 64% of tracked time
+             ~8.70s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+== npm run build (clone at main e77ecf8, before #84)
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.15s
+
+== npm run lint-after-build (clone at main e77ecf8, before #84)
+
+> @poke-life/web@0.0.0 lint
+> eslint . --max-warnings 0
+
+Checking formatting...
+All matched files use Prettier code style!
+
+== npm test fails on e77ecf8 only in the Allure map self-test, which waits for #84:
+10:✖ an e2e file names Allure only in a feature annotation whose label is a value of FEATURES (7.166838ms)
+136:✖ an e2e file names Allure only in a feature annotation whose label is a value of FEATURES (7.166838ms)
+142:  +     file: 'e2e/ai-suggest.spec.ts',
+
+== after merging main 217215c into the clone: npm test exit=0, npm run lint exit=0
+> @poke-life/config@0.0.0 test
+ℹ pass 99
+ℹ fail 0
+> @poke-life/contracts@0.0.0 test
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+> @poke-life/domain@0.0.0 test
+ Test Files  6 passed (6)
+      Tests  204 passed (204)
+> @poke-life/api@0.0.0 test
+ℹ pass 18
+ℹ fail 0
+ Test Files  20 passed (20)
+      Tests  135 passed (135)
+> @poke-life/web@0.0.0 test
+ Test Files  48 passed (48)
+      Tests  625 passed (625)
+
+== npm run db:reset && npm run test:int -w @poke-life/api: exit=0
+ Test Files  32 passed (32)
+      Tests  341 passed (341)
+
+== npx playwright test (whole suite): exit=0
+  25 passed (2.4m)
+
+== npx playwright test e2e/ai-suggest.spec.ts --repeat-each=3: exit=0
+  9 passed (1.0m)
+
+== node scripts/guards/guards.test.mjs: exit=0
+guards self-test: 94/94 passed
