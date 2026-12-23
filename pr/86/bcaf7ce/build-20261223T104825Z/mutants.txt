@@ -1,0 +1,39 @@
+ok   the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it
+ok   a log holding the JWT_SECRET fixture of config.test.ts is saved
+ok   a log holding another value of the fixture's shape, in the same two lines, is refused
+ok   a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it
+mutant none: 4/4 passed
+ok   the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it
+ok   a log holding the JWT_SECRET fixture of config.test.ts is saved
+ok   a log holding another value of the fixture's shape, in the same two lines, is refused
+FAIL a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it (got 3 38, want 3 40)
+mutant unanchored: 3/4 passed
+    < regexes = ['''^<fixture-or-part>$''']
+    > regexes = ['''<fixture-or-part>''']
+ok   the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it
+ok   a log holding the JWT_SECRET fixture of config.test.ts is saved
+ok   a log holding another value of the fixture's shape, in the same two lines, is refused
+FAIL a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it (got 3 13, want 3 40)
+mutant prefix-stopword: 3/4 passed
+    > paths = ['''(^|/)(run-\d+|failed-jobs)\.log$''']
+    < regexTarget = "secret"
+    < regexes = ['''^<fixture-or-part>$''']
+    > stopwords = ['<fixture-or-part>']
+ok   the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it
+ok   a log holding the JWT_SECRET fixture of config.test.ts is saved
+FAIL a log holding another value of the fixture's shape, in the same two lines, is refused (got 0 0, want 3 2)
+FAIL a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it (got 0 0, want 3 40)
+mutant line-keyword: 2/4 passed
+    < regexTarget = "secret"
+    < regexes = ['''^<fixture-or-part>$''']
+    > regexTarget = "line"
+    > regexes = ['''JWT_SECRET''']
+ok   the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it
+ok   a log holding the JWT_SECRET fixture of config.test.ts is saved
+FAIL a log holding another value of the fixture's shape, in the same two lines, is refused (got 0 0, want 3 2)
+FAIL a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it (got 0 0, want 3 40)
+mutant path-like-repo: 2/4 passed
+    > paths = ['''(^|/)(run-\d+|failed-jobs)\.log$''']
+    < regexTarget = "secret"
+    < regexes = ['''^<fixture-or-part>$''']
+    > paths = ['''(^|/)[^/]+\.txt$''']
