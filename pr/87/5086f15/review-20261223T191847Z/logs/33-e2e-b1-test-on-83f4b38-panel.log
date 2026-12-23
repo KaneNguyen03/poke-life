@@ -1,0 +1,56 @@
+$ npx playwright test e2e/ai-suggest.spec.ts -g a press before the builder
+load at start: 5.09 5.56 5.77 4/678 3208103 (waited 0s) 
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it (13.3s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('ai-suggest').getByRole('status')
+    Expected: "Suggestions for 600 kcal: 3"
+    Received: "No bowl on the menu fits 600 kcal with this diet right now. Try another target or diet."
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('ai-suggest').getByRole('status') with timeout 10000ms
+      - waiting for getByTestId('ai-suggest').getByRole('status')
+        10 × locator resolved to <p role="status" data-answer="loading" class="text-sm text-muted">Finding bowls…</p>
+           - unexpected value "Finding bowls…"
+        14 × locator resolved to <p role="status" data-answer="answered" class="icon-before icon-info flex items-start gap-1.5 text-sm text-ink">No bowl on the menu fits 600 kcal with this diet …</p>
+           - unexpected value "No bowl on the menu fits 600 kcal with this diet right now. Try another target or diet."
+
+
+      384 |
+      385 |       expect(answer.suggestions.length).toBeGreaterThan(0);
+    > 386 |       await expect(panel.getByRole('status')).toHaveText(
+          |                                               ^
+      387 |         `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`,
+      388 |       );
+      389 |       await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:386:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b0c87-the-builder-appear-after-it-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b0c87-the-builder-appear-after-it-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b0c87-the-builder-appear-after-it-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b0c87-the-builder-appear-after-it-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b0c87-the-builder-appear-after-it-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it 
+exit 1 in 20s
