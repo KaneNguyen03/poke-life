@@ -1,9 +1,4 @@
-import {
-  ingredientSchema,
-  MAX_ORDER_LINES,
-  type IngredientView,
-  type ProductView,
-} from '@poke-life/contracts';
+import { MAX_ORDER_LINES, type IngredientView, type ProductView } from '@poke-life/contracts';
 import {
   INGREDIENT_CATEGORIES,
   quoteBowl,
@@ -11,11 +6,10 @@ import {
   type IngredientCategory,
   type Violation,
 } from '@poke-life/domain';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useReducer } from 'react';
 import { useNavigate } from 'react-router';
 import { clientFor } from '../../shared/api/browser.js';
-import type { ApiClient } from '../../shared/api/client.js';
 import { formatKcal, formatVnd } from '../../shared/i18n/format.js';
 import { useI18n } from '../../shared/i18n/i18n.js';
 import { dietTagClass, maxPillClass } from '../../shared/ui/classes.js';
@@ -29,13 +23,10 @@ import { bowlLine, hasRoomFor, useCart } from '../cart/cart-store.js';
 import { menuQuery } from '../menu/MenuPage.js';
 import { RemoveButton } from './controls.js';
 import { draftReducer, type Draft, type DraftAction } from './draft.js';
+import { ingredientsQuery } from './ingredients-query.js';
 import { localName, useViolationText } from './violations.js';
 
-export const ingredientsQuery = (client: Pick<ApiClient, 'publicGet'>) =>
-  queryOptions({
-    queryKey: ['ingredients'],
-    queryFn: () => client.publicGet('/ingredients', ingredientSchema.array()),
-  });
+export { ingredientsQuery };
 
 const DIETS = ['vegan', 'vegetarian', 'seafood', 'meat'] as const;
 
@@ -365,7 +356,6 @@ export function BowlBuilderPage() {
       ) : null}
       <SuggestPanel
         building={selection.length > 0}
-        ingredients={ingredients.data ?? []}
         onUse={(items) => {
           dispatch({ type: 'load', selection: items });
         }}

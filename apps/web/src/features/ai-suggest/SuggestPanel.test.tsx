@@ -1,4 +1,7 @@
-import type { BowlSuggestion } from '@poke-life/contracts';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LOCALES, type BowlSuggestion } from '@poke-life/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -34,9 +37,13 @@ const card = (
   priceVnd,
 });
 
-const answered = (source: 'model' | 'fallback', suggestions: BowlSuggestion[]): Answer => ({
+const answered = (
+  source: 'model' | 'fallback',
+  suggestions: BowlSuggestion[],
+  locale: Locale = 'en',
+): Answer => ({
   kind: 'answered',
-  asked: { targetKcal: 700, diet: [], locale: 'en' },
+  asked: { targetKcal: 700, diet: [], locale },
   source,
   suggestions,
 });
@@ -44,12 +51,12 @@ const answered = (source: 'model' | 'fallback', suggestions: BowlSuggestion[]): 
 const THREE = [
   card('Salmon bowl', 465, 90_000),
   card('Tuna bowl', 700, 180_000, [
-    { ingredientId: RICE.id, portions: 2 },
     { ingredientId: SALMON.id, portions: 1 },
+    { ingredientId: RICE.id, portions: 2 },
     { ingredientId: EDAMAME.id, portions: 1 },
   ]),
   card('Tofu bowl', 690, 120_000, [
-    { ingredientId: EDAMAME.id, portions: 1 },
+    { ingredientId: EDAMAME.id, portions: 3 },
     { ingredientId: SHOYU.id, portions: 1 },
   ]),
 ];
@@ -95,8 +102,60 @@ const solidActions = (html: string) =>
     .map(([tag]) => tag)
     .filter((tag) => /class="([^"]*)"/.exec(tag)?.[1]?.split(' ').includes('bg-brand'))
     .map((tag) => /data-action="([^"]*)"/.exec(tag)?.[1]);
+const rowsOf = (html: string) =>
+  html
+    .split('data-testid="suggestion"')
+    .slice(1)
+    .map((one) =>
+      [
+        ...one.matchAll(
+          /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/svg><\/span>(.*?)<\/li>/gs,
+        ),
+      ].map(([, slug, text]) => [slug, text?.replaceAll('<!-- -->', '')]),
+    );
+const insideHidden = (html: string, marker: string) => {
+  const open: boolean[] = [];
+  for (const [, closing, attributes, selfClosing] of html
+    .slice(0, html.indexOf(marker))
+    .matchAll(/<(\/?)[a-z][^\s/>]*([^>]*?)(\/?)>/g)) {
+    if (closing) open.pop();
+    else if (!selfClosing) open.push(/\shidden=""/.test(attributes ?? ''));
+  }
+  return open.includes(true);
+};
+const localImports = (file: string) =>
+  [...readFileSync(file, 'utf8').matchAll(/from '(\.{1,2}\/[^']+)\.js'/g)].flatMap(([, path]) =>
+    ['.ts', '.tsx']
+      .map((extension) => resolve(dirname(file), `${path ?? ''}${extension}`))
+      .filter((candidate) => existsSync(candidate)),
+  );
+const NAME_IN = { en: 'nameEn', vi: 'nameVi' } as const;
+const rowsFromCatalog = (suggestions: readonly BowlSuggestion[], page: Locale) =>
+  suggestions.map(({ items }) =>
+    items.map(({ ingredientId, portions }) => {
+      const ingredient = INGREDIENTS.find(({ id }) => id === ingredientId);
+      return [
+        ingredient?.slug,
+        `${ingredient?.[NAME_IN[page]] ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
+      ];
+    }),
+  );
 
 describe('the suggestions panel', () => {
+  it('imports no module that imports it back', () => {
+    const panelFile = fileURLToPath(new URL('./SuggestPanel.tsx', import.meta.url));
+    const reached = new Set<string>();
+    const queue = localImports(panelFile);
+    for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
+      if (reached.has(file)) continue;
+      reached.add(file);
+      queue.push(...localImports(file));
+    }
+
+    expect(reached.size).toBeGreaterThan(10);
+    expect(reached.has(panelFile)).toBe(false);
+  });
+
   it('shows a card’s kcal and price from the response, not from its items or the target', () => {
     const html = panel({ answer: answered('fallback', [card('Salmon bowl', 999, 123_000)]) });
 
@@ -221,18 +280,30 @@ describe('the suggestions panel', () => {
     },
   );
 
-  it('says each answer in one status region, and keeps that region when the panel closes', () => {
+  it('says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an answer that arrives then is said', () => {
     const cards = panel({ answer: answered('fallback', THREE) });
+    const closed = panel({ open: false, answer: answered('fallback', THREE) });
 
     expect(statusOf(cards)).toEqual(['Suggestions for 700\u00a0kcal: 3']);
     expect(statusOf(panel({ answer: { kind: 'loading' } }))).toEqual(['Finding bowls…']);
-    expect(statusOf(panel({ open: false, answer: answered('fallback', THREE) }))).toEqual([
-      'Suggestions for 700\u00a0kcal: 3',
-    ]);
-    expect(panel({ open: false })).toMatch(
-      /aria-expanded="false"[^>]*>Suggest bowls for my target</,
-    );
-    expect(panel({ open: false })).toMatch(/<div id="[^"]+" hidden=""/);
+    expect(statusOf(closed)).toEqual(['Suggestions for 700\u00a0kcal: 3']);
+    expect(insideHidden(closed, '<p role="status"')).toBe(false);
+    expect(closed).toMatch(/aria-expanded="false"[^>]*>Suggest bowls for my target</);
+    expect(closed).toMatch(/<form hidden=""/);
+    expect(closed).not.toContain('data-testid="suggestion"');
+  });
+
+  it('shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and after an answer', () => {
+    for (const answer of [
+      { kind: 'none' },
+      { kind: 'loading' },
+      answered('fallback', THREE),
+    ] as const) {
+      const closed = panel({ open: false, answer });
+
+      expect(closed).toMatch(/aria-controls="([^"]+)".*<div id="\1" class="contents">/s);
+      expect(closed).toMatch(/<p role="status" data-answer="\w+" class="sr-only">/);
+    }
   });
 
   it('takes the cards away, says so, and asks nothing when the target or a diet no longer matches what they were asked for', () => {
@@ -251,6 +322,24 @@ describe('the suggestions panel', () => {
     expect(fields(panel({ answer: answered('fallback', THREE) }), 'kcal')).toHaveLength(3);
   });
 
+  it('offers no card that names an ingredient the page does not know, and counts only the cards it offers', () => {
+    const mystery = card('Mystery bowl', 700, 150_000, [
+      ...RICE_SALMON_SHOYU,
+      { ingredientId: '00000000-0000-4000-8000-000000000999', portions: 1 },
+    ]);
+    const html = panel({ answer: answered('model', [mystery, ...THREE]) });
+
+    expect(statusOf(html)).toEqual(['Suggestions for 700\u00a0kcal: 3']);
+    expect([...html.matchAll(/<h3 [^>]*>([^<]*)</g)].map(([, name]) => name)).toEqual([
+      'Salmon bowl',
+      'Tuna bowl',
+      'Tofu bowl',
+    ]);
+    expect(statusOf(panel({ answer: answered('model', [mystery]) }))).toEqual([
+      'No bowl on the menu fits 700\u00a0kcal with this diet right now. Try another target or diet.',
+    ]);
+  });
+
   it('marks the cards’ text with the language it was asked in, and says so in the page’s language after a switch', () => {
     const switched = panel({ answer: answered('model', THREE) }, 'vi');
     const line = 'Các gợi ý này bằng tiếng Anh. Bấm “Xem gợi ý” để hỏi lại bằng tiếng Việt.';
@@ -265,33 +354,19 @@ describe('the suggestions panel', () => {
     );
   });
 
-  it('draws each card’s own ingredients with their names and “×2” for two portions, sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
-    const html = panel({ answer: answered('fallback', THREE) });
-    const cards = html.split('data-testid="suggestion"').slice(1);
-    const first = cards[0] ?? '';
-    const rows = (one: string) =>
-      [
-        ...one.matchAll(
-          /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/svg><\/span>(.*?)<\/li>/gs,
-        ),
-      ].map(([, slug, text]) => [slug, text?.replaceAll('<!-- -->', '')]);
+  it.each(LOCALES.flatMap((page) => LOCALES.map((asked) => [page, asked] as const)))(
+    'on a page in %s, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, for cards asked in %s',
+    (page, asked) => {
+      expect(rowsOf(panel({ answer: answered('fallback', THREE, asked) }, page))).toEqual(
+        rowsFromCatalog(THREE, page),
+      );
+    },
+  );
 
-    expect(cards.map(rows)).toEqual([
-      [
-        ['rice', 'Sushi rice'],
-        ['salmon', 'Salmon'],
-        ['shoyu', 'Shoyu'],
-      ],
-      [
-        ['rice', 'Sushi rice ×2'],
-        ['salmon', 'Salmon'],
-        ['edamame', 'Edamame'],
-      ],
-      [
-        ['edamame', 'Edamame'],
-        ['shoyu', 'Shoyu'],
-      ],
-    ]);
+  it('sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
+    const html = panel({ answer: answered('fallback', THREE) });
+    const first = html.split('data-testid="suggestion"')[1] ?? '';
+
     expect(first).toMatch(/<h3 [^>]*class="[^"]*font-display[^"]*font-semibold/);
     expect(html).not.toContain('kcal, for a 700 kcal target.');
     expect(panel({ answer: answered('model', THREE) })).toContain(

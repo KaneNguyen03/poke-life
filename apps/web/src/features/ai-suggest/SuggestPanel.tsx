@@ -3,12 +3,14 @@ import {
   DIETS,
   MAX_TARGET_KCAL,
   MIN_TARGET_KCAL,
+  type BowlSuggestion,
   type BowlSuggestionsRequest,
   type BowlSuggestionsView,
   type Diet,
   type IngredientView,
 } from '@poke-life/contracts';
 import type { Selection } from '@poke-life/domain';
+import { useQuery } from '@tanstack/react-query';
 import {
   useEffect,
   useId,
@@ -33,6 +35,7 @@ import {
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
+import { ingredientsQuery } from '../bowl-builder/ingredients-query.js';
 import { localName } from '../bowl-builder/violations.js';
 import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 
@@ -62,6 +65,11 @@ export async function ask(client: Pick<ApiClient, 'request'>, asked: Asked): Pro
     };
   }
 }
+
+const madeOf =
+  (ingredients: readonly IngredientView[]) =>
+  ({ items }: BowlSuggestion) =>
+    items.every(({ ingredientId }) => ingredients.some(({ id }) => id === ingredientId));
 
 export interface PanelView {
   open: boolean;
@@ -99,7 +107,7 @@ const SLIDER = [
 
 const QUIET_LINE = `${iconClass('info')} flex items-start gap-1.5 text-sm text-ink`;
 
-function Status({ answer }: { answer: Answer }) {
+function Status({ answer, open }: { answer: Answer; open: boolean }) {
   const { t, locale } = useI18n();
   const said =
     answer.kind === 'answered'
@@ -123,7 +131,7 @@ function Status({ answer }: { answer: Answer }) {
           changed: { text: t('ai.changed'), look: QUIET_LINE },
         }[answer.kind];
   return (
-    <p role="status" data-answer={answer.kind} className={said.look}>
+    <p role="status" data-answer={answer.kind} className={open ? said.look : 'sr-only'}>
       {said.text}
     </p>
   );
@@ -146,13 +154,14 @@ export function SuggestPanelView({
   const ids = useId();
   const [bodyId, sliderId, noteId] = ['body', 'slider', 'note'].map((part) => `${ids}-${part}`);
   const answer: Answer =
-    latest.kind === 'answered' &&
-    (latest.asked.targetKcal !== targetKcal ||
-      latest.asked.diet.length !== diet.length ||
-      diet.some((choice) => !latest.asked.diet.includes(choice)))
-      ? { kind: 'changed' }
-      : latest;
-  const cards = answer.kind === 'answered' ? answer.suggestions : [];
+    latest.kind !== 'answered'
+      ? latest
+      : latest.asked.targetKcal !== targetKcal ||
+          latest.asked.diet.length !== diet.length ||
+          diet.some((choice) => !latest.asked.diet.includes(choice))
+        ? { kind: 'changed' }
+        : { ...latest, suggestions: latest.suggestions.filter(madeOf(ingredients)) };
+  const cards = open && answer.kind === 'answered' ? answer.suggestions : [];
   const fallback = answer.kind === 'answered' && answer.source === 'fallback';
   const askedIn = answer.kind === 'answered' ? answer.asked.locale : locale;
   return (
@@ -170,8 +179,9 @@ export function SuggestPanelView({
         >
           {t('ai.open')}
         </button>
-        <div id={bodyId} hidden={!open} className="flex flex-col gap-5">
+        <div id={bodyId} className={open ? 'flex flex-col gap-5' : 'contents'}>
           <form
+            hidden={!open}
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
@@ -237,7 +247,7 @@ export function SuggestPanelView({
               {t('ai.ask')}
             </button>
           </form>
-          <Status answer={answer} />
+          <Status answer={answer} open={open} />
           {cards.length > 0 && askedIn !== locale ? (
             <p className={QUIET_LINE}>
               {t('ai.otherLanguage', { language: t(`ai.language.${askedIn}`) })}
@@ -250,7 +260,7 @@ export function SuggestPanelView({
           ) : null}
         </div>
       </div>
-      {open && cards.length > 0 ? (
+      {cards.length > 0 ? (
         <ul
           aria-label={t('ai.cards')}
           className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4"
@@ -321,15 +331,15 @@ export function SuggestPanelView({
 function Asker({
   client,
   building,
-  ingredients,
   onUse,
 }: {
   client: ApiClient;
   building: boolean;
-  ingredients: readonly IngredientView[];
   onUse: PanelActions['onUse'];
 }) {
   const { locale } = useI18n();
+  const catalog = useQuery({ ...ingredientsQuery(client), refetchOnMount: false });
+  const ingredients = catalog.data ?? [];
   const [open, setOpen] = useState(false);
   const [targetKcal, setTargetKcal] = useState(FIRST_TARGET_KCAL);
   const [diet, setDiet] = useState<readonly Diet[]>([]);
@@ -354,7 +364,10 @@ function Asker({
         if (asking.current) return;
         asking.current = true;
         setAnswer({ kind: 'loading' });
-        void ask(client, { targetKcal, diet, locale }).then((next) => {
+        void ask(client, { targetKcal, diet, locale }).then(async (next) => {
+          if (next.kind === 'answered' && !next.suggestions.every(madeOf(ingredients))) {
+            await catalog.refetch();
+          }
           asking.current = false;
           setAnswer(next);
         });
@@ -389,11 +402,9 @@ const UNKNOWN_SESSION: SessionState = { status: 'unknown' };
 
 export function SuggestPanel({
   building,
-  ingredients,
   onUse,
 }: {
   building: boolean;
-  ingredients: readonly IngredientView[];
   onUse: PanelActions['onUse'];
 }) {
   const client = clientFor('customer');
@@ -403,13 +414,5 @@ export function SuggestPanel({
   const session = useSyncExternalStore(client.subscribe, client.getState, () => UNKNOWN_SESSION);
   if (session.status === 'unknown') return null;
   if (session.status === 'signed-out') return <SignedOutPanel />;
-  return (
-    <Asker
-      key={session.user.id}
-      client={client}
-      building={building}
-      ingredients={ingredients}
-      onUse={onUse}
-    />
-  );
+  return <Asker key={session.user.id} client={client} building={building} onUse={onUse} />;
 }
