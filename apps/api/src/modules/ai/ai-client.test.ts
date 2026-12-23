@@ -4,7 +4,9 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../../common/clock.js';
 import { parseEnv } from '../config/config.schema.js';
-import { AI_CLIENT, ANTHROPIC_BASE_URL } from './ai-client.js';
+import { message } from '../../../test/ai/fake-ai-client.js';
+import { AI_CLIENT, ANTHROPIC_BASE_URL, type AiClient } from './ai-client.js';
+import { suggestionRequest } from './ai-prompt.js';
 import { AiModule } from './ai.module.js';
 
 const built = vi.hoisted((): Anthropic[] => []);
@@ -69,6 +71,55 @@ describe('the Anthropic client and the ambient environment', () => {
         authToken: null,
         baseURL: ANTHROPIC_BASE_URL,
         maxRetries: 0,
+      },
+    ]);
+  });
+
+  it('sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was', async () => {
+    const ambientHeaders = 'Authorization: Bearer ambient-dummy\nanthropic-beta: ambient-beta';
+    vi.stubEnv('ANTHROPIC_CUSTOM_HEADERS', ambientHeaders);
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key-from-app-config');
+    const sent: Request[] = [];
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      sent.push(new Request(input, init));
+      return Promise.resolve(Response.json(message({ text: '{"suggestions":[]}' })));
+    });
+    try {
+      const client = (await aiClientOfModule()) as AiClient;
+      await client.create(
+        suggestionRequest(
+          [
+            {
+              id: '00000000-0000-4000-8000-000000000001',
+              nameEn: 'Rice',
+              nameVi: 'Cơm',
+              category: 'BASE',
+              kcalPerPortion: 240,
+              priceVnd: 10_000,
+              maxPortions: 2,
+              isAvailable: true,
+              tags: [],
+            },
+          ],
+          600,
+          'en',
+        ),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(process.env.ANTHROPIC_CUSTOM_HEADERS).toBe(ambientHeaders);
+    expect(
+      sent.map((request) => ({
+        url: request.url,
+        authorization: request.headers.get('authorization'),
+        beta: request.headers.get('anthropic-beta'),
+      })),
+    ).toEqual([
+      {
+        url: `${ANTHROPIC_BASE_URL}/v1/messages`,
+        authorization: 'Bearer test-key-from-app-config',
+        beta: 'server-side-fallback-2026-07-01',
       },
     ]);
   });

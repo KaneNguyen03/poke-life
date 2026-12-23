@@ -20,9 +20,9 @@ import { AppConfig } from '../config/app-config.js';
 import type { ClientKey } from '../http/client-ip.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiBudget, type Caller } from './ai-budget.js';
-import { AI_CLIENT, type AiClient, type AiResponse } from './ai-client.js';
+import { AI_CLIENT, isUnbilledFailure, type AiClient, type AiResponse } from './ai-client.js';
 import { AiLimits } from './ai-limits.js';
-import { usageOf } from './ai-pricing.js';
+import { SUGGESTION_MODEL, usageOf } from './ai-pricing.js';
 import {
   candidatesFor,
   modelSuggestions,
@@ -127,6 +127,12 @@ export class AiService {
       this.logger.warn(
         `ai_call_failed error=${error instanceof Error ? error.name : typeof error}`,
       );
+      if (isUnbilledFailure(error))
+        await this.budget.settle(
+          reservation,
+          { model: SUGGESTION_MODEL, inputTokens: 0, outputTokens: 0, costMicroUsd: 0 },
+          'error',
+        );
       return fallback;
     }
     const usage = usageOf(response);

@@ -14,19 +14,39 @@ export const AI_CLIENT = Symbol('AI_CLIENT');
 export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
 export const MODEL_TIMEOUT_MS = 60_000;
 
+/** A failure the API answered with a status code is not billed; a timeout or a lost connection may be. */
+export function isUnbilledFailure(error: unknown): boolean {
+  return error instanceof Anthropic.APIError && error.status !== undefined;
+}
+
+function withoutAmbientHeaders<T>(build: () => T): T {
+  // @anthropic-ai/sdk 1.23.0 merges ANTHROPIC_CUSTOM_HEADERS into every request, after the key: https://github.com/anthropics/anthropic-sdk-typescript/blob/main/src/client.ts
+  const ambient = process.env.ANTHROPIC_CUSTOM_HEADERS;
+  delete process.env.ANTHROPIC_CUSTOM_HEADERS;
+  try {
+    return build();
+  } finally {
+    if (ambient !== undefined) process.env.ANTHROPIC_CUSTOM_HEADERS = ambient;
+  }
+}
+
 export class AnthropicAiClient implements AiClient {
   private readonly sdk: Anthropic;
 
   constructor(apiKey: string) {
-    this.sdk = new Anthropic({
-      apiKey,
-      authToken: null,
-      baseURL: ANTHROPIC_BASE_URL,
-      webhookKey: null,
-      logLevel: 'warn',
-      maxRetries: 0,
-      timeout: MODEL_TIMEOUT_MS,
-    });
+    this.sdk = withoutAmbientHeaders(
+      () =>
+        new Anthropic({
+          apiKey,
+          authToken: null,
+          baseURL: ANTHROPIC_BASE_URL,
+          webhookKey: null,
+          logLevel: 'warn',
+          openTelemetry: false,
+          maxRetries: 0,
+          timeout: MODEL_TIMEOUT_MS,
+        }),
+    );
   }
 
   create(request: AiRequest): Promise<AiResponse> {

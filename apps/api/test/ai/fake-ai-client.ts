@@ -1,4 +1,4 @@
-import { APIConnectionTimeoutError } from '@anthropic-ai/sdk';
+import { APIConnectionTimeoutError, InternalServerError } from '@anthropic-ai/sdk';
 import type { AiClient, AiRequest, AiResponse } from '../../src/modules/ai/ai-client.js';
 
 export type Reply = AiResponse | Error | Promise<AiResponse>;
@@ -164,6 +164,13 @@ export const FIXTURES = {
   maxTokens: (ids: Ids) =>
     message({ stopReason: 'max_tokens', output: 3_000, text: goodBowls(ids) }),
   timeout: () => new APIConnectionTimeoutError(),
+  overloaded: () =>
+    new InternalServerError(
+      529,
+      { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
+      'Overloaded',
+      new Headers(),
+    ),
   malformed: () => message({ text: 'Here are three bowls you will love: tofu, rice and shoyu.' }),
   notACandidate: (ids: Ids) =>
     message({
