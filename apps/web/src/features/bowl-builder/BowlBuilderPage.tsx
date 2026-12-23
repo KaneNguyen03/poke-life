@@ -24,6 +24,7 @@ import { iconClass } from '../../shared/ui/Icon.js';
 import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
 import { ProductPhoto } from '../../shared/ui/ProductPhoto.js';
 import { Stepper } from '../../shared/ui/Stepper.js';
+import { SuggestPanel } from '../ai-suggest/SuggestPanel.js';
 import { bowlLine, hasRoomFor, useCart } from '../cart/cart-store.js';
 import { menuQuery } from '../menu/MenuPage.js';
 import { RemoveButton } from './controls.js';
@@ -362,6 +363,13 @@ export function BowlBuilderPage() {
           {t('errors.generic')}
         </p>
       ) : null}
+      <SuggestPanel
+        building={selection.length > 0}
+        ingredients={ingredients.data ?? []}
+        onUse={(items) => {
+          dispatch({ type: 'load', selection: items });
+        }}
+      />
       {ingredients.data ? (
         <BowlBuilder
           ingredients={ingredients.data}
