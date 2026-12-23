@@ -281,6 +281,16 @@ describe('POST /ai/bowl-suggestions', () => {
     });
   });
 
+  it('never offers an excluded ingredient, to the model or in a fallback bowl', async () => {
+    fake.reply = () => FIXTURES.refusal();
+    const excluded = ids['teriyaki-chicken'] ?? '';
+    const view = viewOf(await ask(await client.user(), { ...REQUEST, exclude: [excluded] }));
+    expectBowls(view, 'fallback');
+    expect(JSON.stringify(view)).not.toContain(excluded);
+    expect(JSON.stringify(fake.calls)).not.toContain(excluded);
+    expect(fake.calls).toHaveLength(1);
+  });
+
   describe('who may call and what they may send', () => {
     it('refuses a signed-out caller with 401', async () => {
       expectProblem(await ask(undefined), 401, 'UNAUTHENTICATED');
@@ -363,6 +373,21 @@ describe('POST /ai/bowl-suggestions', () => {
       clock.ms += 1;
       viewOf(await ask(await client.user()));
       expect(fake.calls).toHaveLength(2);
+    });
+
+    it('keys on the locale, the diet and the excludes: changing one asks again, sorting them does not', async () => {
+      fake.reply = () => FIXTURES.offTarget(ids);
+      const two = [ids.mango, ids['pickled-ginger']];
+      for (const body of [
+        REQUEST,
+        { ...REQUEST, locale: 'vi' },
+        { ...REQUEST, diet: ['no-seafood', 'vegetarian'] },
+        { ...REQUEST, exclude: two },
+        { ...REQUEST, exclude: [...two].reverse() },
+        { ...REQUEST, diet: ['vegetarian', 'no-seafood'] },
+      ])
+        viewOf(await ask(await client.user(), body));
+      expect(fake.calls).toHaveLength(4);
     });
 
     it('misses after a catalog change, and never stores a fallback answer', async () => {
