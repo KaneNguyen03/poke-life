@@ -21,10 +21,15 @@ const RICE_SALMON_SHOYU = [RICE, SALMON, SHOYU].map(({ id }) => ({
   portions: 1,
 }));
 
-const card = (name: string, kcal: number, priceVnd: number): BowlSuggestion => ({
+const card = (
+  name: string,
+  kcal: number,
+  priceVnd: number,
+  items: BowlSuggestion['items'] = RICE_SALMON_SHOYU,
+): BowlSuggestion => ({
   name,
   reason: `${String(kcal)} kcal, for a 700 kcal target.`,
-  items: RICE_SALMON_SHOYU,
+  items,
   kcal,
   priceVnd,
 });
@@ -38,8 +43,15 @@ const answered = (source: 'model' | 'fallback', suggestions: BowlSuggestion[]): 
 
 const THREE = [
   card('Salmon bowl', 465, 90_000),
-  card('Tuna bowl', 700, 180_000),
-  card('Tofu bowl', 690, 120_000),
+  card('Tuna bowl', 700, 180_000, [
+    { ingredientId: RICE.id, portions: 2 },
+    { ingredientId: SALMON.id, portions: 1 },
+    { ingredientId: EDAMAME.id, portions: 1 },
+  ]),
+  card('Tofu bowl', 690, 120_000, [
+    { ingredientId: EDAMAME.id, portions: 1 },
+    { ingredientId: SHOYU.id, portions: 1 },
+  ]),
 ];
 
 const STATES: Record<string, Partial<PanelView>> = {
@@ -253,19 +265,32 @@ describe('the suggestions panel', () => {
     );
   });
 
-  it('draws each card’s ingredients with their names, sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
+  it('draws each card’s own ingredients with their names and “×2” for two portions, sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
     const html = panel({ answer: answered('fallback', THREE) });
-    const first = /<li data-testid="suggestion".*?<\/li><\/ul>/s.exec(html)?.[0] ?? '';
-    const items = [
-      ...first.matchAll(
-        /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/span>([^<]*)<\/li>/gs,
-      ),
-    ];
+    const cards = html.split('data-testid="suggestion"').slice(1);
+    const first = cards[0] ?? '';
+    const rows = (one: string) =>
+      [
+        ...one.matchAll(
+          /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/svg><\/span>(.*?)<\/li>/gs,
+        ),
+      ].map(([, slug, text]) => [slug, text?.replaceAll('<!-- -->', '')]);
 
-    expect(items.map(([, slug, name]) => [slug, name])).toEqual([
-      ['rice', 'Sushi rice'],
-      ['salmon', 'Salmon'],
-      ['shoyu', 'Shoyu'],
+    expect(cards.map(rows)).toEqual([
+      [
+        ['rice', 'Sushi rice'],
+        ['salmon', 'Salmon'],
+        ['shoyu', 'Shoyu'],
+      ],
+      [
+        ['rice', 'Sushi rice ×2'],
+        ['salmon', 'Salmon'],
+        ['edamame', 'Edamame'],
+      ],
+      [
+        ['edamame', 'Edamame'],
+        ['shoyu', 'Shoyu'],
+      ],
     ]);
     expect(first).toMatch(/<h3 [^>]*class="[^"]*font-display[^"]*font-semibold/);
     expect(html).not.toContain('kcal, for a 700 kcal target.');

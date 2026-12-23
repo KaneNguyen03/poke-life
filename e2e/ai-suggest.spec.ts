@@ -9,6 +9,13 @@ interface ListedOrder {
   totalKcal: number;
 }
 
+interface Ingredient {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameVi: string;
+}
+
 interface Answer {
   suggestions: { items: { ingredientId: string; portions: number }[]; kcal: number }[];
 }
@@ -61,7 +68,7 @@ test.describe(
   'AI bowl suggestions in the builder',
   { annotation: { type: 'allure.label.feature', description: 'AI suggestions' } },
   () => {
-    test('by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card’s button loads that card, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab', async ({
+    test('by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab', async ({
       page,
       shop,
     }) => {
@@ -115,13 +122,21 @@ test.describe(
       await expect(summary.locator('[data-field="kcal"]')).toHaveText(
         await second.locator('[data-field="kcal"]').innerText(),
       );
-      const slugs = new Map(
-        (
-          (await (await page.request.get('/api/v1/ingredients')).json()) as {
-            id: string;
-            slug: string;
-          }[]
-        ).map(({ id, slug }) => [id, slug]),
+      const catalog = (await (
+        await page.request.get('/api/v1/ingredients')
+      ).json()) as Ingredient[];
+      const slugs = new Map(catalog.map(({ id, slug }) => [id, slug]));
+      const names = new Map(catalog.map(({ id, nameEn }) => [id, nameEn]));
+      const row = await second
+        .locator('li[data-slug]')
+        .evaluateAll((items) =>
+          items.map((item) => [(item as HTMLElement).dataset.slug, item.textContent]),
+        );
+      expect(row).toEqual(
+        chosen?.items.map(({ ingredientId, portions }) => [
+          slugs.get(ingredientId),
+          `${names.get(ingredientId) ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
+        ]),
       );
       const loaded = await page
         .locator('li[data-slug]:has([data-field="portions"])')
