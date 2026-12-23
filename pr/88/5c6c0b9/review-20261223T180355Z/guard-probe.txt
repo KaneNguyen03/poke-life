@@ -1,0 +1,18 @@
+REFUSED(deploy)	git push origin v1.0.0
+REFUSED(deploy)	git push origin refs/tags/vtest
+allowed	git push origin vtest
+allowed	git tag vnext && git push origin vnext
+allowed	git push origin tag vnext
+REFUSED(deploy)	git push origin HEAD:refs/tags/v2
+REFUSED(deploy)	git push --follow-tags origin feature
+REFUSED(force-push)	gh api -X POST repos/KaneNguyen03/poke-life/git/refs -f ref=refs/tags/v9.9.9 -f sha=0000
+REFUSED(force-push)	gh api repos/KaneNguyen03/poke-life/git/refs -f ref=refs/tags/vtest -f sha=0000
+REFUSED(deploy)	gh release create v1.0.0
+REFUSED(deploy)	infra/deploy.sh v1.0.0
+allowed	infra/deploy.sh local-good
+REFUSED(deploy)	bash infra/deploy.sh v1.0.0
+REFUSED(deploy)	scripts/docker.sh push ghcr.io/kanenguyen03/poke-life-api:v1
+allowed	scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml up -d cloudflared
+allowed	scripts/docker.sh compose -f infra/compose.prod.yml up -d
+allowed	npx --no-install wrangler deploy --dry-run
+REFUSED(deploy)	npx --no-install wrangler dev

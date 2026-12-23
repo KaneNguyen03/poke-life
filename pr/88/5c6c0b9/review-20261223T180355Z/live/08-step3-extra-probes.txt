@@ -1,0 +1,18 @@
+17:53:16
+api container at 10.88.0.3, db at 10.88.0.2 (compose network)
+(a) host -> api container address directly, header 198.51.100.2 (its bucket holds 1)
+from the host via the container address: CF-Connecting-IP=198.51.100.2 x1: 429
+(b) another container on the compose network at 10.88.0.20, header 198.51.100.1 (its bucket is full), then 10 more
+from 10.88.0.20: CF-Connecting-IP=198.51.100.1 x11: 400 400 400 400 400 400 400 400 400 400 429
+(c) a container on the default bridge network
+bridge -> api container address: CF-Connecting-IP=198.51.100.3 x1: TimeoutError
+bridge -> bridge gateway :3000: CF-Connecting-IP=198.51.100.3 x1: EHOSTUNREACH
+bridge -> db:5432 timeout
+(d) the host's non-loopback address (<host-address>)
+host address :3000: CF-Connecting-IP=- x1: ECONNREFUSED
+host address :5432 ECONNREFUSED
+(e) the host -> db container address :5432
+host -> db container :5432 connected (password auth)
+$ ss -ltn on 3000/5432
+127.0.0.1:3000
+17:53:36

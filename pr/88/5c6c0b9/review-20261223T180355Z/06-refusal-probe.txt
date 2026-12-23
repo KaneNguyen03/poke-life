@@ -1,0 +1,33 @@
+variant | deploy.sh | docker called | compose JWT_SECRET
+plain | REFUSED | false | EQUALS published
+double quotes | REFUSED | false | EQUALS published
+single quotes | REFUSED | false | EQUALS published
+spaces around = | REFUSED | false | EQUALS published
+trailing space | REFUSED | false | EQUALS published
+carriage return (CRLF line) | REFUSED | false | EQUALS published
+double quotes + CRLF | REFUSED | false | EQUALS published
+export | REFUSED | false | EQUALS published
+export + tab + comment | REFUSED | false | contains published (+4 chars, whitespace)
+YAML style "KEY: value" | passed (exit 1) | true | EQUALS published
+double quotes + inline comment | passed (exit 1) | true | EQUALS published
+single quotes + inline comment | REFUSED | false | EQUALS published
+double-quoted, split over two lines | passed (exit 1) | true | other value
+double-quoted, closing quote on next line | passed (exit 1) | true | contains published (+1 chars, whitespace)
+space inside double quotes | passed (exit 1) | true | contains published (+1 chars, whitespace)
+published first, random last | passed (exit 1) | true | other value
+random first, published last | REFUSED | false | EQUALS published
+interpolated from two parts | passed (exit 1) | true | EQUALS published
+a 32-char part of the published value | REFUSED | false | part of published (32 chars)
+published + suffix | passed (exit 1) | true | contains published (+1 chars)
+empty | passed (exit 1) | true | empty
+missing | passed (exit 1) | true | empty
+
+per variable, published vs random:
+JWT_SECRET published: exit 1, docker called false, deploy: JWT_SECRET is a value published in a tracked file of this repository; generate a new one
+JWT_SECRET random: exit 1, docker called true, (no deploy: line)
+POSTGRES_PASSWORD published: exit 1, docker called false, deploy: POSTGRES_PASSWORD is a value published in a tracked file of this repository; generate a new one
+POSTGRES_PASSWORD random: exit 1, docker called true, (no deploy: line)
+TUNNEL_TOKEN published: exit 1, docker called false, deploy: TUNNEL_TOKEN is a value published in a tracked file of this repository; generate a new one
+TUNNEL_TOKEN random: exit 1, docker called true, (no deploy: line)
+ANTHROPIC_API_KEY published: exit 1, docker called false, deploy: ANTHROPIC_API_KEY is a value published in a tracked file of this repository; generate a new one
+ANTHROPIC_API_KEY random: exit 1, docker called true, (no deploy: line)

@@ -1,0 +1,21 @@
+== E2 a migration that fails half way
+#6 naming to ghcr.io/kanenguyen03/poke-life-api:local-badmigrate done
+$ infra/deploy.sh local-badmigrate
+Applying migration `29991231000000_qa_probe_fail`
+Error: P3018
+A migration failed to apply. New migrations cannot be applied before the error is recovered from. Read more about how to resolve migration issues in a production database: https://pris.ly/d/migrate-resolve
+Migration name: 29991231000000_qa_probe_fail
+Database error code: 42P01
+Database error:
+ERROR: relation "qa_no_such_table" does not exist
+[1m  1[0m CREATE TABLE qa_probe_partial (id int);
+exit=1
+  -> .current=local-good running=local-good healthy readyz=200
+partial table left: 1
+_prisma_migrations failed rows: 29991231000000_qa_probe_fail finished=null rolled_back=null
+$ infra/deploy.sh local-good   (a later deploy of the good tag)
+Error: P3009
+migrate found failed migrations in the target database, new migrations will not be applied. Read more about how to resolve migration issues in a production database: https://pris.ly/d/migrate-resolve
+The `29991231000000_qa_probe_fail` migration started at 2026-12-23 17:54:14.576237 UTC failed
+exit=1
+  -> .current=local-good running=local-good healthy readyz=200

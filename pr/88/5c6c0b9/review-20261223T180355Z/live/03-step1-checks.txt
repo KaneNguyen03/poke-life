@@ -1,0 +1,19 @@
+$ curl -s -w "\n%{http_code}\n" 127.0.0.1:3000/api/v1/readyz
+{"status":"ok"}
+200
+$ cat infra/.current
+local-good
+$ docker inspect poke-life-rehearsal-api-1 (image, state, health)
+ghcr.io/kanenguyen03/poke-life-api:local-good sha256:7407f471ff870a0e4fcf7811a977bb2c4fa4554b57ccd91968685792d14495db running healthy
+$ docker ps for the project
+poke-life-rehearsal-api-1 ghcr.io/kanenguyen03/poke-life-api:local-good Up About a minute (healthy) 127.0.0.1:3000->3000/tcp
+poke-life-rehearsal-db-1 postgres:17 Up About a minute (healthy) 5432/tcp
+$ docker exec api printenv TRUSTED_PROXY_IPS NODE_ENV WEB_ORIGINS
+10.88.0.10
+production
+https://poke.kanenguyen.com
+$ docker port (db, api)
+db: 0 published
+api: 3000/tcp -> 127.0.0.1:3000
+$ git status --porcelain
+?? infra/.current

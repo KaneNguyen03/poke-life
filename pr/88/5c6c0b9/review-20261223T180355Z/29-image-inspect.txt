@@ -1,0 +1,42 @@
+$ docker image inspect ghcr.io/kanenguyen03/poke-life-api:local-good (user, size, env names, id)
+User=node Size=1531348119 Id=sha256:7407f471ff870a0e4fcf7811a977bb2c4fa4554b57ccd91968685792d14495db Workdir=/app/apps/api Cmd=[node dist/main.js]
+PATH NODE_VERSION NODE_ENV  
+image ls size: 1.53GB
+$ docker history --no-trunc ghcr.io/kanenguyen03/poke-life-api:local-good
+0B	CMD ["node" "dist/main.js"]
+0B	EXPOSE 3000/tcp
+4.1kB	WORKDIR /app/apps/api
+0B	USER node
+917MB	COPY --chown=node:node /app /app # buildkit
+0B	ENV NODE_ENV=production
+0B	LABEL org.opencontainers.image.source=https://github.com/KaneNguyen03/poke-life
+7.38MB	RUN /bin/sh -c apt-get update   && apt-get install -y --no-install-recommends openssl   && rm -rf /var/lib/apt/lists/* # buildkit
+0B	CMD ["node"]
+0B	ENTRYPOINT ["docker-entrypoint.sh"]
+20.5kB	COPY docker-entrypoint.sh /usr/local/bin/ # buildkit
+179MB	RUN /bin/sh -c ARCH= OPENSSL_ARCH= && dpkgArch="$(dpkg --print-architecture)"     && case "${dpkgArch##*-}" in       amd64) ARCH='x64' OPENSSL_ARCH='linux-x86_64';;       ppc64el) ARCH='ppc64le' OPENSSL_ARCH='linux
+0B	ENV NODE_VERSION=26.13.1
+69.6kB	RUN /bin/sh -c groupadd --gid 1000 node   && useradd --uid 1000 --gid node --shell /bin/bash --create-home node # buildkit
+108MB	# debian.sh --arch 'arm64' out/ 'bookworm' '@1795392000'
+$ find .env files and secrets in the image
+/usr/lib/ssl/cert.pem
+---
+uid=1000(node) gid=1000(node) groups=1000(node)
+drwxr-xr-x 6 node node 4096 Dec 23 17:46 /app
+drwxr-xr-x 6 node node 4096 Dec 23 17:46 /app/apps/api
+875M	/app
+12M	/app/node_modules/@babel
+12M	/app/node_modules/miniflare
+12M	/app/node_modules/prettier
+12M	/app/node_modules/rxjs
+14M	/app/node_modules/playwright-core
+19M	/app/node_modules/@img
+20M	/app/node_modules/@rolldown
+24M	/app/node_modules/typescript
+26M	/app/node_modules/@electric-sql
+34M	/app/node_modules/@anthropic-ai
+39M	/app/node_modules/effect
+41M	/app/node_modules/prisma
+56M	/app/node_modules/cloudflare
+154M	/app/node_modules/@cloudflare
+167M	/app/node_modules/@prisma
