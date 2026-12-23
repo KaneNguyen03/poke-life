@@ -358,6 +358,69 @@ test.describe(
       expect(reads).toBe(1);
     });
 
+    test('a re-read that fails is tried once, and one that hangs is given 3 s: each answer is shown and said once without the card it could not check, and the next press goes through', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const catalog = (await (
+        await page.request.get('/api/v1/ingredients')
+      ).json()) as Ingredient[];
+      const panel = await openPanel(page);
+      await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+      const hung = Promise.withResolvers<undefined>();
+      let reread: 'fails' | 'hangs' | 'answers' = 'fails';
+      let reads = 0;
+      await page.route(
+        (url) => url.pathname === '/api/v1/ingredients',
+        async (route) => {
+          reads += 1;
+          if (reread === 'fails') return route.abort('connectionreset');
+          if (reread === 'hangs') await hung.promise;
+          return route.fulfill({ json: catalog });
+        },
+      );
+      const bowl = (name: string, ids: (string | undefined)[]) => ({
+        name,
+        reason: 'Fresh today.',
+        items: ids.map((ingredientId) => ({ ingredientId, portions: 1 })),
+        kcal: 640,
+        priceVnd: 120_000,
+      });
+      let asked = 0;
+      await page.route(isSuggest, (route) => {
+        asked += 1;
+        return route.fulfill({
+          json: {
+            source: 'model',
+            suggestions: [
+              bowl('Known bowl', [catalog[0]?.id]),
+              bowl('Gone bowl', [catalog[0]?.id, '00000000-0000-4000-8000-000000000999']),
+            ],
+          },
+        });
+      });
+      const said = await recordAnnouncements(panel);
+      const found = 'Suggestions for 600\u00a0kcal: 1';
+
+      for (const [mode, read] of [
+        ['fails', 1],
+        ['hangs', 2],
+        ['answers', 3],
+      ] as const) {
+        reread = mode;
+        await panel.getByRole('button', { name: 'Show suggestions' }).click();
+        await expect(panel.getByRole('status')).toHaveText(found);
+        await expect(panel.getByTestId('suggestion')).toHaveText([/^Known bowl/]);
+        expect([asked, reads]).toEqual([read, read]);
+      }
+      await page.waitForTimeout(1_000);
+      hung.resolve(undefined);
+      expect(reads).toBe(3);
+      expect(await said()).toEqual(Array(3).fill(['Finding bowls…', found]).flat());
+    });
+
     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
       page,
       shop,

@@ -10,7 +10,7 @@ import {
   type IngredientView,
 } from '@poke-life/contracts';
 import type { Selection } from '@poke-life/domain';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   useEffect,
   useId,
@@ -41,6 +41,7 @@ import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 
 const KCAL_STEP = 25;
 const FIRST_TARGET_KCAL = 600;
+const REREAD_LIMIT_MS = 3_000;
 
 export interface Asked {
   targetKcal: number;
@@ -328,6 +329,17 @@ export function SuggestPanelView({
   );
 }
 
+async function readIngredientsAgain(queryClient: QueryClient, client: ApiClient) {
+  const query = ingredientsQuery(client);
+  const limit = Promise.withResolvers<undefined>();
+  const timer = setTimeout(limit.resolve, REREAD_LIMIT_MS);
+  await Promise.race([queryClient.query({ ...query, retry: false }), limit.promise]).catch(
+    () => undefined,
+  );
+  clearTimeout(timer);
+  await queryClient.cancelQueries({ queryKey: query.queryKey });
+}
+
 function Asker({
   client,
   building,
@@ -338,6 +350,7 @@ function Asker({
   onUse: PanelActions['onUse'];
 }) {
   const { locale } = useI18n();
+  const queryClient = useQueryClient();
   const catalog = useQuery({ ...ingredientsQuery(client), refetchOnMount: false });
   const ingredients = catalog.data ?? [];
   const [open, setOpen] = useState(false);
@@ -366,7 +379,7 @@ function Asker({
         setAnswer({ kind: 'loading' });
         void ask(client, { targetKcal, diet, locale }).then(async (next) => {
           if (next.kind === 'answered' && !next.suggestions.every(madeOf(ingredients))) {
-            await catalog.refetch();
+            await readIngredientsAgain(queryClient, client);
           }
           asking.current = false;
           setAnswer(next);
