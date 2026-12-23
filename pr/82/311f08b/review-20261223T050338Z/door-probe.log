@@ -1,0 +1,17 @@
+$ noai node --conditions=@poke-life/source --import @swc-node/register/esm-register qa-door-probe.ts
+case 1: ANTHROPIC_API_KEY unset, ambient token, base URL and custom headers set to dummies
+  key=undefined: AI_CLIENT is null (no SDK client built)
+  key="": AI_CLIENT is null (no SDK client built)
+  key="   ": AI_CLIENT is null (no SDK client built)
+  requests sent: 0, local listener hits: 0
+case 2: ANTHROPIC_API_KEY=dummy-app-key, same ambient dummies
+  client options: {"baseURL":"https://api.anthropic.com","apiKey":"dummy-app-key","authToken":null,"maxRetries":0,"timeout":60000}
+  request: {"url":"https://api.anthropic.com/v1/messages","headers":{"anthropic-beta":"server-side-fallback-2026-07-01","anthropic-version":"2026-10-21","authorization":"Bearer dummy-app-key"}}
+  ANTHROPIC_CUSTOM_HEADERS restored after construction: true
+  requests sent: 1, local listener hits: 0
+contrast: a bare `new Anthropic()` in the same environment
+  bare client error: InternalServerError
+  bare request: {"url":"<local-listener>/v1/messages","headers":{"anthropic-beta":"server-side-fallback-2026-07-01","anthropic-version":"2026-10-21","authorization":"Bearer dummy-ambient-custom","x-api-key":"dummy-ambient-x-api-key"}}
+  local listener hits: 1
+seed prompt (no-seafood, 600 kcal): 16 candidates, 4269 characters of system + message + schema
+exit 0

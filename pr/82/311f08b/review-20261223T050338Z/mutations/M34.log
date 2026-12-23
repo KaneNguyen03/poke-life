@@ -1,0 +1,36 @@
+$ env TZ=Asia/Ho_Chi_Minh npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 6751ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ the monthly cap (design §9.4), $5 here (6)
+       × counts only the current calendar month (UTC) 44ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  11:48:24
+   Duration  8.76s (tests 79%, import 15%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > counts only the current calendar month (UTC)
+AssertionError: expected 'fallback' to be 'model' // Object.is equality
+
+Expected: "model"
+Received: "fallback"
+
+ ❯ expectBowls test/ai/bowl-suggestions.int.test.ts:58:25
+     56|
+     57|   function expectBowls(view: BowlSuggestionsView, source: 'model' | 'f…
+     58|     expect(view.source).toBe(source);
+       |                         ^
+     59|     expect(view.suggestions.length).toBeGreaterThanOrEqual(1);
+     60|     expect(view.suggestions.length).toBeLessThanOrEqual(3);
+ ❯ test/ai/bowl-suggestions.int.test.ts:231:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

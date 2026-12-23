@@ -1,0 +1,38 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 7331ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ the monthly cap (design §9.4), $5 here (6)
+       × AiBudget.reserve: of 10 concurrent reservations with room for 2, exactly 2 pass 119ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:49:01
+   Duration  9.91s (tests 76%, import 19%, transform 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > AiBudget.reserve: of 10 concurrent reservations with room for 2, exactly 2 pass
+AssertionError: expected [ …(5) ] to have a length of 2 but got 5
+
+- Expected
++ Received
+
+- 2
++ 5
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:224:56
+    222|         ),
+    223|       );
+    224|       expect(reservations.filter((id) => id !== null)).toHaveLength(2);
+       |                                                        ^
+    225|     });
+    226|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

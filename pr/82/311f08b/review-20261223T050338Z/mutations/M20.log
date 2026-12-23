@@ -1,0 +1,41 @@
+$ npx vitest run --project unit src/modules/ai src/modules/config (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/ai/ai-prompt.test.ts (6 tests | 1 failed) 50ms
+   ❯ candidatesFor (1)
+     × keeps available ingredients that are not excluded and fit every diet by their tags 19ms
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 20 passed (21)
+   Start at  04:40:04
+   Duration  11.32s (tests 57%, import 40%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-prompt.test.ts > candidatesFor > keeps available ingredients that are not excluded and fit every diet by their tags
+AssertionError: expected [ 'rice', 'tofu', 'mayo', 'shoyu' ] to deeply equal [ 'rice', 'tofu', 'shoyu' ]
+
+- Expected
++ Received
+
+  [
+    "rice",
+    "tofu",
++   "mayo",
+    "shoyu",
+  ]
+
+ ❯ src/modules/ai/ai-prompt.test.ts:60:72
+     58|       'shoyu',
+     59|     ]);
+     60|     expect(slugs(candidatesFor(catalog, [], ['vegan', 'no-seafood'])))…
+       |                                                                        ^
+     61|       'rice',
+     62|       'tofu',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

@@ -1,0 +1,48 @@
+$ npx vitest run --project unit src/modules/ai src/modules/config (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/ai/ai-prompt.test.ts (6 tests | 1 failed) 67ms
+   ❯ modelSuggestions (2)
+     × returns null for a refusal, a truncation, no text, text that is not JSON, or an id that is not a candidate 25ms
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 20 passed (21)
+   Start at  04:36:36
+   Duration  10.83s (tests 68%, import 25%, transform 5%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-prompt.test.ts > modelSuggestions > returns null for a refusal, a truncation, no text, text that is not JSON, or an id that is not a candidate
+AssertionError: expected [ { name: 'Tofu', …(2) } ] to be null
+
+- Expected:
+null
+
++ Received:
+[
+  {
+    "items": [
+      {
+        "ingredientId": "00000000-0000-4000-8000-000000000004",
+        "portions": 2,
+      },
+    ],
+    "name": "Tofu",
+    "reason": "Light.",
+  },
+]
+
+ ❯ src/modules/ai/ai-prompt.test.ts:133:7
+    131|     expect(
+    132|       modelSuggestions(message({ text: tofuBowl, stopReason: 'max_toke…
+    133|     ).toBeNull();
+       |       ^
+    134|     expect(modelSuggestions(message({}), catalog)).toBeNull();
+    135|     expect(modelSuggestions(message({ text: 'tofu' }), catalog)).toBeN…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

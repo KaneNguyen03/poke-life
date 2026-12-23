@@ -1,0 +1,117 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 9481ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ rate limits (design §9.4), counted before the cache (4)
+       × 300 a day in total: the 301st is 429 from a new user and a new IP 2639ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:45:41
+   Duration  11.54s (tests 84%, import 11%, transform 5%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > rate limits (design §9.4), counted before the cache > 300 a day in total: the 301st is 429 from a new user and a new IP
+ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "type"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "title"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "number",
+    "code": "invalid_type",
+    "path": [
+      "status"
+    ],
+    "message": "Invalid input: expected number, received undefined"
+  },
+  {
+    "code": "invalid_value",
+    "values": [
+      "BAD_REQUEST",
+      "VALIDATION_FAILED",
+      "UNAUTHENTICATED",
+      "INVALID_CREDENTIALS",
+      "REFRESH_REUSED",
+      "SANDBOX_EXPIRED",
+      "FORBIDDEN",
+      "SLOT_ROLE_MISMATCH",
+      "REGISTRATION_DISABLED",
+      "DEMO_READ_ONLY",
+      "NOT_FOUND",
+      "EMAIL_TAKEN",
+      "SLUG_TAKEN",
+      "REFRESH_RACE",
+      "ORDER_INVALID_TRANSITION",
+      "ORDER_CONFLICT",
+      "CART_STALE",
+      "INGREDIENT_UNAVAILABLE",
+      "PRODUCT_UNAVAILABLE",
+      "IDEMPOTENCY_KEY_REUSED",
+      "PAYLOAD_TOO_LARGE",
+      "RATE_LIMITED",
+      "INTERNAL",
+      "UNAVAILABLE",
+      "DEMO_FULL"
+    ],
+    "path": [
+      "code"
+    ],
+    "message": "Invalid option: expected one of \"BAD_REQUEST\"|\"VALIDATION_FAILED\"|\"UNAUTHENTICATED\"|\"INVALID_CREDENTIALS\"|\"REFRESH_REUSED\"|\"SANDBOX_EXPIRED\"|\"FORBIDDEN\"|\"SLOT_ROLE_MISMATCH\"|\"REGISTRATION_DISABLED\"|\"DEMO_READ_ONLY\"|\"NOT_FOUND\"|\"EMAIL_TAKEN\"|\"SLUG_TAKEN\"|\"REFRESH_RACE\"|\"ORDER_INVALID_TRANSITION\"|\"ORDER_CONFLICT\"|\"CART_STALE\"|\"INGREDIENT_UNAVAILABLE\"|\"PRODUCT_UNAVAILABLE\"|\"IDEMPOTENCY_KEY_REUSED\"|\"PAYLOAD_TOO_LARGE\"|\"RATE_LIMITED\"|\"INTERNAL\"|\"UNAVAILABLE\"|\"DEMO_FULL\""
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "detail"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "traceId"
+    ],
+    "message": "Invalid input: expected string, received undefined"
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "source",
+      "suggestions"
+    ],
+    "path": [],
+    "message": "Unrecognized keys: \"source\", \"suggestions\""
+  }
+]
+ ❯ problemOf test/orders/orders-client.ts:51:24
+     49|
+     50| export function problemOf(reply: Reply): Problem {
+     51|   return problemSchema.parse(reply.body);
+       |                        ^
+     52| }
+     53|
+ ❯ expectProblem test/orders/orders-client.ts:55:40
+ ❯ test/ai/bowl-suggestions.int.test.ts:359:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

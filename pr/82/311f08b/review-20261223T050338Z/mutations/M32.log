@@ -1,0 +1,55 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 7483ms
+   ❯ POST /ai/bowl-suggestions (29)
+     × cleanup of a sandbox whose customer asked for suggestions succeeds and keeps the spend, without the user 108ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:46:06
+   Duration  9.89s (tests 78%, import 19%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > cleanup of a sandbox whose customer asked for suggestions succeeds and keeps the spend, without the user
+AssertionError: expected [ { outcome: 'model', …(3) } ] to deeply equal [ { outcome: 'model', …(3) }, …(2) ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 34000,
+-     "model": "claude-opus-5-5",
+-     "outcome": "model",
+-     "userId": null,
+-   },
+-   {
+      "costMicroUsd": 4900000,
+      "model": "claude-opus-5-5",
+      "outcome": "model",
+-     "userId": null,
+-   },
+-   {
+-     "costMicroUsd": 0,
+-     "model": "claude-opus-5-5",
+-     "outcome": "capped",
+      "userId": null,
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:432:31
+    430|     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(…
+    431|     expect(await schema.prisma.user.count({ where: { id: guest.userId …
+    432|     expect(await usageRows()).toEqual([
+       |                               ^
+    433|       { outcome: 'model', model: 'claude-opus-5-5', costMicroUsd: 34_0…
+    434|       { outcome: 'model', model: 'claude-opus-5-5', costMicroUsd: 4_90…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

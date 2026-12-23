@@ -1,0 +1,183 @@
+$ npx vitest run src/solver.test.ts src/repair.test.ts (in packages/domain)
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/solver.test.ts > kcalTolerance and isOnTarget > accepts ±max(40, 5 % of the target) kcal and nothing further 120ms
+ ✓ src/solver.test.ts > solveBowls > builds valid bowls of 560 to 640 kcal for 600 kcal, each with proteins no earlier bowl used 87ms
+ ✓ src/solver.test.ts > solveBowls > gives the bowl closest to the target first, and the same bowls for the same input 55ms
+ × src/solver.test.ts > solveBowls > returns no bowl when no valid bowl is on target or a required category has no candidate 201ms
+   → expected [ [ { …(2) }, { …(2) }, …(2) ], …(1) ] to deeply equal []
+ ✓ src/solver.test.ts > solveBowls > stops at the limit it is given 25ms
+ × src/solver.test.ts > solveBowls over random catalogs > property, 1,000 cases: when a valid bowl is on target it returns 1 to 3 valid bowls on target, the first at least as close as that bowl 1065ms
+   → Property failed after 2 tests
+{ seed: -494936870, path: "1:1:0:0:0:4:0:0:0:0:0:2:2:0:0:3:7:5:0:0:0:0:1:1:1:1:1:1:2:2:3:1:0:0:1", endOnFailure: true }
+Counterexample: [{"catalog":[{"category":"BASE","kcalPerPortion":4,"maxPortions":3,"id":"bowl-0","priceVnd":1000,"isAvailable":true},{"category":"SAUCE","kcalPerPortion":0,"maxPortions":1,"id":"bowl-2","priceVnd":1000,"isAvailable":true},{"category":"TOPPING","kcalPerPortion":1,"maxPortions":1,"id":"extra-0","priceVnd":1000,"isAvailable":false},{"category":"PROTEIN","kcalPerPortion":0,"maxPortions":1,"id":"bowl-1","priceVnd":1000,"isAvailable":true}],"plantedKcal":4,"targetKcal":13}]
+Shrunk 34 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ × src/solver.test.ts > solveBowls over random catalogs > property: for any catalog and a target of 300 to 1200 kcal, every bowl it returns is valid and on target 1362ms
+   → Property failed after 8 tests
+{ seed: -688030913, path: "7:3:7:2:2:2:5:7:8:2:6:2:2:2:17:28:27:28:27:32:27:27:27:1:2:2:3:1:14", endOnFailure: true }
+Counterexample: [[{"ing":{"category":"BASE","kcalPerPortion":36,"maxPortions":3},"isAvailable":false},{"ing":{"category":"PROTEIN","kcalPerPortion":57,"maxPortions":2},"isAvailable":false},{"ing":{"category":"SAUCE","kcalPerPortion":38,"maxPortions":1},"isAvailable":false}],300]
+Shrunk 28 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ✓ src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 4ms
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 3ms
+ ✓ src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 2ms
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 1ms
+ ✓ src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 146ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 9 passed (12)
+   Start at  04:31:40
+   Duration  4.73s (tests 82%, transform 10%, import 7%, worker 1%)
+
+    Isolate  2 workers spawned · ~371ms startup each (spawn + environment, per file)
+             at least ~371ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/solver.test.ts > solveBowls > returns no bowl when no valid bowl is on target or a required category has no candidate
+AssertionError: expected [ [ { …(2) }, { …(2) }, …(2) ], …(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     {
++       "ingredientId": "mixed-greens",
++       "portions": 2,
++     },
++     {
++       "ingredientId": "teriyaki-chicken",
++       "portions": 2,
++     },
++     {
++       "ingredientId": "avocado",
++       "portions": 1,
++     },
++     {
++       "ingredientId": "shoyu",
++       "portions": 2,
++     },
++   ],
++   [
++     {
++       "ingredientId": "mixed-greens",
++       "portions": 2,
++     },
++     {
++       "ingredientId": "tofu",
++       "portions": 1,
++     },
++     {
++       "ingredientId": "avocado",
++       "portions": 2,
++     },
++     {
++       "ingredientId": "edamame",
++       "portions": 3,
++     },
++     {
++       "ingredientId": "shoyu",
++       "portions": 2,
++     },
++   ],
++ ]
+
+ ❯ src/solver.test.ts:92:37
+     90|       c.category === 'BASE' ? { ...c, isAvailable: false } : c,
+     91|     );
+     92|     expect(solveBowls(noBase, 600)).toEqual([]);
+       |                                     ^
+     93|   });
+     94|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/solver.test.ts > solveBowls over random catalogs > property, 1,000 cases: when a valid bowl is on target it returns 1 to 3 valid bowls on target, the first at least as close as that bowl
+Error: Property failed after 2 tests
+{ seed: -494936870, path: "1:1:0:0:0:4:0:0:0:0:0:2:2:0:0:3:7:5:0:0:0:0:1:1:1:1:1:1:2:2:3:1:0:0:1", endOnFailure: true }
+Counterexample: [{"catalog":[{"category":"BASE","kcalPerPortion":4,"maxPortions":3,"id":"bowl-0","priceVnd":1000,"isAvailable":true},{"category":"SAUCE","kcalPerPortion":0,"maxPortions":1,"id":"bowl-2","priceVnd":1000,"isAvailable":true},{"category":"TOPPING","kcalPerPortion":1,"maxPortions":1,"id":"extra-0","priceVnd":1000,"isAvailable":false},{"category":"PROTEIN","kcalPerPortion":0,"maxPortions":1,"id":"bowl-1","priceVnd":1000,"isAvailable":true}],"plantedKcal":4,"targetKcal":13}]
+Shrunk 34 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError ../../node_modules/fast-check/lib/fast-check.js:2497:16
+ ❯ throwIfFailed ../../node_modules/fast-check/lib/fast-check.js:2504:8
+ ❯ reportRunDetails ../../node_modules/fast-check/lib/fast-check.js:2520:14
+ ❯ Module.assert ../../node_modules/fast-check/lib/fast-check.js:2711:53
+ ❯ src/solver.test.ts:162:8
+    160| describe('solveBowls over random catalogs', () => {
+    161|   it('property, 1,000 cases: when a valid bowl is on target it returns…
+    162|     fc.assert(
+       |        ^
+    163|       fc.property(plantedCase, ({ catalog, plantedKcal, targetKcal }) …
+    164|         const bowls = solveBowls(catalog, targetKcal);
+
+Caused by: AssertionError: expected { ok: false, violations: [ { …(2) } ] } to match object { ok: true }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "ok": true,
++   "ok": false,
+  }
+
+ ❯ expectValidOnTarget src/solver.test.ts:48:19
+ ❯ src/solver.test.ts:166:9
+ ❯ Property.predicate ../../node_modules/fast-check/lib/fast-check.js:1379:99
+ ❯ Property.run ../../node_modules/fast-check/lib/fast-check.js:1348:24
+ ❯ propertyExecution ../../node_modules/fast-check/lib/fast-check.js:2589:23
+ ❯ run ../../node_modules/fast-check/lib/fast-check.js:2685:91
+ ❯ runIt ../../node_modules/fast-check/lib/fast-check.js:2582:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/solver.test.ts > solveBowls over random catalogs > property: for any catalog and a target of 300 to 1200 kcal, every bowl it returns is valid and on target
+Error: Property failed after 8 tests
+{ seed: -688030913, path: "7:3:7:2:2:2:5:7:8:2:6:2:2:2:17:28:27:28:27:32:27:27:27:1:2:2:3:1:14", endOnFailure: true }
+Counterexample: [[{"ing":{"category":"BASE","kcalPerPortion":36,"maxPortions":3},"isAvailable":false},{"ing":{"category":"PROTEIN","kcalPerPortion":57,"maxPortions":2},"isAvailable":false},{"ing":{"category":"SAUCE","kcalPerPortion":38,"maxPortions":1},"isAvailable":false}],300]
+Shrunk 28 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError ../../node_modules/fast-check/lib/fast-check.js:2497:16
+ ❯ throwIfFailed ../../node_modules/fast-check/lib/fast-check.js:2504:8
+ ❯ reportRunDetails ../../node_modules/fast-check/lib/fast-check.js:2520:14
+ ❯ Module.assert ../../node_modules/fast-check/lib/fast-check.js:2711:53
+ ❯ src/solver.test.ts:176:8
+    174|
+    175|   it('property: for any catalog and a target of 300 to 1200 kcal, ever…
+    176|     fc.assert(
+       |        ^
+    177|       fc.property(extraRows, fc.integer({ min: 300, max: 1200 }), (row…
+    178|         const catalog = rows.map(({ ing, isAvailable }, i) => ({
+
+Caused by: AssertionError: expected { ok: false, …(1) } to match object { ok: true }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "ok": true,
++   "ok": false,
+  }
+
+ ❯ expectValidOnTarget src/solver.test.ts:48:19
+ ❯ src/solver.test.ts:184:9
+ ❯ Property.predicate ../../node_modules/fast-check/lib/fast-check.js:1379:99
+ ❯ Property.run ../../node_modules/fast-check/lib/fast-check.js:1348:24
+ ❯ propertyExecution ../../node_modules/fast-check/lib/fast-check.js:2589:23
+ ❯ run ../../node_modules/fast-check/lib/fast-check.js:2685:91
+ ❯ runIt ../../node_modules/fast-check/lib/fast-check.js:2582:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+exit 1

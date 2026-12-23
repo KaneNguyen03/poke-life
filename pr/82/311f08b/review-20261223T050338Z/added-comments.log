@@ -1,0 +1,56 @@
+apps/api/prisma/migrations/20261220151712_ai/migration.sql:1: -- CreateTable
+apps/api/prisma/migrations/20261220151712_ai/migration.sql:16: -- CreateTable
+apps/api/prisma/migrations/20261220151712_ai/migration.sql:25: -- CreateIndex
+apps/api/prisma/migrations/20261220151712_ai/migration.sql:28: -- AddForeignKey
+apps/api/src/modules/ai/ai-budget.ts:16: /**
+apps/api/src/modules/ai/ai-budget.ts:17:  * The monthly cap of design §9.4, in `ai_usage`. A reservation is a row of the worst case, written
+apps/api/src/modules/ai/ai-budget.ts:18:  * as `error` until the call settles it, so a call that never settles stays counted.
+apps/api/src/modules/ai/ai-budget.ts:19:  */
+apps/api/src/modules/ai/ai-budget.ts:27:   /**
+apps/api/src/modules/ai/ai-budget.ts:28:    * The id of a new reservation, or `null` when it would take this month's spend past `capUsd`.
+apps/api/src/modules/ai/ai-budget.ts:29:    * One transaction-scoped advisory lock orders the check and the insert of every reservation, so
+apps/api/src/modules/ai/ai-budget.ts:30:    * two requests cannot both pass on the same remaining budget.
+apps/api/src/modules/ai/ai-budget.ts:31:    */
+apps/api/src/modules/ai/ai-client.test.ts:41:     vi.stubEnv('ANTHROPIC_BASE_URL', 'https://ambient-gateway.invalid');
+apps/api/src/modules/ai/ai-client.test.ts:130:     DATABASE_URL: 'postgresql://poke:poke@127.0.0.1:1/poke',
+apps/api/src/modules/ai/ai-client.ts:7: /** The one model call of the `ai` module (design §9.5); CI binds `FakeAiClient` instead. */
+apps/api/src/modules/ai/ai-client.ts:14: export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
+apps/api/src/modules/ai/ai-client.ts:17: /** A failure the API answered with a status code is not billed; a timeout or a lost connection may be. */
+apps/api/src/modules/ai/ai-client.ts:23:   // @anthropic-ai/sdk 1.23.0 merges ANTHROPIC_CUSTOM_HEADERS into every request, after the key: https://github.com/anthropics/anthropic-sdk-typescript/blob/main/src/client.ts
+apps/api/src/modules/ai/ai-client.ts:57: /** No key in the app's own config, no client: the module then serves the solver only. */
+apps/api/src/modules/ai/ai-limits.ts:9: /** Design §9.4. Every request counts, served from the cache or not. */
+apps/api/src/modules/ai/ai-limits.ts:25:   /** Counts the request under each limit in turn and refuses at the first one it passes. */
+apps/api/src/modules/ai/ai-pricing.ts:5: /** Design §9.3: the worst case of one call, a mid-stream refusal plus a fallback rescue. */
+apps/api/src/modules/ai/ai-pricing.ts:13: /** Micro-USD per token, the same figure as USD per million tokens (design §9.3). */
+apps/api/src/modules/ai/ai-pricing.ts:32: /**
+apps/api/src/modules/ai/ai-pricing.ts:33:  * Tokens and cost of one call, each attempt priced at the rates of the model that ran it
+apps/api/src/modules/ai/ai-pricing.ts:34:  * (`usage.iterations`), and a model missing from the table at the highest rates in it.
+apps/api/src/modules/ai/ai-pricing.ts:35:  */
+apps/api/src/modules/ai/ai-prompt.ts:34: /** Design §9.2 step 1: available ingredients, minus `exclude`, minus any whose tags conflict with `diet`. */
+apps/api/src/modules/ai/ai-prompt.ts:81: /** The whole model request (design §9.2, §9.3): only catalog data and enums, never user text. */
+apps/api/src/modules/ai/ai-prompt.ts:115: /** The model's suggestions, or `null` for a refusal, a truncation or output off the schema. */
+apps/api/src/modules/ai/ai.service.ts:85:   /** Design §9: limits, then the cache, then the model under the cap, else the solver. */
+apps/api/test/ai/fake-ai-client.ts:6: /** Replays a fixture per call and records every request (design §9.5). Never reaches a network. */
+apps/api/test/ai/fake-ai-client.ts:108: /** Bowls of 565 and 598 kcal, both on a 600 kcal target, from the seed catalog without seafood. */
+apps/api/test/ai/fake-ai-client.ts:132: /** The design §9.5 fixtures, against the seed catalog and a 600 kcal target without seafood. */
+apps/api/test/setup/app.ts:15:   /**
+apps/api/test/setup/app.ts:16:    * Providers to replace, for example `PrismaService` with a test schema's client, or the clock.
+apps/api/test/setup/app.ts:17:    * `AI_CLIENT` is `null` (fallback-only) unless given, so no test reaches a model.
+apps/api/test/setup/app.ts:18:    */
+docs/architecture.md:19: | API modules | `apps/api/src/modules/*` | One NestJS module per area, each owning its tables and routes: `auth` (refresh tokens, slot sessions), `users`, `demo` (sandboxes, `scopeFor`, cleanup), `catalog`, `orders` (orders, lines, events, and the payment rows), `payments` (simulate route, expiry job), `realtime` (the socket gateway), `chat` (support threads and messages, and the `chat.send` socket event), `stats` (read-only SQL over orders), `ai` (bowl suggestions: the model behind `AiClient`, the solver fallback, its limits, monthly cap and cache), and the infrastructure `config`, `prisma`, `http` (validation pipe, problem filter, policy guard and boot check, client IP, rate limits) |
+evals/planted/cases/p72-lint-module-edge-ai/case.json:5:     "review": "https://github.com/KaneNguyen03/poke-life/pull/72#pullrequestreview-6424021515",
+evals/planted/cases/p72-lint-module-edge-ai/defect.patch:3: --- a/apps/api/src/modules/ai/ai.module.ts
+packages/contracts/src/ai.ts:12: /** `POST /ai/bowl-suggestions` (design §9.1). No field carries free text, and unknown keys are refused. */
+packages/contracts/src/ai.ts:30: /** Empty when no valid bowl of the candidates is on target. */
+packages/domain/src/repair.ts:21: /**
+packages/domain/src/repair.ts:22:  * Design §9.2 step 3: a bowl that breaks a rule is dropped (`null`); one on target is kept as is;
+packages/domain/src/repair.ts:23:  * otherwise the portions of its base and proteins, each from 1 to 3 within the ingredient's
+packages/domain/src/repair.ts:24:  * `maxPortions`, are searched for the total closest to the target, and the bowl is dropped if none
+packages/domain/src/repair.ts:25:  * is on target. Prices and kcal always come from `quoteBowl`.
+packages/domain/src/repair.ts:26:  */
+packages/domain/src/solver.ts:11: /** Design §9.2: a suggestion is on target within ±max(40, 5 % of the target) kcal. */
+packages/domain/src/solver.ts:78: /**
+packages/domain/src/solver.ts:79:  * Up to `limit` valid bowls on target, built only from `candidates` (design §9.2 step 4). The first
+packages/domain/src/solver.ts:80:  * is the bowl whose kcal is closest to the target, and one is found whenever any valid bowl is on
+packages/domain/src/solver.ts:81:  * target; each next bowl uses none of the proteins of the bowls before it.
+packages/domain/src/solver.ts:82:  */

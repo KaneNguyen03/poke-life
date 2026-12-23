@@ -1,0 +1,38 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 14421ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ the response cache (design §9.4) (3)
+       × misses after a catalog change, and never stores a fallback answer 217ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:46:34
+   Duration  17.78s (tests 86%, import 11%, transform 4%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the response cache (design §9.4) > misses after a catalog change, and never stores a fallback answer
+AssertionError: expected [ …(3) ] to have a length of 4 but got 3
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:405:26
+    403|       viewOf(await ask(await client.user(), { ...REQUEST, targetKcal: …
+    404|       viewOf(await ask(await client.user(), { ...REQUEST, targetKcal: …
+    405|       expect(fake.calls).toHaveLength(4);
+       |                          ^
+    406|     });
+    407|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

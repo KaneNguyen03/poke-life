@@ -1,0 +1,41 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 7611ms
+   ❯ POST /ai/bowl-suggestions (29)
+     × cleanup of a sandbox whose customer asked for suggestions succeeds and keeps the spend, without the user 76ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:45:55
+   Duration  9.52s (tests 83%, import 13%, transform 4%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > cleanup of a sandbox whose customer asked for suggestions succeeds and keeps the spend, without the user
+PrismaClientKnownRequestError: 
+Invalid `prisma.sandbox.deleteMany()` invocation:
+
+
+Foreign key constraint violated on the constraint: `ai_usage_user_id_fkey`
+ ❯ vn.handleRequestError ../../node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+ ❯ vn.handleAndLogRequestError ../../node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12
+ ❯ vn.request ../../node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12
+ ❯ a ../../node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24
+ ❯ deleted.prisma.$transaction.maxWait src/modules/demo/sandbox-cleanup.ts:25:24
+     23|       async (tx) => {
+     24|         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SANDBOX_CL…
+     25|         const result = await tx.sandbox.deleteMany({
+       |                        ^
+     26|           where: { expiresAt: { lt: cutoff }, id: { not: SEED_SANDBOX_…
+     27|         });
+ ❯ Proxy._transactionWithCallback ../../node_modules/@prisma/client/src/runtime/getPrismaClient.ts:859:18
+ ❯ SandboxCleanup.run src/modules/demo/sandbox-cleanup.ts:22:21
+ ❯ test/ai/bowl-suggestions.int.test.ts:430:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

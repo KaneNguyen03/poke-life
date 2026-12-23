@@ -1,0 +1,79 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 3 failed) 15189ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ the monthly cap (design §9.4), $5 here (6)
+       × reserves $0.16 before the call: at $4.84 spent one call passes, then the next is capped 43ms
+       × two concurrent requests at the edge: the first one’s reservation, taken before its call, caps the second 192ms
+       × AiBudget.reserve: of 10 concurrent reservations with room for 2, exactly 2 pass 191ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 26 passed (29)
+   Start at  04:40:32
+   Duration  17.00s (tests 91%, import 7%, transform 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > reserves $0.16 before the call: at $4.84 spent one call passes, then the next is capped
+AssertionError: expected 'fallback' to be 'model' // Object.is equality
+
+Expected: "model"
+Received: "fallback"
+
+ ❯ expectBowls test/ai/bowl-suggestions.int.test.ts:58:25
+     56|
+     57|   function expectBowls(view: BowlSuggestionsView, source: 'model' | 'f…
+     58|     expect(view.source).toBe(source);
+       |                         ^
+     59|     expect(view.suggestions.length).toBeGreaterThanOrEqual(1);
+     60|     expect(view.suggestions.length).toBeLessThanOrEqual(3);
+ ❯ test/ai/bowl-suggestions.int.test.ts:195:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > two concurrent requests at the edge: the first one’s reservation, taken before its call, caps the second
+AssertionError: expected [ 'fallback', 'fallback' ] to deeply equal [ 'fallback', 'model' ]
+
+- Expected
++ Received
+
+  [
+    "fallback",
+-   "model",
++   "fallback",
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:212:59
+    210|         ask(await client.user(), other()),
+    211|       ]);
+    212|       expect([viewOf(a).source, viewOf(b).source].sort()).toEqual(['fa…
+       |                                                           ^
+    213|       expect(fake.calls).toHaveLength(1);
+    214|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > AiBudget.reserve: of 10 concurrent reservations with room for 2, exactly 2 pass
+AssertionError: expected [ Array(1) ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:224:56
+    222|         ),
+    223|       );
+    224|       expect(reservations.filter((id) => id !== null)).toHaveLength(2);
+       |                                                        ^
+    225|     });
+    226|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+exit 1

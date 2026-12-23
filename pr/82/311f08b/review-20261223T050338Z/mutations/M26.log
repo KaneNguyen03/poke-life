@@ -1,0 +1,45 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 11922ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ fixtures (design §9.5): what the endpoint returns and records (11)
+       × timeout: source fallback, recorded as error at 160000 micro-USD 85ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:43:22
+   Duration  15.32s (tests 80%, import 16%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > timeout: source fallback, recorded as error at 160000 micro-USD
+AssertionError: expected [ { outcome: 'error', …(3) } ] to deeply equal [ { outcome: 'error', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 160000,
++     "costMicroUsd": 0,
+      "model": "claude-opus-5-5",
+      "outcome": "error",
+      "userId": "5dbc1d7d-3a1c-4d2b-a4fd-0a0ed3c913b0",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:149:35
+    147|         expect(fake.calls).toHaveLength(1);
+    148|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    149|         expect(await usageRows()).toEqual([
+       |                                   ^
+    150|           {
+    151|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

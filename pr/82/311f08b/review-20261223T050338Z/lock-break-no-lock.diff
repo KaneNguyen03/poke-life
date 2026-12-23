@@ -1,0 +1,14 @@
+ apps/api/src/modules/ai/ai-budget.ts | 1 -
+ 1 file changed, 1 deletion(-)
+diff --git a/apps/api/src/modules/ai/ai-budget.ts b/apps/api/src/modules/ai/ai-budget.ts
+index d19a0b942..5cb777c31 100644
+--- a/apps/api/src/modules/ai/ai-budget.ts
++++ b/apps/api/src/modules/ai/ai-budget.ts
+@@ -33,7 +33,6 @@ export class AiBudget {
+     const now = this.clock.now();
+     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+     return this.prisma.$transaction(async (tx) => {
+-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AI_BUDGET_ADVISORY_LOCK}::bigint)`;
+       const spent = await tx.aiUsage.aggregate({
+         _sum: { costMicroUsd: true },
+         where: { createdAt: { gte: monthStart } },

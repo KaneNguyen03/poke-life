@@ -1,0 +1,82 @@
+$ QA_LABEL=with-lock npx vitest run --project int test/ai/qa-lock-break.int.test.ts (load 5.36)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+stdout | test/ai/qa-lock-break.int.test.ts > QA lock break (with-lock) > HTTP: 31 concurrent requests from an empty month (room for 31), three rounds
+QA_ROUND {"label":"with-lock","n":33,"room":31,"statuses":[200],"modelCalls":33,"granted":33,"capped":0,"reservedTotalMicroUsd":5320000,"peakDuringCallsMicroUsd":4074000,"overCapMicroUsd":320000}
+
+stdout | test/ai/qa-lock-break.int.test.ts > QA lock break (with-lock) > HTTP: 31 concurrent requests from an empty month (room for 31), three rounds
+QA_ROUND {"label":"with-lock","n":33,"room":31,"statuses":[200],"modelCalls":31,"granted":31,"capped":2,"reservedTotalMicroUsd":5000000,"peakDuringCallsMicroUsd":5000000,"overCapMicroUsd":0}
+
+stdout | test/ai/qa-lock-break.int.test.ts > QA lock break (with-lock) > HTTP: 31 concurrent requests from an empty month (room for 31), three rounds
+QA_ROUND {"label":"with-lock","n":33,"room":31,"statuses":[200],"modelCalls":31,"granted":31,"capped":2,"reservedTotalMicroUsd":5000000,"peakDuringCallsMicroUsd":5000000,"overCapMicroUsd":0}
+
+[Nest] 754685  - 12/23/2026, 4:28:45 AM   ERROR [ProblemFilter] traceId=924522a8-8f93-495a-b2d9-a9b791ba7f8e
+PrismaClientKnownRequestError: 
+Invalid `prisma.aiSuggestionCache.upsert()` invocation:
+
+
+Invalid input value: invalid input syntax for type json
+    at vn.handleRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:8640)
+    at vn.handleAndLogRequestError (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7929)
+    at vn.request (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:65:7636)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (<scratch>/clone/node_modules/@prisma/client/runtime/client.js:99:6921)
+    at async AiService.suggest (<scratch>/clone/apps/api/src/modules/ai/ai.service.ts:166:5)
+    at async file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:117:62
+    at async AiController.suggest (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+stdout | test/ai/qa-lock-break.int.test.ts > QA lock break (with-lock) > a model reason of 159 characters and an emoji: what the customer gets, and what is paid
+QA_ROUND {"label":"with-lock","surrogate":true,"status":500,"code":"INTERNAL","modelCalls":1,"usage":[{"outcome":"model","costMicroUsd":34000}],"cacheRows":0}
+
+ ❯ |int| test/ai/qa-lock-break.int.test.ts (7 tests | 2 failed) 20553ms
+   ❯ QA lock break (with-lock) (7)
+     × HTTP: 31 concurrent requests from an empty month (room for 31), three rounds 4418ms
+     × a model reason of 159 characters and an emoji: what the customer gets, and what is paid 110ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/qa-lock-break.int.test.ts > QA lock break (with-lock) > HTTP: 31 concurrent requests from an empty month (room for 31), three rounds
+AssertionError: expected 320000 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 320000
+
+ ❯ test/ai/qa-lock-break.int.test.ts:135:61
+    133|       results.push(await round(33, 31));
+    134|     }
+    135|     for (const r of results) expect.soft(r.overCapMicroUsd).toBe(0);
+       |                                                             ^
+    136|   }, 120_000);
+    137|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/ai/qa-lock-break.int.test.ts > QA lock break (with-lock) > a model reason of 159 characters and an emoji: what the customer gets, and what is paid
+AssertionError: expected 500 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 500
+
+ ❯ test/ai/qa-lock-break.int.test.ts:194:27
+    192|     };
+    193|     report(`QA_ROUND ${JSON.stringify(result)}`);
+    194|     expect.soft(r.status).toBe(200);
+       |                           ^
+    195|   });
+    196|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  04:28:21
+   Duration  24.25s (tests 86%, import 9%, transform 5%)
+
+exit 1

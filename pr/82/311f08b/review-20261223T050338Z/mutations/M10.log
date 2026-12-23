@@ -1,0 +1,54 @@
+$ npx vitest run src/solver.test.ts src/repair.test.ts (in packages/domain)
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/solver.test.ts > kcalTolerance and isOnTarget > accepts ±max(40, 5 % of the target) kcal and nothing further 4ms
+ ✓ src/solver.test.ts > solveBowls > builds valid bowls of 560 to 640 kcal for 600 kcal, each with proteins no earlier bowl used 26ms
+ ✓ src/solver.test.ts > solveBowls > gives the bowl closest to the target first, and the same bowls for the same input 19ms
+ ✓ src/solver.test.ts > solveBowls > returns no bowl when no valid bowl is on target or a required category has no candidate 22ms
+ ✓ src/solver.test.ts > solveBowls > stops at the limit it is given 4ms
+ ✓ src/solver.test.ts > solveBowls over random catalogs > property, 1,000 cases: when a valid bowl is on target it returns 1 to 3 valid bowls on target, the first at least as close as that bowl 2473ms
+ ✓ src/solver.test.ts > solveBowls over random catalogs > property: for any catalog and a target of 300 to 1200 kcal, every bowl it returns is valid and on target 139ms
+ × src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 35ms
+   → expected { items: [ { …(2) }, …(3) ], …(3) } to deeply equal { items: [ { …(2) }, …(3) ], …(3) }
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 5ms
+ ✓ src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 13ms
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 5ms
+ ✓ src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 307ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 11 passed (12)
+   Start at  04:33:26
+   Duration  3.94s (tests 91%, transform 4%, import 4%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is
+AssertionError: expected { items: [ { …(2) }, …(3) ], …(3) } to deeply equal { items: [ { …(2) }, …(3) ], …(3) }
+
+- Expected
++ Received
+
+@@ -17,7 +17,7 @@
+        "portions": 1,
+      },
+    ],
+    "kcal": 525,
+    "priceVnd": 70000,
+-   "repaired": false,
++   "repaired": true,
+  }
+
+ ❯ src/repair.test.ts:37:50
+     35| describe('repairBowl', () => {
+     36|   it('keeps a valid bowl on target as it is', () => {
+     37|     expect(repairBowl(catalog, bowl(1, 1), 525)).toEqual({
+       |                                                  ^
+     38|       items: bowl(1, 1),
+     39|       kcal: 525,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

@@ -1,0 +1,44 @@
+$ npx vitest run --project unit src/modules/ai src/modules/config (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/ai/ai-pricing.test.ts (5 tests | 1 failed) 51ms
+   ❯ usageOf (5)
+     × prices each attempt at its own model: a mid-stream refusal plus a rescue stays within the $0.16 reservation 28ms
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 20 passed (21)
+   Start at  04:36:09
+   Duration  9.66s (tests 62%, import 35%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-pricing.test.ts > usageOf > prices each attempt at its own model: a mid-stream refusal plus a rescue stays within the $0.16 reservation
+AssertionError: expected { model: 'claude-opus-5', …(3) } to deeply equal { model: 'claude-opus-5', …(3) }
+
+- Expected
++ Received
+
+  {
+-   "costMicroUsd": 157500,
+-   "inputTokens": 5000,
++   "costMicroUsd": 87500,
++   "inputTokens": 2500,
+    "model": "claude-opus-5",
+-   "outputTokens": 6000,
++   "outputTokens": 3000,
+  }
+
+ ❯ src/modules/ai/ai-pricing.test.ts:32:30
+     30|       ],
+     31|     });
+     32|     expect(usageOf(rescued)).toEqual({
+       |                              ^
+     33|       model: 'claude-opus-5',
+     34|       inputTokens: 5_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

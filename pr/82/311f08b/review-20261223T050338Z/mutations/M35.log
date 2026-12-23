@@ -1,0 +1,38 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (29 tests | 1 failed) 8397ms
+   ❯ POST /ai/bowl-suggestions (29)
+     ❯ the response cache (design §9.4) (3)
+       × keys on the locale, the diet and the excludes: changing one asks again, sorting them does not 196ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  04:48:49
+   Duration  9.69s (tests 89%, import 8%, transform 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the response cache (design §9.4) > keys on the locale, the diet and the excludes: changing one asks again, sorting them does not
+AssertionError: expected [ …(3) ] to have a length of 4 but got 3
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:390:26
+    388|       ])
+    389|         viewOf(await ask(await client.user(), body));
+    390|       expect(fake.calls).toHaveLength(4);
+       |                          ^
+    391|     });
+    392|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1
