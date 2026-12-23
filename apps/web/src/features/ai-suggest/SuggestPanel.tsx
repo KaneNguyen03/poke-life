@@ -281,7 +281,7 @@ export function SuggestPanelView({
                     <li
                       key={ingredientId}
                       data-slug={ingredient.slug}
-                      className="flex items-center gap-2 text-sm font-medium"
+                      className="flex items-center gap-2 text-sm font-medium @max-xs:flex-wrap"
                     >
                       <IngredientDrawing slug={ingredient.slug} tinted className="size-10" />
                       {localName(ingredient, locale)}

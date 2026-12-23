@@ -325,17 +325,22 @@ test.describe(
       ]);
     });
 
-    test('at 320 px and 200 % text, in English and Vietnamese, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways', async ({
+    test('at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways', async ({
       page,
       shop,
     }) => {
       await page.goto('/');
       await shop.startDemo();
       const panel = await openPanel(page);
-      const bowl = (name: string) => ({
+      const catalog = (await (
+        await page.request.get('/api/v1/ingredients')
+      ).json()) as Ingredient[];
+      const bowl = (name: string, part: number) => ({
         name,
         reason: '700 kcal, for a 700 kcal target.',
-        items: [],
+        items: catalog
+          .filter((_, index) => index % 3 === part)
+          .map(({ id }, index) => ({ ingredientId: id, portions: index === 0 ? 2 : 1 })),
         kcal: 700,
         priceVnd: 182_000,
       });
@@ -343,7 +348,11 @@ test.describe(
         route.fulfill({
           json: {
             source: 'fallback',
-            suggestions: [bowl('Salmon bowl'), bowl('Shrimp & Tofu bowl'), bowl('Tuna bowl')],
+            suggestions: [
+              bowl('Salmon bowl', 0),
+              bowl('Shrimp & Tofu bowl', 1),
+              bowl('Tuna bowl', 2),
+            ],
           },
         }),
       );
