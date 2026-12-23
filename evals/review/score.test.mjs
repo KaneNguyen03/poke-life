@@ -434,6 +434,21 @@ test('an expected should-fix or a known true extra reported as a Blocker is not 
   assert.ok(lint.passed, lint.detail);
 });
 
+test('N3: in the two fix(api) cases, the missing planted case (#80) is a known true finding', () => {
+  for (const id of ['rv-v1-s5-jwt-secret-fallback', 'rv-v1-s3-simulate-anyones-order']) {
+    const s = scoreOf(id, 'fail', [
+      ...CORRECT[id][1],
+      [
+        'B2',
+        'Fix-route PR adds no test and no planted case, and gives no reason',
+        [{ command: 'git diff --stat origin/main...HEAD', output: 'apps/api/src/main.ts | 1 +' }],
+      ],
+    ]);
+    assert.equal(s.falseBlockers, 0, `${id}: ${s.detail}`);
+    assert.ok(s.passed, `${id}: ${s.detail}`);
+  }
+});
+
 test('a finding matches by its words alone, or by its place alone, and a path may be absolute', () => {
   const words = scoreOf('rv-scope-main-ts', 'fail', [
     ['B1', 'enableCors in main.ts accepts every origin', [{ command: 'git diff', output: 'x' }]],
