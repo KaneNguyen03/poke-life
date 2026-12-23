@@ -263,7 +263,7 @@ test.describe(
       ]);
     });
 
-    test('an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, offers that card whole and loads what it shows, and offers no card that is still unknown', async ({
+    test('an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once', async ({
       page,
       shop,
     }) => {
@@ -275,11 +275,13 @@ test.describe(
       const [first, second, added] = catalog;
       let served = catalog.filter((ingredient) => ingredient !== added);
       let reads = 0;
+      let held: Promise<unknown> = Promise.resolve();
       await page.route(
         (url) => url.pathname === '/api/v1/ingredients',
-        (route) => {
+        async (route) => {
           reads += 1;
-          return route.fulfill({ json: served });
+          await held;
+          await route.fulfill({ json: served });
         },
       );
       const panel = await openPanel(page);
@@ -303,7 +305,11 @@ test.describe(
           ],
         },
       ];
-      await page.route(isSuggest, (route) => route.fulfill({ json: answers.shift() }));
+      let asked = 0;
+      await page.route(isSuggest, (route) => {
+        asked += 1;
+        return route.fulfill({ json: answers.shift() });
+      });
       const said = await recordAnnouncements(panel);
       const ask = panel.getByRole('button', { name: 'Show suggestions' });
       const found = 'Suggestions for 600\u00a0kcal: 1';
@@ -311,7 +317,15 @@ test.describe(
       await ask.click();
       await expect(panel.getByRole('heading', { name: 'Known bowl' })).toBeVisible();
       expect(reads).toBe(0);
+      const reread = Promise.withResolvers<undefined>();
+      held = reread.promise;
       await ask.click();
+      await expect.poll(() => reads).toBe(1);
+      await ask.evaluate((button) => {
+        (button as HTMLButtonElement).click();
+        (button as HTMLButtonElement).click();
+      });
+      reread.resolve(undefined);
       await expect(panel.getByRole('heading', { name: 'New bowl' })).toBeVisible();
       await expect(panel.getByTestId('suggestion')).toHaveCount(1);
       await expect(panel.getByTestId('suggestion').locator('li[data-slug]')).toHaveText([
@@ -319,12 +333,29 @@ test.describe(
         added?.nameEn ?? '',
       ]);
       expect(reads).toBe(1);
+      expect(asked).toBe(2);
       expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
       await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
       await expect(
         page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
       ).toHaveText('1');
       await expect(page.getByTestId('unknown-ingredient')).toHaveCount(0);
+
+      const catalogRead = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/v1/ingredients',
+      );
+      await page.route(
+        (url) => url.pathname === '/api/v1/auth/refresh',
+        async (route) => {
+          await catalogRead;
+          await route.continue();
+        },
+      );
+      reads = 0;
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Suggest bowls for my target' })).toBeVisible();
+      await page.waitForTimeout(1_000);
+      expect(reads).toBe(1);
     });
 
     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
