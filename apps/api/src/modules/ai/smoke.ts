@@ -1,0 +1,99 @@
+import { bowlSuggestionsRequestSchema } from '@poke-life/contracts';
+import { quoteBowl } from '@poke-life/domain';
+import type { Clock } from '../../common/clock.js';
+import type { AppConfig } from '../config/app-config.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { AiBudget } from './ai-budget.js';
+import type { AiClient, AiResponse } from './ai-client.js';
+import { AiLimits } from './ai-limits.js';
+import { MODEL_PRICES, usageOf } from './ai-pricing.js';
+import { AiService } from './ai.service.js';
+
+const REQUEST = bowlSuggestionsRequestSchema.parse({
+  targetKcal: 600,
+  diet: ['no-seafood'],
+  locale: 'en',
+});
+
+export interface SmokeResult {
+  report: Record<string, unknown>;
+  checks: Record<string, boolean>;
+}
+
+/** The plan's `ai:smoke` request through the real service, as the dev seed's customer. */
+export async function runSmoke(
+  prisma: PrismaService,
+  config: AppConfig,
+  client: AiClient,
+  clock: Clock,
+): Promise<SmokeResult> {
+  const customer = await prisma.user.findUniqueOrThrow({ where: { email: 'customer@dev.poke' } });
+  const budget = new AiBudget(prisma, clock);
+  const own: { reserved?: number; reservationId?: string | null; response?: AiResponse } = {};
+  const reserve = budget.reserve.bind(budget);
+  budget.reserve = async (capUsd, caller, amountMicroUsd) => {
+    own.reserved = amountMicroUsd;
+    own.reservationId = await reserve(capUsd, caller, amountMicroUsd);
+    return own.reservationId;
+  };
+  const watched: AiClient = {
+    create: async (request) => (own.response = await client.create(request)),
+  };
+  const ai = new AiService(prisma, clock, config, watched, new AiLimits(clock), budget);
+  const view = await ai.suggest(
+    { userId: customer.id, role: customer.role, sandboxId: null },
+    { kind: 'ip', ip: 'ai-smoke' },
+    REQUEST,
+  );
+  const catalog = await prisma.ingredient.findMany();
+  const seafood = new Set(catalog.filter((c) => c.tags.includes('seafood')).map((c) => c.id));
+  const { reserved, reservationId, response } = own;
+  const usage = reservationId
+    ? await prisma.aiUsage.findUnique({ where: { id: reservationId } })
+    : null;
+  const figures = (row: { costMicroUsd: number; inputTokens: number; outputTokens: number }) =>
+    JSON.stringify([row.costMicroUsd, row.inputTokens, row.outputTokens]);
+  const attempts = (response?.usage.iterations ?? []).map((attempt) => ({
+    model: ('model' in attempt ? attempt.model : null) ?? response?.model,
+    inputTokens: attempt.input_tokens,
+    outputTokens: attempt.output_tokens,
+  }));
+  const checks = {
+    sourceIsModel: view.source === 'model',
+    oneToThreeBowls: view.suggestions.length >= 1 && view.suggestions.length <= 3,
+    kcalFrom560To640: view.suggestions.every((s) => s.kcal >= 560 && s.kcal <= 640),
+    kcalIsQuoteBowl: view.suggestions.every((s) => {
+      const quote = quoteBowl(catalog, s.items);
+      return quote.ok && quote.kcal === s.kcal && quote.priceVnd === s.priceVnd;
+    }),
+    nothingTaggedSeafood: view.suggestions.every((s) =>
+      s.items.every((item) => !seafood.has(item.ingredientId)),
+    ),
+    calledTheModelOnce: response !== undefined && usage !== null,
+    costAtMostReservation:
+      usage !== null && reserved !== undefined && usage.costMicroUsd <= reserved,
+    everyAttemptModelPriced: attempts.every(
+      (attempt) => attempt.model !== undefined && attempt.model in MODEL_PRICES,
+    ),
+    costIsEachAttemptsTokensTimesItsModelsPrice:
+      usage !== null && response !== undefined && figures(usage) === figures(usageOf(response)),
+  };
+  return {
+    checks,
+    report: {
+      event: 'ai_smoke',
+      source: view.source,
+      suggestions: view.suggestions.map(({ name, kcal, priceVnd }) => ({ name, kcal, priceVnd })),
+      reservedUsd: reserved === undefined ? null : reserved / 1e6,
+      attempts,
+      usage: usage && {
+        model: usage.model,
+        outcome: usage.outcome,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        costUsd: usage.costMicroUsd / 1e6,
+      },
+      checks,
+    },
+  };
+}
