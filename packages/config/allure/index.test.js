@@ -55,6 +55,9 @@ test('every row of the map, through a real test path', () => {
     ['apps/api/test/chat/chat.int.test.ts', 'Chat'],
     ['apps/web/src/features/chat/ChatDrawer.test.tsx', 'Chat'],
     ['apps/web/src/features/admin/chat/AdminInbox.test.tsx', 'Chat'],
+    ['apps/api/src/modules/ai/ai-prompt.test.ts', 'AI suggestions'],
+    ['apps/api/test/ai/bowl-suggestions.int.test.ts', 'AI suggestions'],
+    ['apps/web/src/features/ai-suggest/SuggestionsPanel.test.tsx', 'AI suggestions'],
     ['apps/web/src/app/routes.test.tsx', 'Menu and demo entry'],
     ['apps/web/src/features/checkout/CheckoutPage.test.tsx', 'Checkout and payment'],
     ['apps/web/src/features/orders/OrderPlacedPage.test.tsx', 'Orders'],
@@ -67,6 +70,8 @@ test('every row of the map, through a real test path', () => {
     ['packages/contracts/src/health.test.ts', 'Contracts'],
     ['apps/web/src/contracts.test.ts', 'Contracts'],
     ['packages/domain/src/assert-never.test.ts', 'Domain rules'],
+    ['packages/domain/src/solver.test.ts', 'Domain rules'],
+    ['packages/domain/src/repair.test.ts', 'Domain rules'],
     ['e2e/ordering.spec.ts', 'Other'],
   ];
   for (const [path = '', feature] of rows) assert.equal(featureFor(path), feature, path);
