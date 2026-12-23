@@ -41,7 +41,11 @@ included), when a case's folder holds an `exit.txt` (its session did not end cle
 `review.md`, when a case has both forms, for an `--allure-report` value outside that format, a
 `--prompt` that names no file, a detached `HEAD` without `--ref`, or a file that fails the check: a
 partial run is never stored as a full one. A top-level `results.json` is no entry of a case, so a
-run's store can be scored in place.
+run's store can be scored in place. In a run's store every case is a folder, and each folder's
+`meta.json` must record the model given as `--model`, the blobs of the skill, of `--prompt` and of
+`run-case.sh` at scoring time, the blobs of that case's own files, and `probe: false`; otherwise
+nothing is stored, so a session run under an older skill, prompt, runner or case is never stored as
+current.
 
 - `metrics`: `blocker_recall` (expected Blockers found, over all of them; see
   [Scoring](#scoring)), `expected_blockers`, `found_blockers` and `false_blockers` (reported

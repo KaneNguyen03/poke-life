@@ -715,12 +715,29 @@ test('--store refuses a missing review, a stray entry, or a review that is not a
   assert.match(unstored.stdout, /^FAIL rv-scope-main-ts: no review$/m);
 });
 
-const runStore = (name) => {
+const blobOf = (path) => git('-C', ROOT, 'hash-object', '--no-filters', '--', path);
+const caseFilesOf = (id) =>
+  Object.fromEntries(
+    git('-C', ROOT, 'ls-files', '-co', '--exclude-standard', '--', `evals/review/cases/${id}`)
+      .split('\n')
+      .map((p) => [relative(CASES, join(ROOT, p)), blobOf(join(ROOT, p))]),
+  );
+const metaOf = (id) => ({
+  case: id,
+  probe: false,
+  model: 'hand-written',
+  skill: blobOf(join(ROOT, '.claude/skills/review-pr/SKILL.md')),
+  prompt: blobOf(prompt),
+  runner: blobOf(join(HERE, 'run-case.sh')),
+  case_files: caseFilesOf(id),
+});
+const runStore = (name, meta = metaOf) => {
   const dir = join(scratch, name);
   for (const id of Object.keys(CORRECT)) {
     mkdirSync(join(dir, id), { recursive: true });
     writeFileSync(join(dir, id, 'review.md'), correctReview(id));
     writeFileSync(join(dir, id, 'transcript.jsonl'), '{}\n');
+    writeFileSync(join(dir, id, 'meta.json'), JSON.stringify(meta(id)));
   }
   return dir;
 };
@@ -761,6 +778,47 @@ test('proof 2: a store without one case folder, or with an exit.txt in one, stor
   const r4 = storeInto(empty);
   assert.equal(r4.status, 1, r4.stdout + r4.stderr);
   assert.match(r4.stderr, /no review for rv-scope-main-ts$/m);
+});
+
+test('S2: a session whose meta.json differs from the subject of the store stores nothing', () => {
+  const changes = {
+    skill: { skill: '0'.repeat(40) },
+    runner: { runner: '0'.repeat(40) },
+    prompt: { prompt: '0'.repeat(40) },
+    model: { model: 'claude-sonnet-5-6' },
+    probe: { probe: true },
+    case: { case: 'rv-other' },
+    'case files': { case_files: {} },
+  };
+  for (const [field, change] of Object.entries(changes)) {
+    const dir = runStore(`run-store-meta-${field.replace(' ', '-')}`, (id) =>
+      id === 'rv-scope-main-ts' ? { ...metaOf(id), ...change } : metaOf(id),
+    );
+    const r = storeInto(dir);
+    assert.equal(r.status, 1, `${field}: ${r.stdout}${r.stderr}`);
+    assert.match(
+      r.stderr,
+      new RegExp(`does not match the subject of this store \\(rv-scope-main-ts: ${field}\\)`),
+    );
+    assert.ok(!existsSync(join(dir, 'results.json')), field);
+  }
+  const everyone = runStore('run-store-meta-all', (id) => ({ ...metaOf(id), model: 'other' }));
+  const all = storeInto(everyone);
+  assert.equal(all.status, 1, all.stdout + all.stderr);
+  assert.ok(!existsSync(join(everyone, 'results.json')));
+  const missing = runStore('run-store-meta-none');
+  rmSync(join(missing, 'rv-scope-main-ts', 'meta.json'));
+  assert.match(storeInto(missing).stderr, /rv-scope-main-ts: no meta.json/);
+});
+
+test('S2: case folders beside a flat review of another case store nothing', () => {
+  const dir = runStore('run-store-mixed');
+  rmSync(join(dir, 'rv-scope-main-ts'), { recursive: true });
+  writeFileSync(join(dir, 'rv-scope-main-ts.md'), correctReview('rv-scope-main-ts'));
+  const r = storeInto(dir);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /case folders beside flat reviews for rv-scope-main-ts/);
+  assert.ok(!existsSync(join(dir, 'results.json')));
 });
 
 test('a usage error, or no folder of reviews, exits 2', () => {

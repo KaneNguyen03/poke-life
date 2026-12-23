@@ -50,8 +50,10 @@ jq -n --arg case "$id" --arg base "$from" --arg head "$head" --arg pr "$(git -C 
   --arg skill "$(blob "$repo/.claude/skills/review-pr/SKILL.md")" --arg prompt "$(blob "$here/prompt.md")" \
   --arg model "$model" --arg image "$IMAGE" --arg claude "$("$claude_bin" --version)" \
   --arg started "$(date -u +%FT%TZ)" --arg probe "${CASE_PROBE:-}" \
+  --argjson case_files "$(cd "$here/cases" && find "$id" -type f | LC_ALL=C sort | while read -r f; do printf '%s\t%s\n' "$f" "$(blob "$here/cases/$f")"; done | jq -Rn '[inputs | split("\t") | {(.[0]): .[1]}] | add')" \
   '{case: $case, base: $base, head: $head, pr: $pr, harness_commit: $harness, runner: $runner, skill: $skill,
-    prompt: $prompt, model: $model, image: $image, claude: $claude, started: $started, probe: ($probe != "")}' > "$stage/meta.json"
+    prompt: $prompt, case_files: $case_files, model: $model, image: $image, claude: $claude, started: $started,
+    probe: ($probe != "")}' > "$stage/meta.json"
 start=$(date +%s)
 "$repo/scripts/docker.sh" run --rm -i --user "$(id -u):$(id -g)" \
   -v "$base:/eval" -v "$claude_bin:/usr/local/bin/claude:ro" -w /eval/repo \

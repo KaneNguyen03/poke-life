@@ -256,6 +256,33 @@ export const watched = () => ({
   runner: blobOf(RUNNER),
 });
 
+const entriesOf = (o) => JSON.stringify(Object.entries(isObject(o) ? o : {}).sort());
+
+export function sessionProblems(store, ids, subject) {
+  const problems = [];
+  for (const id of ids) {
+    let meta = null;
+    try {
+      meta = JSON.parse(readFileSync(join(store, id, 'meta.json'), 'utf8'));
+    } catch {}
+    if (!isObject(meta)) {
+      problems.push(`${id}: no meta.json`);
+      continue;
+    }
+    const own = Object.fromEntries(
+      Object.entries(subject.cases).filter(([path]) => path.startsWith(`${id}/`)),
+    );
+    const differs = [
+      meta.case !== id && 'case',
+      meta.probe !== false && 'probe',
+      ...['model', 'skill', 'prompt', 'runner'].filter((k) => meta[k] !== subject[k]),
+      entriesOf(meta.case_files) !== entriesOf(own) && 'case files',
+    ].filter(Boolean);
+    if (differs.length) problems.push(`${id}: ${differs.join(', ')}`);
+  }
+  return problems;
+}
+
 function resultsFile({ scored, metrics }, opts) {
   const ref = opts.ref ?? git('rev-parse', '--abbrev-ref', 'HEAD');
   if (ref === 'HEAD')
@@ -368,6 +395,28 @@ function main(argv) {
     ];
     console.error(`score: refused, nothing stored: ${why.filter(Boolean).join('; ')}`);
     process.exit(1);
+  }
+  const sessions = cases.filter((c) => folders.has(c.id)).map((c) => c.id);
+  if (opts.store !== undefined && sessions.length) {
+    const flat = cases.filter((c) => !folders.has(c.id)).map((c) => c.id);
+    const subject = {
+      model: opts.model,
+      skill: blobOf(SKILL),
+      prompt: blobOf(resolve(opts.prompt)),
+      runner: blobOf(RUNNER),
+      cases: caseBlobs(),
+    };
+    const problems = sessionProblems(opts.reviews, sessions, subject);
+    if (flat.length || problems.length) {
+      const why = [
+        flat.length ? `case folders beside flat reviews for ${flat.join(', ')}` : '',
+        problems.length
+          ? `a session does not match the subject of this store (${problems.join('; ')})`
+          : '',
+      ];
+      console.error(`score: refused, nothing stored: ${why.filter(Boolean).join('; ')}`);
+      process.exit(1);
+    }
   }
   const reviewOf = (id) =>
     reviewFile(id).length && !ended(id) ? readFileSync(reviewFile(id)[0], 'utf8') : null;

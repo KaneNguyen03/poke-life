@@ -221,7 +221,9 @@ verdict record of each review, scores every case, and writes one `results.json` 
 Blocker recall and the false Blockers, and `subject` with the model and the blob ids of the review
 skill, the prompt, each case file and the runner. `--allure-report` adds `allure_report`. An
 `--allure-report` value outside the format, a case with no review, a case whose session left an
-`exit.txt`, or an entry of `<reviews-dir>` that is not a case's review stores nothing.
+`exit.txt`, a session whose `meta.json` names another model, skill, prompt, runner or case file
+than the subject, or a probe, or an entry of `<reviews-dir>` that is not a case's review stores
+nothing.
 `evals/review/run-case.sh <case> <store>` runs one reviewer session on one case, in a container,
 and writes `<store>/<case>/`; an agent on the server runs every case, scores the store in place and
 saves it as `evals/review/<UTC>/` (how, and what it costs: [Review cases](../../evals/review/README.md)).

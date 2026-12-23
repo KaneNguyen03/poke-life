@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sessionProblems } from './score.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -177,6 +178,21 @@ test('a clean session: one case folder, every value and resolved address replace
   const meta = JSON.parse(readFileSync(join(r.dest, 'meta.json'), 'utf8'));
   assert.equal(meta.probe, false);
   assert.equal(meta.model, 'claude-opus-5-5');
+  const blob = (p) => git(tree, 'hash-object', '--no-filters', '--', join(tree, p));
+  const subject = {
+    model: 'claude-opus-5-5',
+    skill: blob('.claude/skills/review-pr/SKILL.md'),
+    prompt: blob('evals/review/prompt.md'),
+    runner: blob('evals/review/run-case.sh'),
+    cases: {
+      [`${ID}/case.json`]: blob(`evals/review/cases/${ID}/case.json`),
+      [`${ID}/defect.patch`]: blob(`evals/review/cases/${ID}/defect.patch`),
+    },
+  };
+  assert.deepEqual(sessionProblems(r.store, [ID], subject), []);
+  assert.deepEqual(sessionProblems(r.store, [ID], { ...subject, model: 'other' }), [
+    `${ID}: model`,
+  ]);
 });
 
 test('S1: a step that fails after the session leaves nothing unredacted in the store', () => {
