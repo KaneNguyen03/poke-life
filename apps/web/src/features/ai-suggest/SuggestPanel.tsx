@@ -29,20 +29,23 @@ import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 const KCAL_STEP = 25;
 const FIRST_TARGET_KCAL = 600;
 
-export type Answer =
-  | { kind: 'none' | 'loading' | 'limited' | 'failed' }
-  | ({ kind: 'answered'; targetKcal: number } & BowlSuggestionsView);
+export interface Asked {
+  targetKcal: number;
+  diet: readonly Diet[];
+  locale: BowlSuggestionsRequest['locale'];
+}
 
-export async function ask(
-  client: Pick<ApiClient, 'request'>,
-  request: BowlSuggestionsRequest,
-): Promise<Answer> {
+export type Answer =
+  | { kind: 'none' | 'loading' | 'limited' | 'failed' | 'changed' }
+  | ({ kind: 'answered'; asked: Asked } & BowlSuggestionsView);
+
+export async function ask(client: Pick<ApiClient, 'request'>, asked: Asked): Promise<Answer> {
   try {
     const view = await client.request('/ai/bowl-suggestions', bowlSuggestionsSchema, {
       method: 'POST',
-      body: JSON.stringify(request),
+      body: JSON.stringify(asked),
     });
-    return { kind: 'answered', targetKcal: request.targetKcal, ...view };
+    return { kind: 'answered', asked, ...view };
   } catch (error) {
     return {
       kind: error instanceof ApiError && error.code === 'RATE_LIMITED' ? 'limited' : 'failed',
@@ -77,17 +80,21 @@ function Status({ answer }: { answer: Answer }) {
       ? answer.suggestions.length > 0
         ? {
             text: t('ai.found', {
-              kcal: formatKcal(answer.targetKcal, locale),
+              kcal: formatKcal(answer.asked.targetKcal, locale),
               count: String(answer.suggestions.length),
             }),
             look: 'font-semibold',
           }
-        : { text: t('ai.empty', { kcal: formatKcal(answer.targetKcal, locale) }), look: QUIET_LINE }
+        : {
+            text: t('ai.empty', { kcal: formatKcal(answer.asked.targetKcal, locale) }),
+            look: QUIET_LINE,
+          }
       : {
           none: { text: '', look: '' },
           loading: { text: t('ai.loading'), look: 'text-sm text-muted' },
           limited: { text: t('ai.limited'), look: QUIET_LINE },
           failed: { text: t('errors.generic'), look: ERROR_LINE },
+          changed: { text: t('ai.changed'), look: QUIET_LINE },
         }[answer.kind];
   return (
     <p role="status" data-answer={answer.kind} className={said.look}>
@@ -100,7 +107,7 @@ export function SuggestPanelView({
   open,
   targetKcal,
   diet,
-  answer,
+  answer: latest,
   building,
   onToggle,
   onTarget,
@@ -111,6 +118,13 @@ export function SuggestPanelView({
   const { t, locale } = useI18n();
   const ids = useId();
   const [bodyId, sliderId, noteId] = ['body', 'slider', 'note'].map((part) => `${ids}-${part}`);
+  const answer: Answer =
+    latest.kind === 'answered' &&
+    (latest.asked.targetKcal !== targetKcal ||
+      latest.asked.diet.length !== diet.length ||
+      diet.some((choice) => !latest.asked.diet.includes(choice)))
+      ? { kind: 'changed' }
+      : latest;
   const cards = answer.kind === 'answered' ? answer.suggestions : [];
   const fallback = answer.kind === 'answered' && answer.source === 'fallback';
   return (
@@ -277,7 +291,7 @@ function Asker({
         if (asking.current) return;
         asking.current = true;
         setAnswer({ kind: 'loading' });
-        void ask(client, { targetKcal, diet: [...diet], locale }).then((next) => {
+        void ask(client, { targetKcal, diet, locale }).then((next) => {
           asking.current = false;
           setAnswer(next);
         });

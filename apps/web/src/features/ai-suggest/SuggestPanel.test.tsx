@@ -31,7 +31,7 @@ const card = (name: string, kcal: number, priceVnd: number): BowlSuggestion => (
 
 const answered = (source: 'model' | 'fallback', suggestions: BowlSuggestion[]): Answer => ({
   kind: 'answered',
-  targetKcal: 700,
+  asked: { targetKcal: 700, diet: [], locale: 'en' },
   source,
   suggestions,
 });
@@ -162,7 +162,7 @@ describe('the suggestions panel', () => {
   it('shows the generic error for any other failure', async () => {
     const failed = await ask(
       { request: () => Promise.reject(new ApiError(500, 'INTERNAL')) },
-      { targetKcal: 700, locale: 'en' },
+      { targetKcal: 700, diet: [], locale: 'en' },
     );
 
     expect(failed).toEqual({ kind: 'failed' });
@@ -184,7 +184,7 @@ describe('the suggestions panel', () => {
           <SuggestPanelView
             open
             targetKcal={700}
-            diet={['vegan']}
+            diet={[]}
             answer={{ kind: 'none' }}
             building
             onToggle={noop}
@@ -219,6 +219,22 @@ describe('the suggestions panel', () => {
       /aria-expanded="false"[^>]*>Suggest bowls for my target</,
     );
     expect(panel({ open: false })).toMatch(/<div id="[^"]+" hidden=""/);
+  });
+
+  it('takes the cards away, says so, and asks nothing when the target or a diet no longer matches what they were asked for', () => {
+    const changed =
+      'You changed the target or the diet. Press “Show suggestions” for bowls that fit.';
+
+    for (const choices of [{ targetKcal: 450 }, { diet: ['vegan' as const] }]) {
+      const html = panel({ answer: answered('fallback', THREE), ...choices });
+      expect(statusOf(html)).toEqual([changed]);
+      expect(html).not.toContain('data-testid="suggestion"');
+      expect(html).not.toContain('data-action="use"');
+    }
+    expect(statusOf(panel({ answer: answered('fallback', []), targetKcal: 725 }))).toEqual([
+      changed,
+    ]);
+    expect(fields(panel({ answer: answered('fallback', THREE) }), 'kcal')).toHaveLength(3);
   });
 
   it('warns that “Use this bowl” replaces a bowl being built, and names the bowl on each button', () => {

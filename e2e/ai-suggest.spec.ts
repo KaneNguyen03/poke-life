@@ -216,7 +216,7 @@ test.describe(
       ]);
     });
 
-    test('a request carries the chosen target, diet and locale; a double press sends one; a language switch sends none; a network failure is not retried', async ({
+    test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
       page,
       shop,
     }) => {
@@ -244,6 +244,18 @@ test.describe(
         (button as HTMLButtonElement).click();
       });
       await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      const said = await recordAnnouncements(panel);
+      const noSeafood = panel.getByRole('button', { name: 'No seafood' });
+      await noSeafood.click();
+      await expect(panel.getByTestId('suggestion')).toHaveCount(0);
+      await panel.getByLabel('Calorie target').press('ArrowRight');
+      await panel.getByLabel('Calorie target').press('ArrowLeft');
+      await noSeafood.click();
+      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      expect(await said()).toEqual([
+        'You changed the target or the diet. Press “Show suggestions” for bowls that fit.',
+        'Suggestions for 600\u00a0kcal: 1',
+      ]);
       await page
         .getByRole('group', { name: 'Language' })
         .getByRole('button', { name: 'vi' })
