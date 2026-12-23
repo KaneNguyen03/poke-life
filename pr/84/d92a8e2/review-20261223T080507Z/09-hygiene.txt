@@ -1,0 +1,15 @@
+$ git diff origin/main...HEAD | grep -E "^\+.*(//|/\*|#)"
+grep exit 1 (1 = no added comment)
+$ git diff --name-only origin/main...HEAD
+packages/config/allure/index.js
+packages/config/allure/index.test.js
+$ gitleaks git . --log-opts=origin/main..HEAD
+8:01AM INF 1 commits scanned.
+8:01AM INF scanned ~494 bytes (494 bytes) in 753ms
+8:01AM INF no leaks found
+gitleaks exit 0
+$ git ls-files | grep -E "(^|/)\.env"
+.env.example
+exit 0
+$ git diff origin/main...HEAD | grep -nE "/tmp|/home|localhost|[0-9]{4,5}|https?://"
+exit 1 (1 = none)

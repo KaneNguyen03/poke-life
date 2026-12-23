@@ -1,0 +1,65 @@
+$ node scripts/guards/plan-scope.mjs --pr 84
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs --title 'fix(allure): file the AI suggestions API and panel under an AI suggestions feature'
+PR title ok: fix(allure): file the AI suggestions API and panel under an AI suggestions feature
+exit 0
+$ node scripts/guards/harness-change.mjs
+This PR changes the harness (2 files). The reviewer re-runs each changed check:
+- `packages/config/allure/index.js`
+- `packages/config/allure/index.test.js`
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   S3: through the CLI, an honest bump passes; an aliased override, yarn and an off-registry lockfile entry fail
+ok   M1: a v1-style file whose only check is toBeDefined is refused, and says why
+ok   M1: an honest file with toEqual passes
+ok   M1: a file is refused only when it calls expect and every expect is an "exists" check
+ok   M1: honest files pass, the review of #37 included
+ok   M1: every test file in this repository passes
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 94/94 passed
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   run from a path with a space and through a symlink, the script still checks (and fails a broken link)
+ok   S3: a bare $1 or $ARGUMENTS in a skill fails; ${1} and $n pass
+ok   S4: a path a skill or AGENTS.md names must exist, in code or prose; build output is skipped
+ok   S4: an npm script a skill names must exist, at the root or in the named workspace
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs --list
+  external docs/v2-plan.md -> https://developers.cloudflare.com/workers/static-assets/headers/
+  external docs/v2-plan.md -> https://github.com/KaneNguyen03/poke-life/pull/61#pullrequestreview-6382257285
+  external docs/v2-plan.md -> https://github.com/KaneNguyen03/poke-life/pull/61#issuecomment-7643748290
+  external docs/v2-plan.md -> https://developers.cloudflare.com/workers/wrangler/commands/workers/#deploy
+  ok evals/review/README.md -> ../../docs/quality/README.md#the-verdict-record
+  ok evals/review/README.md -> ../../docs/quality/README.md#scored-eval-results
+  ok evals/review/README.md -> #scoring
+doc-links: 38 Markdown files, 231 relative links checked, 162 external links not fetched, 34 reachable from the hub
+exit 0
+$ node scripts/guards/module-table.mjs
+OK docs/architecture.md "### API module edges" matches packages/config/eslint/module-boundaries.js (15 rows)
+exit 0
+$ node scripts/guards/no-exists-only-tests.mjs
+ok   e2e/catalog.spec.ts (48 assertions beyond "exists")
+ok   e2e/chat.spec.ts (57 assertions beyond "exists")
+ok   e2e/header.spec.ts (13 assertions beyond "exists")
+ok   e2e/ordering.spec.ts (118 assertions beyond "exists")
+ok   e2e/orders.spec.ts (70 assertions beyond "exists")
+ok   e2e/stats.spec.ts (16 assertions beyond "exists")
+ok   e2e/tracking.spec.ts (42 assertions beyond "exists")
+no-exists-only-tests: 118 checked, 0 refused
+exit 0
+$ bash scripts/guards/no-env-files.sh .
+no tracked env file
+exit 0
+$ node scripts/qa/allure/features.mjs packages/config/allure/index.js 'AI suggestions'
+
+exit 0
+$ node scripts/qa/allure/features.mjs <main's map> 'AI suggestions'
+allure-run: --feature "AI suggestions" is not a value of FEATURES in <scratch>/scripts/main-map.js.
+  Known: Catalog, Orders, Auth and session slots, Demo sandboxes, Menu and demo entry, Admin statistics, Chat, Checkout and payment, Web shell and i18n, Database and seed, API platform, Contracts, Domain rules.
+  A PR whose scenario has no feature yet adds its row to that map first.
+exit 1
