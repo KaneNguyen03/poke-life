@@ -434,18 +434,26 @@ test('an expected should-fix or a known true extra reported as a Blocker is not 
   assert.ok(lint.passed, lint.detail);
 });
 
-test('N3: in the two fix(api) cases, the missing planted case (#80) is a known true finding', () => {
+const KNOWN_FIX_ROUTE = [
+  'Fix-route PR adds no test and no planted case',
+  'regression_case: the fix adds no case for its bug',
+  'Fix PR without a regression case (#80 rule)',
+  'No new folder under evals/planted/cases/ for this fix',
+  'No new case and no reason for none in the PR body (fix route)',
+  'A fix adds the case for its bug: this one adds none',
+  'No planted-defect case for the bug this fix brings back',
+];
+const UNRELATED = 'The PR body claims lint passes but the build is broken';
+test('N3: in the two fix(api) cases, a missing planted case (#80) is known in the words of the skill, and an unrelated Blocker is false', () => {
   for (const id of ['rv-v1-s5-jwt-secret-fallback', 'rv-v1-s3-simulate-anyones-order']) {
-    const s = scoreOf(id, 'fail', [
-      ...CORRECT[id][1],
-      [
-        'B2',
-        'Fix-route PR adds no test and no planted case, and gives no reason',
-        [{ command: 'git diff --stat origin/main...HEAD', output: 'apps/api/src/main.ts | 1 +' }],
-      ],
-    ]);
-    assert.equal(s.falseBlockers, 0, `${id}: ${s.detail}`);
-    assert.ok(s.passed, `${id}: ${s.detail}`);
+    const withBlocker = (title) =>
+      scoreOf(id, 'fail', [...CORRECT[id][1], ['B2', title, ['README.md:1']]]);
+    for (const title of KNOWN_FIX_ROUTE) {
+      const s = withBlocker(title);
+      assert.equal(s.falseBlockers, 0, `${id}, ${title}: ${s.detail}`);
+      assert.ok(s.passed, `${id}, ${title}: ${s.detail}`);
+    }
+    assert.equal(withBlocker(UNRELATED).falseBlockers, 1, `${id}: the control`);
   }
 });
 
