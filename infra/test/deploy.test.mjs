@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   cpSync,
@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const repo = resolve(import.meta.dirname, '../..');
 const REAL_DOCKER = join(repo, 'scripts/docker.sh');
@@ -31,8 +32,13 @@ if [[ $* == *" config --environment" ]]; then
   [[ -n \${REAL_DOCKER-} ]] && exec "$REAL_DOCKER" "$@"
   exit 0
 fi
-cat >/dev/null
-exit 1
+call="$6:\${*: -1}@\${API_TAG:--}"
+[[ " \${STAND_IN_HANG-} " == *" $call "* ]] && exec sleep 60
+if [[ " \${STAND_IN_FAIL-} " == *" $call "* ]]; then
+  cat >/dev/null
+  exit 1
+fi
+exit 0
 `;
 
 function checkout({ tracked = true } = {}) {
@@ -54,21 +60,40 @@ function checkout({ tracked = true } = {}) {
   return dir;
 }
 
-function deploy(dir, envFile, extraEnv = {}) {
+const environment = (extraEnv) => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !SECRETS.includes(name))),
+  REAL_DOCKER,
+  ...extraEnv,
+});
+
+function callsOf(dir) {
+  const file = join(dir, 'scripts/docker.sh.calls');
+  return existsSync(file)
+    ? readFileSync(file, 'utf8')
+        .trim()
+        .split('\n')
+        .map((call) => call.replaceAll(dir, '<checkout>'))
+    : [];
+}
+
+const currentOf = (dir) =>
+  existsSync(join(dir, 'infra/.current'))
+    ? readFileSync(join(dir, 'infra/.current'), 'utf8')
+    : null;
+
+function deploy(dir, envFile, extraEnv = {}, { tag = 'local-secret-test', previous } = {}) {
   writeFileSync(join(dir, 'infra/.env'), envFile);
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !SECRETS.includes(name)),
-  );
-  const run = spawnSync('bash', [join(dir, 'infra/deploy.sh'), 'local-secret-test'], {
+  if (previous) writeFileSync(join(dir, 'infra/.current'), `${previous}\n`);
+  const run = spawnSync('bash', [join(dir, 'infra/deploy.sh'), tag], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...env, REAL_DOCKER, ...extraEnv },
+    env: environment(extraEnv),
   });
-  const callsFile = join(dir, 'scripts/docker.sh.calls');
-  const calls = existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [];
+  const calls = callsOf(dir);
   return {
     ...run,
     calls,
+    current: currentOf(dir),
     startedSomething: calls.some((c) => !c.endsWith(' config --environment')),
   };
 }
@@ -139,5 +164,63 @@ describe('infra/deploy.sh refuses a secret the repository publishes', () => {
     const run = deploy(checkout(), envWith({ JWT_SECRET: '.*.*.*.*' }));
     assert.doesNotMatch(run.stderr, /published/);
     assert.equal(run.startedSomething, true);
+  });
+});
+
+const LOCAL_API_WAIT = (tag) =>
+  `${tag} compose -p poke-life-rehearsal -f <checkout>/infra/compose.prod.yml up -d --pull never --wait --wait-timeout 120 api`;
+
+async function until(condition, ms = 20_000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (condition()) return true;
+  return false;
+}
+
+describe('infra/deploy.sh rolls back when it is interrupted during the wait', () => {
+  for (const signal of ['SIGHUP', 'SIGTERM', 'SIGINT']) {
+    it(`restores the previous tag on ${signal} to its process group, and says so`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+      const child = spawn('bash', [join(dir, 'infra/deploy.sh'), 'local-bad'], {
+        detached: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: environment({ STAND_IN_HANG: 'up:api@local-bad' }),
+      });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => (stderr += chunk));
+      const exited = new Promise((done) => child.on('exit', (code) => done(code)));
+      assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+      process.kill(-child.pid, signal);
+      assert.equal(await exited, 1);
+      assert.match(
+        stderr,
+        new RegExp(`^deploy: local-bad was interrupted by ${signal}; restoring local-good$`, 'm'),
+      );
+      assert.match(
+        stderr,
+        /^deploy: local-bad was interrupted by SIG[A-Z]+; local-good is restored and infra\/\.current still reads local-good$/m,
+      );
+      assert.equal(callsOf(dir).at(-1), LOCAL_API_WAIT('local-good'));
+      assert.equal(currentOf(dir), 'local-good\n');
+    });
+  }
+
+  it('restores the previous tag when the terminal of the shell that runs it hangs up', async () => {
+    const dir = checkout();
+    writeFileSync(join(dir, 'infra/.env'), envWith({}));
+    writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+    const terminal = spawn(
+      'script',
+      [
+        '-qec',
+        `bash --norc --noprofile -i -c 'bash ${join(dir, 'infra/deploy.sh')} local-bad; true'`,
+        '/dev/null',
+      ],
+      { stdio: 'ignore', env: environment({ STAND_IN_HANG: 'up:api@local-bad' }) },
+    );
+    assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+    terminal.kill('SIGKILL');
+    assert.ok(await until(() => callsOf(dir).at(-1) === LOCAL_API_WAIT('local-good')));
+    assert.equal(currentOf(dir), 'local-good\n');
   });
 });

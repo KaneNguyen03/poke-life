@@ -43,23 +43,33 @@ refuse_published_secrets() {
   done
 }
 
+restore_previous() {
+  trap '' HUP INT TERM
+  [[ -n $previous ]] || fail "$1, and infra/.current names no tag to restore"
+  echo "deploy: $1; restoring $previous" >&2 || exec >/dev/null 2>&1
+  API_TAG=$previous compose up -d --pull "$pull" --wait --wait-timeout 120 api
+  fail "$1; $previous is restored and infra/.current still reads $previous"
+}
+
 refuse_published_secrets
 
 previous=
 [[ -f $current_file ]] && previous=$(<"$current_file")
+
+trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP
+trap 'restore_previous "$tag was interrupted by SIGINT"' INT
+trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
 
 [[ $pull == never ]] || API_TAG=$tag compose pull api
 compose up -d --pull "$pull" --wait db
 API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy
 
 if API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api; then
+  trap '' HUP INT TERM
   printf '%s\n' "$tag" >"$current_file"
   [[ $tag == local-* ]] || compose up -d cloudflared
   echo "deploy: $tag is ready"
   exit 0
 fi
 
-[[ -n $previous ]] || fail "$tag did not become ready, and infra/.current names no tag to restore"
-echo "deploy: $tag did not become ready; restoring $previous" >&2
-API_TAG=$previous compose up -d --pull "$pull" --wait --wait-timeout 120 api
-fail "$tag did not become ready; $previous is restored and infra/.current still reads $previous"
+restore_previous "$tag did not become ready"
