@@ -1,4 +1,4 @@
-import { APIConnectionTimeoutError, InternalServerError } from '@anthropic-ai/sdk';
+import { APIConnectionTimeoutError, BadRequestError, InternalServerError } from '@anthropic-ai/sdk';
 import type { AiClient, AiRequest, AiResponse } from '../../src/modules/ai/ai-client.js';
 
 export type Reply = AiResponse | Error | Promise<AiResponse>;
@@ -188,6 +188,19 @@ export const FIXTURES = {
       529,
       { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
       'Overloaded',
+      new Headers(),
+    ),
+  geoRefused: () =>
+    new BadRequestError(
+      400,
+      {
+        type: 'error',
+        error: {
+          type: 'invalid_request_error',
+          message: 'inference_geo "global" is not allowed for this workspace',
+        },
+      },
+      'inference_geo "global" is not allowed for this workspace',
       new Headers(),
     ),
   malformed: () => message({ text: 'Here are three bowls you will love: tofu, rice and shoyu.' }),

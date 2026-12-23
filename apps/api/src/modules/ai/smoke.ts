@@ -1,3 +1,4 @@
+import { APIError } from '@anthropic-ai/sdk';
 import { bowlSuggestionsRequestSchema } from '@poke-life/contracts';
 import { quoteBowl } from '@poke-life/domain';
 import type { Clock } from '../../common/clock.js';
@@ -29,7 +30,12 @@ export async function runSmoke(
 ): Promise<SmokeResult> {
   const customer = await prisma.user.findUniqueOrThrow({ where: { email: 'customer@dev.poke' } });
   const budget = new AiBudget(prisma, clock);
-  const own: { reserved?: number; reservationId?: string | null; response?: AiResponse } = {};
+  const own: {
+    reserved?: number;
+    reservationId?: string | null;
+    response?: AiResponse;
+    failure?: unknown;
+  } = {};
   const reserve = budget.reserve.bind(budget);
   budget.reserve = async (capUsd, caller, amountMicroUsd) => {
     own.reserved = amountMicroUsd;
@@ -37,7 +43,14 @@ export async function runSmoke(
     return own.reservationId;
   };
   const watched: AiClient = {
-    create: async (request) => (own.response = await client.create(request)),
+    create: async (request) => {
+      try {
+        return (own.response = await client.create(request));
+      } catch (error) {
+        own.failure = error;
+        throw error;
+      }
+    },
   };
   const ai = new AiService(prisma, clock, config, watched, new AiLimits(clock), budget);
   const view = await ai.suggest(
@@ -47,7 +60,10 @@ export async function runSmoke(
   );
   const catalog = await prisma.ingredient.findMany();
   const seafood = new Set(catalog.filter((c) => c.tags.includes('seafood')).map((c) => c.id));
-  const { reserved, reservationId, response } = own;
+  const { reserved, reservationId, response, failure } = own;
+  const status = failure instanceof APIError ? (failure.status as number | undefined) : undefined;
+  const geoRefused =
+    status === 400 && failure instanceof Error && /inference_geo/i.test(failure.message);
   const usage = reservationId
     ? await prisma.aiUsage.findUnique({ where: { id: reservationId } })
     : null;
@@ -81,6 +97,17 @@ export async function runSmoke(
   return {
     checks,
     report: {
+      failure:
+        failure === undefined
+          ? null
+          : {
+              name: failure instanceof Error ? failure.name : typeof failure,
+              status: status ?? null,
+              geoRefused,
+              meaning: geoRefused
+                ? 'The workspace allows only US inference. ai sends inference_geo "global", the region its prices are for, so the solver answers every request until the workspace allows global inference.'
+                : 'The call failed, so the solver answered.',
+            },
       event: 'ai_smoke',
       source: view.source,
       suggestions: view.suggestions.map(({ name, kcal, priceVnd }) => ({ name, kcal, priceVnd })),

@@ -292,6 +292,9 @@ The code is right about what runs; these are the places a reader of the design w
   token per UTF-8 byte sent plus 2,000 for what the API adds, at the dearest rates in its table. The
   seed catalog's 600 kcal request reserves $0.227, so $5 admits at least 22 calls (§13 counts 31 at
   $0.16). A real cost above its reservation is recorded and logged as an error.
+- `ai` sends `inference_geo: "global"`, so its global price table is what is billed (US-only inference
+  costs 1.1 times as much); a workspace that allows only `us` answers 400, settled at $0, and the solver
+  answers.
 - Plan PR 21b puts code in `apps/api/src/modules/ops/`, which has no row in `EDGES`, so its first
   file fails lint until the row is added.
 

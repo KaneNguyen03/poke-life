@@ -90,6 +90,7 @@ export function suggestionRequest(
     max_tokens: 3_000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
+    inference_geo: 'global',
     output_config: { effort: 'low', format: { type: 'json_schema', schema } },
     system: SYSTEM,
     messages: [

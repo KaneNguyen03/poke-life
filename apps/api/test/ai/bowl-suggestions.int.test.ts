@@ -132,6 +132,7 @@ describe('POST /ai/bowl-suggestions', () => {
       { fixture: 'maxTokens', source: 'fallback', outcome: 'fallback', cost: 70_000 },
       { fixture: 'timeout', source: 'fallback', outcome: 'error', cost: 'its reservation' },
       { fixture: 'overloaded', source: 'fallback', outcome: 'error', cost: 0 },
+      { fixture: 'geoRefused', source: 'fallback', outcome: 'error', cost: 0 },
       { fixture: 'malformed', source: 'fallback', outcome: 'fallback', cost: 34_000 },
       { fixture: 'notACandidate', source: 'fallback', outcome: 'fallback', cost: 34_000 },
       {

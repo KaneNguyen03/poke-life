@@ -122,6 +122,9 @@ describe('the Anthropic client and the ambient environment', () => {
         beta: 'server-side-fallback-2026-07-01',
       },
     ]);
+    const [captured] = sent;
+    const body = JSON.parse((await captured?.text()) ?? '{}') as { inference_geo?: unknown };
+    expect(body.inference_geo).toBe('global');
   });
 });
 

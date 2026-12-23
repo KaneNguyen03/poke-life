@@ -8,21 +8,23 @@ import { parseEnv } from '../../src/modules/config/config.schema.js';
 import type { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { FAKE_PASSWORD } from '../orders/orders-client.js';
 import { useTestSchema } from '../setup/test-schema.js';
-import { attempt, FakeAiClient, goodBowls, message, type Ids } from './fake-ai-client.js';
+import { attempt, FakeAiClient, FIXTURES, goodBowls, message, type Ids } from './fake-ai-client.js';
 
 describe('ai:smoke, run with the fake client', () => {
   const schema = useTestSchema();
   const fake = new FakeAiClient();
   let ids: Ids;
 
-  const smoke = async () => {
-    const config = new AppConfig({ ...parseEnv(process.env), AI_MONTHLY_BUDGET_USD: 5 });
-    const { checks } = await runSmoke(
+  const run = () =>
+    runSmoke(
       schema.prisma as unknown as PrismaService,
-      config,
+      new AppConfig({ ...parseEnv(process.env), AI_MONTHLY_BUDGET_USD: 5 }),
       fake,
       new Clock(),
     );
+
+  const smoke = async () => {
+    const { checks } = await run();
     return Object.entries(checks)
       .filter(([, ok]) => !ok)
       .map(([name]) => name);
@@ -80,5 +82,16 @@ describe('ai:smoke, run with the fake client', () => {
     expect(await smoke()).toEqual([]);
     fake.reply = () => new Error('the model must not be called on a cache hit');
     expect(await smoke()).toContain('calledTheModelOnce');
+  });
+
+  it('reports a 400 about inference_geo as the workspace refusing global inference', async () => {
+    fake.reply = () => FIXTURES.geoRefused();
+    const { report } = await run();
+    expect(report.failure).toEqual({
+      name: 'BadRequestError',
+      status: 400,
+      geoRefused: true,
+      meaning: expect.stringContaining('allows only US inference') as unknown,
+    });
   });
 });
