@@ -224,3 +224,99 @@ describe('infra/deploy.sh rolls back when it is interrupted during the wait', ()
     assert.equal(currentOf(dir), 'local-good\n');
   });
 });
+
+const compose = (project) => `compose -p ${project} -f <checkout>/infra/compose.prod.yml`;
+const REAL = compose('poke-life');
+const LOCAL = compose('poke-life-rehearsal');
+
+function ordered({ tag, previous, fail = '' }) {
+  return deploy(
+    checkout(),
+    envWith({}),
+    { REAL_DOCKER: '', STAND_IN_FAIL: fail },
+    { tag, previous },
+  );
+}
+
+describe('infra/deploy.sh runs a deploy and a rollback in order', () => {
+  it('refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel', () => {
+    const run = ordered({ tag: 'v1.2.3', previous: 'v1.2.2' });
+    assert.equal(run.status, 0);
+    assert.deepEqual(run.calls, [
+      `- ${REAL} config --environment`,
+      `v1.2.3 ${REAL} pull api`,
+      `- ${REAL} up -d --pull missing --wait db`,
+      `v1.2.3 ${REAL} run --rm --no-deps --pull missing api npx --no-install prisma migrate deploy`,
+      `v1.2.3 ${REAL} up -d --pull missing --wait --wait-timeout 120 api`,
+      `- ${REAL} up -d cloudflared`,
+    ]);
+    assert.equal(run.current, 'v1.2.3\n');
+    assert.match(run.stdout, /^deploy: v1\.2\.3 is ready$/m);
+  });
+
+  it('rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off', () => {
+    const run = ordered({ tag: 'local-good' });
+    assert.equal(run.status, 0);
+    assert.deepEqual(run.calls, [
+      `- ${LOCAL} config --environment`,
+      `- ${LOCAL} up -d --pull never --wait db`,
+      `local-good ${LOCAL} run --rm --no-deps --pull never api npx --no-install prisma migrate deploy`,
+      `local-good ${LOCAL} up -d --pull never --wait --wait-timeout 120 api`,
+    ]);
+    assert.equal(run.current, 'local-good\n');
+  });
+
+  it('restores the previous tag when the new one never becomes ready, and exits 1', () => {
+    const run = ordered({ tag: 'local-bad', previous: 'local-good', fail: 'up:api@local-bad' });
+    assert.equal(run.status, 1);
+    assert.deepEqual(run.calls.slice(-2), [
+      `local-bad ${LOCAL} up -d --pull never --wait --wait-timeout 120 api`,
+      `local-good ${LOCAL} up -d --pull never --wait --wait-timeout 120 api`,
+    ]);
+    assert.equal(run.current, 'local-good\n');
+    assert.match(run.stderr, /^deploy: local-bad did not become ready; restoring local-good$/m);
+    assert.match(
+      run.stderr,
+      /^deploy: local-bad did not become ready; local-good is restored and infra\/\.current still reads local-good$/m,
+    );
+  });
+
+  it('exits non-zero, and infra/.current keeps the previous tag, when the restore fails too', () => {
+    const run = ordered({
+      tag: 'local-bad',
+      previous: 'local-good',
+      fail: 'up:api@local-bad up:api@local-good',
+    });
+    assert.notEqual(run.status, 0);
+    assert.equal(
+      run.calls.at(-1),
+      `local-good ${LOCAL} up -d --pull never --wait --wait-timeout 120 api`,
+    );
+    assert.equal(run.current, 'local-good\n');
+  });
+
+  it('restores nothing and writes nothing when the first deploy never becomes ready', () => {
+    const run = ordered({ tag: 'local-bad', fail: 'up:api@local-bad' });
+    assert.equal(run.status, 1);
+    assert.equal(
+      run.calls.at(-1),
+      `local-bad ${LOCAL} up -d --pull never --wait --wait-timeout 120 api`,
+    );
+    assert.equal(run.current, null);
+    assert.match(
+      run.stderr,
+      /^deploy: local-bad did not become ready, and infra\/\.current names no tag to restore$/m,
+    );
+  });
+
+  for (const [step, call] of [
+    ['the pull', 'pull:api@v1.2.3'],
+    ['the migration', 'run:deploy@v1.2.3'],
+  ])
+    it(`stops at a failed ${step}, before the API restarts, and keeps infra/.current`, () => {
+      const run = ordered({ tag: 'v1.2.3', previous: 'v1.2.2', fail: call });
+      assert.notEqual(run.status, 0);
+      assert.ok(!run.calls.some((c) => c.endsWith(' api') && c.includes(' up ')));
+      assert.equal(run.current, 'v1.2.2\n');
+    });
+});
