@@ -1,0 +1,17 @@
+import os
+S='<scratch>'
+fx=open(f'{S}/priv/fixture').read()
+lines=open(f'{S}/priv/jwt_lines').read()
+out=f'{S}/priv/eq'; os.makedirs(out,exist_ok=True)
+def w(n,t): open(f'{out}/{n}.txt','w').write(t if t.endswith('\n') else t+'\n')
+for k in range(1,7): w(f'yaml_two_lines_eq{k}', lines.replace(fx,'='*k+fx))
+for k in range(1,7): w(f'spaced_key_eq{k}', 'api_key = '+'='*k+fx)
+for k in range(1,8): w(f'env_eq{k}', 'JWT_SECRET='+'='*k+fx)
+w('colon_space_eq4', 'JWT_SECRET: '+'='*4+fx)
+w('colon_eq5', 'JWT_SECRET:'+'='*5+fx)
+w('colon_eq6', 'JWT_SECRET:'+'='*6+fx)
+w('colon_backtick_eq3', 'JWT_SECRET: `'+'='*3+fx+'`')
+w('colon_backtick_eq4', 'JWT_SECRET: `'+'='*4+fx+'`')
+w('colon_dq_sq_eq2', 'JWT_SECRET: "\''+'='*2+fx+'\'"')
+w('colon_tab_eq4', 'JWT_SECRET:\t'+'='*4+fx)
+print(len(os.listdir(out)))
