@@ -1,0 +1,15 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -365,10 +365,10 @@
+         asking.current = true;
+         setAnswer({ kind: 'loading' });
+         void ask(client, { targetKcal, diet, locale }).then(async (next) => {
++          asking.current = false;
+           if (next.kind === 'answered' && !next.suggestions.every(madeOf(ingredients))) {
+             await catalog.refetch();
+           }
+-          asking.current = false;
+           setAnswer(next);
+         });
+       }}

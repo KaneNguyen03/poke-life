@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+index eaafff38..42437988 100644
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -247,7 +247,7 @@ export function SuggestPanelView({
+               {t('ai.ask')}
+             </button>
+           </form>
+-          <Status answer={answer} open={open} />
++          <Status answer={answer.kind === 'answered' && latest.kind === 'answered' ? { ...answer, suggestions: latest.suggestions } : answer} open={open} />
+           {cards.length > 0 && askedIn !== locale ? (
+             <p className={QUIET_LINE}>
+               {t('ai.otherLanguage', { language: t(`ai.language.${askedIn}`) })}

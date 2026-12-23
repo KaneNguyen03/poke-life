@@ -1,0 +1,16 @@
+diff --git a/e2e/ai-suggest.spec.ts b/e2e/ai-suggest.spec.ts
+index e257e7ca..290d3406 100644
+--- a/e2e/ai-suggest.spec.ts
++++ b/e2e/ai-suggest.spec.ts
+@@ -381,10 +381,10 @@ test.describe(
+       const panel = await openPanel(page);
+       await expect.poll(() => reads).toBe(1);
+       const said = await recordAnnouncements(panel);
++      firstRead.resolve(undefined);
+       await panel.getByRole('button', { name: 'Show suggestions' }).click();
+       const answer = (await (await answered).json()) as Answer;
+       await expect(page.getByText('Loading the ingredients…')).toBeVisible();
+-      firstRead.resolve(undefined);
+ 
+       expect(answer.suggestions.length).toBeGreaterThan(0);
+       const found = `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`;

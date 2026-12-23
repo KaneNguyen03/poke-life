@@ -1,0 +1,18 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+index eaafff38..c4d7738e 100644
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -370,6 +370,13 @@ function Asker({
+           }
+           asking.current = false;
+           setAnswer(next);
++          if (next.kind === 'answered')
++            setTimeout(() => {
++              setAnswer({ ...next, suggestions: [] });
++              setTimeout(() => {
++                setAnswer(next);
++              }, 50);
++            }, 50);
+         });
+       }}
+       onUse={onUse}

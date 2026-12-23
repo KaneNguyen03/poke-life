@@ -1,0 +1,58 @@
+load at start: 4.83 6.34 6.79 8/806 4161100 waited 0s
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read (14.6s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+      380 |       const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
+      381 |       const panel = await openPanel(page);
+    > 382 |       await expect.poll(() => reads).toBe(1);
+          |                                      ^
+      383 |       const said = await recordAnnouncements(panel);
+      384 |       await panel.getByRole('button', { name: 'Show suggestions' }).click();
+      385 |       const answer = (await (await answered).json()) as Answer;
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:382:38
+
+    Error: page.waitForResponse: Test ended.
+
+      378 |         },
+      379 |       );
+    > 380 |       const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
+          |                             ^
+      381 |       const panel = await openPanel(page);
+      382 |       await expect.poll(() => reads).toBe(1);
+      383 |       const said = await recordAnnouncements(panel);
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:380:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/error-context.md
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read 
+exit 1 after 23.7 s; load at end: 5.68 6.42 6.80 5/786 4162084

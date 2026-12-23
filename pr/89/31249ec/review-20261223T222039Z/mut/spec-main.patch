@@ -1,0 +1,49 @@
+diff --git a/e2e/ai-suggest.spec.ts b/e2e/ai-suggest.spec.ts
+index e257e7ca..929bce5d 100644
+--- a/e2e/ai-suggest.spec.ts
++++ b/e2e/ai-suggest.spec.ts
+@@ -358,7 +358,7 @@ test.describe(
+       expect(reads).toBe(1);
+     });
+ 
+-    test('a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read', async ({
++    test('a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it', async ({
+       page,
+       shop,
+     }) => {
+@@ -367,31 +367,27 @@ test.describe(
+       const catalog = (await (
+         await page.request.get('/api/v1/ingredients')
+       ).json()) as Ingredient[];
+-      const firstRead = Promise.withResolvers<undefined>();
+       let reads = 0;
+       await page.route(
+         (url) => url.pathname === '/api/v1/ingredients',
+         async (route) => {
+           reads += 1;
+-          if (reads === 1) await firstRead.promise;
++          if (reads === 1) await new Promise((resolve) => setTimeout(resolve, 5_000));
+           await route.continue();
+         },
+       );
+       const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
+       const panel = await openPanel(page);
+-      await expect.poll(() => reads).toBe(1);
+-      const said = await recordAnnouncements(panel);
+       await panel.getByRole('button', { name: 'Show suggestions' }).click();
+       const answer = (await (await answered).json()) as Answer;
+       await expect(page.getByText('Loading the ingredients…')).toBeVisible();
+-      firstRead.resolve(undefined);
+ 
+       expect(answer.suggestions.length).toBeGreaterThan(0);
+-      const found = `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`;
+-      await expect(panel.getByRole('status')).toHaveText(found);
++      await expect(panel.getByRole('status')).toHaveText(
++        `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`,
++      );
+       await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
+       await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+-      expect(await said()).toEqual(['Finding bowls…', found]);
+     });
+ 
+     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({

@@ -1,0 +1,277 @@
+load at start: 5.12 6.45 7.00 13/739 3969520 waited 0s
+
+Running 8 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/ai-suggest.spec.ts:71:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab (4.9s)
+  ✘  2 [chromium] › e2e/ai-suggest.spec.ts:175:5 › AI bowl suggestions in the builder › the 4th request in a minute shows the rate-limit message once, keeps the target and diet, and is not retried (7.7s)
+  ✘  3 [chromium] › e2e/ai-suggest.spec.ts:211:5 › AI bowl suggestions in the builder › an empty answer says that no bowl fits, a model answer has no fallback badge, and a signed-out visitor is asked to sign in (4.5s)
+  ✘  4 [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once (4.9s)
+  ✘  5 [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read (3.3s)
+  ✓  6 [chromium] › e2e/ai-suggest.spec.ts:397:5 › AI bowl suggestions in the builder › a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried (7.9s)
+  ✘  7 [chromium] › e2e/ai-suggest.spec.ts:467:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens; the closed panel ends at its toggle, before and after the answer (3.4s)
+  ✓  8 [chromium] › e2e/ai-suggest.spec.ts:517:5 › AI bowl suggestions in the builder › at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways (4.5s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:71:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 2
+
+      Array [
+        "Finding bowls…",
+        "Suggestions for 700 kcal: 3",
+    +   "",
+    +   "Suggestions for 700 kcal: 3",
+      ]
+
+       98 |       const cards = panel.getByTestId('suggestion');
+       99 |       await expect(panel.getByRole('status')).toHaveText(/^Suggestions for 700\u00a0kcal: [123]$/);
+    > 100 |       expect(await said()).toEqual(['Finding bowls…', await panel.getByRole('status').innerText()]);
+          |                            ^
+      101 |       await expect(cards.locator('[data-field="fallback"]')).toHaveText(
+      102 |         Array(await cards.count()).fill('Chosen by our kitchen’s rules'),
+      103 |       );
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:100:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b49c9--totalKcal-in-the-admin-tab-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b49c9--totalKcal-in-the-admin-tab-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b49c9--totalKcal-in-the-admin-tab-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b49c9--totalKcal-in-the-admin-tab-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b49c9--totalKcal-in-the-admin-tab-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/ai-suggest.spec.ts:175:5 › AI bowl suggestions in the builder › the 4th request in a minute shows the rate-limit message once, keeps the target and diet, and is not retried 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 2
+
+      Array [
+        "Finding bowls…",
+        "You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.",
+    +   "",
+    +   "You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.",
+      ]
+
+      201 |       await page.waitForTimeout(2_000);
+      202 |       expect(statuses).toEqual([200, 200, 200, 429]);
+    > 203 |       expect(await said()).toEqual(['Finding bowls…', limit]);
+          |                            ^
+      204 |       await expect(panel.getByLabel('Calorie target')).toHaveValue('800');
+      205 |       await expect(panel.getByRole('button', { name: 'Vegan' })).toHaveAttribute(
+      206 |         'aria-pressed',
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:203:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b8aa5-and-diet-and-is-not-retried-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b8aa5-and-diet-and-is-not-retried-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b8aa5-and-diet-and-is-not-retried-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b8aa5-and-diet-and-is-not-retried-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b8aa5-and-diet-and-is-not-retried-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/ai-suggest.spec.ts:211:5 › AI bowl suggestions in the builder › an empty answer says that no bowl fits, a model answer has no fallback badge, and a signed-out visitor is asked to sign in 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 4
+
+      Array [
+        "Finding bowls…",
+        "No bowl on the menu fits 600 kcal with this diet right now. Try another target or diet.",
+    +   "",
+    +   "No bowl on the menu fits 600 kcal with this diet right now. Try another target or diet.",
+        "Finding bowls…",
+    +   "Suggestions for 600 kcal: 1",
+    +   "",
+        "Suggestions for 600 kcal: 1",
+      ]
+
+      256 |       await expect(panel.locator('[data-field="price"]')).toHaveText('99,000\u00a0₫');
+      257 |       await expect(panel.locator('[data-field="fallback"]')).toHaveCount(0);
+    > 258 |       expect(await said()).toEqual([
+          |                            ^
+      259 |         'Finding bowls…',
+      260 |         empty,
+      261 |         'Finding bowls…',
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:258:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b5c86-visitor-is-asked-to-sign-in-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b5c86-visitor-is-asked-to-sign-in-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b5c86-visitor-is-asked-to-sign-in-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b5c86-visitor-is-asked-to-sign-in-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-b5c86-visitor-is-asked-to-sign-in-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 4
+
+      Array [
+        "Finding bowls…",
+        "Suggestions for 600 kcal: 1",
+    +   "",
+    +   "Suggestions for 600 kcal: 1",
+        "Finding bowls…",
+    +   "Suggestions for 600 kcal: 1",
+    +   "",
+        "Suggestions for 600 kcal: 1",
+      ]
+
+      335 |       expect(reads).toBe(1);
+      336 |       expect(asked).toBe(2);
+    > 337 |       expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+          |                            ^
+      338 |       await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+      339 |       await expect(
+      340 |         page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:337:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 2
+
+      Array [
+        "Finding bowls…",
+        "Suggestions for 600 kcal: 3",
+    +   "",
+    +   "Suggestions for 600 kcal: 3",
+      ]
+
+      392 |       await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
+      393 |       await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+    > 394 |       expect(await said()).toEqual(['Finding bowls…', found]);
+          |                            ^
+      395 |     });
+      396 |
+      397 |     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:394:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-5edc9-ilder-appear-after-the-read-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/ai-suggest.spec.ts:467:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens; the closed panel ends at its toggle, before and after the answer 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 2
+
+      Array [
+        "Finding bowls…",
+        "Suggestions for 600 kcal: 1",
+    +   "",
+    +   "Suggestions for 600 kcal: 1",
+      ]
+
+      508 |       expect(await spaceUnderToggle()).toBe(0);
+      509 |       await expect(panel.getByTestId('suggestion')).toHaveCount(0);
+    > 510 |       expect(await said()).toEqual(['Finding bowls…', found]);
+          |                            ^
+      511 |       await toggle.click();
+      512 |       await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      513 |       await expect(panel.getByRole('status')).toHaveText(found);
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:510:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-1e262-before-and-after-the-answer-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-1e262-before-and-after-the-answer-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-1e262-before-and-after-the-answer-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-1e262-before-and-after-the-answer-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-1e262-before-and-after-the-answer-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › e2e/ai-suggest.spec.ts:71:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab 
+    [chromium] › e2e/ai-suggest.spec.ts:175:5 › AI bowl suggestions in the builder › the 4th request in a minute shows the rate-limit message once, keeps the target and diet, and is not retried 
+    [chromium] › e2e/ai-suggest.spec.ts:211:5 › AI bowl suggestions in the builder › an empty answer says that no bowl fits, a model answer has no fallback badge, and a signed-out visitor is asked to sign in 
+    [chromium] › e2e/ai-suggest.spec.ts:266:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once 
+    [chromium] › e2e/ai-suggest.spec.ts:361:5 › AI bowl suggestions in the builder › a press before the builder has read the ingredients waits for that read: with the first read held until the answer has come, the panel says it is finding bowls and then how many it found, each once, and the cards of the answer and every row of the builder appear after the read 
+    [chromium] › e2e/ai-suggest.spec.ts:467:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens; the closed panel ends at its toggle, before and after the answer 
+  2 passed (59.4s)
+exit 1 after 61.4 s; load at end: 6.73 6.64 7.03 4/745 3983562
