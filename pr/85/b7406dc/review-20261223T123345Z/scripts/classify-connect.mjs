@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+const c = { connectLoopback: 0, connectUnix: 0, connectOther: 0, sendOther: 0 }; const others = [];
+for (const line of readFileSync(process.argv[2], 'utf8').split('\n')) {
+  const call = /\b(connect|sendto|sendmsg)\(/.exec(line)?.[1]; if (!call) continue;
+  if (/sa_family=(AF_UNIX|AF_NETLINK)/.test(line)) { if (call === 'connect') c.connectUnix++; continue; }
+  const addr = /inet_addr\("([^"]+)"\)/.exec(line)?.[1] ?? /inet_pton\(AF_INET6, "([^"]+)"/.exec(line)?.[1]; if (!addr) continue;
+  const loop = /^(127\.|::1$|::ffff:127\.)/.test(addr);
+  if (call === 'connect') { if (loop) c.connectLoopback++; else { c.connectOther++; others.push(addr); } } else if (!loop) { c.sendOther++; others.push(`${call} ${addr}`); }
+}
+console.log(JSON.stringify({ ...c, otherAddresses: [...new Set(others)] }));
