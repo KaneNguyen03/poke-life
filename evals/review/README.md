@@ -106,7 +106,9 @@ resolves to only later passes the redaction; reading the store before the save i
 those. All of this happens in a folder outside the
 store: the case folder enters the store in one rename, only after the check found none of those
 values. When a value is still found, a step fails or a signal stops the runner, it exits non-zero
-and the store gets no folder for that case.
+and the store gets no folder for that case. A killed run (`SIGKILL`, an out-of-memory kill) leaves
+its two `mktemp` folders under `$TMPDIR`, unredacted, and the operator removes them by their exact
+paths.
 
 `CASE_PROBE=1 evals/review/run-case.sh <case> <store>` replaces the prompt with a probe of what the
 container can reach (a GitHub login, tokens, SSH keys, a dry-run push) and writes `probe.md`. A
