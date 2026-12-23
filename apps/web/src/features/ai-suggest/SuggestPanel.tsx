@@ -35,7 +35,7 @@ import {
 import { buttonClass } from '../../shared/ui/Field.js';
 import { iconClass } from '../../shared/ui/Icon.js';
 import { IngredientDrawing } from '../../shared/ui/IngredientDrawing.js';
-import { ingredientsQuery } from '../bowl-builder/BowlBuilderPage.js';
+import { ingredientsQuery } from '../bowl-builder/ingredients-query.js';
 import { localName } from '../bowl-builder/violations.js';
 import { ERROR_LINE } from '../orders/OrderPlacedPage.js';
 

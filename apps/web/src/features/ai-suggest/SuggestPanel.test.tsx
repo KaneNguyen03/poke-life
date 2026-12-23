@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LOCALES, type BowlSuggestion } from '@poke-life/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
@@ -120,6 +123,12 @@ const insideHidden = (html: string, marker: string) => {
   }
   return open.includes(true);
 };
+const localImports = (file: string) =>
+  [...readFileSync(file, 'utf8').matchAll(/from '(\.{1,2}\/[^']+)\.js'/g)].flatMap(([, path]) =>
+    ['.ts', '.tsx']
+      .map((extension) => resolve(dirname(file), `${path ?? ''}${extension}`))
+      .filter((candidate) => existsSync(candidate)),
+  );
 const NAME_IN = { en: 'nameEn', vi: 'nameVi' } as const;
 const rowsFromCatalog = (suggestions: readonly BowlSuggestion[], page: Locale) =>
   suggestions.map(({ items }) =>
@@ -133,6 +142,20 @@ const rowsFromCatalog = (suggestions: readonly BowlSuggestion[], page: Locale) =
   );
 
 describe('the suggestions panel', () => {
+  it('imports no module that imports it back', () => {
+    const panelFile = fileURLToPath(new URL('./SuggestPanel.tsx', import.meta.url));
+    const reached = new Set<string>();
+    const queue = localImports(panelFile);
+    for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
+      if (reached.has(file)) continue;
+      reached.add(file);
+      queue.push(...localImports(file));
+    }
+
+    expect(reached.size).toBeGreaterThan(10);
+    expect(reached.has(panelFile)).toBe(false);
+  });
+
   it('shows a card’s kcal and price from the response, not from its items or the target', () => {
     const html = panel({ answer: answered('fallback', [card('Salmon bowl', 999, 123_000)]) });
 
