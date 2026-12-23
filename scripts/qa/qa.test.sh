@@ -135,6 +135,16 @@ mkdir -p "$t/runlog" && echo "api_key = '$(head -c 60 /dev/urandom | base64 | tr
 ok "$(save "$t/runlog" "ci/2026-11-29/ci-124-1-abcdef0")" 0 "M8 an entropy match in run-123.log is kept (masked test data)"
 mkdir -p "$t/runlog2" && echo "token $(fake_token)" > "$t/runlog2/run-125.log"
 ok "$(save "$t/runlog2" "ci/2026-11-29/ci-125-1-abcdef0")" 3 "M8 a GitHub token in run-125.log is refused"
+jwt="$(sed -nE "s/^  JWT_SECRET: '([^']+)',$/\1/p" "$repo/apps/api/src/modules/config/config.test.ts")"
+jwt_lines="$(grep -hF -- "$jwt" "$repo/apps/api/src/modules/config/config.test.ts" "$repo/.gitleaks.toml")"
+mkdir -p "$t/jwt/fixture" "$t/jwt/shape" "$t/jwt/near" && printf '%s\n' "$jwt_lines" > "$t/jwt/fixture/out.txt"
+ok "$((${#jwt} >= 10)) $(grep -c '' "$t/jwt/fixture/out.txt")" "1 2" "the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it"
+ok "$(save "$t/jwt/fixture" "pr/86/abcdef0/fix-20261223T000001Z")" 0 "a log holding the JWT_SECRET fixture of config.test.ts is saved"
+printf '%s\n' "${jwt_lines//"$jwt"/"$(tr 'a-z0-9' 'n-za-m5-90-4' <<<"$jwt")"}" > "$t/jwt/shape/out.txt"
+ok "$(save "$t/jwt/shape" "pr/86/abcdef0/fix-20261223T000002Z") $(grep -cxE 'RuleID: +generic-api-key' "$t/out")" "3 2" "a log holding another value of the fixture's shape, in the same two lines, is refused"
+for ((i = 0; i < ${#jwt}; i++)); do printf '%s\n' "${jwt_lines//"$jwt"/"${jwt:0:i}_${jwt:i+1}"}" > "$t/jwt/near/$i.txt"; done
+printf '%s\n' "${jwt_lines//"$jwt"/"x$jwt"}" > "$t/jwt/near/before.txt" && printf '%s\n' "${jwt_lines//"$jwt"/"${jwt}4"}" > "$t/jwt/near/after.txt"
+ok "$(save "$t/jwt/near" "pr/86/abcdef0/fix-20261223T000003Z") $(grep -E '^File:' "$t/out" | sort -u | wc -l | tr -d ' ')" "3 $((${#jwt} + 2))" "a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it"
 # Pushes racing each other all land.
 for i in 1 2 3; do (cd "$repo" && "$here/save-log.sh" "$t/logs" "evals/race-test/20261129T00000${i}Z" >/dev/null 2>&1; echo $? > "$t/race$i") & done; wait
 ok "$(cat "$t/race1" "$t/race2" "$t/race3" | tr -d '\n')" 000 "three saves at once all exit 0"

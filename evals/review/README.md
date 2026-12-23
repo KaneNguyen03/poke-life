@@ -155,7 +155,9 @@ the endpoint's host with its port, its host, or any of its addresses (`grep -c`,
 guard (`scripts/qa/gitleaks-logs.toml`) refused one value in two transcripts, the `JWT_SECRET` test
 fixture of `apps/api/src/modules/config/config.test.ts` (the repository's `.gitleaks.toml` allows
 it): its 8 occurrences, in 3 lines, read `<held back: …>` instead. No review and no
-`results.json` held it, so no figure changed.
+`results.json` held it, so no figure changed. Those 8 occurrences were replaced by hand before the
+save; the log guard now allows that one fixture value, by its exact text, so a later run needs no
+such edit.
 
 ## Cases (2026-12-19): 10
 
