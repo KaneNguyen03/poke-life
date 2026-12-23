@@ -126,18 +126,25 @@ test.describe(
         await page.request.get('/api/v1/ingredients')
       ).json()) as Ingredient[];
       const slugs = new Map(catalog.map(({ id, slug }) => [id, slug]));
-      const names = new Map(catalog.map(({ id, nameEn }) => [id, nameEn]));
-      const row = await second
-        .locator('li[data-slug]')
-        .evaluateAll((items) =>
-          items.map((item) => [(item as HTMLElement).dataset.slug, item.textContent]),
+      const items = second.locator('li[data-slug]');
+      for (const [language, name] of [
+        ['vi', 'nameVi'],
+        ['en', 'nameEn'],
+      ] as const) {
+        await page
+          .getByRole('group', { name: /Language|Ngôn ngữ/ })
+          .getByRole('button', { name: language })
+          .click();
+        await expect(items).toHaveText(
+          chosen?.items.map(
+            ({ ingredientId, portions }) =>
+              `${catalog.find(({ id }) => id === ingredientId)?.[name] ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
+          ) ?? [],
         );
-      expect(row).toEqual(
-        chosen?.items.map(({ ingredientId, portions }) => [
-          slugs.get(ingredientId),
-          `${names.get(ingredientId) ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
-        ]),
-      );
+      }
+      expect(
+        await items.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.slug)),
+      ).toEqual(chosen?.items.map(({ ingredientId }) => slugs.get(ingredientId)));
       const loaded = await page
         .locator('li[data-slug]:has([data-field="portions"])')
         .evaluateAll((rows) =>
@@ -151,9 +158,10 @@ test.describe(
           .map(({ ingredientId, portions }) => [slugs.get(ingredientId), portions])
           .sort(),
       );
+      const before = await said();
       await toggle.click();
       await toggle.click();
-      expect(await said()).toHaveLength(2);
+      expect(await said()).toEqual(before);
 
       await shop.addToCart();
       const orderId = await shop.checkOut('cash');
@@ -255,6 +263,133 @@ test.describe(
       ]);
     });
 
+    test('an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const catalog = (await (
+        await page.request.get('/api/v1/ingredients')
+      ).json()) as Ingredient[];
+      const [first, second, added] = catalog;
+      let served = catalog.filter((ingredient) => ingredient !== added);
+      let reads = 0;
+      let held: Promise<unknown> = Promise.resolve();
+      await page.route(
+        (url) => url.pathname === '/api/v1/ingredients',
+        async (route) => {
+          reads += 1;
+          await held;
+          await route.fulfill({ json: served });
+        },
+      );
+      const panel = await openPanel(page);
+      await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(served.length);
+      served = catalog;
+      reads = 0;
+      const bowl = (name: string, ids: (string | undefined)[]) => ({
+        name,
+        reason: 'Fresh today.',
+        items: ids.map((ingredientId) => ({ ingredientId, portions: 1 })),
+        kcal: 640,
+        priceVnd: 120_000,
+      });
+      const answers = [
+        { source: 'model', suggestions: [bowl('Known bowl', [first?.id, second?.id])] },
+        {
+          source: 'model',
+          suggestions: [
+            bowl('Gone bowl', [first?.id, '00000000-0000-4000-8000-000000000999']),
+            bowl('New bowl', [first?.id, added?.id]),
+          ],
+        },
+      ];
+      let asked = 0;
+      await page.route(isSuggest, (route) => {
+        asked += 1;
+        return route.fulfill({ json: answers.shift() });
+      });
+      const said = await recordAnnouncements(panel);
+      const ask = panel.getByRole('button', { name: 'Show suggestions' });
+      const found = 'Suggestions for 600\u00a0kcal: 1';
+
+      await ask.click();
+      await expect(panel.getByRole('heading', { name: 'Known bowl' })).toBeVisible();
+      expect(reads).toBe(0);
+      const reread = Promise.withResolvers<undefined>();
+      held = reread.promise;
+      await ask.click();
+      await expect.poll(() => reads).toBe(1);
+      await ask.evaluate((button) => {
+        (button as HTMLButtonElement).click();
+        (button as HTMLButtonElement).click();
+      });
+      reread.resolve(undefined);
+      await expect(panel.getByRole('heading', { name: 'New bowl' })).toBeVisible();
+      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      await expect(panel.getByTestId('suggestion').locator('li[data-slug]')).toHaveText([
+        first?.nameEn ?? '',
+        added?.nameEn ?? '',
+      ]);
+      expect(reads).toBe(1);
+      expect(asked).toBe(2);
+      expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+      await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+      await expect(
+        page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
+      ).toHaveText('1');
+      await expect(page.getByTestId('unknown-ingredient')).toHaveCount(0);
+
+      const catalogRead = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/v1/ingredients',
+      );
+      await page.route(
+        (url) => url.pathname === '/api/v1/auth/refresh',
+        async (route) => {
+          await catalogRead;
+          await route.continue();
+        },
+      );
+      reads = 0;
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Suggest bowls for my target' })).toBeVisible();
+      await page.waitForTimeout(1_000);
+      expect(reads).toBe(1);
+    });
+
+    test('a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const catalog = (await (
+        await page.request.get('/api/v1/ingredients')
+      ).json()) as Ingredient[];
+      let reads = 0;
+      await page.route(
+        (url) => url.pathname === '/api/v1/ingredients',
+        async (route) => {
+          reads += 1;
+          if (reads === 1) await new Promise((resolve) => setTimeout(resolve, 5_000));
+          await route.continue();
+        },
+      );
+      const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
+      const panel = await openPanel(page);
+      await panel.getByRole('button', { name: 'Show suggestions' }).click();
+      const answer = (await (await answered).json()) as Answer;
+      await expect(page.getByText('Loading the ingredients…')).toBeVisible();
+
+      expect(answer.suggestions.length).toBeGreaterThan(0);
+      await expect(panel.getByRole('status')).toHaveText(
+        `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`,
+      );
+      await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
+      await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+    });
+
     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
       page,
       shop,
@@ -323,6 +458,56 @@ test.describe(
         { targetKcal: 600, diet: ['vegan'], locale: 'vi' },
         { targetKcal: 600, diet: ['vegan'], locale: 'vi' },
       ]);
+    });
+
+    test('an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens; the closed panel ends at its toggle, before and after the answer', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const panel = await openPanel(page);
+      const held = Promise.withResolvers<undefined>();
+      await page.route(isSuggest, async (route) => {
+        await held.promise;
+        await route.fulfill({
+          json: {
+            source: 'model',
+            suggestions: [
+              { name: 'Sunny tofu', reason: 'Light.', items: [], kcal: 612, priceVnd: 99_000 },
+            ],
+          },
+        });
+      });
+      const said = await recordAnnouncements(panel);
+      const toggle = panel.getByRole('button', { name: 'Suggest bowls for my target' });
+      const found = 'Suggestions for 600\u00a0kcal: 1';
+      const spaceUnderToggle = () =>
+        toggle.evaluate((button) => {
+          const box = button.parentElement ?? button;
+          const { paddingBottom, borderBottomWidth } = getComputedStyle(box);
+          return Math.round(
+            box.getBoundingClientRect().bottom -
+              parseFloat(paddingBottom) -
+              parseFloat(borderBottomWidth) -
+              button.getBoundingClientRect().bottom,
+          );
+        });
+
+      await panel.getByRole('button', { name: 'Show suggestions' }).click();
+      await expect(panel.getByRole('status')).toHaveText('Finding bowls…');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(await spaceUnderToggle()).toBe(0);
+      held.resolve(undefined);
+      await expect(panel.getByRole('status')).toHaveText(found);
+      expect(await spaceUnderToggle()).toBe(0);
+      await expect(panel.getByTestId('suggestion')).toHaveCount(0);
+      expect(await said()).toEqual(['Finding bowls…', found]);
+      await toggle.click();
+      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      await expect(panel.getByRole('status')).toHaveText(found);
+      expect(await said()).toEqual(['Finding bowls…', found]);
     });
 
     test('at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways', async ({
