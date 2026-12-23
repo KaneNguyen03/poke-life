@@ -1,0 +1,35 @@
+$ node live.mjs
+02-ask-700 {"status":"Suggestions for 700 kcal: 3","response":{"source":"fallback","suggestions":[{"name":"Salmon bowl","kcal":700,"priceVnd":105000,"items":[{"slug":"rice","portions":2},{"slug":"salmon","portions":1},{"slug":"ponzu","portions":2}]},{"name":"Shrimp & Tofu bowl","kcal":700,"priceVnd":182000,"items":[{"slug":"brown-rice","portions":1},{"slug":"shrimp","portions":2},{"slug":"tofu","portions":2},{"slug":"ponzu","portions":2}]},{"name":"Tuna bowl","kcal":700,"priceVnd":180000,"items":[{"slug":"rice","portions":1},{"slug":"tuna","portions":2},{"slug":"avocado","portions":2},{"slug":"ponzu","portions":2}]}]},"cards":[{"name":"Salmon bowl","reason":"700 kcal, for a 700 kcal target.","kcal":"700 kcal","price":"105,000 ₫","badge":"Chosen by our kitchen’s rules"},{"name":"Shrimp & Tofu bowl","reason":"700 kcal, for a 700 kcal target.","kcal":"700 kcal","price":"182,000 ₫","badge":"Chosen by our kitchen’s rules"},{"name":"Tuna bowl","reason":"700 kcal, for a 700 kcal target.","kcal":"700 kcal","price":"180,000 ₫","badge":"Chosen by our kitchen’s rules"}]}
+03-use-first {"card":{"name":"Salmon bowl","reason":"700 kcal, for a 700 kcal target.","kcal":"700 kcal","price":"105,000 ₫","badge":"Chosen by our kitchen’s rules"},"builder":{"kcal":"700 kcal","price":"105,000 ₫","ok":"true","items":[{"slug":"rice","portions":2},{"slug":"salmon","portions":1},{"slug":"ponzu","portions":2}]},"expectedItems":[{"slug":"ponzu","portions":2},{"slug":"rice","portions":2},{"slug":"salmon","portions":1}],"focused":"use"}
+04-admin-order {"orderFound":true,"totalKcal":700,"lines":[{"kind":"CUSTOM_BOWL","quantity":1}]}
+05-rate-limit {"secondsForFour":0.617,"statuses":[200,200,200,429],"finalStatus":"You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.","said":["Finding bowls…","Suggestions for 600 kcal: 3","Finding bowls…","Suggestions for 600 kcal: 3","Finding bowls…","Suggestions for 600 kcal: 3","Finding bowls…","You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept."],"slider":"600"}
+06-all-suggest-requests [{"method":"POST","status":200},{"method":"POST","status":200},{"method":"POST","status":200},{"method":"POST","status":200},{"method":"POST","status":429}]
+[
+  [
+    'First card for 700 kcal within 660-740',
+    '660-740',
+    '700 kcal',
+    true
+  ],
+  [
+    'Builder total after "Use this bowl" = card kcal',
+    '700 kcal',
+    '700 kcal',
+    true
+  ],
+  [ 'Builder price = card price', '105,000 ₫', '105,000 ₫', true ],
+  [
+    'Builder items = response items of card 1',
+    '[{"slug":"ponzu","portions":2},{"slug":"rice","portions":2},{"slug":"salmon","portions":1}]',
+    '[{"slug":"ponzu","portions":2},{"slug":"rice","portions":2},{"slug":"salmon","portions":1}]',
+    true
+  ],
+  [ 'totalKcal in the admin tab', '700', '700', true ],
+  [
+    '4th request in a minute shows the rate-limit message',
+    '200,200,200,429 + message',
+    '200,200,200,429 / You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.',
+    true
+  ]
+]
+exit=0

@@ -1,0 +1,44 @@
+[
+  {
+    "job": "lint",
+    "change": "an unused variable in the panel",
+    "command": "npm run lint -w @poke-life/web",
+    "exit": 1,
+    "line": "30:7  error  'unusedQa' is assigned a value but never used  @typescript-eslint/no-unused-vars"
+  },
+  {
+    "job": "lint (e2e ESLint step)",
+    "change": "an unused variable in the e2e spec",
+    "command": "npx eslint --config e2e/eslint.config.mjs --max-warnings 0 e2e playwright.config.ts",
+    "exit": 1,
+    "line": "5:7  error  'unusedQa' is assigned a value but never used  @typescript-eslint/no-unused-vars"
+  },
+  {
+    "job": "typecheck",
+    "change": "a string where a number goes",
+    "command": "npm run typecheck -w @poke-life/web",
+    "exit": 2,
+    "line": "src/features/ai-suggest/SuggestPanel.tsx(29,7): error TS2322: Type 'string' is not assignable to type 'number'."
+  },
+  {
+    "job": "build",
+    "change": "an import of a missing module",
+    "command": "npm run build -w @poke-life/web",
+    "exit": 1,
+    "line": "[UNRESOLVED_IMPORT] Could not resolve './missing-qa.js' in src/features/ai-suggest/SuggestPanel.tsx"
+  },
+  {
+    "job": "unit",
+    "change": "Q1 above",
+    "command": "npx vitest run src/features/ai-suggest src/features/bowl-builder",
+    "exit": 1,
+    "line": "× shows a card’s kcal and price from the response, not from its items or the target"
+  },
+  {
+    "job": "e2e",
+    "change": "Q9 above",
+    "command": "npx playwright test e2e/ai-suggest.spec.ts",
+    "exit": 1,
+    "line": "✘  1 [chromium] › e2e/ai-suggest.spec.ts:36:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660"
+  }
+]

@@ -1,0 +1,10 @@
+$ env -u ANTHROPIC_* ANTHROPIC_API_KEY=qa-dummy-not-a-real-key DEBUG=pw:webserver npx playwright test e2e/ai-suggest.spec.ts   (head config)
+  3 passed (17.6s)
+API log lines 'ai_fallback_only reason=ANTHROPIC_API_KEY_not_set': 1
+API process env: ANTHROPIC_API_KEY entries=1 empty=1
+
+$ same, with playwright.config.ts:50 reverted to { TRUSTED_PROXY_IPS } only, e2e/header.spec.ts (asks for no suggestion)
+  2 passed (10.0s)
+API log lines 'ai_fallback_only reason=ANTHROPIC_API_KEY_not_set': 0
+API process env: ANTHROPIC_API_KEY entries=1 empty=0
+config restored: git status --short in clone was empty
