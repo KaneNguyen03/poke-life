@@ -1,0 +1,41 @@
+$ npx vitest run --project int test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+[Nest] 1483514  - 12/23/2026, 7:21:04 AM    WARN [AiService] ai_call_failed error=BadRequestError
+ ❯ |int| test/ai/smoke.int.test.ts (7 tests | 1 failed) 1950ms
+   ❯ ai:smoke, run with the fake client (7)
+     × fails everyAttemptModelPriced when an attempt ran on a model the price table lacks 39ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:21:00
+   Duration  3.83s (tests 54%, import 31%, transform 15%)
+
+[Nest] 1483514  - 12/23/2026, 7:21:04 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=227080 cost_micro_usd=4024000
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > fails everyAttemptModelPriced when an attempt ran on a model the price table lacks
+AssertionError: expected [] to deeply equal [ 'everyAttemptModelPriced' ]
+
+- Expected
++ Received
+
+- [
+-   "everyAttemptModelPriced",
+- ]
++ []
+
+ ❯ test/ai/smoke.int.test.ts:92:27
+     90|         iterations: [attempt('fallback_message', 'claude-unpriced-9', …
+     91|       });
+     92|     expect(await smoke()).toEqual(['everyAttemptModelPriced']);
+       |                           ^
+     93|   });
+     94|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

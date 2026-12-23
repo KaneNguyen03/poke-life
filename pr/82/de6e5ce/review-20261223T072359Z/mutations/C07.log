@@ -1,0 +1,45 @@
+$ npx vitest run --project int test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+[Nest] 1483902  - 12/23/2026, 7:21:08 AM    WARN [AiService] ai_call_failed error=BadRequestError
+ ❯ |int| test/ai/smoke.int.test.ts (7 tests | 1 failed) 1360ms
+   ❯ ai:smoke, run with the fake client (7)
+     × reports a 400 about inference_geo as the workspace refusing global inference 28ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:21:05
+   Duration  3.13s (tests 48%, import 40%, transform 11%, worker 1%)
+
+[Nest] 1483902  - 12/23/2026, 7:21:08 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=227080 cost_micro_usd=4024000
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > reports a 400 about inference_geo as the workspace refusing global inference
+AssertionError: expected { name: 'BadRequestError', …(3) } to deeply equal { name: 'BadRequestError', …(3) }
+
+- Expected
++ Received
+
+  {
+-   "geoRefused": true,
+-   "meaning": StringContaining "allows only US inference",
++   "geoRefused": false,
++   "meaning": "The call failed, so the solver answered.",
+    "name": "BadRequestError",
+    "status": 400,
+  }
+
+ ❯ test/ai/smoke.int.test.ts:124:28
+    122|     fake.reply = () => FIXTURES.geoRefused();
+    123|     const { report } = await run();
+    124|     expect(report.failure).toEqual({
+       |                            ^
+    125|       name: 'BadRequestError',
+    126|       status: 400,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

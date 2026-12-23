@@ -1,0 +1,47 @@
+$ npx vitest run src/modules/ai test/ai/bowl-suggestions.int.test.ts test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+[Nest] 1484619  - 12/23/2026, 7:21:16 AM    WARN [AiService] ai_call_failed error=BadRequestError
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (35 tests | 1 failed) 5209ms
+   ❯ POST /ai/bowl-suggestions (35)
+     ❯ fixtures (design §9.5): what the endpoint returns and records (14)
+       × geoRefused: source fallback, recorded as error at 0 micro-USD 34ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 59 passed (60)
+   Start at  07:21:13
+   Duration  11.85s (tests 64%, import 33%, transform 3%)
+
+[Nest] 1484619  - 12/23/2026, 7:21:16 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=227080 cost_micro_usd=4024000
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > geoRefused: source fallback, recorded as error at 0 micro-USD
+AssertionError: expected [ { outcome: 'error', …(3) } ] to deeply equal [ { outcome: 'error', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 0,
++     "costMicroUsd": 227080,
+      "model": "claude-opus-5-5",
+      "outcome": "error",
+      "userId": "db253497-6283-4d41-9418-6e963f3ae08a",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:164:35
+    162|         expect(fake.calls).toHaveLength(1);
+    163|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    164|         expect(await usageRows()).toEqual([
+       |                                   ^
+    165|           {
+    166|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

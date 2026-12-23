@@ -1,0 +1,41 @@
+$ npx vitest run --project int test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+[Nest] 1483156  - 12/23/2026, 7:20:59 AM    WARN [AiService] ai_call_failed error=BadRequestError
+ ❯ |int| test/ai/smoke.int.test.ts (7 tests | 1 failed) 2481ms
+   ❯ ai:smoke, run with the fake client (7)
+     × fails costAtMostReservation when the call cost more than it reserved 100ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:20:55
+   Duration  4.33s (tests 60%, import 28%, transform 12%)
+
+[Nest] 1483156  - 12/23/2026, 7:20:58 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=227080 cost_micro_usd=4024000
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > fails costAtMostReservation when the call cost more than it reserved
+AssertionError: expected [] to deeply equal [ 'costAtMostReservation' ]
+
+- Expected
++ Received
+
+- [
+-   "costAtMostReservation",
+- ]
++ []
+
+ ❯ test/ai/smoke.int.test.ts:82:27
+     80|         iterations: [attempt('message', 'claude-opus-5-5', 1_000_000, …
+     81|       });
+     82|     expect(await smoke()).toEqual(['costAtMostReservation']);
+       |                           ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

@@ -1,0 +1,30 @@
+$ npx vitest run --project unit src/modules/ai (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/ai/ai-client.test.ts (5 tests | 1 failed) 266ms
+   ❯ the reservation against the body the SDK sends (1)
+     × is two attempts, each reading the bytes of the system, message and schema sent plus 2,000 tokens, writing 3,000, the rescue also reading the first output, at $5 / $25 27ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 17 passed (18)
+   Start at  07:20:46
+   Duration  2.74s (import 74%, tests 17%, transform 8%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-client.test.ts > the reservation against the body the SDK sends > is two attempts, each reading the bytes of the system, message and schema sent plus 2,000 tokens, writing 3,000, the rescue also reading the first output, at $5 / $25
+AssertionError: expected 252560 to be greater than or equal to 272520
+ ❯ src/modules/ai/ai-client.test.ts:168:37
+    166|     const first = read * 5 + 3_000 * 25;
+    167|     const rescue = (read + 3_000) * 5 + 3_000 * 25;
+    168|     expect(reservationFor(request)).toBeGreaterThanOrEqual(first + res…
+       |                                     ^
+    169|     expect(reservationFor(request)).toBeLessThan(first + rescue + 1_00…
+    170|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

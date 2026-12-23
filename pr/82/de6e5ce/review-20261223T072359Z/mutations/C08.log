@@ -1,0 +1,47 @@
+$ npx vitest run --project int test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+[Nest] 1484354  - 12/23/2026, 7:21:12 AM    WARN [AiService] ai_call_failed error=BadRequestError
+ ❯ |int| test/ai/smoke.int.test.ts (7 tests | 1 failed) 1221ms
+   ❯ ai:smoke, run with the fake client (7)
+     × prints the real input tokens of each attempt beside the bound’s input term per attempt 39ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  07:21:09
+   Duration  2.46s (tests 53%, import 37%, transform 10%)
+
+[Nest] 1484354  - 12/23/2026, 7:21:12 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=227080 cost_micro_usd=4024000
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > prints the real input tokens of each attempt beside the bound’s input term per attempt
+AssertionError: expected { sentBytes: 4208, …(3) } to deeply equal { sentBytes: 4208, …(3) }
+
+- Expected
++ Received
+
+  {
+    "allowanceForWhatTheApiAdds": 2000,
+    "boundPerAttempt": 6208,
+-   "realPerAttempt": [
+-     2500,
+-     2500,
+-   ],
++   "realPerAttempt": [],
+    "sentBytes": 4208,
+  }
+
+ ❯ test/ai/smoke.int.test.ts:68:32
+     66|       JSON.stringify([request?.system, request?.messages, request?.out…
+     67|     );
+     68|     expect(report.inputTokens).toEqual({
+       |                                ^
+     69|       sentBytes,
+     70|       allowanceForWhatTheApiAdds: 2_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1
