@@ -41,6 +41,11 @@ export function aiIpHash(secret: string, client: ClientKey): string {
     .digest('hex');
 }
 
+function clipped(text: string): string {
+  const cut = text.trim().slice(0, MAX_SUGGESTION_TEXT);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 function cacheKey(
   request: BowlSuggestionsRequest,
   targetKcal: number,
@@ -161,17 +166,23 @@ export class AiService {
         const named = this.solverSuggestion(candidates, bowl.items, targetKcal, request.locale);
         return {
           ...named,
-          name: bowl.name.trim().slice(0, MAX_SUGGESTION_TEXT) || named.name,
-          reason: bowl.reason.trim().slice(0, MAX_SUGGESTION_TEXT) || named.reason,
+          name: clipped(bowl.name) || named.name,
+          reason: clipped(bowl.reason) || named.reason,
         };
       }),
     };
     const expiresAt = new Date(this.clock.now().getTime() + CACHE_TTL_MS);
-    await this.prisma.aiSuggestionCache.upsert({
-      where: { key },
-      create: { key, response: view, expiresAt },
-      update: { response: view, expiresAt },
-    });
+    try {
+      await this.prisma.aiSuggestionCache.upsert({
+        where: { key },
+        create: { key, response: view, expiresAt },
+        update: { response: view, expiresAt },
+      });
+    } catch (error) {
+      this.logger.error(
+        `ai_cache_write_failed error=${error instanceof Error ? error.name : typeof error}`,
+      );
+    }
     return view;
   }
 

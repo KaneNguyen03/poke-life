@@ -3,7 +3,14 @@ import { Logger, type INestApplication } from '@nestjs/common';
 import { bowlSuggestionsSchema, type BowlSuggestionsView } from '@poke-life/contracts';
 import { quoteBowl, type IngredientSnapshot } from '@poke-life/domain';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FakeAiClient, FIXTURES, message, worstCase, type Ids } from './fake-ai-client.js';
+import {
+  FakeAiClient,
+  FIXTURES,
+  goodBowls,
+  message,
+  worstCase,
+  type Ids,
+} from './fake-ai-client.js';
 import {
   expectProblem,
   OrdersClient,
@@ -164,6 +171,49 @@ describe('POST /ai/bowl-suggestions', () => {
         expect(await schema.prisma.aiSuggestionCache.count()).toBe(source === 'model' ? 1 : 0);
       },
     );
+
+    const withTexts = (name: string, reason: string) => {
+      const { suggestions } = JSON.parse(goodBowls(ids)) as {
+        suggestions: { name: string; reason: string }[];
+      };
+      return message({
+        text: JSON.stringify({ suggestions: suggestions.map((s) => ({ ...s, name, reason })) }),
+      });
+    };
+
+    it('cuts a model text over 160 characters on a code point boundary, so an emoji across the cut neither splits nor fails the answer', async () => {
+      const reason = `${'x'.repeat(159)}🥗 and more`;
+      fake.reply = () => withTexts('🥗'.repeat(81), reason);
+      const view = viewOf(await ask(await client.user()));
+      expect(view.source).toBe('model');
+      expect(view.suggestions.map((s) => [s.name, s.reason])).toEqual([
+        ['🥗'.repeat(80), 'x'.repeat(159)],
+        ['🥗'.repeat(80), 'x'.repeat(159)],
+      ]);
+      expect(await schema.prisma.aiSuggestionCache.count()).toBe(1);
+    });
+
+    it('answers a paid model answer and logs the failure when the cache write fails after settling', async () => {
+      const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      await schema.prisma.$executeRawUnsafe(
+        'ALTER TABLE ai_suggestion_cache ADD CONSTRAINT refuse_writes CHECK (false) NOT VALID',
+      );
+      try {
+        fake.reply = () => FIXTURES.good(ids);
+        const view = viewOf(await ask(await client.user()));
+        expectBowls(view, 'model');
+        expect((await usageRows()).map((row) => row.outcome)).toEqual(['model']);
+        expect(await schema.prisma.aiSuggestionCache.count()).toBe(0);
+        expect(logged.mock.calls.map(([text]) => String(text))).toEqual([
+          expect.stringMatching(/^ai_cache_write_failed error=\w+$/),
+        ]);
+      } finally {
+        await schema.prisma.$executeRawUnsafe(
+          'ALTER TABLE ai_suggestion_cache DROP CONSTRAINT refuse_writes',
+        );
+        logged.mockRestore();
+      }
+    });
 
     it('keeps the model’s names and repairs only base and protein portions', async () => {
       fake.reply = () => FIXTURES.good(ids);
