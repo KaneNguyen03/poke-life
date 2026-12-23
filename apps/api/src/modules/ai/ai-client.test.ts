@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../../common/clock.js';
 import { parseEnv } from '../config/config.schema.js';
 import { message } from '../../../test/ai/fake-ai-client.js';
-import { AI_CLIENT, type AiClient } from './ai-client.js';
-import { suggestionRequest } from './ai-prompt.js';
+import { AI_CLIENT, type AiClient, type AiRequest } from './ai-client.js';
+import { reservationFor } from './ai-pricing.js';
+import { suggestionRequest, type Candidate } from './ai-prompt.js';
 import { AiModule } from './ai.module.js';
 
 const built = vi.hoisted((): Anthropic[] => []);
@@ -125,6 +126,47 @@ describe('the Anthropic client and the ambient environment', () => {
     const [captured] = sent;
     const body = JSON.parse((await captured?.text()) ?? '{}') as { inference_geo?: unknown };
     expect(body.inference_geo).toBe('global');
+  });
+});
+
+describe('the reservation against the body the SDK sends', () => {
+  const CATEGORIES = ['BASE', 'PROTEIN', 'SAUCE', 'TOPPING', 'CRUNCH'] as const;
+  const catalog: Candidate[] = Array.from({ length: 40 }, (_, i) => ({
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    nameEn: `Ingredient ${i}`,
+    nameVi: `Nguyên liệu ${i}`,
+    category: CATEGORIES[i % CATEGORIES.length] ?? 'TOPPING',
+    kcalPerPortion: 100,
+    priceVnd: 10_000,
+    maxPortions: 3,
+    isAvailable: true,
+    tags: [],
+  }));
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('is two attempts, each reading the bytes of the system, message and schema sent plus 2,000 tokens, writing 3,000, the rescue also reading the first output, at $5 / $25', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key-from-app-config');
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      bodies.push(await new Request(input, init).text());
+      return Response.json(message({ text: '{"suggestions":[]}' }));
+    });
+    const request = suggestionRequest(catalog, 600, 'vi');
+    const client = (await aiClientOfModule()) as AiClient;
+    await client.create(request);
+    const sent = JSON.parse(bodies[0] ?? '{}') as AiRequest;
+    const sentBytes = [sent.system, sent.messages, sent.output_config?.format?.schema]
+      .map((part) => Buffer.byteLength(JSON.stringify(part)))
+      .reduce((sum, bytes) => sum + bytes, 0);
+    const read = sentBytes + 2_000;
+    const first = read * 5 + 3_000 * 25;
+    const rescue = (read + 3_000) * 5 + 3_000 * 25;
+    expect(reservationFor(request)).toBeGreaterThanOrEqual(first + rescue);
+    expect(reservationFor(request)).toBeLessThan(first + rescue + 1_000);
   });
 });
 
