@@ -270,6 +270,19 @@ describe('the suggestions panel', () => {
     expect(closed).not.toContain('data-testid="suggestion"');
   });
 
+  it('shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and after an answer', () => {
+    for (const answer of [
+      { kind: 'none' },
+      { kind: 'loading' },
+      answered('fallback', THREE),
+    ] as const) {
+      const closed = panel({ open: false, answer });
+
+      expect(closed).toMatch(/aria-controls="([^"]+)".*<div id="\1" class="contents">/s);
+      expect(closed).toMatch(/<p role="status" data-answer="\w+" class="sr-only">/);
+    }
+  });
+
   it('takes the cards away, says so, and asks nothing when the target or a diet no longer matches what they were asked for', () => {
     const changed =
       'You changed the target or the diet. Press “Show suggestions” for bowls that fit.';

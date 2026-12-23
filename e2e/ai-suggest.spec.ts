@@ -428,7 +428,7 @@ test.describe(
       ]);
     });
 
-    test('an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens', async ({
+    test('an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens; the closed panel ends at its toggle, before and after the answer', async ({
       page,
       shop,
     }) => {
@@ -450,13 +450,26 @@ test.describe(
       const said = await recordAnnouncements(panel);
       const toggle = panel.getByRole('button', { name: 'Suggest bowls for my target' });
       const found = 'Suggestions for 600\u00a0kcal: 1';
+      const spaceUnderToggle = () =>
+        toggle.evaluate((button) => {
+          const box = button.parentElement ?? button;
+          const { paddingBottom, borderBottomWidth } = getComputedStyle(box);
+          return Math.round(
+            box.getBoundingClientRect().bottom -
+              parseFloat(paddingBottom) -
+              parseFloat(borderBottomWidth) -
+              button.getBoundingClientRect().bottom,
+          );
+        });
 
       await panel.getByRole('button', { name: 'Show suggestions' }).click();
       await expect(panel.getByRole('status')).toHaveText('Finding bowls…');
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(await spaceUnderToggle()).toBe(0);
       held.resolve(undefined);
       await expect(panel.getByRole('status')).toHaveText(found);
+      expect(await spaceUnderToggle()).toBe(0);
       await expect(panel.getByTestId('suggestion')).toHaveCount(0);
       expect(await said()).toEqual(['Finding bowls…', found]);
       await toggle.click();
