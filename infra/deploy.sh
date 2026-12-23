@@ -6,7 +6,6 @@ readonly SECRETS=(JWT_SECRET POSTGRES_PASSWORD TUNNEL_TOKEN ANTHROPIC_API_KEY)
 tag=${1:?usage: infra/deploy.sh <tag>}
 infra=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$infra")
-env_file=$infra/.env
 current_file=$infra/.current
 
 if [[ $tag == local-* ]]; then
@@ -26,27 +25,12 @@ fail() {
   exit 1
 }
 
-env_file_value() {
-  local line value=
-  [[ -f $env_file ]] || return 0
-  while IFS= read -r line || [[ -n $line ]]; do
-    if [[ $line =~ ^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=[[:space:]]*(.*)$ ]]; then
-      value=${BASH_REMATCH[2]}
-    fi
-  done <"$env_file"
-  if [[ $value =~ ^\"(.*)\"[[:space:]]*$ || $value =~ ^\'(.*)\'[[:space:]]*$ ]]; then
-    value=${BASH_REMATCH[1]}
-  else
-    value=${value%%[[:space:]]#*}
-    value=${value%"${value##*[![:space:]]}"}
-  fi
-  printf '%s' "$value"
-}
-
 refuse_published_secrets() {
-  local name value status
+  local environment name value status
+  environment=$(compose config --environment) ||
+    fail "compose cannot resolve the values of infra/.env, so nothing is deployed"
   for name in "${SECRETS[@]}"; do
-    for value in "$(env_file_value "$name")" "${!name:-}"; do
+    while IFS= read -r value; do
       [[ -n $value ]] || continue
       status=0
       printf '%s\n' "$value" | git -C "$repo" grep -q -F -f - || status=$?
@@ -55,7 +39,7 @@ refuse_published_secrets() {
         1) ;;
         *) fail "cannot search the tracked files of this repository for $name, so nothing is deployed" ;;
       esac
-    done
+    done < <(printf '%s\n' "$environment" | sed -n "s/^$name=//p")
   done
 }
 
