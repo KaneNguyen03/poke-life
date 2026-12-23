@@ -1,0 +1,30 @@
+$ node live.mjs
+02-ask-700 {"status":{"text":"Suggestions for 700 kcal: 3","answer":"answered"},"source":"fallback","response":[{"name":"Salmon bowl","kcal":700,"priceVnd":105000,"items":["ponzux2","ricex2","salmonx1"]},{"name":"Shrimp & Tofu bowl","kcal":700,"priceVnd":182000,"items":["brown-ricex1","ponzux2","shrimpx2","tofux2"]},{"name":"Tuna bowl","kcal":700,"priceVnd":180000,"items":["avocadox2","ponzux2","ricex1","tun
+03-use-first {"card":{"name":"Salmon bowl","nameLang":"en","reason":null,"reasonLang":null,"items":[{"slug":"rice","text":"Sushi rice ×2","drawing":true},{"slug":"salmon","text":"Salmon","drawing":true},{"slug":"ponzu","text":"Ponzu ×2","drawing":true}],"kcal":"700 kcal","price":"105,000 ₫","badge":"Chosen by our kitchen’s rules"},"builder":{"kcal":"700 kcal","price":"105,000 ₫","items":["ponzux2","ricex2","sa
+04-admin-order {"found":true,"totalKcal":700}
+05-rate-limit {"statuses":[200,200,200,429],"final":{"text":"You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.","answer":"limited"},"said":["Finding bowls…","Suggestions for 600 kcal: 3","Finding bowls…","Suggestions for 600 kcal: 3","Finding bowls…","Suggestions for 600 kcal: 3","Finding bowls…","You have asked for suggestions too often.
+06-requests [200,200,200,200,429]
+[
+  [ 'First card for 700 kcal', '660–740', '700 kcal', true ],
+  [
+    'Builder total after "Use this bowl" = card',
+    '700 kcal',
+    '700 kcal',
+    true
+  ],
+  [ 'Builder price = card price', '105,000 ₫', '105,000 ₫', true ],
+  [
+    'Builder items = response items of card 1',
+    'ponzux2 ricex2 salmonx1',
+    'ponzux2 ricex2 salmonx1',
+    true
+  ],
+  [ 'totalKcal in the admin tab', '700', '700', true ],
+  [
+    '4th request in a minute',
+    '200,200,200,429 + message',
+    '200,200,200,429 / You have asked for suggestions too often. Wait a minute, then ask again; there is a daily limit too. Your choices are kept.',
+    true
+  ]
+]
+exit=0
