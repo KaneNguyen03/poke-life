@@ -126,18 +126,25 @@ test.describe(
         await page.request.get('/api/v1/ingredients')
       ).json()) as Ingredient[];
       const slugs = new Map(catalog.map(({ id, slug }) => [id, slug]));
-      const names = new Map(catalog.map(({ id, nameEn }) => [id, nameEn]));
-      const row = await second
-        .locator('li[data-slug]')
-        .evaluateAll((items) =>
-          items.map((item) => [(item as HTMLElement).dataset.slug, item.textContent]),
+      const items = second.locator('li[data-slug]');
+      for (const [language, name] of [
+        ['vi', 'nameVi'],
+        ['en', 'nameEn'],
+      ] as const) {
+        await page
+          .getByRole('group', { name: /Language|Ngôn ngữ/ })
+          .getByRole('button', { name: language })
+          .click();
+        await expect(items).toHaveText(
+          chosen?.items.map(
+            ({ ingredientId, portions }) =>
+              `${catalog.find(({ id }) => id === ingredientId)?.[name] ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
+          ) ?? [],
         );
-      expect(row).toEqual(
-        chosen?.items.map(({ ingredientId, portions }) => [
-          slugs.get(ingredientId),
-          `${names.get(ingredientId) ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
-        ]),
-      );
+      }
+      expect(
+        await items.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.slug)),
+      ).toEqual(chosen?.items.map(({ ingredientId }) => slugs.get(ingredientId)));
       const loaded = await page
         .locator('li[data-slug]:has([data-field="portions"])')
         .evaluateAll((rows) =>
@@ -151,9 +158,10 @@ test.describe(
           .map(({ ingredientId, portions }) => [slugs.get(ingredientId), portions])
           .sort(),
       );
+      const before = await said();
       await toggle.click();
       await toggle.click();
-      expect(await said()).toHaveLength(2);
+      expect(await said()).toEqual(before);
 
       await shop.addToCart();
       const orderId = await shop.checkOut('cash');

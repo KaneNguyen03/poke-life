@@ -1,4 +1,4 @@
-import type { BowlSuggestion } from '@poke-life/contracts';
+import { LOCALES, type BowlSuggestion } from '@poke-life/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -34,9 +34,13 @@ const card = (
   priceVnd,
 });
 
-const answered = (source: 'model' | 'fallback', suggestions: BowlSuggestion[]): Answer => ({
+const answered = (
+  source: 'model' | 'fallback',
+  suggestions: BowlSuggestion[],
+  locale: Locale = 'en',
+): Answer => ({
   kind: 'answered',
-  asked: { targetKcal: 700, diet: [], locale: 'en' },
+  asked: { targetKcal: 700, diet: [], locale },
   source,
   suggestions,
 });
@@ -49,7 +53,7 @@ const THREE = [
     { ingredientId: EDAMAME.id, portions: 1 },
   ]),
   card('Tofu bowl', 690, 120_000, [
-    { ingredientId: EDAMAME.id, portions: 1 },
+    { ingredientId: EDAMAME.id, portions: 3 },
     { ingredientId: SHOYU.id, portions: 1 },
   ]),
 ];
@@ -95,6 +99,28 @@ const solidActions = (html: string) =>
     .map(([tag]) => tag)
     .filter((tag) => /class="([^"]*)"/.exec(tag)?.[1]?.split(' ').includes('bg-brand'))
     .map((tag) => /data-action="([^"]*)"/.exec(tag)?.[1]);
+const rowsOf = (html: string) =>
+  html
+    .split('data-testid="suggestion"')
+    .slice(1)
+    .map((one) =>
+      [
+        ...one.matchAll(
+          /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/svg><\/span>(.*?)<\/li>/gs,
+        ),
+      ].map(([, slug, text]) => [slug, text?.replaceAll('<!-- -->', '')]),
+    );
+const NAME_IN = { en: 'nameEn', vi: 'nameVi' } as const;
+const rowsFromCatalog = (suggestions: readonly BowlSuggestion[], page: Locale) =>
+  suggestions.map(({ items }) =>
+    items.map(({ ingredientId, portions }) => {
+      const ingredient = INGREDIENTS.find(({ id }) => id === ingredientId);
+      return [
+        ingredient?.slug,
+        `${ingredient?.[NAME_IN[page]] ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
+      ];
+    }),
+  );
 
 describe('the suggestions panel', () => {
   it('shows a card’s kcal and price from the response, not from its items or the target', () => {
@@ -265,33 +291,19 @@ describe('the suggestions panel', () => {
     );
   });
 
-  it('draws each card’s own ingredients with their names and “×2” for two portions, sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
-    const html = panel({ answer: answered('fallback', THREE) });
-    const cards = html.split('data-testid="suggestion"').slice(1);
-    const first = cards[0] ?? '';
-    const rows = (one: string) =>
-      [
-        ...one.matchAll(
-          /<li data-slug="([^"]+)"[^>]*><span aria-hidden="true"[^>]*>.*?<svg.*?<\/svg><\/span>(.*?)<\/li>/gs,
-        ),
-      ].map(([, slug, text]) => [slug, text?.replaceAll('<!-- -->', '')]);
+  it.each(LOCALES.flatMap((page) => LOCALES.map((asked) => [page, asked] as const)))(
+    'on a page in %s, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, for cards asked in %s',
+    (page, asked) => {
+      expect(rowsOf(panel({ answer: answered('fallback', THREE, asked) }, page))).toEqual(
+        rowsFromCatalog(THREE, page),
+      );
+    },
+  );
 
-    expect(cards.map(rows)).toEqual([
-      [
-        ['rice', 'Sushi rice'],
-        ['salmon', 'Salmon'],
-        ['shoyu', 'Shoyu'],
-      ],
-      [
-        ['rice', 'Sushi rice ×2'],
-        ['salmon', 'Salmon'],
-        ['edamame', 'Edamame'],
-      ],
-      [
-        ['edamame', 'Edamame'],
-        ['shoyu', 'Shoyu'],
-      ],
-    ]);
+  it('sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal', () => {
+    const html = panel({ answer: answered('fallback', THREE) });
+    const first = html.split('data-testid="suggestion"')[1] ?? '';
+
     expect(first).toMatch(/<h3 [^>]*class="[^"]*font-display[^"]*font-semibold/);
     expect(html).not.toContain('kcal, for a 700 kcal target.');
     expect(panel({ answer: answered('model', THREE) })).toContain(
