@@ -1,0 +1,70 @@
+$ npx vitest run --project unit src/modules/ai (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/ai/ai-client.test.ts (4 tests | 2 failed) 287ms
+   ❯ the Anthropic client and the ambient environment (3)
+     × with a key in the app’s config, builds one client with that key, the public base URL and no auth token 32ms
+     × sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was 42ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 15 passed (17)
+   Start at  06:28:06
+   Duration  2.75s (import 75%, tests 17%, transform 7%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-client.test.ts > the Anthropic client and the ambient environment > with a key in the app’s config, builds one client with that key, the public base URL and no auth token
+AssertionError: expected [ { …(4) } ] to deeply equal [ { …(4) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "apiKey": "test-key-from-app-config",
+      "authToken": null,
+-     "baseURL": "https://api.anthropic.com",
++     "baseURL": "https://gateway.example.invalid",
+      "maxRetries": 0,
+    },
+  ]
+
+ ❯ src/modules/ai/ai-client.test.ts:68:7
+     66|         maxRetries,
+     67|       })),
+     68|     ).toEqual([
+       |       ^
+     69|       {
+     70|         apiKey: 'test-key-from-app-config',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/ai/ai-client.test.ts > the Anthropic client and the ambient environment > sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was
+AssertionError: expected [ { …(3) } ] to deeply equal [ { …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "authorization": "Bearer test-key-from-app-config",
+      "beta": "server-side-fallback-2026-07-01",
+-     "url": "https://api.anthropic.com/v1/messages",
++     "url": "https://gateway.example.invalid/v1/messages",
+    },
+  ]
+
+ ❯ src/modules/ai/ai-client.test.ts:118:7
+    116|         beta: request.headers.get('anthropic-beta'),
+    117|       })),
+    118|     ).toEqual([
+       |       ^
+    119|       {
+    120|         url: 'https://api.anthropic.com/v1/messages',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit 1

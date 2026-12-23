@@ -1,0 +1,8 @@
+$ bash -c g=0; for i in 1 2 3 4 5; do if npx vitest run --project int test/ai/bowl-suggestions.int.test.ts -t "two concurrent requests at the edge" > /dev/null 2>&1; then echo "run $i green"; g=$((g+1)); else echo "run $i Error red"; fi; done; [ $g -eq 0 ] && exit 1; exit 0 (in apps/api)
+run 1 Error red
+run 2 Error red
+run 3 Error red
+run 4 green
+run 5 green
+
+exit 0

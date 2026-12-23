@@ -1,0 +1,83 @@
+$ npx vitest run --project int test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/smoke.int.test.ts (3 tests | 3 failed) 1873ms
+   ❯ ai:smoke, run with the fake client (3)
+     × passes a refusal rescued at another price, each attempt priced at its own model 83ms
+     × checks the row of its own call, whatever another writer adds meanwhile 65ms
+     × fails, naming the check, when the answer came from the cache without a call 24ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  06:28:27
+   Duration  3.60s (tests 56%, import 33%, transform 10%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > passes a refusal rescued at another price, each attempt priced at its own model
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "costIsEachAttemptsTokensTimesItsModelsPrice",
++ ]
+
+ ❯ test/ai/smoke.int.test.ts:55:27
+     53|   it('passes a refusal rescued at another price, each attempt priced a…
+     54|     fake.reply = rescued;
+     55|     expect(await smoke()).toEqual([]);
+       |                           ^
+     56|     expect(fake.calls).toHaveLength(1);
+     57|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > checks the row of its own call, whatever another writer adds meanwhile
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "costIsEachAttemptsTokensTimesItsModelsPrice",
++ ]
+
+ ❯ test/ai/smoke.int.test.ts:75:27
+     73|       return rescued();
+     74|     };
+     75|     expect(await smoke()).toEqual([]);
+       |                           ^
+     76|   });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > fails, naming the check, when the answer came from the cache without a call
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "costIsEachAttemptsTokensTimesItsModelsPrice",
++ ]
+
+ ❯ test/ai/smoke.int.test.ts:80:27
+     78|   it('fails, naming the check, when the answer came from the cache wit…
+     79|     fake.reply = rescued;
+     80|     expect(await smoke()).toEqual([]);
+       |                           ^
+     81|     fake.reply = () => new Error('the model must not be called on a ca…
+     82|     expect(await smoke()).toContain('calledTheModelOnce');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+exit 1

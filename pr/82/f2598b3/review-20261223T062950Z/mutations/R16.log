@@ -1,0 +1,40 @@
+$ npx vitest run --project int test/ai/smoke.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/smoke.int.test.ts (3 tests | 1 failed) 2164ms
+   ❯ ai:smoke, run with the fake client (3)
+     × checks the row of its own call, whatever another writer adds meanwhile 87ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  06:28:21
+   Duration  3.91s (tests 59%, import 32%, transform 9%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/smoke.int.test.ts > ai:smoke, run with the fake client > checks the row of its own call, whatever another writer adds meanwhile
+AssertionError: expected [ 'costAtMostReservation', …(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "costAtMostReservation",
++   "costIsEachAttemptsTokensTimesItsModelsPrice",
++ ]
+
+ ❯ test/ai/smoke.int.test.ts:75:27
+     73|       return rescued();
+     74|     };
+     75|     expect(await smoke()).toEqual([]);
+       |                           ^
+     76|   });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1

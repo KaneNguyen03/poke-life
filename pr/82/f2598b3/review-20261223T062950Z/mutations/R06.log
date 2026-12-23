@@ -1,0 +1,44 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (34 tests | 2 failed) 10087ms
+   ❯ POST /ai/bowl-suggestions (34)
+     ❯ the monthly cap (design §9.4), $5 here (9)
+       × reserves, before the call, at least what its own request can cost: the seed request reserves at most $0.25, so $5 admits at least 20 calls 143ms
+       × with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap 468ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 32 passed (34)
+   Start at  06:26:39
+   Duration  11.94s (tests 86%, import 11%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > reserves, before the call, at least what its own request can cost: the seed request reserves at most $0.25, so $5 admits at least 20 calls
+AssertionError: expected 160000 to be greater than or equal to 207080
+ ❯ test/ai/bowl-suggestions.int.test.ts:270:24
+    268|       expect(request).toBeDefined();
+    269|       if (!request) return;
+    270|       expect(reserved).toBeGreaterThanOrEqual(usageOf(worstCase(reques…
+       |                        ^
+    271|       expect(reserved).toBeLessThanOrEqual(250_000);
+    272|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap
+AssertionError: expected 5645980 to be less than or equal to 5000000
+ ❯ test/ai/bowl-suggestions.int.test.ts:311:25
+    309|           viewOf(await ask(await client.user()));
+    310|           const month = (await usageRows()).reduce((sum, row) => sum +…
+    311|           expect(month).toBeLessThanOrEqual(5_000_000);
+       |                         ^
+    312|         }
+    313|         expect(fake.calls).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit 1

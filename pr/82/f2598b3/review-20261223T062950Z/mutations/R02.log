@@ -1,0 +1,48 @@
+$ npx vitest run src/modules/ai test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (34 tests | 1 failed) 12966ms
+   ❯ POST /ai/bowl-suggestions (34)
+     ❯ the monthly cap (design §9.4), $5 here (9)
+       × with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap 1176ms
+ ❯ |unit| src/modules/ai/ai-pricing.test.ts (7 tests | 1 failed) 45ms
+   ❯ reservationFor (2)
+     × is at least what the request costs if every byte sent were a token, refused and then rescued, for 1, 16 and 400 candidates 32ms
+
+ Test Files  2 failed | 2 passed (4)
+      Tests  2 failed | 49 passed (51)
+   Start at  06:25:24
+   Duration  18.05s (tests 78%, import 19%, transform 3%)
+
+[Nest] 1324849  - 12/23/2026, 6:25:33 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=697640 cost_micro_usd=805980
+[Nest] 1324849  - 12/23/2026, 6:25:33 AM   ERROR [AiService] ai_cost_over_reservation reserved_micro_usd=697640 cost_micro_usd=805980
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-pricing.test.ts > reservationFor > is at least what the request costs if every byte sent were a token, refused and then rescued, for 1, 16 and 400 candidates
+AssertionError: expected 867710 to be greater than or equal to 1008810
+ ❯ src/modules/ai/ai-pricing.test.ts:87:41
+     85|       for (const locale of ['en', 'vi'] as const) {
+     86|         const request = suggestionRequest(catalog(size), 600, locale);
+     87|         expect(reservationFor(request)).toBeGreaterThanOrEqual(
+       |                                         ^
+     88|           usageOf(worstCase(request)).costMicroUsd,
+     89|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap
+AssertionError: expected 5000001 to be less than or equal to 5000000
+ ❯ test/ai/bowl-suggestions.int.test.ts:311:25
+    309|           viewOf(await ask(await client.user()));
+    310|           const month = (await usageRows()).reduce((sum, row) => sum +…
+    311|           expect(month).toBeLessThanOrEqual(5_000_000);
+       |                         ^
+    312|         }
+    313|         expect(fake.calls).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+exit 1

@@ -1,0 +1,298 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (34 tests | 11 failed) 6964ms
+   ❯ POST /ai/bowl-suggestions (34)
+     ❯ fixtures (design §9.5): what the endpoint returns and records (13)
+       × good: source model, recorded as model at 34000 micro-USD 277ms
+       × offTarget: source model, recorded as repaired at 34000 micro-USD 284ms
+       × ruleBreaking: source fallback, recorded as fallback at 34000 micro-USD 52ms
+       × refusal: source fallback, recorded as fallback at 10000 micro-USD 156ms
+       × maxTokens: source fallback, recorded as fallback at 70000 micro-USD 35ms
+       × malformed: source fallback, recorded as fallback at 34000 micro-USD 26ms
+       × notACandidate: source fallback, recorded as fallback at 34000 micro-USD 49ms
+       × fallbackServed: source model, recorded as model at 42500 micro-USD 39ms
+     ❯ the monthly cap (design §9.4), $5 here (9)
+       × with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap 462ms
+       × records a real cost above its reservation, and logs an error so a wrong bound is seen 18ms
+     × cleanup of a sandbox whose customer asked for suggestions succeeds and keeps the spend, without the user 49ms
+
+ Test Files  1 failed (1)
+      Tests  11 failed | 23 passed (34)
+   Start at  06:27:03
+   Duration  8.59s (tests 84%, import 13%, transform 3%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > good: source model, recorded as model at 34000 micro-USD
+AssertionError: expected [ { outcome: 'model', …(3) } ] to deeply equal [ { outcome: 'model', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 34000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "model",
+      "userId": "8435cc0e-459a-4fe9-82de-7789edae6fea",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > offTarget: source model, recorded as repaired at 34000 micro-USD
+AssertionError: expected [ { outcome: 'repaired', …(3) } ] to deeply equal [ { outcome: 'repaired', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 34000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "repaired",
+      "userId": "cbbb671a-3059-4c78-aef2-6c12c9952718",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > ruleBreaking: source fallback, recorded as fallback at 34000 micro-USD
+AssertionError: expected [ { outcome: 'fallback', …(3) } ] to deeply equal [ { outcome: 'fallback', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 34000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "fallback",
+      "userId": "42ec8195-ad42-4efa-959b-6aa722fadf00",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > refusal: source fallback, recorded as fallback at 10000 micro-USD
+AssertionError: expected [ { outcome: 'fallback', …(3) } ] to deeply equal [ { outcome: 'fallback', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 10000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "fallback",
+      "userId": "67bf10e8-1af0-47a5-b4f8-fb764f035525",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > maxTokens: source fallback, recorded as fallback at 70000 micro-USD
+AssertionError: expected [ { outcome: 'fallback', …(3) } ] to deeply equal [ { outcome: 'fallback', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 70000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "fallback",
+      "userId": "04efc723-5131-4f05-bb77-b5a709e84919",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > malformed: source fallback, recorded as fallback at 34000 micro-USD
+AssertionError: expected [ { outcome: 'fallback', …(3) } ] to deeply equal [ { outcome: 'fallback', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 34000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "fallback",
+      "userId": "55ab2baa-856e-4033-a962-c72e8c0989d9",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > notACandidate: source fallback, recorded as fallback at 34000 micro-USD
+AssertionError: expected [ { outcome: 'fallback', …(3) } ] to deeply equal [ { outcome: 'fallback', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 34000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "fallback",
+      "userId": "34970590-2ca4-48b9-b779-45ce973adfba",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > fixtures (design §9.5): what the endpoint returns and records > fallbackServed: source model, recorded as model at 42500 micro-USD
+AssertionError: expected [ { outcome: 'model', …(3) } ] to deeply equal [ { outcome: 'model', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "costMicroUsd": 42500,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5",
+      "outcome": "model",
+      "userId": "dcbcec93-5190-46cf-abfd-380a240d5172",
+    },
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:163:35
+    161|         expect(fake.calls).toHaveLength(1);
+    162|         expect(JSON.stringify(fake.calls[0])).not.toContain(ids.salmon…
+    163|         expect(await usageRows()).toEqual([
+       |                                   ^
+    164|           {
+    165|             outcome,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap
+AssertionError: expected 1 to be greater than 160000
+ ❯ test/ai/bowl-suggestions.int.test.ts:305:37
+    303|         viewOf(await ask(await client.user()));
+    304|         const [first] = await usageRows();
+    305|         expect(first?.costMicroUsd).toBeGreaterThan(160_000);
+       |                                     ^
+    306|         for (const left of [160_000, (first?.costMicroUsd ?? 0) - 1]) {
+    307|           await schema.prisma.aiUsage.deleteMany();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > records a real cost above its reservation, and logs an error so a wrong bound is seen
+AssertionError: expected [ 1 ] to deeply equal [ 4060000 ]
+
+- Expected
++ Received
+
+  [
+-   4060000,
++   1,
+  ]
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:325:66
+    323|       fake.reply = () => message({ stopReason: 'refusal', input: 1_000…
+    324|       viewOf(await ask(await client.user()));
+    325|       expect((await usageRows()).map((row) => row.costMicroUsd)).toEqu…
+       |                                                                  ^
+    326|       expect(logged.mock.calls.map(([text]) => String(text))).toEqual([
+    327|         expect.stringMatching(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > cleanup of a sandbox whose customer asked for suggestions succeeds and keeps the spend, without the user
+AssertionError: expected [ { outcome: 'model', …(3) }, …(2) ] to deeply equal [ { outcome: 'model', …(3) }, …(2) ]
+
+- Expected
++ Received
+
+@@ -1,8 +1,8 @@
+  [
+    {
+-     "costMicroUsd": 34000,
++     "costMicroUsd": 1,
+      "model": "claude-opus-5-5",
+      "outcome": "model",
+      "userId": null,
+    },
+    {
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:562:31
+    560|     expect((await client.app.get(SandboxCleanup).run()).deleted).toBe(…
+    561|     expect(await schema.prisma.user.count({ where: { id: guest.userId …
+    562|     expect(await usageRows()).toEqual([
+       |                               ^
+    563|       { outcome: 'model', model: 'claude-opus-5-5', costMicroUsd: 34_0…
+    564|       { outcome: 'model', model: 'claude-opus-5-5', costMicroUsd: 4_90…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+
+exit 1

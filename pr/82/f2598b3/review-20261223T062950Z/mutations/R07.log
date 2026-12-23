@@ -1,0 +1,40 @@
+$ npx vitest run --project int test/ai/bowl-suggestions.int.test.ts (in apps/api)
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (34 tests | 1 failed) 7621ms
+   ❯ POST /ai/bowl-suggestions (34)
+     ❯ the monthly cap (design §9.4), $5 here (9)
+       × records a real cost above its reservation, and logs an error so a wrong bound is seen 53ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 33 passed (34)
+   Start at  06:26:52
+   Duration  9.35s (tests 84%, import 12%, transform 4%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > records a real cost above its reservation, and logs an error so a wrong bound is seen
+AssertionError: expected [] to deeply equal [ StringMatching{…} ]
+
+- Expected
++ Received
+
+- [
+-   StringMatching /^ai_cost_over_reservation reserved_micro_usd=\d+ cost_micro_usd=4060000$/,
+- ]
++ []
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:326:63
+    324|       viewOf(await ask(await client.user()));
+    325|       expect((await usageRows()).map((row) => row.costMicroUsd)).toEqu…
+    326|       expect(logged.mock.calls.map(([text]) => String(text))).toEqual([
+       |                                                               ^
+    327|         expect.stringMatching(
+    328|           /^ai_cost_over_reservation reserved_micro_usd=\d+ cost_micro…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+exit 1
