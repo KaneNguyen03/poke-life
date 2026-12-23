@@ -9,6 +9,10 @@ interface ListedOrder {
   totalKcal: number;
 }
 
+interface Answer {
+  suggestions: { items: { ingredientId: string; portions: number }[]; kcal: number }[];
+}
+
 async function openPanel(page: Page) {
   await page.getByRole('banner').getByRole('link', { name: 'Build a bowl' }).click();
   const panel = page.getByTestId('ai-suggest');
@@ -33,7 +37,7 @@ test.describe(
   'AI bowl suggestions in the builder',
   { annotation: { type: 'allure.label.feature', description: 'AI suggestions' } },
   () => {
-    test('by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the first replaces the bowl being built at the card’s kcal, and its order shows that totalKcal in the admin tab', async ({
+    test('by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card’s button loads that card, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab', async ({
       page,
       shop,
     }) => {
@@ -56,7 +60,9 @@ test.describe(
       await expect(slider).toHaveAttribute('aria-valuetext', '700\u00a0kcal');
       for (let step = 0; step < 4; step += 1) await page.keyboard.press('Tab');
       await expect(panel.getByRole('button', { name: 'Show suggestions' })).toBeFocused();
+      const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
       await page.keyboard.press('Enter');
+      const answer = (await (await answered).json()) as Answer;
 
       const cards = panel.getByTestId('suggestion');
       await expect(panel.getByRole('status')).toHaveText(/^Suggestions for 700\u00a0kcal: [123]$/);
@@ -67,16 +73,45 @@ test.describe(
       await expect(
         panel.getByText('“Use this bowl” replaces the bowl you are building.'),
       ).toBeVisible();
-      const first = cards.first();
-      const kcalText = await first.locator('[data-field="kcal"]').innerText();
-      const kcal = Number(kcalText.replace(/\D/g, ''));
-      expect(kcal).toBeGreaterThanOrEqual(660);
-      expect(kcal).toBeLessThanOrEqual(740);
+      const kcalOf = async (card: Locator) =>
+        Number((await card.locator('[data-field="kcal"]').innerText()).replace(/\D/g, ''));
+      const first = await kcalOf(cards.first());
+      expect(first).toBeGreaterThanOrEqual(660);
+      expect(first).toBeLessThanOrEqual(740);
+      expect(await cards.count()).toBeGreaterThan(1);
+      const second = cards.nth(1);
+      const kcal = await kcalOf(second);
+      const chosen = answer.suggestions[1];
+      expect(kcal).toBe(chosen?.kcal);
 
       await page.keyboard.press('Tab');
-      await expect(first.getByRole('button', { name: /^Use this bowl: / })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(second.getByRole('button', { name: /^Use this bowl: / })).toBeFocused();
       await page.keyboard.press('Enter');
-      await expect(summary.locator('[data-field="kcal"]')).toHaveText(kcalText);
+      await expect(summary.locator('[data-field="kcal"]')).toHaveText(
+        await second.locator('[data-field="kcal"]').innerText(),
+      );
+      const slugs = new Map(
+        (
+          (await (await page.request.get('/api/v1/ingredients')).json()) as {
+            id: string;
+            slug: string;
+          }[]
+        ).map(({ id, slug }) => [id, slug]),
+      );
+      const loaded = await page
+        .locator('li[data-slug]:has([data-field="portions"])')
+        .evaluateAll((rows) =>
+          rows.map((row) => [
+            (row as HTMLElement).dataset.slug,
+            Number(row.querySelector('[data-field="portions"]')?.textContent),
+          ]),
+        );
+      expect(loaded.sort()).toEqual(
+        chosen?.items
+          .map(({ ingredientId, portions }) => [slugs.get(ingredientId), portions])
+          .sort(),
+      );
       await toggle.click();
       await toggle.click();
       expect(await said()).toHaveLength(2);
@@ -178,6 +213,52 @@ test.describe(
         empty,
         'Finding bowls…',
         'Suggestions for 600\u00a0kcal: 1',
+      ]);
+    });
+
+    test('a request carries the chosen target, diet and locale; a double press sends one; a language switch sends none; a network failure is not retried', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const panel = await openPanel(page);
+      const sent: unknown[] = [];
+      const card = {
+        name: 'Sunny tofu',
+        reason: 'Light and green.',
+        items: [],
+        kcal: 612,
+        priceVnd: 99_000,
+      };
+      await page.route(isSuggest, (route) => {
+        sent.push(route.request().postDataJSON());
+        return sent.length === 3
+          ? route.abort('connectionreset')
+          : route.fulfill({ json: { source: 'model', suggestions: [card] } });
+      });
+      await panel.getByRole('button', { name: 'Vegan' }).click();
+
+      await panel.getByRole('button', { name: 'Show suggestions' }).dblclick();
+      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      await page
+        .getByRole('group', { name: 'Language' })
+        .getByRole('button', { name: 'vi' })
+        .click();
+      await expect(panel.getByRole('button', { name: 'Xem gợi ý' })).toBeVisible();
+      await page.waitForTimeout(1_000);
+      expect(sent).toEqual([{ targetKcal: 600, diet: ['vegan'], locale: 'en' }]);
+
+      await panel.getByRole('button', { name: 'Xem gợi ý' }).click();
+      await expect.poll(() => sent.length).toBe(2);
+      await expect(panel.getByRole('status')).toHaveText('Gợi ý cho 600\u00a0kcal: 1');
+      await panel.getByRole('button', { name: 'Xem gợi ý' }).click();
+      await expect(panel.getByRole('status')).toHaveText('Đã có lỗi xảy ra. Vui lòng thử lại.');
+      await page.waitForTimeout(2_000);
+      expect(sent).toEqual([
+        { targetKcal: 600, diet: ['vegan'], locale: 'en' },
+        { targetKcal: 600, diet: ['vegan'], locale: 'vi' },
+        { targetKcal: 600, diet: ['vegan'], locale: 'vi' },
       ]);
     });
   },
