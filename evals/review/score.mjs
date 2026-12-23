@@ -374,7 +374,7 @@ function main(argv) {
     );
   const ended = (id) => folders.has(id) && existsSync(join(opts.reviews, id, 'exit.txt'));
   const missing = cases.filter((c) => !reviewFile(c.id).length).map((c) => c.id);
-  const twice = cases.filter((c) => reviewFile(c.id).length > 1).map((c) => c.id);
+  const twice = cases.filter((c) => files.has(`${c.id}.md`) && folders.has(c.id)).map((c) => c.id);
   const failed = cases.filter((c) => ended(c.id)).map((c) => c.id);
   const strays = entries
     .filter(

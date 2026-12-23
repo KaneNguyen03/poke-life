@@ -773,6 +773,13 @@ test('proof 2: a store without one case folder, or with an exit.txt in one, stor
   const r3 = storeInto(both);
   assert.equal(r3.status, 1, r3.stdout + r3.stderr);
   assert.match(r3.stderr, /two reviews for rv-scope-main-ts/);
+  const beside = runStore('run-store-beside');
+  rmSync(join(beside, 'rv-scope-main-ts', 'review.md'));
+  writeFileSync(join(beside, 'rv-scope-main-ts.md'), correctReview('rv-scope-main-ts'));
+  const r5 = storeInto(beside);
+  assert.equal(r5.status, 1, r5.stdout + r5.stderr);
+  assert.match(r5.stderr, /two reviews for rv-scope-main-ts/);
+  assert.ok(!existsSync(join(beside, 'results.json')));
   const empty = runStore('run-store-empty');
   rmSync(join(empty, 'rv-scope-main-ts', 'review.md'));
   const r4 = storeInto(empty);

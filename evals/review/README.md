@@ -38,7 +38,7 @@ and `subject`. `allure_report` is there only with `--allure-report`, whose value
 `[a-z0-9-]+ report [0-9]+`. It exits 1 and writes nothing when a case has no review, when `<dir>`
 holds any entry that is not a case's `<id>.md` file or `<id>/` folder (a stray `exit.txt`
 included), when a case's folder holds an `exit.txt` (its session did not end cleanly) or no
-`review.md`, when a case has both forms, for an `--allure-report` value outside that format, a
+`review.md`, when a case has both a `<id>.md` and a `<id>/` folder (with or without `review.md`), for an `--allure-report` value outside that format, a
 `--prompt` that names no file, a detached `HEAD` without `--ref`, or a file that fails the check: a
 partial run is never stored as a full one. A top-level `results.json` is no entry of a case, so a
 run's store can be scored in place. In a run's store every case is a folder, and each folder's
