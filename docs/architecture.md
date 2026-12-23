@@ -287,6 +287,11 @@ The code is right about what runs; these are the places a reader of the design w
   It rounds the target to 25 kcal before the prompt, the tolerance and the solver, not only in the
   cache key, caches only `source: "model"` answers, and answers `source: "fallback"` with no
   suggestion when no valid bowl of the candidates is on target (§9.1 says 1 to 3).
+- Before a model call, `ai` reserves an upper bound computed for that request, not §9.4's fixed
+  $0.16: a refused first attempt and a rescue, each writing `max_tokens` and reading at most one
+  token per UTF-8 byte sent plus 2,000 for what the API adds, at the dearest rates in its table. The
+  seed catalog's 600 kcal request reserves $0.227, so $5 admits at least 22 calls (§13 counts 31 at
+  $0.16). A real cost above its reservation is recorded and logged as an error.
 - Plan PR 21b puts code in `apps/api/src/modules/ops/`, which has no row in `EDGES`, so its first
   file fails lint until the row is added.
 

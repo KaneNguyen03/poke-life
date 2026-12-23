@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { attempt, FIXTURES, message } from '../../../test/ai/fake-ai-client.js';
-import { usageOf } from './ai-pricing.js';
+import { attempt, FIXTURES, message, worstCase } from '../../../test/ai/fake-ai-client.js';
+import { reservationFor, usageOf } from './ai-pricing.js';
+import { suggestionRequest, type Candidate } from './ai-prompt.js';
 
 describe('usageOf', () => {
   it('prices a call served by claude-opus-5-5 at $4 / $20 per million tokens', () => {
@@ -61,5 +62,38 @@ describe('usageOf', () => {
     expect(usageOf(message({ input: 100, output: 10, iterations: [] })).costMicroUsd).toBe(
       100 * 4 + 10 * 20,
     );
+  });
+});
+
+describe('reservationFor', () => {
+  const CATEGORIES = ['BASE', 'PROTEIN', 'SAUCE', 'TOPPING', 'CRUNCH'] as const;
+  const catalog = (size: number): Candidate[] =>
+    Array.from({ length: size }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      nameEn: `Ingredient number ${i} of a large catalog`,
+      nameVi: `Nguyên liệu số ${i} của thực đơn lớn`,
+      category: CATEGORIES[i % CATEGORIES.length] ?? 'TOPPING',
+      kcalPerPortion: 100,
+      priceVnd: 10_000,
+      maxPortions: 3,
+      isAvailable: true,
+      tags: [],
+    }));
+
+  it('is at least what the request costs if every byte sent were a token, refused and then rescued, for 1, 16 and 400 candidates', () => {
+    for (const size of [1, 16, 400])
+      for (const locale of ['en', 'vi'] as const) {
+        const request = suggestionRequest(catalog(size), 600, locale);
+        expect(reservationFor(request)).toBeGreaterThanOrEqual(
+          usageOf(worstCase(request)).costMicroUsd,
+        );
+      }
+  });
+
+  it('grows with the request, past the design’s fixed $0.16 for a large catalog', () => {
+    const small = reservationFor(suggestionRequest(catalog(16), 600, 'en'));
+    const large = reservationFor(suggestionRequest(catalog(400), 600, 'en'));
+    expect(large).toBeGreaterThan(small);
+    expect(large).toBeGreaterThan(160_000);
   });
 });

@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AiBudget } from './ai-budget.js';
 import { aiClientProvider } from './ai-client.js';
 import { AiLimits } from './ai-limits.js';
-import { MODEL_PRICES, RESERVATION_MICRO_USD } from './ai-pricing.js';
+import { MODEL_PRICES } from './ai-pricing.js';
 import { AiService } from './ai.service.js';
 
 const REQUEST = bowlSuggestionsRequestSchema.parse({
@@ -26,14 +26,14 @@ try {
     throw new Error('ANTHROPIC_API_KEY and AI_MONTHLY_BUDGET_USD must both be set');
   const customer = await prisma.user.findUniqueOrThrow({ where: { email: 'customer@dev.poke' } });
   const rowsBefore = await prisma.aiUsage.count();
-  const ai = new AiService(
-    prisma,
-    clock,
-    config,
-    client,
-    new AiLimits(clock),
-    new AiBudget(prisma, clock),
-  );
+  const budget = new AiBudget(prisma, clock);
+  let reserved: number | undefined;
+  const reserve = budget.reserve.bind(budget);
+  budget.reserve = (capUsd, caller, amountMicroUsd) => {
+    reserved = amountMicroUsd;
+    return reserve(capUsd, caller, amountMicroUsd);
+  };
+  const ai = new AiService(prisma, clock, config, client, new AiLimits(clock), budget);
   const view = await ai.suggest(
     { userId: customer.id, role: customer.role, sandboxId: null },
     { kind: 'ip', ip: 'ai-smoke' },
@@ -55,7 +55,8 @@ try {
       s.items.every((item) => !seafood.has(item.ingredientId)),
     ),
     oneNewUsageRow: (await prisma.aiUsage.count()) === rowsBefore + 1,
-    costAtMostReservation: usage !== null && usage.costMicroUsd <= RESERVATION_MICRO_USD,
+    costAtMostReservation:
+      usage !== null && reserved !== undefined && usage.costMicroUsd <= reserved,
     costIsTokensTimesServedModelPrice:
       usage !== null &&
       price !== undefined &&
@@ -67,6 +68,7 @@ try {
         event: 'ai_smoke',
         source: view.source,
         suggestions: view.suggestions.map(({ name, kcal, priceVnd }) => ({ name, kcal, priceVnd })),
+        reservedUsd: reserved === undefined ? null : reserved / 1e6,
         usage: usage && {
           model: usage.model,
           outcome: usage.outcome,

@@ -22,7 +22,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AiBudget, type Caller } from './ai-budget.js';
 import { AI_CLIENT, isUnbilledFailure, type AiClient, type AiResponse } from './ai-client.js';
 import { AiLimits } from './ai-limits.js';
-import { SUGGESTION_MODEL, usageOf } from './ai-pricing.js';
+import { reservationFor, SUGGESTION_MODEL, usageOf } from './ai-pricing.js';
 import {
   candidatesFor,
   modelSuggestions,
@@ -112,17 +112,17 @@ export class AiService {
       userId: actor.userId,
       ipHash: aiIpHash(this.config.env.JWT_SECRET, client),
     };
+    const modelRequest = suggestionRequest(candidates, targetKcal, request.locale);
+    const reserved = reservationFor(modelRequest);
     const cap = this.config.env.AI_MONTHLY_BUDGET_USD;
-    const reservation = cap === undefined ? null : await this.budget.reserve(cap, caller);
+    const reservation = cap === undefined ? null : await this.budget.reserve(cap, caller, reserved);
     if (!reservation) {
       await this.budget.capped(caller);
       return fallback;
     }
     let response: AiResponse;
     try {
-      response = await this.client.create(
-        suggestionRequest(candidates, targetKcal, request.locale),
-      );
+      response = await this.client.create(modelRequest);
     } catch (error) {
       this.logger.warn(
         `ai_call_failed error=${error instanceof Error ? error.name : typeof error}`,
@@ -136,6 +136,10 @@ export class AiService {
       return fallback;
     }
     const usage = usageOf(response);
+    if (usage.costMicroUsd > reserved)
+      this.logger.error(
+        `ai_cost_over_reservation reserved_micro_usd=${reserved} cost_micro_usd=${usage.costMicroUsd}`,
+      );
     const repaired = (modelSuggestions(response, candidates) ?? [])
       .flatMap((suggestion) => {
         const bowl = repairBowl(candidates, suggestion.items, targetKcal);

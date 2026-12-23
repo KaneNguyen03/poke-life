@@ -91,6 +91,25 @@ export function message(options: {
   };
 }
 
+/**
+ * The most a request can cost if every UTF-8 byte sent were a token: a refused first attempt and a
+ * rescue on `claude-opus-5` ($5 / $25), each writing `max_tokens`, the rescue also reading the first.
+ */
+export function worstCase(request: AiRequest): AiResponse {
+  const sent = Buffer.byteLength(
+    JSON.stringify([request.system, request.messages, request.output_config?.format?.schema]),
+  );
+  const out = request.max_tokens;
+  return message({
+    stopReason: 'refusal',
+    model: 'claude-opus-5',
+    iterations: [
+      attempt('message', 'claude-opus-5', sent, out),
+      attempt('fallback_message', 'claude-opus-5', sent + out, out),
+    ],
+  });
+}
+
 export type Ids = Record<string, string>;
 
 const item = (ids: Ids, slug: string, portions: number) => ({

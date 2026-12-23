@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Clock } from '../../common/clock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { RESERVATION_MICRO_USD, SUGGESTION_MODEL, type CallUsage } from './ai-pricing.js';
+import { SUGGESTION_MODEL, type CallUsage } from './ai-pricing.js';
 
 export const AI_BUDGET_ADVISORY_LOCK = 0x706f6b6519n;
 
@@ -14,7 +14,7 @@ export interface Caller {
 }
 
 /**
- * The monthly cap of design §9.4, in `ai_usage`. A reservation is a row of the worst case, written
+ * The monthly cap of design §9.4, in `ai_usage`. A reservation is a row of the call's bound, written
  * as `error` until the call settles it, so a call that never settles stays counted.
  */
 @Injectable()
@@ -25,11 +25,12 @@ export class AiBudget {
   ) {}
 
   /**
-   * The id of a new reservation, or `null` when it would take this month's spend past `capUsd`.
+   * The id of a new reservation of `amountMicroUsd`, or `null` when it would take this month's
+   * spend past `capUsd`.
    * One transaction-scoped advisory lock orders the check and the insert of every reservation, so
    * two requests cannot both pass on the same remaining budget.
    */
-  async reserve(capUsd: number, caller: Caller): Promise<string | null> {
+  async reserve(capUsd: number, caller: Caller, amountMicroUsd: number): Promise<string | null> {
     const now = this.clock.now();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     return this.prisma.$transaction(async (tx) => {
@@ -38,8 +39,7 @@ export class AiBudget {
         _sum: { costMicroUsd: true },
         where: { createdAt: { gte: monthStart } },
       });
-      if ((spent._sum.costMicroUsd ?? 0) + RESERVATION_MICRO_USD > Math.round(capUsd * 1e6))
-        return null;
+      if ((spent._sum.costMicroUsd ?? 0) + amountMicroUsd > Math.round(capUsd * 1e6)) return null;
       const id = randomUUID();
       await tx.aiUsage.create({
         data: {
@@ -48,7 +48,7 @@ export class AiBudget {
           model: SUGGESTION_MODEL,
           inputTokens: 0,
           outputTokens: 0,
-          costMicroUsd: RESERVATION_MICRO_USD,
+          costMicroUsd: amountMicroUsd,
           outcome: 'error',
           createdAt: now,
         },
