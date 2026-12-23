@@ -358,6 +358,38 @@ test.describe(
       expect(reads).toBe(1);
     });
 
+    test('a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it', async ({
+      page,
+      shop,
+    }) => {
+      await page.goto('/');
+      await shop.startDemo();
+      const catalog = (await (
+        await page.request.get('/api/v1/ingredients')
+      ).json()) as Ingredient[];
+      let reads = 0;
+      await page.route(
+        (url) => url.pathname === '/api/v1/ingredients',
+        async (route) => {
+          reads += 1;
+          if (reads === 1) await new Promise((resolve) => setTimeout(resolve, 5_000));
+          await route.continue();
+        },
+      );
+      const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
+      const panel = await openPanel(page);
+      await panel.getByRole('button', { name: 'Show suggestions' }).click();
+      const answer = (await (await answered).json()) as Answer;
+      await expect(page.getByText('Loading the ingredients…')).toBeVisible();
+
+      expect(answer.suggestions.length).toBeGreaterThan(0);
+      await expect(panel.getByRole('status')).toHaveText(
+        `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`,
+      );
+      await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
+      await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+    });
+
     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
       page,
       shop,
