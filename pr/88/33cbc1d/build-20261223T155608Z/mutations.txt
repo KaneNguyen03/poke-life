@@ -1,0 +1,21 @@
+M1-check-skipped exit 1 (20 failing lines)
+-refuse_published_secrets
++true
+M2-anthropic-not-a-secret exit 1 (4 failing lines)
+-readonly SECRETS=(JWT_SECRET POSTGRES_PASSWORD TUNNEL_TOKEN ANTHROPIC_API_KEY)
++readonly SECRETS=(JWT_SECRET POSTGRES_PASSWORD TUNNEL_TOKEN)
+M3-git-error-passes exit 1 (4 failing lines)
+-        *) fail "cannot search the tracked files of this repository for $name, so nothing is deployed" ;;
++        *) ;;
+M4-value-printed exit 1 (18 failing lines)
+-        0) fail "$name is a value published in a tracked file of this repository; generate a new one" ;;
++        0) fail "$name=$value is a value published in a tracked file of this repository; generate a new one" ;;
+M5-quotes-kept exit 1 (4 failing lines)
+-    value=${BASH_REMATCH[1]}
++    :
+M6-environment-ignored exit 1 (4 failing lines)
+-    for value in "$(env_file_value "$name")" "${!name:-}"; do
++    for value in "$(env_file_value "$name")"; do
+M7-inline-comment-kept exit 1 (4 failing lines)
+-    value=${value%%[[:space:]]#*}
++    :

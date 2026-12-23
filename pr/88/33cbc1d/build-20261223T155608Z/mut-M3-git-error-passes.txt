@@ -1,0 +1,47 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (4.248599ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (70.994091ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (46.29178ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (64.719333ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (67.397332ms)
+  ✔ refuses the published value written with double quotes (71.987089ms)
+  ✔ refuses the published value written with single quotes (43.124182ms)
+  ✔ refuses the published value written with export and an inline comment (50.877979ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (48.422939ms)
+  ✖ refuses when it cannot search the tracked files (60.244775ms)
+  ✔ accepts random secrets and goes on to Docker (77.724807ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (608.975504ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 894.348025
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:93:3
+✖ refuses when it cannot search the tracked files (60.244775ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: cannot search the tracked files/m. Input:
+  
+  'fatal: not a git repository (or any of the parent directories): .git\n' +
+    'fatal: not a git repository (or any of the parent directories): .git\n' +
+    'fatal: not a git repository (or any of the parent directories): .git\n' +
+    'fatal: not a git repository (or any of the parent directories): .git\n'
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:96:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'fatal: not a git repository (or any of the parent directories): .git\nfatal: not a git repository (or any of the parent directories): .git\nfatal: not a git repository (or any of the parent directories): .git\nfatal: not a git repository (or any of the parent directories): .git\n',
+    expected: /^deploy: cannot search the tracked files/m,
+    operator: 'match',
+    diff: 'simple'
+  }

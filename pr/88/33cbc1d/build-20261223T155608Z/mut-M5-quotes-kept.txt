@@ -1,0 +1,44 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (3.641678ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (68.086411ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (78.150808ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (88.255123ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (143.05678ms)
+  ✖ refuses the published value written with double quotes (71.72577ms)
+  ✔ refuses the published value written with single quotes (161.896613ms)
+  ✔ refuses the published value written with export and an inline comment (50.133459ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (81.128566ms)
+  ✔ refuses when it cannot search the tracked files (37.620905ms)
+  ✔ accepts random secrets and goes on to Docker (76.138889ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (869.463315ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1188.363461
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:78:5
+✖ refuses the published value written with double quotes (71.72577ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: JWT_SECRET is a value published/m. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file://<checkout>/infra/test/deploy.test.mjs:81:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /^deploy: JWT_SECRET is a value published/m,
+    operator: 'match',
+    diff: 'simple'
+  }
