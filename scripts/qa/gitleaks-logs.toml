@@ -1,8 +1,8 @@
 # gitleaks configuration for scripts/qa/save-log.sh, which scans every folder before it goes to
-# the qa-logs branch. Gitleaks' own rules apply everywhere. One relaxation: the generic,
-# entropy-based rule in GitHub Actions run logs (run-*.log, failed-jobs.log). GitHub masks
-# registered secrets in those logs as ***, and the rule fires on test data there (#14's API job
-# logs Postgres rows with hashes, 2026-11-29). A provider token in a log still fails.
+# the qa-logs branch. Gitleaks' own rules apply everywhere. Two relaxations: the entropy rule in
+# GitHub Actions run logs (run-*.log, failed-jobs.log), where GitHub masks registered secrets as ***
+# and the rule fires on test data (#14's API job logs Postgres rows with hashes, 2026-11-29); and
+# the JWT_SECRET fixture of config.test.ts, by its exact value, in any log. A provider token fails.
 title = "poke-life qa-logs"
 
 [extend]
@@ -44,3 +44,9 @@ keywords = ["save-log-read-mark-"]
 description = "Masked GitHub Actions run logs: entropy matches on test data"
 targetRules = ["generic-api-key"]
 paths = ['''(^|/)(run-\d+|failed-jobs)\.log$''']
+
+[[allowlists]]
+description = "The JWT_SECRET fixture of apps/api/src/modules/config/config.test.ts, by its exact value"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^a-test-secret-that-is-long-enough-0123$''']
