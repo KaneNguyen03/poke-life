@@ -1,0 +1,63 @@
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ |int| test/ai/bowl-suggestions.int.test.ts (32 tests | 3 failed | 23 skipped) 5996ms
+   ❯ POST /ai/bowl-suggestions (32)
+     ❯ the monthly cap (design §9.4), $5 here (9)
+       × reserves, before the call, at least what its own request can cost: the seed request reserves at most $0.25, so $5 admits at least 20 calls 388ms
+       × with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap 964ms
+       × records a real cost above its reservation, and logs an error so a wrong bound is seen 256ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > reserves, before the call, at least what its own request can cost: the seed request reserves at most $0.25, so $5 admits at least 20 calls
+AssertionError: expected 160000 to be greater than or equal to 207080
+ ❯ test/ai/bowl-suggestions.int.test.ts:214:24
+    212|       expect(request).toBeDefined();
+    213|       if (!request) return;
+    214|       expect(reserved).toBeGreaterThanOrEqual(usageOf(worstCase(reques…
+       |                        ^
+    215|       expect(reserved).toBeLessThanOrEqual(250_000);
+    216|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > with a catalog large enough to cost more than $0.16 a call: no call is admitted that could take the month past the cap
+AssertionError: expected 5645980 to be less than or equal to 5000000
+ ❯ test/ai/bowl-suggestions.int.test.ts:255:25
+    253|           viewOf(await ask(await client.user()));
+    254|           const month = (await usageRows()).reduce((sum, row) => sum +…
+    255|           expect(month).toBeLessThanOrEqual(5_000_000);
+       |                         ^
+    256|         }
+    257|         expect(fake.calls).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| test/ai/bowl-suggestions.int.test.ts > POST /ai/bowl-suggestions > the monthly cap (design §9.4), $5 here > records a real cost above its reservation, and logs an error so a wrong bound is seen
+AssertionError: expected [] to deeply equal [ StringMatching{…} ]
+
+- Expected
++ Received
+
+- [
+-   StringMatching /^ai_cost_over_reservation reserved_micro_usd=\d+ cost_micro_usd=4060000$/,
+- ]
++ []
+
+ ❯ test/ai/bowl-suggestions.int.test.ts:270:63
+    268|       viewOf(await ask(await client.user()));
+    269|       expect((await usageRows()).map((row) => row.costMicroUsd)).toEqu…
+    270|       expect(logged.mock.calls.map(([text]) => String(text))).toEqual([
+       |                                                               ^
+    271|         expect.stringMatching(
+    272|           /^ai_cost_over_reservation reserved_micro_usd=\d+ cost_micro…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 6 passed | 23 skipped (32)
+   Start at  05:16:16
+   Duration  11.84s (tests 53%, import 35%, transform 12%)
+

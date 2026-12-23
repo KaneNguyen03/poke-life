@@ -1,0 +1,40 @@
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+ ❯ |unit| src/modules/ai/ai-pricing.test.ts (7 tests | 2 failed) 34ms
+   ❯ reservationFor (2)
+     × is at least what the request costs if every byte sent were a token, refused and then rescued, for 1, 16 and 400 candidates 21ms
+     × grows with the request, past the design’s fixed $0.16 for a large catalog 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-pricing.test.ts > reservationFor > is at least what the request costs if every byte sent were a token, refused and then rescued, for 1, 16 and 400 candidates
+TypeError: reservationFor is not a function
+ ❯ src/modules/ai/ai-pricing.test.ts:87:16
+     85|       for (const locale of ['en', 'vi'] as const) {
+     86|         const request = suggestionRequest(catalog(size), 600, locale);
+     87|         expect(reservationFor(request)).toBeGreaterThanOrEqual(
+       |                ^
+     88|           usageOf(worstCase(request)).costMicroUsd,
+     89|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/ai/ai-pricing.test.ts > reservationFor > grows with the request, past the design’s fixed $0.16 for a large catalog
+TypeError: reservationFor is not a function
+ ❯ src/modules/ai/ai-pricing.test.ts:94:19
+     92|
+     93|   it('grows with the request, past the design’s fixed $0.16 for a larg…
+     94|     const small = reservationFor(suggestionRequest(catalog(16), 600, '…
+       |                   ^
+     95|     const large = reservationFor(suggestionRequest(catalog(400), 600, …
+     96|     expect(large).toBeGreaterThan(small);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  05:16:01
+   Duration  1.85s (import 75%, transform 21%, tests 3%, worker 1%)
+
