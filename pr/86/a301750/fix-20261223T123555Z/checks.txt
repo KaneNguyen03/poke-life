@@ -1,0 +1,38 @@
+head a301750e87156a6daa55d1091029adbe7047bc2a, main 942efe865d8050d057e88f151810e0f31178d15c
+$ PR_TITLE='ci(qa): the log guard allows the JWT_SECRET fixture of config.test.ts by its exact value' node scripts/guards/pr-title.mjs
+PR title ok: ci(qa): the log guard allows the JWT_SECRET fixture of config.test.ts by its exact value
+exit 0
+
+$ node scripts/guards/plan-scope.mjs --title 'ci(qa): the log guard allows the JWT_SECRET fixture of config.test.ts by its exact value' --body-file <scratch>/body.md
+Route: none needed (no product path changed).
+exit 0
+
+$ node scripts/guards/doc-links.mjs
+doc-links: 39 Markdown files, 235 relative links checked, 164 external links not fetched, 34 reachable from the hub
+exit 0
+
+$ node scripts/guards/guards.test.mjs
+guards self-test: 94/94 passed
+exit 0
+
+$ node scripts/qa/eval-trend.mjs --check
+eval-trend: current, 1 run(s)
+exit 0
+
+$ npm run lint
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+
+$ gitleaks git . --no-banner --redact --log-opts=origin/main..HEAD -c .gitleaks.toml
+12:20PM INF scanned ~4210 bytes (4.21 KB) in 777ms
+12:20PM INF no leaks found
+exit 0
+
+$ node scripts/guards/harness-change.mjs
+This PR changes the harness (3 files). The reviewer re-runs each changed check:
+- `evals/review/README.md`
+- `scripts/qa/gitleaks-logs.toml`
+- `scripts/qa/qa.test.sh`
+exit 0
+
