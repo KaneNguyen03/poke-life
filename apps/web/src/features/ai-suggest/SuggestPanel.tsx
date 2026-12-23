@@ -8,7 +8,7 @@ import {
   type Diet,
 } from '@poke-life/contracts';
 import type { Selection } from '@poke-life/domain';
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../../shared/api/api-error.js';
 import { clientFor } from '../../shared/api/browser.js';
@@ -258,6 +258,7 @@ function Asker({
   const [targetKcal, setTargetKcal] = useState(FIRST_TARGET_KCAL);
   const [diet, setDiet] = useState<readonly Diet[]>([]);
   const [answer, setAnswer] = useState<Answer>({ kind: 'none' });
+  const asking = useRef(false);
   return (
     <SuggestPanelView
       open={open}
@@ -273,9 +274,13 @@ function Asker({
         setDiet(diet.includes(choice) ? diet.filter((d) => d !== choice) : [...diet, choice]);
       }}
       onAsk={() => {
-        if (answer.kind === 'loading') return;
+        if (asking.current) return;
+        asking.current = true;
         setAnswer({ kind: 'loading' });
-        void ask(client, { targetKcal, diet: [...diet], locale }).then(setAnswer);
+        void ask(client, { targetKcal, diet: [...diet], locale }).then((next) => {
+          asking.current = false;
+          setAnswer(next);
+        });
       }}
       onUse={onUse}
     />

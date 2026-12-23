@@ -239,7 +239,10 @@ test.describe(
       });
       await panel.getByRole('button', { name: 'Vegan' }).click();
 
-      await panel.getByRole('button', { name: 'Show suggestions' }).dblclick();
+      await panel.getByRole('button', { name: 'Show suggestions' }).evaluate((button) => {
+        (button as HTMLButtonElement).click();
+        (button as HTMLButtonElement).click();
+      });
       await expect(panel.getByTestId('suggestion')).toHaveCount(1);
       await page
         .getByRole('group', { name: 'Language' })
