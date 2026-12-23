@@ -29,6 +29,11 @@ after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 const STAND_IN = `#!/usr/bin/env bash
 printf '%s %s\\n' "\${API_TAG:--}" "$*" >> "$0.calls"
 if [[ $* == *" config --environment" ]]; then
+  if [[ -n \${STAND_IN_CONFIG_ERROR-} ]]; then
+    cat >/dev/null
+    printf '%s\\n' "$STAND_IN_CONFIG_ERROR" >&2
+    exit 1
+  fi
   [[ -n \${REAL_DOCKER-} ]] && exec "$REAL_DOCKER" "$@"
   exit 0
 fi
@@ -151,6 +156,22 @@ describe('infra/deploy.sh refuses a secret the repository publishes', () => {
     const run = deploy(checkout(), envWith({}), { REAL_DOCKER: 'false' });
     assert.equal(run.status, 1);
     assert.match(run.stderr, /^deploy: compose cannot resolve/m);
+    assert.equal(run.startedSomething, false);
+  });
+
+  it('keeps the error of compose, which can quote a value, off the output', () => {
+    const dir = checkout();
+    const run = deploy(dir, `${envWith({})}JWT_SECRET="${published}\n`, {
+      STAND_IN_CONFIG_ERROR: `failed to read ${dir}/infra/.env: line 5: unterminated quoted value "${published}`,
+    });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /^deploy: compose cannot resolve/m);
+    const output = run.stdout + run.stderr;
+    for (let at = 0; at + 8 <= published.length; at++)
+      assert.ok(
+        !output.includes(published.slice(at, at + 8)),
+        `output holds "${published.slice(at, at + 8)}"`,
+      );
     assert.equal(run.startedSomething, false);
   });
 

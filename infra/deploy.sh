@@ -27,7 +27,7 @@ fail() {
 
 refuse_published_secrets() {
   local environment name value status
-  environment=$(compose config --environment) ||
+  environment=$(compose config --environment 2>/dev/null) ||
     fail "compose cannot resolve the values of infra/.env, so nothing is deployed"
   for name in "${SECRETS[@]}"; do
     while IFS= read -r value; do
