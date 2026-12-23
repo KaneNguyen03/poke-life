@@ -337,11 +337,9 @@ describe('POST /ai/bowl-suggestions', () => {
         await new Promise((resolve) => setTimeout(resolve, 200));
         return FIXTURES.good(ids);
       };
-      const [a, b] = await Promise.all([
-        ask(await client.user()),
-        ask(await client.user(), other()),
-      ]);
-      expect([viewOf(a).source, viewOf(b).source].sort()).toEqual(['fallback', 'model']);
+      const users = [await client.user(), await client.user()];
+      const replies = await Promise.all(users.map((user) => ask(user)));
+      expect(replies.map((reply) => viewOf(reply).source).sort()).toEqual(['fallback', 'model']);
       expect(fake.calls).toHaveLength(1);
     });
 
