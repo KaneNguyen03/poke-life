@@ -204,6 +204,28 @@ test('STALE names each watched file that changed, and keeps the last figures', (
   assert.deepEqual(trendOf([at('a', REAL)], { ...CURRENT, model: 'other' }).stale, []);
 });
 
+test('STALE is read from the newest run, not from an older one', () => {
+  const OLD = { ...REAL.subject, skill: '0'.repeat(40) };
+  const fresh = trendOf(
+    [
+      at('a', { ...runOf('2026-12-20T10:00:00Z', E), subject: OLD }),
+      at('b', runOf('2026-12-20T11:00:00Z', E)),
+    ],
+    CURRENT,
+  );
+  assert.deepEqual(fresh.stale, []);
+  assert.match(fresh.page, /^Current: /m);
+  const stale = trendOf(
+    [
+      at('a', runOf('2026-12-20T10:00:00Z', E)),
+      at('b', { ...runOf('2026-12-20T11:00:00Z', E), subject: OLD }),
+    ],
+    CURRENT,
+  );
+  assert.deepEqual(stale.stale, ['skill']);
+  assert.match(stale.page, /^\*\*STALE\*\*: the review skill changed/m);
+});
+
 test('text from a results file is shown in code spans that cannot split a cell', () => {
   const t = trendOf(
     [at('x', { ...REAL, subject: { ...REAL.subject, model: 'a | b](https://evil.example)' } })],
