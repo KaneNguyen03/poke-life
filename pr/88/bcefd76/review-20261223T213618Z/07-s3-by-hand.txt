@@ -1,0 +1,14 @@
+checkout fetched as fetch-depth: 0 does; refs: origin/main origin/side 
+vnext        on main (GITHUB_SHA = commit): exit 1 ::error::the tag is not v<number>.<number>.<number>, so nothing is published
+v1           on main (GITHUB_SHA = commit): exit 1 ::error::the tag is not v<number>.<number>.<number>, so nothing is published
+v1.2         on main (GITHUB_SHA = commit): exit 1 ::error::the tag is not v<number>.<number>.<number>, so nothing is published
+v1.2.3-rc1   on main (GITHUB_SHA = commit): exit 1 ::error::the tag is not v<number>.<number>.<number>, so nothing is published
+v01.2.3      on main (GITHUB_SHA = commit): exit 0 (no output: the step passes)
+v1.2.4       on side (GITHUB_SHA = commit): exit 1 ::error::the tagged commit is not on main, so nothing is published
+v1.2.3       on main (GITHUB_SHA = commit): exit 0 (no output: the step passes)
+v2.0.0       on main (GITHUB_SHA = object): exit 0 (no output: the step passes)
+v2.0.1       on side (GITHUB_SHA = object): exit 1 ::error::the tagged commit is not on main, so nothing is published
+
+the same check in a checkout fetched as the default fetch-depth: 1 does (only the tag):
+v1.2.3 on main, shallow: exit 1 fatal: Not a valid object name origin/main
+::error::the tagged commit is not on main, so nothing is published

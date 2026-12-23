@@ -1,0 +1,23 @@
+#6 naming to ghcr.io/kanenguyen03/poke-life-api:local-slowmig done
+== HUP to the process group of infra/deploy.sh local-slowmig during the migrate
+  .current=local-good running=local-good running healthy readyz=200
+  deploy.sh ended 2s after the signal
+  said: deploy: local-slowmig was interrupted by SIGHUP; restoring local-good
+  said: deploy: local-slowmig was interrupted by SIGHUP; local-good is restored and infra/.current still reads local-good
+  .current=local-good running=local-good running healthy readyz=200
+  _prisma_migrations row: 29991231000000_qa_slow finished=null rolled_back=null logs=null
+  qa_slow_done table: 0
+  backend still running pg_sleep: 1
+  one-off migrate container left: 0
+== 0s later
+  backend still running pg_sleep: 0
+  qa_slow_done table (the statement after the sleep): 0
+  _prisma_migrations row: 29991231000000_qa_slow finished=null rolled_back=null
+$ infra/deploy.sh local-good   (the next deploy)
+Error: P3009
+migrate found failed migrations in the target database, new migrations will not be applied. Read more about how to resolve migration issues in a production database: https://pris.ly/d/migrate-resolve
+The `29991231000000_qa_slow` migration started at 2026-12-23 20:57:22.139506 UTC failed
+exit=1
+  .current=local-good running=local-good readyz=200
+Migration 29991231000000_qa_slow marked as rolled back.
+Untagged: ghcr.io/kanenguyen03/poke-life-api:local-slowmig

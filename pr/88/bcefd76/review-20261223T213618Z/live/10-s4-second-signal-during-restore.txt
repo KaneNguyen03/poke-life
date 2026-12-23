@@ -1,0 +1,33 @@
+== HUP to the process group of infra/deploy.sh local-bad during the wait
+  .current=local-good running=local-bad running starting readyz=503
+  restore started; sending TERM to the group
+  deploy.sh ended 1s after the signal
+  said: deploy: local-bad was interrupted by SIGHUP; restoring local-good
+  .current=local-good running=local-good running starting readyz=000
+  0s later: .current=local-good running=local-good healthy readyz=200
+== (second signal at once) HUP to the process group of infra/deploy.sh local-bad during the wait
+  .current=local-good running=local-bad running starting readyz=503
+  restore started; sending TERM to the group
+  deploy.sh ended 1s after the signal
+  said: deploy: local-bad was interrupted by SIGHUP; restoring local-good
+  .current=local-good running=local-bad running starting readyz=503
+  90s later: .current=local-good running=local-bad unhealthy readyz=503
+$ infra/deploy.sh local-good   (recovery first)
+deploy: local-good is ready
+== (Ctrl-C twice) INT to the process group of infra/deploy.sh local-bad during the wait
+  .current=local-good running=local-bad running starting readyz=503
+  restore started; sending INT to the group
+  deploy.sh ended 1s after the signal
+  said: deploy: local-bad did not become ready; restoring local-good
+  .current=local-good running=local-bad running starting readyz=503
+  75s later: .current=local-good running=local-bad unhealthy readyz=503
+$ infra/deploy.sh local-good   (recovery)
+deploy: local-good is ready
+== (HUP twice) HUP to the process group of infra/deploy.sh local-bad during the wait
+  .current=local-good running=local-bad running starting readyz=503
+  restore started; sending HUP to the group
+  deploy.sh ended 8s after the signal
+  said: deploy: local-bad was interrupted by SIGHUP; restoring local-good
+  said: deploy: local-bad was interrupted by SIGHUP; local-good is restored and infra/.current still reads local-good
+  .current=local-good running=local-good running healthy readyz=200
+  0s later: .current=local-good running=local-good healthy readyz=200

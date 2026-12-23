@@ -1,0 +1,25 @@
+ 20:24:25 up 27 days, 10:44,  3 users,  load average: 5.04, 7.34, 7.23
+Q13 | restore brings back the failed tag | exit=1 fail=6 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+Q14 | .current written before readiness | exit=1 fail=7 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+Q15 | no --wait on the new API | exit=1 fail=8 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+Q16 | migrate after the API starts | exit=1 fail=3 | killed (refuses first, then pulls, starts the database, migrates, starts the API and waits, then t)
+Q17 | cloudflared started for local-* | exit=1 fail=1 | killed (rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off)
+Q18 | local-* pulls | exit=1 fail=8 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+Q19 | a deploy that rolled back exits 0 | exit=1 fail=4 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+R1 | compose config failure ignored | exit=1 fail=1 | killed (refuses when compose cannot resolve the values)
+R2 | reads infra/.env itself, not compose | exit=1 fail=9 | killed (refuses the published value written with double quotes, as compose reads it)
+R3 | searched as a pattern (no -F) | exit=1 fail=1 | killed (matches a value as text, not as a pattern)
+R4 | empty values searched | exit=1 fail=1 | killed (accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker)
+R5 | value printed in the message | exit=1 fail=11 | killed (refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing)
+R6 | only the first secret checked | exit=1 fail=3 | killed (refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts noth)
+T1 | no HUP trap | exit=1 fail=2 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+T2 | no INT trap | exit=1 fail=1 | killed (restores the previous tag on SIGINT to its process group, and says so)
+T3 | no TERM trap | exit=1 fail=1 | killed (restores the previous tag on SIGTERM to its process group, and says so)
+T4 | signals not ignored during the restore | exit=0 fail=0 | SURVIVED
+T5 | signals not ignored after the new tag is ready | exit=0 fail=0 | SURVIVED
+T6 | a failed echo to a dead terminal is not caught | exit=1 fail=1 | killed (restores the previous tag when the terminal of the shell that runs it hangs up)
+T7 | traps set only after the migration | exit=0 fail=0 | SURVIVED
+T8 | restore without --wait | exit=1 fail=6 | killed (restores the previous tag on SIGHUP to its process group, and says so)
+deploy.sh restored: clean
+
+[exited with code 0]

@@ -1,0 +1,40 @@
+form | deploy.sh | started | compose resolves JWT_SECRET to
+YAML style KEY: value | REFUSED | false | EQUALS published
+double quotes + inline comment | REFUSED | false | EQUALS published
+two variables put together | REFUSED | false | EQUALS published
+plain | REFUSED | false | EQUALS published
+double quotes | REFUSED | false | EQUALS published
+single quotes | REFUSED | false | EQUALS published
+single quotes + inline comment | REFUSED | false | EQUALS published
+spaces around = | REFUSED | false | EQUALS published
+trailing space | REFUSED | false | EQUALS published
+CRLF | REFUSED | false | EQUALS published
+double quotes + CRLF | REFUSED | false | EQUALS published
+export | REFUSED | false | EQUALS published
+export + tab + comment | passed (exit 1; (no deploy: line)) | true | contains published (+4)
+a 32-char part | REFUSED | false | other value
+random first, published last | REFUSED | false | EQUALS published
+published first, random last | passed (exit 1; (no deploy: line)) | true | other value
+line break: published then a 2nd line | REFUSED | false | contains published (+7)
+line break: a 1st line then published | passed (exit 1; (no deploy: line)) | true | contains published (+6)
+escaped \n inside double quotes | passed (exit 1; (no deploy: line)) | true | contains published (+6)
+default from interpolation ${X:-V} | REFUSED | false | EQUALS published
+another variable with a line JWT_SECRET=V in it | REFUSED | false | other value
+empty | passed (exit 1; (no deploy: line)) | true | empty
+missing | passed (exit 1; (no deploy: line)) | true | empty
+
+from the shell environment:
+exported published, random in .env | REFUSED | false | EQUALS published
+exported published, no JWT_SECRET in .env | REFUSED | false | EQUALS published
+exported random, published in .env (compose uses the shell) | passed (exit 1; (no deploy: line)) | true | other value
+exported part variables, .env JWT_SECRET=${P1}${P2} | REFUSED | false | EQUALS published
+
+per variable, published vs random:
+JWT_SECRET published: exit 1, started false, deploy: JWT_SECRET is a value published
+JWT_SECRET random: exit 1, started true, (no deploy: line)
+POSTGRES_PASSWORD published: exit 1, started false, deploy: POSTGRES_PASSWORD is a value published
+POSTGRES_PASSWORD random: exit 1, started true, (no deploy: line)
+TUNNEL_TOKEN published: exit 1, started false, deploy: TUNNEL_TOKEN is a value published
+TUNNEL_TOKEN random: exit 1, started true, (no deploy: line)
+ANTHROPIC_API_KEY published: exit 1, started false, deploy: ANTHROPIC_API_KEY is a value published
+ANTHROPIC_API_KEY random: exit 1, started true, (no deploy: line)

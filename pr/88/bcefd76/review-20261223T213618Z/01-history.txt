@@ -1,0 +1,55 @@
+$ git log --oneline 5c6c0b9..HEAD
+*   bcefd761 Merge branch 'main' into KaneNguyen03/pr21a-deploy
+|\  
+| * 7385f185 fix(web): a suggestion card shows what it loads, and a waiting answer is announced (#87)
+| * 5086f15d test(web): a press before the builder's first read of the ingredients gets its cards and the builder its rows (QA B1)
+| * e795526d revert(web): take the 3 s bound off the suggestions panel's re-read (QA B1)
+| * 83f4b385 test(web): one suggestion card of the unit fixture lists its items out of id order (QA N4)
+| * c705e3c9 refactor(web): the ingredients query gets a module of its own, so the panel no longer imports the page that imports it (QA N1)
+| * 14bff163 fix(web): the suggestions panel's re-read of the ingredients is tried once and given 3 s (QA N2)
+| * d5861bdb test(web): a closed suggestions panel shows nothing below its toggle (QA S2)
+| * aac6b394 test(web): a reload of the builder reads the ingredients once, and a press during the re-read sends nothing (QA S1)
+| * eb15c73d test(evals): planted cases that put #85 N2 and N9 back
+| * 4ec4eac6 fix(web): an answer that arrives while the suggestions panel is closed is announced
+| * f2b62ee2 fix(web): a suggestion card that names an ingredient the page does not know is not offered
+| * 9ae72018 test(web): the suggestion row's test reads each card's items from the answer and the catalog, in every page language
+* 1c161482 test(deploy): pin the order of a deploy and of a rollback, and what infra/.current holds (QA N5)
+* e2d89701 fix(deploy): a hang-up or a termination during a deploy restores the previous tag (QA S4)
+* c9c42f08 fix(deploy): publish only a v<number>.<number>.<number> tag on main (QA S3)
+* 8c5699a7 fix(deploy): the refusal checks the values compose resolves, not its own reading of .env (QA S1)
+$ git cat-file -p bcefd761 (parents, signature)
+parent 1c161482fa78bc512d77de67366d9e7dcd6f8bd0
+parent 7385f185f50cb118f5960888223425c1db4efbba
+author Kane Nguyen <110075093+KaneNguyen03@users.noreply.github.com> 1798056338 
+committer GitHub <noreply@github.com> 1798056338 +0700
+gpgsig -----BEGIN PGP SIGNATURE-----
+$ git verify-commit / show --show-signature
+E  B5690EEEBB952194
+$ git diff --stat 5c6c0b9 1c161482
+ .github/workflows/release.yml |  11 ++
+ infra/deploy.sh               |  44 +++----
+ infra/test/deploy.test.mjs    | 283 +++++++++++++++++++++++++++++++++++++-----
+ infra/test/release.test.mjs   |  87 +++++++++++++
+ 4 files changed, 367 insertions(+), 58 deletions(-)
+$ git diff --stat bcefd761^1 bcefd761
+ .../src/features/ai-suggest/SuggestPanel.test.tsx  | 151 +++++++++++----
+ apps/web/src/features/ai-suggest/SuggestPanel.tsx  |  55 +++---
+ .../src/features/bowl-builder/BowlBuilderPage.tsx  |  18 +-
+ .../src/features/bowl-builder/ingredients-query.ts |   9 +
+ e2e/ai-suggest.spec.ts                             | 209 +++++++++++++++++++--
+ .../cases/p85-suggest-card-unknown-item/case.json  |  14 ++
+ .../p85-suggest-card-unknown-item/defect.patch     |  13 ++
+ .../case.json                                      |  14 ++
+ .../defect.patch                                   |  13 ++
+ 9 files changed, 406 insertions(+), 90 deletions(-)
+$ git diff --stat 1d84330 7385f185 (main between)
+ .../src/features/ai-suggest/SuggestPanel.test.tsx  | 151 +++++++++++----
+ apps/web/src/features/ai-suggest/SuggestPanel.tsx  |  55 +++---
+ .../src/features/bowl-builder/BowlBuilderPage.tsx  |  18 +-
+ .../src/features/bowl-builder/ingredients-query.ts |   9 +
+ e2e/ai-suggest.spec.ts                             | 209 +++++++++++++++++++--
+ .../cases/p85-suggest-card-unknown-item/case.json  |  14 ++
+ .../p85-suggest-card-unknown-item/defect.patch     |  13 ++
+ .../case.json                                      |  14 ++
+ .../defect.patch                                   |  13 ++
+ 9 files changed, 406 insertions(+), 90 deletions(-)

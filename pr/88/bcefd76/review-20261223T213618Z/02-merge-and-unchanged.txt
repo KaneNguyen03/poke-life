@@ -1,0 +1,34 @@
+$ gh api repos/.../commits/bcefd761 --jq .commit.verification
+verified=true reason=valid
+$ cmp <(git diff bcefd761^1 bcefd761) <(git diff 1d84330e 7385f185)
+identical patches
+$ git merge-tree --write-tree 1c161482 7385f185 vs bcefd761^{tree}
+5f2ff9e0b18ea96637b38472a4ea1844bc2f0056
+5f2ff9e0b18ea96637b38472a4ea1844bc2f0056
+$ files of the PR (5c6c0b9 base 1d84330 .. 1c161482) touched by the merge
+0
+$ PR files vs main now
+.github/workflows/release.yml
+.github/workflows/test-logs.yml
+apps/api/Dockerfile
+apps/web/public/_headers
+infra/cloudflared/config.yml
+infra/compose.prod.yml
+infra/deploy.sh
+infra/test/Dockerfile.unready
+infra/test/deploy.test.mjs
+infra/test/release.test.mjs
+package-lock.json
+package.json
+wrangler.jsonc
+13
+$ unchanged since 5c6c0b9: Dockerfile compose headers wrangler cloudflared Dockerfile.unready package.json lock
+same: apps/api/Dockerfile
+same: infra/compose.prod.yml
+same: apps/web/public/_headers
+same: wrangler.jsonc
+same: infra/cloudflared/config.yml
+same: infra/test/Dockerfile.unready
+same: package.json
+same: package-lock.json
+same: .github/workflows/test-logs.yml

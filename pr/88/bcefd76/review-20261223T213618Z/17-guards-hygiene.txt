@@ -1,0 +1,23 @@
+$ guards self-test / plan-scope --pr 88 / pr-title / harness-change
+guards self-test: 94/94 passed
+Route: plan PR 21a (chore(deploy): release image, production compose with tunnel, deploy with rollback)
+13 changed, 2 outside the section.
+  explained in ## Scope: .github/workflows/test-logs.yml
+  explained in ## Scope: apps/web/public/_headers
+PR title ok: chore(deploy): release image, production compose with tunnel, deploy with rollback
+This PR changes the harness (2 files). The reviewer re-runs each changed check:
+- `.github/workflows/release.yml`
+- `.github/workflows/test-logs.yml`
+$ gitleaks git . --log-opts=1d84330e..1c161482
+8:49PM INF scanned ~93699 bytes (93.70 KB) in 403ms
+8:49PM INF no leaks found
+tracked .env: 0
+$ added comment-like lines in 5c6c0b9..1c161482
+72:+    done < <(printf '%s\n' "$environment" | sed -n "s/^$name=//p")
+136:+const STAND_IN = `#!/usr/bin/env bash
+253:+    ['double quotes and an inline comment', `JWT_SECRET="${published}" # note`],
+$ published JWT value in the PR diff
+0
+$ npm ls --all
+exit=0
+merge commits in 1d84330..bcefd761 (PR side): bcefd761d02f81a2f14cd1e3b3122c7eceadbefd 7385f185f50cb118f5960888223425c1db4efbba 

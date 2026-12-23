@@ -1,0 +1,12 @@
+$ scripts/docker.sh build --file infra/test/Dockerfile.unready --tag ghcr.io/kanenguyen03/poke-life-api:local-bad infra/test
+#5 naming to ghcr.io/kanenguyen03/poke-life-api:local-bad done
+local-bad id sha256:8750850c62ab9d37b3c8b0aa4fe5edee08e0b32b1fce469fba1db70279fea901
+$ infra/deploy.sh local-bad
+No pending migrations to apply.
+container poke-life-rehearsal-api-1 is unhealthy
+deploy: local-bad did not become ready; restoring local-good
+deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good
+exit=1
+$ cat infra/.current: local-good
+$ docker inspect api: ghcr.io/kanenguyen03/poke-life-api:local-good sha256:71276be4d4bd97b5d059366b8430323631293e802fab91aaa971efb8873e7af3 healthy
+readyz: 200
