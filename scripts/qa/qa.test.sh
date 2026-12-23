@@ -158,6 +158,12 @@ grep -q -- '--outputFile.junit=reports/junit.xml' "$repo/.github/workflows/ci.ym
 grep -q -- '--outputFile.junit=reports/junit-int.xml' "$repo/.github/workflows/ci.yml"; ok $? 0 "M9 the api job writes JUnit reports"
 grep -q 'archive-ci-run.sh "$RUN_ID" "$RUN_ATTEMPT"' "$repo/.github/workflows/test-logs.yml"; ok $? 0 "S3 test-logs passes the run attempt to the archive"
 ok "$(awk '/QA_LOGS_REPLACE=qa-log.md scripts\/qa\/save-log.sh/ {q = NR} /^        run: node scripts\/qa\/eval-trend.mjs --save$/ && q {print "after"}' "$repo/.github/workflows/qa-log.yml")" after "proof 11 qa-log rebuilds the review trend page in a step after the QA log is saved"
+ok "$(awk '/^      - name: Rebuild the review trend page$/ {on = 1; print; next} on && /^      - / {exit} on {print}' "$repo/.github/workflows/qa-log.yml")" "      - name: Rebuild the review trend page
+        env:
+          GH_TOKEN: \${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: node scripts/qa/eval-trend.mjs --save" "S4 the trend step pushes with GH_TOKEN and the QA log step's author variables"
 # --- QA review 6103674627 on #18 -------------------------------------------------------------
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
