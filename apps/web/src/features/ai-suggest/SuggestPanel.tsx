@@ -44,7 +44,9 @@ export async function ask(
     });
     return { kind: 'answered', targetKcal: request.targetKcal, ...view };
   } catch (error) {
-    return { kind: error instanceof ApiError && error.code === 'RATE_LIMITED' ? 'limited' : 'failed' };
+    return {
+      kind: error instanceof ApiError && error.code === 'RATE_LIMITED' ? 'limited' : 'failed',
+    };
   }
 }
 
@@ -134,7 +136,7 @@ export function SuggestPanelView({
             onAsk();
           }}
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex max-w-(--container-prose) flex-col gap-1">
             <label htmlFor={sliderId} className="text-sm font-medium">
               {t('ai.target')}
             </label>
