@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 import { ACTOR_RESOLVER } from '../../src/common/actor.js';
+import { AI_CLIENT } from '../../src/modules/ai/ai-client.js';
 import { AppConfig } from '../../src/modules/config/app-config.js';
 import { parseEnv, type Env } from '../../src/modules/config/config.schema.js';
 
@@ -11,7 +12,10 @@ export interface StartAppOptions {
   imports?: ModuleMetadata['imports'];
   /** Variables that override the environment, already parsed. */
   env?: Partial<Env>;
-  /** Providers to replace, for example `PrismaService` with a test schema's client, or the clock. */
+  /**
+   * Providers to replace, for example `PrismaService` with a test schema's client, or the clock.
+   * `AI_CLIENT` is `null` (fallback-only) unless given, so no test reaches a model.
+   */
   overrides?: { provide: unknown; useValue: unknown }[];
 }
 
@@ -35,7 +39,10 @@ export async function startApp(
     builder = builder
       .overrideProvider(AppConfig)
       .useValue(new AppConfig({ ...parseEnv(process.env), ...options.env }));
-  for (const { provide, useValue } of options.overrides ?? [])
+  const overrides = [...(options.overrides ?? [])];
+  if (!overrides.some(({ provide }) => provide === AI_CLIENT))
+    overrides.push({ provide: AI_CLIENT, useValue: null });
+  for (const { provide, useValue } of overrides)
     builder = builder.overrideProvider(provide).useValue(useValue);
   const moduleRef = await builder.compile();
   const app = configureApp(moduleRef.createNestApplication());

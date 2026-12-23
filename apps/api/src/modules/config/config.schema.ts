@@ -42,6 +42,19 @@ export const envSchema = z.object({
         origins.every((origin) => URL.canParse(origin) && new URL(origin).origin === origin),
       'must be a comma-separated list of origins such as https://poke.example.com',
     ),
+  ANTHROPIC_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((key) => (key === '' ? undefined : key)),
+  AI_MONTHLY_BUDGET_USD: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => {
+      const usd = Number(value);
+      return Number.isFinite(usd) && usd > 0 ? usd : undefined;
+    }),
 });
 
 export type Env = z.infer<typeof envSchema>;

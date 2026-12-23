@@ -16,7 +16,7 @@ the lint rule on every pull request; the rest is kept by review.
 | Web features | `apps/web/src/features/*` | One folder per screen family: `auth`, `demo`, `menu`, `bowl-builder`, `cart`, `checkout`, `orders`, `admin/layout`. Pages also export the query factories other features reuse (`menuQuery`, `orderQuery`) |
 | Web shared | `apps/web/src/shared/` | `api/`: one API client per session slot, which parses every response with `packages/contracts`, holds the access token in memory and serialises refreshes; `realtime/`: one socket per slot; `ui/`, `i18n/` (en and vi, VND and kcal formatters) |
 | Cart | `apps/web/src/features/cart/cart-store.ts` | A Zustand store persisted to `localStorage`: product ids, bowl selections and quantities, never prices |
-| API modules | `apps/api/src/modules/*` | One NestJS module per area, each owning its tables and routes: `auth` (refresh tokens, slot sessions), `users`, `demo` (sandboxes, `scopeFor`, cleanup), `catalog`, `orders` (orders, lines, events, and the payment rows), `payments` (simulate route, expiry job), `realtime` (the socket gateway), `chat` (support threads and messages, and the `chat.send` socket event), `stats` (read-only SQL over orders), and the infrastructure `config`, `prisma`, `http` (validation pipe, problem filter, policy guard and boot check, client IP, rate limits) |
+| API modules | `apps/api/src/modules/*` | One NestJS module per area, each owning its tables and routes: `auth` (refresh tokens, slot sessions), `users`, `demo` (sandboxes, `scopeFor`, cleanup), `catalog`, `orders` (orders, lines, events, and the payment rows), `payments` (simulate route, expiry job), `realtime` (the socket gateway), `chat` (support threads and messages, and the `chat.send` socket event), `stats` (read-only SQL over orders), `ai` (bowl suggestions: the model behind `AiClient`, the solver fallback, its limits, monthly cap and cache), and the infrastructure `config`, `prisma`, `http` (validation pipe, problem filter, policy guard and boot check, client IP, rate limits) |
 | API common | `apps/api/src/common/` | What crosses modules without an edge: the `Actor` and `ACTOR_RESOLVER`/`TOKEN_VERIFIER` ports, `SESSION_ISSUER`, `ORDER_WATCH_POLICY`, the `OrderEvents` bus, `Clock`, `AppError`, the `Policy` decorators, `zodDto` |
 | API outside modules | `apps/api/src/health/`, `openapi/`, `app.module.ts`, `app.setup.ts`, `main.ts` | `/api/v1/healthz` and `/api/v1/readyz`, the OpenAPI document at `/api/docs` (outside the prefix), wiring, the `/api/v1` prefix and CORS |
 | Contracts | `packages/contracts` | Every request, response, error code and socket event as a Zod schema; depends on `zod` only |
@@ -29,7 +29,7 @@ the lint rule on every pull request; the rest is kept by review.
 Not built yet: the "Market Table" look of design §7.4, with its tokens, self-hosted fonts, product
 photos and ingredient drawings (plan PRs 13a to 13d,
 [ADR 0010](adr/0010-market-table-direction-and-ai-dish-photos.md)); the chat's web screens, the
-`ai` module and its web feature; and `infra/` beyond `compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
+AI suggestions' web feature; and `infra/` beyond `compose.dev.yml` (plan PRs 14 to 21b). The `logger` module is named in design §6.6 and in the lint
 rule's infrastructure list, but no plan PR builds it.
 
 ## Layers and allowed directions
@@ -99,16 +99,16 @@ fails CI (workflow `docs`, job `docs-links`) when it and `EDGES` disagree, and
 | `realtime` | product | yes | `config`, `prisma`, `logger`, `http` | no |
 | `chat` | product | yes | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | no |
 | `stats` | product | yes | `config`, `prisma`, `logger`, `http`, `demo` | no |
-| `ai` | product | no | `config`, `prisma`, `logger`, `http`, `catalog` | yes |
+| `ai` | product | yes | `config`, `prisma`, `logger`, `http`, `catalog` | yes |
 | `src/common` | shared ports | yes | none | no |
 
 The edges in use on `main` are a subset: `auth → users`, `demo → users`, `orders → catalog`,
 `orders → demo`, `stats → demo` and `chat → demo` (the pure `scope.ts` only), `chat → realtime`
 (the gateway's options, room names, socket types and `Unparsed`: `ChatGateway` handles `chat.send` on the same
 `/rt` namespace, whose handshake `RealtimeGateway` authenticates) and `payments → orders`
-(`OrdersService.applyEvent` only). `realtime` imports no product module; it reaches `auth` through `TOKEN_VERIFIER`, `orders`
+(`OrdersService.applyEvent` only), and `ai → http` (`resolveClientKey` and `RateLimiter`). `realtime` imports no product module; it reaches `auth` through `TOKEN_VERIFIER`, `orders`
 through `ORDER_WATCH_POLICY` and the bus. `demo` reaches `auth` through `SESSION_ISSUER`, and
-`demo`, `payments`, `realtime` and `chat` get `Clock` from auth's global module. These ports are bound in
+`demo`, `payments`, `realtime`, `chat` and `ai` get `Clock` from auth's global module. These ports are bound in
 global Nest modules, so the dependency is real at run time even where no
 import shows it.
 
@@ -282,6 +282,19 @@ The code is right about what runs; these are the places a reader of the design w
 - The web's entry chunk, which every page loads, is 569.5 kB, 173.6 kB gzip (measured with
   `vite build` on `fb72dab`; only the 1.1 kB admin layout is split off), above the 150 kB gzip
   target for the menu page (§12).
+- `ai` reads the available ingredients through `prisma`, so its `catalog` edge is unused: the
+  cache key's catalog version needs `updatedAt`, which `catalog`'s views leave out (§6.6, §9.4).
+  It rounds the target to 25 kcal before the prompt, the tolerance and the solver, not only in the
+  cache key, caches only `source: "model"` answers, and answers `source: "fallback"` with no
+  suggestion when no valid bowl of the candidates is on target (§9.1 says 1 to 3).
+- Before a model call, `ai` reserves an upper bound computed for that request, not §9.4's fixed
+  $0.16: a refused first attempt and a rescue, each writing `max_tokens` and reading at most one
+  token per UTF-8 byte sent plus 2,000 for what the API adds, at the dearest rates in its table. The
+  seed catalog's 600 kcal request reserves $0.227, so $5 admits at least 22 calls (§13 counts 31 at
+  $0.16). A real cost above its reservation is recorded and logged as an error.
+- `ai` sends `inference_geo: "global"`, so its global price table is what is billed (US-only inference
+  costs 1.1 times as much); a workspace that allows only `us` answers 400, settled at $0, and the solver
+  answers.
 - Plan PR 21b puts code in `apps/api/src/modules/ops/`, which has no row in `EDGES`, so its first
   file fails lint until the row is added.
 

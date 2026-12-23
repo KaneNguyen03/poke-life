@@ -77,6 +77,7 @@ model User {
   orderEvents   OrderEvent[]
   chatThread    ChatThread?
   chatMessages  ChatMessage[]
+  aiUsage       AiUsage[]
 
   @@index([sandboxId])
   @@map("users")
@@ -308,4 +309,29 @@ model ChatMessage {
 
   @@index([threadId, createdAt])
   @@map("chat_messages")
+}
+
+model AiUsage {
+  id           String   @id @db.Uuid
+  userId       String?  @map("user_id") @db.Uuid
+  ipHash       String   @map("ip_hash")
+  model        String
+  inputTokens  Int      @map("input_tokens")
+  outputTokens Int      @map("output_tokens")
+  costMicroUsd Int      @map("cost_micro_usd")
+  outcome      String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("ai_usage")
+}
+
+model AiSuggestionCache {
+  key       String   @id
+  response  Json
+  expiresAt DateTime @map("expires_at")
+
+  @@map("ai_suggestion_cache")
 }

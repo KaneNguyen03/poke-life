@@ -139,6 +139,11 @@ const ROWS: MatrixRow[] = [
     route: 'POST /fixture/catalog',
     expect: { ...all(403), anon: 401, realAdmin: 201 },
   },
+  {
+    route: 'POST /ai/bowl-suggestions',
+    body: { targetKcal: 600, locale: 'en' },
+    expect: { ...all(200), anon: 401 },
+  },
 ];
 
 const NOT_WRITES: Record<string, { limit: string; why: string }> = {
@@ -156,6 +161,10 @@ const NOT_WRITES: Record<string, { limit: string; why: string }> = {
   'POST /bowls/quote': {
     limit: 'none',
     why: 'changes nothing: a POST only to carry the selection',
+  },
+  'POST /ai/bowl-suggestions': {
+    limit: 'none',
+    why: 'design §9.4: the ai module counts its own four limits, before the cache',
   },
   'POST /fixture/echo': { limit: 'none', why: 'a test fixture, not served by the API' },
   'POST /fixture/catalog': { limit: 'none', why: 'a test fixture, not served by the API' },

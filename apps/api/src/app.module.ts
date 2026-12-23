@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { HealthModule } from './health/health.module.js';
+import { AiModule } from './modules/ai/ai.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
@@ -22,6 +23,7 @@ import { OpenApiModule } from './openapi/openapi.module.js';
     RealtimeModule,
     ChatModule,
     StatsModule,
+    AiModule,
     HealthModule,
     OpenApiModule,
   ],
