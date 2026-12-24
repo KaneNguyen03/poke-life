@@ -370,8 +370,24 @@ and prints `requests=200 failed=0 p50_ms=… p95_ms=… max_ms=…`. Design §12
    with `deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this
    one again`, and touches nothing. It cannot see a run in another checkout, so keep one production
    checkout.
-4. Bring the checkout to the release, so its scripts and `infra/compose.prod.yml` match the image,
-   and deploy it, in one chain, so a fetch or checkout that fails deploys nothing:
+4. Check the stack's network, before the deploy:
+   `scripts/docker.sh network inspect poke-life_default -f '{{json .IPAM.Config}}'`. When it says
+   `network poke-life_default not found`, or prints a line that names an `IPRange`, go on to step 5.
+   When the line names no `IPRange`, the stack was started before the address range was added: run
+   `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml down` first. It removes the
+   containers and the network; the database volume stays. Without it, Compose (5.8.1 here) makes the
+   network again and reconnects the database without its name `db`: the API answers `503`, the
+   restore fails the same way, and the script ends on Compose's `container poke-life-api-1 is
+   unhealthy`, with no `deploy:` line. After a deploy that ended that way, the check names the range,
+   as Compose has made the network again, but the stack is still broken: run the `down` command
+   anyway, then step 5 again. Any other output, such as `failed to connect to the docker API …`,
+   means stop there. Rehearsed both ways; after `down`, the deploy was ready and the data was all
+   there.
+5. While a deploy runs, do not start this step again, not even for the same tag: its `git checkout`
+   changes the checkout before `infra/deploy.sh` can refuse, and the running deploy, its restore
+   included, then reads the other tag's `infra/compose.prod.yml`. Bring the checkout to the release,
+   so its scripts and `infra/compose.prod.yml` match the image, and deploy it, in one chain, so a
+   fetch or checkout that fails deploys nothing:
    `git fetch --tags origin && git checkout <tag> && infra/deploy.sh <tag>`. You see
    `deploy: <tag> is ready`; `/readyz` answers `200`; `infra/.current` reads `<tag>`. The checkout of
    a tag is not rehearsed.
@@ -382,16 +398,6 @@ see why, run …`, nothing changed. Run the command it names,
 line it cannot read, as `failed to read …/infra/.env: line <n>: …`, and
 that message can quote the line's value, a secret included, so read it in your own terminal and
 paste it nowhere. Fix the line and deploy again. Rehearsed.
-
-**A network made before the address range.** Before a deploy, run
-`scripts/docker.sh network inspect poke-life_default -f '{{json .IPAM.Config}}'`. When it says
-`network poke-life_default not found`, or its output names an `IPRange`, there is nothing to do. When it shows no
-`IPRange`, the stack was started before the range was added: run
-`scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml down` first. It removes the
-containers and the network; the database volume stays. Without it, Compose (5.8.1 here) makes the
-network again and reconnects the database without its name `db`: the API answers `503`, the restore
-fails the same way, and the script ends without its last line. Rehearsed both ways; after `down`, the
-deploy was ready and the data was all there.
 
 ## 4. Rollback
 
@@ -412,10 +418,21 @@ database and answered `200`.
 after readiness the start of the tunnel, run in a session of their own that the terminal's signals
 do not reach; the script ignores further signals itself and ends with `… <previous> is restored …`.
 Rehearsed: a second SIGINT, and a SIGTERM, 0.3 s after `restoring <previous>`; the script ended
-with `… <previous> is restored …`, exit 1, and `/readyz` answered `200`.
+with `… <previous> is restored …`, exit 1, and `/readyz` answered `200`. Ctrl-C does not stop those
+two steps either. If one of them stalls, on a pull for example, stop it with `kill`. List its
+processes with `ps -eo pid,sid,args | grep '[c]ompose -p poke-life -f'`: the restore's lines end in
+`--wait-timeout 120 api`, the tunnel start's in `up -d cloudflared`. The second column is that
+step's session: `pkill -TERM -s <that number>` stops the step, and the script then ends without its
+last line (below). After a stopped tunnel start, run `infra/deploy.sh <tag in infra/.current>` again
+once the pull can work: it starts the tunnel after readiness. Not rehearsed on a pull; on a detached
+Compose command, that `pkill` ended every process of its session.
 
 **If the script ends without that line**, because its terminal was killed outright or the restore
-itself failed, what runs depends on how far the restore got, and `infra/.current` still reads `<previous>`. Read it with
+itself failed, what runs depends on how far the restore got, and `infra/.current` still reads
+`<previous>`. A restore the script had started goes on in its own session until it ends, for up to
+two minutes (its wait), longer if it pulls, and keeps the deploy lock that long: `infra/deploy.sh`
+then refuses with `another infra/deploy.sh runs in this checkout …` although
+`ps -ef | grep '[d]eploy.sh'` shows none. Wait until it no longer refuses. Read `infra/.current` with
 `cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it finish. You see
 `deploy: <previous> is ready` and `200`. Rehearsed on the script before this one, after a second
 interrupt.
