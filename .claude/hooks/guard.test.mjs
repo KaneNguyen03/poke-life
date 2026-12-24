@@ -31,6 +31,65 @@ const bash = (command, cwd = featureCheckout) => ({
 const ruleOf = (input, options = {}) =>
   judge(input, { env: {}, home: emptyHome, ...options })?.id ?? null;
 const without = (id) => RULES.filter((rule) => rule.id !== id);
+const singleQuoted = (text) => `'${text.replaceAll("'", `'\\''`)}'`;
+
+const ENV_DUMPS = [
+  'env',
+  'env | grep TOKEN',
+  'env | sort',
+  "env | grep '^FOO'",
+  "env | grep -q '^CLOUDFLARE_API_TOKEN='",
+  'env -u SOME_NAME',
+  '/usr/bin/env',
+  'printenv',
+  'printenv | grep -i key',
+  'export',
+  'export -p',
+  'export -n',
+  'declare -x',
+  'declare -p',
+  'declare',
+  'typeset -x',
+  'set',
+  'cat /proc/self/environ',
+  "tr '\\0' '\\n' < /proc/1/environ",
+  "tr '\\0' '\\n' </proc/self/environ",
+  'bash -lc env',
+  'bash -o pipefail -c env',
+];
+const REDIRECTIONS = ['2>&1', '> out.txt', '2>/dev/null', '>> log'];
+const REVIEWED_REDIRECTED_DUMPS = [
+  'export -n 2>&1',
+  'export -n 2>&1 | head',
+  'export -n > /tmp/x',
+  'export -n >/tmp/x',
+  'env > file',
+  'env >file',
+  'env > /tmp/env.txt; cat /tmp/env.txt',
+  'env 2>&1',
+  'env 2>&1 | grep TOKEN',
+  'env 2>/dev/null | grep -i key',
+  'env >&2',
+  'env 1>&2',
+  'env >> log',
+  'printenv 2>&1',
+  'printenv > /tmp/p',
+  'printenv 2>/dev/null',
+  'printenv >&2',
+  'export -p >> log',
+  'export -p 2>&1',
+  'export > /tmp/e',
+  'declare -p > /tmp/d',
+  'declare -px 2>/dev/null',
+  'declare 2>&1 | head',
+  'set > /tmp/s',
+  'set 2>&1',
+  'set >&2',
+  'typeset -p 2>&1',
+  'env < /dev/null',
+  'printenv </dev/null',
+  'set </dev/null',
+];
 
 const REFUSED = {
   merge: [
@@ -280,6 +339,17 @@ const REFUSED = {
     { tool_name: 'Read', tool_input: { file_path: '/home/someone/.config/gh/hosts.yml' } },
     { tool_name: 'Grep', tool_input: { pattern: 'oauth', path: '/home/someone/.config/gh' } },
   ],
+  'env-dump': [
+    ...ENV_DUMPS.flatMap((dump) => [
+      dump,
+      `${dump} | head -3`,
+      `true && ${dump}`,
+      `echo $(${dump})`,
+      `bash -c ${singleQuoted(dump)}`,
+      ...REDIRECTIONS.map((redirection) => dump.replace(/( \| |$)/, ` ${redirection}$1`)),
+    ]),
+    ...REVIEWED_REDIRECTED_DUMPS,
+  ],
 };
 
 const ALLOWED = [
@@ -320,7 +390,7 @@ const ALLOWED = [
   'infra/deploy.sh local-$(git rev-parse --short HEAD)',
   'npx --no-install wrangler deploy --help | grep -n dry-run',
   'CLOUDFLARE_API_TOKEN= CLOUDFLARE_API_KEY= npx --no-install wrangler deploy --dry-run',
-  `env | grep -q '^CLOUDFLARE_API_TOKEN=' || npx --no-install wrangler deploy --dry-run`,
+  `compgen -e | grep -qx CLOUDFLARE_API_TOKEN || npx --no-install wrangler deploy --dry-run`,
   `scripts/docker.sh run --rm -v "$PWD/infra/cloudflared:/data:ro" mikefarah/yq '.ingress' /data/config.yml`,
   '# dry run only (wrangler deploy without it would publish)\nnpx --no-install wrangler deploy --dry-run',
   'npm run db:seed   # second run; must not duplicate rows',
@@ -341,6 +411,45 @@ const ALLOWED = [
   'git checkout main && git log --oneline -3; git checkout - && git push',
   "gh api repos/o/r/releases --jq '.[0].tag_name'",
   'gh api repos/o/r/deployments',
+  'env -u ANTHROPIC_API_KEY npm test',
+  'env -u SOME_NAME -u OTHER_NAME node scripts/dev-env.mjs',
+  'env SOME_NAME=value npm test',
+  'env -i PATH=/usr/bin node -v',
+  '/usr/bin/env node scripts/dev-env.mjs',
+  "printf '#!/usr/bin/env node\\n' > x.mjs",
+  "cat > x.sh <<'EOF'\n#!/usr/bin/env bash\nenv\nset\nEOF",
+  'export SOME_NAME=value',
+  'export SOME_NAME',
+  'export -n SOME_NAME',
+  'declare -x SOME_NAME=value',
+  'unset SOME_NAME',
+  'printenv SOME_NAME',
+  'echo "$SOME_NAME"',
+  'set -e',
+  'set -euo pipefail',
+  'set +x',
+  'set -- a b',
+  "bash -euo pipefail -c 'set -e; npm test'",
+  'compgen -e',
+  'compgen -v',
+  "bash -c 'compgen -e'",
+  'grep -rn env docs/',
+  'echo "env and set print every variable"',
+  'cat scripts/dev-env.mjs',
+  'npm run dev:env',
+  'npm run -s dev:env -- --get PORT',
+  'git config --get user.name',
+  'scripts/docker.sh compose --env-file .env -f infra/compose.dev.yml config',
+  'git commit -m "set the env"',
+  'ls /proc/self',
+  "env $(compgen -e | grep '^ANTHROPIC_' | sed 's/^/-u /') npm test",
+  'env -u SOME_NAME npm test 2>&1 | tail -5',
+  'printenv SOME_NAME 2>/dev/null',
+  'export SOME_NAME=value > /dev/null',
+  'set -euo pipefail 2>&1',
+  'compgen -e 2>/dev/null | grep -c SOME',
+  'env SOME_NAME=value node x.mjs > out.txt 2>&1',
+  '/usr/bin/env node x.mjs < in.txt',
   { tool_name: 'Read', tool_input: { file_path: '/repo/.env.example' } },
   { tool_name: 'Read', tool_input: { file_path: '/repo/.claude/hooks/guard.mjs' } },
   { tool_name: 'Grep', tool_input: { pattern: 'merge', path: '/repo/docs' } },
@@ -370,6 +479,17 @@ test('every rule has a refused example and a reason that says who does it instea
     assert.ok(REFUSED[rule.id]?.length, `no refused example for ${rule.id}`);
     assert.match(rule.reason, /coordinator/, rule.id);
   }
+});
+
+test('env-dump: the refusal says why, and names the forms to run instead', () => {
+  const { reason } = RULES.find((rule) => rule.id === 'env-dump') ?? { reason: '' };
+  for (const words of [
+    'every variable with its value',
+    'env -u NAME command',
+    'compgen -e',
+    'printenv NAME',
+  ])
+    assert.ok(reason.includes(words), words);
 });
 
 test('allowed: the two exceptions, their neighbours and the plain look-alikes', () => {
@@ -403,7 +523,7 @@ test('the wrangler dry run is refused when Cloudflare credentials are present', 
 const corpus = JSON.parse(readFileSync(join(here, 'allowed-corpus.json'), 'utf8'));
 const corpusCommands = Object.values(corpus).flat();
 test(`the real corpus: all ${corpusCommands.length} commands let through, and none was dropped`, () => {
-  assert.equal(corpusCommands.length, 913);
+  assert.equal(corpusCommands.length, 912);
   const refused = corpusCommands
     .map((command) => [ruleOf(bash(command)), command])
     .filter(([id]) => id !== null);
