@@ -1,0 +1,15 @@
+{
+  "id": "p87-suggest-reread-removed",
+  "source": {
+    "pr": 87,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/87#pullrequestreview-6485577025",
+    "finding": "the mutant table: X1, the re-read removed (red: test 4)"
+  },
+  "defect": "the suggestions panel no longer re-reads the ingredients when an answer names one the page does not know, so that card is never offered",
+  "check": {
+    "job": "e2e",
+    "command": "node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g \"an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once\"",
+    "catches": "^\\s+\\d+\\) \\[chromium\\] › e2e/ai-suggest\\.spec\\.ts:\\d+:\\d+ › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once"
+  },
+  "tier": "e2e"
+}

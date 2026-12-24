@@ -5,8 +5,9 @@ and passes only when every one is caught (`.github/workflows/planted-defects.yml
 `planted-defects` on every PR, `planted-defects-v1` beside it for the v1 defects of the register,
 `planted-defects-db` for the cases that need Postgres, nightly and on every PR that changes a path
 outside the documentation (Markdown and `docs/`) and this dataset, or a `db` case
-(`node evals/planted/db-scope.mjs`, the base commit's copy when it has one); `planted-runner-selftest` tests the
-runner itself).
+(`node evals/planted/db-scope.mjs`, the base commit's copy when it has one); `planted-defects-e2e`
+for the cases that only a browser test catches ("Tier `e2e`", below); `planted-runner-selftest`
+tests the runner itself).
 
 **Why.** The checks that found real defects in #12, #13 and #14 were reviewers breaking the code on
 purpose, by hand, and the breaks were thrown away. Nothing re-ran them. #13's first head had tests
@@ -23,10 +24,11 @@ it back, so the set grows from real findings, not guesses.
 
 ```sh
 npm ci
-node evals/planted/run.mjs                      # tier pr, as CI runs it (57 cases)
+node evals/planted/run.mjs                      # tier pr, as CI runs it (75 cases)
 node evals/planted/run.mjs --only p13-fee-25000 --out /tmp/planted
 npm run db:migrate && node evals/planted/run.mjs --tier db   # this checkout's own database
 node evals/planted/run.mjs --tier v1            # the v1 defects the register calls done (19 cases)
+npm run db:reset && node evals/planted/run.mjs --tier e2e    # Chromium, this checkout's database and ports (5 cases)
 node evals/planted/run.test.mjs                 # the runner's own test (under a minute)
 node evals/planted/run.mjs --help
 ```
@@ -36,22 +38,26 @@ under `$TMPDIR`), puts a `git worktree` of your working tree in it (uncommitted 
 files included), shares `node_modules` by symlink, and removes the directory when it ends, also on
 Ctrl-C. A run killed with `SIGKILL` leaves its directory behind; the next run removes it. The checks of
 `db` cases get this checkout's `DATABASE_URL` (`scripts/dev-env.mjs`, as the npm scripts do), so the
-`db` tier needs no export; an exported `DATABASE_URL` still wins, as CI's does. Other checks get
-none, so tests that derive their own values (`scripts/dev-env.test.mjs`) see a clean environment.
+`db` tier needs no export; an exported `DATABASE_URL` still wins, as CI's does. The checks of `e2e`
+cases get its `DATABASE_URL`, `PORT`, `POKE_WEB_PORT` and `WEB_ORIGINS`, so the API, the web app and
+Playwright in the worktree use this checkout's database and ports. Other checks get none, so tests
+that derive their own values (`scripts/dev-env.test.mjs`) see a clean environment.
 
 First every check runs once on the clean tree and must pass. Then for each case: apply the defect,
 run `check.command`, reset. Results:
 
-| Result             | Meaning                                                                                                                      |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                                                            |
-| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed; for a v1 case, also no `FAIL` line with its tag |
-| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                                                        |
-| `STALE`            | The defect's own lines are gone or no longer unique                                                                          |
-| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing                                                              |
-| `MISSING`          | A case of the base commit is gone (CI)                                                                                       |
-| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)                                     |
-| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written                              |
+| Result             | Meaning                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                                                                                         |
+| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed; for a v1 case, also no `FAIL` line with its tag                              |
+| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                                                                                     |
+| `STALE`            | The defect's own lines are gone or no longer unique                                                                                                       |
+| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing; for an `e2e` case, also when it runs other than one test                                 |
+| `TIMED_OUT`        | The check ran past `--timeout` (default 240 s): its process group gets SIGINT, and SIGKILL 30 s later if it is still there; what it printed is not judged |
+| `PORT_HELD`        | After an `e2e` check, this checkout's `PORT` or `POKE_WEB_PORT` is still taken: the run stops there and names the cases it did not judge                  |
+| `MISSING`          | A case of the base commit is gone (CI)                                                                                                                    |
+| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)                                                                  |
+| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written                                                           |
 
 Exit 0 only when every case is `CAUGHT` and there is no other problem.
 
@@ -71,7 +77,7 @@ was found;
 job that guards it, `command` runs from the repository root, and `catches` is a regular expression
 (flags `im`) naming the test that must fail as Vitest prints it (`FAIL <file> > <describe> > <test>`),
 the ESLint rule and message, the TypeScript error at the planted file, or the exact tool output,
-never "some test failed"; optional `tier` (`db`, `v1`; absent means `pr`); optional `v1`, the id of
+never "some test failed"; optional `tier` (`db`, `v1`, `e2e`; absent means `pr`); optional `v1`, the id of
 the v1 defect (`docs/v1-inventory.md` §5) the case proves gone, which makes that defect done in the
 v1 defect register (`scripts/guards/README.md`). A v1 case's id starts with `v1-<id>-`, it runs in
 tier `v1` (or `db`), and its `catches` names the tag `\[v1:<id>\]` and none of the title's words,
@@ -83,6 +89,11 @@ A v1 case's command runs its tests as CI does, without `-t`, because a `-t` on t
 overrides the config's `testNamePattern` and would run a test CI skips. It passes
 `--passWithNoTests`. A v1 case whose output has no `FAIL` line with its tag is `SURVIVED`, also when
 another test failed: its tagged test was skipped, excluded or passed.
+
+The runner knows four tiers (`TIERS` in `lib.mjs`). A case of any other tier stops every run,
+whatever its `--tier` or `--only`, with exit 2 and the path of its `case.json`, and `run.test.mjs`
+fails on one in the dataset: no job would run it. CI judges with the base commit's runner, so a new
+tier lands in `TIERS` in one pull request and its first case in a later one.
 
 `defect.patch` is a `git diff --full-index` of the defect. Its **defect lines** are, per file, the
 lines it removes and the lines it adds, compared with all whitespace removed and in any order. A
@@ -102,6 +113,57 @@ context lines. Replayed against every first-parent commit of `main` from `28c643
 27 cases as first written (`9fe0bbd`) were stale 8 times under plain `git apply` (3 cases on each of
 the last two commits, 2 on `98b43e7`) and never with this order. The one other miss,
 `p12-prettier-format` on `28c643a`, is a commit older than the code the case patches.
+
+## Tier `e2e`: breaks only a browser test catches
+
+A case of tier `e2e` names one Playwright test by its full title. Its command builds the apps in
+the run's worktree, with the defect in place, and runs that test alone:
+
+```sh
+node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/<file>.spec.ts -g "<title>"
+```
+
+Its `catches` is the header Playwright prints above that test's failure
+(`^\s+\d+\) \[chromium\] › e2e/<file>\.spec\.ts:\d+:\d+ › <describe> › <title>`). Its baseline must
+pass and run exactly one test (the `passed`, `failed`, `flaky` and `skipped` counts Playwright
+prints add up to 1), or the case is `BASELINE_FAILS`. The runner sets `CI`, so Playwright retries a
+failed test once: the case is `CAUGHT` only when the test fails twice, and a test that passes on its
+retry exits 0, so the case is `SURVIVED`. Run the tier after `npm run db:reset`, with no dev server
+on this checkout's ports.
+
+Job `planted-defects-e2e` runs the tier on every pull request, nightly and by hand. The required
+`planted-defects` job runs tier `pr` only, so no `e2e` case adds to its time. Whether the new job is
+required is a repository setting.
+
+- **Its scope step**, after the checkout and Node (`.nvmrc`'s, as in `planted-defects-db`), runs
+  `e2e-scope.mjs` (the base commit's copy when it has one) under `shell: bash`, so with `pipefail`,
+  and writes its decision to the job summary. The step fails unless the script decided `run=0` or
+  `run=1`, and when the base's `lib.mjs` cannot be read: the job is green only when the tier ran,
+  or when the script said this pull request does not need it. On a pull request that changes no
+  `e2e` case and no path the cases rest on, it says so, and the job passes without `npm ci` or a
+  build. `run.test.mjs` runs the step's own text, with its shell, against scripts that fail.
+- **The paths that count** are every path but those in `NOT_READ`: Markdown and `docs/`; `evals/`
+  outside the `e2e` cases; `.claude/`, `.coderabbit.yaml`; `scripts/guards/`, `scripts/qa/`,
+  `scripts/dev-env.test.mjs`; `.github/` but `workflows/planted-defects.yml`; `infra/` but
+  `compose.dev.yml`; `.editorconfig`, `.prettierrc`, `.prettierignore`, `.gitleaks.toml`,
+  `.gitleaksignore`, `renovate.json`, `wrangler.jsonc`. A change to one of those cannot break a case.
+  The job reads the package files, `.nvmrc` and `.npmrc` (`npm ci`); `infra/compose.dev.yml`,
+  `scripts/docker.sh`, `scripts/dev-env.mjs` and `apps/api/prisma/` (the database reset);
+  `apps/`, `packages/`, `.env.example` and `.gitignore` (the build; Tailwind skips what Git
+  ignores); `playwright.config.ts` and `e2e/` (the test); and the base commit's runner and cases.
+  None of them reads a path in `NOT_READ`. A path that is new, or in no list, counts.
+- **Then** it gets `npm ci`, Chromium (`npx playwright install --with-deps chromium`) and
+  `npm run db:reset` as the `e2e` job of `ci.yml` does, and runs
+  `node <base runner> --tier e2e --timeout 180`. While the base commit's runner has no `e2e` tier
+  (the pull request that adds it, or one whose base predates it), the pull request's own runner runs
+  the cases, with a warning.
+- **Budgets.** Each check (each case, and each baseline) has 180 s. A check past it gets SIGINT,
+  which Playwright answers by stopping its web servers (on SIGTERM it leaves them running), then
+  SIGKILL 30 s later if it is still there; it is `TIMED_OUT` and its case is named. The runner
+  refuses to start, and stops after an `e2e` check, while this checkout's `PORT` or `POKE_WEB_PORT`
+  is taken (`PORT_HELD`), so a server a check left behind is never blamed on the next case. The job
+  has 30 minutes: its setup, and every check at its budget plus the 30 s. Raise it when the tier
+  grows.
 
 ## Adding a case
 
@@ -184,24 +246,27 @@ from the tip of the base branch) and runs that runner against the PR's tree:
 As with `pr-guards.yml`, the workflow file itself is not protected this way; a PR that edits it is
 labelled `harness`.
 
-## Cases (2026-12-17): 57 in `pr`, 21 in `db`, 19 in `v1`
+## Cases (2026-12-24): 75 in `pr`, 21 in `db`, 19 in `v1`, 5 in `e2e`
 
-| Source                                      | Cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Check                                        |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| #12, first review, "Can each CI job fail?"  | unused variable, Prettier violation, `any` in the web app, type errors in the API and the web app, a missing CSS import, failing assertions in the domain and the API tests, a type error in `apps/api/src/main.ts` caught by the build                                                                                                                                                                                                                                                         | `lint`, `typecheck`, `build`, `unit`         |
-| #12, first review, Blockers B1 and B2       | `dist/` no longer ignored (lint after a build checks build output); contracts resolves only to `dist/` (the API does not typecheck)                                                                                                                                                                                                                                                                                                                                                             | `lint`, `typecheck`                          |
-| #12, second review                          | the web Vite config loses its `ssr` conditions (SF1); a Prettier violation in `.github/workflows/ci.yml`                                                                                                                                                                                                                                                                                                                                                                                        | `unit` (web), `lint`                         |
-| #13, first review, Should fix 1             | TOPPING max 5→6 and 5→4, SAUCE 2→3, CRUNCH 2→3, BASE 1→2                                                                                                                                                                                                                                                                                                                                                                                                                                        | `unit` (domain)                              |
-| #13, first review, mutation run (23 killed) | PROTEIN max 3 and min 0, SAUCE min 0, CRUNCH min 1, fee 25,000, the `rules` fee ignored, kcal ignores portions, kcal off by one, price ignores portions, portion max +1, portion min 0, integer check removed, unavailable allowed, a duplicate counted twice, a flipped transition, owner cancels PREPARING, system's placing given to admin, the reason flag dropped, `initialOrderStatus` swapped, CASH_COLLECTED dropped, REFUNDED→VOIDED, CARD_DECLINED→VOIDED; and the 95 % coverage gate | `unit` (domain)                              |
-| #13, second review                          | CRUNCH max 2→1; `bowlKcal` sum starts at 1, skips an unknown id, counts it as 0, caps portions at 3; `quoteBowl` kcal 0, kcal of the first item only                                                                                                                                                                                                                                                                                                                                            | `unit` (domain)                              |
-| #14, first review, mutation run             | `JWT_SECRET` `.optional()` and `.default()`, a default `DATABASE_URL`, `/readyz` always ok                                                                                                                                                                                                                                                                                                                                                                                                      | `unit` (API)                                 |
-| #14, first review, mutation run and SF1     | the total CHECK dropped; recipe→ingredient Restrict→Cascade; `users_email_lowercase`, `products_kcal_only_for_sides`, `product_ingredients_portions_range`, `orders_subtotal_vnd_nonneg` dropped; `order_lines_quantity_range` widened; seed: salmon 181, an ingredient removed, re-hash on re-run, `create` instead of upsert, random ids, prod creates the dev accounts, plaintext prod admin, admin email not lower-cased                                                                    | `api` (tier `db`)                            |
-| #14, second review                          | quantity up to 200, `max_portions` from 0, email CHECK `OR LIKE '%.poke'`, total CHECK `>= subtotal`                                                                                                                                                                                                                                                                                                                                                                                            | `api` (tier `db`)                            |
-| #21, first review, B1-B3, S2, S4, S6        | v1 defects put back in v2: any order transition, payments back to PENDING, kcal ignores portions, a `JWT_SECRET` fallback, an unvalidated body, no schema passes, a no-op boot check and guard, the audit step made to pass always or commented out, a second Prisma client, `lint` reaching `--fix`, a second data store, a custom-bowl product kind or flag, a Customers table; logout revoking everyone (`db`)                                                                               | `unit`, `api`, `defect-register` (tier `v1`) |
-| Decision 13 (2026-12-02), v1 M1             | a v1-style spec whose only check is `expect(controller).toBeDefined()`                                                                                                                                                                                                                                                                                                                                                                                                                          | `guards-selftest` (tier `v1`)                |
-| #37, first review, SF2                      | the `guards-selftest` step that runs the M1 guard deleted                                                                                                                                                                                                                                                                                                                                                                                                                                       | `defect-register` (tier `v1`)                |
-| #62, the three reviews: S1, S2 and N1       | `npm run lint`, as the CI job runs it, refuses by rule id: `orders` importing `users`, and `src/common` importing a module (`poke/module-boundaries`); `node:fs` in `packages/domain`, and in `packages/contracts` (`poke/pure-imports`). A rule switched off for a case's file, folder or workspace leaves that case uncaught; what no case sees is in `docs/architecture.md`                                                                                                                  | `lint`                                       |
-| #65, review N2                              | one case plants a forbidden import in each of #65's ten module folders of `apps/api` and in `src/common`; `npm run lint` must refuse all eleven, so a rule switched off for any one of them leaves it uncaught; a folder added later needs its own case (above)                                                                                                                                                                                                                                 | `lint`                                       |
+| Source                                                    | Cases                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Check                                        |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| #12, first review, "Can each CI job fail?"                | unused variable, Prettier violation, `any` in the web app, type errors in the API and the web app, a missing CSS import, failing assertions in the domain and the API tests, a type error in `apps/api/src/main.ts` caught by the build                                                                                                                                                                                                                                                         | `lint`, `typecheck`, `build`, `unit`         |
+| #12, first review, Blockers B1 and B2                     | `dist/` no longer ignored (lint after a build checks build output); contracts resolves only to `dist/` (the API does not typecheck)                                                                                                                                                                                                                                                                                                                                                             | `lint`, `typecheck`                          |
+| #12, second review                                        | the web Vite config loses its `ssr` conditions (SF1); a Prettier violation in `.github/workflows/ci.yml`                                                                                                                                                                                                                                                                                                                                                                                        | `unit` (web), `lint`                         |
+| #13, first review, Should fix 1                           | TOPPING max 5→6 and 5→4, SAUCE 2→3, CRUNCH 2→3, BASE 1→2                                                                                                                                                                                                                                                                                                                                                                                                                                        | `unit` (domain)                              |
+| #13, first review, mutation run (23 killed)               | PROTEIN max 3 and min 0, SAUCE min 0, CRUNCH min 1, fee 25,000, the `rules` fee ignored, kcal ignores portions, kcal off by one, price ignores portions, portion max +1, portion min 0, integer check removed, unavailable allowed, a duplicate counted twice, a flipped transition, owner cancels PREPARING, system's placing given to admin, the reason flag dropped, `initialOrderStatus` swapped, CASH_COLLECTED dropped, REFUNDED→VOIDED, CARD_DECLINED→VOIDED; and the 95 % coverage gate | `unit` (domain)                              |
+| #13, second review                                        | CRUNCH max 2→1; `bowlKcal` sum starts at 1, skips an unknown id, counts it as 0, caps portions at 3; `quoteBowl` kcal 0, kcal of the first item only                                                                                                                                                                                                                                                                                                                                            | `unit` (domain)                              |
+| #14, first review, mutation run                           | `JWT_SECRET` `.optional()` and `.default()`, a default `DATABASE_URL`, `/readyz` always ok                                                                                                                                                                                                                                                                                                                                                                                                      | `unit` (API)                                 |
+| #14, first review, mutation run and SF1                   | the total CHECK dropped; recipe→ingredient Restrict→Cascade; `users_email_lowercase`, `products_kcal_only_for_sides`, `product_ingredients_portions_range`, `orders_subtotal_vnd_nonneg` dropped; `order_lines_quantity_range` widened; seed: salmon 181, an ingredient removed, re-hash on re-run, `create` instead of upsert, random ids, prod creates the dev accounts, plaintext prod admin, admin email not lower-cased                                                                    | `api` (tier `db`)                            |
+| #14, second review                                        | quantity up to 200, `max_portions` from 0, email CHECK `OR LIKE '%.poke'`, total CHECK `>= subtotal`                                                                                                                                                                                                                                                                                                                                                                                            | `api` (tier `db`)                            |
+| #21, first review, B1-B3, S2, S4, S6                      | v1 defects put back in v2: any order transition, payments back to PENDING, kcal ignores portions, a `JWT_SECRET` fallback, an unvalidated body, no schema passes, a no-op boot check and guard, the audit step made to pass always or commented out, a second Prisma client, `lint` reaching `--fix`, a second data store, a custom-bowl product kind or flag, a Customers table; logout revoking everyone (`db`)                                                                               | `unit`, `api`, `defect-register` (tier `v1`) |
+| Decision 13 (2026-12-02), v1 M1                           | a v1-style spec whose only check is `expect(controller).toBeDefined()`                                                                                                                                                                                                                                                                                                                                                                                                                          | `guards-selftest` (tier `v1`)                |
+| #37, first review, SF2                                    | the `guards-selftest` step that runs the M1 guard deleted                                                                                                                                                                                                                                                                                                                                                                                                                                       | `defect-register` (tier `v1`)                |
+| #62, the three reviews: S1, S2 and N1                     | `npm run lint`, as the CI job runs it, refuses by rule id: `orders` importing `users`, and `src/common` importing a module (`poke/module-boundaries`); `node:fs` in `packages/domain`, and in `packages/contracts` (`poke/pure-imports`). A rule switched off for a case's file, folder or workspace leaves that case uncaught; what no case sees is in `docs/architecture.md`                                                                                                                  | `lint`                                       |
+| #65, review N2                                            | one case plants a forbidden import in each of #65's ten module folders of `apps/api` and in `src/common`; `npm run lint` must refuse all eleven, so a rule switched off for any one of them leaves it uncaught; a folder added later needs its own case (above)                                                                                                                                                                                                                                 | `lint`                                       |
+| #72, review S1                                            | a forbidden import planted in `stats`, `chat`, `ai` and `ops`, the module folders added after #65                                                                                                                                                                                                                                                                                                                                                                                               | `lint`                                       |
+| #85 and #87, the reviews of the suggestions panel         | a card's ingredient row (nine breaks of its portions, items, order and language), an item the page does not know drawn on a card, an answer not announced while the panel is closed, and the closed panel's status look, body layout and form                                                                                                                                                                                                                                                   | `unit` (web)                                 |
+| #87, first review S1 and re-review X1, X2; #89, review S1 | the suggestions panel: `refetchOnMount: false` dropped (M6), the press guard released before the re-read (M13), the re-read removed (X1), the re-read skipped while the builder has no list (X2), an empty list counted as knowing every ingredient (#89 S1)                                                                                                                                                                                                                                    | `e2e` (tier `e2e`)                           |
 
 ## Breaks that are not cases, and why
 

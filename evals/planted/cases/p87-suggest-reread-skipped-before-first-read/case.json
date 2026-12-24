@@ -1,0 +1,15 @@
+{
+  "id": "p87-suggest-reread-skipped-before-first-read",
+  "source": {
+    "pr": 87,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/87#pullrequestreview-6485577025",
+    "finding": "S1: the new test checks the end state only (X2, catalog.data !== undefined && added to the re-read's condition)"
+  },
+  "defect": "the suggestions panel skips the re-read while the builder has no list of ingredients, so a press before the first read says that no bowl fits, then the count",
+  "check": {
+    "job": "e2e",
+    "command": "node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g \"a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row\"",
+    "catches": "^\\s+\\d+\\) \\[chromium\\] › e2e/ai-suggest\\.spec\\.ts:\\d+:\\d+ › AI bowl suggestions in the builder › a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row"
+  },
+  "tier": "e2e"
+}
