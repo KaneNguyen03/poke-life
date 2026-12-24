@@ -1,0 +1,13 @@
+diff --git a/packages/domain/src/repair.ts b/packages/domain/src/repair.ts
+index 2118a898..61543896 100644
+--- a/packages/domain/src/repair.ts
++++ b/packages/domain/src/repair.ts
+@@ -49,7 +49,7 @@ export function repairBowl(
+   for (const portions of variants) {
+     const variant = items.map((item, i) => ({ ...item, portions: portions[i] ?? item.portions }));
+     const repaired = quoteBowl(candidates, variant, rules);
+-    if (!repaired.ok || !isOnTarget(repaired.kcal, targetKcal)) continue;
++    if (!repaired.ok) continue;
+     if (best && Math.abs(repaired.kcal - targetKcal) >= Math.abs(best.kcal - targetKcal)) continue;
+     best = { items: variant, kcal: repaired.kcal, priceVnd: repaired.priceVnd, repaired: true };
+   }

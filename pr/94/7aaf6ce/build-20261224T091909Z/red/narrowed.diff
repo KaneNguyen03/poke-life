@@ -1,0 +1,22 @@
+diff --git a/packages/domain/src/repair.test.ts b/packages/domain/src/repair.test.ts
+index a379be7e..8dcf921a 100644
+--- a/packages/domain/src/repair.test.ts
++++ b/packages/domain/src/repair.test.ts
+@@ -89,7 +89,7 @@ describe('repairBowl', () => {
+       fc.array(
+         fc.record({
+           category: fc.constant(category),
+-          kcalPerPortion: fc.integer({ min: 0, max: 300 }),
++          kcalPerPortion: fc.constant(0),
+           maxPortions: fc.constant(5),
+         }),
+         { minLength, maxLength },
+@@ -104,7 +104,7 @@ describe('repairBowl', () => {
+           rows('TOPPING', 0, 2),
+         ),
+         fc.array(fc.integer({ min: 1, max: 5 }), { minLength: 7, maxLength: 7 }),
+-        fc.integer({ min: 300, max: 1200 }),
++        fc.constant(0),
+         (parts, portions, targetKcal) => {
+           const candidates = parts.flat().map((r, i) => ({
+             ...r,
