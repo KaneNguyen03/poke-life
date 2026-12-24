@@ -69,6 +69,8 @@ const KEY_FILES = [
   /(^|\/)[\w-][^/]*keypair[^/]*$/,
 ];
 const NOT_KEY_FILES = /(\.env\.example|\.pub)$/;
+const LISTS_VARIABLES = /^(printenv|export|declare|typeset)$/;
+const ENVIRON_FILE = /^<?\/proc\/[^/]+\/environ$/;
 
 const API = {
   merge: {
@@ -166,6 +168,11 @@ export const RULES = [
     id: 'key-file',
     reason: `That file holds keys or tokens and stays out of transcripts. For this checkout's dev values run npm run -s dev:env -- --get <NAME>. ${KANE}`,
     refuses: readsKeyFile,
+  },
+  {
+    id: 'env-dump',
+    reason: `It prints every variable with its value into the session's output. Run env -u NAME command to keep a variable away from one command, compgen -e for the names, printenv NAME for one value the session is allowed to read. Anything else: ask the coordinator.`,
+    refuses: printsEnvironment,
   },
 ];
 
@@ -431,6 +438,31 @@ function readsKeyFile(cmd) {
   return redirected || files.some(isKeyFile);
 }
 
+function printsEnvironment({ raw }) {
+  if (raw.some((w) => ENVIRON_FILE.test(w))) return true;
+  const named = raw.map((w) => (basename(w) === 'env' ? 'env' : w));
+  const [first, ...args] = withoutPrefixes(named);
+  const at = named.indexOf('env');
+  if (first === undefined)
+    return at >= 0 && !named.slice(at).some((w) => /^(-i|--ignore-environment|-)$/.test(w));
+  const name = basename(first);
+  const script = SHELLS.has(name) ? shellScript(args) : undefined;
+  return (
+    (LISTS_VARIABLES.test(name) && args.every((w) => w.startsWith('-'))) ||
+    (name === 'set' && args.length === 0) ||
+    (script !== undefined &&
+      commandsOf(script.replaceAll(QUOTED_SPACE, ' ')).some((inner) =>
+        printsEnvironment({ raw: inner }),
+      ))
+  );
+}
+
+function shellScript(args) {
+  let i = 0;
+  while (/^[-+]/.test(args[i] ?? '')) i += /^[-+][a-zA-Z]*o$/.test(args[i]) ? 2 : 1;
+  return args.slice(0, i).some((w) => /^-[a-zA-Z]*c/.test(w)) ? args[i] : undefined;
+}
+
 export function judge(input, { env = process.env, home = homedir(), rules = RULES } = {}) {
   const toolInput = input?.tool_input ?? {};
   const keyFileRule = rules.find((rule) => rule.id === 'key-file') ?? null;
@@ -452,7 +484,7 @@ export function judge(input, { env = process.env, home = homedir(), rules = RULE
     const words = withoutPrefixes(raw);
     if (/^(cd|pushd)$/.test(words[0] ?? '') && words[1] !== '-')
       ctx.cwd = resolve(ctx.cwd, pathOf(words[1] ?? home).replace(/^~(?=\/|$)/, home));
-    const cmd = { words, line: words.join(' ') };
+    const cmd = { words, line: words.join(' '), raw };
     const rule = rules.find((candidate) => candidate.refuses(cmd, ctx));
     if (rule) return rule;
   }
