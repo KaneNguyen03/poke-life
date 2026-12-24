@@ -1,0 +1,45 @@
+R7: names up to 63 characters: KILLED
+    ✖ infra/restore.sh (3776.556373ms)
+    ✖ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (50.07975ms)
+restore: no session check: KILLED
+    ✖ infra/restore.sh (3490.94163ms)
+    ✖ refuses, before it writes, while a session is open on the database it would replace (75.995664ms)
+restore: session check counts every backend: SURVIVED
+restore: leftover replaced without --force: KILLED
+    ✖ infra/restore.sh (3729.652052ms)
+    ✖ refuses a scratch database left from an earlier run unless --force is passed (225.216713ms)
+restore: cleanup failure not said: KILLED
+    ✖ infra/restore.sh (5005.671177ms)
+    ✖ says so when it cannot drop its scratch database after a failed load (174.865803ms)
+restore: report can be interrupted: KILLED
+    ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap (3577.570754ms)
+    ✖ infra/restore.sh (7709.471913ms)
+restore: report compose in the terminal session: SURVIVED
+restore: probe failure reads as unchanged: SURVIVED
+B7: deadline not validated: KILLED
+    ✖ infra/backup.sh (12886.890947ms)
+    ✖ refuses a copy deadline that is not a number of seconds, and keeps the dump (572.889355ms)
+B3: key without the project: KILLED
+    ✖ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (594.279629ms)
+    ✖ infra/backup.sh (12119.355005ms)
+    ✖ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (597.394749ms)
+backup: impossible date stops the rotation: KILLED
+    ✖ infra/backup.sh (11498.226195ms)
+    ✖ leaves alone a file whose name holds an impossible date, and still backs up (27.042354ms)
+backup: no wait for the database: KILLED
+    ✖ infra/backup.sh (7290.7258ms)
+    ✖ waits for the database to answer before it dumps, as after a boot (599.089585ms)
+job: no wait before the reset: SURVIVED
+job: no wait before the cleanup: KILLED
+    ✖ infra/systemd/poke-life-job.sh (175.98404ms)
+    ✖ waits for the database to answer before it runs, as after a boot (66.435425ms)
+U1: backup unit without its time limit: KILLED
+    ✖ give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup (4.841279ms)
+    ✖ infra/systemd units (5.506159ms)
+U1: reset unit 30min: KILLED
+    ✖ give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup (1.87184ms)
+    ✖ infra/systemd units (2.830239ms)
+Sentry: follows a redirect: KILLED
+    FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+    × sends nothing to the address a redirect names, and logs the failure 435ms
+tree: clean

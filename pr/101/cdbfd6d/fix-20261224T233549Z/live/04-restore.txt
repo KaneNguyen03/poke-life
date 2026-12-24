@@ -1,0 +1,72 @@
+--- backup, then restore into a scratch database
+backup: wrote <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump (175601 bytes)
+backup: wrote <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump, but made no off-host copy: <home>/.config/poke-life-rehearsal/r2.env is missing
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump into database poke_restore of compose project poke-life-rehearsal
+restore: database poke_restore of compose project poke-life-rehearsal now holds <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump
+exit=0
+orders: poke 373, poke_restore 373
+
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api
+ Container b02eb3dddc7e_poke-life-rehearsal-api-1 Stopped 
+poke before: orders=373 users=7 md5=7f63f1637f12
+
+--- a session left open on poke
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump into database poke of compose project poke-life-rehearsal
+restore: 1 session(s) are open on poke, and a rename with a session open is refused; end them first: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'poke'"
+exit=1; poke after: orders=373 users=7 md5=7f63f1637f12
+
+--- a scratch database left from an earlier run
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump
+exit=0 (--force replaces it); poke after: orders=373 users=7 md5=7f63f1637f12
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump into database poke_scratch of compose project poke-life-rehearsal
+restore: database poke_scratch_incoming is left from an earlier run; pass --force to replace it, or drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_scratch_incoming" WITH (FORCE)'
+exit=1 (without --force)
+
+--- a file that is not a dump
+restore: about to write <scratch>/not-a-dump.dump into database poke of compose project poke-life-rehearsal
+pg_restore: error: input file does not appear to be a valid archive (too short?)
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1; poke after: orders=373 users=7 md5=7f63f1637f12
+databases: poke poke_before_<stamp> poke_restore
+
+--- the good dump
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump
+exit=0; poke after: orders=373 users=7 md5=7f63f1637f12
+ERROR:  database "poke_before_<stamp>
+poke_before_<stamp>" does not exist
+
+--- main's restore.sh with a session left open on poke (the Postgres restart)
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T185056Z.dump into database poke of compose project poke-life-rehearsal
+WARNING:  terminating connection because of crash of another server process
+DETAIL:  The postmaster has commanded this server process to roll back the current transaction and exit, because another server process exited abnormally and possibly corrupted shared memory.
+HINT:  In a moment you should be able to reconnect to the database and repeat your command.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=2
+the database server's log since:
+2026-12-24 18:51:15.487 UTC [1273] ERROR:  database "poke_before_<stamp>
+	poke_before_<stamp>" does not exist
+2026-12-24 18:51:15.487 UTC [1273] STATEMENT:  DROP DATABASE "poke_before_<stamp>
+	poke_before_<stamp>"
+2026-12-24 18:51:21.688 UTC [1] LOG:  server process (PID 1351) exited with exit code 2
+2026-12-24 18:51:21.688 UTC [1] LOG:  terminating any other active server processes
+2026-12-24 18:51:21.688 UTC [1352] LOG:  could not send data to client: Broken pipe
+2026-12-24 18:51:21.696 UTC [1] LOG:  all server processes terminated; reinitializing
+2026-12-24 18:51:21.715 UTC [1353] LOG:  database system was interrupted; last known up at 2026-12-24 18:51:10 UTC
+2026-12-24 18:51:21.834 UTC [1353] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-12-24 18:51:21.840 UTC [1353] LOG:  redo starts at 0/32ED078
+2026-12-24 18:51:21.841 UTC [1353] WARNING:  could not open directory "base/17386": No such file or directory
+2026-12-24 18:51:21.841 UTC [1353] CONTEXT:  WAL redo at 0/32ED148 for Database/DROP: dir 1663/17386
+2026-12-24 18:51:21.841 UTC [1353] WARNING:  some useless files may be left behind in old database directory "base/17386"
+2026-12-24 18:51:21.841 UTC [1353] CONTEXT:  WAL redo at 0/32ED148 for Database/DROP: dir 1663/17386
+2026-12-24 18:51:21.882 UTC [1353] LOG:  invalid record length at 0/3DB05A8: expected at least 24, got 0
+2026-12-24 18:51:21.882 UTC [1353] LOG:  redo done at 0/3DB0470 system usage: CPU: user: 0.01 s, system: 0.01 s, elapsed: 0.04 s
+2026-12-24 18:51:22.009 UTC [1] LOG:  database system is ready to accept connections
+poke after: orders=373 users=7 md5=7f63f1637f12

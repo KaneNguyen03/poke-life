@@ -1,0 +1,145 @@
+$ node --test infra/test/restore.test.mjs   (the tests of the head; the scripts as on main 824329c1)
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (77.73922ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (78.56594ms)
+  ✔ says which database of which project it is about to write, before it writes (65.471504ms)
+  ✔ writes a scratch database by default, never the production one (43.045029ms)
+  ✔ refuses the production database while the API runs on it, even with --force (25.729833ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (124.833009ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (139.398244ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (55.771146ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (128.817848ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (35.614711ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (41.683669ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (14.222796ms)
+  ✖ refuses, before it writes, while a session is open on the database it would replace (110.894412ms)
+  ✖ refuses a scratch database left from an earlier run unless --force is passed (60.120905ms)
+  ✖ says so when it cannot drop its scratch database after a failed load (40.70375ms)
+  ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (574.714935ms)
+  ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (376.766584ms)
+  ✖ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (121.44705ms)
+  ✔ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (7.332638ms)
+✖ infra/restore.sh (2134.303221ms)
+ℹ tests 19
+ℹ suites 1
+ℹ pass 13
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2258.001629
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:299:3
+✖ refuses, before it writes, while a session is open on the database it would replace (110.894412ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/restore.test.mjs:304:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:313:3
+✖ refuses a scratch database left from an earlier run unless --force is passed (60.120905ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/restore.test.mjs:317:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:332:3
+✖ says so when it cannot drop its scratch database after a failed load (40.70375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^restore: the scratch database poke_incoming could not be dropped; drop it: scripts\/docker\.sh compose -p poke-life -f infra\/compose\.prod\.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_incoming" WITH \(FORCE\)'$/m. Input:
+  
+  'pg_restore: error: input file does not appear to be a valid archive\n' +
+    'restore: database poke of compose project poke-life is unchanged: it holds what it held before\n'
+  
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/restore.test.mjs:339:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'pg_restore: error: input file does not appear to be a valid archive\nrestore: database poke of compose project poke-life is unchanged: it holds what it held before\n',
+    expected: /^restore: the scratch database poke_incoming could not be dropped; drop it: scripts\/docker\.sh compose -p poke-life -f infra\/compose\.prod\.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_incoming" WITH \(FORCE\)'$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:348:5
+✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (574.714935ms)
+  Error: kill ESRCH
+      at process.kill (node:internal/process/per_thread:277:13)
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/restore.test.mjs:369:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -3,
+    code: 'ESRCH',
+    syscall: 'kill'
+  }
+
+test at infra/test/restore.test.mjs:348:5
+✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (376.766584ms)
+  Error: kill ESRCH
+      at process.kill (node:internal/process/per_thread:277:13)
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/restore.test.mjs:369:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -3,
+    code: 'ESRCH',
+    syscall: 'kill'
+  }
+
+test at infra/test/restore.test.mjs:380:3
+✖ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (121.44705ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/restore.test.mjs:385:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit 1

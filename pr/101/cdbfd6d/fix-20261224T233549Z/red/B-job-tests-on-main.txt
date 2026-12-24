@@ -1,0 +1,66 @@
+$ node --test infra/test/job.test.mjs   (the tests of the head; the scripts as on main 824329c1)
+▶ infra/systemd/poke-life-job.sh
+  ✔ reset runs the prod seed in the deployed image, with the admin email of infra/.env and no SEED_NOW (23.792514ms)
+  ✔ reset passes SEED_NOW through to the seed when it is set (20.850555ms)
+  ✔ reset uses the admin password of the caller's environment when there is one (58.301385ms)
+  ✔ cleanup runs the cleanup command in the deployed image, and a local-* tag acts on the rehearsal (10.663557ms)
+  ✔ refuses with no ADMIN_EMAIL, no deployed tag, or no job named (47.037828ms)
+  ✖ cleanup waits for the database to answer before it runs, as after a boot (16.259076ms)
+  ✖ reset waits for the database to answer before it runs, as after a boot (18.363315ms)
+✖ infra/systemd/poke-life-job.sh (199.024309ms)
+▶ infra/systemd units
+  ✔ give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup (1.06324ms)
+✔ infra/systemd units (1.98852ms)
+ℹ tests 8
+ℹ suites 2
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 331.458356
+
+✖ failing tests:
+
+test at infra/test/job.test.mjs:126:5
+✖ cleanup waits for the database to answer before it runs, as after a boot (16.259076ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Date.now() - started >= 5000)
+  
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/job.test.mjs:130:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:126:5
+✖ reset waits for the database to answer before it runs, as after a boot (18.363315ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Date.now() - started >= 5000)
+  
+      at TestContext.<anonymous> (file://<scratch>/main/infra/test/job.test.mjs:130:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+exit 1
