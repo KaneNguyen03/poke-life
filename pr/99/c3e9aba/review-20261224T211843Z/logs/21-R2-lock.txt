@@ -1,0 +1,13 @@
+2026-12-24T20:17:38Z
+ 20:17:38 up 28 days, 10:38,  3 users,  load average: 5.58, 11.42, 11.03
+--- a second deploy while one runs: infra/deploy.sh local-qa99-good & sleep 2; infra/deploy.sh local-qa99-good
+deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again
+second exit=1
+first: deploy: local-qa99-good is ready first exit=0 
+lock free after both: yes
+--- two deploys in the same instant: bash -c "infra/deploy.sh local-qa99-good & infra/deploy.sh local-qa99-good & wait"
+round: a exit=1 last=[deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again] | b exit=0 last=[deploy: local-qa99-good is ready]
+round: a exit=0 last=[deploy: local-qa99-good is ready] | b exit=1 last=[deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again]
+round: a exit=1 last=[deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again] | b exit=0 last=[deploy: local-qa99-good is ready]
+after: readyz=200 .current=local-qa99-good lock free=yes
+ 20:18:20 up 28 days, 10:38,  3 users,  load average: 8.61, 11.51, 11.08

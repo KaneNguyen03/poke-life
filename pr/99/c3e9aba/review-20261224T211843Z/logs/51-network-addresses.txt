@@ -1,0 +1,12 @@
+== a compose run container (dynamic)
+10.88.0.130
+== three plain containers on the network, no --ip
+10.88.0.130
+10.88.0.130
+10.88.0.130
+== a container asking for 10.88.0.10 explicitly (what only cloudflared's service does)
+10.88.0.10
+== compose config: services with a fixed address
+{'api': {'default': None}, 'cloudflared': {'default': {'ipv4_address': '10.88.0.10'}}, 'db': {'default': None}}
+{'config': [{'subnet': '10.88.0.0/24', 'gateway': '10.88.0.1', 'ip_range': '10.88.0.128/25'}]}
+TRUSTED_PROXY_IPS 10.88.0.10

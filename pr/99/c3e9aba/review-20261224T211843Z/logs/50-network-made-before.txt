@@ -1,0 +1,70 @@
+== 20:32:32 marker row in the database
+1
+== 20:32:32 compose down (the volume stays), head's file
+ Container poke-life-rehearsal-db-1 Removed 
+ Network poke-life-rehearsal_default Removing 
+ Network poke-life-rehearsal_default Removed 
+== 20:32:33 main's infra/compose.prod.yml, then infra/deploy.sh local-qa99-good (head's script)
+ infra/compose.prod.yml | 2 --
+ 1 file changed, 2 deletions(-)
+  exit=0 last=[deploy: local-qa99-good is ready]
+  readyz=200 .current=local-qa99-good
+  network: [{"Subnet":"10.88.0.0/24","Gateway":"10.88.0.1"}]
+  poke-life-rehearsal-api-1: local-qa99-good running poke-life-rehearsal_default 10.88.0.3 dns=[poke-life-rehearsal-api-1 api 6595ab8fa428]
+  poke-life-rehearsal-db-1: postgres:17 running poke-life-rehearsal_default 10.88.0.2 dns=[poke-life-rehearsal-db-1 db d39155fd6fa3]
+== 20:32:46 the head's infra/compose.prod.yml back
+  clone matches head
+== 20:32:46 runbook check BEFORE the deploy: scripts/docker.sh network inspect <project>_default -f '{{json .IPAM.Config}}'
+[{"Subnet":"10.88.0.0/24","Gateway":"10.88.0.1"}]
+  exit=0
+== 20:32:46 infra/deploy.sh local-qa99-good with the head's file, no down first
+  | time="2026-12-24T20:32:47Z" level=warning msg="network \"poke-life-rehearsal_default\" config has changed but it is still used by api, outside the current service selection: not recreated. Run the command on the whole project to apply the change"
+  | time="2026-12-24T20:32:47Z" level=warning msg="network \"poke-life-rehearsal_default\" config has changed but it is still used by api, db, outside the current service selection: not recreated. Run the command on the whole project to apply the change"
+  | Loaded Prisma config from prisma.config.ts.
+  | 
+  | Prisma schema loaded from prisma/schema.prisma.
+  | Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  | 
+  | 4 migrations found in prisma/migrations
+  | 
+  | 
+  | No pending migrations to apply.
+  | npm notice
+  | npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  | npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  | npm notice To update run: npm install -g npm@12.2.3
+  | npm notice
+  |  Network poke-life-rehearsal_default Removing 
+  |  Network poke-life-rehearsal_default Removed 
+  |  Network poke-life-rehearsal_default Creating 
+  |  Network poke-life-rehearsal_default Created 
+  | container poke-life-rehearsal-api-1 is unhealthy
+  | deploy: local-qa99-good did not become ready; restoring local-qa99-good
+  | container poke-life-rehearsal-api-1 is unhealthy
+  exit=1 after 64 s; last line=[container poke-life-rehearsal-api-1 is unhealthy]
+  readyz=503 .current=local-qa99-good
+  network: [{"Subnet":"10.88.0.0/24","IPRange":"10.88.0.128/25","Gateway":"10.88.0.1"}]
+  poke-life-rehearsal-api-1: local-qa99-good running poke-life-rehearsal_default 10.88.0.129 dns=[poke-life-rehearsal-api-1 6595ab8fa428]
+  poke-life-rehearsal-db-1: postgres:17 running poke-life-rehearsal_default 10.88.0.128 dns=[poke-life-rehearsal-db-1 d39155fd6fa3]
+== 20:33:51 runbook check AFTER that deploy
+[{"Subnet":"10.88.0.0/24","IPRange":"10.88.0.128/25","Gateway":"10.88.0.1"}]
+  exit=0
+== 20:33:51 runbook: compose down, then a deploy
+ Container poke-life-rehearsal-db-1 Removing 
+ Container poke-life-rehearsal-db-1 Removed 
+ Network poke-life-rehearsal_default Removing 
+ Network poke-life-rehearsal_default Removed 
+  exit=0 last=[deploy: local-qa99-good is ready]
+  readyz=200 .current=local-qa99-good
+  network: [{"Subnet":"10.88.0.0/24","IPRange":"10.88.0.128/25","Gateway":"10.88.0.1"}]
+  poke-life-rehearsal-api-1: local-qa99-good running poke-life-rehearsal_default 10.88.0.129 dns=[poke-life-rehearsal-api-1 api 84c2a623cf6f]
+  poke-life-rehearsal-db-1: postgres:17 running poke-life-rehearsal_default 10.88.0.128 dns=[poke-life-rehearsal-db-1 db ae53ebb1db45]
+marker rows|1
+== 20:34:05 runbook check when Docker is not reachable (DOCKER_HOST at a socket that does not exist)
+
+failed to connect to the docker API at unix://<scratch>/no-docker.sock; check if the path is correct and if the daemon is running: dial unix <scratch>/no-docker.sock: connect: no such file or directory
+  exit=1
+== 20:34:05 runbook check for a network that does not exist
+
+Error response from daemon: network qa99-absent_default not found
+  exit=1

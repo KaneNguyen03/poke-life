@@ -1,0 +1,59 @@
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (4.761319ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (628.114034ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (368.658055ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (440.382947ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (662.02214ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (522.248475ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (254.79938ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (345.351624ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (236.339867ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (391.734326ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (425.598792ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (444.237906ms)
+  ✔ refuses when it cannot search the tracked files (276.931291ms)
+  ✔ refuses when compose cannot resolve the values (22.116351ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (200.805161ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (24.55147ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (223.287073ms)
+  ✔ matches a value as text, not as a pattern (304.48352ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (5784.214967ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (496.234245ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (497.853925ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (331.04839ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (577.903653ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1903.866891ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (55.322058ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (43.779263ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (50.08482ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (89.501005ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (97.404762ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (78.728529ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (50.41358ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (466.006937ms)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ finishes the restore when a second SIGINT reaches its process group during it (2695.42946ms)
+  ✔ finishes the restore when a second SIGTERM reaches its process group during it (2627.869205ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (125.737831ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (128.285869ms)
+  ✔ neither restores nor stops the tunnel start on a signal that lands after readiness (1584.879017ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration (123.391592ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (121.595192ms)
+✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (7408.187485ms)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✔ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (320.771954ms)
+✔ infra/deploy.sh runs one at a time in a checkout (321.172713ms)
+▶ the production stack keeps the tunnel address its own
+  ✔ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (190.828005ms)
+  ✔ keeps infra/.current out of git (4.559918ms)
+✔ the production stack keeps the tunnel address its own (195.634003ms)
+ℹ tests 39
+ℹ suites 6
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16366.024404

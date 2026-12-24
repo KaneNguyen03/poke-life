@@ -1,0 +1,17 @@
+$ git diff origin/main...HEAD | grep -E "^\+.*(//|/\*|#)" (code files only)
+52:+      trimmed=${value#"${value%%[![:space:]]*}"}
+53:+      trimmed=${trimmed%"${trimmed##*[![:space:]]}"}
+exit=0
+$ gitleaks git . --log-opts="origin/main..HEAD"
+8:38PM INF 6 commits scanned.
+8:38PM INF scanned ~15274 bytes (15.27 KB) in 433ms
+8:38PM INF no leaks found
+$ added lines naming a path of this host, a private address, a port or a link
+5:+(util-linux, part of Ubuntu), and a systemd user manager. Your user must be in the `docker` group, or reach
+39:+          ip_range: 10.88.0.128/25
+40:+          gateway: 10.88.0.1
+227:+  it('gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1', () => {
+239:+      { subnet: '10.88.0.0/24', ip_range: '10.88.0.128/25', gateway: '10.88.0.1' },
+241:+    assert.equal(config.services.cloudflared.networks.default.ipv4_address, '10.88.0.10');
+$ tracked .env files
+.env.example

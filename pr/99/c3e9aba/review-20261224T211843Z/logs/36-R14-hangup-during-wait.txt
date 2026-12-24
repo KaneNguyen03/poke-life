@@ -1,0 +1,27 @@
+   0.5s STATE before: api=[local-qa99-good running healthy] readyz=200 .current=local-qa99-good lock_free=True
+   1.4s   containers: poke-life-rehearsal-api-run-ce60d5de0f60 local-qa99-slow Up 21 seconds (health: starting); poke-life-rehearsal-api-1 local-qa99-good Up 33 seconds (healthy); poke-life-rehearsal-db-1 postgres:17 Up 6 minutes (healthy)
+   1.9s started term local-qa99-bad: lead=1573706 deploy.sh=1573743 [ppid=1573706 pgid=1573743 sid=1573706 tty_nr=34823]
+  30.5s api now [local-qa99-bad running starting]
+  32.5s terminal closed (pty master closed)
+Exception in thread Thread-1 (pump):
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+    self.run()
+  File "/usr/lib/python3.12/threading.py", line 1010, in run
+    self._target(*self._args, **self._kwargs)
+  File "<scratch>/harness/rh.py", line 174, in pump
+    d = os.read(self.fd, 65536)
+        ^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'NoneType' object cannot be interpreted as an integer
+  34.0s   fd9 -> infra (own gid): 1573743 [ppid=1573489 pgid=1573743 sid=1573706 tty_nr=0] bash infra/deploy.sh local-qa99-bad
+  34.0s fd scan (as group docker):
+fd9 -> infra: pid=1577748 ppid=1577668 pgid=1577668 sid=1577668 stdout=/dev/null stderr=/dev/null sh -c docker 'compose' '-p' 'poke-life-rehearsal' '-f' '<scratch>/clone/infra/compose.prod.yml' 'up' '-d' '--p
+  fd9 -> infra: pid=1577749 ppid=1577748 pgid=1577668 sid=1577668 stdout=/dev/null stderr=/dev/null docker compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml up -d --pull never --wait --wa
+  fd9 -> infra: pid=1577763 ppid=1577749 pgid=1577668 sid=1577668 stdout=/dev/null stderr=/dev/null /usr/libexec/docker/cli-plugins/docker-compose compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose
+  41.2s ENDED exit=1 (deploy.sh pid 1573743: reaped by us 1)
+  41.2s   last line printed: '⠸ Container poke-life-rehearsal-api-1 Waiting                              3.3s'
+  41.2s   deploy: lines: []
+  41.4s STATE after: api=[local-qa99-good running healthy] readyz=200 .current=local-qa99-good lock_free=True
+  41.5s   containers: poke-life-rehearsal-api-1 local-qa99-good Up 7 seconds (healthy); poke-life-rehearsal-db-1 postgres:17 Up 7 minutes (healthy)
+  41.5s   compose processes left: none
+  41.6s   fd holders of infra left (as group docker): none

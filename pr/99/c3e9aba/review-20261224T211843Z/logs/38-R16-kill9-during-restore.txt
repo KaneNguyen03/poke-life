@@ -1,0 +1,26 @@
+   0.1s STATE before: api=[local-qa99-good running healthy] readyz=200 .current=local-qa99-good lock_free=True
+   0.3s   containers: poke-life-rehearsal-api-1 local-qa99-good Up 16 seconds (healthy); poke-life-rehearsal-db-1 postgres:17 Up 8 minutes (healthy)
+   0.4s started bg local-qa99-bad: lead=1581928 deploy.sh=1581929 [ppid=1581928 pgid=1581928 sid=1581928 tty_nr=0]
+   7.5s api now [local-qa99-bad running starting]
+   9.5s SIGINT to process group 1581928
+   9.6s saw 'restoring': True
+   9.9s SIGKILL to deploy.sh 1581929
+  10.2s fd scan (as group docker):
+fd9 -> infra: pid=1584139 ppid=1584082 pgid=1584082 sid=1584082 stdout=<scratch>/harness/bg-1581838.out stderr=<scratch>/harness/bg-1581838.out sh -c docker 'compose' '-p' 'poke-life-rehearsal' '-f' '<scratch>/clone/infra/compose.prod.yml' 'up' '-d' '--p
+  fd9 -> infra: pid=1584140 ppid=1584139 pgid=1584082 sid=1584082 stdout=<scratch>/harness/bg-1581838.out stderr=<scratch>/harness/bg-1581838.out docker compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml up -d --pull never --wait --wa
+  fd9 -> infra: pid=1584153 ppid=1584140 pgid=1584082 sid=1584082 stdout=<scratch>/harness/bg-1581838.out stderr=<scratch>/harness/bg-1581838.out /usr/libexec/docker/cli-plugins/docker-compose compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose
+  10.3s lock free: False
+  10.3s second deploy local-qa99-good: exit=1 last='deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again'
+  10.5s STATE just-after-kill: api=[local-qa99-good running starting] readyz=000 .current=local-qa99-good lock_free=False
+  10.7s   containers: poke-life-rehearsal-api-1 local-qa99-good Up Less than a second (health: starting); poke-life-rehearsal-db-1 postgres:17 Up 8 minutes (healthy)
+  11.2s ENDED exit=137 (deploy.sh pid 1581929: reaped by its shell)
+  11.2s   last line printed: 'Container poke-life-rehearsal-db-1 Healthy'
+  11.2s   deploy: lines: ['deploy: local-qa99-bad was interrupted by SIGINT; restoring local-qa99-good']
+  23.2s fd scan (as group docker):
+  none
+  23.2s lock free: True
+  29.8s second deploy local-qa99-good: exit=0 last=' Container poke-life-rehearsal-db-1 Healthy'
+  30.0s STATE after: api=[local-qa99-good running healthy] readyz=200 .current=local-qa99-good lock_free=True
+  30.3s   containers: poke-life-rehearsal-api-1 local-qa99-good Up 20 seconds (healthy); poke-life-rehearsal-db-1 postgres:17 Up 8 minutes (healthy)
+  30.3s   compose processes left: none
+  30.3s   fd holders of infra left (as group docker): none

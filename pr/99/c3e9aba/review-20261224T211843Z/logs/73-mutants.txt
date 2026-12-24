@@ -1,0 +1,43 @@
+ 20:51:27 up 28 days, 11:11,  3 users,  load average: 8.06, 10.76, 9.14
+KILLED   A1 restore compose without setsid: exit=1 pass=37 fail=2 (14 s, load 8.06)
+           red: finishes the restore when a second SIGINT reaches its process group during it
+           red: finishes the restore when a second SIGTERM reaches its process group during it
+KILLED   A2 restore_previous without trap '': exit=1 pass=38 fail=1 (27 s, load 8.53)
+           red: finishes the restore when a second SIGTERM reaches its process group during it
+KILLED   A3 no trap '' after readiness: exit=1 pass=38 fail=1 (20 s, load 10.07)
+           red: neither restores nor stops the tunnel start on a signal that lands after readiness
+KILLED   A4 tunnel start in the terminal session: exit=1 pass=38 fail=1 (19 s, load 9.25)
+           red: neither restores nor stops the tunnel start on a signal that lands after readiness
+KILLED   A5 wait's status not mapped: exit=1 pass=38 fail=1 (21 s, load 8.03)
+           red: says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does
+KILLED   A6 migration's status not mapped: exit=1 pass=38 fail=1 (19 s, load 7.99)
+           red: restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored
+SURVIVED A7 traps set after the migration: exit=0 pass=39 fail=0 (17 s, load 7.27)
+KILLED   A8 no lock: exit=1 pass=38 fail=1 (17 s, load 6.90)
+           red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+KILLED   A9 lock on the script file: exit=1 pass=38 fail=1 (18 s, load 6.67)
+           red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+KILLED   A10 untrimmed value only: exit=1 pass=38 fail=1 (19 s, load 6.87)
+           red: refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims
+KILLED   A11 old cannot-resolve line: exit=1 pass=38 fail=1 (16 s, load 7.05)
+           red: refuses when compose cannot resolve the values
+KILLED   Q1 130 named SIGTERM in stopped_by: exit=1 pass=37 fail=2 (16 s, load 6.59)
+           red: says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does
+           red: restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored
+KILLED   Q2 a failed step exits 0: exit=1 pass=37 fail=2 (19 s, load 6.54)
+           red: stops at a failed the pull, before the API restarts, and keeps infra/.current
+           red: stops at a failed the migration, before the API restarts, and keeps infra/.current
+KILLED   Q3 flock waits instead of refusing: exit=1 pass=38 fail=1 (28 s, load 6.47)
+           red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+KILLED   Q4 lock taken after the refusal and the read of .current: exit=1 pass=38 fail=1 (20 s, load 7.78)
+           red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+KILLED   Q5 trailing spaces not trimmed: exit=1 pass=38 fail=1 (16 s, load 8.12)
+           red: refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims
+SURVIVED Q6 database start's status not mapped: exit=0 pass=39 fail=0 (17 s, load 7.74)
+SURVIVED Q7 pull's status not mapped: exit=0 pass=39 fail=0 (16 s, load 7.35)
+SURVIVED Q8 143 dropped from the wait mapping: exit=0 pass=39 fail=0 (16 s, load 6.46)
+KILLED   Q9 compose ip_range dropped: exit=1 pass=38 fail=1 (15 s, load 6.48)
+           red: gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1
+KILLED   Q10 .gitignore line dropped: exit=1 pass=38 fail=1 (15 s, load 7.07)
+           red: keeps infra/.current out of git
+ 20:57:55 up 28 days, 11:18,  3 users,  load average: 6.53, 8.05, 8.47

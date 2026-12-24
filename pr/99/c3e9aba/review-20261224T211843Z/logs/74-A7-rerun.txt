@@ -1,0 +1,26 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a..f1c20c640 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -75,13 +75,13 @@ refuse_published_secrets
+ previous=
+ [[ -f $current_file ]] && previous=$(<"$current_file")
+ 
+-trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP
+-trap 'restore_previous "$tag was interrupted by SIGINT"' INT
+-trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
+ 
+ [[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
+ compose up -d --pull "$pull" --wait db || stopped_by $?
+ API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy || stopped_by $?
++trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP
++trap 'restore_previous "$tag was interrupted by SIGINT"' INT
++trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
+ 
+ status=0
+ API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api || status=$?
+
+0 exit 0 ['✔ restores the previous tag, and says so, on a signal during the migration (333.624316ms)', '✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (187.83849ms)', '✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (530.284483ms)', 'ℹ pass 2', 'ℹ fail 0']
+1 exit 0 ['✔ restores the previous tag, and says so, on a signal during the migration (165.157859ms)', '✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (132.27915ms)', '✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (302.232008ms)', 'ℹ pass 2', 'ℹ fail 0']
+2 exit 0 ['✔ restores the previous tag, and says so, on a signal during the migration (157.736661ms)', '✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (150.861544ms)', '✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (311.401484ms)', 'ℹ pass 2', 'ℹ fail 0']
+restored: True
