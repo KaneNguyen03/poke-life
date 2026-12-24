@@ -122,13 +122,14 @@ describe('infra/systemd/poke-life-job.sh', () => {
     assert.match(none.stderr, /usage: infra\/systemd\/poke-life-job\.sh cleanup\|reset/);
   });
 
-  it('waits for the database to answer before it runs, as after a boot', () => {
-    const started = Date.now();
-    const run = job('cleanup', { env: { STAND_IN_DB_DOWN: '1' } });
-    assert.equal(run.status, 0, run.stderr);
-    assert.ok(Date.now() - started >= 5000);
-    assert.equal(run.calls.length, 1);
-  });
+  for (const name of ['cleanup', 'reset'])
+    it(`${name} waits for the database to answer before it runs, as after a boot`, () => {
+      const started = Date.now();
+      const run = job(name, { env: { STAND_IN_DB_DOWN: '1' } });
+      assert.equal(run.status, 0, run.stderr);
+      assert.ok(Date.now() - started >= 5000);
+      assert.equal(run.calls.length, 1);
+    });
 });
 
 describe('infra/systemd units', () => {

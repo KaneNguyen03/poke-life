@@ -33,8 +33,7 @@ if [[ $args == "ps --status running --services" ]]; then
 fi
 [[ $args =~ \\ -d\\ ([a-z0-9_]+)\\  ]] && in=\${BASH_REMATCH[1]}
 if [[ -n \${STAND_IN_SLOW_ON-} && $sql == *"$STAND_IN_SLOW_ON"* ]]; then
-  : > "$0.slow"
-  node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); setTimeout(() => process.exit(0), 2000);" || exit $?
+  node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); require('node:fs').writeFileSync(process.argv[1], ''); setTimeout(() => process.exit(0), 2000);" "$0.slow" || exit $?
 fi
 if [[ -n \${STAND_IN_FAIL_ON-} && $sql == *"\${STAND_IN_FAIL_ON%:*}"* ]]; then
   seen=$(( $(cat "$0.seen" 2>/dev/null || echo 0) + 1 ))
@@ -345,34 +344,52 @@ describe('infra/restore.sh', () => {
     assert.equal(run.databases.poke, OLD_ROWS);
   });
 
-  it('ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap', async () => {
-    const dir = checkout({ databases: { poke: OLD_ROWS } });
-    const child = spawn(
-      'bash',
-      [join(dir, 'infra/restore.sh'), '--force', '--database', 'poke', join(dir, 'poke.dump')],
-      {
-        detached: true,
-        env: environment({ slow_on: "datname = 'poke_before_" }),
-      },
-    );
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (chunk) => (stdout += chunk));
-    child.stderr.on('data', (chunk) => (stderr += chunk));
-    const ended = new Promise((done) => child.on('close', (status) => done(status)));
-    for (let waited = 0; !existsSync(join(dir, 'scripts/docker.sh.slow')); waited += 50) {
-      assert.ok(waited < 10_000, 'the report never asked');
-      await sleep(50);
-    }
-    process.kill(-child.pid, 'SIGINT');
-    const status = await ended;
-    const run = stateOf(dir, { status, stdout, stderr });
-    assert.equal(run.status, 0);
-    assert.equal(run.databases.poke, 'orders 7\norders 8\norders 9\nusers 5\nusers 6\n');
+  for (const second of ['SIGINT', 'SIGTERM'])
+    it(`ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a ${second} follows`, async () => {
+      const dir = checkout({ databases: { poke: OLD_ROWS } });
+      const child = spawn(
+        'bash',
+        [join(dir, 'infra/restore.sh'), '--force', '--database', 'poke', join(dir, 'poke.dump')],
+        {
+          detached: true,
+          env: environment({ slow_on: "datname = 'poke_before_" }),
+        },
+      );
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk) => (stdout += chunk));
+      child.stderr.on('data', (chunk) => (stderr += chunk));
+      const ended = new Promise((done) => child.on('close', (status) => done(status)));
+      for (let waited = 0; !existsSync(join(dir, 'scripts/docker.sh.slow')); waited += 50) {
+        assert.ok(waited < 10_000, 'the report never asked');
+        await sleep(50);
+      }
+      process.kill(-child.pid, 'SIGINT');
+      await sleep(200);
+      process.kill(-child.pid, second);
+      const status = await ended;
+      const run = stateOf(dir, { status, stdout, stderr });
+      assert.equal(run.status, 0, run.stderr);
+      assert.equal(run.databases.poke, 'orders 7\norders 8\norders 9\nusers 5\nusers 6\n');
+      assert.equal(
+        lastLine(run.stdout),
+        'restore: database poke of compose project poke-life now holds <checkout>/poke.dump',
+      );
+    });
+
+  it('says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap', () => {
+    const run = restore(['--force', '--database', 'poke'], {
+      databases: { poke: OLD_ROWS },
+      standIn: { fail_on: "datname = 'poke_before_:1" },
+    });
+    assert.equal(run.status, 1);
     assert.equal(
-      lastLine(run.stdout),
-      'restore: database poke of compose project poke-life now holds <checkout>/poke.dump',
+      lastLine(run.stderr),
+      "restore: cannot tell whether database poke of compose project poke-life changed; list the databases: scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c '\\l'",
     );
+    assert.ok(!run.stderr.includes('unchanged'));
+    assert.match(run.writes.at(-1) ?? '', /RENAME TO "poke"; COMMIT;$/);
+    assert.equal(run.databases.poke, 'orders 7\norders 8\norders 9\nusers 5\nusers 6\n');
   });
 
   it('refuses a database name longer than 41 characters, which its scratch and kept names would outgrow', () => {
