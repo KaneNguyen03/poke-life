@@ -59,8 +59,8 @@ Not rehearsed: it needs the Cloudflare and Hostinger dashboards. The steps are d
 ### 2.1 The host
 
 The host needs Docker with Compose, `git`, Node (`scripts/docker.sh` runs `node`; this host has 26),
-`curl` 7.75 or later (for `--aws-sigv4`; this host has 8.5.0), `openssl`, and a systemd user
-manager. Your user must be in the `docker` group, or reach
+`curl` 7.75 or later (for `--aws-sigv4`; this host has 8.5.0), `openssl`, `flock` and `setsid`
+(util-linux, part of Ubuntu), and a systemd user manager. Your user must be in the `docker` group, or reach
 Docker through `scripts/docker.sh` as the agents do.
 
 ```sh
@@ -366,17 +366,20 @@ and prints `requests=200 failed=0 p50_ms=… p95_ms=… max_ms=…`. Design §12
    first, contract one release later. A pull request that drops or renames a column says which
    release removes the old use. The rollback below restores the image, never the database.
 2. Tag the release on `main` and wait for the `Release` workflow's `publish` job.
-3. Make sure no other deploy runs: the script has no lock, and two runs at once race on the
-   containers and on `infra/.current`. `ps -ef | grep '[d]eploy.sh'` prints nothing.
+3. One deploy at a time: `infra/deploy.sh` refuses to start while another runs in this checkout,
+   with `deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this
+   one again`, and touches nothing. It cannot see a run in another checkout, so keep one production
+   checkout.
 4. Bring the checkout to the release, so its scripts and `infra/compose.prod.yml` match the image,
    and deploy it, in one chain, so a fetch or checkout that fails deploys nothing:
    `git fetch --tags origin && git checkout <tag> && infra/deploy.sh <tag>`. You see
    `deploy: <tag> is ready`; `/readyz` answers `200`; `infra/.current` reads `<tag>`. The checkout of
    a tag is not rehearsed.
 
-When it says `deploy: compose cannot resolve the values of infra/.env, so nothing is deployed`,
-nothing changed. Run `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config
---quiet`: Compose names the line it cannot read, as `failed to read …/infra/.env: line <n>: …`, and
+When it says `deploy: compose cannot resolve the values of infra/.env, so nothing is deployed; to
+see why, run …`, nothing changed. Run the command it names,
+`scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config --quiet`: Compose names the
+line it cannot read, as `failed to read …/infra/.env: line <n>: …`, and
 that message can quote the line's value, a secret included, so read it in your own terminal and
 paste it nowhere. Fix the line and deploy again. Rehearsed.
 
@@ -394,13 +397,16 @@ migrations stay applied. That is safe only because of the expand-and-contract ru
 Rehearsed: an image whose migration was applied, then rolled back; the previous image ran on that
 database and answered `200`.
 
-**A second interrupt or a termination during that restore stops it.** The script then prints
-`deploy: <tag> was interrupted by SIGINT; restoring <previous>` and nothing after. What runs depends
-on when the second signal came. Early, the new image still runs: `/readyz` answers `503` or nothing,
-and `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml ps api` shows `<tag>`
-unhealthy. Late, `<previous>` came up anyway. Either way `infra/.current` still reads `<previous>`.
-What to do: read it with `cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it
-finish. You see `deploy: <previous> is ready` and `200`. Rehearsed both ways.
+**A second interrupt or a termination during that restore does not stop it.** The restore, and
+after readiness the start of the tunnel, run in a session of their own that the terminal's signals
+do not reach; the script ignores further signals itself and ends with `… <previous> is restored …`.
+REHEARSED_SECOND
+
+**If the script ends without that line**, because its terminal was killed outright, what runs depends
+on how far the restore got, and `infra/.current` still reads `<previous>`. Read it with
+`cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it finish. You see
+`deploy: <previous> is ready` and `200`. Rehearsed on the script before this one, after a second
+interrupt.
 
 **To an older tag by hand.** `infra/deploy.sh <older tag>`, with the same rule on the schema.
 
