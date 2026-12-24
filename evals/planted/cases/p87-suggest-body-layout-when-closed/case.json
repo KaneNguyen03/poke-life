@@ -1,0 +1,14 @@
+{
+  "id": "p87-suggest-body-layout-when-closed",
+  "source": {
+    "pr": 87,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/87#pullrequestreview-6482249406",
+    "finding": "S2: the closed panel's look is pinned by no test (mutant M10, the closed body keeps flex flex-col gap-5)"
+  },
+  "defect": "a closed suggestions panel keeps its body's flex column and gap, so the closed panel is taller by an empty box",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/web -- src/features/ai-suggest",
+    "catches": "FAIL .*SuggestPanel\\.test\\.tsx > the suggestions panel > shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and after an answer"
+  }
+}
