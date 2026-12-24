@@ -20,8 +20,14 @@ How to read it:
 Every session of this machine's agent user can use Docker. Docker can read any file of the host
 and the environment of any running container. So every such session can read the production
 `infra/.env`, the R2 credentials file, the backups, and the API container's environment
-(`docker inspect`). The coding agents of this repository run in such sessions. The choice of what
-to do about it is Kane's.
+(`docker inspect`). The coding agents of this repository run in such sessions.
+
+Kane decided on 24 December 2026 (09:48, UTC+7). Asked where production runs when the agents on this
+host can read its secrets, he chose "Giữ trên [this host]", with its condition: "Chấp nhận cho bản
+demo: khoá Anthropic riêng có giới hạn chi tiêu, không dùng lại secret ở nơi khác." That is: keep it
+on this host, accepted for the demo, with an Anthropic key of its own under a spend limit, and no
+secret used anywhere else. So the production stack stays on this host. The two conditions are steps
+of the first install (step 2.3). If a secret may have been read, replace it (section 6).
 
 ## 1. DNS move (before the first public deploy)
 
@@ -66,8 +72,15 @@ below. Give the tunnel the public hostname `poke-api.kanenguyen.com` with the se
 
 ### 2.3 The production `infra/.env`
 
-`infra/.env` is read by Compose only. Create it with mode 600, and add each value without printing
-it:
+`infra/.env` is read by Compose only. Two conditions come first, from Kane's decision (see "Who can
+read the secrets"):
+
+1. `ANTHROPIC_API_KEY` is a key made for this demo alone, in a workspace of its own with a spend
+   limit.
+2. No value of this file is used anywhere else, and none is taken from anywhere else: make each one
+   new for this file.
+
+Create it with mode 600, and add each value without printing it:
 
 ```sh
 umask 077
@@ -87,7 +100,7 @@ You see `600`. The variables:
 | `POSTGRES_PASSWORD`     | the database password                              | random. Hex, so the API's database URL needs no escaping                                                                               |
 | `JWT_SECRET`            | signs access tokens; 32 characters at least        | random                                                                                                                                 |
 | `TUNNEL_TOKEN`          | runs the tunnel                                    | step 2.2                                                                                                                               |
-| `ANTHROPIC_API_KEY`     | the AI suggestions' key                            | console.anthropic.com, **API keys**, in a workspace with a spend limit of 5 USD a month (**Limits**). Empty means the solver answers   |
+| `ANTHROPIC_API_KEY`     | the AI suggestions' key                            | console.anthropic.com: a workspace for this demo alone, with a spend limit of 5 USD a month (**Limits**), and a key made in it (**API keys**). Empty means the solver answers   |
 | `AI_MONTHLY_BUDGET_USD` | the API's own monthly cap                          | `5`, decision 23. Unset, the API spends nothing                                                                                        |
 | `ADMIN_EMAIL`           | the real admin, for the seed and the nightly reset | you choose it                                                                                                                          |
 | `SENTRY_DSN`            | where errors are reported; optional                | step 2.10. Unset, errors go to the logs only                                                                                           |
@@ -398,6 +411,68 @@ Rehearsed: 373 orders, 60 after a deletion, 373 again after the restore, then re
 **A dump from R2**, when the host's copies are gone: download the object from the bucket in the
 Cloudflare dashboard, then restore it as above. **A new host**: steps 2.1 to 2.6, then "Restore the
 live database". Not rehearsed.
+
+## 6. Replace a secret that may have been read
+
+Kane's decision accepts that the agents of this host can read the production secrets. If one may
+have been read, replace it, one at a time: the tunnel token first (whoever holds it can answer for
+`poke-api.kanenguyen.com` until it is replaced), then the Anthropic key, then the others. Each ends
+with a deploy of the tag in `infra/.current`, which recreates the containers whose values changed.
+While the API container is replaced, `/readyz` does not answer `200` for a few seconds, as in every
+deploy.
+
+To set one value of `infra/.env` without printing it or putting it on a command line, define this
+in your shell first:
+
+```sh
+set_value() { umask 077; NAME=$1 VALUE=$2 awk 'BEGIN { FS = OFS = "=" } $1 == ENVIRON["NAME"] { print $1 "=" ENVIRON["VALUE"]; next } { print }' infra/.env > infra/.env.next && mv infra/.env.next infra/.env; }
+```
+
+**The tunnel token.** In Cloudflare Zero Trust, **Networks > Tunnels > poke-life**, rotate the tunnel's token as
+Cloudflare's [tunnel permissions page](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/configure-tunnels/remote-tunnel-permissions/)
+says. Then `read -rs NEW && set_value TUNNEL_TOKEN "$NEW" && unset NEW`, and
+`infra/deploy.sh <tag in infra/.current>`: after the API is ready it recreates `cloudflared` with the
+new token. Check with step 2.6. The rotation in Cloudflare and `cloudflared` itself are not
+rehearsed (no agent calls Cloudflare, and a rehearsal leaves `cloudflared` off), so whether the
+public address answers between the rotation and the deploy is not known: run the two commands right
+after the rotation. The file change and its deploy are rehearsed: with only `TUNNEL_TOKEN` changed,
+the API was not recreated and `/readyz` stayed `200`.
+
+**The Anthropic key.** Not rehearsed: no agent holds a key or calls the model. In the demo's
+workspace, create a new key; `read -rs NEW && set_value ANTHROPIC_API_KEY "$NEW" && unset NEW`;
+`infra/deploy.sh <tag in infra/.current>`; then delete the old key in the console. The suggestions
+keep working throughout.
+
+**`JWT_SECRET`.**
+
+```sh
+set_value JWT_SECRET "$(openssl rand -hex 32)"
+infra/deploy.sh <tag in infra/.current>
+```
+
+Every access token signed with the old secret is refused from then on. A browser asks for a new one
+with its refresh cookie and gets it, so visitors and the admin stay signed in. Rehearsed: an access token issued before the change was refused (401), the refresh cookie got a new one (200), and the admin board accepted it (200); `/readyz` was not `200` for 1.5 s of the deploy, and `infra/.env` kept mode 600.
+
+**`POSTGRES_PASSWORD`.** The database keeps the password it had when its volume was created, so
+change it in the database first, then in the file, then deploy at once:
+
+```sh
+NEW=$(openssl rand -hex 32)
+printf "ALTER ROLE poke PASSWORD '%s';\n" "$NEW" | scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -q
+set_value POSTGRES_PASSWORD "$NEW" && unset NEW
+infra/deploy.sh <tag in infra/.current>
+```
+
+The deploy also recreates the `db` container, because its environment changed; the data stays in its
+volume. Rehearsed: 0 of 28,624 `ps` lines sampled during the change held the new password; `/readyz` stayed `200` between the change and the deploy, and was not `200` for 7.4 s of the deploy; then the admin signed in (200) and all 373 orders were there.
+
+**`SENTRY_DSN`.** Not rehearsed. In Sentry, **Settings > Client Keys (DSN)**, create a new key;
+`read -rs NEW && set_value SENTRY_DSN "$NEW" && unset NEW`; `infra/deploy.sh <tag in infra/.current>`;
+then disable the old key.
+
+**The R2 token.** Create a new token (step 2.11, item 2), write `~/.config/poke-life/r2.env` again
+(item 3), and run `infra/backup.sh`. Once it says `backup: copied … off the host`, delete the old
+token. Rehearsed against the stand-in only: a backup ran with a newly written credentials file.
 
 ## When the uptime check opens an issue
 
