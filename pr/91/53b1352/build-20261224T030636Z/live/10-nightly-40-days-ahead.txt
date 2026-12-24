@@ -1,0 +1,27 @@
+the job's date, 40 days ahead of this host's clock (the clock itself is untouched): SEED_NOW=2027-02-02T02:03:14Z
+host clock now: 2026-12-24T02:03:14Z
+$ seed sandbox orders in the 30 days before SEED_NOW (count|oldest|newest), before the job:
+0||
+$ SEED_NOW=2027-02-02T02:03:14Z infra/systemd/poke-life-job.sh reset
+ Container poke-life-rehearsal-api-run-9e8199e1c421 Creating 
+ Container poke-life-rehearsal-api-run-9e8199e1c421 Created 
+Seeded profile prod: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 7,
+  sandboxes: 1,
+  orders: 373
+}
+exit=0
+$ seed sandbox orders in the 30 days before SEED_NOW (count|oldest|newest), after the job:
+185|2027-01-03 04:50:00|2027-02-01 12:10:00
+$ catalog after the job: ingredients|products
+20|10
+$ infra/systemd/poke-life-job.sh cleanup
+ Container poke-life-rehearsal-api-run-8fe4ff2b7e3f Creating 
+ Container poke-life-rehearsal-api-run-8fe4ff2b7e3f Created 
+{"event":"sandbox_cleanup","cutoff":"2026-12-24T01:48:30.146Z","deleted":0}
+exit=0
+$ curl -s -o /dev/null -w "%{http_code}\n" 127.0.0.1:3000/api/v1/readyz
+200

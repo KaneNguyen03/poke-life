@@ -1,0 +1,9 @@
+$ printf 'EXTRA_NOTE="a value with no closing quote\n' >> infra/.env   (a line compose cannot read)
+$ infra/deploy.sh local-good
+deploy: compose cannot resolve the values of infra/.env, so nothing is deployed
+exit=1
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml config --quiet   (where to look: compose names the line; its message can quote a value of the file)
+failed to read <clone-folder>/clone/infra/.env: line 8: unterminated quoted value "a value with no closing quote
+exit=1
+$ (the line removed again) scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml config --quiet
+exit=0

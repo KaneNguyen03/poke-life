@@ -1,0 +1,17 @@
+before: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ setsid bash -c "echo \$\$ > <pidfile>; exec infra/deploy.sh local-bad" &   (deploy.sh leads its own process group, as in a terminal)
+[1]+  Done                    env -u ANTHROPIC_API_KEY -u SENTRY_DSN setsid bash -c "echo \$\$ > $pidfile; exec infra/deploy.sh local-bad" > $out 2>&1
+deploy.sh pid=1219185 pgid=1219185
+t=02:05:30 the API container runs local-bad, deploy.sh waits for it; first SIGINT to the group. running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+t=02:05:32 deploy.sh printed: 'deploy: local-bad was interrupted by SIGINT; restoring local-good'; second SIGINT to the group. running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 000
+t=02:05:32 deploy.sh has ended. Its last lines:
+ Container poke-life-rehearsal-api-1 Started 
+ Container poke-life-rehearsal-api-1 Waiting 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+t=02:05:32: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 000
+t=02:05:52: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+t=02:06:52: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml ps -a api
+NAME                        IMAGE                                           COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+poke-life-rehearsal-api-1   ghcr.io/kanenguyen03/poke-life-api:local-good   "docker-entrypoint.s…"   api       About a minute ago   Up About a minute (healthy)   127.0.0.1:3000->3000/tcp

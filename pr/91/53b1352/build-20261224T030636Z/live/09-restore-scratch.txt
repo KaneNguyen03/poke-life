@@ -1,0 +1,14 @@
+$ infra/restore.sh <scratch>/backups/<dump>
+restore: about to write <scratch>/backups/poke-2026-12-24T020236Z.dump into database poke_restore of compose project poke-life-rehearsal
+restore: database poke_restore of compose project poke-life-rehearsal now holds <scratch>/backups/poke-2026-12-24T020236Z.dump
+exit=0
+$ SELECT count(*) FROM orders  -- in poke: 373; in poke_restore: 373
+$ SELECT count(*) FROM _prisma_migrations -- in poke: 4; in poke_restore: 4
+$ infra/restore.sh <scratch>/backups/<dump>   (again, without --force)
+restore: about to write <scratch>/backups/poke-2026-12-24T020236Z.dump into database poke_restore of compose project poke-life-rehearsal
+restore: database poke_restore holds 16 tables; pass --force to replace it
+exit=1
+$ infra/restore.sh --force --database poke <scratch>/backups/<dump>   (the production database, while the API runs)
+restore: about to write <scratch>/backups/poke-2026-12-24T020236Z.dump into database poke of compose project poke-life-rehearsal
+restore: the API is running on poke; stop it first: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api
+exit=1

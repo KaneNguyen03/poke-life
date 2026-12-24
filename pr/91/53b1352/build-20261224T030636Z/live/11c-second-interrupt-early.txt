@@ -1,0 +1,13 @@
+before: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ setsid bash -c "echo \$\$ > <pidfile>; exec infra/deploy.sh local-bad" &
+[1]+  Done                    env -u ANTHROPIC_API_KEY -u SENTRY_DSN setsid bash -c "echo \$\$ > $pidfile; exec infra/deploy.sh local-bad" > $out 2>&1
+t=02:07:16.118 the API container runs local-bad; first SIGINT to the group
+t=02:07:16.486 second SIGINT sent as soon as deploy.sh printed: 'deploy: local-bad was interrupted by SIGINT; restoring local-good'
+t=02:07:16 deploy.sh has ended. Its output after the first signal:
+deploy: local-bad was interrupted by SIGINT; restoring local-good
+t=02:07:16: running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+t=02:07:47: running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+t=02:08:47: running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml ps -a api
+NAME                        IMAGE                                          COMMAND                  SERVICE   CREATED              STATUS                          PORTS
+poke-life-rehearsal-api-1   ghcr.io/kanenguyen03/poke-life-api:local-bad   "docker-entrypoint.s…"   api       About a minute ago   Up About a minute (unhealthy)   127.0.0.1:3000->3000/tcp

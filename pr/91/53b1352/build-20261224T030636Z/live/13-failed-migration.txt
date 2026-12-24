@@ -1,0 +1,33 @@
+before: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ infra/deploy.sh local-badmig   (an image whose new migration creates a table, then fails)
+exit=1
+Error: P3018
+A migration failed to apply. New migrations cannot be applied before the error is recovered from. Read more about how to resolve migration issues in a production database: https://pris.ly/d/migrate-resolve
+ERROR: division by zero
+DbError { severity: "ERROR", parsed_severity: Some(Error), code: SqlState(E22012), message: "division by zero", detail: None, hint: None, position: None, where_: None, schema: None, table: None, column: None, datatype: None, constraint: None, file: Some("int.c"), line: Some(870), routine: Some("int4div") }
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ the migration rows and the partial table:
+29990101000000_rehearsal_badmig|f|f
+rehearsal_partial
+$ infra/deploy.sh local-good   (the next deploy)
+exit=1
+Error: P3009
+migrate found failed migrations in the target database, new migrations will not be applied. Read more about how to resolve migration issues in a production database: https://pris.ly/d/migrate-resolve
+The `29990101000000_rehearsal_badmig` migration started at 2026-12-24 02:09:43.852718 UTC failed
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d poke -c "DROP TABLE rehearsal_partial"   (undo by hand what the failed migration did)
+DROP TABLE
+exit=0
+$ API_TAG=local-good scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml run --rm --no-deps api npx --no-install prisma migrate resolve --rolled-back 29990101000000_rehearsal_badmig
+Loaded Prisma config from prisma.config.ts.
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+Migration 29990101000000_rehearsal_badmig marked as rolled back.
+exit=0
+$ the migration row:
+29990101000000_rehearsal_badmig|f|t
+$ infra/deploy.sh local-good
+exit=0
+No pending migrations to apply.
+deploy: local-good is ready
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200

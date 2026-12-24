@@ -1,0 +1,126 @@
+<scratch>/sentry-live.sh: line 32: <scratch>/sentry/requests.jsonl: No such file or directory
+<scratch>/sentry-live.sh: line 33: <scratch>/sentry/connections: No such file or directory
+SENTRY_DSN: http://publickey1@127.0.0.1:<port>/7; stand-in mode: answers 200
+$ scripts/docker.sh pause poke-life-clone-9dcced-db-1   (the API's database stops answering)
+paused
+$ curl -X POST /api/v1/auth/login with a cookie, an Authorization header, CF-Connecting-IP 203.0.113.77 and {"email":"ann.visitor@example.com","password":"visitor-password-123"}
+401 304.787957s
+response: {"type":"urn:poke-life:problem:invalid-credentials","title":"Wrong email or password","status":401,"code":"INVALID_CREDENTIALS","detail":"Wrong email or password.","traceId":"f3aace06-d4f3-49ee-ad5f-5bf7e5751201"}
+$ ss -tnp   (the API process's TCP connections, right after)
+ESTAB 127.0.0.1:<ephemeral> 127.0.0.1:<db port>
+requests the stand-in received during this run: 5; connections opened to it: 5
+$ the API's log lines for the error:
+[Nest] 1262737  - 12/24/2026, 2:15:45 AM   ERROR [PaymentExpiryScheduler] payment_expiry_failed
+[Nest] 1262737  - 12/24/2026, 2:16:45 AM   ERROR [PaymentExpiryScheduler] payment_expiry_failed
+[Nest] 1262737  - 12/24/2026, 2:17:45 AM   ERROR [PaymentExpiryScheduler] payment_expiry_failed
+[Nest] 1262737  - 12/24/2026, 2:18:45 AM   ERROR [PaymentExpiryScheduler] payment_expiry_failed
+[Nest] 1262737  - 12/24/2026, 2:19:45 AM   ERROR [PaymentExpiryScheduler] payment_expiry_failed
+stopped the API
+--- the stand-in's first request in this run (the payment-expiry job's error), as received:
+{
+ "method": "POST",
+ "url": "/api/7/envelope/",
+ "headers": {
+  "host": "127.0.0.1:<port>",
+  "connection": "keep-alive",
+  "content-type": "application/x-sentry-envelope",
+  "x-sentry-auth": "Sentry sentry_version=7, sentry_key=publickey1, sentry_client=poke-life-api/2.0.0",
+  "accept": "*/*",
+  "accept-language": "*",
+  "sec-fetch-mode": "cors",
+  "user-agent": "node",
+  "accept-encoding": "gzip, deflate",
+  "content-length": "1612"
+ },
+ "envelope_header": {
+  "event_id": "d6fa6639e6564cd081f10d4f16352557",
+  "sent_at": "2026-12-24T02:15:45.945Z"
+ },
+ "item_header": {
+  "type": "event"
+ },
+ "event": {
+  "event_id": "d6fa6639e6564cd081f10d4f16352557",
+  "timestamp": "2026-12-24T02:15:45.945Z",
+  "platform": "node",
+  "level": "error",
+  "logger": "PaymentExpiryScheduler",
+  "message": {
+   "formatted": "payment_expiry_failed"
+  },
+  "exception": {
+   "values": [
+    {
+     "type": "Error",
+     "stacktrace": {
+      "frames": [
+       {
+        "function": "async vn.request",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 65,
+        "colno": 7523,
+        "in_app": false
+       },
+       {
+        "function": "async Object.singleLoader",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 65,
+        "colno": 6917,
+        "in_app": false
+       },
+       {
+        "function": "async yr.request",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 58,
+        "colno": 2425,
+        "in_app": false
+       },
+       {
+        "function": "async e.execute",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 57,
+        "colno": 815,
+        "in_app": false
+       },
+       {
+        "function": "async e.run",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 11,
+        "colno": 69220,
+        "in_app": false
+       },
+       {
+        "function": "async PrismaPgAdapter.queryRaw",
+        "filename": "../../node_modules/@prisma/adapter-pg/dist/index.mjs",
+        "lineno": 595,
+        "colno": 30,
+        "in_app": false
+       },
+       {
+        "function": "async PrismaPgAdapter.performIO",
+        "filename": "../../node_modules/@prisma/adapter-pg/dist/index.mjs",
+        "lineno": 645,
+        "colno": 22,
+        "in_app": false
+       },
+       {
+        "function": "process.processTicksAndRejections",
+        "filename": "node:internal/process/task_queues",
+        "lineno": 104,
+        "colno": 5,
+        "in_app": false
+       },
+       {
+        "function": "<anonymous>",
+        "filename": "../../node_modules/pg-pool/index.js",
+        "lineno": 45,
+        "colno": 11,
+        "in_app": false
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

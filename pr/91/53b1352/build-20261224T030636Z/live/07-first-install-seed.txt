@@ -1,0 +1,28 @@
+$ ... exec -T db psql -U poke -d poke -c "DELETE FROM users WHERE email = 'owner@example.com'"   (the first try lost its password: my ps sampler, not the job, was at fault)
+DELETE 1
+$ read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD   (here: a random value the shell holds, never printed)
+$ infra/systemd/poke-life-job.sh reset
+ Container poke-life-rehearsal-api-run-05249b6b977c Creating 
+ Container poke-life-rehearsal-api-run-05249b6b977c Created 
+Seeded profile prod: {
+  ingredients: 20,
+  products: 10,
+  recipeRows: 41,
+  users: 7,
+  sandboxes: 1,
+  orders: 373
+}
+exit=0
+ps samples taken during the seed: 152641 lines, of which hold ADMIN_PASSWORD: 0; lines naming the seed: 1079
+/sbin/docker-init -- docker-entrypoint.sh node --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+/usr/libexec/docker/cli-plugins/docker-compose compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD api node --conditions=
+docker compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD api node --conditions=@poke-life/source --disable-warning=DEP0
+node --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts
+node <scratch>/clone/scripts/dev-env.mjs --export compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD api node 
+sg docker -c docker 'compose' '-p' 'poke-life-rehearsal' '-f' '<scratch>/clone/infra/compose.prod.yml' 'run' '--rm' '--no-deps' '-e' 'SEED_PROFILE' '-e' 'ADMIN_EMAIL' '-e' 'ADMIN_PASSWORD' 'api' 'node' '--condi
+sh -c docker 'compose' '-p' 'poke-life-rehearsal' '-f' '<scratch>/clone/infra/compose.prod.yml' 'run' '--rm' '--no-deps' '-e' 'SEED_PROFILE' '-e' 'ADMIN_EMAIL' '-e' 'ADMIN_PASSWORD' 'api' 'node' '--conditions=@
+sh <scratch>/clone/scripts/docker.sh compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD api node --conditions=
+$ POST /api/v1/auth/login as owner@example.com with ADMIN_PASSWORD
+200
+$ same with a wrong password
+401

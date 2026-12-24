@@ -1,0 +1,46 @@
+before: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ setsid infra/deploy.sh local-bad &   (its own process group, as a terminal runs it)
+[1]+  Done                    env -u ANTHROPIC_API_KEY -u SENTRY_DSN setsid infra/deploy.sh local-bad > $out 2>&1
+t=02:03:58 the API container runs local-bad; first SIGINT to the group: running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+/bin/bash: line 35: kill: (-1212914) - No such process
+t=02:04:31 deploy.sh printed: ; second SIGINT to the group: running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+/bin/bash: line 39: kill: (-1212914) - No such process
+deploy.sh exit=0
+--- deploy.sh output:
+ Container poke-life-rehearsal-db-1 Running 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-run-ddb1f6d3c28a Creating 
+ Container poke-life-rehearsal-api-run-ddb1f6d3c28a Created 
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+
+4 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+npm notice
+npm notice New major version of npm available! 11.20.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+ Container poke-life-rehearsal-db-1 Running 
+ Container poke-life-rehearsal-api-1 Recreate 
+ Container poke-life-rehearsal-api-1 Recreated 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-1 Starting 
+ Container poke-life-rehearsal-api-1 Started 
+ Container poke-life-rehearsal-api-1 Waiting 
+ Container poke-life-rehearsal-db-1 Waiting 
+ Container poke-life-rehearsal-db-1 Healthy 
+t=02:04:51 20 s after it ended: running: ghcr.io/kanenguyen03/poke-life-api:local-bad running; infra/.current: local-good; readyz: 503
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml ps -a api
+NAME                        IMAGE                                          COMMAND                  SERVICE   CREATED          STATUS                             PORTS
+poke-life-rehearsal-api-1   ghcr.io/kanenguyen03/poke-life-api:local-bad   "docker-entrypoint.s…"   api       53 seconds ago   Up 53 seconds (health: starting)   127.0.0.1:3000->3000/tcp
+--- my two kills missed (setsid forked, so $! was not deploy.sh); deploy.sh ran on by itself and ended:
+ Container poke-life-rehearsal-api-1 Healthy 
+deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200

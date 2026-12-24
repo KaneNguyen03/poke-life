@@ -1,0 +1,28 @@
+before: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+$ setsid bash -c "echo \$\$ > <pidfile>; exec infra/deploy.sh local-slowmig" &   (its new migration runs SELECT pg_sleep(60))
+[1]+  Done                    env -u ANTHROPIC_API_KEY -u SENTRY_DSN setsid bash -c "echo \$\$ > $pidfile; exec infra/deploy.sh local-slowmig" > $out 2>&1
+t=02:10:33 the migration has started: 29990101000000_rehearsal_slowmig|f|f; SIGINT to the group
+t=02:10:34 deploy.sh has ended; its last lines:
+ Container poke-life-rehearsal-db-1 Healthy 
+ Container poke-life-rehearsal-api-1 Healthy 
+deploy: local-slowmig was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+migration row: 29990101000000_rehearsal_slowmig|f|f
+$ infra/deploy.sh local-good   (the next deploy)
+exit=1
+  its error: Timed out trying to acquire a postgres advisory lock (SELECT pg_advisory_lock(72707369))
+$ the sessions still running a query in poke (state|query), while the interrupted one holds the lock:
+active|SELECT pg_advisory_lock(72707369)
+active|SELECT pg_sleep(60);
+t=02:11:34 the interrupted session has ended; migration row: 29990101000000_rehearsal_slowmig|t|f
+$ infra/deploy.sh local-good
+exit=0
+deploy: local-good is ready
+$ API_TAG=local-good scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml run --rm --no-deps api npx --no-install prisma migrate resolve --rolled-back 29990101000000_rehearsal_slowmig   (its SQL changed nothing, so: rolled back)
+Error: P3012
+exit=1
+$ infra/deploy.sh local-good
+exit=0
+deploy: local-good is ready
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200
+  P3012: Migration `29990101000000_rehearsal_slowmig` cannot be rolled back because it is not in a failed state.

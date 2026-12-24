@@ -1,0 +1,13 @@
+SENTRY_DSN: http://publickey1@127.0.0.1:<port>/7; stand-in mode: never answers
+$ scripts/docker.sh stop poke-life-clone-9dcced-db-1   (the API's database goes away)
+stopped
+$ curl -X POST /api/v1/auth/login with a cookie, an Authorization header, CF-Connecting-IP 203.0.113.77 and {"email":"ann.visitor@example.com","password":"visitor-password-123"}
+500 0.095021s
+response: {"type":"urn:poke-life:problem:internal","title":"Internal error","status":500,"code":"INTERNAL","detail":"An unexpected error occurred.","traceId":"937645a2-7e35-4061-841a-ec461bc73181"}
+$ ss -tnp   (the API process's TCP connections, right after)
+ESTAB 127.0.0.1:<ephemeral> 127.0.0.1:<stand-in port>
+started poke-life-clone-9dcced-db-1 again
+requests the stand-in received during this run: 1; connections opened to it: 1
+$ the API's log lines for the error:
+[Nest] 1280717  - 12/24/2026, 2:21:18 AM   ERROR [ProblemFilter] traceId=937645a2-7e35-4061-841a-ec461bc73181
+stopped the API

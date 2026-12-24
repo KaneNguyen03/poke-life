@@ -1,0 +1,85 @@
+$ node --test infra/test/
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (594.967456ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (582.379821ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (822.12085ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (73.326412ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (20.931152ms)
+✔ infra/backup.sh (2107.558926ms)
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (3.561118ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (237.154911ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (205.145922ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (217.677918ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (221.655677ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (198.671045ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (235.632471ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (266.996619ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (527.777721ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (218.913238ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (255.998223ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (225.978235ms)
+  ✔ refuses when it cannot search the tracked files (217.778998ms)
+  ✔ refuses when compose cannot resolve the values (24.084431ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (24.32507ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (222.972356ms)
+  ✔ matches a value as text, not as a pattern (241.756509ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (3549.441742ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (431.718917ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (379.458617ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (337.301793ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (480.912939ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1630.308145ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (52.062501ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (80.429249ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (52.171381ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (60.504137ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (62.153416ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (39.433185ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (44.746344ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (392.260452ms)
+▶ release.yml publishes only a v<number>.<number>.<number> tag on main
+  ✔ checks the tag before it builds, logs in or pushes (1.298839ms)
+  ✔ passes v1.2.3 on a commit of main (main) (6.840437ms)
+  ✔ passes v10.0.12 on a commit of main (old) (7.422957ms)
+  ✔ fails vnext, saying the form (4.134199ms)
+  ✔ fails v1.2, saying the form (3.099438ms)
+  ✔ fails v1.2.3-rc.1, saying the form (2.670199ms)
+  ✔ fails v1.2.3.4, saying the form (2.566159ms)
+  ✔ fails version1.2.3, saying the form (2.962639ms)
+  ✔ fails v1.x.3, saying the form (3.693959ms)
+  ✔ fails v1.2.3 on a commit that is not on main, saying so (7.177517ms)
+✔ release.yml publishes only a v<number>.<number>.<number> tag on main (44.811823ms)
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (20.647673ms)
+  ✔ with --force, drops that database, creates it again and restores the dump into it (25.433951ms)
+  ✔ says which database of which project it is about to write, before it writes (20.500152ms)
+  ✔ writes a scratch database by default, never the production one (22.516911ms)
+  ✔ restores into an existing database with no tables without dropping it (19.286873ms)
+  ✔ refuses the production database while the API runs on it, even with --force (12.380835ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (20.073113ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (16.392593ms)
+✔ infra/restore.sh (160.453899ms)
+▶ .github/workflows/uptime.yml, while off
+  ✔ has one job, which runs only when the repository variable UPTIME_ENABLED is true (1.916ms)
+  ✔ starts on its schedule every 15 minutes or by hand, never on a push or a pull request (0.41748ms)
+  ✔ asks for reading the runs of its workflow and for writing issues, and nothing else (0.34284ms)
+✔ .github/workflows/uptime.yml, while off (4.856318ms)
+▶ .github/workflows/uptime.yml, once on
+  ✔ passes and calls GitHub for nothing when /readyz and the web root answer 200 (10.171876ms)
+  ✔ fails, but opens no issue, on a first failure (11.755875ms)
+  ✔ opens no issue when the run before was not a failure: skipped while off, or cancelled (34.272587ms)
+  ✔ opens one issue after two failures in a row, naming what failed (15.927794ms)
+  ✔ opens no second issue while the first one is open (13.419995ms)
+✔ .github/workflows/uptime.yml, once on (86.293567ms)
+ℹ tests 59
+ℹ suites 8
+ℹ pass 59
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9800.543786
+exit=0

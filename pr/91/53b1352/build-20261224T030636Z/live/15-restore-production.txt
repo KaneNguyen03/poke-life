@@ -1,0 +1,18 @@
+before: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200; orders in poke: 373
+$ (a loss to undo) DELETE FROM orders WHERE created_at > now() - interval '10 days'
+orders in poke: 60
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api
+ Container poke-life-rehearsal-api-1 Stopping 
+ Container poke-life-rehearsal-api-1 Stopped 
+exit=0
+$ infra/restore.sh --force --database poke <scratch>/backups/<dump>
+restore: about to write <scratch>/backups/poke-2026-12-24T020236Z.dump into database poke of compose project poke-life-rehearsal
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/poke-2026-12-24T020236Z.dump
+exit=0
+orders in poke: 373
+$ infra/deploy.sh local-good   (the tag infra/.current reads: migrates the restored database, starts the API, waits)
+exit=0
+4 migrations found in prisma/migrations
+No pending migrations to apply.
+deploy: local-good is ready
+after: running: ghcr.io/kanenguyen03/poke-life-api:local-good running; infra/.current: local-good; readyz: 200

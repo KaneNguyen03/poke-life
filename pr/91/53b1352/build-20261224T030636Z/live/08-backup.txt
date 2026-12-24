@@ -1,0 +1,21 @@
+$ POKE_BACKUP_DIR=<scratch>/backups POKE_R2_CREDENTIALS=<scratch>/r2.env CURL_CA_BUNDLE=<stand-in cert> infra/backup.sh
+backup: wrote <scratch>/backups/poke-2026-12-24T020203Z.dump (175881 bytes)
+backup: copied poke-2026-12-24T020203Z.dump off the host
+exit=0
+$ ls -l <scratch>/backups; stat -c %a <scratch>/backups
+total 172
+-rw------- 1 ubuntu ubuntu 175881 Dec 24 02:02 poke-2026-12-24T020203Z.dump
+700
+$ the stand-in R2 received:
+{"method":"PUT","url":"/rehearsal-bucket/poke-life/poke-2026-12-24T020203Z.dump","bytes":175881,"sha256":"f65979eda95c9470a3159dba057a152ecfc550594330891e1fccce30e3dc5e98","x-amz-content-sha256":"f65979eda95c9470a3159dba057a152ecfc550594330891e1fccce30e3dc5e98","authorization":"AWS4-HMAC-SHA256 Credential=<R2_ACCESS_KEY_ID>/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<64 hex>","tls":"TLSv1.3"}
+sha256 of the local dump: f65979eda95c9470a3159dba057a152ecfc550594330891e1fccce30e3dc5e98
+$ ps -eo args= taken by the stand-in while the copy was open: 377 lines; holding R2_SECRET_ACCESS_KEY: 0; R2_ACCESS_KEY_ID: 0; the bucket: 2; the curl line:
+curl --silent --show-error --fail --config -
+$ (again, from a shell whose command text holds no credential, bucket or endpoint) infra/backup.sh
+backup: wrote <scratch>/backups/poke-2026-12-24T020236Z.dump (175881 bytes)
+backup: copied poke-2026-12-24T020236Z.dump off the host
+exit=0
+total 172
+-rw------- 1 ubuntu ubuntu 175881 Dec 24 02:02 poke-2026-12-24T020236Z.dump
+{"method":"PUT","url":"/<R2_BUCKET>/poke-life/poke-2026-12-24T020236Z.dump","bytes":175881,"sha256":"041ec4719dc3259f62ef1d881348a6498a36c53a921eb54581bded71fc2351bd","x-amz-content-sha256":"041ec4719dc3259f62ef1d881348a6498a36c53a921eb54581bded71fc2351bd","authorization":"AWS4-HMAC-SHA256 Credential=<R2_ACCESS_KEY_ID>/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<64 hex>","tls":"TLSv1.3"}
+ps -eo args= taken by the stand-in while this copy was open: 397 lines; holding R2_SECRET_ACCESS_KEY: 0; R2_ACCESS_KEY_ID: 0; R2_BUCKET: 0; R2_ENDPOINT: 0; curl lines: curl --silent --show-error --fail --config -

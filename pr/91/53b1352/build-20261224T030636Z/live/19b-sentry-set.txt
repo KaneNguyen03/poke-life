@@ -1,0 +1,134 @@
+SENTRY_DSN: http://publickey1@127.0.0.1:<port>/7; stand-in mode: answers 200
+$ scripts/docker.sh stop poke-life-clone-9dcced-db-1   (the API's database goes away)
+stopped
+$ curl -X POST /api/v1/auth/login with a cookie, an Authorization header, CF-Connecting-IP 203.0.113.77 and {"email":"ann.visitor@example.com","password":"visitor-password-123"}
+500 0.137660s
+response: {"type":"urn:poke-life:problem:internal","title":"Internal error","status":500,"code":"INTERNAL","detail":"An unexpected error occurred.","traceId":"f5c8a631-58c5-491c-a260-9fcb116c8e33"}
+$ ss -tnp   (the API process's TCP connections, right after)
+ESTAB 127.0.0.1:<ephemeral> 127.0.0.1:<stand-in port>
+started poke-life-clone-9dcced-db-1 again
+requests the stand-in received during this run: 1; connections opened to it: 1
+$ the API's log lines for the error:
+[Nest] 1274816  - 12/24/2026, 2:20:29 AM   ERROR [ProblemFilter] traceId=f5c8a631-58c5-491c-a260-9fcb116c8e33
+stopped the API
+--- the one request the stand-in received, as sent (body split into its three envelope lines):
+{
+ "method": "POST",
+ "url": "/api/7/envelope/",
+ "headers": {
+  "host": "127.0.0.1:<port>",
+  "connection": "keep-alive",
+  "content-type": "application/x-sentry-envelope",
+  "x-sentry-auth": "Sentry sentry_version=7, sentry_key=publickey1, sentry_client=poke-life-api/2.0.0",
+  "accept": "*/*",
+  "accept-language": "*",
+  "sec-fetch-mode": "cors",
+  "user-agent": "node",
+  "accept-encoding": "gzip, deflate",
+  "content-length": "1491"
+ },
+ "envelope_header": {
+  "event_id": "4072d1b54d954c4796d048a3a088e459",
+  "sent_at": "2026-12-24T02:20:29.866Z"
+ },
+ "item_header": {
+  "type": "event"
+ },
+ "event": {
+  "event_id": "4072d1b54d954c4796d048a3a088e459",
+  "timestamp": "2026-12-24T02:20:29.866Z",
+  "platform": "node",
+  "level": "error",
+  "logger": "ProblemFilter",
+  "message": {
+   "formatted": "traceId=f5c8a631-58c5-491c-a260-9fcb116c8e33"
+  },
+  "exception": {
+   "values": [
+    {
+     "type": "PrismaClientKnownRequestError",
+     "stacktrace": {
+      "frames": [
+       {
+        "function": "async AuthController.login",
+        "filename": "../../node_modules/@nestjs/core/router/router-proxy.js",
+        "lineno": 6,
+        "colno": 17,
+        "in_app": false
+       },
+       {
+        "function": "async AuthController.login",
+        "filename": "src/modules/auth/auth.controller.ts",
+        "lineno": 61,
+        "colno": 42,
+        "in_app": true
+       },
+       {
+        "function": "async AuthService.login",
+        "filename": "src/modules/auth/auth.service.ts",
+        "lineno": 70,
+        "colno": 22,
+        "in_app": true
+       },
+       {
+        "function": "async a",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 99,
+        "colno": 6921,
+        "in_app": false
+       },
+       {
+        "function": "process.processTicksAndRejections",
+        "filename": "node:internal/process/task_queues",
+        "lineno": 104,
+        "colno": 5,
+        "in_app": false
+       },
+       {
+        "function": "vn.request",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 65,
+        "colno": 7636,
+        "in_app": false
+       },
+       {
+        "function": "vn.handleAndLogRequestError",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 65,
+        "colno": 7929,
+        "in_app": false
+       },
+       {
+        "function": "vn.handleRequestError",
+        "filename": "../../node_modules/@prisma/client/runtime/client.js",
+        "lineno": 65,
+        "colno": 8640,
+        "in_app": false
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "after_last_newline": ""
+}
+--- fields of the event:
+event_id, exception, level, logger, message, platform, timestamp
+exception.values[0] fields: type, stacktrace; frame fields: function, filename, lineno, colno, in_app
+header names: accept, accept-encoding, accept-language, connection, content-length, content-type, host, sec-fetch-mode, user-agent, x-sentry-auth
+--- what the request holds of what the visitor sent and of the environment (count of occurrences in the whole request, headers included):
+  ann.visitor@example.com: 0
+  ann.visitor: 0
+  visitor-password-123: 0
+  cookie-value-sent-by-the-visitor: 0
+  poke_rt: 0
+  token-value-sent-by-the-visitor: 0
+  Bearer: 0
+  203.0.113.77: 0
+  "email": 0
+  "password": 0
+  the value of DATABASE_URL: 0
+  the value of WEB_ORIGINS: 0
+  the value of POKE_DB_NAME: 0
+  the clone's path: 0; the home folder: 0
