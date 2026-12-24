@@ -524,7 +524,7 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 
 #### 7.4.7 Photos
 
-- **The photos are AI-generated** (decision 15). All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. As the design brief asks, the app says so in its footer on every page inside the app shell (the route error page is drawn outside it, with neither header nor footer) ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section.
+- **The photos are AI-generated** (decision 15). All ten dish photos were generated with an AI image model; they are not photographs of food a restaurant made. As the design brief asks, the app says so in its footer on every page inside the app shell (the route error page is drawn outside it, with neither header nor footer) ("Dish photos are AI-generated." and "Ảnh món ăn được tạo bằng AI."), the repository's `README.md` says so under "Credits", and so does this section. The share image (§7.4.11) shows the Classic Salmon photo, and the description that travels with a link to the site carries the footer's sentence, "Dish photos are AI-generated.", where Kane chose to put it (decision 26).
 - **One style.** Shot straight from above on a light stone surface (decision 16); the design brief adds a square 1024 × 1024 source, one dish centred in a speckled off-white bowl or plate, a light grey table, and nothing crossing the rim. A photo that does not match is not used.
 - **Every product has one** (design brief). The ten seeded products each have their own photo, named by the product slug.
 
@@ -593,6 +593,11 @@ Kane chose the mark on 2026-12-24 (decision 24). He had written "mà sao cái po
   - the favicon: the letter alone, in the light `brand` on every ground. It has a 16 px drawing on a 16 grid, so that the stem, the ring and the counter fall on whole pixels, and the 40-grid letter serves 32 and 48 px and the 180 px home-screen icon, which sits on an opaque `canvas` square. That icon is new: Kane saw the letter at 16, 32 and 48 px on a transparent ground, and is shown the home-screen icon in plan PR 21c's captures.
 - **Smallest sizes:** the full mark from 32 px; the header draws it at 32 px below 1024 px and at 36 px from 1024 px. Below 32 px the food no longer holds and only the letter is used, and at 16 px only the 16 px drawing.
 - **The lockup:** the mark, an 8 px gap, and "Poke Life" in Fraunces 650 with `--tracking-snug`, as the header sets them (§7.4.6). The words are never drawn into the mark, and the mark is hidden from assistive technology.
+- **The share image** (decision 26): the picture a chat or a feed shows for a link to the site. It is 1200 × 630 px on `canvas`.
+  - It holds the Classic Salmon photo at 392 px, cut as `ProductPhoto` cuts it (a circle at the bowl's rim, `scale(calc(1.03 / 0.73))`, `--shadow-photo` under it, §7.4.7). Behind it to the upper right is the menu hero's mango shape in `accent`, and under it the light lockup at 330 px.
+  - Everything that matters sits in the middle 630 × 630 px (x 285 to 915), because some previews show only that square.
+  - It carries no words but the name. Its description carries the photo note (§7.4.7).
+  - Its source is `docs/design/logo/share.html`, and its file is `apps/web/public/share.png` (plan PR 21d).
 - **Contrast:** the letter is held to 3:1 against its ground, as the main action's shape is. The food's edge is its outline in light mode and its fill in dark mode (§7.4.3). Pairs inside the drawing, such as the outline on the salmon (3.79:1) and the fat lines on the salmon (2.15:1), are the ingredient drawings' kind of use and have no minimum.
 - The drawn bowl, `BowlMark` (`mark-bowl` in the reference's `drawings.svg`, §7.4.8), stays the drawing of a product without a photo (§7.4.7). It is no longer the header's mark.
 
@@ -806,10 +811,11 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
 
 - The web is served by a Cloudflare Worker with static assets, not Vercel or Cloudflare Pages, and every merge to `main` deploys it. The API stays behind the Cloudflare Tunnel, and Kane deploys it (§11.3).
 
-**Decided by Kane on 2026-12-24** (decisions 24 and 25)
+**Decided by Kane on 2026-12-24** (decisions 24, 25 and 26)
 
 - The mark is the letter p whose bowl is a poke bowl (§7.4.11). Asked "Chọn mẫu logo nào cho poke-life v2?", Kane picked "Mẫu 2, chữ p có cái tô".
 - In dark mode the mark's food has no outline (§7.4.11). Asked "Logo trên nền tối: bỏ viền nâu quanh miếng cá và chiếc lá, hay giữ viền?", Kane picked "B, bỏ viền".
+- The share image is the bowl on the mango shape with the name (§7.4.11), and the note that the dish photos are AI-generated goes in its description (§7.4.7). Asked "Ảnh chia sẻ link của poke-life dùng mẫu nào?", Kane picked "Mẫu 2, tô poke". Asked "Nếu dùng mẫu có ảnh món ăn: ghi "ảnh món ăn do AI tạo" ở đâu?", he picked "Trong dòng mô tả dưới ảnh".
 
 **Still open**
 
