@@ -27,6 +27,11 @@ after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 
 const STAND_IN = `#!/usr/bin/env bash
 printf '%s\\n' "\${*:6}" >> "$0.calls"
+if [[ "\${*:6}" == "exec -T db pg_isready -U poke -q" ]]; then
+  down=$(cat "$0.down" 2>/dev/null || echo "\${STAND_IN_DB_DOWN:-0}")
+  echo $((down - 1)) > "$0.down"
+  ((down <= 0)) || exit 2
+fi
 [[ "\${*:6}" == "exec -T db pg_dump -U poke -d poke --format=custom" ]] && printf '%s' '${DUMP}'
 exit 0
 `;
@@ -396,5 +401,66 @@ describe('infra/backup.sh', () => {
     const none = await backup(checkout({ current: '' }), { POKE_BACKUP_DIR: temp('backups-') });
     assert.equal(none.status, 1);
     assert.match(none.stderr, /infra\/\.current names no deployed tag/);
+  });
+
+  it('uploads a rehearsal dump under the rehearsal project, never under poke-life/', async () => {
+    const backups = temp('backups-');
+    const run = await backup(checkout({ current: 'local-good' }), {
+      POKE_BACKUP_DIR: backups,
+      POKE_R2_CREDENTIALS: good(),
+      CURL_CA_BUNDLE: r2.cert,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const [name] = dumpsIn(backups);
+    assert.match(name, /^poke-life-rehearsal-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/);
+    assert.equal(r2.uploads.at(-1).url, `/${BUCKET}/poke-life-rehearsal/${name}`);
+  });
+
+  it('refuses a copy deadline that is not a number of seconds, and keeps the dump', async () => {
+    const backups = temp('backups-');
+    const run = await backup(checkout(), {
+      POKE_BACKUP_DIR: backups,
+      POKE_R2_CREDENTIALS: credentials([
+        `R2_ENDPOINT=${endpoint}`,
+        `R2_BUCKET=${BUCKET}`,
+        `R2_ACCESS_KEY_ID=${ACCESS_KEY}`,
+        `R2_SECRET_ACCESS_KEY=${SECRET_KEY}`,
+        'R2_COPY_DEADLINE_SECONDS=soon',
+      ]),
+      CURL_CA_BUNDLE: r2.cert,
+    });
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /made no off-host copy: R2_COPY_DEADLINE_SECONDS in .* is not a number of seconds$/m,
+    );
+    assert.equal(dumpsIn(backups).length, 1);
+  });
+
+  it('leaves alone a file whose name holds an impossible date, and still backs up', async () => {
+    const backups = temp('backups-');
+    writeFileSync(join(backups, 'poke-life-2026-02-30T023000Z.dump'), 'not a real day');
+    writeFileSync(join(backups, 'poke-life-2025-03-31T023000Z.dump'), 'an old one');
+    const run = await backup(checkout(), {
+      POKE_BACKUP_DIR: backups,
+      POKE_R2_CREDENTIALS: good(),
+      CURL_CA_BUNDLE: r2.cert,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(readdirSync(backups).includes('poke-life-2026-02-30T023000Z.dump'));
+    assert.equal(dumpsIn(backups).length, 3);
+  });
+
+  it('waits for the database to answer before it dumps, as after a boot', async () => {
+    const backups = temp('backups-');
+    const run = await backup(checkout(), {
+      POKE_BACKUP_DIR: backups,
+      POKE_R2_CREDENTIALS: good(),
+      CURL_CA_BUNDLE: r2.cert,
+      STAND_IN_DB_DOWN: '1',
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(run.seconds >= 5, `it ran ${run.seconds} s`);
+    assert.equal(dumpsIn(backups).length, 1);
   });
 });

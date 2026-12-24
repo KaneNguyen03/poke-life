@@ -30,7 +30,7 @@ rotate() {
   for ((i = ${#files[@]} - 1; i >= 0; i--)); do
     name=${files[i]##*/}
     day=${name:${#project}+1:10}
-    week=$(date -u -d "$day" +%G-W%V)
+    week=$(date -u -d "$day" +%G-W%V 2>/dev/null) || continue
     keep=
     if ((${#days[@]} < DAILY)) && [[ " ${days[*]} " != *" $day "* ]]; then
       days+=("$day")
@@ -42,6 +42,15 @@ rotate() {
     fi
     [[ -n $keep ]] || rm -- "${files[i]}"
   done
+}
+
+wait_for_db() {
+  local try
+  for ((try = 1; try <= 36; try++)); do
+    compose exec -T db pg_isready -U poke -q >/dev/null 2>&1 && return 0
+    sleep 5
+  done
+  fail "the database did not answer for 3 minutes, so nothing is dumped"
 }
 
 copy_off_host() {
@@ -85,6 +94,7 @@ chmod 700 "$backups"
 
 file=$backups/$project-$(date -u +%Y-%m-%dT%H%M%SZ).dump
 trap 'rm -f -- "$file.partial"' EXIT
+wait_for_db
 compose exec -T db pg_dump -U poke -d poke --format=custom >"$file.partial"
 mv -- "$file.partial" "$file"
 echo "backup: wrote $file ($(stat -c %s "$file") bytes)"
