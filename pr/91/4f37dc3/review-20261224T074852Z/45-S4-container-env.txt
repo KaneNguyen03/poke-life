@@ -1,0 +1,4 @@
+the hashing container's environment, read with docker inspect by another session: NEW=<value> lines=1
+[1]+  Done                    NEW=$DUMMY API_TAG=$(cat infra/.current) $S/bin/clean $D compose -p poke-life-rehearsal -f infra/compose.prod.yml run --rm --no-deps -e NEW api node -e "require('argon2').hash(process.env.NEW, { type: 2 }).then(() => setTimeout(() => {}, 4000))" > /dev/null 2>&1
+same image, timing of the hash step alone:
+$argon2id$v=19$m=65536,t=3,p=4$ in 1.50 s

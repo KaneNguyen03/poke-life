@@ -1,0 +1,48 @@
+deploy: local-qa91b is ready
+  orders: 373
+poke size: 106 MB
+data fs: size=400MB used=273MB free=128MB
+backup: wrote <scratch>/rot/disk/poke-life-rehearsal-2026-12-24T<time>Z.dump (40824837 bytes)
+ Container poke-life-rehearsal-api-1 Stopped 
+poke before: tables=17 orders=373 users=7 products=10 order_events=1434 ballast=1000000 orders_md5=527ff47f2e27 databases=[poke]
+== --force --database poke, with free space smaller than the database
+restore: about to write <scratch>/rot/disk/poke-life-rehearsal-2026-12-24T073333Z.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_20261224073350; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_20261224073350"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/rot/disk/poke-life-rehearsal-2026-12-24T073333Z.dump
+exit=0
+data fs: used=374MB free=27MB
+poke after: tables=17 orders=373 users=7 products=10 order_events=1434 ballast=1000000 orders_md5=527ff47f2e27 databases=[poke poke_before_20261224073350]
+-- db log:
+db container: running restarts=0
+
+== a second restore before step 8 dropped the kept copy (27 MB free)
+poke before: tables=17 orders=373 users=7 products=10 order_events=1434 ballast=1000000 orders_md5=527ff47f2e27 databases=[poke poke_before_20261224073350]
+restore: about to write <scratch>/rot/disk/poke-life-rehearsal-2026-12-24T073333Z.dump into database poke of compose project poke-life-rehearsal
+pg_restore: error: COPY failed for table "qa_ballast": ERROR:  could not extend file "base/17061/17219" with FileFallocate(): No space left on device
+HINT:  Check free disk space.
+CONTEXT:  COPY qa_ballast, line 241779
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1
+data fs: used=400MB free=0MB
+poke after: tables=17 orders=373 users=7 products=10 order_events=1434 ballast=1000000 orders_md5=527ff47f2e27 databases=[poke poke_before_20261224073350 poke_incoming]
+-- db log:
+db-1  | 2026-12-24 07:34:21.545 UTC [682] ERROR:  could not extend file "base/17061/17219" with FileFallocate(): No space left on device
+db-1  | 2026-12-24 07:34:23.005 UTC [62] ERROR:  could not write blocks 3..3 in file "base/16724/1247": No space left on device
+db container: running restarts=0
+
+== with the disk full: deploy (runbook step 6) and a write the site would make
+deploy: local-qa91b is ready
+readyz=200
+{"label":"disk-full","sandboxStatus":500,"code":"INTERNAL"}
+== recovery: drop the leftover poke_incoming
+WARNING:  terminating connection because of crash of another server process
+DETAIL:  The postmaster has commanded this server process to roll back the current transaction and exit, because another server process exited abnormally and possibly corrupted shared memory.
+HINT:  In a moment you should be able to reconnect to the database and repeat your command.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
+exit=2
+data fs: used=400MB free=1MB
+poke now: poke does not answer; databases: psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?

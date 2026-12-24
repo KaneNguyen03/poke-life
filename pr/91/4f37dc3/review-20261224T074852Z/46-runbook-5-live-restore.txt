@@ -1,0 +1,27 @@
+backups folder before: poke-life-rehearsal-2026-12-24T071638Z.dump 
+the dump to restore (step 4's <dump>): poke-life-rehearsal-2026-12-24T071638Z.dump
+== step 1: not rehearsed (no timer installed)
+== step 2: infra/backup.sh
+backup: wrote <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T073046Z.dump (61196415 bytes)
+backup: copied poke-life-rehearsal-2026-12-24T073046Z.dump off the host
+exit=0
+backups folder after step 2: poke-life-rehearsal-2026-12-24T073046Z.dump 
+== step 3
+ Container poke-life-rehearsal-api-1 Stopped 
+== step 4: infra/restore.sh --force --database poke <the dump chosen above>
+restore: cannot read <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T071638Z.dump
+exit=1
+== a deletion first, as the runbook's rehearsal did: orders now 375
+== step 4 again with a copy of that dump
+exit=0
+restore: about to write <scratch>/backups/good.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_20261224073111; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_20261224073111"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/good.dump
+== step 5 (optional): $P -d poke -c 'DELETE FROM refresh_tokens'
+== step 6
+deploy: local-qa91b is ready
+readyz=200 orders=375 admin sign-in (new password, set after the dump)=401 (password of the dump's day)=200
+== step 7: not rehearsed
+== step 8: $P -d postgres -c 'DROP DATABASE "poke_before_20261224073111"'
+exit=0
+after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=9851e017ec1f databases=[poke poke_before_20261224072853 poke_restore]

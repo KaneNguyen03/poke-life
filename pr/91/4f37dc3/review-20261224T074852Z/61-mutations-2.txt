@@ -1,0 +1,16 @@
+B1 | no max-time on the copy | infra/backup.sh | check=infra | exit=1 | KILLED | failing tests:;gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump; ℹ fail 1 
+B2 | no connect-timeout | infra/backup.sh | check=infra | exit=0 | SURVIVED |  ℹ fail 0 
+B3 | object key always under poke-life/ | infra/backup.sh | check=infra | exit=0 | SURVIVED |  ℹ fail 0 
+B4 | default credentials file without the project | infra/backup.sh | check=infra | exit=1 | KILLED | failing tests:;leaves production's folder, credentials and key prefix alone on a rehearsal run with every default; ℹ fail 1 
+B5 | default folder without the project | infra/backup.sh | check=infra | exit=1 | KILLED | failing tests:;leaves production's folder, credentials and key prefix alone on a rehearsal run with every default; ℹ fail 1 
+B6 | file name without the project | infra/backup.sh | check=infra | exit=1 | KILLED | failing tests:;leaves production's folder, credentials and key prefix alone on a rehearsal run with every default; ℹ fail 1 
+B7 | deadline value not validated | infra/backup.sh | check=infra | exit=0 | SURVIVED |  ℹ fail 0 
+B8 | default deadline 5 h instead of 30 min | infra/backup.sh | check=infra | exit=1 | KILLED | failing tests:;fails, and keeps the dump, when the copy itself fails; ℹ fail 1 
+syntax error at -e line 1, near "-}"
+Execution of -e aborted due to compilation errors.
+J3 | reset without its random admin password | NOT APPLIED
+U1 | backup unit without a start timeout | infra/systemd/poke-life-backup.service | check=infra | exit=0 | SURVIVED |  ℹ fail 0 
+S1 | frames of files that do not exist kept | apps/api/src/modules/ops/sentry-logger.ts | check=unit-ops | exit=1 | KILLED | × send no line of an error's message shaped like a frame, which is what the review's probe threw 9ms;FAIL  |unit| src/modules/ops/ops.test.ts > the frames of a report > send no line of an error's message shaped like a frame, which is what the review's probe threw; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+S2 | any text kept as a function name | apps/api/src/modules/ops/sentry-logger.ts | check=unit-ops | exit=1 | KILLED | × send no line of an error's message shaped like a frame, which is what the review's probe threw 43ms;FAIL  |unit| src/modules/ops/ops.test.ts > the frames of a report > send no line of an error's message shaped like a frame, which is what the review's probe threw; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+S3 | any DSN key accepted | apps/api/src/modules/ops/sentry-logger.ts | check=unit-ops | exit=1 | KILLED | × says so once at start, starts, and sends nothing with SENTRY_DSN https://%@sentry.example.com/1 235ms;FAIL  |unit| src/modules/ops/ops.test.ts > error reports without a usable SENTRY_DSN > says so once at start, starts, and sends nothing with SENTRY_DSN https://%@sentry.example.com/1; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+J3 | reset's fallback admin password is a fixed word, not random | infra/systemd/poke-life-job.sh | check=infra | exit=1 | KILLED | failing tests:; ℹ fail 1 

@@ -1,0 +1,29 @@
+ Container poke-life-rehearsal-api-1 Stopped 
+poke before: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=76e9963fe7cc databases=[poke poke_restore]
+
+== --force --database poke not-a-dump.dump
+restore: about to write <scratch>/backups/not-a-dump.dump into database poke of compose project poke-life-rehearsal
+pg_restore: error: input file does not appear to be a valid archive (too short?)
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1
+poke after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=76e9963fe7cc databases=[poke poke_restore]
+
+== --force --database poke truncated.dump
+restore: about to write <scratch>/backups/truncated.dump into database poke of compose project poke-life-rehearsal
+pg_restore: error: could not read from input file: end of file
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1
+poke after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=76e9963fe7cc databases=[poke poke_restore]
+
+== --force --database poke good.dump, SIGINT to its group 3 s into the load
+SIGINT to the group at 07:19:10.120
+restore exit=130
+restore's group ended at 07:19:10.901
+restore: about to write <scratch>/backups/good.dump into database poke of compose project poke-life-rehearsal
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+poke after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=76e9963fe7cc databases=[poke poke_restore]
+sessions on any *_incoming: 0
+
+== infra/deploy.sh, then GET /products
+deploy: local-qa91b is ready
+readyz=200 products=10

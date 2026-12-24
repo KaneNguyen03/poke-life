@@ -1,0 +1,26 @@
+== leftovers: a poke_incoming with a table, and two poke_before_* from earlier runs
+before: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=9851e017ec1f databases=[poke poke_before_20261224072506 poke_before_20261224072748 poke_incoming poke_restore]
+restore: about to write <scratch>/backups/good.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/good.dump
+exit=0
+after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=9851e017ec1f databases=[poke poke_before_20261224072506 poke_before_20261224072748 poke_before_20261224072820 poke_restore]
+
+== a dump that loads but holds no tables
+905 bytes
+restore: about to write <scratch>/backups/no-tables.dump into database poke of compose project poke-life-rehearsal
+restore: <scratch>/backups/no-tables.dump holds no tables
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1
+after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=9851e017ec1f databases=[poke poke_before_20261224072506 poke_before_20261224072748 poke_before_20261224072820 poke_restore qa_empty_src]
+
+== a dump older than the image's migrations (the ai migration taken out)
+restore: database qa_old_src of compose project poke-life-rehearsal now holds <scratch>/backups/good.dump
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/older-schema.dump
+poke: migrations=3 ai_usage=f
+Applying migration `20261220151712_ai`
+The following migration(s) have been applied:
+All migrations have been successfully applied.
+deploy: local-qa91b is ready
+poke after deploy: migrations=4 ai_usage=t readyz=200 products=10
+after: tables=17 orders=375 users=9 products=10 order_events=1436 ballast=1500000 orders_md5=9851e017ec1f databases=[poke poke_before_20261224072506 poke_before_20261224072748 poke_before_20261224072820 poke_before_20261224072853 poke_restore qa_empty_src qa_old_src]
