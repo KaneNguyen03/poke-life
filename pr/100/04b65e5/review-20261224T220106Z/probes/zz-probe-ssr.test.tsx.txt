@@ -1,0 +1,45 @@
+import { appendFileSync } from 'node:fs';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { test, vi } from 'vitest';
+import { I18nProvider, useI18n } from './shared/i18n/i18n.js';
+
+function Show() {
+  const { t, locale } = useI18n();
+  return (
+    <p>
+      {locale}:{t('slot.customer')}
+    </p>
+  );
+}
+
+test('probe: I18nProvider rendered without a DOM', () => {
+  const errors: string[] = [];
+  const warns: string[] = [];
+  vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => {
+    errors.push(a.map(String).join(' '));
+  });
+  vi.spyOn(console, 'warn').mockImplementation((...a: unknown[]) => {
+    warns.push(a.map(String).join(' '));
+  });
+  let thrown = '';
+  let markup = '';
+  let string = '';
+  try {
+    markup = renderToStaticMarkup(
+      <I18nProvider initialLocale="vi">
+        <Show />
+      </I18nProvider>,
+    );
+    string = renderToString(
+      <I18nProvider>
+        <Show />
+      </I18nProvider>,
+    );
+  } catch (error) {
+    thrown = String(error);
+  }
+  appendFileSync(
+    process.env.PROBE_SSR_OUT ?? 'probe-ssr.jsonl',
+    `${JSON.stringify({ label: process.env.PROBE_LABEL, typeofDocument: typeof document, typeofWindow: typeof window, markup, string, thrown, errors, warns })}\n`,
+  );
+});

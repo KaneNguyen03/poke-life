@@ -1,0 +1,15 @@
+--- clone/reports/probe/flow-noclick.probe.ts	2026-12-24 20:49:13.140689582 +0000
++++ clone/reports/probe/flow-noclick-vi-browser.probe.ts	2026-12-24 20:49:13.140795742 +0000
+@@ -92,6 +92,12 @@
+   return { split, outside, sideways: page.scrollWidth - page.clientWidth };
+ }
+ 
++test.use({ locale: 'vi-VN' });
++test.beforeEach(async ({ page }) => {
++  await page.addInitScript(() => {
++    if (localStorage.getItem('poke-locale') === null) localStorage.setItem('poke-locale', 'en');
++  });
++});
+ test.describe(
+   'AI bowl suggestions in the builder',
+   { annotation: { type: 'allure.label.feature', description: 'AI suggestions' } },

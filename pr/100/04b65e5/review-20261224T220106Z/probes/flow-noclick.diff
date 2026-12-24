@@ -1,0 +1,31 @@
+--- clone/e2e/ai-suggest.spec.ts	2026-12-24 20:36:03.003015050 +0000
++++ clone/reports/probe/flow-noclick.probe.ts	2026-12-24 20:49:13.140689582 +0000
+@@ -1,5 +1,5 @@
+ import type { Locator, Page } from '@playwright/test';
+-import { expect, test } from './fixtures';
++import { expect, test } from '../../e2e/fixtures';
+ 
+ const SUGGEST = '/api/v1/ai/bowl-suggestions';
+ const isSuggest = (url: URL) => url.pathname === SUGGEST;
+@@ -155,21 +155,6 @@
+       ).json()) as Ingredient[];
+       const slugs = new Map(catalog.map(({ id, slug }) => [id, slug]));
+       const items = second.locator('li[data-slug]');
+-      for (const [language, name] of [
+-        ['vi', 'nameVi'],
+-        ['en', 'nameEn'],
+-      ] as const) {
+-        await page
+-          .getByRole('group', { name: /Language|Ngôn ngữ/ })
+-          .getByRole('button', { name: language })
+-          .click();
+-        await expect(items).toHaveText(
+-          chosen?.items.map(
+-            ({ ingredientId, portions }) =>
+-              `${catalog.find(({ id }) => id === ingredientId)?.[name] ?? ''}${portions > 1 ? ` ×${String(portions)}` : ''}`,
+-          ) ?? [],
+-        );
+-      }
+       expect(
+         await items.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.slug)),
+       ).toEqual(chosen?.items.map(({ ingredientId }) => slugs.get(ingredientId)));

@@ -1,0 +1,20 @@
+--- fixtures.orig.ts	2026-12-24 20:49:24.298320226 +0000
++++ fixtures.probe.ts	2026-12-24 20:49:24.321654700 +0000
+@@ -239,9 +239,16 @@
+ }
+ 
+ export const test = base.extend<{ shop: Shop }>({
+-  page: async ({ page }, use) => {
++  page: async ({ page, context }, use, testInfo) => {
+     trackJoinedSockets(page);
++    if (process.env.PROBE_FLOW) await (await import('../reports/probe/recorder')).injectRecorder(context);
+     await use(page);
++    if (process.env.PROBE_FLOW) {
++      const { collect } = await import('../reports/probe/recorder');
++      const { appendFileSync } = await import('node:fs');
++      for (const each of context.pages())
++        appendFileSync(process.env.PROBE_FLOW, `${JSON.stringify({ title: testInfo.title, file: testInfo.file, url: each.url(), rec: await collect(each).catch(() => null) })}\n`);
++    }
+   },
+   extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+     await use({ ...extraHTTPHeaders, 'cf-connecting-ip': visitorAddress(testInfo) });

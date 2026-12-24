@@ -1,0 +1,226 @@
+== mutant timeout (21:40:43, load 5.39)
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+    -    document.documentElement.lang = locale;
+    +    setTimeout(() => {
+    +      document.documentElement.lang = locale;
+    +    }, 0);
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.2s)
+     ✓  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.2s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.5s)
+     ✓  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.2s)
+       - Expected  - 1
+       -     "lang": "vi",
+       - Expected  - 1
+       -     "lang": "vi",
+     2 failed
+     2 passed (21.2s)
+         2     +     "lang": "en",
+         2     -     "lang": "vi",
+== mutant effect (21:41:12, load 6.87)
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+    -  useLayoutEffect,
+    +  useEffect,
+    -  useLayoutEffect(() => {
+    +  useEffect(() => {
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (3.2s)
+     ✓  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.2s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.1s)
+     ✓  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (1.8s)
+       - Expected  - 1
+       -     "lang": "vi",
+       - Expected  - 1
+       -     "lang": "vi",
+     2 failed
+     2 passed (20.1s)
+         2     +     "lang": "en",
+         2     -     "lang": "vi",
+== mutant stored-in-effect (21:41:35, load 6.38)
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+    +  useEffect,
+    -    () => initialLocale ?? storedLocale() ?? preferredLocale(navigator.languages),
+    +    () => initialLocale ?? preferredLocale(navigator.languages),
+    +  useEffect(() => {
+    +    const stored = storedLocale();
+    +    if (initialLocale === undefined && stored !== null) setLocaleState(stored);
+    +  }, [initialLocale]);
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.7s)
+     ✘  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.7s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.5s)
+     ✘  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.3s)
+       - Expected  - 4
+       -     "heading": "Tự làm bát poke của bạn",
+       -     "lang": "vi",
+       -     "heading": "Tự làm bát poke của bạn",
+       -     "lang": "vi",
+       - Expected  - 4
+       -     "heading": "Build your bowl",
+       -     "lang": "en",
+       -     "heading": "Build your bowl",
+       -     "lang": "en",
+       - Expected  - 4
+       -     "heading": "Tự làm bát poke của bạn",
+       -     "lang": "vi",
+       -     "heading": "Tự làm bát poke của bạn",
+       -     "lang": "vi",
+       - Expected  - 4
+       -     "heading": "Build your bowl",
+       -     "lang": "en",
+       -     "heading": "Build your bowl",
+       -     "lang": "en",
+     4 failed
+         4     +     "heading": "Build your bowl",
+         4     +     "heading": "Tự làm bát poke của bạn",
+         4     +     "lang": "en",
+         4     +     "lang": "vi",
+         4     -     "heading": "Build your bowl",
+         4     -     "heading": "Tự làm bát poke của bạn",
+== mutant heading-late (21:41:59, load 6.68)
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+    -import { useReducer } from 'react';
+    +import { useEffect, useReducer, useState } from 'react';
+    +  const [late, setLate] = useState(false);
+    +  useEffect(() => {
+    +    setLate(true);
+    +  }, []);
+    -        <h1>{t('bowl.title')}</h1>
+    +        <h1>{late ? t('bowl.title') : 'Build your bowl'}</h1>
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.4s)
+     ✓  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (1.8s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.1s)
+     ✓  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (1.7s)
+       - Expected  - 2
+       -     "heading": "Tự làm bát poke của bạn",
+       -     "heading": "Tự làm bát poke của bạn",
+       - Expected  - 2
+       -     "heading": "Tự làm bát poke của bạn",
+       -     "heading": "Tự làm bát poke của bạn",
+     2 failed
+     2 passed (17.8s)
+         4     +     "heading": "Build your bowl",
+         4     -     "heading": "Tự làm bát poke của bạn",
+== mutant constant-vi (21:42:22, load 6.41)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+    -    document.documentElement.lang = locale;
+    +    document.documentElement.lang = 'vi';
+   playwright exit 1
+     ✓  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.5s)
+     ✘  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (12.0s)
+     ✓  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (1.8s)
+     ✘  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (11.9s)
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "vi"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "vi"
+     2 failed
+     2 passed (36.0s)
+== mutant html-vi-effect (21:43:00, load 6.24)
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+    -<html lang="en">
+    +<html lang="vi">
+    -  useLayoutEffect,
+    +  useEffect,
+    -  useLayoutEffect(() => {
+    +  useEffect(() => {
+   playwright exit 1
+     ✓  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (4.6s)
+     ✘  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.2s)
+     ✓  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (2.5s)
+     ✘  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (3.1s)
+       - Expected  - 1
+       -     "lang": "en",
+       - Expected  - 1
+       -     "lang": "en",
+     2 failed
+     2 passed (23.7s)
+         2     +     "lang": "vi",
+         2     -     "lang": "en",
+== mutant raf (21:43:31, load 8.10)
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+    -    document.documentElement.lang = locale;
+    +    requestAnimationFrame(() => {
+    +      document.documentElement.lang = locale;
+    +    });
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (1.8s)
+     ✓  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (2.1s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (3.4s)
+     ✓  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (3.0s)
+       - Expected  - 1
+       -     "lang": "vi",
+       - Expected  - 1
+       -     "lang": "vi",
+     2 failed
+     2 passed (20.3s)
+         2     +     "lang": "en",
+         2     -     "lang": "vi",
+== mutant no-lang (21:43:56, load 8.22)
+ 1 file changed, 4 deletions(-)
+    -  useLayoutEffect,
+    -  useLayoutEffect(() => {
+    -    document.documentElement.lang = locale;
+    -  }, [locale]);
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (12.7s)
+     ✓  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (1.9s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (11.6s)
+     ✓  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (1.8s)
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "en"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "en"
+     2 failed
+     2 passed (38.2s)
+== mutant browser-lang (21:44:40, load 7.77)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+    -    document.documentElement.lang = locale;
+    +    document.documentElement.lang = preferredLocale(navigator.languages);
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (11.9s)
+     ✘  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (11.6s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (12.4s)
+     ✘  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (14.2s)
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "en"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "vi"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "en"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "vi"
+     4 failed
+mutants done
+== mutant deps-empty (21:46:01, load 5.88)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+    -  }, [locale]);
+    +  }, []);
+   playwright exit 1
+     ✘  1 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (13.3s)
+     ✘  2 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (13.7s)
+     ✘  3 [chromium] › e2e/header.spec.ts:311:9 › header › vi chosen in a en-US browser (12.8s)
+     ✘  4 [chromium] › e2e/header.spec.ts:311:9 › header › en chosen in a vi-VN browser (12.5s)
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "en"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "vi"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "en"
+         - Expect "toHaveAttribute" locator('html') with timeout 10000ms
+         - waiting for locator('html')
+              - unexpected value "vi"
+     4 failed
+mutants done

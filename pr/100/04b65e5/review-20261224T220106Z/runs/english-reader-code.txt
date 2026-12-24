@@ -1,0 +1,29 @@
+$ grep -rn "addEventListener(.storage\|onstorage\|\"storage\"" apps/web/src
+apps/web/src/features/cart/cart-store.ts:177:    window.addEventListener('storage', (event) => {
+(exit 0)
+
+$ sed -n 249,256p apps/web/src/features/ai-suggest/SuggestPanel.tsx
+          </form>
+          <Status answer={answer} open={open} />
+          {cards.length > 0 && askedIn !== locale ? (
+            <p className={QUIET_LINE}>
+              {t('ai.otherLanguage', { language: t(`ai.language.${askedIn}`) })}
+            </p>
+          ) : null}
+          {cards.length > 0 && building ? (
+
+              className={`${cardClass()} flex flex-col items-start gap-3 p-4 sm:p-5`}
+            >
+              <h3 lang={askedIn} className="font-display text-lg font-semibold tracking-snug">
+                {suggestion.name}
+              </h3>
+              {fallback ? (
+                <span data-field="fallback" className={slotBadgeClass}>
+                  {t('ai.fallback')}
+                </span>
+              ) : null}
+              {fallback ? null : (
+                <p lang={askedIn} className="text-sm text-muted">
+                  {suggestion.reason}
+                </p>
+              )}
