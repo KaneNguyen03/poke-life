@@ -134,13 +134,14 @@ Not rehearsed: no agent pushes a tag or an image.
 ### 2.5 The first deploy
 
 ```sh
-git fetch --tags origin && git checkout <tag>
-infra/deploy.sh <tag>
+git fetch --tags origin && git checkout <tag> && infra/deploy.sh <tag>
 curl -s -o /dev/null -w '%{http_code}\n' 127.0.0.1:3000/api/v1/readyz
 cat infra/.current
 ```
 
-You see `deploy: <tag> is ready`, then `200`, then `<tag>`. Rehearsed with `local-good`.
+You see `deploy: <tag> is ready`, then `200`, then `<tag>`. The first line is one chain, so a fetch
+or checkout that fails deploys nothing. Rehearsed with `local-good` (the deploy; the checkout of a tag
+is not rehearsed).
 
 During its migration step, the database password is on the command line of Prisma's schema engine
 for a fraction of a second (`--datasource {"url":"postgresql://poke:<password>@db:5432/poke"}`),
@@ -269,7 +270,8 @@ you otherwise, so look after a night you care about.
 Not rehearsed: no unit was installed, enabled or started on this host. `systemd-analyze --user
 verify` passes on the six files once the checkout exists, and the rehearsal ran each command they
 run by hand: the cleanup, the backup, and the reset with its date 40 days ahead (the seed sandbox
-held 0 orders in that date's last 30 days before it, and 185 after). The reset takes that date from
+held 0 orders in that date's last 30 days before it, and 183 after, in the latest rehearsal, of
+`4f37dc38` on 24 December 2026). The reset takes that date from
 `SEED_NOW`, a switch for the rehearsal only: no unit, script or step of this page sets it.
 
 ### 2.10 Sentry (optional)
@@ -323,8 +325,10 @@ mode 600 into a folder of mode 700 outside the checkout (`POKE_BACKUP_DIR` moves
 newest copy of each of the last 7 days and of each of the last 4 weeks, and copies the new dump to
 R2 with `curl --aws-sigv4` over TLS only. The credentials go to `curl` on its standard input, so no
 command line holds them. A copy that has not finished after 30 minutes is stopped (a line
-`R2_COPY_DEADLINE_SECONDS=<seconds>` in the credentials file changes that); a seed-only dump is about
-180 KB, and one under heavy demo use about 20 MB. Without the credentials file, or when the copy
+`R2_COPY_DEADLINE_SECONDS=<seconds>` in the credentials file changes that; set above about 30
+minutes, it runs into the backup service's own limit of 35 minutes, which stops the job first). A
+seed-only dump is about 180 KB; one with about 400,000 order events, a reviewer's synthetic rows and
+not demo use, was about 20 MB. Without the credentials file, or when the copy
 fails or passes its deadline, it keeps the dump, fails, and says so.
 
 Each compose project has its own folder, file names, credentials file and key prefix, named after
@@ -364,10 +368,11 @@ and prints `requests=200 failed=0 p50_ms=… p95_ms=… max_ms=…`. Design §12
 2. Tag the release on `main` and wait for the `Release` workflow's `publish` job.
 3. Make sure no other deploy runs: the script has no lock, and two runs at once race on the
    containers and on `infra/.current`. `ps -ef | grep '[d]eploy.sh'` prints nothing.
-4. Bring the checkout to the release, so its scripts and `infra/compose.prod.yml` match the image:
-   `git fetch --tags origin && git checkout <tag>`. Not rehearsed.
-5. `infra/deploy.sh <tag>`. You see `deploy: <tag> is ready`; `/readyz` answers `200`;
-   `infra/.current` reads `<tag>`.
+4. Bring the checkout to the release, so its scripts and `infra/compose.prod.yml` match the image,
+   and deploy it, in one chain, so a fetch or checkout that fails deploys nothing:
+   `git fetch --tags origin && git checkout <tag> && infra/deploy.sh <tag>`. You see
+   `deploy: <tag> is ready`; `/readyz` answers `200`; `infra/.current` reads `<tag>`. The checkout of
+   a tag is not rehearsed.
 
 When it says `deploy: compose cannot resolve the values of infra/.env, so nothing is deployed`,
 nothing changed. Run `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config
@@ -467,32 +472,80 @@ says which: `restore: database poke of compose project poke-life now holds <dump
    The second command lists no unit; a job that still runs shows `activating`, so wait and run it
    again. Not rehearsed: no timer is installed on this host.
 
-2. `infra/backup.sh`, a copy of the database as it is now. You see `backup: wrote …`.
+2. Back up the database as it is now, into a folder of its own:
+
+   ```sh
+   POKE_BACKUP_DIR=~/.local/state/poke-life/before-restore infra/backup.sh
+   ```
+
+   You see `backup: wrote ~/.local/state/poke-life/before-restore/poke-life-<date>.dump …`. A folder
+   of its own, because the rotation keeps only the newest dump of each UTC day, and the nightly dump,
+   made at 02:30 Ho Chi Minh City time, carries the UTC day before, so a backup into the usual folder
+   can delete the dump that step 5 restores.
+
 3. `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml stop api`. While the API runs,
    `restore.sh` refuses the database `poke`.
-4. `infra/restore.sh --force --database poke <dump>`. You see `restore: about to write …`, then the
-   name the old data is kept under with the command that drops it, and last `… now holds <dump>`. If
-   the last line says `is unchanged`, `poke` is as it was: go on with step 6, and look at the dump.
-5. Optional: sign everyone out. The dump holds the refresh tokens of its day, so a session that
+4. Check the disk and the sessions:
+
+   ```sh
+   $P -d postgres -c "SELECT pg_size_pretty(pg_database_size('poke'))"
+   df -h "$(scripts/docker.sh info --format '{{.DockerRootDir}}')"
+   $P -d postgres -c "SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = 'poke'"
+   ```
+
+   The first prints the size of `poke`. The `Avail` of the second must be more than twice that,
+   because the old data stays beside the new until step 10. Both share that disk with the live
+   database, so if it fills during the load, the load stops and the site's writes fail too (it
+   answers 500) until space is freed. The third lists nothing. A line there is a session still open
+   on `poke`, such as a timer's job you did not wait for or a `psql` of your own: end it, or end every
+   one with `$P -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'poke'"`,
+   and run the third command again.
+
+5. `infra/restore.sh --force --database poke <dump>`. You see `restore: about to write …`, then the
+   name the old data is kept under with the command that drops it, and last `… now holds <dump>`.
+   Then list the databases, also after a last line that says `is unchanged`, and when the script
+   ends with no last line, as an interrupt in its last second can leave it:
+
+   ```sh
+   $P -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE 'poke%' ORDER BY 1"
+   ```
+
+   A `poke_before_<UTC time>` of this run means `poke` holds the dump; none means `poke` is as it
+   was. A `poke_incoming` is a load that did not finish; drop it:
+   `$P -d postgres -c 'DROP DATABASE "poke_incoming" WITH (FORCE)'`. If `poke` is as it was, go on
+   with step 8, and look at the dump.
+
+6. Optional: sign everyone out. The dump holds the refresh tokens of its day, so a session that
    signed out or was revoked after the dump works again until it expires (30 days).
    `$P -d poke -c 'DELETE FROM refresh_tokens'` ends every session, the admin's included (`$P` is
    the `psql` prefix set under "Check a backup").
-6. `infra/deploy.sh <tag in infra/.current>`: it applies the migrations newer than the dump, starts
+7. If you replaced the admin password (section 6) after the day of the dump, run section 6's admin
+   step again now, before step 8 starts the API: the dump brought back the old password's hash, so
+   until then the old password is the one that works. Step 6 and that step end sessions by their
+   refresh token; an access token already issued still works for up to 15 minutes after its refresh
+   token is gone.
+8. `infra/deploy.sh <tag in infra/.current>`: it applies the migrations newer than the dump, starts
    the API and waits. You see `deploy: <tag> is ready` and `200`.
-7. `systemctl --user start poke-life-{cleanup,backup,reset}.timer`. Not rehearsed.
-8. Once the site checks out, drop the old data with the command step 4 printed:
-   `$P -d postgres -c 'DROP DATABASE "poke_before_<UTC time>"'`.
+9. `systemctl --user start poke-life-{cleanup,backup,reset}.timer`. Not rehearsed.
+10. Once the site checks out, drop the old data with the command step 5 printed:
+    `$P -d postgres -c 'DROP DATABASE "poke_before_<UTC time>"'`.
 
 While the API is stopped, the uptime check (step 2.12) fails; a restore that keeps it stopped for
 more than 15 minutes can make two checks in a row fail, and it then opens its issue. Close the issue once the
 site answers again.
 
-Rehearsed on a database with a 1.5-million-row table added, so that a load lasted long enough to
-interrupt. A file that is not a dump, a dump cut in half, and an interrupt 2 s into a load each left
-`poke` with the same tables, row counts and order checksum, and ended on `is unchanged`; after them
-`infra/deploy.sh` was ready and `GET /api/v1/products` gave the 10 products. Then steps 2 to 6 and
-8: 63 orders after a deletion, 373 after the restore, `ready`, the admin signed in, and the old data
-was dropped. Steps 1 and 7 were not rehearsed: no timer is installed on this host.
+Rehearsed on 24 December 2026, on a database with a 1.5-million-row table added so that a load
+lasted long enough to interrupt: a file that is not a dump, a dump cut in half, and an interrupt 2 s
+into a load each left `poke` with the same tables, row counts and order checksum, and ended on
+`is unchanged`; after them `infra/deploy.sh` was ready and `GET /api/v1/products` gave the 10
+products. Then steps 2 to 8 and 10 as written, with a dump of the same UTC day as step 2's: after
+step 2 the usual folder still held that dump, and step 5 restored it. Step 4 listed a session left
+open on purpose, which the `pg_terminate_backend` command ended. A `poke_incoming` left on purpose was
+listed and dropped. With the admin password replaced after the dump, the restore brought back the old
+one, step 7 set the new one again, and after step 8 the old password was refused (401) and the new
+one accepted (200). Steps 1 and 9 were not rehearsed: no timer is installed on this host. A restore
+run with a session still open on `poke`, skipping step 4, made Postgres restart, and ended on
+`is unchanged`.
 
 **A dump from R2**, when the host's copies are gone: download the object from the bucket in the
 Cloudflare dashboard, then restore it as above. **A new host**: steps 2.1 to 2.6, then "Restore the
@@ -566,19 +619,22 @@ then disable the old key.
 its container's environment, so it is replaced like the others, with a new password used nowhere
 else. Deleting the admin row and running step 2.7 again would also delete every chat message the
 admin sent, so set the new password's hash in place, made by the release image's own `argon2`, and
-end the admin's sessions:
+end the admin's sessions. While the hash is made, for a second or two, the new password is in the
+hashing container's environment, readable with `docker inspect`, as step 2.7 says of the seed.
 
 ```sh
 read -rs NEW && export NEW
 HASH=$(API_TAG=$(cat infra/.current) scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml run --rm --no-deps -e NEW api \
   node -e "require('argon2').hash(process.env.NEW, { type: 2 }).then((hash) => process.stdout.write(hash))") &&
-  printf "UPDATE users SET password_hash = '%s' WHERE email = '%s' AND role = 'ADMIN';\nDELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE email = '%s');\n" \
+  printf "UPDATE users SET password_hash = '%s' WHERE email = lower('%s') AND role = 'ADMIN';\nDELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE email = lower('%s'));\n" \
     "$HASH" '<admin email>' '<admin email>' |
   scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -d poke -v ON_ERROR_STOP=1
 unset NEW HASH
 ```
 
-You see `UPDATE 1` and `DELETE <n>`. Sign in at `/admin` with the new password. Rehearsed: `UPDATE 1`, `DELETE 2`, then sign-in 200 with
+You see `UPDATE 1` and `DELETE <n>`. Sign in at `/admin` with the new password. `UPDATE 0` means no
+admin has that email: the seed stores it in lower case, as `lower()` here does, so check the address
+and run it again. Rehearsed: `UPDATE 1`, `DELETE 2`, then sign-in 200 with
 the new password and 401 with the old one.
 
 **The R2 token.** Create a new token (step 2.11, item 2), write `~/.config/poke-life/r2.env` again
