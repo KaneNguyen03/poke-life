@@ -93,7 +93,7 @@ test('src/common allowed every module in the rule only fails on its row', async 
   assert.equal(problems.length, 1);
   assert.match(
     problems[0] ?? '',
-    /^`src\/common`: .* the lint rule says \| `src\/common` \| shared ports \| yes \| `config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai` \| no \|$/,
+    /^`src\/common`: .* the lint rule says \| `src\/common` \| shared ports \| yes \| `config`, `prisma`, `logger`, `http`, `auth`, `users`, `demo`, `catalog`, `orders`, `payments`, `realtime`, `chat`, `stats`, `ai`, `ops` \| no \|$/,
   );
 });
 

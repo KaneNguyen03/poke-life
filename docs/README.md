@@ -57,4 +57,6 @@ fix PR adds the planted case for the bug it fixes ([the rule](quality/README.md#
 
 ## Operations
 
-Added by plan PR 21b (`docs/runbook.md`: DNS move, first install, deploy and rollback, restore).
+| Document | What it holds |
+| --- | --- |
+| [Runbook](runbook.md) | What Kane runs, in order: the DNS move, the first install, a deploy, a rollback and a restore, each step marked rehearsed or not |
