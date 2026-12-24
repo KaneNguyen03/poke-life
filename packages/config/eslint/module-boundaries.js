@@ -18,6 +18,7 @@ const EDGES = {
   chat: ['realtime', 'demo'],
   stats: ['demo'],
   ai: ['catalog'],
+  ops: [],
 };
 
 /** Modules that may import `@poke-life/domain`. */
