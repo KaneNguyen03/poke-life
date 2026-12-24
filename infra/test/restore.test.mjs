@@ -32,6 +32,18 @@ if [[ $args == "ps --status running --services" ]]; then
   exit 0
 fi
 [[ $args =~ \\ -d\\ ([a-z0-9_]+)\\  ]] && in=\${BASH_REMATCH[1]}
+if [[ -n \${STAND_IN_SLOW_ON-} && $sql == *"$STAND_IN_SLOW_ON"* ]]; then
+  : > "$0.slow"
+  node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); setTimeout(() => process.exit(0), 2000);" || exit $?
+fi
+if [[ -n \${STAND_IN_FAIL_ON-} && $sql == *"\${STAND_IN_FAIL_ON%:*}"* ]]; then
+  seen=$(( $(cat "$0.seen" 2>/dev/null || echo 0) + 1 ))
+  echo "$seen" > "$0.seen"
+  if [[ $seen == "\${STAND_IN_FAIL_ON##*:}" ]]; then
+    echo "ERROR:  stand-in refused this statement" >&2
+    exit 1
+  fi
+fi
 if [[ ! -f $db/$in ]]; then
   echo "connection to database \\"$in\\" failed" >&2
   exit 2
@@ -59,6 +71,7 @@ if [[ $args == "exec -T db pg_restore "* ]]; then
   exit 0
 fi
 case $sql in
+  *"FROM pg_stat_activity"*) echo "\${STAND_IN_SESSIONS:-0}" ;;
   *"FROM pg_database WHERE datname = '"*)
     name=\${sql#*datname = \\'}
     [[ -f $db/\${name%\\'} ]] && echo 1 || echo 0
@@ -282,5 +295,93 @@ describe('infra/restore.sh', () => {
       encoding: 'utf8',
     });
     assert.match(missing.stderr, /^restore: cannot read \/nonexistent\/poke\.dump$/m);
+  });
+
+  it('refuses, before it writes, while a session is open on the database it would replace', () => {
+    const run = restore(['--force', '--database', 'poke'], {
+      databases: { poke: OLD_ROWS },
+      standIn: { sessions: '1' },
+    });
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /^restore: 1 session\(s\) are open on poke, and a rename with a session open is refused; end them first: .*pg_terminate_backend/m,
+    );
+    assert.deepEqual(run.writes, []);
+    assert.deepEqual(run.databases, { poke: OLD_ROWS });
+  });
+
+  it('refuses a scratch database left from an earlier run unless --force is passed', () => {
+    const left = restore(['--database', 'poke_scratch'], {
+      databases: { poke_scratch_incoming: 'orders 1\n' },
+    });
+    assert.equal(left.status, 1);
+    assert.match(
+      left.stderr,
+      /^restore: database poke_scratch_incoming is left from an earlier run; pass --force to replace it, or drop it: /m,
+    );
+    assert.deepEqual(left.writes, []);
+    const forced = restore(['--force', '--database', 'poke_scratch'], {
+      databases: { poke_scratch_incoming: 'orders 1\n' },
+    });
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.deepEqual(forced.databases, {
+      poke_scratch: 'orders 7\norders 8\norders 9\nusers 5\nusers 6\n',
+    });
+  });
+
+  it('says so when it cannot drop its scratch database after a failed load', () => {
+    const run = restore(['--force', '--database', 'poke'], {
+      databases: { poke: OLD_ROWS },
+      dump: 'not a dump\n',
+      standIn: { fail_on: 'DROP DATABASE IF EXISTS "poke_incoming":2' },
+    });
+    assert.notEqual(run.status, 0);
+    assert.match(
+      run.stderr,
+      /^restore: the scratch database poke_incoming could not be dropped; drop it: scripts\/docker\.sh compose -p poke-life -f infra\/compose\.prod\.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_incoming" WITH \(FORCE\)'$/m,
+    );
+    assert.equal(lastLine(run.stderr), UNCHANGED_POKE);
+    assert.equal(run.databases.poke, OLD_ROWS);
+  });
+
+  it('ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap', async () => {
+    const dir = checkout({ databases: { poke: OLD_ROWS } });
+    const child = spawn(
+      'bash',
+      [join(dir, 'infra/restore.sh'), '--force', '--database', 'poke', join(dir, 'poke.dump')],
+      {
+        detached: true,
+        env: environment({ slow_on: "datname = 'poke_before_" }),
+      },
+    );
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    const ended = new Promise((done) => child.on('close', (status) => done(status)));
+    for (let waited = 0; !existsSync(join(dir, 'scripts/docker.sh.slow')); waited += 50) {
+      assert.ok(waited < 10_000, 'the report never asked');
+      await sleep(50);
+    }
+    process.kill(-child.pid, 'SIGINT');
+    const status = await ended;
+    const run = stateOf(dir, { status, stdout, stderr });
+    assert.equal(run.status, 0);
+    assert.equal(run.databases.poke, 'orders 7\norders 8\norders 9\nusers 5\nusers 6\n');
+    assert.equal(
+      lastLine(run.stdout),
+      'restore: database poke of compose project poke-life now holds <checkout>/poke.dump',
+    );
+  });
+
+  it('refuses a database name longer than 41 characters, which its scratch and kept names would outgrow', () => {
+    const run = restore(['--database', 'a'.repeat(42)]);
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /is not a database name of at most 41 lower-case letters, digits and _$/m,
+    );
+    assert.deepEqual(run.calls, []);
   });
 });
