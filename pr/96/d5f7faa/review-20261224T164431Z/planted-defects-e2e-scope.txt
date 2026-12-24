@@ -1,0 +1,17 @@
+##[group]Run eval "$EXTRACT_PLANTED"
+eval "$EXTRACT_PLANTED"
+scope=evals/planted/e2e-scope.mjs
+[ -f /tmp/planted-base/evals/planted/e2e-scope.mjs ] && scope=/tmp/planted-base/evals/planted/e2e-scope.mjs
+node "$scope" --root . --event "$EVENT" --base "$BASE_SHA" \
+  --cases evals/planted/cases --cases /tmp/planted-base/evals/planted/cases \
+  2>&1 >> "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+grep -qxE 'run=[01]' "$GITHUB_OUTPUT" || { echo "::error::e2e-scope decided nothing (no run=0 or run=1)"; exit 1; }
+
+  BASE_SHA: 1d6f360541ab8d06799297dab5bf4025d62d9010
+  BASE_REF: main
+  EVENT: pull_request
+##[endgroup]
+planted: runner and case definitions from 1d6f360541ab8d06799297dab5bf4025d62d9010, product paths from 1d6f360541ab8d06799297dab5bf4025d62d9010
+e2e-scope: skipped, no build: nothing an e2e case rests on changed (5 paths: documentation; guards, QA scripts and the dev-env test)
+planted-defects-e2e job 159572554513 on d5f7faab: conclusion success; step 4 'Only on a PR that changes an e2e case or a path the e2e cases rest on' success; steps 5-10 (npm ci, Chromium, DB reset, the runner, summary, upload) skipped.
+Local repeat: node evals/planted/e2e-scope.mjs --root . --event pull_request --base origin/main --cases evals/planted/cases -> the same line, run=0
