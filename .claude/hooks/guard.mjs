@@ -70,7 +70,9 @@ const KEY_FILES = [
 ];
 const NOT_KEY_FILES = /(\.env\.example|\.pub)$/;
 const LISTS_VARIABLES = /^(printenv|export|declare|typeset)$/;
-const ENVIRON_FILE = /^<?\/proc\/[^/]+\/environ$/;
+const ENVIRON_FILE = /^(\d*<)?\/proc\/[^/]+\/environ$/;
+const REDIRECTION = /^\d*[<>]/;
+const REDIRECTION_ALONE = /^\d*[<>]+-?$/;
 
 const API = {
   merge: {
@@ -440,7 +442,7 @@ function readsKeyFile(cmd) {
 
 function printsEnvironment({ raw }) {
   if (raw.some((w) => ENVIRON_FILE.test(w))) return true;
-  const named = raw.map((w) => (basename(w) === 'env' ? 'env' : w));
+  const named = withoutRedirections(raw).map((w) => (basename(w) === 'env' ? 'env' : w));
   const [first, ...args] = withoutPrefixes(named);
   const at = named.indexOf('env');
   if (first === undefined)
@@ -456,6 +458,9 @@ function printsEnvironment({ raw }) {
       ))
   );
 }
+
+const withoutRedirections = (words) =>
+  words.filter((w, i) => !REDIRECTION.test(w) && !REDIRECTION_ALONE.test(words[i - 1] ?? ''));
 
 function shellScript(args) {
   let i = 0;
