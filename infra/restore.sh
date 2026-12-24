@@ -29,7 +29,7 @@ done
 (($# == 1)) || fail "$USAGE"
 dump=$1
 [[ -f $dump && -r $dump ]] || fail "cannot read $dump"
-[[ $database =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || fail "$database is not a database name of lower-case letters, digits and _"
+[[ $database =~ ^[a-z_][a-z0-9_]{0,40}$ ]] || fail "$database is not a database name of at most 41 lower-case letters, digits and _"
 
 infra=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$infra")
@@ -47,22 +47,58 @@ sql() {
   compose exec -T db psql -U poke -d "$in" -v ON_ERROR_STOP=1 -qtA -c "$@"
 }
 
-echo "restore: about to write $dump into database $database of compose project $project"
+exists() {
+  [[ $(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$1'") == 1 ]]
+}
+
+tables_in() {
+  sql "$1" "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+}
+
+incoming=${database}_incoming
+before=${database}_before_$(date -u +%Y%m%d%H%M%S)
+where="database $database of compose project $project"
+
+echo "restore: about to write $dump into $where"
 
 running=$(compose ps --status running --services)
 if [[ $database == "$PRODUCTION_DATABASE" ]] && grep -qx api <<<"$running"; then
   fail "the API is running on $database; stop it first: scripts/docker.sh compose -p $project -f infra/compose.prod.yml stop api"
 fi
 
-exists=$(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$database'")
-if [[ $exists == 1 ]]; then
-  tables=$(sql "$database" "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')")
-  if ((tables > 0)); then
-    [[ -n $force ]] || fail "database $database holds $tables tables; pass --force to replace it"
-    sql postgres "DROP DATABASE \"$database\" WITH (FORCE)"
-    exists=0
-  fi
+had_database=
+if exists "$database"; then
+  had_database=1
+  tables=$(tables_in "$database")
+  ((tables == 0)) || [[ -n $force ]] || fail "database $database holds $tables tables; pass --force to replace it"
 fi
-[[ $exists == 1 ]] || sql postgres "CREATE DATABASE \"$database\""
-compose exec -T db pg_restore -U poke -d "$database" --no-owner --exit-on-error <"$dump"
-echo "restore: database $database of compose project $project now holds $dump"
+
+report() {
+  local status=$?
+  trap - EXIT
+  if { [[ -n $had_database ]] && exists "$before"; } || { [[ -z $had_database ]] && exists "$database"; }; then
+    [[ -z $had_database ]] ||
+      echo "restore: the data $database held before is kept as $before; once the site checks out, drop it: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE \"$before\"'"
+    echo "restore: $where now holds $dump"
+  else
+    sql postgres "DROP DATABASE IF EXISTS \"$incoming\"" >/dev/null 2>&1 || true
+    echo "restore: $where is unchanged: it holds what it held before" >&2
+  fi
+  exit "$status"
+}
+
+trap report EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+sql postgres "DROP DATABASE IF EXISTS \"$incoming\""
+sql postgres "CREATE DATABASE \"$incoming\""
+compose exec -T db pg_restore -U poke -d "$incoming" --no-owner --exit-on-error <"$dump"
+loaded=$(tables_in "$incoming")
+((loaded > 0)) || fail "$dump holds no tables"
+if [[ -n $had_database ]]; then
+  sql postgres "BEGIN; ALTER DATABASE \"$database\" RENAME TO \"$before\"; ALTER DATABASE \"$incoming\" RENAME TO \"$database\"; COMMIT;"
+else
+  sql postgres "ALTER DATABASE \"$incoming\" RENAME TO \"$database\""
+fi
