@@ -1,0 +1,17 @@
+M1 LISTS_VARIABLES without typeset: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: typeset -x
+M2 LISTS_VARIABLES without declare: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: declare -x
+M3 ENVIRON_FILE without <?: exit 0 SURVIVED
+M4 ENVIRON_FILE pid digits only: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: cat /proc/self/environ
+M5 env -i no longer lets env alone through: exit 1 killed | the real corpus: all 912 commands let through, and none
+M6 options count as names (args.length === 0): exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: export -p
+M7 set with any argument: exit 1 killed | allowed: the two exceptions, their neighbours and the p; the real corpus: all 912 commands let through, and none | 'env-dump' !== null
+M8 no bash -c recursion: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: bash -c 'env'
+M9 only a bare -c starts a script: exit 0 SURVIVED
+M10 -o takes no value: exit 0 SURVIVED
+M11 /usr/bin/env not named env: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: /usr/bin/env
+M12 prefixes not skipped: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: env
+M13 quoted spaces kept in a bash -c string: exit 1 killed | env-dump: every example refused by env-dump, and let th; a large or odd command is judged in time and never thro | not refused by env-dump: bash -c 'env | grep TOKEN'
+M14 judge hands words, not raw: exit 1 killed | env-dump: every example refused by env-dump, and let th | not refused by env-dump: env
+M15 env alone refused even with -i: exit 1 killed | the real corpus: all 912 commands let through, and none
+M16 every word counts (some instead of every): exit 1 killed | env-dump: every example refused by env-dump, and let th; allowed: the two exceptions, their neighbours and the p | not refused by env-dump: printenv
+M17 zsh not a shell: exit 1 killed | deploy: every example refused by deploy, and let throug | not refused by deploy: zsh infra/deploy.sh v2.0.0
