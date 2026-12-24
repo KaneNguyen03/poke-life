@@ -1,0 +1,15 @@
+$ hook <<< env | grep TOKEN
+agent guard refused (env-dump): It prints every variable with its value into the session's output. Run env -u NAME command to keep a variable away from one command, compgen -e for the names, printenv NAME for one value the session is allowed to read. Anything else: ask the coordinator.
+exit=2
+$ hook <<< export -n
+agent guard refused (env-dump): It prints every variable with its value into the session's output. Run env -u NAME command to keep a variable away from one command, compgen -e for the names, printenv NAME for one value the session is allowed to read. Anything else: ask the coordinator.
+exit=2
+$ hook <<< bash -c 'printenv'
+agent guard refused (env-dump): It prints every variable with its value into the session's output. Run env -u NAME command to keep a variable away from one command, compgen -e for the names, printenv NAME for one value the session is allowed to read. Anything else: ask the coordinator.
+exit=2
+$ hook <<< env -u ANTHROPIC_API_KEY npm test
+exit=0
+$ hook <<< set -euo pipefail
+exit=0
+$ hook <<< bash -c 'compgen -e'
+exit=0
