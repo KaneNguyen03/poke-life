@@ -1,0 +1,160 @@
+== X1 section: the note dropped from og:description
+   change: apps/web/index.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (10 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.0s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 1
+       + Received  + 1
+       -     "Build your own poke bowl. Dish photos are AI-generated.",
+       +     "Build your own poke bowl.",
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X2 section: another file put in place of share.png (docs/design/logo/lockup.png) (<scratch>/clone/apps/web/public/share.png)
+   change: apps/web/public/share.png | Bin 285513 -> 11391 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (9 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.0s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 1
+       + Received  + 1
+       -   "67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef",
+       +   "bda01a27f1c7a00574065b1e306136b002f4ede0e07828b0eea53e918753491b",
+           at <scratch>/clone/e2e/header.spec.ts:284:10
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X3 og:image pointed at another PNG that exists (/favicon-48.png)
+   change: apps/web/index.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (8 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.2s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 1
+       + Received  + 1
+       -     "https://poke.kanenguyen.com/share.png",
+       +     "https://poke.kanenguyen.com/favicon-48.png",
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X4 og:image:alt changed (its second half dropped)
+   change: apps/web/index.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (8 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.0s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 1
+       + Received  + 1
+       -     "Salmon poke bowl, from above, with the Poke Life mark and name",
+       +     "Salmon poke bowl, from above",
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X5 twitter:card removed
+   change: apps/web/index.html | 1 -
+ 1 file changed, 1 deletion(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (9 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (1.8s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 4
+       + Received  + 0
+       -   Array [
+       -     "twitter:card",
+       -     "summary_large_image",
+       -   ],
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X6 a second <meta name=description> added after <title>
+   change: apps/web/index.html | 1 +
+ 1 file changed, 1 insertion(+)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (9 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (1.8s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 0
+       + Received  + 4
+       +   Array [
+       +     "description",
+       +     "Order poke online.",
+       +   ],
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X7 share.png re-encoded with the same pixels (re-encoded, same pixels, bytes 282606)
+   change: apps/web/public/share.png | Bin 285513 -> 282606 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (11 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.0s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 1
+       + Received  + 1
+       -   "67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef",
+       +   "06b3e7a17b177afb56a18c2326dae4a08984b2af5a528e7bdce7ed80e17d2b9a",
+           at <scratch>/clone/e2e/header.spec.ts:284:10
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X8 <title> changed to 'Poke Life'
+   change: apps/web/index.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 0 (8 s)
+     ✓  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (1.7s)
+     1 passed (7.1s)
+== X9 share.png deleted from public/ (the SPA fallback answers instead)
+   change: apps/web/public/share.png | Bin 285513 -> 0 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (9 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.0s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 2
+       + Received  + 2
+       -   "image/png",
+       -   "67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef",
+       +   "text/html",
+       +   "6b852a1d51cf0ad65b6fa1921d4ce7b5332d5d4eb11d9b029eb5e5fd263f24a1",
+           at <scratch>/clone/e2e/header.spec.ts:284:10
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X10 og:image:height 630 -> 631
+   change: apps/web/index.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (9 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (2.0s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 1
+       + Received  + 1
+       -     "630",
+       +     "631",
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+== X11 the ten tags moved above the icon links
+   change: apps/web/index.html | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 0 (9 s)
+     ✓  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (1.8s)
+     1 passed (7.0s)
+== X12 the app writes a second og:title into the head at run time (React 19 hoisted <meta> in main.tsx)
+   change: apps/web/src/main.tsx | 1 +
+ 1 file changed, 1 insertion(+)
+   command: npx --no-install playwright test e2e/header.spec.ts -g 'head names the share image' -> exit 1 (9 s)
+     ✘  1 [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte (1.7s)
+     1) [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
+       Error: expect(received).toEqual(expected) // deep equality
+       - Expected  - 0
+       + Received  + 4
+       +   Array [
+       +     "og:title",
+       +     "Poke Life v2 menu",
+       +   ],
+           at <scratch>/clone/e2e/header.spec.ts:262:20
+     1 failed
+       [chromium] › e2e/header.spec.ts:248:5 › header › the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte
