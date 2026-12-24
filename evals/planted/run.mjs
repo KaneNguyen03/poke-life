@@ -89,7 +89,9 @@ const mayRedefine = others !== null && others.length === 0;
 
 const base = readCases(casesDir);
 const head = headDir === casesDir ? base : readCases(headDir);
-const unknown = [...base.values(), ...head.values()].filter((c) => !TIERS.includes(c.tier ?? 'pr'));
+const unknown = [...new Set([...base.values(), ...head.values()])].filter(
+  (c) => !TIERS.includes(c.tier ?? 'pr'),
+);
 if (unknown.length) {
   for (const c of unknown)
     console.error(
