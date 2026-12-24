@@ -20,6 +20,7 @@ const repo = resolve(import.meta.dirname, '../..');
 const DUMP = 'PGDMP whole database';
 const ACCESS_KEY = randomBytes(16).toString('hex');
 const SECRET_KEY = randomBytes(32).toString('hex');
+const PRODUCTION_KEY = randomBytes(16).toString('hex');
 const BUCKET = 'poke-backup-stand-in';
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -90,12 +91,17 @@ function standInR2() {
     { stdio: 'ignore' },
   );
   const uploads = [];
+  const answers = { mode: 'ok' };
   const server = createServer(
     { key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) },
     (request, response) => {
       const chunks = [];
       request.on('data', (chunk) => chunks.push(chunk));
       request.on('end', () => {
+        if (answers.mode === 'hang') {
+          uploads.push({ url: request.url, hung: true });
+          return;
+        }
         setTimeout(() => {
           uploads.push({
             method: request.method,
@@ -105,6 +111,7 @@ function standInR2() {
             signed: signatureMatches(request, SECRET_KEY),
             commandLines: execFileSync('ps', ['-eo', 'args='], { encoding: 'utf8' }),
           });
+          if (answers.mode === 'fail') response.writeHead(500);
           response.end();
         }, 500);
       });
@@ -113,9 +120,13 @@ function standInR2() {
   return {
     cert: join(dir, 'cert.pem'),
     uploads,
+    answers,
     listen: () =>
       new Promise((done) => server.listen(0, '127.0.0.1', () => done(server.address().port))),
-    close: () => server.close(),
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
   };
 }
 
@@ -129,16 +140,21 @@ function checkout({ current = 'v1.4.0' } = {}) {
   return dir;
 }
 
-function backup(dir, env) {
+function backup(dir, env, { killAfterMs = 60_000 } = {}) {
   return new Promise((done) => {
+    const started = Date.now();
     const child = spawn('bash', [join(dir, 'infra/backup.sh')], {
       env: { PATH: process.env.PATH, HOME: dir, ...env },
     });
+    const killer = setTimeout(() => child.kill('SIGKILL'), killAfterMs);
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
     child.stderr.on('data', (chunk) => (stderr += chunk));
-    child.on('close', (status) => done({ status, stdout, stderr }));
+    child.on('close', (status) => {
+      clearTimeout(killer);
+      done({ status, stdout, stderr, seconds: (Date.now() - started) / 1000 });
+    });
   });
 }
 
@@ -178,7 +194,7 @@ describe('infra/backup.sh', () => {
     });
     assert.equal(run.status, 0, run.stderr);
     const [name] = dumpsIn(backups);
-    assert.match(name, /^poke-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/);
+    assert.match(name, /^poke-life-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/);
     assert.equal(readFileSync(join(backups, name), 'utf8'), DUMP);
     assert.equal(statSync(join(backups, name)).mode & 0o777, 0o600);
     assert.equal(statSync(backups).mode & 0o777, 0o700);
@@ -216,8 +232,8 @@ describe('infra/backup.sh', () => {
       day.setUTCDate(day.getUTCDate() - 1)
     )
       days.push(day.toISOString().slice(0, 10));
-    for (const day of days) writeFileSync(join(backups, `poke-${day}T023000Z.dump`), 'old');
-    writeFileSync(join(backups, 'poke-2025-03-31T010000Z.dump'), 'older of the same day');
+    for (const day of days) writeFileSync(join(backups, `poke-life-${day}T023000Z.dump`), 'old');
+    writeFileSync(join(backups, 'poke-life-2025-03-31T010000Z.dump'), 'older of the same day');
     writeFileSync(join(backups, 'notes.txt'), 'not a backup');
     const run = await backup(checkout(), {
       POKE_BACKUP_DIR: backups,
@@ -225,15 +241,15 @@ describe('infra/backup.sh', () => {
       CURL_CA_BUNDLE: r2.cert,
     });
     assert.equal(run.status, 0, run.stderr);
-    const kept = dumpsIn(backups).filter((name) => name.startsWith('poke-2025-'));
+    const kept = dumpsIn(backups).filter((name) => name.startsWith('poke-life-2025-'));
     assert.deepEqual(kept, [
-      'poke-2025-03-23T023000Z.dump',
-      'poke-2025-03-26T023000Z.dump',
-      'poke-2025-03-27T023000Z.dump',
-      'poke-2025-03-28T023000Z.dump',
-      'poke-2025-03-29T023000Z.dump',
-      'poke-2025-03-30T023000Z.dump',
-      'poke-2025-03-31T023000Z.dump',
+      'poke-life-2025-03-23T023000Z.dump',
+      'poke-life-2025-03-26T023000Z.dump',
+      'poke-life-2025-03-27T023000Z.dump',
+      'poke-life-2025-03-28T023000Z.dump',
+      'poke-life-2025-03-29T023000Z.dump',
+      'poke-life-2025-03-30T023000Z.dump',
+      'poke-life-2025-03-31T023000Z.dump',
     ]);
     assert.equal(dumpsIn(backups).length, 8);
     assert.ok(readdirSync(backups).includes('notes.txt'));
@@ -260,6 +276,112 @@ describe('infra/backup.sh', () => {
       assert.match(run.stderr, /^backup: wrote .*\.dump, but made no off-host copy: /m);
       assert.equal(dumpsIn(backups).length, 1);
     }
+  });
+
+  it('fails, and keeps the dump, when the copy itself fails', async () => {
+    r2.answers.mode = 'fail';
+    const backups = temp('backups-');
+    const tried = r2.uploads.length;
+    const run = await backup(checkout(), {
+      POKE_BACKUP_DIR: backups,
+      POKE_R2_CREDENTIALS: good(),
+      CURL_CA_BUNDLE: r2.cert,
+    });
+    r2.answers.mode = 'ok';
+    assert.equal(r2.uploads.length, tried + 1);
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /^backup: wrote .*\.dump, but the off-host copy failed or passed its deadline of 1800 s$/m,
+    );
+    assert.equal(dumpsIn(backups).length, 1);
+  });
+
+  it('gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump', async () => {
+    r2.answers.mode = 'hang';
+    const backups = temp('backups-');
+    const run = await backup(
+      checkout(),
+      {
+        POKE_BACKUP_DIR: backups,
+        POKE_R2_CREDENTIALS: credentials([
+          `R2_ENDPOINT=${endpoint}`,
+          `R2_BUCKET=${BUCKET}`,
+          `R2_ACCESS_KEY_ID=${ACCESS_KEY}`,
+          `R2_SECRET_ACCESS_KEY=${SECRET_KEY}`,
+          'R2_COPY_DEADLINE_SECONDS=2',
+        ]),
+        CURL_CA_BUNDLE: r2.cert,
+      },
+      { killAfterMs: 20_000 },
+    );
+    r2.answers.mode = 'ok';
+    assert.equal(r2.uploads.at(-1)?.hung, true);
+    assert.equal(run.status, 1);
+    assert.ok(run.seconds < 10, `it ran ${run.seconds} s`);
+    assert.match(
+      run.stderr,
+      /^backup: wrote .*\.dump, but the off-host copy failed or passed its deadline of 2 s$/m,
+    );
+    assert.equal(dumpsIn(backups).length, 1);
+  });
+
+  it("leaves production's folder, credentials and key prefix alone on a rehearsal run with every default", async () => {
+    const home = temp('home-');
+    const today = new Date().toISOString().slice(0, 10);
+    const production = join(home, '.local/state/poke-life/backups');
+    mkdirSync(production, { recursive: true, mode: 0o700 });
+    const productionDump = `poke-life-${today}T000001Z.dump`;
+    writeFileSync(join(production, productionDump), 'production dump of today');
+    mkdirSync(join(home, '.config/poke-life'), { recursive: true });
+    writeFileSync(
+      join(home, '.config/poke-life/r2.env'),
+      [
+        `R2_ENDPOINT=${endpoint}`,
+        `R2_BUCKET=${BUCKET}`,
+        `R2_ACCESS_KEY_ID=${PRODUCTION_KEY}`,
+        `R2_SECRET_ACCESS_KEY=${SECRET_KEY}`,
+      ].join('\n') + '\n',
+      { mode: 0o600 },
+    );
+    const uploads = r2.uploads.length;
+    const run = await backup(checkout({ current: 'local-good' }), {
+      HOME: home,
+      CURL_CA_BUNDLE: r2.cert,
+    });
+    const sent = r2.uploads.slice(uploads);
+    assert.deepEqual(readdirSync(production), [productionDump]);
+    assert.equal(
+      readFileSync(join(production, productionDump), 'utf8'),
+      'production dump of today',
+    );
+    assert.deepEqual(
+      sent.filter((upload) => upload.headers?.authorization?.includes(PRODUCTION_KEY)),
+      [],
+    );
+    assert.deepEqual(
+      sent.filter((upload) => upload.url.startsWith(`/${BUCKET}/poke-life/`)),
+      [],
+    );
+    assert.match(
+      dumpsIn(join(home, '.local/state/poke-life-rehearsal/backups')).join(),
+      /^poke-life-rehearsal-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/,
+    );
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /made no off-host copy: .*\/\.config\/poke-life-rehearsal\/r2\.env is missing$/m,
+    );
+
+    const productionRun = await backup(checkout(), { HOME: home, CURL_CA_BUNDLE: r2.cert });
+    assert.equal(productionRun.status, 0, productionRun.stderr);
+    assert.match(dumpsIn(production).join(), new RegExp(`^poke-life-${today}T\\d{6}Z\\.dump$`));
+    assert.notDeepEqual(dumpsIn(production), [productionDump]);
+    assert.match(
+      r2.uploads.at(-1)?.url ?? '',
+      new RegExp(`^/${BUCKET}/poke-life/poke-life-${today}T\\d{6}Z\\.dump$`),
+    );
+    assert.ok(r2.uploads.at(-1)?.headers.authorization.includes(PRODUCTION_KEY));
   });
 
   it('refuses a folder inside the checkout, and a checkout with no deployed tag', async () => {
