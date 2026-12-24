@@ -97,7 +97,8 @@ export function sentryEvent(message: unknown, params: unknown[], context: string
 }
 
 /**
- * Nest's console logger, which also sends every error it logs to Sentry. Sending never waits on,
+ * Nest's console logger, which also sends every error it logs to Sentry, one envelope per error
+ * (https://develop.sentry.dev/sdk/data-model/envelopes/). Sending never waits on,
  * or fails, the caller: it runs in the background, gives up after `REPORT_TIMEOUT_MS`, and drops a
  * report while `MAX_REPORTS_IN_FLIGHT` are still on their way.
  */
