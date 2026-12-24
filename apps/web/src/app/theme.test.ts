@@ -74,6 +74,42 @@ const PAIRS: [foreground: string, background: string, minimum: number][] = [
   ['focus', 'highlight', NON_TEXT],
 ];
 
+type Scheme = 'light' | 'dark';
+const MARK_PAIRS: [foreground: [Scheme, string], background: [Scheme, string]][] = [
+  [
+    ['light', 'brand'],
+    ['dark', 'canvas'],
+  ],
+  [
+    ['light', 'brand'],
+    ['dark', 'surface'],
+  ],
+  [
+    ['light', 'food-outline'],
+    ['light', 'canvas'],
+  ],
+  [
+    ['light', 'food-outline'],
+    ['light', 'surface'],
+  ],
+  [
+    ['dark', 'food-salmon'],
+    ['dark', 'canvas'],
+  ],
+  [
+    ['dark', 'food-salmon'],
+    ['dark', 'surface'],
+  ],
+  [
+    ['dark', 'food-greens-light'],
+    ['dark', 'canvas'],
+  ],
+  [
+    ['dark', 'food-greens-light'],
+    ['dark', 'surface'],
+  ],
+];
+
 const FONT_FILES = [
   'be-vietnam-pro-latin-400.woff2',
   'be-vietnam-pro-latin-500.woff2',
@@ -254,6 +290,27 @@ describe('theme.css', () => {
       const palette = schemes[scheme];
       const ratio = contrast(palette.get(foreground) ?? '', palette.get(background) ?? '');
       expect(ratio).toBeGreaterThanOrEqual(minimum);
+    },
+  );
+
+  it.each(
+    MARK_PAIRS.map(([[fromScheme, foreground], [onScheme, background]]) => ({
+      fromScheme,
+      foreground,
+      onScheme,
+      background,
+    })),
+  )(
+    'the mark (§7.4.3, §7.4.11): $fromScheme $foreground on $onScheme $background meets 3:1, a food colour keeping its light value in dark mode',
+    ({ fromScheme, foreground, onScheme, background }) => {
+      const valueOf = (scheme: Scheme, token: string) =>
+        schemes[scheme].get(token) ??
+        (token.startsWith('food-') ? schemes.light.get(token) : undefined);
+      const ratio = contrast(
+        valueOf(fromScheme, foreground) ?? '',
+        valueOf(onScheme, background) ?? '',
+      );
+      expect(ratio).toBeGreaterThanOrEqual(NON_TEXT);
     },
   );
 

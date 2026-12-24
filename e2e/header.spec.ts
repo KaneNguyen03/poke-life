@@ -179,5 +179,69 @@ test.describe(
       await expect(page.getByTestId('current-user')).toContainText(LONGEST_NAME);
       expect(await problemsByCell(page)).toEqual(NO_PROBLEMS);
     });
+
+    test('the Poke Life mark sits right before the Poke Life link, 36 px square at 1440 and 32 px at 390, its letter in that scheme’s brand and its food outlined in light only, in light and in dark; the head names each icon, and each answers 200 with image/png', async ({
+      page,
+    }) => {
+      const seen: Record<string, unknown> = {};
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto('/');
+          const link = page
+            .getByRole('banner')
+            .getByRole('link', { name: 'Poke Life', exact: true });
+          await expect(link).toBeVisible();
+          seen[`${colorScheme} ${String(width)}`] = await link.evaluate((element) => {
+            const mark = element.previousElementSibling;
+            if (mark?.tagName.toLowerCase() !== 'svg') return mark?.tagName ?? 'nothing';
+            const box = mark.getBoundingClientRect();
+            const letter = mark.querySelector('path');
+            const salmon = mark.querySelector('rect');
+            return {
+              hidden: mark.getAttribute('aria-hidden'),
+              size: [Math.round(box.width), Math.round(box.height)],
+              letter: letter ? getComputedStyle(letter).fill : null,
+              salmonOutline: salmon ? getComputedStyle(salmon).stroke : null,
+            };
+          });
+        }
+      }
+      const light = {
+        hidden: 'true',
+        letter: 'rgb(196, 71, 31)',
+        salmonOutline: 'rgb(90, 58, 40)',
+      };
+      const dark = { hidden: 'true', letter: 'rgb(242, 128, 92)', salmonOutline: 'none' };
+      expect(seen).toEqual({
+        'light 1440': { ...light, size: [36, 36] },
+        'light 390': { ...light, size: [32, 32] },
+        'dark 1440': { ...dark, size: [36, 36] },
+        'dark 390': { ...dark, size: [32, 32] },
+      });
+
+      const icons = await page
+        .locator('head link[rel="icon"], head link[rel="apple-touch-icon"]')
+        .evaluateAll((links) =>
+          links.map((link) => ({
+            rel: link.getAttribute('rel') ?? '',
+            sizes: link.getAttribute('sizes') ?? '',
+            href: link.getAttribute('href') ?? '',
+          })),
+        );
+      expect(icons.map(({ rel, sizes }) => `${rel} ${sizes}`.trim())).toEqual([
+        'icon 16x16',
+        'icon 32x32',
+        'icon 48x48',
+        'apple-touch-icon',
+      ]);
+      const answers = [];
+      for (const { href } of icons) {
+        const response = await page.request.get(href);
+        answers.push([href, response.status(), response.headers()['content-type']?.split(';')[0]]);
+      }
+      expect(answers).toEqual(icons.map(({ href }) => [href, 200, 'image/png']));
+    });
   },
 );
