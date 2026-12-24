@@ -143,15 +143,27 @@ async function problemsByCell(page: Page) {
 
 const BUILDER_HEADING = { en: 'Build your bowl', vi: 'Tự làm bát poke của bạn' };
 
-function recordPaintedFrames() {
+function recordFirstHeading() {
+  const now = () => ({
+    lang: document.documentElement.lang,
+    heading: document.querySelector('h1')?.textContent ?? '',
+  });
+  const committed: { lang: string; heading: string }[] = [];
+  const observer = new MutationObserver(() => {
+    const seen = now();
+    if (seen.heading === '') return;
+    committed.push(seen);
+    observer.disconnect();
+  });
+  observer.observe(document, { childList: true, subtree: true });
   const painted: { lang: string; heading: string }[] = [];
   const onFrame = () => {
-    const heading = document.querySelector('h1')?.textContent ?? '';
-    if (heading !== '') painted.push({ lang: document.documentElement.lang, heading });
+    const seen = now();
+    if (seen.heading !== '') painted.push(seen);
     if (painted.length < 3) requestAnimationFrame(onFrame);
   };
   requestAnimationFrame(onFrame);
-  Object.assign(window, { painted });
+  Object.assign(window, { committed, painted });
 }
 
 test.describe(
@@ -308,20 +320,29 @@ test.describe(
     ] as const)
       test.describe(() => {
         test.use({ locale: browserLocale });
-        test(`the first three frames a cold load of the builder paints are in the language chosen, its heading and the page's lang: ${chosen} chosen in a ${browserLocale} browser`, async ({
+        test(`a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: ${chosen} chosen in a ${browserLocale} browser`, async ({
           page,
         }) => {
           await page.goto('/build');
           await page.getByRole('banner').getByRole('button', { name: chosen, exact: true }).click();
           await expect(page.locator('html')).toHaveAttribute('lang', chosen);
-          await page.addInitScript(recordPaintedFrames);
+          await page.addInitScript(recordFirstHeading);
           await page.goto('/build');
-          const painted = () =>
-            page.evaluate(() => (window as unknown as { painted: unknown[] }).painted);
-          await expect.poll(async () => (await painted()).length).toBe(3);
-          expect(await painted()).toEqual(
-            Array(3).fill({ lang: chosen, heading: BUILDER_HEADING[chosen] }),
-          );
+          const recorded = () =>
+            page.evaluate(() => {
+              const { committed, painted } = window as unknown as {
+                committed: unknown[];
+                painted: unknown[];
+              };
+              return { committed, painted };
+            });
+          await expect.poll(async () => (await recorded()).painted.length).toBe(3);
+          const expected = { lang: chosen, heading: BUILDER_HEADING[chosen] };
+          const { committed, painted } = await recorded();
+          expect({ committed, painted }).toEqual({
+            committed: [expected],
+            painted: Array(3).fill(expected),
+          });
         });
       });
   },
