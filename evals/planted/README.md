@@ -46,17 +46,18 @@ that derive their own values (`scripts/dev-env.test.mjs`) see a clean environmen
 First every check runs once on the clean tree and must pass. Then for each case: apply the defect,
 run `check.command`, reset. Results:
 
-| Result             | Meaning                                                                                                                      |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                                                            |
-| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed; for a v1 case, also no `FAIL` line with its tag |
-| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                                                        |
-| `STALE`            | The defect's own lines are gone or no longer unique                                                                          |
-| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing; for an `e2e` case, also when it runs other than one test    |
-| `TIMED_OUT`        | The check ran past `--timeout` (default 240 s) and was stopped; what it printed is not judged                                |
-| `MISSING`          | A case of the base commit is gone (CI)                                                                                       |
-| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)                                     |
-| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written                              |
+| Result             | Meaning                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CAUGHT`           | The command exits non-zero and its output matches `check.catches`                                                                                         |
+| `SURVIVED`         | The command passes with the defect in place: a test was weakened or removed; for a v1 case, also no `FAIL` line with its tag                              |
+| `FAILED_OTHERWISE` | It fails, but not with the named test or message (its log is printed)                                                                                     |
+| `STALE`            | The defect's own lines are gone or no longer unique                                                                                                       |
+| `BASELINE_FAILS`   | The case's check fails without the defect, so it proves nothing; for an `e2e` case, also when it runs other than one test                                 |
+| `TIMED_OUT`        | The check ran past `--timeout` (default 240 s): its process group gets SIGINT, and SIGKILL 30 s later if it is still there; what it printed is not judged |
+| `PORT_HELD`        | After an `e2e` check, this checkout's `PORT` or `POKE_WEB_PORT` is still taken: the run stops there and names the cases it did not judge                  |
+| `MISSING`          | A case of the base commit is gone (CI)                                                                                                                    |
+| `CHANGED`          | A PR that changes product code also changes a case's definition or its defect lines (CI)                                                                  |
+| `NOT_REWRITTEN`    | `--regenerate` found the defect not CAUGHT, or not the case's defect lines; nothing was written                                                           |
 
 Exit 0 only when every case is `CAUGHT` and there is no other problem.
 
@@ -134,9 +135,13 @@ Job `planted-defects-e2e` runs the tier on every pull request, nightly and by ha
 `planted-defects` job runs tier `pr` only, so no `e2e` case adds to its time. Whether the new job is
 required is a repository setting.
 
-- **Its first step after the checkout** runs `e2e-scope.mjs` (the base commit's copy when it has
-  one) and writes its decision to the job summary. On a pull request that changes no `e2e` case and
-  no path the cases rest on, it says so, and the job passes without installing or building anything.
+- **Its scope step**, after the checkout and Node (`.nvmrc`'s, as in `planted-defects-db`), runs
+  `e2e-scope.mjs` (the base commit's copy when it has one) under `shell: bash`, so with `pipefail`,
+  and writes its decision to the job summary. The step fails unless the script decided `run=0` or
+  `run=1`, and when the base's `lib.mjs` cannot be read: the job is green only when the tier ran,
+  or when the script said this pull request does not need it. On a pull request that changes no
+  `e2e` case and no path the cases rest on, it says so, and the job passes without `npm ci` or a
+  build. `run.test.mjs` runs the step's own text, with its shell, against scripts that fail.
 - **The paths that count** are every path but those in `NOT_READ`: Markdown and `docs/`; `evals/`
   outside the `e2e` cases; `.claude/`, `.coderabbit.yaml`; `scripts/guards/`, `scripts/qa/`,
   `scripts/dev-env.test.mjs`; `.github/` but `workflows/planted-defects.yml`; `infra/` but
@@ -147,14 +152,18 @@ required is a repository setting.
   `apps/`, `packages/`, `.env.example` and `.gitignore` (the build; Tailwind skips what Git
   ignores); `playwright.config.ts` and `e2e/` (the test); and the base commit's runner and cases.
   None of them reads a path in `NOT_READ`. A path that is new, or in no list, counts.
-- **Then** it gets Node, `npm ci`, Chromium (`npx playwright install --with-deps chromium`) and
+- **Then** it gets `npm ci`, Chromium (`npx playwright install --with-deps chromium`) and
   `npm run db:reset` as the `e2e` job of `ci.yml` does, and runs
   `node <base runner> --tier e2e --timeout 180`. While the base commit's runner has no `e2e` tier
   (the pull request that adds it, or one whose base predates it), the pull request's own runner runs
   the cases, with a warning.
-- **Budgets.** Each check (each case, and each baseline) has 180 s; a check past it is `TIMED_OUT`
-  and its case is named. The job has 25 minutes, room for its setup and every check at its budget.
-  Raise the limit when the tier grows.
+- **Budgets.** Each check (each case, and each baseline) has 180 s. A check past it gets SIGINT,
+  which Playwright answers by stopping its web servers (on SIGTERM it leaves them running), then
+  SIGKILL 30 s later if it is still there; it is `TIMED_OUT` and its case is named. The runner
+  refuses to start, and stops after an `e2e` check, while this checkout's `PORT` or `POKE_WEB_PORT`
+  is taken (`PORT_HELD`), so a server a check left behind is never blamed on the next case. The job
+  has 30 minutes: its setup, and every check at its budget plus the 30 s. Raise it when the tier
+  grows.
 
 ## Adding a case
 

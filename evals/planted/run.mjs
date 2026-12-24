@@ -10,16 +10,18 @@ import {
   describeSignature,
   diffOf,
   git,
-  killGroup,
   makeRun,
+  portFree,
   REDEFINABLE,
   readCases,
   sameDefect,
+  stopGroup,
   removeRun,
   resetTree,
   runCheck,
   sweepAbandoned,
   TIER_VALUES,
+  GRACE_MS,
   TIERS,
 } from './lib.mjs';
 
@@ -168,17 +170,6 @@ for (const r of redefined)
 let w = null;
 let child = null;
 const started = Date.now();
-for (const [sig, code] of [
-  ['SIGINT', 130],
-  ['SIGTERM', 143],
-  ['SIGHUP', 129],
-])
-  process.on(sig, () => {
-    if (child) killGroup(child);
-    removeRun(root, w);
-    console.error(`interrupted (${sig}); the worktree is removed, the checkout was not touched`);
-    process.exit(code);
-  });
 const handMade = fromWorktree
   ? git(root, 'diff', '--full-index', '--no-color', 'HEAD', '--', '.', ':!evals/planted')
   : null;
@@ -196,18 +187,79 @@ const testsRun = (output) =>
   [
     ...output.matchAll(/^\s+(\d+) (?:passed|failed|flaky|skipped|interrupted|did not run)\b/gm),
   ].reduce((n, m) => n + Number(m[1]), 0);
+const heldPorts = async () => {
+  const held = [];
+  for (const name of ['PORT', 'POKE_WEB_PORT'])
+    if (/^\d+$/.test(values[name] ?? '') && !(await portFree(Number(values[name]))))
+      held.push(`${name} ${values[name]}`);
+  return held;
+};
+const portsLeft = async () => {
+  const until = Date.now() + 5000;
+  let held = await heldPorts();
+  while (held.length && Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 250));
+    held = await heldPorts();
+  }
+  return held;
+};
+if (browser.size) {
+  const held = await heldPorts();
+  if (held.length) {
+    console.error(
+      `${held.join(' and ')} of this checkout ${held.length > 1 ? 'are' : 'is'} taken before any e2e check: stop what listens there (ss -ltnp) and run again`,
+    );
+    process.exit(1);
+  }
+}
+let interrupted = false;
+for (const [sig, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+])
+  process.on(sig, async () => {
+    if (interrupted) return;
+    interrupted = true;
+    if (child) await stopGroup(child);
+    const held = browser.size ? await heldPorts() : [];
+    removeRun(root, w);
+    console.error(
+      `interrupted (${sig}); the worktree is removed, the checkout was not touched` +
+        (held.length ? `; ${held.join(' and ')} still taken: stop what listens there` : ''),
+    );
+    process.exit(code);
+  });
 w = makeRun(root, { rev: fromWorktree ? 'HEAD' : undefined });
-const check = (command) =>
-  runCheck(command, w.wt, {
+const check = async (command) => {
+  const r = await runCheck(command, w.wt, {
     timeout: TIMEOUT,
     env: Object.fromEntries(
       Object.entries(values).filter(([n]) => valuesOf.get(command).includes(n)),
     ),
     onChild: (c) => (child = c),
   });
+  if (interrupted) await new Promise(() => {});
+  return r;
+};
 const results = [...problems];
+const STOPPED = Symbol('stopped');
 const logs = new Map();
 let rewritten = 0;
+const stopIfPortsLeft = async (command, ids, by) => {
+  if (!browser.has(command)) return false;
+  const held = await portsLeft();
+  if (!held.length) return false;
+  const rest = selected.filter((c) => !results.some((r) => r.id === c.id) && !ids.includes(c.id));
+  const detail =
+    `${by} left ${held.join(' and ')} taken after it stopped; the run stops here` +
+    (rest.length ? ` and does not judge ${rest.map((c) => c.id).join(', ')}` : '');
+  for (const id of ids) {
+    results.push({ id, result: 'PORT_HELD', detail });
+    console.log(`PORT_HELD ${id}: ${detail}. Stop what listens there (ss -ltnp) and run again.`);
+  }
+  return true;
+};
 
 try {
   const brokenBaseline = new Map();
@@ -216,7 +268,7 @@ try {
     resetTree(w.wt);
     const ran = browser.has(command) && r.status === 0 ? testsRun(r.output) : 1;
     const broken = r.timedOut
-      ? `it ran past the budget of ${TIMEOUT / 1000} s (--timeout) on the clean tree`
+      ? `it ran past the budget of ${TIMEOUT / 1000} s (--timeout) on the clean tree${r.killed ? ` and was killed ${GRACE_MS / 1000} s after SIGINT` : ''}`
       : r.status !== 0
         ? 'its check fails on the clean tree'
         : ran !== 1
@@ -229,6 +281,8 @@ try {
       console.error(r.output.slice(-3000));
       brokenBaseline.set(command, broken);
     }
+    const ids = selected.filter((c) => c.check.command === command).map((c) => c.id);
+    if (await stopIfPortsLeft(command, ids, 'the baseline of their check')) throw STOPPED;
   }
 
   for (const c of selected) {
@@ -288,8 +342,13 @@ try {
     );
     if (r.timedOut)
       console.log(
-        `         ${c.id}: its check ran past the budget of ${TIMEOUT / 1000} s (--timeout) and was stopped\n${r.output.slice(-1500)}`,
+        `         ${c.id}: its check ran past the budget of ${TIMEOUT / 1000} s (--timeout) and was stopped` +
+          (r.killed
+            ? `; it did not stop within ${GRACE_MS / 1000} s of SIGINT, so it was killed`
+            : '') +
+          `\n${r.output.slice(-1500)}`,
       );
+    if (await stopIfPortsLeft(c.check.command, [c.id], 'its check')) throw STOPPED;
     if (untagged && r.status !== 0)
       console.log(
         `         no failing test tagged [v1:${c.v1}]: it was skipped, excluded or passed, and the check failed for another reason\n${r.output.slice(-1500)}`,
@@ -317,6 +376,8 @@ try {
       console.log(`         ${c.id}: rewrote ${file} (same defect lines, definition unchanged)`);
     }
   }
+} catch (e) {
+  if (e !== STOPPED) throw e;
 } finally {
   removeRun(root, w);
   w = null;

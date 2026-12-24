@@ -11,6 +11,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
@@ -366,7 +367,47 @@ export function checkoutValues(root, names) {
   return Object.fromEntries(names.map((name) => [name, get(name)]).filter(([, value]) => value));
 }
 
-export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {}, env = {} } = {}) {
+export const GRACE_MS = 30_000;
+
+const groupAlive = (pid) => {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+};
+
+export async function stopGroup(child, grace = GRACE_MS) {
+  try {
+    process.kill(-child.pid, 'SIGINT');
+  } catch {
+    return false;
+  }
+  const until = Date.now() + grace;
+  while (groupAlive(child.pid) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+  if (!groupAlive(child.pid)) return false;
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+const canListen = (port, host) =>
+  new Promise((done) => {
+    const server = createServer();
+    server.once('error', () => done(false));
+    server.listen({ port, host, exclusive: true }, () => server.close(() => done(true)));
+  });
+export const portFree = async (port) => (await canListen(port, '127.0.0.1')) && canListen(port);
+
+export function runCheck(
+  command,
+  cwd,
+  { timeout = 240_000, grace = GRACE_MS, onChild = () => {}, env = {} } = {},
+) {
   return new Promise((done) => {
     const t = Date.now();
     const child = spawn('bash', ['-c', command], {
@@ -378,27 +419,21 @@ export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {}, 
     let output = '';
     child.stdout.on('data', (d) => (output += d));
     child.stderr.on('data', (d) => (output += d));
-    let timedOut = false;
+    let stopping = null;
     const timer = setTimeout(() => {
-      timedOut = true;
-      killGroup(child);
+      stopping = stopGroup(child, grace);
     }, timeout);
-    child.on('close', (code, signal) => {
+    child.on('close', async (code, signal) => {
       clearTimeout(timer);
+      const killed = stopping ? await stopping : false;
       onChild(null);
       done({
         status: code ?? (signal ? 124 : 1),
         output,
         seconds: (Date.now() - t) / 1000,
-        timedOut,
+        timedOut: stopping !== null,
+        killed,
       });
     });
   });
 }
-export const killGroup = (child) => {
-  try {
-    process.kill(-child.pid, 'SIGKILL');
-  } catch {
-    return;
-  }
-};
