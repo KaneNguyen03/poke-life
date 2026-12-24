@@ -49,7 +49,8 @@ sql() {
 
 echo "restore: about to write $dump into database $database of compose project $project"
 
-if [[ $database == "$PRODUCTION_DATABASE" ]] && compose ps --status running --services | grep -qx api; then
+running=$(compose ps --status running --services)
+if [[ $database == "$PRODUCTION_DATABASE" ]] && grep -qx api <<<"$running"; then
   fail "the API is running on $database; stop it first: scripts/docker.sh compose -p $project -f infra/compose.prod.yml stop api"
 fi
 

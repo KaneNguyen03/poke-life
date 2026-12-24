@@ -212,11 +212,13 @@ describe('a slow or failing Sentry', () => {
 describe('error reports without a usable SENTRY_DSN', () => {
   it.each([undefined, '', '   '])('opens no connection with SENTRY_DSN %j', async (dsn) => {
     const override = vi.spyOn(Logger, 'overrideLogger');
+    const warn = vi.spyOn(Logger.prototype, 'warn');
     const fetches = vi.spyOn(globalThis, 'fetch');
     const { app, baseUrl } = await bootWith(dsn);
     try {
       expect((await throwOnce(baseUrl)).status).toBe(500);
       await sleep(200);
+      expect(warn).not.toHaveBeenCalled();
       expect(override.mock.calls.filter(([logger]) => logger instanceof SentryLogger)).toEqual([]);
       expect(
         fetches.mock.calls.map(([url]) => (url instanceof Request ? url.url : url.toString())),

@@ -25,6 +25,8 @@ case "\${*:6}" in
   *"FROM pg_tables"*) echo "\${STAND_IN_TABLES:-0}" ;;
   *pg_restore*) cat > "$0.restored" ;;
 esac
+[[ "\${*:6}" =~ DROP\\ DATABASE|CREATE\\ DATABASE|pg_restore ]] && echo "stand-in wrote"
+exit 0
 `;
 
 function restore(args, { current = 'v1.4.0', ...standIn } = {}) {
@@ -89,7 +91,7 @@ describe('infra/restore.sh', () => {
     assert.equal(run.status, 0, run.stderr);
     assert.match(
       run.stdout,
-      /^restore: about to write <checkout>\/poke\.dump into database poke_restore of compose project poke-life\n/,
+      /^restore: about to write <checkout>\/poke\.dump into database poke_restore of compose project poke-life\nstand-in wrote\n/,
     );
     assert.equal(run.writes.length, 2);
   });
