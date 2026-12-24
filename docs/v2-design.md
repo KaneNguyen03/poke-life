@@ -581,7 +581,7 @@ The design adds **no runtime dependency**: no UI kit, icon set, font package, an
 
 #### 7.4.11 The mark
 
-Kane chose the mark on 2026-12-24 (decision 24). He had written "mà sao cái poke life v2 không thấy logo v bro" and, on how the logo is made, "Làm ba mẫu cho tôi chọn". Shown three samples, and asked "Chọn mẫu logo nào cho poke-life v2?", he answered "Mẫu 2, chữ p có cái tô". The builders' reading, not Kane's words: he asked why v2 had no logo and for three samples to choose from, and chose the second, "A p with a bowl". Plan PR 21c builds it.
+Kane chose the mark on 2026-12-24 (decision 24). He had written "mà sao cái poke life v2 không thấy logo v bro". Asked "Logo cho poke-life v2 làm theo cách nào?", he picked "Làm ba mẫu cho tôi chọn"; shown the three samples and asked "Chọn mẫu logo nào cho poke-life v2?", he picked "Mẫu 2, chữ p có cái tô". The builders' reading, not Kane's words: sample 2 is the one they named "A p with a bowl", described below. Plan PR 21c builds it.
 
 - **What it is:** the p of Poke, drawn so that the letter's round part, which type designers call its bowl, is a poke bowl seen from above, with a cube of salmon and a leaf inside it. The ring is the bowl's rim seen from above, as the photos are shot (§7.4.7).
 - **Drawn after Fraunces.** The letter is drawn by hand, not set from the font file, in the manner of Fraunces at weight 650 with `SOFT` 100 and `WONK` 0: a flag at the top of the stem, a bracketed foot, a full round bowl. The mark's letter and the wordmark share Fraunces: the words beside it stay live Fraunces text (§7.4.4), and a change to the wordmark's weight or axes redraws the letter to match.
@@ -807,7 +807,7 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
 
 **Decided by Kane on 2026-12-24** (decision 24)
 
-- The mark is the letter p whose bowl is a poke bowl (§7.4.11). Asked "Chọn mẫu logo nào cho poke-life v2?", Kane answered "Mẫu 2, chữ p có cái tô".
+- The mark is the letter p whose bowl is a poke bowl (§7.4.11). Asked "Chọn mẫu logo nào cho poke-life v2?", Kane picked "Mẫu 2, chữ p có cái tô".
 
 **Still open**
 
