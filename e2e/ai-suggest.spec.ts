@@ -40,6 +40,34 @@ async function recordAnnouncements(panel: Locator) {
   return () => panel.page().evaluate(() => (window as unknown as { said: string[] }).said);
 }
 
+interface PanelState {
+  said: string;
+  cards: number[];
+}
+
+async function recordStates(panel: Locator) {
+  await panel.evaluate((section) => {
+    const region = section.querySelector('[role="status"]');
+    const states: PanelState[] = [];
+    Object.assign(window, { states });
+    const now = (): PanelState => ({
+      said: region?.textContent ?? '',
+      cards: [...section.querySelectorAll('[data-testid="suggestion"]')].map(
+        (card) => card.querySelectorAll('li[data-slug]').length,
+      ),
+    });
+    let last = JSON.stringify(now());
+    new MutationObserver((records) => {
+      const state = now();
+      const seen = JSON.stringify(state);
+      if (seen === last && !records.some(({ target }) => region?.contains(target))) return;
+      last = seen;
+      states.push(state);
+    }).observe(section, { childList: true, characterData: true, subtree: true });
+  });
+  return () => panel.page().evaluate(() => (window as unknown as { states: PanelState[] }).states);
+}
+
 function brokenLayout(section: HTMLElement) {
   const split: string[] = [];
   const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
@@ -358,7 +386,7 @@ test.describe(
       expect(reads).toBe(1);
     });
 
-    test('a press before the builder has read the ingredients waits for that read: with the first read held 5 s, the cards of the answer and every row of the builder appear after it', async ({
+    test('a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row', async ({
       page,
       shop,
     }) => {
@@ -367,27 +395,34 @@ test.describe(
       const catalog = (await (
         await page.request.get('/api/v1/ingredients')
       ).json()) as Ingredient[];
+      const firstRead = Promise.withResolvers<undefined>();
       let reads = 0;
       await page.route(
         (url) => url.pathname === '/api/v1/ingredients',
         async (route) => {
           reads += 1;
-          if (reads === 1) await new Promise((resolve) => setTimeout(resolve, 5_000));
+          if (reads === 1) await firstRead.promise;
           await route.continue();
         },
       );
       const answered = page.waitForResponse((response) => isSuggest(new URL(response.url())));
       const panel = await openPanel(page);
+      await expect.poll(() => reads).toBe(1);
+      const states = await recordStates(panel);
       await panel.getByRole('button', { name: 'Show suggestions' }).click();
       const answer = (await (await answered).json()) as Answer;
       await expect(page.getByText('Loading the ingredients…')).toBeVisible();
+      firstRead.resolve(undefined);
 
       expect(answer.suggestions.length).toBeGreaterThan(0);
-      await expect(panel.getByRole('status')).toHaveText(
-        `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`,
-      );
+      const found = `Suggestions for 600\u00a0kcal: ${String(answer.suggestions.length)}`;
+      await expect(panel.getByRole('status')).toHaveText(found);
       await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
       await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+      expect(await states()).toEqual([
+        { said: 'Finding bowls…', cards: [] },
+        { said: found, cards: answer.suggestions.map(({ items }) => items.length) },
+      ]);
     });
 
     test('a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried', async ({
