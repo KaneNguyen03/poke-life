@@ -1,0 +1,34 @@
+* ddee2aab docs(runbook): the network check before the deploy, the chain not started twice, a killed script's restore keeps the lock, and how to stop a stalled detached step (QA N2, N3, N4, N6)
+* fc0d5a5a test(deploy): a SIGTERM during the migration, and a SIGINT during the pull and the database start with SIGINT ignored (QA S1)
+* 5c8fba29 Merge branch 'main' into KaneNguyen03/fix-deploy-findings
+* dc4f142c fix(claude): the guard refuses a command that prints every variable with its value (#98)
+* 04bb97a1 docs(claude): the guard README names the everyday name lists env-dump refuses, its mistaken refusals and more ways around (QA S1, N1, N2)
+* e612551a fix(claude): env-dump reads a command without its redirections (QA S2, N3)
+* 0461cafc docs(claude): the guard README names env-dump, what it does not see, and the corpus at 912
+* 271f3ba4 fix(claude): the guard refuses a command that prints every variable with its value
+
+ .claude/hooks/README.md           |  40 +++++++++---
+ .claude/hooks/allowed-corpus.json |   1 -
+ .claude/hooks/guard.mjs           |  39 +++++++++++-
+ .claude/hooks/guard.test.mjs      | 124 +++++++++++++++++++++++++++++++++++++-
+ docs/runbook.md                   |  45 +++++++++-----
+ infra/test/deploy.test.mjs        |  47 +++++++++++++++
+ 6 files changed, 268 insertions(+), 28 deletions(-)
+
+--- merge commit
+tree fcfb042b8a680d7d484a8f982e51dc2e9a79d5e3
+parent c3e9aba1b53b9ac46211c8810334247c320e4aaf
+parent dc4f142c6f064f914cedbb275c72b77a09dcb91a
+author Kane Nguyen <110075093+KaneNguyen03@users.noreply.github.com> 1798148031 +0700
+committer GitHub <noreply@github.com> 1798148031 +0700
+gpgsig -----BEGIN PGP SIGNATURE-----
+5c8fba29cdbc1e1d1e9f3715f4d75de7c16d01ad Kane Nguyen <110075093+KaneNguyen03@users.noreply.github.com> GitHub E
+verified=true reason=valid
+ .claude/hooks/README.md           |  40 +++++++++---
+ .claude/hooks/allowed-corpus.json |   1 -
+ .claude/hooks/guard.mjs           |  39 +++++++++++-
+ .claude/hooks/guard.test.mjs      | 124 +++++++++++++++++++++++++++++++++++++-
+ 4 files changed, 190 insertions(+), 14 deletions(-)
+--- merge vs main dc4f142c for the merge-touched files
+--- three untouched files
+(empty = unchanged)
