@@ -22,6 +22,12 @@ if [[ "\${*: -1}" == "--environment" ]]; then
   [[ -n \${STAND_IN_NO_EMAIL-} ]] || printf 'JWT_SECRET=not-for-the-job\\nADMIN_EMAIL=owner@example.com\\n'
   exit 0
 fi
+if [[ "\${*:6}" == "exec -T db pg_isready -U poke -q" ]]; then
+  down=$(cat "$0.down" 2>/dev/null || echo "\${STAND_IN_DB_DOWN:-0}")
+  echo $((down - 1)) > "$0.down"
+  ((down <= 0)) || exit 2
+  exit 0
+fi
 {
   printf 'args=%s\\n' "\${*:6}"
   printf 'project=%s\\n' "$3"
@@ -114,5 +120,28 @@ describe('infra/systemd/poke-life-job.sh', () => {
     const none = job(undefined);
     assert.equal(none.status, 1);
     assert.match(none.stderr, /usage: infra\/systemd\/poke-life-job\.sh cleanup\|reset/);
+  });
+
+  it('waits for the database to answer before it runs, as after a boot', () => {
+    const started = Date.now();
+    const run = job('cleanup', { env: { STAND_IN_DB_DOWN: '1' } });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(Date.now() - started >= 5000);
+    assert.equal(run.calls.length, 1);
+  });
+});
+
+describe('infra/systemd units', () => {
+  it('give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup', () => {
+    for (const [unit, limit] of [
+      ['poke-life-cleanup.service', '5min'],
+      ['poke-life-reset.service', '15min'],
+      ['poke-life-backup.service', '35min'],
+    ])
+      assert.match(
+        readFileSync(join(repo, 'infra/systemd', unit), 'utf8'),
+        new RegExp(`^TimeoutStartSec=${limit}$`, 'm'),
+        unit,
+      );
   });
 });

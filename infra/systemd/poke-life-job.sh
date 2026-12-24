@@ -17,11 +17,22 @@ compose() {
   API_TAG=$tag "$repo/scripts/docker.sh" compose -p "$project" -f "$infra/compose.prod.yml" "$@"
 }
 
+wait_for_db() {
+  local try
+  for ((try = 1; try <= 36; try++)); do
+    compose exec -T db pg_isready -U poke -q >/dev/null 2>&1 && return 0
+    sleep 5
+  done
+  fail "the database did not answer for 3 minutes, so the job did not run"
+}
+
 case ${1-} in
   cleanup)
+    wait_for_db
     compose run --rm --no-deps api node dist/modules/demo/cleanup.command.js
     ;;
   reset)
+    wait_for_db
     environment=$(compose config --environment 2>/dev/null) ||
       fail "compose cannot resolve the values of infra/.env"
     admin_email=$(printf '%s\n' "$environment" | sed -n 's/^ADMIN_EMAIL=//p')
