@@ -1,0 +1,121 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (33 tests | 3 failed) 1793ms
+   ❯ CHECK constraints (design §5.3) (32)
+     × the migrated database has exactly the CHECKs the design names 144ms
+     × rejects a row that breaks products_kcal_only_for_sides 29ms
+     × rejects a row that breaks products_kcal_only_for_sides 12ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > the migrated database has exactly the CHECKs the design names
+AssertionError: expected { Object (missing) } to deeply equal { missing: [] }
+
+- Expected
++ Received
+
+  {
+-   "missing": [],
++   "missing": [
++     "products_kcal_only_for_sides",
++   ],
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:227:82
+    225|       order by conname`;
+    226|     const present = rows.map((row) => row.conname);
+    227|     expect({ missing: DESIGN_CHECKS.filter((name) => !present.includes…
+       |                                                                                  ^
+    228|       missing: [],
+    229|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks products_kcal_only_for_sides
+AssertionError: promise resolved "{ …(14) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "archivedAt": null,
++   "createdAt": 2026-12-24T05:54:26.241Z,
++   "descEn": "",
++   "descVi": "",
++   "id": "a684308a-a6a5-4eee-8888-7dbebc812cf6",
++   "imageUrl": null,
++   "isAvailable": true,
++   "kcal": null,
++   "kind": "SIDE",
++   "nameEn": "Side",
++   "nameVi": "Món phụ",
++   "priceVnd": 30000,
++   "slug": "p-a684308a-a6a5-4eee-8888-7dbebc812cf6",
++   "updatedAt": 2026-12-24T05:54:26.241Z,
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:258:18
+    256|
+    257|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    258|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    259|   });
+    260| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks products_kcal_only_for_sides
+AssertionError: promise resolved "{ …(14) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "archivedAt": null,
++   "createdAt": 2026-12-24T05:54:26.270Z,
++   "descEn": "",
++   "descVi": "",
++   "id": "f8640940-7815-4f99-9403-a2c86ac524cd",
++   "imageUrl": null,
++   "isAvailable": true,
++   "kcal": 500,
++   "kind": "SIGNATURE_BOWL",
++   "nameEn": "Side",
++   "nameVi": "Món phụ",
++   "priceVnd": 30000,
++   "slug": "p-f8640940-7815-4f99-9403-a2c86ac524cd",
++   "updatedAt": 2026-12-24T05:54:26.270Z,
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:258:18
+    256|
+    257|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    258|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    259|   });
+    260| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 30 passed (33)
+   Start at  05:54:24
+   Duration  2.29s (tests 89%, import 10%, transform 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma

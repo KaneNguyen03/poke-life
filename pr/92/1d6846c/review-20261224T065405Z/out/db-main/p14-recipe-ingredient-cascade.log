@@ -1,0 +1,61 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (33 tests | 1 failed) 1531ms
+   ❯ delete rules (design §5.2) (1)
+     × rejects deleting an ingredient used in a recipe (Restrict) 77ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > delete rules (design §5.2) > rejects deleting an ingredient used in a recipe (Restrict)
+AssertionError: promise resolved "{ …(14) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "archivedAt": null,
++   "category": "BASE",
++   "createdAt": 2026-12-24T05:54:51.469Z,
++   "id": "64d93b2c-9c5d-46cd-851f-90cfd7920602",
++   "isAvailable": true,
++   "kcalPerPortion": 240,
++   "maxPortions": 3,
++   "nameEn": "Rice",
++   "nameVi": "Cơm",
++   "portionGrams": 150,
++   "priceVnd": 10000,
++   "slug": "i-64d93b2c-9c5d-46cd-851f-90cfd7920602",
++   "tags": [],
++   "updatedAt": 2026-12-24T05:54:51.469Z,
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:268:71
+    266|       data: bowl({ recipe: { create: { ingredientId: used.id, portions…
+    267|     });
+    268|     await expect(db.prisma.ingredient.delete({ where: { id: used.id } …
+       |                                                                       ^
+    269|       /product_ingredients_ingredient_id_fkey/,
+    270|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 32 passed (33)
+   Start at  05:54:49
+   Duration  2.06s (tests 87%, import 11%, transform 1%, worker 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma

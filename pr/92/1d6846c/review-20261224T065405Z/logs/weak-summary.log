@@ -1,0 +1,60 @@
+06:21:38 load 4.65 5.50 5.65 start weak-M6
+== M6: p87-suggest-ingredients-reread-on-mount, sed '386d'
+-      expect(reads).toBe(1);
+baseline pass (32.5 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+SURVIVED p87-suggest-ingredients-reread-on-mount (e2e, exit 0, 29.7 s) 
+planted defects (pr): 0/1 caught, 1 problems, 63 s
+problem: p87-suggest-ingredients-reread-on-mount SURVIVED 
+06:23:01 load 5.34 5.62 5.69 start weak-M13
+== M13: p87-suggest-guard-released-before-reread, sed '364d'
+-      expect(asked).toBe(2);
+baseline pass (41.0 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+CAUGHT   p87-suggest-guard-released-before-reread (e2e, exit 1, 38.7 s) 1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page k
+planted defects (pr): 1/1 caught, 0 problems, 81 s
+06:24:42 load 5.71 5.84 5.77 start weak-X1a
+== X1a: p87-suggest-reread-removed, sed '351d'
+-      await expect.poll(() => reads).toBe(1);
+baseline pass (30.2 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+CAUGHT   p87-suggest-reread-removed (e2e, exit 1, 56.8 s) 1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads not
+planted defects (pr): 1/1 caught, 0 problems, 88 s
+06:26:10 load 4.95 5.64 5.71 start weak-X1b
+== X1b: p87-suggest-reread-removed, sed '357,370d;351d'
+-      await expect.poll(() => reads).toBe(1);
+-      await expect(panel.getByRole('heading', { name: 'New bowl' })).toBeVisible();
+-      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+-      await expect(panel.getByTestId('suggestion').locator('li[data-slug]')).toHaveText([
+-        first?.nameEn ?? '',
+-        added?.nameEn ?? '',
+-      ]);
+-      expect(reads).toBe(1);
+-      expect(asked).toBe(2);
+-      expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+-      await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+-      await expect(
+-        page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
+-      ).toHaveText('1');
+-      await expect(page.getByTestId('unknown-ingredient')).toHaveCount(0);
+baseline pass (53.4 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+SURVIVED p87-suggest-reread-removed (e2e, exit 0, 35.2 s) 
+planted defects (pr): 0/1 caught, 1 problems, 90 s
+problem: p87-suggest-reread-removed SURVIVED 
+06:28:00 load 5.56 5.86 5.80 start weak-X2
+== X2: p87-suggest-reread-skipped-before-first-read, sed '422,425d'
+-      expect(await states()).toEqual([
+-        { said: 'Finding bowls…', cards: [] },
+-        { said: found, cards: answer.suggestions.map(({ items }) => items.length) },
+-      ]);
+baseline pass (37.4 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "a press while the builder still waits for its first read of the 
+SURVIVED p87-suggest-reread-skipped-before-first-read (e2e, exit 0, 26.9 s) 
+planted defects (pr): 0/1 caught, 1 problems, 66 s
+problem: p87-suggest-reread-skipped-before-first-read SURVIVED 
+06:29:26 load 5.61 5.94 5.84 start weak-S1
+== S1: p89-suggest-count-before-first-read, sed '422,425d'
+-      expect(await states()).toEqual([
+-        { said: 'Finding bowls…', cards: [] },
+-        { said: found, cards: answer.suggestions.map(({ items }) => items.length) },
+-      ]);
+baseline pass (38.8 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "a press while the builder still waits for its first read of the 
+SURVIVED p89-suggest-count-before-first-read (e2e, exit 0, 36.2 s) 
+planted defects (pr): 0/1 caught, 1 problems, 77 s
+problem: p89-suggest-count-before-first-read SURVIVED 

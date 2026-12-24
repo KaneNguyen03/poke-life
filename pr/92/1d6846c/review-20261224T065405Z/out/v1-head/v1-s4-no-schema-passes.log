@@ -1,0 +1,78 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/http --passWithNoTests
+
+✔ values are stable for one checkout and differ between checkouts (336.306754ms)
+✔ the project name is a valid compose name for any directory name (487.995501ms)
+✔ DATABASE_URL follows the database port and name (220.839105ms)
+✔ WEB_ORIGINS follows the web port (427.322219ms)
+✔ an exported variable wins over each derived value (62.840282ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (430.887336ms)
+✔ a port in use stops the command and names the variable (191.363403ms)
+✔ a database port held by another checkout stops every command, not only db:up (400.228675ms)
+✔ this checkout's own database on the port is not a conflict (539.655151ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (1388.988752ms)
+✔ scripts/docker.sh gets values for the development compose file only (780.957843ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (701.373893ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (308.550931ms)
+✔ the database port counts as own only with both this project and this checkout (822.231539ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (7339.396219ms)
+✔ the wrapper forwards SIGTERM to its command (267.661437ms)
+✔ a port held on IPv6 loopback only is still in use (61.935683ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (769.514213ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15818.049725
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+[Nest] 2047893  - 12/24/2026, 5:58:48 AM   ERROR [ProblemFilter] traceId=043779c2-4a0d-4ce8-b0dd-c9b283083cde
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (<run-dir>/tree/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |unit| src/modules/http/http-foundation.test.ts (11 tests | 1 failed) 703ms
+   ❯ validation and errors (7)
+     × fails closed with 500 on a parameter that has no schema [v1:S4] 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > fails closed with 500 on a parameter that has no schema [v1:S4]
+AssertionError: expected 200 to be 500 // Object.is equality
+
+- Expected
++ Received
+
+- 500
++ 200
+
+ ❯ src/modules/http/http-foundation.test.ts:99:29
+     97|   it('fails closed with 500 on a parameter that has no schema [v1:S4]'…
+     98|     const response = await fetch(`${baseUrl}/broken/param/anything`);
+     99|     expect(response.status).toBe(500);
+       |                             ^
+    100|     expect(await problemOf(response)).toMatchObject({ code: 'INTERNAL'…
+    101|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 28 passed (29)
+   Start at  05:58:46
+   Duration  5.16s (import 58%, tests 29%, transform 12%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/http --passWithNoTests

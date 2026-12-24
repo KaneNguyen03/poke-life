@@ -1,0 +1,61 @@
+== lockfile-not-read
+   30c30
+   <       p === 'scripts/dev-env.test.mjs',
+   ---
+   >       p === 'scripts/dev-env.test.mjs' || p === 'package-lock.json',
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+== playwright-config-not-read
+   30c30
+   <       p === 'scripts/dev-env.test.mjs',
+   ---
+   >       p === 'scripts/dev-env.test.mjs' || p === 'playwright.config.ts',
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+== fixtures-not-read
+   30c30
+   <       p === 'scripts/dev-env.test.mjs',
+   ---
+   >       p === 'scripts/dev-env.test.mjs' || p === 'e2e/fixtures.ts',
+   exit 0 : 37/37 passed, scratch removed
+== prisma-schema-not-read
+   30c30
+   <       p === 'scripts/dev-env.test.mjs',
+   ---
+   >       p === 'scripts/dev-env.test.mjs' || p === 'apps/api/prisma/schema.prisma',
+   exit 0 : 37/37 passed, scratch removed
+== dev-env-not-read
+   30c30
+   <       p === 'scripts/dev-env.test.mjs',
+   ---
+   >       p.startsWith('scripts/dev-env'),
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+== workflow-not-read
+   34c34
+   <     is: (p) => p.startsWith('.github/') && p !== '.github/workflows/planted-defects.yml',
+   ---
+   >     is: (p) => p.startsWith('.github/'),
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+== decision-inverted
+   63c63
+   <     if (!NOT_READ.some(({ is }) => is(f)))
+   ---
+   >     if (NOT_READ.some(({ is }) => is(f)))
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+== other-events-skip
+   56c56
+   <   if (event !== 'pull_request') return { run: true, why: `event ${event}` };
+   ---
+   >   if (event !== 'pull_request') return { run: false, why: `event ${event}` };
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+== e2e-case-not-counted
+   62c62
+   <       return { run: true, why: `${f} is part of an e2e-tier case` };
+   ---
+   >       continue;
+   exit 1 : 36/37 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event

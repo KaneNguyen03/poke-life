@@ -1,0 +1,60 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int prisma/seed
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| prisma/seed/seed.int.test.ts (5 tests | 1 failed) 3370ms
+   ❯ seed, dev profile (4)
+     × is idempotent: a second run leaves ids, counts and password hashes unchanged 1094ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, dev profile > is idempotent: a second run leaves ids, counts and password hashes unchanged
+AssertionError: expected { …(4) } to deeply equal { …(4) }
+
+- Expected
++ Received
+
+@@ -332,14 +332,14 @@
+    ],
+    "users": [
+      {
+        "email": "admin@dev.poke",
+        "id": "fc0c0646-97d1-8c71-a9e9-d8213c76e302",
+-       "passwordHash": "$argon2id$v=19$m=65536,t=3,p=4$aBc0Rz0L4sV4bFGoUf/YfQ$rbYd9OSB1BehyMteCJDyWDrMV+Rh8VJMFFaTH2Z3GGw",
++       "passwordHash": "$argon2id$v=19$m=65536,t=3,p=4$jQY2w3k0J00FnPATc0RLow$g/Lv3vPK7yhKmNcAy8taeLGUbW+WjNzKC2az8zpgprU",
+      },
+      {
+        "email": "customer@dev.poke",
+        "id": "3b225445-a416-8007-9c55-3bf9f288149c",
+-       "passwordHash": "$argon2id$v=19$m=65536,t=3,p=4$vROLglPKZKYP34poLrBsEA$bO9AXKj0l6xPLVzY6RvmmCPimup7Jug1Kv81AQKlJW0",
++       "passwordHash": "$argon2id$v=19$m=65536,t=3,p=4$QZafG7EqVi0KlspXF+UdMA$CZ76qQ0ozVL8dE2040hGoLlpDtGPWuUcj9qGSdOw5Eg",
+      },
+    ],
+  }
+
+ ❯ prisma/seed/seed.int.test.ts:69:32
+     67|     const second = await seed(db.prisma, DEV);
+     68|     expect(second).toEqual(first);
+     69|     expect(await snapshot(db)).toEqual(before);
+       |                                ^
+     70|   });
+     71| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 8 passed (9)
+   Start at  05:55:41
+   Duration  12.38s (tests 94%, import 4%, transform 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int prisma/seed

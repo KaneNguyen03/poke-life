@@ -1,0 +1,45 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int src/modules/auth/auth.int.test.ts --passWithNoTests
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| src/modules/auth/auth.int.test.ts (12 tests | 1 failed) 8340ms
+   ❯ auth: session slots and refresh rotation (12)
+     × logout revokes only the caller’s family in the caller’s slot (regression test for v1 S2) [v1:S2] 992ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/auth/auth.int.test.ts > auth: session slots and refresh rotation > logout revokes only the caller’s family in the caller’s slot (regression test for v1 S2) [v1:S2]
+AssertionError: expected 10 to be 7 // Object.is equality
+
+- Expected
++ Received
+
+- 7
++ 10
+
+ ❯ src/modules/auth/auth.int.test.ts:216:28
+    214|       orderBy: { revokedAt: 'desc' },
+    215|     });
+    216|     expect(revoked.length).toBe(revokedBefore + 1);
+       |                            ^
+    217|     expect(revoked[0]?.tokenHash).toBe(hashRefreshToken(loggedOut));
+    218|     expect((await refresh(new Jar(), 'customer', loggedOut)).status).t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  05:56:21
+   Duration  9.99s (tests 86%, import 11%, transform 4%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int src/modules/auth/auth.int.test.ts --passWithNoTests

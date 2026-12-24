@@ -1,0 +1,65 @@
+== p89-suggest-count-before-first-read
+ apps/web/src/features/ai-suggest/SuggestPanel.tsx | 1 +
+ 1 file changed, 1 insertion(+)
+build exit 0
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 8
+
+    @@ -3,10 +3,18 @@
+          "cards": Array [],
+          "said": "Finding bowls…",
+        },
+        Object {
+          "cards": Array [
+    +       0,
+    +       0,
+    +       0,
+    +     ],
+    +     "said": "Suggestions for 600 kcal: 3",
+    +   },
+    +   Object {
+    +     "cards": Array [
+            3,
+            4,
+            4,
+          ],
+          "said": "Suggestions for 600 kcal: 3",
+
+      420 |       await expect(panel.getByTestId('suggestion')).toHaveCount(answer.suggestions.length);
+      421 |       await expect(page.locator('[data-category] li[data-slug]')).toHaveCount(catalog.length);
+    > 422 |       expect(await states()).toEqual([
+          |                              ^
+      423 |         { said: 'Finding bowls…', cards: [] },
+      424 |         { said: found, cards: answer.suggestions.map(({ items }) => items.length) },
+      425 |       ]);
+        at <scratch>/clone/e2e/ai-suggest.spec.ts:422:30
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-f419a-the-builder-shows-every-row-chromium-retry1/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-f419a-the-builder-shows-every-row-chromium-retry1/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-f419a-the-builder-shows-every-row-chromium-retry1/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-f419a-the-builder-shows-every-row-chromium-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-f419a-the-builder-shows-every-row-chromium-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ai-suggest.spec.ts:389:5 › AI bowl suggestions in the builder › a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row 
+  7 passed (43.9s)
+playwright exit 1

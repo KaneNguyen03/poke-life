@@ -1,0 +1,178 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int prisma/seed
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| prisma/seed/seed.int.test.ts (5 tests | 5 failed) 2465ms
+   ❯ seed, dev profile (4)
+     × creates 20 ingredients, 6 signature bowls, 4 sides and the two development accounts 826ms
+     × keeps the figures the plan scenarios use 65ms
+     × gives every product its photo at /images/products/<slug>-1024.webp 429ms
+     × is idempotent: a second run leaves ids, counts and password hashes unchanged 349ms
+   ❯ seed, prod profile (1)
+     × creates the catalog and the real admin, and no @dev.poke users 490ms
+ ❯ |int| prisma/seed/orders.int.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| prisma/seed/orders.int.test.ts [ prisma/seed/orders.int.test.ts ]
+Error: The seed names an unknown ingredient: pickled-ginger
+ ❯ map prisma/seed/orders.ts:116:22
+    114|   return Object.entries(recipe).map(([slug, portions]) => {
+    115|     const item = SNAPSHOT_BY_SLUG.get(slug);
+    116|     if (!item) throw new Error(`The seed names an unknown ingredient: …
+       |                      ^
+    117|     const { id: ingredientId, kcalPerPortion, priceVnd } = item;
+    118|     return { ingredientId, portions, kcalPerPortion, priceVnd };
+ ❯ portionsOf prisma/seed/orders.ts:114:33
+ ❯ map prisma/seed/orders.ts:126:33
+ ❯ prisma/seed/orders.ts:124:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, dev profile > creates 20 ingredients, 6 signature bowls, 4 sides and the two development accounts
+PrismaClientKnownRequestError: 
+Invalid `prisma.productIngredient.upsert()` invocation:
+
+
+Foreign key constraint violated on the constraint: `product_ingredients_ingredient_id_fkey`
+ ❯ vn.handleRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+ ❯ vn.handleAndLogRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12
+ ❯ vn.request ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12
+ ❯ a ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24
+ ❯ prisma/seed/seed.ts:104:9
+    102|       for (const [slug, portions] of Object.entries(recipe)) {
+    103|         const ingredientId = seedId(`ingredient:${slug}`);
+    104|         await tx.productIngredient.upsert({
+       |         ^
+    105|           where: { productId_ingredientId: { productId, ingredientId }…
+    106|           create: { productId, ingredientId, portions },
+ ❯ Proxy._transactionWithCallback ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:859:18
+ ❯ seed prisma/seed/seed.ts:70:3
+ ❯ prisma/seed/seed.int.test.ts:16:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, dev profile > keeps the figures the plan scenarios use
+AssertionError: expected [] to deeply equal [ { slug: 'edamame', …(1) }, …(3) ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "kcalPerPortion": 60,
+-     "slug": "edamame",
+-   },
+-   {
+-     "kcalPerPortion": 240,
+-     "slug": "rice",
+-   },
+-   {
+-     "kcalPerPortion": 180,
+-     "slug": "salmon",
+-   },
+-   {
+-     "kcalPerPortion": 45,
+-     "slug": "shoyu",
+-   },
+- ]
++ []
+
+ ❯ prisma/seed/seed.int.test.ts:39:18
+     37|       orderBy: { slug: 'asc' },
+     38|     });
+     39|     expect(kcal).toEqual([
+       |                  ^
+     40|       { slug: 'edamame', kcalPerPortion: 60 },
+     41|       { slug: 'rice', kcalPerPortion: 240 },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, dev profile > gives every product its photo at /images/products/<slug>-1024.webp
+PrismaClientKnownRequestError: 
+Invalid `prisma.productIngredient.upsert()` invocation:
+
+
+Foreign key constraint violated on the constraint: `product_ingredients_ingredient_id_fkey`
+ ❯ vn.handleRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+ ❯ vn.handleAndLogRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12
+ ❯ vn.request ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12
+ ❯ a ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24
+ ❯ prisma/seed/seed.ts:104:9
+    102|       for (const [slug, portions] of Object.entries(recipe)) {
+    103|         const ingredientId = seedId(`ingredient:${slug}`);
+    104|         await tx.productIngredient.upsert({
+       |         ^
+    105|           where: { productId_ingredientId: { productId, ingredientId }…
+    106|           create: { productId, ingredientId, portions },
+ ❯ Proxy._transactionWithCallback ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:859:18
+ ❯ seed prisma/seed/seed.ts:70:3
+ ❯ prisma/seed/seed.int.test.ts:48:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, dev profile > is idempotent: a second run leaves ids, counts and password hashes unchanged
+PrismaClientKnownRequestError: 
+Invalid `prisma.productIngredient.upsert()` invocation:
+
+
+Foreign key constraint violated on the constraint: `product_ingredients_ingredient_id_fkey`
+ ❯ vn.handleRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+ ❯ vn.handleAndLogRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12
+ ❯ vn.request ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12
+ ❯ a ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24
+ ❯ prisma/seed/seed.ts:104:9
+    102|       for (const [slug, portions] of Object.entries(recipe)) {
+    103|         const ingredientId = seedId(`ingredient:${slug}`);
+    104|         await tx.productIngredient.upsert({
+       |         ^
+    105|           where: { productId_ingredientId: { productId, ingredientId }…
+    106|           create: { productId, ingredientId, portions },
+ ❯ Proxy._transactionWithCallback ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:859:18
+ ❯ seed prisma/seed/seed.ts:70:3
+ ❯ prisma/seed/seed.int.test.ts:66:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, prod profile > creates the catalog and the real admin, and no @dev.poke users
+PrismaClientKnownRequestError: 
+Invalid `prisma.productIngredient.upsert()` invocation:
+
+
+Foreign key constraint violated on the constraint: `product_ingredients_ingredient_id_fkey`
+ ❯ vn.handleRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+ ❯ vn.handleAndLogRequestError ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12
+ ❯ vn.request ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12
+ ❯ a ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24
+ ❯ prisma/seed/seed.ts:104:9
+    102|       for (const [slug, portions] of Object.entries(recipe)) {
+    103|         const ingredientId = seedId(`ingredient:${slug}`);
+    104|         await tx.productIngredient.upsert({
+       |         ^
+    105|           where: { productId_ingredientId: { productId, ingredientId }…
+    106|           create: { productId, ingredientId, portions },
+ ❯ Proxy._transactionWithCallback ../../../../tmp.nFTuxL83ls/clone/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:859:18
+ ❯ seed prisma/seed/seed.ts:70:3
+ ❯ prisma/seed/seed.int.test.ts:77:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed (5)
+   Start at  05:55:07
+   Duration  3.27s (tests 90%, transform 6%, import 4%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int prisma/seed

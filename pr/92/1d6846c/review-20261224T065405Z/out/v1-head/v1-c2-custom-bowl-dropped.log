@@ -1,0 +1,78 @@
+
+> @poke-life/web@0.0.0 test
+> vitest run src/features/checkout/order-body.test.ts --passWithNoTests
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/web
+
+(node:2041190) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/features/checkout/order-body.test.ts (5 tests | 1 failed) 29ms
+   ❯ the order body (5)
+     × sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2] 20ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/checkout/order-body.test.ts > the order body > sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+AssertionError: expected { ok: true, body: { …(6) } } to strictly equal { ok: true, body: { …(6) } }
+
+- Expected
++ Received
+
+@@ -3,32 +3,10 @@
+      "address": "1 Demo Street, District 1, Ho Chi Minh City",
+      "contactName": "Demo guest",
+      "expectedTotalVnd": 265000,
+      "lines": [
+        {
+-         "kind": "CUSTOM_BOWL",
+-         "quantity": 2,
+-         "selection": [
+-           {
+-             "ingredientId": "00000000-0000-4000-8000-000000000001",
+-             "portions": 1,
+-           },
+-           {
+-             "ingredientId": "00000000-0000-4000-8000-000000000002",
+-             "portions": 1,
+-           },
+-           {
+-             "ingredientId": "00000000-0000-4000-8000-000000000003",
+-             "portions": 1,
+-           },
+-           {
+-             "ingredientId": "00000000-0000-4000-8000-000000000004",
+-             "portions": 1,
+-           },
+-         ],
+-       },
+-       {
+          "kind": "PRODUCT",
+          "productId": "00000000-0000-4000-8000-000000000101",
+          "quantity": 2,
+        },
+      ],
+
+ ❯ src/features/checkout/order-body.test.ts:41:19
+     39|     const built = checkoutBody(CART, CATALOG, CONTACT);
+     40|
+     41|     expect(built).toStrictEqual({
+       |                   ^
+     42|       ok: true,
+     43|       body: {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  05:57:17
+   Duration  856ms (import 62%, transform 32%, tests 5%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location <run-dir>/tree/apps/web
+npm error command failed
+npm error command sh -c vitest run src/features/checkout/order-body.test.ts --passWithNoTests
