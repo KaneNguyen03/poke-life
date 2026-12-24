@@ -1,0 +1,56 @@
+## X3-icon-sizes-wrong-e2e
+change:
++++ b/apps/web/index.html
+-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
++    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-32.png" />
+command: npm run build -w @poke-life/web > /dev/null 2>&1 && npx playwright test e2e/header.spec.ts -g "the Poke Life mark" --reporter=line
+
+Running 1 test using 1 worker
+
+[1/1] [chromium] › e2e/header.spec.ts:183:5 › header › the Poke Life mark sits right before the Poke Life link, 36 px square at 1440 and 32 px at 390, its letter in that scheme’s brand and its food outlined in light only, in light and in dark; the head names each icon, and each answers 200 with image/png
+  1) [chromium] › e2e/header.spec.ts:183:5 › header › the Poke Life mark sits right before the Poke Life link, 36 px square at 1440 and 32 px at 390, its letter in that scheme’s brand and its food outlined in light only, in light and in dark; the head names each icon, and each answers 200 with image/png 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        "icon 16x16",
+    -   "icon 32x32",
+    +   "icon 16x16",
+        "icon 48x48",
+        "apple-touch-icon",
+      ]
+
+      231 |           })),
+      232 |         );
+    > 233 |       expect(icons.map(({ rel, sizes }) => `${rel} ${sizes}`.trim())).toEqual([
+          |                                                                       ^
+      234 |         'icon 16x16',
+      235 |         'icon 32x32',
+      236 |         'icon 48x48',
+        at <scratch>/clone/e2e/header.spec.ts:233:71
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-Poke-Lif-2fe0d--answers-200-with-image-png-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-Poke-Lif-2fe0d--answers-200-with-image-png-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/header-header-the-Poke-Lif-2fe0d--answers-200-with-image-png-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/header-header-the-Poke-Lif-2fe0d--answers-200-with-image-png-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/header-header-the-Poke-Lif-2fe0d--answers-200-with-image-png-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [chromium] › e2e/header.spec.ts:183:5 › header › the Poke Life mark sits right before the Poke Life link, 36 px square at 1440 and 32 px at 390, its letter in that scheme’s brand and its food outlined in light only, in light and in dark; the head names each icon, and each answers 200 with image/png 
+exit: 1

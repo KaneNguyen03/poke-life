@@ -1,0 +1,83 @@
+## N2-stem-stroke-brand-removed
+file: apps/web/src/shared/ui/Icon.tsx
+change:
+-          className="fill-brand stroke-brand"
++          className="fill-brand"
+command: npx vitest run --root apps/web src/shared/ui/Icon.test.tsx
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/ui/Icon.test.tsx (3 tests | 2 failed) 31ms
+   ❯ LetterMark, the Poke Life mark (design §7.4.11) (3)
+     × draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class 19ms
+     × drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25) 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class
+AssertionError: expected [ { tag: 'path', …(5) }, …(4) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -8,11 +8,11 @@
+      "transform": "translate(2.6 0)",
+    },
+    {
+      "d": "M13 5.4V34.5c0 .6 1.6 1 3.6 1.1v2.2H3.4v-2.2c2-.1 3.6-.5 3.6-1.1V10.4c-1.2-.4-2.4-.6-3.6-.7V8.3z",
+      "fill": "brand",
+-     "stroke": "brand",
++     "stroke": "none",
+      "stroke-linejoin": "round",
+      "stroke-width": "0.8",
+      "tag": "path",
+      "transform": "translate(2.6 0)",
+    },
+
+ ❯ src/shared/ui/Icon.test.tsx:100:46
+     98|
+     99|   it('draws the shapes of docs/design/logo/mark.svg, one by one, each …
+    100|     expect(shapesOf(html, byClass('light'))).toEqual(
+       |                                              ^
+    101|       shapesOf(source('mark.svg'), byColour(LIGHT_TOKENS)),
+    102|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25)
+AssertionError: expected [ { tag: 'path', …(5) }, …(4) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -8,11 +8,11 @@
+      "transform": "translate(2.6 0)",
+    },
+    {
+      "d": "M13 5.4V34.5c0 .6 1.6 1 3.6 1.1v2.2H3.4v-2.2c2-.1 3.6-.5 3.6-1.1V10.4c-1.2-.4-2.4-.6-3.6-.7V8.3z",
+      "fill": "brand",
+-     "stroke": "brand",
++     "stroke": "none",
+      "stroke-linejoin": "round",
+      "stroke-width": "0.8",
+      "tag": "path",
+      "transform": "translate(2.6 0)",
+    },
+
+ ❯ src/shared/ui/Icon.test.tsx:106:45
+    104|
+    105|   it('drops the food’s outline under dark:, and draws the shapes of do…
+    106|     expect(shapesOf(html, byClass('dark'))).toEqual(
+       |                                             ^
+    107|       shapesOf(source('mark-dark.svg'), byColour(DARK_TOKENS)),
+    108|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  14:38:23
+   Duration  383ms (transform 41%, import 35%, tests 19%, worker 4%)
+
+exit: 1

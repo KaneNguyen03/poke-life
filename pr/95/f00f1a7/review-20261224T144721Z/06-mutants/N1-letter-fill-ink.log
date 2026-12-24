@@ -1,0 +1,79 @@
+## N1-letter-fill-ink
+file: apps/web/src/shared/ui/Icon.tsx
+change:
+-          className="fill-brand"
++          className="fill-ink"
+command: npx vitest run --root apps/web src/shared/ui/Icon.test.tsx
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/ui/Icon.test.tsx (3 tests | 2 failed) 26ms
+   ❯ LetterMark, the Poke Life mark (design §7.4.11) (3)
+     × draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class 15ms
+     × drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25) 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class
+AssertionError: expected [ { tag: 'path', …(5) }, …(4) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+    {
+      "d": "M7.5 17.5a12 12 0 1 0 24 0a12 12 0 1 0-24 0zM13.4 17.5a6.6 7.4 0 1 0 13.2 0a6.6 7.4 0 1 0-13.2 0z",
+-     "fill": "brand",
++     "fill": "ink",
+      "fill-rule": "evenodd",
+      "stroke": "none",
+      "tag": "path",
+      "transform": "translate(2.6 0)",
+    },
+
+ ❯ src/shared/ui/Icon.test.tsx:100:46
+     98|
+     99|   it('draws the shapes of docs/design/logo/mark.svg, one by one, each …
+    100|     expect(shapesOf(html, byClass('light'))).toEqual(
+       |                                              ^
+    101|       shapesOf(source('mark.svg'), byColour(LIGHT_TOKENS)),
+    102|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25)
+AssertionError: expected [ { tag: 'path', …(5) }, …(4) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+    {
+      "d": "M7.5 17.5a12 12 0 1 0 24 0a12 12 0 1 0-24 0zM13.4 17.5a6.6 7.4 0 1 0 13.2 0a6.6 7.4 0 1 0-13.2 0z",
+-     "fill": "brand",
++     "fill": "ink",
+      "fill-rule": "evenodd",
+      "stroke": "none",
+      "tag": "path",
+      "transform": "translate(2.6 0)",
+    },
+
+ ❯ src/shared/ui/Icon.test.tsx:106:45
+    104|
+    105|   it('drops the food’s outline under dark:, and draws the shapes of do…
+    106|     expect(shapesOf(html, byClass('dark'))).toEqual(
+       |                                             ^
+    107|       shapesOf(source('mark-dark.svg'), byColour(DARK_TOKENS)),
+    108|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  14:38:21
+   Duration  372ms (transform 40%, import 38%, tests 18%, worker 5%)
+
+exit: 1

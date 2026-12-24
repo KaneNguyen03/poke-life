@@ -1,0 +1,94 @@
+## N3-leaf-removed
+file: apps/web/src/shared/ui/Icon.tsx
+change:
+-          <path
+-            className="fill-food-greens-light"
+-            d="M15.8 22.3c-.3-2.4.9-3.6 2.9-3.3.1 2-.9 3.1-2.9 3.3z"
+-          />
++          
+command: npx vitest run --root apps/web src/shared/ui/Icon.test.tsx
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/ui/Icon.test.tsx (3 tests | 2 failed) 31ms
+   ❯ LetterMark, the Poke Life mark (design §7.4.11) (3)
+     × draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class 17ms
+     × drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25) 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class
+AssertionError: expected [ { tag: 'path', …(5) }, …(3) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -38,16 +38,6 @@
+      "stroke-linejoin": "round",
+      "stroke-width": "1.2",
+      "tag": "path",
+      "transform": "translate(2.6 0) rotate(20 21.3 15.4)",
+    },
+-   {
+-     "d": "M15.8 22.3c-.3-2.4.9-3.6 2.9-3.3.1 2-.9 3.1-2.9 3.3z",
+-     "fill": "food-greens-light",
+-     "stroke": "food-outline",
+-     "stroke-linecap": "round",
+-     "stroke-linejoin": "round",
+-     "stroke-width": "1.2",
+-     "tag": "path",
+-     "transform": "translate(2.6 0)",
+-   },
+  ]
+
+ ❯ src/shared/ui/Icon.test.tsx:100:46
+     98|
+     99|   it('draws the shapes of docs/design/logo/mark.svg, one by one, each …
+    100|     expect(shapesOf(html, byClass('light'))).toEqual(
+       |                                              ^
+    101|       shapesOf(source('mark.svg'), byColour(LIGHT_TOKENS)),
+    102|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25)
+AssertionError: expected [ { tag: 'path', …(5) }, …(3) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -38,16 +38,6 @@
+      "stroke-linejoin": "round",
+      "stroke-width": "1.2",
+      "tag": "path",
+      "transform": "translate(2.6 0) rotate(20 21.3 15.4)",
+    },
+-   {
+-     "d": "M15.8 22.3c-.3-2.4.9-3.6 2.9-3.3.1 2-.9 3.1-2.9 3.3z",
+-     "fill": "food-greens-light",
+-     "stroke": "none",
+-     "stroke-linecap": "round",
+-     "stroke-linejoin": "round",
+-     "stroke-width": "1.2",
+-     "tag": "path",
+-     "transform": "translate(2.6 0)",
+-   },
+  ]
+
+ ❯ src/shared/ui/Icon.test.tsx:106:45
+    104|
+    105|   it('drops the food’s outline under dark:, and draws the shapes of do…
+    106|     expect(shapesOf(html, byClass('dark'))).toEqual(
+       |                                             ^
+    107|       shapesOf(source('mark-dark.svg'), byColour(DARK_TOKENS)),
+    108|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  14:38:24
+   Duration  369ms (transform 43%, import 36%, tests 18%, worker 3%)
+
+exit: 1

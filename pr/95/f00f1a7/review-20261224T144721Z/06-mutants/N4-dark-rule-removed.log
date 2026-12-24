@@ -1,0 +1,65 @@
+## N4-dark-rule-removed
+file: apps/web/src/shared/ui/Icon.tsx
+change:
+-          className="stroke-food-outline dark:stroke-none"
++          className="stroke-food-outline"
+command: npx vitest run --root apps/web src/shared/ui/Icon.test.tsx
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+ ❯ src/shared/ui/Icon.test.tsx (3 tests | 1 failed) 27ms
+   ❯ LetterMark, the Poke Life mark (design §7.4.11) (3)
+     × drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25) 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25)
+AssertionError: expected [ { tag: 'path', …(5) }, …(4) ] to deeply equal [ { tag: 'path', …(5) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -18,11 +18,11 @@
+    },
+    {
+      "fill": "food-salmon",
+      "height": "5",
+      "rx": "1",
+-     "stroke": "none",
++     "stroke": "food-outline",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "stroke-width": "1.2",
+      "tag": "rect",
+      "transform": "translate(2.6 0) rotate(20 21.3 15.4)",
+@@ -41,11 +41,11 @@
+      "transform": "translate(2.6 0) rotate(20 21.3 15.4)",
+    },
+    {
+      "d": "M15.8 22.3c-.3-2.4.9-3.6 2.9-3.3.1 2-.9 3.1-2.9 3.3z",
+      "fill": "food-greens-light",
+-     "stroke": "none",
++     "stroke": "food-outline",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "stroke-width": "1.2",
+      "tag": "path",
+      "transform": "translate(2.6 0)",
+
+ ❯ src/shared/ui/Icon.test.tsx:106:45
+    104|
+    105|   it('drops the food’s outline under dark:, and draws the shapes of do…
+    106|     expect(shapesOf(html, byClass('dark'))).toEqual(
+       |                                             ^
+    107|       shapesOf(source('mark-dark.svg'), byColour(DARK_TOKENS)),
+    108|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  14:38:26
+   Duration  413ms (transform 45%, import 38%, tests 14%, worker 4%)
+
+exit: 1

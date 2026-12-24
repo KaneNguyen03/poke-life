@@ -1,0 +1,68 @@
+## grep deploy/wrangler/cloudflare in workflows on main
+.github/workflows/ci.yml:184:      - run: npx prisma migrate deploy
+.github/workflows/release.yml:16:  deploy-script:
+.github/workflows/release.yml:68:      - run: docker push "$IMAGE"
+## release.yml jobs
+5:  push:
+6:    tags: ['v*']
+9:  contents: read
+12:  group: release-${{ github.ref }}
+13:  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+16:  deploy-script:
+17:    if: github.event_name == 'pull_request'
+30:  image:
+31:    if: github.event_name == 'pull_request'
+40:  publish:
+41:    if: github.ref_type == 'tag'
+## uptime.yml
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: vars.UPTIME_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE: 'Uptime: the demo failed two checks in a row'
+    steps:
+      - name: Request /readyz and the web root; open an issue after two failures in a row
+        run: |
+          failures=
+          for url in https://poke-api.kanenguyen.com/api/v1/readyz https://poke.kanenguyen.com/; do
+            status=$(curl --silent --output /dev/null --max-time 20 --write-out '%{http_code}' "$url") || true
+            echo "$url answered ${status:-nothing}"
+            [[ $status == 200 ]] || failures+="- $url answered ${status:-nothing}"$'\n'
+          done
+          [[ -n $failures ]] || exit 0
+          previous=$(gh run list --workflow uptime.yml --status completed --limit 1 --json conclusion --jq '.[0].conclusion // ""')
+          if [[ $previous != failure ]]; then
+            echo "::error::the demo failed this check; an issue opens if the next one fails too"
+            exit 1
+          fi
+          open=$(gh issue list --state open --limit 200 --json number,title --jq '.[] | select(.title == env.ISSUE_TITLE) | .number')
+          if [[ -n $open ]]; then
+            echo "::error::the demo failed two checks in a row; issue #$open is still open"
+            exit 1
+          fi
+          gh issue create --title "$ISSUE_TITLE" --body "The last two checks failed. This one, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID:
+          $failures
+          Follow docs/runbook.md, \"When the uptime check opens an issue\". Close this issue once the demo answers again; the next two failures in a row open a new one."
+          echo "::error::the demo failed two checks in a row; opened an issue"
+          exit 1
+== qa-log: 3:# When a pull request merges into main: archive its QA reviews that are not on qa-logs yet 5:# store it as qa-logs:qa-log.md. No row depends on someone remembering to write it. 10:permissions: 11:  contents: write 48:          QA_LOGS_REPLACE=qa-log.md scripts/qa/save-log.sh /tmp/qa-log.md qa-log.md "qa-logs: QA log after ${SHA:0:7}" 
+== test-logs: 4:# logs and machine-readable reports to the qa-logs branch, where they are kept for good 26:permissions: 27:  contents: write 

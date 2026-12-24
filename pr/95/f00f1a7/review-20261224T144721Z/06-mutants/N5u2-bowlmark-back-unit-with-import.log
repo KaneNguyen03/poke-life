@@ -1,0 +1,46 @@
+## N5u2
+-import { iconClass, LetterMark } from '../shared/ui/Icon.js';
++import { BowlMark, iconClass } from '../shared/ui/Icon.js';
+-            <LetterMark className="size-8 lg:size-9" />
++            <BowlMark className="size-8 lg:size-9" />
+
+ RUN  v5.1.2 <scratch>/clone/apps/web
+
+(node:599855) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/app/Header.test.tsx (9 tests | 1 failed) 68ms
+   ❯ the header (9)
+     × draws the letter mark, not the bowl mark, right before the Poke Life link (design §7.4.11) 17ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/Header.test.tsx > the header > draws the letter mark, not the bowl mark, right before the Poke Life link (design §7.4.11)
+AssertionError: expected { bowl: true, next: undefined } to deeply equal { bowl: false, next: 'Poke Life' }
+
+- Expected
++ Received
+
+  {
+-   "bowl": false,
+-   "next": "Poke Life",
++   "bowl": true,
++   "next": undefined,
+  }
+
+ ❯ src/app/Header.test.tsx:164:8
+    162|       bowl: html.includes(bowl),
+    163|       next: /^<a [^>]*href="\/"[^>]*>(.*?)<\/a>/.exec(afterLetter)?.[1…
+    164|     }).toEqual({ bowl: false, next: 'Poke Life' });
+       |        ^
+    165|   });
+    166|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  14:38:46
+   Duration  660ms (import 62%, transform 22%, tests 15%, worker 1%)
+
+exit: 1
