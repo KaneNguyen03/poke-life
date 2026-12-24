@@ -50,7 +50,7 @@ with or without a path.
 | `commit-status`  | An API write to `statuses/<sha>` (`qa-review` above all), `check-runs` or `check-suites`; the GraphQL `createCheckRun`, `updateCheckRun`, `createCheckSuite`                                                                                                                                                                                                                                                                                                                                                                                                                                                           | the coordinator                             |
 | `ci-rerun`       | `gh run rerun`, `gh workflow run`; an API write to `actions/runs/<id>/rerun`, `actions/jobs/<id>/rerun`, `dispatches` or `rerequest`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | the coordinator; report the failing lines   |
 | `key-file`       | `cat`, `tac`, `less`, `more`, `head`, `tail`, `bat`, `nl`, `strings`, `xxd`, `od`, `hexdump`, `base64`, `diff`, `grep`, `egrep`, `fgrep`, `rg`, `ag`, `awk` or `sed` with a credentials file among the files it reads (not a grep or sed pattern, the target of `>`, or a file `sed -i` edits), or `<` from one; the Read tool on one, the Grep tool with one as its path or glob; `gh auth token`, `gh auth status --show-token`, `gh config get oauth_token`, and the credential helpers `git credential fill` and `gh auth git-credential get`                                                                      | Kane; `npm run -s dev:env -- --get <NAME>`  |
-| `env-dump`       | A command that prints every variable with its value: `env` or `printenv` with nothing to run and no name (`env \| grep TOKEN`, `/usr/bin/env`, `env -u NAME` alone; `env -i` alone prints nothing and passes); `export`, `declare` or `typeset` with no name (`-p`, `-x`, `-n`); `set` with no argument; a word `/proc/<pid>/environ`. Also in a pipeline, a list, a subshell, `$(…)` and a `bash -c`, `sh -c` or `zsh -c` string, which this rule alone reads. A filter after it does not make it allowed. The message also names `printenv NAME` for one value                                                       | `env -u NAME command`; `compgen -e`         |
+| `env-dump`       | Every variable printed with its value: `env` or `printenv` with nothing to run and no name (`/usr/bin/env`, `env -u NAME` alone; `env -i` alone passes); `export`, `declare`, `typeset` with no name; `set` alone; a word `/proc/<pid>/environ`. Also in a pipeline, a list, `$(…)`, a `bash -c` string (this rule alone reads it), and with a redirection (`2>&1`, `> file`). A filter does not help: the everyday `env \| grep -o '^ANTHROPIC_[A-Z_]*'`, `env \| cut -d= -f1` and `env \| grep -c` are refused. For them: `env $(compgen -e \| grep '^ANTHROPIC_' \| sed 's/^/-u /') <command>`                      | `compgen -e`; `env -u NAME command`         |
 
 **Credentials files**, named by the kinds that exist on this host, never by their content: `.env`
 and `.env.*` but `.env.example`, in any folder, and `<name>.env` files (config folders hold some);
@@ -126,6 +126,13 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
   `xargs env`, `find -exec env`; another shell (`dash -c`, `fish -c`, `sg docker -c`); a command
   substitution inside double quotes (`echo "$(env)"`); a `bash -c` string with a line break in
   it, read as one line; `readonly -p`; the Read tool on `/proc/<pid>/environ`.
+- Print it in more ways `env-dump` does not see: `env --unset NAME` or `env --chdir DIR` with
+  nothing to run; `builtin export`, `builtin declare -p`, `builtin set`; npm's own `npm run env`; a
+  runner the hook does not skip (`setsid`, `strace -f`, `flock f`, `taskset -c 0`, `chroot /`);
+  `coproc env`; `env -S ''`; `$(env)` in the body of an unquoted here-document; another spelling of
+  the file (`/proc/self/task/<tid>/environ`, `/proc//self/environ`, `/proc/self/../self/environ`,
+  `environ*`, `cd /proc/self && cat environ`); `ps eww <pid>`; the Grep tool on
+  `/proc/<pid>/environ`.
 - Start the production stack: `scripts/docker.sh compose -f infra/compose.prod.yml up` starts the
   `cloudflared` container and is let through, because 21a's rehearsal and 21b's live steps run that
   stack with a dummy tunnel token. Likewise `infra/deploy.sh local-<tag>` is judged on its argument
@@ -137,7 +144,13 @@ And it can refuse by mistake where text looks like a command it is not. One refu
 kept: `docs/quality/README.md` tells a saver on a machine whose gh login sits in a keyring to
 export `GH_TOKEN` from `gh auth token`. This host keeps the login in a file and needs no such
 export; on a machine that does, the guard refuses `gh auth token`, and Kane exports it. An `infra/deploy.sh` with no argument (a usage check)
-is refused too. Each other case goes into the corpus when it is fixed.
+is refused too. `env-dump` refuses by mistake `command -v env`, `command -V env`,
+`command -v printenv`, `env --help`, `env --version`, `printenv --help`, `export --help`,
+`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, the
+placeholder `env -u NAME command` itself, and any command with a word `/proc/<pid>/environ`
+(`ls -l` too), among them a read of an agent's own process to find it by its port: `ss -ltnp`
+names the process that listens on each port. Each other case goes into the corpus when it is
+fixed.
 
 ## Checking it
 
