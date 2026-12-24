@@ -1,0 +1,26 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -19,6 +19,7 @@
+   useSyncExternalStore,
+   type CSSProperties,
+ } from 'react';
++import { flushSync } from 'react-dom';
+ import { Link } from 'react-router';
+ import { ApiError } from '../../shared/api/api-error.js';
+ import { clientFor } from '../../shared/api/browser.js';
+@@ -369,7 +370,13 @@
+             await catalog.refetch();
+           }
+           asking.current = false;
+-          setAnswer(next);
++          if (next.kind === 'answered')
++            flushSync(() => {
++              setAnswer({ ...next, suggestions: [] });
++            });
++          flushSync(() => {
++            setAnswer(next);
++          });
+         });
+       }}
+       onUse={onUse}

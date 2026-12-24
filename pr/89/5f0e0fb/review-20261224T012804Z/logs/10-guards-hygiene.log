@@ -1,0 +1,22 @@
+$ node scripts/guards/plan-scope.mjs --pr 89
+Route: fix between plan PRs. 1 changed.
+exit 0
+$ pr-title
+PR title ok: fix(web): the early-press test pins what the suggestions panel says
+exit 0
+$ guards.test.mjs
+guards self-test: 94/94 passed
+$ no-exists-only-tests
+no-exists-only-tests: 120 checked, 0 refused
+$ git diff --name-only origin/main...HEAD
+e2e/ai-suggest.spec.ts
+$ git diff origin/main...HEAD -- apps packages | wc -l
+0
+$ added comment-like lines
+grep exit 1
+$ tracked .env
+grep exit 1
+$ gitleaks git . --log-opts=origin/main..HEAD
+1:05AM INF 2 commits scanned.
+1:05AM INF scanned ~2227 bytes (2.23 KB) in 236ms
+1:05AM INF no leaks found

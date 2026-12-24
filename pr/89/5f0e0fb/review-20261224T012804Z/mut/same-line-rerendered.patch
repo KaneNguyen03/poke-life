@@ -1,0 +1,24 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -130,9 +130,19 @@
+           failed: { text: t('errors.generic'), look: ERROR_LINE },
+           changed: { text: t('ai.changed'), look: QUIET_LINE },
+         }[answer.kind];
++  const [again, setAgain] = useState(0);
++  useEffect(() => {
++    if (answer.kind !== 'answered') return;
++    const timer = setTimeout(() => {
++      setAgain((n) => n + 1);
++    }, 50);
++    return () => {
++      clearTimeout(timer);
++    };
++  }, [answer.kind]);
+   return (
+     <p role="status" data-answer={answer.kind} className={open ? said.look : 'sr-only'}>
+-      {said.text}
++      <span key={again}>{said.text}</span>
+     </p>
+   );
+ }

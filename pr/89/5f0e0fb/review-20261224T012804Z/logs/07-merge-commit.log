@@ -1,0 +1,42 @@
+$ git log -1 --format="%H parents %P" 5f0e0fb4
+5f0e0fb4769386fc52dfe066c4090d4894dadc05 parents c01f136ad6451e23be2969d95cfac6617ba05ed2 2014839675bc04c5885d687d2cfb2a2572992122
+$ gh api commits/5f0e0fb4 verification
+verified=true reason=valid committer=GitHub <noreply@github.com>
+$ git diff --name-only c01f136 5f0e0fb4 (merge vs first parent)
+.github/workflows/release.yml
+.github/workflows/test-logs.yml
+apps/api/Dockerfile
+apps/web/public/_headers
+infra/cloudflared/config.yml
+infra/compose.prod.yml
+infra/deploy.sh
+infra/test/Dockerfile.unready
+infra/test/deploy.test.mjs
+infra/test/release.test.mjs
+package-lock.json
+package.json
+wrangler.jsonc
+$ git diff --name-only 7385f185 20148396 (main since the PR base)
+.github/workflows/release.yml
+.github/workflows/test-logs.yml
+apps/api/Dockerfile
+apps/web/public/_headers
+infra/cloudflared/config.yml
+infra/compose.prod.yml
+infra/deploy.sh
+infra/test/Dockerfile.unready
+infra/test/deploy.test.mjs
+infra/test/release.test.mjs
+package-lock.json
+package.json
+wrangler.jsonc
+$ diff of the two patches
+identical
+$ git diff --name-only 20148396 5f0e0fb4 (merge vs main)
+e2e/ai-suggest.spec.ts
+$ git diff --name-only origin/main...5f0e0fb4
+e2e/ai-suggest.spec.ts
+$ git log --format="%h %s" origin/main..5f0e0fb4
+5f0e0fb4 Merge branch 'main' into KaneNguyen03/suggest-early-press
+c01f136a fix(web): the early-press test records the panel's state, its line with what each card shows, and expects the two states of a correct panel (QA S1)
+31249ec1 test(web): the early-press test pins what the suggestions panel says, and holds the first read on a gate (#87 S1, N1)
