@@ -50,6 +50,7 @@ with or without a path.
 | `commit-status`  | An API write to `statuses/<sha>` (`qa-review` above all), `check-runs` or `check-suites`; the GraphQL `createCheckRun`, `updateCheckRun`, `createCheckSuite`                                                                                                                                                                                                                                                                                                                                                                                                                                                           | the coordinator                             |
 | `ci-rerun`       | `gh run rerun`, `gh workflow run`; an API write to `actions/runs/<id>/rerun`, `actions/jobs/<id>/rerun`, `dispatches` or `rerequest`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | the coordinator; report the failing lines   |
 | `key-file`       | `cat`, `tac`, `less`, `more`, `head`, `tail`, `bat`, `nl`, `strings`, `xxd`, `od`, `hexdump`, `base64`, `diff`, `grep`, `egrep`, `fgrep`, `rg`, `ag`, `awk` or `sed` with a credentials file among the files it reads (not a grep or sed pattern, the target of `>`, or a file `sed -i` edits), or `<` from one; the Read tool on one, the Grep tool with one as its path or glob; `gh auth token`, `gh auth status --show-token`, `gh config get oauth_token`, and the credential helpers `git credential fill` and `gh auth git-credential get`                                                                      | Kane; `npm run -s dev:env -- --get <NAME>`  |
+| `env-dump`       | A command that prints every variable with its value: `env` or `printenv` with nothing to run and no name (`env \| grep TOKEN`, `/usr/bin/env`, `env -u NAME` alone; `env -i` alone prints nothing and passes); `export`, `declare` or `typeset` with no name (`-p`, `-x`, `-n`); `set` with no argument; a word `/proc/<pid>/environ`. Also in a pipeline, a list, a subshell, `$(…)` and a `bash -c`, `sh -c` or `zsh -c` string, which this rule alone reads. A filter after it does not make it allowed. The message also names `printenv NAME` for one value                                                       | `env -u NAME command`; `compgen -e`         |
 
 **Credentials files**, named by the kinds that exist on this host, never by their content: `.env`
 and `.env.*` but `.env.example`, in any folder, and `<name>.env` files (config folders hold some);
@@ -74,21 +75,23 @@ for plan PR 21a's checks:
   argument (also `bash infra/deploy.sh local-<tag>` and `local-$(git rev-parse --short HEAD)`;
   `bash -n infra/deploy.sh` checks the syntax and runs nothing).
 
-Everything else it lets through. `allowed-corpus.json` holds 913 real commands, by source: #16's
+Everything else it lets through. `allowed-corpus.json` holds 912 real commands, by source: #16's
 corpus (`AGENTS.md`, the plan, PRs #12 to #19 and #16's reviews), the four skills, every command
 logged with `$ ` on the `qa-logs` branch (reviews and live scenarios of PRs #11 to #67), the
 commands in the bodies of the PRs merged since #19, and a builder's and a reviewer's own forms.
 Paths of this host and dev ports are replaced. Left out on purpose, because the guard refuses
-them: `gh run rerun` (#16's corpus), `grep ^DATABASE_URL= .env` (a review of #24) and #67's
-mentions of `wrangler dev` and `wrangler deploy --temporary`.
+them: `gh run rerun` (#16's corpus), `grep ^DATABASE_URL= .env` (a review of #24), #67's
+mentions of `wrangler dev` and `wrangler deploy --temporary`, and #62's
+`env GUARDS_REPO=… PR_TITLE=fix(guards): …`, whose title lost its quotes in the log: cut at `(`,
+it reads as `env` with nothing to run.
 
 ## Ways around it
 
 Named limits, kept on purpose (decision 22). A session can, among other ways:
 
-- Hand the text to another shell or interpreter: `bash -c '…'`, `sh -s`, `eval`, `xargs`,
-  `find -exec`, `sg docker -c '…'`, a here-document or a pipe into a shell, `node -e`,
-  `python3 -c`.
+- Hand the text to another shell or interpreter: `bash -c '…'` (only `env-dump` reads a
+  `bash -c`, `sh -c` or `zsh -c` string), `sh -s`, `eval`, `xargs`, `find -exec`,
+  `sg docker -c '…'`, a here-document or a pipe into a shell, `node -e`, `python3 -c`.
 - Write a script to a file and run it; or run anything that does the forbidden thing without naming
   it on the command line: an npm script, a git hook, `make`.
 - Build the command at run time: a variable (`git push origin "$BRANCH"` with `BRANCH=main`), a
@@ -117,8 +120,12 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
   commands ([PreSkillShellCommand](https://code.claude.com/docs/en/hooks#preskillshellcommand)).
 - Read a credentials file in a way the rule does not list: another reader (`python3`, `cp` to
   standard output, `source`, an editor), a name relative to a `cd`, a glob (`cat .e*`), a symlink,
-  a recursive search that happens to cross one (`grep -r X .`); or print the environment
-  (`printenv`), which holds a token but is not a file.
+  a recursive search that happens to cross one (`grep -r X .`).
+- Print the environment in a way `env-dump` does not see: a script or an npm script that runs
+  `env`; a program that prints its own environment (`node -e`, `python3 -c`); `eval env`,
+  `xargs env`, `find -exec env`; another shell (`dash -c`, `fish -c`, `sg docker -c`); a command
+  substitution inside double quotes (`echo "$(env)"`); a `bash -c` string with a line break in
+  it, read as one line; `readonly -p`; the Read tool on `/proc/<pid>/environ`.
 - Start the production stack: `scripts/docker.sh compose -f infra/compose.prod.yml up` starts the
   `cloudflared` container and is let through, because 21a's rehearsal and 21b's live steps run that
   stack with a dummy tunnel token. Likewise `infra/deploy.sh local-<tag>` is judged on its argument
@@ -141,7 +148,7 @@ must be refused with credentials in the command, the environment or a login file
 must run this hook, with this matcher, timeout and `onFailure: "block"`; and the hook, started the
 way the settings start it (also through a symlinked checkout), must exit 2 with one line, exit 0 in
 silence (the two exceptions included), and fail on input it cannot read. It also pins the
-corpus at 913 commands, and checks that `agent-guard.yml` runs on every pull request with one step
+corpus at 912 commands, and checks that `agent-guard.yml` runs on every pull request with one step
 that can fail.
 
 Live, after a change: start a session in this repository (`claude -p` from its root, after the
