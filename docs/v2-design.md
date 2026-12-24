@@ -313,7 +313,7 @@ Server state uses TanStack Query. The cart is a Zustand store persisted to `loca
 
 ### 7.4 Visual design
 
-The web app's look is **Direction 1, "Market Table"**: warm, photo-led and friendly. Kane picked the direction (decision 17), the timing right after plan PR 13 (decision 14), AI-generated dish photos (decision 15) and their style, shot from above on a light stone surface (decision 16). Everything else in this section comes from the design brief and the reference, among them the speckled off-white bowl and the grey of the table, the fonts, a photo for every product, and the statement that the photos are AI-generated. This section is the specification that plan PRs 13a to 13d build and that their reviewers check; every later screen (PRs 14 to 18 and 20) is built from it. The reference a reviewer compares against is in [`docs/design/market-table/`](design/market-table/README.md): its `tokens.css`, the direction's notes and the screenshots. Where the reference and this section differ, this section wins.
+The web app's look is **Direction 1, "Market Table"**: warm, photo-led and friendly. Kane picked the direction (decision 17), the timing right after plan PR 13 (decision 14), AI-generated dish photos (decision 15) and their style, shot from above on a light stone surface (decision 16). He also chose the mark beside the wordmark, the letter p whose bowl is a poke bowl (decision 24, §7.4.11). Everything else in this section comes from the design brief and the reference, among them the speckled off-white bowl and the grey of the table, the fonts, a photo for every product, and the statement that the photos are AI-generated. This section is the specification that plan PRs 13a to 13d build and that their reviewers check; every later screen (PRs 14 to 18 and 20) is built from it. The reference a reviewer compares against is in [`docs/design/market-table/`](design/market-table/README.md): its `tokens.css`, the direction's notes and the screenshots. Where the reference and this section differ, this section wins.
 
 #### 7.4.1 Principles
 
@@ -371,7 +371,7 @@ The `--color-food-*` tokens of the reference `tokens.css` colour the ingredient 
 
 Every pair below meets WCAG 2.2 AA: 4.5:1 for text (SC 1.4.3; no text here relies on the large-text 3:1), 3:1 for control boundaries, selected borders and the focus ring (SC 1.4.11). A disabled control is exempt, as SC 1.4.3 allows. A foreground and background that are not in this table are not used together until the pair is added here with its ratio.
 
-The ratios are computed with the WCAG 2.2 relative-luminance formula from the hex values in [`tokens.css`](design/market-table/tokens.css), and truncated (never rounded up) to two decimals. Plan PR 13a turns this table into a unit test over `theme.css`, so a pair that drops below its minimum fails CI.
+The ratios are computed with the WCAG 2.2 relative-luminance formula from the hex values in [`tokens.css`](design/market-table/tokens.css), and truncated (never rounded up) to two decimals. Plan PR 13a turns this table into a unit test over `theme.css`, so a pair that drops below its minimum fails CI; plan PR 21c adds the mark's rows (§7.4.11) to it. A dash marks a scheme in which the pair is not used. A food colour has the same value in both schemes (§7.4.2), and the favicon is one file on every ground, in the light `brand`, because a browser tab does not follow the app's theme.
 
 | Pair | Use | AA minimum | Light | Dark |
 |---|---|---|---|---|
@@ -403,8 +403,8 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `line-strong` on `surface` | control border on cards | 3:1 | 3.81 | 4.08 |
 | `line-strong` on `surface-muted` | control border on oat panels | 3:1 | 3.20 | 3.67 |
 | `line-strong` on `brand-soft` | stepper border in a selected card | 3:1 | 3.13 | 3.24 |
-| `brand` on `canvas` | main action shape, selected border | 3:1 | 4.53 | 6.83 |
-| `brand` on `surface` | main action shape on cards | 3:1 | 4.92 | 6.15 |
+| `brand` on `canvas` | main action shape, selected border, the mark's letter (§7.4.11) | 3:1 | 4.53 | 6.83 |
+| `brand` on `surface` | main action shape on cards, the mark's letter in the header | 3:1 | 4.92 | 6.15 |
 | `brand` on `brand-soft` | selected card border, brand-quiet border on the banner, the check badge against its ring | 3:1 | 4.04 | 4.88 |
 | `brand` on `surface-muted` | main action on an oat panel, the pressed language on its track | 3:1 | 4.13 | 5.53 |
 | `brand` on `highlight` | main action on the `CART_STALE` panel, the arrived event's marker | 3:1 | 4.37 | 4.11 |
@@ -415,11 +415,20 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `focus` on `surface-muted` | focus ring on oat panels | 3:1 | 5.74 | 7.18 |
 | `focus` on `brand-soft` | focus ring in a selected card | 3:1 | 5.62 | 6.34 |
 | `focus` on `highlight` | focus ring on the `CART_STALE` panel | 3:1 | 6.08 | 5.34 |
+| light `brand` on dark `canvas` | the favicon's letter in a dark browser (§7.4.11) | 3:1 | — | 3.63 |
+| light `brand` on dark `surface` | the favicon's letter in a dark browser | 3:1 | — | 3.27 |
+| `food-outline` on `canvas` | the edge of the mark's salmon and leaf, light mode | 3:1 | 9.35 | — |
+| `food-outline` on `surface` | the edge of the mark's salmon and leaf in the header, light mode | 3:1 | 10.14 | — |
+| `food-salmon` on `canvas` | the edge of the mark's salmon, dark mode | 3:1 | — | 6.69 |
+| `food-salmon` on `surface` | the edge of the mark's salmon in the header, dark mode | 3:1 | — | 6.02 |
+| `food-greens-light` on `canvas` | the edge of the mark's leaf, dark mode | 3:1 | — | 8.85 |
+| `food-greens-light` on `surface` | the edge of the mark's leaf in the header, dark mode | 3:1 | — | 7.97 |
 
-Two limits follow from pairs that fail, so they are not used:
+Three limits follow from pairs that fail, so they are not used:
 
 - **Nothing but text, links, the main action and the timeline marker on `highlight`.** A quiet button's, stepper's or input's `line-strong` border measures 2.73:1 on dark `highlight`.
 - **The check badge keeps its ring.** A bare `brand` badge on the drawing's plate measures 2.19:1 in dark mode (`brand` on `--color-food-plate`), so the badge is always drawn with its 2 px `brand-soft` ring (§7.4.6), and is judged against that ring.
+- **The mark's food is outlined in light mode only.** On light `canvas` the salmon measures 2.46:1 and the leaf 1.86:1, so in light mode their edge is the `food-outline` line; that line measures 1.76:1 on dark `canvas` and 1.58:1 on dark `surface`, so in dark mode it is left out and the fills are the edge (§7.4.11).
 
 #### 7.4.4 Type
 
@@ -496,7 +505,7 @@ Rules for every interactive element:
 | **Form field** | Label above (`--text-sm`, 500, `ink`); input `surface`, 1.5 px `line-strong`, radius sm, at least 44 px tall, `--text-base` (so a phone does not zoom); hint below in `--text-xs` `muted`, linked with `aria-describedby` | none | `surface-muted` fill, 60 % opacity | Error: 2 px `danger` border, `aria-invalid="true"`, and the message below with an icon, linked with `aria-describedby` |
 | **Choice card** (payment method) | A `<label>` card holding a radio, the method name and a one-line note | `line-strong` edge | 60 % opacity | Checked: `brand-soft` fill, 2 px `brand` border, the radio's own dot |
 | **Status timeline** | Ordered list. 32 px `brand` markers: a check for a past event, a ring for the event that just arrived, an x on `danger` for Cancelled; a `brand` line joins them. Each event: the status word (700), who did it, and the time in `muted` `--text-sm`. | none | none | The event that just arrived sits on `highlight`, radius md, for `--duration-highlight-hold`, then fades over `--duration-highlight`. Under reduced motion it stays until the next update. |
-| **Header** | `surface`, 1 px `line` bottom edge. The wordmark (a drawn bowl mark and "Poke Life" in Fraunces 650; the link's accessible name stays "Poke Life"), the slot badge, nav links (600), the cart pill, the language switch and the session. Phones: row 1 holds the wordmark with the badge under it and the cart on the right; row 2 the nav, the language switch and the session. One row from 1200 px, in English and Vietnamese, signed out and signed in; from 1024 to 1199 px a signed-in session takes its own row. | Nav links: `brand-strong` | none | Current page: `aria-current="page"` and a 2 px `brand` bar under the link |
+| **Header** | `surface`, 1 px `line` bottom edge. The wordmark (the mark of §7.4.11, the letter p whose bowl is a poke bowl, and "Poke Life" in Fraunces 650 as live text; the mark is hidden from assistive technology, and the link's accessible name stays "Poke Life"), the slot badge, nav links (600), the cart pill, the language switch and the session. Phones: row 1 holds the wordmark with the badge under it and the cart on the right; row 2 the nav, the language switch and the session. One row from 1200 px, in English and Vietnamese, signed out and signed in; from 1024 to 1199 px a signed-in session takes its own row. | Nav links: `brand-strong` | none | Current page: `aria-current="page"` and a 2 px `brand` bar under the link |
 | **Cart pill** | Quiet pill: bag icon, the word "Cart", a count bubble (`brand` with `on-brand` above 0, `surface-muted` at 0). The link's accessible name starts with "Cart", and the link itself keeps `aria-live="polite"` and `aria-atomic="true"`, as today, so a screen reader hears "Cart (3)", not a bare number. | `surface-muted` fill | none | none |
 | **Language switch** | EN and VI buttons in a `surface-muted` track, each with its `lang`; a group named "Language" | `ink` text | none | Pressed: `brand` fill, `on-brand` text, 700, `aria-pressed="true"` |
 | **Session** | Signed out: "Sign in" quiet pill. Signed in: the name alone (600), on one line, cut with an ellipsis when it does not fit, then "Sign out" quiet pill (decision 19). "Signed in as" is not shown but stays in the accessible text, and the header shows no email. | as its button | none | none |
@@ -569,6 +578,22 @@ Each page follows its reference screenshot where one exists (menu, builder, orde
 #### 7.4.10 Dependencies
 
 The design adds **no runtime dependency**: no UI kit, icon set, font package, animation library or image library. It is Tailwind 4 (already installed), CSS, inline SVG and the files in `apps/web/public/`. PRs 13a to 13d add no package at all, runtime or development, and no image or font tooling. A PR that finds it needs a package stops and asks Kane, through the coordinator, before adding it.
+
+#### 7.4.11 The mark
+
+Kane chose the mark on 2026-12-24 (decision 24). He had written "mà sao cái poke life v2 không thấy logo v bro" and, on how the logo is made, "Làm ba mẫu cho tôi chọn". Shown three samples, and asked "Chọn mẫu logo nào cho poke-life v2?", he answered "Mẫu 2, chữ p có cái tô". The builders' reading, not Kane's words: he asked why v2 had no logo and for three samples to choose from, and chose the second, "A p with a bowl". Plan PR 21c builds it.
+
+- **What it is:** the p of Poke, drawn so that the letter's round part, which type designers call its bowl, is a poke bowl seen from above, with a cube of salmon and a leaf inside it. The ring is the bowl's rim seen from above, as the photos are shot (§7.4.7).
+- **Drawn after Fraunces.** The letter is drawn by hand, not set from the font file, in the manner of Fraunces at weight 650 with `SOFT` 100 and `WONK` 0: a flag at the top of the stem, a bracketed foot, a full round bowl. The mark's letter and the wordmark share Fraunces: the words beside it stay live Fraunces text (§7.4.4), and a change to the wordmark's weight or axes redraws the letter to match.
+- **Forms**, each on the 40 grid of `BowlMark` and the ingredient drawings, with their sources in `docs/design/logo/` (plan PR 21c):
+  - colour, light: the letter in `brand`; the salmon in `food-salmon` with `food-salmon-fat` lines, and the leaf in `food-greens-light`, both outlined 1.2 in `food-outline` with round joins;
+  - colour, dark: the letter in the dark `brand`; the food's fills as in light, without the outline (§7.4.3, the third limit);
+  - one ink: the letter and the food in `ink` (the dark `ink` in dark mode), the salmon's lines cut out;
+  - the favicon: the letter alone, in the light `brand` on every ground. It has a 16 px drawing on a 16 grid, so that the stem, the ring and the counter fall on whole pixels, and the 40-grid letter serves 32 and 48 px and the 180 px home-screen icon, which sits on an opaque `canvas` square.
+- **Smallest sizes:** the full mark from 32 px; the header draws it at 32 px below 1024 px and at 36 px from 1024 px. Below 32 px the food no longer holds and only the letter is used, and at 16 px only the 16 px drawing.
+- **The lockup:** the mark, an 8 px gap, and "Poke Life" in Fraunces 650 with `--tracking-snug`, as the header sets them (§7.4.6). The words are never drawn into the mark, and the mark is hidden from assistive technology.
+- **Contrast:** the letter is held to 3:1 against its ground, as the main action's shape is. The food's edge is its outline in light mode and its fill in dark mode (§7.4.3). Pairs inside the drawing, such as the outline on the salmon (3.79:1) and the fat lines on the salmon (2.15:1), are the ingredient drawings' kind of use and have no minimum.
+- The drawn bowl, `BowlMark` (`mark-bowl` in the reference's `drawings.svg`, §7.4.8), stays the drawing of a product without a photo (§7.4.7). It is no longer the header's mark.
 
 ## 8. Realtime
 
@@ -779,6 +804,10 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
 **Decided by Kane on 2026-12-04 and 2026-12-11** (decisions 18, 20 and 21)
 
 - The web is served by a Cloudflare Worker with static assets, not Vercel or Cloudflare Pages, and every merge to `main` deploys it. The API stays behind the Cloudflare Tunnel, and Kane deploys it (§11.3).
+
+**Decided by Kane on 2026-12-24** (decision 24)
+
+- The mark is the letter p whose bowl is a poke bowl (§7.4.11). Asked "Chọn mẫu logo nào cho poke-life v2?", Kane answered "Mẫu 2, chữ p có cái tô".
 
 **Still open**
 
