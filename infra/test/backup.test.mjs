@@ -144,9 +144,10 @@ function backup(dir, env, { killAfterMs = 60_000 } = {}) {
   return new Promise((done) => {
     const started = Date.now();
     const child = spawn('bash', [join(dir, 'infra/backup.sh')], {
+      detached: true,
       env: { PATH: process.env.PATH, HOME: dir, ...env },
     });
-    const killer = setTimeout(() => child.kill('SIGKILL'), killAfterMs);
+    const killer = setTimeout(() => process.kill(-child.pid, 'SIGKILL'), killAfterMs);
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
