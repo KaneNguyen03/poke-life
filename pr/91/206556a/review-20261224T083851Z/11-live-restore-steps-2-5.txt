@@ -1,0 +1,36 @@
+dump to restore: poke-life-rehearsal-2026-12-24T083612Z.dump
+== step 2, as written
+backup: wrote <scratch>/home/.local/state/poke-life/before-restore/poke-life-rehearsal-2026-12-24T083632Z.dump (176557 bytes)
+backup: copied poke-life-rehearsal-2026-12-24T083632Z.dump off the host
+exit=0
+usual folder after step 2: poke-life-rehearsal-2026-12-24T083612Z.dump 
+before-restore folder: drwx------ .;drwx------ ..;-rw------- poke-life-rehearsal-2026-12-24T083632Z.dump;
+uploads of step 2: /qa-standin-bucket/poke-life-rehearsal/poke-life-rehearsal-2026-12-24T083632Z.dump
+all uploads so far: /qa-standin-bucket/poke-life-rehearsal/poke-life-rehearsal-2026-12-24T083612Z.dump /qa-standin-bucket/poke-life-rehearsal/poke-life-rehearsal-2026-12-24T083632Z.dump
+== step 3
+ Container poke-life-rehearsal-api-1 Stopped 
+== a psql session left open on poke on purpose
+qa_blocker connected to poke: 1
+== step 4, as written
+9638 kB
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        96G   88G  8.4G  92% /
+302|qa_blocker|active
+-- end every one:
+t
+-- the third command again:
+(end of listing)
+== step 5, as written
+restore: about to write <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T083612Z.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T083612Z.dump
+exit=0
+poke|9758 kB
+poke_before_20261224083641|9638 kB
+== a poke_incoming left on purpose, then step 5's listing and drop
+poke|9758 kB
+poke_before_20261224083641|9638 kB
+poke_incoming|7670 kB
+drop exit=0
+poke
+poke_before_20261224083641
