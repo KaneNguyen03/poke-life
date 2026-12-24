@@ -58,7 +58,7 @@ restore_previous() {
   fail "$1; $previous is restored and infra/.current still reads $previous"
 }
 
-exec 9<"$0"
+exec 9<"$infra"
 flock -n 9 || fail "another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again"
 
 refuse_published_secrets

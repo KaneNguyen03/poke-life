@@ -462,7 +462,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
 describe('infra/deploy.sh runs one at a time in a checkout', () => {
   it('refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout', async () => {
     const dir = checkout();
-    const holder = spawn('flock', [join(dir, 'infra/deploy.sh'), 'sleep', '10'], {
+    const holder = spawn('flock', [join(dir, 'infra'), 'sleep', '10'], {
       stdio: 'ignore',
     });
     try {
