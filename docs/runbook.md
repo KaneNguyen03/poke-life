@@ -255,8 +255,9 @@ The cleanup prints `{"event":"sandbox_cleanup","cutoff":"…","deleted":<n>}`; t
 `Seeded profile prod: …`; the backup prints `backup: wrote …` and `backup: copied … off the host`
 once step 2.11 is done, and fails until then.
 
-Each job has a time limit: 5 minutes for the cleanup, 15 for the reset, 35 for the backup, whose copy
-gives up after 30 (step 2.11). Past it, systemd stops the job and marks it failed. To see a job that
+Each job first waits up to 3 minutes for the database to answer, as after a boot, when the timers
+catch up before Docker has started `db`. Each job has a time limit: 5 minutes for the cleanup, 15
+for the reset, 35 for the backup, whose copy gives up after 30 (step 2.11). Past it, systemd stops the job and marks it failed. To see a job that
 failed or is still running:
 
 ```sh
@@ -329,7 +330,8 @@ command line holds them. A copy that has not finished after 30 minutes is stoppe
 minutes, it runs into the backup service's own limit of 35 minutes, which stops the job first). A
 seed-only dump is about 180 KB; one with about 400,000 order events, a reviewer's synthetic rows and
 not demo use, was about 20 MB. Without the credentials file, or when the copy
-fails or passes its deadline, it keeps the dump, fails, and says so.
+fails or passes its deadline, it keeps the dump, fails, and says so. A file in the folder whose name
+holds an impossible date is left alone.
 
 Each compose project has its own folder, file names, credentials file and key prefix, named after
 it: production's are `~/.local/state/poke-life/backups`, `poke-life-<date>.dump`,
@@ -523,9 +525,10 @@ says which: `restore: database poke of compose project poke-life now holds <dump
 
 3. `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml stop api`. While the API runs,
    `restore.sh` refuses the database `poke`.
-4. Check the disk and the sessions:
+4. Check the disk and the sessions. In a new shell, set `$P` first, as under "Check a backup":
 
    ```sh
+   P="scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -qtA"
    $P -d postgres -c "SELECT pg_size_pretty(pg_database_size('poke'))"
    df -h "$(scripts/docker.sh info --format '{{.DockerRootDir}}')"
    $P -d postgres -c "SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = 'poke'"
@@ -537,26 +540,29 @@ says which: `restore: database poke of compose project poke-life now holds <dump
    answers 500) until space is freed. The third lists nothing. A line there is a session still open
    on `poke`, such as a timer's job you did not wait for or a `psql` of your own: end it, or end every
    one with `$P -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'poke'"`,
-   and run the third command again.
+   and run the third command again. `restore.sh` checks this too, and refuses with
+   `restore: 1 session(s) are open on poke, …` and the command that ends them.
 
 5. `infra/restore.sh --force --database poke <dump>`. You see `restore: about to write …`, then the
    name the old data is kept under with the command that drops it, and last `… now holds <dump>`.
-   Then list the databases, also after a last line that says `is unchanged`, and when the script
-   ends with no last line, as an interrupt in its last second can leave it:
+   It exits 0 only when `poke` holds the dump. Then list the databases, also after a last line that
+   says `is unchanged`, or `cannot tell whether …`:
 
    ```sh
    $P -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE 'poke%' ORDER BY 1"
    ```
 
    A `poke_before_<UTC time>` of this run means `poke` holds the dump; none means `poke` is as it
-   was. A `poke_incoming` is a load that did not finish; drop it:
-   `$P -d postgres -c 'DROP DATABASE "poke_incoming" WITH (FORCE)'`. If `poke` is as it was, go on
-   with step 8, and look at the dump.
+   was. A `poke_incoming` is a load that did not finish, and the next run refuses to start while it is
+   there (`database poke_incoming is left from an earlier run; …`). If the disk is full, free space
+   first, as dropping it on a full disk can crash Postgres; then drop it:
+   `$P -d postgres -c 'DROP DATABASE "poke_incoming" WITH (FORCE)'`. When the script could not drop
+   it itself, it says so, with that command. If `poke` is as it was, go on with step 8, and look at
+   the dump.
 
 6. Optional: sign everyone out. The dump holds the refresh tokens of its day, so a session that
    signed out or was revoked after the dump works again until it expires (30 days).
-   `$P -d poke -c 'DELETE FROM refresh_tokens'` ends every session, the admin's included (`$P` is
-   the `psql` prefix set under "Check a backup").
+   `$P -d poke -c 'DELETE FROM refresh_tokens'` ends every session, the admin's included.
 7. If you replaced the admin password (section 6) after the day of the dump, run section 6's admin
    step again now, before step 8 starts the API: the dump brought back the old password's hash, so
    until then the old password is the one that works. Step 6 and that step end sessions by their
@@ -586,7 +592,9 @@ run with a session still open on `poke`, skipping step 4, made Postgres restart,
 `is unchanged`.
 
 **A dump from R2**, when the host's copies are gone: download the object from the bucket in the
-Cloudflare dashboard, then restore it as above. **A new host**: steps 2.1 to 2.6, then "Restore the
+Cloudflare dashboard, then restore it as above. Step 2's copy lands in R2 beside the nightly ones,
+with the same name pattern, so after a restore the newest object may be the state just before it:
+pick by the time in the name (a nightly dump is named about 19:30 UTC). **A new host**: steps 2.1 to 2.6, then "Restore the
 live database". Not rehearsed.
 
 ## 6. Replace a secret that may have been read
