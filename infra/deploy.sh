@@ -74,7 +74,9 @@ trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
 compose up -d --pull "$pull" --wait db
 API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy
 
-if API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api; then
+status=0
+API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api || status=$?
+if ((status == 0)); then
   trap '' HUP INT TERM
   printf '%s\n' "$tag" >"$current_file"
   [[ $tag == local-* ]] || compose_detached up -d cloudflared
@@ -82,4 +84,9 @@ if API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api; then
   exit 0
 fi
 
+case $status in
+  129) restore_previous "$tag was interrupted by SIGHUP" ;;
+  130) restore_previous "$tag was interrupted by SIGINT" ;;
+  143) restore_previous "$tag was interrupted by SIGTERM" ;;
+esac
 restore_previous "$tag did not become ready"

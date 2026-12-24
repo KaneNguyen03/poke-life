@@ -358,8 +358,11 @@ describe('infra/deploy.sh runs a deploy and a rollback in order', () => {
     });
 });
 
-function interruptible(dir, tag, extraEnv) {
-  const child = spawn('bash', [join(dir, 'infra/deploy.sh'), tag], {
+function interruptible(dir, tag, extraEnv, { intIgnored = false } = {}) {
+  const command = intIgnored
+    ? ['-c', `trap '' INT; exec bash ${join(dir, 'infra/deploy.sh')} ${tag}`]
+    : [join(dir, 'infra/deploy.sh'), tag];
+  const child = spawn('bash', command, {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: environment({ REAL_DOCKER: '', ...extraEnv }),
@@ -402,21 +405,24 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
     });
   }
 
-  it('says a single SIGINT interrupted it when compose answers the signal itself and exits 130', async () => {
-    const dir = checkout();
-    writeFileSync(join(dir, 'infra/.env'), envWith({}));
-    writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
-    const run = interruptible(dir, 'local-bad', {
-      STAND_IN_SLOW: 'up:api@local-bad',
-      STAND_IN_SLOW_MS: '60000',
+  for (const intIgnored of [false, true])
+    it(`says a single SIGINT interrupted it when compose answers the signal itself and exits 130${intIgnored ? ', also when it started with SIGINT ignored, as a background job of a script does' : ''}`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+      const run = interruptible(
+        dir,
+        'local-bad',
+        { STAND_IN_SLOW: 'up:api@local-bad', STAND_IN_SLOW_MS: '60000' },
+        { intIgnored },
+      );
+      assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+      process.kill(run.group, 'SIGINT');
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.match(stderr, /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m);
+      assert.equal(callsOf(dir).at(-1), LOCAL_API_WAIT('local-good'));
     });
-    assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
-    process.kill(run.group, 'SIGINT');
-    const { code, stderr } = await run.exited;
-    assert.equal(code, 1);
-    assert.match(stderr, /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m);
-    assert.equal(callsOf(dir).at(-1), LOCAL_API_WAIT('local-good'));
-  });
 
   it('neither restores nor stops the tunnel start on a signal that lands after readiness', async () => {
     const dir = checkout();
@@ -481,7 +487,7 @@ describe('infra/deploy.sh runs one at a time in a checkout', () => {
 });
 
 describe('the production stack keeps the tunnel address its own', () => {
-  it('gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10', () => {
+  it('gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1', () => {
     const config = JSON.parse(
       execFileSync(
         REAL_DOCKER,
@@ -493,7 +499,7 @@ describe('the production stack keeps the tunnel address its own', () => {
       ),
     );
     assert.deepEqual(config.networks.default.ipam.config, [
-      { subnet: '10.88.0.0/24', ip_range: '10.88.0.128/25' },
+      { subnet: '10.88.0.0/24', ip_range: '10.88.0.128/25', gateway: '10.88.0.1' },
     ]);
     assert.equal(config.services.cloudflared.networks.default.ipv4_address, '10.88.0.10');
   });
