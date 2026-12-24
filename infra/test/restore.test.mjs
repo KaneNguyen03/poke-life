@@ -161,7 +161,7 @@ describe('infra/restore.sh', () => {
         (call) => /DROP .*|CREATE .*|BEGIN.*|ALTER .*|pg_restore -U poke -d \w+/.exec(call)?.[0],
       ),
       [
-        'DROP DATABASE IF EXISTS "poke_restore_incoming"',
+        'DROP DATABASE IF EXISTS "poke_restore_incoming" WITH (FORCE)',
         'CREATE DATABASE "poke_restore_incoming"',
         'pg_restore -U poke -d poke_restore_incoming',
         'BEGIN; ALTER DATABASE "poke_restore" RENAME TO "poke_restore_before_<stamp>"; ALTER DATABASE "poke_restore_incoming" RENAME TO "poke_restore"; COMMIT;',

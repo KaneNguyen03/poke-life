@@ -81,7 +81,7 @@ report() {
       echo "restore: the data $database held before is kept as $before; once the site checks out, drop it: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE \"$before\"'"
     echo "restore: $where now holds $dump"
   else
-    sql postgres "DROP DATABASE IF EXISTS \"$incoming\"" >/dev/null 2>&1 || true
+    sql postgres "DROP DATABASE IF EXISTS \"$incoming\" WITH (FORCE)" >/dev/null 2>&1 || true
     echo "restore: $where is unchanged: it holds what it held before" >&2
   fi
   exit "$status"
@@ -92,7 +92,7 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-sql postgres "DROP DATABASE IF EXISTS \"$incoming\""
+sql postgres "DROP DATABASE IF EXISTS \"$incoming\" WITH (FORCE)"
 sql postgres "CREATE DATABASE \"$incoming\""
 compose exec -T db pg_restore -U poke -d "$incoming" --no-owner --exit-on-error <"$dump"
 loaded=$(tables_in "$incoming")
