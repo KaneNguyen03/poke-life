@@ -59,8 +59,8 @@ Not rehearsed: it needs the Cloudflare and Hostinger dashboards. The steps are d
 ### 2.1 The host
 
 The host needs Docker with Compose, `git`, Node (`scripts/docker.sh` runs `node`; this host has 26),
-`curl` 7.75 or later (for `--aws-sigv4`; this host has 8.5.0), `openssl`, and a systemd user
-manager. Your user must be in the `docker` group, or reach
+`curl` 7.75 or later (for `--aws-sigv4`; this host has 8.5.0), `openssl`, `flock` and `setsid`
+(util-linux, part of Ubuntu), and a systemd user manager. Your user must be in the `docker` group, or reach
 Docker through `scripts/docker.sh` as the agents do.
 
 ```sh
@@ -366,17 +366,37 @@ and prints `requests=200 failed=0 p50_ms=… p95_ms=… max_ms=…`. Design §12
    first, contract one release later. A pull request that drops or renames a column says which
    release removes the old use. The rollback below restores the image, never the database.
 2. Tag the release on `main` and wait for the `Release` workflow's `publish` job.
-3. Make sure no other deploy runs: the script has no lock, and two runs at once race on the
-   containers and on `infra/.current`. `ps -ef | grep '[d]eploy.sh'` prints nothing.
-4. Bring the checkout to the release, so its scripts and `infra/compose.prod.yml` match the image,
-   and deploy it, in one chain, so a fetch or checkout that fails deploys nothing:
+3. One deploy at a time: `infra/deploy.sh` refuses to start while another runs in this checkout,
+   with `deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this
+   one again`, and touches nothing. It cannot see a run in another checkout, so keep one production
+   checkout.
+4. Check the stack's network, before the deploy:
+   `scripts/docker.sh network inspect poke-life_default -f '{{json .IPAM.Config}}'`. When it says
+   `network poke-life_default not found`, or prints a line that names an `IPRange`, go on to step 5.
+   When the line names no `IPRange`, the stack was started before the address range was added: run
+   `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml down` first. It removes the
+   containers and the network; the database volume stays. Without it, Compose (5.8.1 here) makes the
+   network again and reconnects the database without its name `db`: the API answers `503`, the
+   restore fails the same way, and the script prints `deploy: <tag> did not become ready; restoring
+   <previous>`, then ends on Compose's `container poke-life-api-1 is unhealthy`, with no `… is
+   restored` line. After a deploy that ended that way, the check names the range,
+   as Compose has made the network again, but the stack is still broken: run the `down` command
+   anyway, then step 5 again. Any other output, such as `failed to connect to the docker API …`,
+   means stop there. Rehearsed both ways; after `down`, the deploy was ready and the data was all
+   there.
+5. While a deploy runs, do not start this step again, not even for the same tag: its `git checkout`
+   changes the checkout before `infra/deploy.sh` can refuse, and the running deploy, its restore
+   included, then reads the other tag's `infra/compose.prod.yml`. Bring the checkout to the release,
+   so its scripts and `infra/compose.prod.yml` match the image, and deploy it, in one chain, so a
+   fetch or checkout that fails deploys nothing:
    `git fetch --tags origin && git checkout <tag> && infra/deploy.sh <tag>`. You see
    `deploy: <tag> is ready`; `/readyz` answers `200`; `infra/.current` reads `<tag>`. The checkout of
    a tag is not rehearsed.
 
-When it says `deploy: compose cannot resolve the values of infra/.env, so nothing is deployed`,
-nothing changed. Run `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config
---quiet`: Compose names the line it cannot read, as `failed to read …/infra/.env: line <n>: …`, and
+When it says `deploy: compose cannot resolve the values of infra/.env, so nothing is deployed; to
+see why, run …`, nothing changed. Run the command it names,
+`scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config --quiet`: Compose names the
+line it cannot read, as `failed to read …/infra/.env: line <n>: …`, and
 that message can quote the line's value, a secret included, so read it in your own terminal and
 paste it nowhere. Fix the line and deploy again. Rehearsed.
 
@@ -386,21 +406,39 @@ paste it nowhere. Fix the line and deploy again. Rehearsed.
 `deploy: <tag> did not become ready; <previous> is restored and infra/.current still reads
 <previous>`, and it exits 1. Rehearsed. One interrupt (Ctrl-C) during the deploy does the same: it
 prints `deploy: <tag> was interrupted by SIGINT; restoring <previous>`, then `… <previous> is
-restored …` (the line can also read `did not become ready`). Rehearsed. A hang-up of your terminal
-does the same; 21a's tests show it, this rehearsal did not.
+restored …`. A termination (SIGTERM) does the same and names `SIGTERM`. Rehearsed during the
+migration and during the wait, from a terminal and as a background job of a script. A hang-up of
+your terminal does the same; the tests show it, the rehearsal did not.
 
 **After a rollback the old image runs on the schema the new one migrated.** The new release's
 migrations stay applied. That is safe only because of the expand-and-contract rule (step 3.1).
 Rehearsed: an image whose migration was applied, then rolled back; the previous image ran on that
 database and answered `200`.
 
-**A second interrupt or a termination during that restore stops it.** The script then prints
-`deploy: <tag> was interrupted by SIGINT; restoring <previous>` and nothing after. What runs depends
-on when the second signal came. Early, the new image still runs: `/readyz` answers `503` or nothing,
-and `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml ps api` shows `<tag>`
-unhealthy. Late, `<previous>` came up anyway. Either way `infra/.current` still reads `<previous>`.
-What to do: read it with `cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it
-finish. You see `deploy: <previous> is ready` and `200`. Rehearsed both ways.
+**A second interrupt or a termination during that restore does not stop it.** The restore, and
+after readiness the start of the tunnel, run in a session of their own that the terminal's signals
+do not reach; the script ignores further signals itself and ends with `… <previous> is restored …`.
+Rehearsed: a second SIGINT, and a SIGTERM, 0.3 s after `restoring <previous>`; the script ended
+with `… <previous> is restored …`, exit 1, and `/readyz` answered `200`. Ctrl-C does not stop those
+two steps either. If one of them stalls, on a pull for example, stop it with `kill`. List its
+processes with `ps -eo pid,sid,args | grep '[c]ompose -p poke-life -f'`: the restore's lines end in
+`--wait-timeout 120 api`, the tunnel start's in `up -d cloudflared`. The second column is that
+step's session: `pkill -TERM -s <that number>` stops the step, and the script then ends without its
+last line (below). After a stopped tunnel start, run `infra/deploy.sh <tag in infra/.current>` again
+once the pull can work: it starts the tunnel after readiness. Not rehearsed on a pull; on a detached
+Compose command, that `pkill` ended every process of its session.
+
+**If the script ends without that line**, because its terminal was killed outright or the restore
+itself failed, what runs depends on how far the restore got, and `infra/.current` still reads
+`<previous>`. A restore the script had started goes on in its own session until it ends, for up to
+two minutes (its wait), longer if it pulls, and keeps the deploy lock that long: `infra/deploy.sh`
+then refuses with `another infra/deploy.sh runs in this checkout …` although
+`ps -ef | grep '[d]eploy.sh'` shows none. Wait until it no longer refuses. Read `infra/.current` with
+`cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it finish. You see
+`deploy: <previous> is ready`, or, after a restore that was stopped while it replaced the container,
+`deploy: <previous> did not become ready; <previous> is restored and infra/.current still reads
+<previous>`; either way `/readyz` answers `200`. Rehearsed on the script before this one, after a
+second interrupt: the first run printed the second line, then `/readyz` answered `200`.
 
 **To an older tag by hand.** `infra/deploy.sh <older tag>`, with the same rule on the schema.
 
