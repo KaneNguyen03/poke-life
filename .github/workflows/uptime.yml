@@ -1,0 +1,49 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: vars.UPTIME_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE: 'Uptime: the demo failed two checks in a row'
+    steps:
+      - name: Request /readyz and the web root; open an issue after two failures in a row
+        run: |
+          failures=
+          for url in https://poke-api.kanenguyen.com/api/v1/readyz https://poke.kanenguyen.com/; do
+            status=$(curl --silent --output /dev/null --max-time 20 --write-out '%{http_code}' "$url") || true
+            echo "$url answered ${status:-nothing}"
+            [[ $status == 200 ]] || failures+="- $url answered ${status:-nothing}"$'\n'
+          done
+          [[ -n $failures ]] || exit 0
+          previous=$(gh run list --workflow uptime.yml --status completed --limit 1 --json conclusion --jq '.[0].conclusion // ""')
+          if [[ $previous != failure ]]; then
+            echo "::error::the demo failed this check; an issue opens if the next one fails too"
+            exit 1
+          fi
+          open=$(gh issue list --state open --limit 200 --json number,title --jq '.[] | select(.title == env.ISSUE_TITLE) | .number')
+          if [[ -n $open ]]; then
+            echo "::error::the demo failed two checks in a row; issue #$open is still open"
+            exit 1
+          fi
+          gh issue create --title "$ISSUE_TITLE" --body "The last two checks failed. This one, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID:
+          $failures
+          Follow docs/runbook.md, \"When the uptime check opens an issue\". Close this issue once the demo answers again; the next two failures in a row open a new one."
+          echo "::error::the demo failed two checks in a row; opened an issue"
+          exit 1
