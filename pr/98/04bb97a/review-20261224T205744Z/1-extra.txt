@@ -1,0 +1,13 @@
+pass      0461caf:pass      main:pass      "cat <<EOF\n$(env)\nEOF"
+pass      0461caf:pass      main:pass      "printf '%s\\n' \"$(env)\""
+pass      0461caf:pass      main:pass      "docker run --rm --env-file .env node:26 env"
+pass      0461caf:pass      main:pass      "scripts/docker.sh compose -f infra/compose.dev.yml exec api env"
+env-dump  0461caf:pass      main:pass      "command -v env >/dev/null && echo yes"
+env-dump  0461caf:pass      main:pass      "command -v env >/dev/null 2>&1"
+env-dump  0461caf:env-dump  main:pass      "env -u NAME command"
+pass      0461caf:pass      main:pass      "env -u GH_TOKEN command -v gh"
+pass      0461caf:pass      main:pass      "source env/bin/activate"
+env-dump  0461caf:env-dump  main:pass      "timeout 5 some/env"
+pass      0461caf:pass      main:pass      "ssh host env"
+pass      0461caf:pass      main:pass      "echo ÿþ env"
+## 12 forms; refused at head 4, pass 8; refused at 0461caf 2, pass 10; answers changed 2

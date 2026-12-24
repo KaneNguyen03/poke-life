@@ -1,0 +1,12 @@
+cat .env                     head=key-file  shared in judge=key-file  shared in readsKeyFile=key-file
+cat < .env                   head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+cat <.env                    head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+cat <> .env                  head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+cat 0<.env                   head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+cat <<< .env                 head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+grep X < .env                head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+cat .env 2>&1                head=key-file  shared in judge=key-file  shared in readsKeyFile=key-file
+cat .env > out               head=key-file  shared in judge=key-file  shared in readsKeyFile=key-file
+head -1 < .env               head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+wc -l < .env                 head=key-file  shared in judge=pass  shared in readsKeyFile=pass
+sed -n 1p .env > /dev/null   head=key-file  shared in judge=key-file  shared in readsKeyFile=key-file

@@ -1,0 +1,32 @@
+ 20:53:34 up 28 days, 11:14,  3 users,  load average: 7.09, 9.76, 9.00
+$ node .claude/hooks/guard.test.mjs
+ok   the real corpus: all 912 commands let through, and none was dropped
+agent guard self-test: 19/19 passed (457 refused examples, each red with its rule taken out; 101 allowed examples; 912 real commands)
+real	0m2.274s
+exit 0
+$ node scripts/guards/guards.test.mjs
+guards self-test: 94/94 passed
+real	0m5.097s
+$ node scripts/guards/harness-change.mjs --base origin/main --head HEAD
+This PR changes the harness (4 files). The reviewer re-runs each changed check:
+- `.claude/hooks/README.md`
+- `.claude/hooks/allowed-corpus.json`
+- `.claude/hooks/guard.mjs`
+- `.claude/hooks/guard.test.mjs`
+exit 0
+$ node scripts/guards/plan-scope.mjs --pr 98
+Route: none needed (no product path changed).
+exit 0
+$ pr-title
+PR title ok: fix(claude): the guard refuses a command that prints every variable with its value
+exit 0
+$ git merge-tree --write-tree origin/main HEAD / HEAD^{tree}
+0f4884ac0c1e8d48c437b1dadead07d4f2de5b1e
+0f4884ac0c1e8d48c437b1dadead07d4f2de5b1e
+$ gitleaks git . --log-opts=origin/main..HEAD
+8:53PM INF scanned ~9207 bytes (9.21 KB) in 345ms
+8:53PM INF no leaks found
+$ added-line comment scan 0461cafc..HEAD
++  the file (`/proc/self/task/<tid>/environ`, `/proc//self/environ`, `/proc/self/../self/environ`,
+$ added-line internal scan
+.env.example

@@ -1,0 +1,20 @@
+M3 ENVIRON_FILE takes no < prefix: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: tr '\0' '\n' </proc/self/environ
+M9 only a bare -c starts a script: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: bash -lc env
+M10 -o takes no value: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: bash -o pipefail -c env
+R1 ENVIRON_FILE prefix without digits: exit 0 SURVIVED
+R2 REDIRECTION output only: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env < /dev/null
+R3 REDIRECTION without a digit: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env 2>&1
+R4 REDIRECTION matches anywhere: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: bash -c 'tr '\''\0'\'' '\''\n'\'' < /proc/1/environ'
+R5 bare operator: one character only: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env >> log
+R6 bare operator: no trailing -: exit 0 SURVIVED
+R7 bare operator: no digit: exit 0 SURVIVED
+R8 bare operator: output only: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env < /dev/null
+R9 bare operator not anchored at end: exit 0 SURVIVED
+R10 bare operator matches empty: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env
+R11 target word kept: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env > out.txt
+R12 operator word kept: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env 2>&1
+R13 next word, not previous: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env 2>&1
+R14 || for &&: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env 2>&1
+R15 helper not applied: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: env 2>&1
+R16 helper applied after the env map: exit 0 SURVIVED
+R17 ENVIRON_FILE checked on filtered words: exit 1 killed | env-dump: every example refused by env-dump,  | not refused by env-dump: tr '\0' '\n' < /proc/1/environ
