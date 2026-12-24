@@ -1,0 +1,5 @@
+pass       main:pass       "env $(compgen -e | grep '^ANTHROPIC_' | sed 's/^/-u /') gh pr checks 98"
+pass       main:pass       "compgen -e | grep -o '^ANTHROPIC_[A-Z_]*'"
+pass       main:pass       "compgen -e | grep -c '^ANTHROPIC_'"
+pass       main:pass       "U=$(compgen -e | grep '^ANTHROPIC_' | sed 's/^/-u /'); env $U npm test"
+pass       main:pass       "for v in $(compgen -e | grep '^ANTHROPIC_'); do U=\"$U -u $v\"; done; env $U git fetch"
