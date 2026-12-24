@@ -1,0 +1,211 @@
+$ node --test infra/test/backup.test.mjs   (new tests; infra/backup.sh as on 5ad2d97e)
+▶ infra/backup.sh
+  ✖ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (823.977901ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (691.671669ms)
+  ✖ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (782.817875ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (139.52523ms)
+  ✖ fails, and keeps the dump, when the copy itself fails (612.301618ms)
+  ✖ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (20029.634839ms)
+  ✖ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (670.253997ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (47.245742ms)
+✖ infra/backup.sh (23823.972981ms)
+ℹ tests 8
+ℹ suites 1
+ℹ pass 3
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26283.743807
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:189:3
+✖ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (823.977901ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^poke-life-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/. Input:
+  
+  'poke-2026-12-24T051104Z.dump'
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/backup.test.mjs:198:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'poke-2026-12-24T051104Z.dump',
+    expected: /^poke-life-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:227:3
+✖ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (782.817875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'poke-life-2025-02-01T023000Z.dump',
+  +   'poke-life-2025-02-02T023000Z.dump',
+  +   'poke-life-2025-02-03T023000Z.dump',
+  +   'poke-life-2025-02-04T023000Z.dump',
+  +   'poke-life-2025-02-05T023000Z.dump',
+  +   'poke-life-2025-02-06T023000Z.dump',
+  +   'poke-life-2025-02-07T023000Z.dump',
+  +   'poke-life-2025-02-08T023000Z.dump',
+  +   'poke-life-2025-02-09T023000Z.dump',
+  +   'poke-life-2025-02-10T023000Z.dump',
+  +   'poke-life-2025-02-11T023000Z.dump',
+  +   'poke-life-2025-02-12T023000Z.dump',
+  +   'poke-life-2025-02-13T023000Z.dump',
+  +   'poke-life-2025-02-14T023000Z.dump',
+  +   'poke-life-2025-02-15T023000Z.dump',
+  +   'poke-life-2025-02-16T023000Z.dump',
+  +   'poke-life-2025-02-17T023000Z.dump',
+  +   'poke-life-2025-02-18T023000Z.dump',
+  +   'poke-life-2025-02-19T023000Z.dump',
+  +   'poke-life-2025-02-20T023000Z.dump',
+  +   'poke-life-2025-02-21T023000Z.dump',
+  +   'poke-life-2025-02-22T023000Z.dump',
+  +   'poke-life-2025-02-23T023000Z.dump',
+  +   'poke-life-2025-02-24T023000Z.dump',
+  +   'poke-life-2025-02-25T023000Z.dump',
+  +   'poke-life-2025-02-26T023000Z.dump',
+  +   'poke-life-2025-02-27T023000Z.dump',
+  +   'poke-life-2025-02-28T023000Z.dump',
+  +   'poke-life-2025-03-01T023000Z.dump',
+  +   'poke-life-2025-03-02T023000Z.dump',
+  +   'poke-life-2025-03-03T023000Z.dump',
+  +   'poke-life-2025-03-04T023000Z.dump',
+  +   'poke-life-2025-03-05T023000Z.dump',
+  +   'poke-life-2025-03-06T023000Z.dump',
+  +   'poke-life-2025-03-07T023000Z.dump',
+  +   'poke-life-2025-03-08T023000Z.dump',
+  +   'poke-life-2025-03-09T023000Z.dump',
+  +   'poke-life-2025-03-10T023000Z.dump',
+  +   'poke-life-2025-03-11T023000Z.dump',
+  +   'poke-life-2025-03-12T023000Z.dump',
+  +   'poke-life-2025-03-13T023000Z.dump',
+  +   'poke-life-2025-03-14T023000Z.dump',
+  +   'poke-life-2025-03-15T023000Z.dump',
+  +   'poke-life-2025-03-16T023000Z.dump',
+  +   'poke-life-2025-03-17T023000Z.dump',
+  +   'poke-life-2025-03-18T023000Z.dump',
+  +   'poke-life-2025-03-19T023000Z.dump',
+  +   'poke-life-2025-03-20T023000Z.dump',
+  +   'poke-life-2025-03-21T023000Z.dump',
+  +   'poke-life-2025-03-22T023000Z.dump',
+      'poke-life-2025-03-23T023000Z.dump',
+  +   'poke-life-2025-03-24T023000Z.dump',
+  +   'poke-life-2025-03-25T023000Z.dump',
+      'poke-life-2025-03-26T023000Z.dump',
+      'poke-life-2025-03-27T023000Z.dump',
+      'poke-life-2025-03-28T023000Z.dump',
+      'poke-life-2025-03-29T023000Z.dump',
+      'poke-life-2025-03-30T023000Z.dump',
+  +   'poke-life-2025-03-31T010000Z.dump',
+      'poke-life-2025-03-31T023000Z.dump'
+    ]
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/backup.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'poke-life-2025-02-01T023000Z.dump', 'poke-life-2025-02-02T023000Z.dump',
+      'poke-life-2025-02-03T023000Z.dump', 'poke-life-2025-02-04T023000Z.dump',
+      'poke-life-2025-02-05T023000Z.dump', 'poke-life-2025-02-06T023000Z.dump',
+      'poke-life-2025-02-07T023000Z.dump', 'poke-life-2025-02-08T023000Z.dump',
+      'poke-life-2025-02-09T023000Z.dump', 'poke-life-2025-02-10T023000Z.dump',
+      'poke-life-2025-02-11T023000Z.dump', 'poke-life-2025-02-12T023000Z.dump',
+      'poke-life-2025-02-13T023000Z.dump', 'poke-life-2025-02-14T023000Z.dump',
+      'poke-life-2025-02-15T023000Z.dump', 'poke-life-2025-02-16T023000Z.dump',
+      'poke-life-2025-02-17T023000Z.dump', 'poke-life-2025-02-18T023000Z.dump',
+      'poke-life-2025-02-19T023000Z.dump', 'poke-life-2025-02-20T023000Z.dump',
+      'poke-life-2025-02-21T023000Z.dump', 'poke-life-2025-02-22T023000Z.dump',
+      'poke-life-2025-02-23T023000Z.dump', 'poke-life-2025-02-24T023000Z.dump',
+      'poke-life-2025-02-25T023000Z.dump', 'poke-life-2025-02-26T023000Z.dump',
+      'poke-life-2025-02-27T023000Z.dump', 'poke-life-2025-02-28T023000Z.dump',
+      'poke-life-2025-03-01T023000Z.dump', 'poke-life-2025-03-02T023000Z.dump',
+      'poke-life-2025-03-03T023000Z.dump', 'poke-life-2025-03-04T023000Z.dump',
+      'poke-life-2025-03-05T023000Z.dump', 'poke-life-2025-03-06T023000Z.dump',
+      'poke-life-2025-03-07T023000Z.dump', 'poke-life-2025-03-08T023000Z.dump',
+      'poke-life-2025-03-09T023000Z.dump', 'poke-life-2025-03-10T023000Z.dump',
+      'poke-life-2025-03-11T023000Z.dump', 'poke-life-2025-03-12T023000Z.dump',
+      'poke-life-2025-03-13T023000Z.dump', 'poke-life-2025-03-14T023000Z.dump',
+      'poke-life-2025-03-15T023000Z.dump', 'poke-life-2025-03-16T023000Z.dump',
+      'poke-life-2025-03-17T023000Z.dump', 'poke-life-2025-03-18T023000Z.dump',
+      'poke-life-2025-03-19T023000Z.dump', 'poke-life-2025-03-20T023000Z.dump',
+      'poke-life-2025-03-21T023000Z.dump', 'poke-life-2025-03-22T023000Z.dump',
+      'poke-life-2025-03-23T023000Z.dump', 'poke-life-2025-03-24T023000Z.dump',
+      'poke-life-2025-03-25T023000Z.dump', 'poke-life-2025-03-26T023000Z.dump',
+      'poke-life-2025-03-27T023000Z.dump', 'poke-life-2025-03-28T023000Z.dump',
+      'poke-life-2025-03-29T023000Z.dump', 'poke-life-2025-03-30T023000Z.dump',
+      'poke-life-2025-03-31T010000Z.dump', 'poke-life-2025-03-31T023000Z.dump'
+    ],
+    expected: [ 'poke-life-2025-03-23T023000Z.dump', 'poke-life-2025-03-26T023000Z.dump', 'poke-life-2025-03-27T023000Z.dump', 'poke-life-2025-03-28T023000Z.dump', 'poke-life-2025-03-29T023000Z.dump', 'poke-life-2025-03-30T023000Z.dump', 'poke-life-2025-03-31T023000Z.dump' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:282:3
+✖ fails, and keeps the dump, when the copy itself fails (612.301618ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^backup: wrote .*\.dump, but the off-host copy failed or passed its deadline of 1800 s$/m. Input:
+  
+  'curl: (22) The requested URL returned error: 500\n' +
+    'backup: wrote /tmp/backups-xlgaCd/poke-2026-12-24T051107Z.dump, but the off-host copy failed\n'
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/backup.test.mjs:294:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'curl: (22) The requested URL returned error: 500\nbackup: wrote /tmp/backups-xlgaCd/poke-2026-12-24T051107Z.dump, but the off-host copy failed\n',
+    expected: /^backup: wrote .*\.dump, but the off-host copy failed or passed its deadline of 1800 s$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:301:3
+✖ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (20029.634839ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 1
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/backup.test.mjs:321:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:330:3
+✖ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (670.253997ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'poke-2026-12-24T051127Z.dump',
+      'poke-life-2026-12-24T000001Z.dump'
+    ]
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/backup.test.mjs:354:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'poke-2026-12-24T051127Z.dump', 'poke-life-2026-12-24T000001Z.dump' ],
+    expected: [ 'poke-life-2026-12-24T000001Z.dump' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit=1

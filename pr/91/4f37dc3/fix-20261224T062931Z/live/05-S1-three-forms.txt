@@ -1,0 +1,36 @@
+$ (ballast, so a load lasts long enough to interrupt) CREATE TABLE rehearsal_ballast AS SELECT g AS id, md5(g::text) || md5((g * 7)::text) AS v FROM generate_series(1, 1500000) g
+backup: wrote <scratch>/backups/poke-life-rehearsal-2026-12-24T052648Z.dump (61195487 bytes)
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api
+ Container poke-life-rehearsal-api-1 Stopped 
+poke before:    tables=17 orders=373 users=7 products=10 ballast=1500000 orders_md5=7f63f1637f120aedc8092502166326a0
+
+$ infra/restore.sh --force --database poke <scratch>/not-a-dump.dump
+restore: about to write <scratch>/not-a-dump.dump into database poke of compose project poke-life-rehearsal
+NOTICE:  database "poke_incoming" does not exist, skipping
+pg_restore: error: input file does not appear to be a valid archive (too short?)
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1
+poke after:     tables=17 orders=373 users=7 products=10 ballast=1500000 orders_md5=7f63f1637f120aedc8092502166326a0
+databases: poke poke_restore
+
+$ infra/restore.sh --force --database poke <scratch>/truncated.dump
+restore: about to write <scratch>/truncated.dump into database poke of compose project poke-life-rehearsal
+NOTICE:  database "poke_incoming" does not exist, skipping
+pg_restore: error: could not read from input file: end of file
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=1
+poke after:     tables=17 orders=373 users=7 products=10 ballast=1500000 orders_md5=7f63f1637f120aedc8092502166326a0
+databases: poke poke_restore
+
+$ setsid bash -c "echo \$\$ > <pidfile>; exec infra/restore.sh --force --database poke <scratch>/<good dump>" &   then SIGINT to its group 2 s into the load
+t=05:27:27 loading: poke_incoming has 1 session(s); SIGINT to the group
+restore.sh's output:
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T052648Z.dump into database poke of compose project poke-life-rehearsal
+NOTICE:  database "poke_incoming" does not exist, skipping
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+poke after:     tables=17 orders=373 users=7 products=10 ballast=1500000 orders_md5=7f63f1637f120aedc8092502166326a0
+databases: poke poke_restore
+
+$ infra/deploy.sh local-good
+deploy: local-good is ready
+readyz: 200; GET /api/v1/products: 10 products: classic-salmon, garden-tofu, gyoza, …

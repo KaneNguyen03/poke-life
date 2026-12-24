@@ -1,0 +1,29 @@
+== M7 a failed copy no longer fails the job
+-    fail "wrote $file, but the off-host copy failed or passed its deadline of $deadline s"
++    true
+✖ infra/backup.sh (6576.550555ms)
+ℹ pass 6
+ℹ fail 2
+✖ failing tests:
+✖ fails, and keeps the dump, when the copy itself fails (683.82495ms)
+✖ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2087.535476ms)
+exit=1
+== M23 the reset drops -e SEED_NOW
+-      compose run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD ${SEED_NOW:+-e SEED_NOW} \
++      compose run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD \
+✖ infra/systemd/poke-life-job.sh (338.421756ms)
+ℹ pass 4
+ℹ fail 1
+✖ failing tests:
+✖ reset passes SEED_NOW through to the seed when it is set (108.91248ms)
+exit=1
+== M24 the reset runs SEED_PROFILE=dev
+-    ADMIN_EMAIL=$admin_email ADMIN_PASSWORD=${ADMIN_PASSWORD:-$(openssl rand -hex 32)} SEED_PROFILE=prod \
++    ADMIN_EMAIL=$admin_email ADMIN_PASSWORD=${ADMIN_PASSWORD:-$(openssl rand -hex 32)} SEED_PROFILE=dev \
+✖ infra/systemd/poke-life-job.sh (213.861082ms)
+ℹ pass 3
+ℹ fail 2
+✖ failing tests:
+✖ reset runs the prod seed in the deployed image, with the admin email of infra/.env and no SEED_NOW (47.790503ms)
+✖ reset passes SEED_NOW through to the seed when it is set (43.379784ms)
+exit=1

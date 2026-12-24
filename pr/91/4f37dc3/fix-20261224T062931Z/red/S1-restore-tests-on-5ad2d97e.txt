@@ -1,0 +1,148 @@
+$ (again, distinct dump rows) node --test infra/test/restore.test.mjs   on 5ad2d97e
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (168.999582ms)
+  ✖ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (329.499127ms)
+  ✔ says which database of which project it is about to write, before it writes (42.785705ms)
+  ✔ writes a scratch database by default, never the production one (46.300624ms)
+  ✔ refuses the production database while the API runs on it, even with --force (112.217401ms)
+  ✖ leaves the live database as it was on a file that is not a dump, and says so last (289.827021ms)
+  ✖ leaves the live database as it was on a truncated dump, and says so last (320.91685ms)
+  ✖ leaves the live database as it was on a dump that holds no tables, and says so last (271.724627ms)
+  ✖ leaves the live database as it was when it is interrupted during the load, and says so last (401.278022ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (275.219106ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (110.422962ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (30.533069ms)
+✖ infra/restore.sh (2425.119126ms)
+ℹ tests 12
+ℹ suites 1
+ℹ pass 7
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2921.770635
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:156:3
+✖ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (329.499127ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'DROP DATABASE "poke_restore" WITH (FORCE)',
+  +   'CREATE DATABASE "poke_restore"',
+  +   'pg_restore -U poke -d poke_restore'
+  -   'DROP DATABASE IF EXISTS "poke_restore_incoming"',
+  -   'CREATE DATABASE "poke_restore_incoming"',
+  -   'pg_restore -U poke -d poke_restore_incoming',
+  -   'BEGIN; ALTER DATABASE "poke_restore" RENAME TO "poke_restore_before_<stamp>"; ALTER DATABASE "poke_restore_incoming" RENAME TO "poke_restore"; COMMIT;'
+    ]
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/restore.test.mjs:159:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'DROP DATABASE "poke_restore" WITH (FORCE)', 'CREATE DATABASE "poke_restore"', 'pg_restore -U poke -d poke_restore' ],
+    expected: [ 'DROP DATABASE IF EXISTS "poke_restore_incoming"', 'CREATE DATABASE "poke_restore_incoming"', 'pg_restore -U poke -d poke_restore_incoming', 'BEGIN; ALTER DATABASE "poke_restore" RENAME TO "poke_restore_before_<stamp>"; ALTER DATABASE "poke_restore_incoming" RENAME TO "poke_restore"; COMMIT;' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:219:5
+✖ leaves the live database as it was on a file that is not a dump, and says so last (289.827021ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   poke: ''
+  -   poke: 'orders 1\norders 2\nusers 1\n'
+    }
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/restore.test.mjs:226:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { poke: '' },
+    expected: { poke: 'orders 1\norders 2\nusers 1\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:219:5
+✖ leaves the live database as it was on a truncated dump, and says so last (320.91685ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   poke: 'orders 7\norders 8\n'
+  -   poke: 'orders 1\norders 2\nusers 1\n'
+    }
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/restore.test.mjs:226:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { poke: 'orders 7\norders 8\n' },
+    expected: { poke: 'orders 1\norders 2\nusers 1\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:219:5
+✖ leaves the live database as it was on a dump that holds no tables, and says so last (271.724627ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 0
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/restore.test.mjs:225:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:230:3
+✖ leaves the live database as it was when it is interrupted during the load, and says so last (401.278022ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   poke: 'orders 7\norders 8\n'
+  -   poke: 'orders 1\norders 2\nusers 1\n'
+    }
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/poke-life/pr21b-ops/infra/test/restore.test.mjs:255:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { poke: 'orders 7\norders 8\n' },
+    expected: { poke: 'orders 1\norders 2\nusers 1\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit=1

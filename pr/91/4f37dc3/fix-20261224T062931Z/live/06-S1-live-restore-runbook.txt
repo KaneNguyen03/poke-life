@@ -1,0 +1,24 @@
+$ (a loss to undo) DELETE FROM orders WHERE created_at > now() - interval '10 days'
+poke now:       tables=17 orders=63 users=7 products=10 ballast=1500000 orders_md5=f0796e71ecb18f7f053efaef06a7ed03
+$ infra/backup.sh   (step 2)
+backup: wrote <scratch>/backups-step2/poke-life-rehearsal-2026-12-24T052743Z.dump (61087341 bytes)
+backup: copied poke-life-rehearsal-2026-12-24T052743Z.dump off the host
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api   (step 3)
+ Container poke-life-rehearsal-api-1 Stopped 
+$ infra/restore.sh --force --database poke <scratch>/<good dump>   (step 4)
+restore: about to write <scratch>/backups/poke-life-rehearsal-2026-12-24T052648Z.dump into database poke of compose project poke-life-rehearsal
+NOTICE:  database "poke_incoming" does not exist, skipping
+restore: the data poke held before is kept as poke_before_20261224052751; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_20261224052751"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/backups/poke-life-rehearsal-2026-12-24T052648Z.dump
+exit=0
+poke after:     tables=17 orders=373 users=7 products=10 ballast=1500000 orders_md5=7f63f1637f120aedc8092502166326a0
+databases: poke poke_before_<stamp> poke_restore
+$ $P -d poke -c 'DELETE FROM refresh_tokens'   (step 5, optional)
+DELETE 1
+$ infra/deploy.sh local-good   (step 6)
+No pending migrations to apply.
+deploy: local-good is ready
+readyz: 200; GET /api/v1/products: 10 products: classic-salmon, garden-tofu, gyoza, …; admin sign-in: 200
+$ $P -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'   (step 8, the command step 4 printed)
+DROP DATABASE
+databases: poke poke_restore

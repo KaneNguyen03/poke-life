@@ -1,0 +1,15 @@
+--- POSTGRES_PASSWORD, the chained commands of section 6
+$ NEW=$(openssl rand -hex 32) && printf "ALTER ROLE poke PASSWORD '%s';\n" "$NEW" | ... psql -U poke -d postgres -q -v ON_ERROR_STOP=1 && set_value POSTGRES_PASSWORD "$NEW" && infra/deploy.sh local-good
+deploy: local-good is ready
+exit=0
+readyz: 200; admin sign-in: 200
+$ (a refused ALTER ROLE stops the chain) NEW=$(openssl rand -hex 32) && printf "ALTER ROLE nobody PASSWORD ..." | ... && set_value ... && infra/deploy.sh local-good
+ERROR:  role "nobody" does not exist
+exit=3; infra/.env changed: no; readyz: 200
+
+--- the admin password, section 6
+$ HASH=$(API_TAG=$(cat infra/.current) ... run --rm --no-deps -e NEW api node -e "require('argon2').hash(...)") && printf "UPDATE users ...; DELETE FROM refresh_tokens ...;" ... | ... psql -U poke -d poke -v ON_ERROR_STOP=1
+UPDATE 1
+DELETE 2
+exit=0; the hash is argon2id: yes
+admin sign-in with the new password: 200; with the old one: 401

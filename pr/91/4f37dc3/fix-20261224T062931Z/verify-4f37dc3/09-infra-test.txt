@@ -1,0 +1,99 @@
+$ node --test infra/test/
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (728.467482ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (581.690987ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (1045.045658ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (68.984911ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (575.250712ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2059.81894ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (773.811172ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (38.712173ms)
+✔ infra/backup.sh (5887.495304ms)
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (3.458118ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (250.150703ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (295.109032ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (367.53458ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (429.003256ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (332.732765ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (339.26092ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (243.910787ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (263.871454ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (284.367999ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (294.134552ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (212.69925ms)
+  ✔ refuses when it cannot search the tracked files (204.170216ms)
+  ✔ refuses when compose cannot resolve the values (26.104902ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (31.260938ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (369.095419ms)
+  ✔ matches a value as text, not as a pattern (254.046541ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (4205.328389ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (333.968325ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (284.310439ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (322.107693ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (326.18141ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1267.378987ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (50.763084ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (43.28589ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (49.758765ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (49.509285ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (44.787128ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (37.016294ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (39.529132ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (315.403818ms)
+▶ infra/systemd/poke-life-job.sh
+  ✔ reset runs the prod seed in the deployed image, with the admin email of infra/.env and no SEED_NOW (78.884265ms)
+  ✔ reset passes SEED_NOW through to the seed when it is set (49.815605ms)
+  ✔ reset uses the admin password of the caller's environment when there is one (37.827933ms)
+  ✔ cleanup runs the cleanup command in the deployed image, and a local-* tag acts on the rehearsal (18.239427ms)
+  ✔ refuses with no ADMIN_EMAIL, no deployed tag, or no job named (71.43671ms)
+✔ infra/systemd/poke-life-job.sh (264.592093ms)
+▶ release.yml publishes only a v<number>.<number>.<number> tag on main
+  ✔ checks the tag before it builds, logs in or pushes (1.491519ms)
+  ✔ passes v1.2.3 on a commit of main (main) (5.425516ms)
+  ✔ passes v10.0.12 on a commit of main (old) (4.483517ms)
+  ✔ fails vnext, saying the form (2.901518ms)
+  ✔ fails v1.2, saying the form (2.877758ms)
+  ✔ fails v1.2.3-rc.1, saying the form (2.671158ms)
+  ✔ fails v1.2.3.4, saying the form (3.273237ms)
+  ✔ fails version1.2.3, saying the form (2.693518ms)
+  ✔ fails v1.x.3, saying the form (4.592037ms)
+  ✔ fails v1.2.3 on a commit that is not on main, saying so (7.625155ms)
+✔ release.yml publishes only a v<number>.<number>.<number> tag on main (40.390012ms)
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (31.592978ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (48.072486ms)
+  ✔ says which database of which project it is about to write, before it writes (46.794367ms)
+  ✔ writes a scratch database by default, never the production one (37.349533ms)
+  ✔ refuses the production database while the API runs on it, even with --force (14.70671ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (39.340012ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (42.90253ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (46.070007ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (77.770025ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (60.268878ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (91.090216ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (18.422747ms)
+✔ infra/restore.sh (559.188206ms)
+▶ .github/workflows/uptime.yml, while off
+  ✔ has one job, which runs only when the repository variable UPTIME_ENABLED is true (2.786198ms)
+  ✔ starts on its schedule every 15 minutes or by hand, never on a push or a pull request (0.4272ms)
+  ✔ asks for reading the runs of its workflow and for writing issues, and nothing else (0.38512ms)
+✔ .github/workflows/uptime.yml, while off (5.784356ms)
+▶ .github/workflows/uptime.yml, once on
+  ✔ passes and calls GitHub for nothing when /readyz and the web root answer 200 (13.059271ms)
+  ✔ fails, but opens no issue, on a first failure (11.122072ms)
+  ✔ opens no issue when the run before was not a failure: skipped while off, or cancelled (32.398657ms)
+  ✔ opens one issue after two failures in a row, naming what failed (18.965707ms)
+  ✔ opens no second issue while the first one is open (12.128511ms)
+✔ .github/workflows/uptime.yml, once on (88.546258ms)
+ℹ tests 71
+ℹ suites 9
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14353.189765
+exit=0
