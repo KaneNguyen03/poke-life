@@ -1,0 +1,13 @@
+diff --git a/packages/domain/src/repair.ts b/packages/domain/src/repair.ts
+index 2118a898..b5e267a2 100644
+--- a/packages/domain/src/repair.ts
++++ b/packages/domain/src/repair.ts
+@@ -32,7 +32,7 @@ export function repairBowl(
+ ): RepairedBowl | null {
+   const quote = quoteBowl(candidates, items, rules);
+   if (!quote.ok) return null;
+-  if (isOnTarget(quote.kcal, targetKcal))
++  if (quote.ok)
+     return { items: [...items], kcal: quote.kcal, priceVnd: quote.priceVnd, repaired: false };
+   const byId = new Map(candidates.map((ingredient) => [ingredient.id, ingredient]));
+   const choices = items.map(({ ingredientId, portions }) => {

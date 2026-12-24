@@ -1,0 +1,61 @@
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 13ms
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 1ms
+ × src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried 16ms
+   → expected { items: [ { …(2) }, …(2) ], …(3) } to match object { items: [ { …(2) }, …(2) ], …(2) }
+(1 matching property omitted from actual)
+ ✓ src/repair.test.ts > repairBowl > repairs the base and the protein up to 3 portions each 1ms
+ ✓ src/repair.test.ts > repairBowl > repairs a bowl of seven items 32ms
+ ✓ src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 1ms
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 1ms
+ ✓ src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 184ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried
+AssertionError: expected { items: [ { …(2) }, …(2) ], …(3) } to match object { items: [ { …(2) }, …(2) ], …(2) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "items": [
+      {
+        "ingredientId": "base",
+-       "portions": 2,
++       "portions": 3,
+      },
+      {
+        "ingredientId": "protein",
+-       "portions": 2,
++       "portions": 1,
+      },
+      {
+        "ingredientId": "sauce",
+        "portions": 1,
+      },
+    ],
+-   "kcal": 430,
++   "kcal": 440,
+    "repaired": true,
+  }
+
+ ❯ src/repair.test.ts:67:53
+     65|
+     66|   it('keeps the on-target variant closest to the target, not the first…
+     67|     expect(repairBowl(three, threeBowl(1, 1), 432)).toMatchObject({
+       |                                                     ^
+     68|       items: threeBowl(2, 2),
+     69|       kcal: 430,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  17:08:45
+   Duration  670ms (tests 58%, transform 29%, import 12%, worker 1%)
+

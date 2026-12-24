@@ -1,0 +1,50 @@
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 4ms
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 1ms
+ ✓ src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried 2ms
+ × src/repair.test.ts > repairBowl > repairs the base and the protein up to 3 portions each 16ms
+   → expected { items: [ { …(2) }, …(2) ], …(3) } to match object { items: [ { …(2) }, …(2) ], …(2) }
+(1 matching property omitted from actual)
+ ✓ src/repair.test.ts > repairBowl > repairs a bowl of seven items 2ms
+ ✓ src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 1ms
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 1ms
+ ✓ src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 849ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/repair.test.ts > repairBowl > repairs the base and the protein up to 3 portions each
+AssertionError: expected { items: [ { …(2) }, …(2) ], …(3) } to match object { items: [ { …(2) }, …(2) ], …(2) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+@@ -11,8 +11,8 @@
+      {
+        "ingredientId": "sauce",
+        "portions": 1,
+      },
+    ],
+-   "kcal": 620,
++   "kcal": 619,
+    "repaired": true,
+  }
+
+ ❯ src/repair.test.ts:75:53
+     73|
+     74|   it('repairs the base and the protein up to 3 portions each', () => {
+     75|     expect(repairBowl(three, threeBowl(1, 1), 620)).toMatchObject({
+       |                                                     ^
+     76|       items: threeBowl(3, 3),
+     77|       kcal: 620,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  17:08:41
+   Duration  1.73s (tests 82%, transform 12%, import 4%, worker 1%)
+
