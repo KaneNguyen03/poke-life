@@ -159,3 +159,54 @@ jobs:
           name: planted-defects-db
           path: reports/planted-db/
           retention-days: 90
+
+  planted-defects-e2e:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Only on a PR that changes an e2e case or a path the e2e cases rest on
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          eval "$EXTRACT_PLANTED"
+          scope=evals/planted/e2e-scope.mjs
+          [ -f /tmp/planted-base/evals/planted/e2e-scope.mjs ] && scope=/tmp/planted-base/evals/planted/e2e-scope.mjs
+          node "$scope" --root . --event "$EVENT" --base "$BASE_SHA" \
+            --cases evals/planted/cases --cases /tmp/planted-base/evals/planted/cases \
+            2>&1 >> "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          base=/tmp/planted-base/evals/planted/lib.mjs
+          if [ -f "$base" ] && ! node --input-type=module -e "process.exit((await import('$base')).TIERS?.includes('e2e') ? 0 : 1)"; then
+            echo "::warning::planted: the base commit's runner has no e2e tier; this PR's own runner runs the e2e cases"
+            echo "RUNNER=evals/planted/run.mjs" >> "$GITHUB_ENV"
+          fi
+      - if: steps.scope.outputs.run == '1'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.scope.outputs.run == '1'
+        run: npm ci
+      - name: Install Chromium and its system libraries for Playwright
+        if: steps.scope.outputs.run == '1'
+        run: npx playwright install --with-deps chromium
+      - name: Reset this checkout's database; each case builds the apps in its own worktree
+        if: steps.scope.outputs.run == '1'
+        run: npm run db:reset
+      - if: steps.scope.outputs.run == '1'
+        run: node $RUNNER --tier e2e --timeout 180 --out reports/planted-e2e
+      - if: ${{ !cancelled() && steps.scope.outputs.run == '1' }}
+        run: cat reports/planted-e2e/results.md >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() && steps.scope.outputs.run == '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: planted-defects-e2e
+          path: reports/planted-e2e/
+          retention-days: 90

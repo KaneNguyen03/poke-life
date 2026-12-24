@@ -17,10 +17,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './db-scope.mjs';
+import { decide as decideE2e } from './e2e-scope.mjs';
 import { parsePatch, readCases, REDEFINABLE, TIERS } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
 const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
+const e2eScope = join(dirname(fileURLToPath(import.meta.url)), 'e2e-scope.mjs');
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scratch = mkdtempSync(join(tmpdir(), 'planted-selftest-'));
 const cleanup = () => rmSync(scratch, { recursive: true, force: true });
@@ -864,6 +866,104 @@ test('#35 S1: the db tier runs on every PR but one that changes only documentati
   assert.match(r.err, /part of a db-tier case/);
   for (const event of ['schedule', 'workflow_dispatch'])
     assert.equal(t.scope(event, empty).out, 'run=1\n', event);
+});
+
+test('the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event', () => {
+  const cases = [{ id: 'p1-browser', tier: 'e2e' }, { id: 'p1-unit' }];
+  const runs = (path, event = 'pull_request') => decideE2e({ event, changed: [path], cases }).run;
+  for (const path of [
+    'apps/web/src/features/ai-suggest/SuggestPanel.tsx',
+    'apps/api/prisma/seed.ts',
+    'packages/config/allure.mjs',
+    'e2e/ai-suggest.spec.ts',
+    'playwright.config.ts',
+    'package.json',
+    'package-lock.json',
+    '.nvmrc',
+    '.npmrc',
+    '.env.example',
+    '.gitignore',
+    'scripts/dev-env.mjs',
+    'scripts/docker.sh',
+    'infra/compose.dev.yml',
+    '.github/workflows/planted-defects.yml',
+    'evals/planted/cases/p1-browser/case.json',
+    'tsconfig.base.json',
+    'scripts/new-tool.mjs',
+  ])
+    assert.equal(runs(path), true, `${path} counts`);
+  for (const path of [
+    'README.md',
+    'apps/web/README.md',
+    'docs/v2-plan.md',
+    'docs/process/plan-scope.json',
+    'evals/planted/run.mjs',
+    'evals/planted/cases/p1-unit/defect.patch',
+    'evals/review/cases.json',
+    '.claude/hooks/guard.mjs',
+    '.coderabbit.yaml',
+    'scripts/guards/pr-title.mjs',
+    'scripts/qa/save-log.sh',
+    'scripts/dev-env.test.mjs',
+    '.github/workflows/ci.yml',
+    'infra/compose.prod.yml',
+    'infra/deploy.sh',
+    '.prettierrc',
+    '.prettierignore',
+    '.editorconfig',
+    '.gitleaks.toml',
+    '.gitleaksignore',
+    'renovate.json',
+    'wrangler.jsonc',
+  ])
+    assert.equal(runs(path), false, `${path} does not count`);
+  for (const event of ['push', 'schedule', 'workflow_dispatch'])
+    assert.equal(runs('README.md', event), true, event);
+  const t = dbScopeToy();
+  mkdirSync(join(t.dir, 'docs'));
+  git(t.dir, 'mv', 'apps/web/src/app.ts', 'docs/app.md');
+  git(t.dir, 'commit', '-qm', 'moved into docs');
+  const r = spawnSync(
+    process.execPath,
+    [
+      e2eScope,
+      '--root',
+      t.dir,
+      '--event',
+      'pull_request',
+      '--base',
+      t.base,
+      '--cases',
+      t.baseCases,
+    ],
+    { cwd: t.dir, encoding: 'utf8' },
+  );
+  assert.equal(r.stdout, 'run=1\n', r.stderr);
+  assert.match(r.stderr, /apps\/web\/src\/app\.ts is read by the build/);
+  git(t.dir, 'reset', '-q', '--hard', t.base);
+  writeFileSync(join(t.dir, 'README.md'), 'x\n');
+  git(t.dir, 'add', '-A');
+  git(t.dir, 'commit', '-qm', 'docs');
+  const s = spawnSync(
+    process.execPath,
+    [
+      e2eScope,
+      '--root',
+      t.dir,
+      '--event',
+      'pull_request',
+      '--base',
+      t.base,
+      '--cases',
+      t.baseCases,
+    ],
+    { cwd: t.dir, encoding: 'utf8' },
+  );
+  assert.equal(s.stdout, 'run=0\n', s.stderr);
+  assert.match(
+    s.stderr,
+    /skipped, no build: nothing an e2e case rests on changed \(1 paths: documentation\)/,
+  );
 });
 
 test('#35 D8, D10: a product file moved into evals/planted/, renamed to .md or deleted counts at its old path', () => {
