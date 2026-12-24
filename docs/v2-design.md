@@ -365,13 +365,13 @@ Each token is a `--color-*` variable in the `@theme` block of `apps/web/src/app/
 | `danger-soft` | `#fbe3e0` | `#4a1e1a` | error panels, the Cancelled badge |
 | `focus` | `#1f5aa6` | `#8cb8ff` | the focus ring |
 
-The `--color-food-*` tokens of the reference `tokens.css` colour the ingredient drawings only (§7.4.8) and are never used for text or controls. Dark mode redefines only `--color-food-plate` among them.
+The `--color-food-*` tokens of the reference `tokens.css` colour only the ingredient drawings (§7.4.8) and the mark's food (§7.4.11), and are never used for text or controls. Dark mode redefines only `--color-food-plate` among them.
 
 #### 7.4.3 Contrast
 
 Every pair below meets WCAG 2.2 AA: 4.5:1 for text (SC 1.4.3; no text here relies on the large-text 3:1), 3:1 for control boundaries, selected borders and the focus ring (SC 1.4.11). A disabled control is exempt, as SC 1.4.3 allows. A foreground and background that are not in this table are not used together until the pair is added here with its ratio.
 
-The ratios are computed with the WCAG 2.2 relative-luminance formula from the hex values in [`tokens.css`](design/market-table/tokens.css), and truncated (never rounded up) to two decimals. Plan PR 13a turns this table into a unit test over `theme.css`, so a pair that drops below its minimum fails CI; plan PR 21c adds the mark's rows (§7.4.11) to it. A dash marks a scheme in which the pair is not used. A food colour has the same value in both schemes (§7.4.2), and the favicon is one file on every ground, in the light `brand`, because a browser tab does not follow the app's theme.
+The ratios are computed with the WCAG 2.2 relative-luminance formula from the hex values in [`tokens.css`](design/market-table/tokens.css), and truncated (never rounded up) to two decimals. Plan PR 13a turns this table into a unit test over `theme.css`, so a pair that drops below its minimum fails CI; plan PR 21c adds the mark's rows (§7.4.11) to it. A dash marks a scheme in which the pair is not used. The mark's three food colours have the same value in both schemes (§7.4.2; only `food-plate` changes in dark mode), and the favicon is one file on every ground, in the light `brand`, because a browser tab does not follow the app's theme.
 
 | Pair | Use | AA minimum | Light | Dark |
 |---|---|---|---|---|
@@ -415,8 +415,8 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `focus` on `surface-muted` | focus ring on oat panels | 3:1 | 5.74 | 7.18 |
 | `focus` on `brand-soft` | focus ring in a selected card | 3:1 | 5.62 | 6.34 |
 | `focus` on `highlight` | focus ring on the `CART_STALE` panel | 3:1 | 6.08 | 5.34 |
-| light `brand` on dark `canvas` | the favicon's letter in a dark browser (§7.4.11) | 3:1 | — | 3.63 |
-| light `brand` on dark `surface` | the favicon's letter in a dark browser | 3:1 | — | 3.27 |
+| light `brand` on dark `canvas` | the favicon's letter on the app's dark `canvas` (§7.4.11); a browser's own tab colours are not among these grounds | 3:1 | — | 3.63 |
+| light `brand` on dark `surface` | the favicon's letter on the app's dark `surface` | 3:1 | — | 3.27 |
 | `food-outline` on `canvas` | the edge of the mark's salmon and leaf, light mode | 3:1 | 9.35 | — |
 | `food-outline` on `surface` | the edge of the mark's salmon and leaf in the header, light mode | 3:1 | 10.14 | — |
 | `food-salmon` on `canvas` | the edge of the mark's salmon, dark mode | 3:1 | — | 6.69 |
@@ -424,11 +424,12 @@ The ratios are computed with the WCAG 2.2 relative-luminance formula from the he
 | `food-greens-light` on `canvas` | the edge of the mark's leaf, dark mode | 3:1 | — | 8.85 |
 | `food-greens-light` on `surface` | the edge of the mark's leaf in the header, dark mode | 3:1 | — | 7.97 |
 
-Three limits follow from pairs that fail, so they are not used:
+Two limits follow from pairs that fail, so they are not used:
 
 - **Nothing but text, links, the main action and the timeline marker on `highlight`.** A quiet button's, stepper's or input's `line-strong` border measures 2.73:1 on dark `highlight`.
 - **The check badge keeps its ring.** A bare `brand` badge on the drawing's plate measures 2.19:1 in dark mode (`brand` on `--color-food-plate`), so the badge is always drawn with its 2 px `brand-soft` ring (§7.4.6), and is judged against that ring.
-- **The mark's food is outlined in light mode only.** On light `canvas` the salmon measures 2.46:1 and the leaf 1.86:1, so in light mode their edge is the `food-outline` line; that line measures 1.76:1 on dark `canvas` and 1.58:1 on dark `surface`, so in dark mode it is left out and the fills are the edge (§7.4.11).
+
+**The mark's food, in light and in dark (§7.4.11).** On light `canvas` the salmon measures 2.46:1 and the leaf 1.86:1, so in light mode their edge is the `food-outline` line (9.35:1 on `canvas`, 10.14:1 on `surface`). In dark mode the outline itself measures 1.76:1 on dark `canvas` and 1.58:1 on dark `surface`; kept, it would still leave the outline on the salmon (3.79:1) and on the leaf (5.01:1) to carry the edge, so this section allows the dark mark with or without it. Kane chose it without the outline (decision 25). In dark mode the fills are then the edge: the salmon 6.69:1 on dark `canvas` and 6.02:1 on dark `surface`, the leaf 8.85:1 and 7.97:1.
 
 #### 7.4.4 Type
 
@@ -581,15 +582,15 @@ The design adds **no runtime dependency**: no UI kit, icon set, font package, an
 
 #### 7.4.11 The mark
 
-Kane chose the mark on 2026-12-24 (decision 24). He had written "mà sao cái poke life v2 không thấy logo v bro". Asked "Logo cho poke-life v2 làm theo cách nào?", he picked "Làm ba mẫu cho tôi chọn"; shown the three samples and asked "Chọn mẫu logo nào cho poke-life v2?", he picked "Mẫu 2, chữ p có cái tô". The builders' reading, not Kane's words: sample 2 is the one they named "A p with a bowl", described below. Plan PR 21c builds it.
+Kane chose the mark on 2026-12-24 (decision 24). He had written "mà sao cái poke life v2 không thấy logo v bro". Asked "Logo cho poke-life v2 làm theo cách nào?", he picked "Làm ba mẫu cho tôi chọn"; shown the three samples and asked "Chọn mẫu logo nào cho poke-life v2?", he picked "Mẫu 2, chữ p có cái tô". Shown the dark mark with and without the brown outline around the food, and asked "Logo trên nền tối: bỏ viền nâu quanh miếng cá và chiếc lá, hay giữ viền?", he picked "B, bỏ viền" (decision 25). The builders' reading, not Kane's words: sample 2 is the one they named "A p with a bowl", described below. Plan PR 21c builds it.
 
 - **What it is:** the p of Poke, drawn so that the letter's round part, which type designers call its bowl, is a poke bowl seen from above, with a cube of salmon and a leaf inside it. The ring is the bowl's rim seen from above, as the photos are shot (§7.4.7).
 - **Drawn after Fraunces.** The letter is drawn by hand, not set from the font file, in the manner of Fraunces at weight 650 with `SOFT` 100 and `WONK` 0: a flag at the top of the stem, a bracketed foot, a full round bowl. The mark's letter and the wordmark share Fraunces: the words beside it stay live Fraunces text (§7.4.4), and a change to the wordmark's weight or axes redraws the letter to match.
 - **Forms**, each on the 40 grid of `BowlMark` and the ingredient drawings, with their sources in `docs/design/logo/` (plan PR 21c):
   - colour, light: the letter in `brand`; the salmon in `food-salmon` with `food-salmon-fat` lines, and the leaf in `food-greens-light`, both outlined 1.2 in `food-outline` with round joins;
-  - colour, dark: the letter in the dark `brand`; the food's fills as in light, without the outline (§7.4.3, the third limit);
+  - colour, dark: the letter in the dark `brand`; the food's fills as in light, without the outline, as Kane chose (decision 25; §7.4.3, "The mark's food");
   - one ink: the letter and the food in `ink` (the dark `ink` in dark mode), the salmon's lines cut out;
-  - the favicon: the letter alone, in the light `brand` on every ground. It has a 16 px drawing on a 16 grid, so that the stem, the ring and the counter fall on whole pixels, and the 40-grid letter serves 32 and 48 px and the 180 px home-screen icon, which sits on an opaque `canvas` square.
+  - the favicon: the letter alone, in the light `brand` on every ground. It has a 16 px drawing on a 16 grid, so that the stem, the ring and the counter fall on whole pixels, and the 40-grid letter serves 32 and 48 px and the 180 px home-screen icon, which sits on an opaque `canvas` square. That icon is new: Kane saw the letter at 16, 32 and 48 px on a transparent ground, and is shown the home-screen icon in plan PR 21c's captures.
 - **Smallest sizes:** the full mark from 32 px; the header draws it at 32 px below 1024 px and at 36 px from 1024 px. Below 32 px the food no longer holds and only the letter is used, and at 16 px only the 16 px drawing.
 - **The lockup:** the mark, an 8 px gap, and "Poke Life" in Fraunces 650 with `--tracking-snug`, as the header sets them (§7.4.6). The words are never drawn into the mark, and the mark is hidden from assistive technology.
 - **Contrast:** the letter is held to 3:1 against its ground, as the main action's shape is. The food's edge is its outline in light mode and its fill in dark mode (§7.4.3). Pairs inside the drawing, such as the outline on the salmon (3.79:1) and the fat lines on the salmon (2.15:1), are the ingredient drawings' kind of use and have no minimum.
@@ -805,9 +806,10 @@ It costs nothing, it does not sleep, and it uses what exists. Hostnames are `pok
 
 - The web is served by a Cloudflare Worker with static assets, not Vercel or Cloudflare Pages, and every merge to `main` deploys it. The API stays behind the Cloudflare Tunnel, and Kane deploys it (§11.3).
 
-**Decided by Kane on 2026-12-24** (decision 24)
+**Decided by Kane on 2026-12-24** (decisions 24 and 25)
 
 - The mark is the letter p whose bowl is a poke bowl (§7.4.11). Asked "Chọn mẫu logo nào cho poke-life v2?", Kane picked "Mẫu 2, chữ p có cái tô".
+- In dark mode the mark's food has no outline (§7.4.11). Asked "Logo trên nền tối: bỏ viền nâu quanh miếng cá và chiếc lá, hay giữ viền?", Kane picked "B, bỏ viền".
 
 **Still open**
 
