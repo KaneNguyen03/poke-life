@@ -1,0 +1,43 @@
+baseline TIMED_OUT (32.5 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once"
+ ✘  1 [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once (3.4s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once 
+
+    Test was interrupted.
+
+    Error: apiRequestContext.get: Test ended.
+
+      299 |       await shop.startDemo();
+      300 |       const catalog = (await (
+    > 301 |         await page.request.get('/api/v1/ingredients')
+          |                            ^
+      302 |       ).json()) as Ingredient[];
+      303 |       const [first, second, added] = catalog;
+      304 |       let served = catalog.filter((ingredient) => ingredient !== added);
+        at <run>/tree/e2e/ai-suggest.spec.ts:301:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 interrupted
+    [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once 
+
+BASELINE_FAILS p87-suggest-reread-removed: it ran past the budget of 30 s (--timeout) on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 33 s
+problem: p87-suggest-reread-removed BASELINE_FAILS it ran past the budget of 30 s (--timeout) on the clean tree

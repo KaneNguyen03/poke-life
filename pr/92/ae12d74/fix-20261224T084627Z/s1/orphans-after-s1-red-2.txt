@@ -1,0 +1,9 @@
+After `node evals/planted/run.mjs --only p87-suggest-reread-removed --timeout 27` with 1d6846c2's runner (s1-red-2.txt):
+ss -ltnp: <api-port> held by pid 3117470, <web-port> held by pid 3118356
+pid 3117470 pgid 3117432: node --env-file-if-exists=../../.env dist/main.js, cwd <run>/tree/apps/api (deleted)
+pid 3118356 pgid 3118241: node <run>/tree/node_modules/.bin/vite preview --port <web-port>, cwd <run>/tree/apps/web (deleted)
+group 3117432: 3117432 /bin/sh -c npm run start -w @poke-life/api; 3117433 npm run start; 3117469 sh -c node ... dist/main.js; 3117470 node ... dist/main.js
+group 3118241: 3118241 /bin/sh -c npm run preview -w @poke-life/web -- --port <web-port>; 3118245 npm run preview; 3118355 sh -c vite preview; 3118356 node .../vite preview
+Then s1-red-3.txt: the next correct case is BASELINE_FAILS with "readyz is already used".
+Stopped by exact pids: kill 3117470 3117469 3117433 3117432 3118356 3118355 3118245 3118241; ports free after.
+sigterm-1.txt (sigtest.mjs SIGTERM): the check's group was gone after 360 ms, both ports still held by 3137610 and 3138443; stopped by pids 3137535 3137537 3137608 3137610 3138270 3138271 3138442 3138443.
