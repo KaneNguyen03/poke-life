@@ -141,6 +141,19 @@ async function problemsByCell(page: Page) {
   return found;
 }
 
+const BUILDER_HEADING = { en: 'Build your bowl', vi: 'Tự làm bát poke của bạn' };
+
+function recordPaintedFrames() {
+  const painted: { lang: string; heading: string }[] = [];
+  const onFrame = () => {
+    const heading = document.querySelector('h1')?.textContent ?? '';
+    if (heading !== '') painted.push({ lang: document.documentElement.lang, heading });
+    if (painted.length < 3) requestAnimationFrame(onFrame);
+  };
+  requestAnimationFrame(onFrame);
+  Object.assign(window, { painted });
+}
+
 test.describe(
   'header',
   { annotation: { type: 'allure.label.feature', description: 'Web shell and i18n' } },
@@ -288,5 +301,28 @@ test.describe(
         '67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef',
       ]);
     });
+
+    for (const [chosen, browserLocale] of [
+      ['vi', 'en-US'],
+      ['en', 'vi-VN'],
+    ] as const)
+      test.describe(() => {
+        test.use({ locale: browserLocale });
+        test(`the first three frames a cold load of the builder paints are in the language chosen, its heading and the page's lang: ${chosen} chosen in a ${browserLocale} browser`, async ({
+          page,
+        }) => {
+          await page.goto('/build');
+          await page.getByRole('banner').getByRole('button', { name: chosen, exact: true }).click();
+          await expect(page.locator('html')).toHaveAttribute('lang', chosen);
+          await page.addInitScript(recordPaintedFrames);
+          await page.goto('/build');
+          const painted = () =>
+            page.evaluate(() => (window as unknown as { painted: unknown[] }).painted);
+          await expect.poll(async () => (await painted()).length).toBe(3);
+          expect(await painted()).toEqual(
+            Array(3).fill({ lang: chosen, heading: BUILDER_HEADING[chosen] }),
+          );
+        });
+      });
   },
 );
