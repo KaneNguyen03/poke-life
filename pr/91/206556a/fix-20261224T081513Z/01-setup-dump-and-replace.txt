@@ -1,0 +1,20 @@
+$ (throwaway infra/.env: random secrets, no key) infra/deploy.sh local-good
+deploy: local-good is ready
+$ ADMIN_PASSWORD=<old> infra/systemd/poke-life-job.sh reset
+Seeded profile prod: {
+  orders: 373
+admin sign-in with <old>: 200; admin hash: 8844bff1555a
+
+--- the dump to restore, taken now, in the usual folder (HOME=<scratch>/home; a rehearsal has no R2 credentials, so the run ends on the missing copy)
+$ infra/backup.sh
+backup: wrote <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T081236Z.dump (175734 bytes)
+backup: wrote <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T081236Z.dump, but made no off-host copy: <scratch>/home/.config/poke-life-rehearsal/r2.env is missing
+the usual folder: poke-life-rehearsal-2026-12-24T081236Z.dump
+
+--- section 6, the admin password replaced after the dump (email typed as Owner@Example.com)
+ Container poke-life-rehearsal-api-run-b09b4b772b6f Creating 
+ Container poke-life-rehearsal-api-run-b09b4b772b6f Created 
+UPDATE 1
+DELETE 1
+exit=0
+sign-in with <new>: 200; with <old>: 401; admin hash: cec08122da29

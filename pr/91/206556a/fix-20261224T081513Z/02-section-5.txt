@@ -1,0 +1,75 @@
+--- section 5, Restore the live database (steps 1 and 9: no timer is installed here)
+$ POKE_BACKUP_DIR=~/.local/state/poke-life-rehearsal/before-restore infra/backup.sh   (step 2)
+the usual folder before: poke-life-rehearsal-2026-12-24T081236Z.dump
+backup: wrote <scratch>/home/.local/state/poke-life-rehearsal/before-restore/poke-life-rehearsal-2026-12-24T081240Z.dump (175733 bytes)
+backup: wrote <scratch>/home/.local/state/poke-life-rehearsal/before-restore/poke-life-rehearsal-2026-12-24T081240Z.dump, but made no off-host copy: <scratch>/home/.config/poke-life-rehearsal/r2.env is missing
+the usual folder after:  poke-life-rehearsal-2026-12-24T081236Z.dump
+the step 5 dump is still there: yes
+
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api   (step 3)
+ Container poke-life-rehearsal-api-1 Stopped 
+
+--- step 4, with a session left open on poke on purpose
+$ $P -d postgres -c "SELECT pg_size_pretty(pg_database_size('poke'))"
+9542 kB
+$ df -h "$(scripts/docker.sh info --format '{{.DockerRootDir}}')"
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        96G   88G  8.3G  92% /
+$ $P -d postgres -c "SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = 'poke'"
+214|psql|active
+
+--- (not a runbook step) what step 5 does when that session is left open
+$ infra/restore.sh --force --database poke <the step 5 dump>
+restore: about to write <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T081236Z.dump into database poke of compose project poke-life-rehearsal
+WARNING:  terminating connection because of crash of another server process
+DETAIL:  The postmaster has commanded this server process to roll back the current transaction and exit, because another server process exited abnormally and possibly corrupted shared memory.
+HINT:  In a moment you should be able to reconnect to the database and repeat your command.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
+restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+exit=2
+$ $P -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE 'poke%' ORDER BY 1"
+poke|9385 kB
+admin hash (still <new>'s): cec08122da29
+
+--- step 4, ending that session
+$ $P -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'poke'"
+$ $P -d postgres -c "SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = 'poke'"   (again)
+(nothing listed)
+
+--- a poke_incoming left on purpose, as a load stopped by a full disk would leave it
+$ $P -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE 'poke%' ORDER BY 1"
+poke|9542 kB
+poke_incoming|7425 kB
+$ $P -d postgres -c 'DROP DATABASE "poke_incoming" WITH (FORCE)'
+exit=0
+
+$ infra/restore.sh --force --database poke <the step 5 dump>   (step 5)
+restore: about to write <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T081236Z.dump into database poke of compose project poke-life-rehearsal
+restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+restore: database poke of compose project poke-life-rehearsal now holds <scratch>/home/.local/state/poke-life-rehearsal/backups/poke-life-rehearsal-2026-12-24T081236Z.dump
+exit=0
+$ $P -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE 'poke%' ORDER BY 1"
+poke|9686 kB
+poke_before_<stamp>|9542 kB
+admin hash after the restore (back to <old>'s): 8844bff1555a
+
+$ $P -d poke -c 'DELETE FROM refresh_tokens'   (step 6, optional)
+DELETE 1
+
+--- step 7: section 6's admin step again, with <new>
+ Container poke-life-rehearsal-api-run-5baaad5e7772 Creating 
+ Container poke-life-rehearsal-api-run-5baaad5e7772 Created 
+UPDATE 1
+DELETE 0
+exit=0; admin hash: 6562f51da066
+
+$ infra/deploy.sh local-good   (step 8)
+No pending migrations to apply.
+deploy: local-good is ready
+readyz: 200; admin sign-in with <old>: 401; with <new>: 200
+$ $P -d postgres -c 'DROP DATABASE "poke_before_<UTC time>"'   (step 10, the command step 5 printed)
+exit=0
+poke
