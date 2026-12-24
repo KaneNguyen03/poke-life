@@ -38,19 +38,29 @@ Not rehearsed: it needs the Cloudflare and Hostinger dashboards. The steps are d
    creates it.
 2. Make sure Cloudflare has every existing record: the apex and `www` records for the portfolio on
    Vercel as **DNS only** (grey cloud), and every MX, SPF, DKIM, DMARC and verification TXT record.
+   Every A, AAAA or CNAME record the mail uses (the hosts the MX records name, `autodiscover`,
+   `mail`) stays **DNS only** too.
 3. A day ahead if you can, lower the TTLs at Hostinger.
-4. At Hostinger, change the name servers to the two Cloudflare shows for the zone.
-5. Wait until Cloudflare shows the zone as **Active**. Then `https://kanenguyen.com` still serves the
+4. At Hostinger, check that DNSSEC is off for `kanenguyen.com`, and that
+   `dig DS kanenguyen.com +short` prints nothing. If it prints a record, turn DNSSEC off there and
+   wait until it prints nothing before you go on: with a DS record left at the registry, resolvers
+   that check DNSSEC fail the whole domain, the portfolio and the mail included, once the name
+   servers change.
+5. At Hostinger, change the name servers to the two Cloudflare shows for the zone.
+6. Wait until Cloudflare shows the zone as **Active**. Then `https://kanenguyen.com` still serves the
    portfolio, and `dig MX kanenguyen.com +short` prints the same mail servers as before.
-6. Only then go on to the first install, which creates the tunnel hostname `poke-api` and the
+7. Once the zone is Active, you can enable DNSSEC in Cloudflare; it shows the DS record to add at
+   Hostinger.
+8. Only then go on to the first install, which creates the tunnel hostname `poke-api` and the
    Worker.
 
 ## 2. First install
 
 ### 2.1 The host
 
-The host needs Docker with Compose, `git`, `curl` 7.75 or later (for `--aws-sigv4`; this host has
-8.5.0), `openssl`, and a systemd user manager. Your user must be in the `docker` group, or reach
+The host needs Docker with Compose, `git`, Node (`scripts/docker.sh` runs `node`; this host has 26),
+`curl` 7.75 or later (for `--aws-sigv4`; this host has 8.5.0), `openssl`, and a systemd user
+manager. Your user must be in the `docker` group, or reach
 Docker through `scripts/docker.sh` as the agents do.
 
 ```sh
@@ -77,8 +87,9 @@ read the secrets"):
 
 1. `ANTHROPIC_API_KEY` is a key made for this demo alone, in a workspace of its own with a spend
    limit.
-2. No value of this file is used anywhere else, and none is taken from anywhere else: make each one
-   new for this file.
+2. No secret of this file (`POSTGRES_PASSWORD`, `JWT_SECRET`, `TUNNEL_TOKEN`, `ANTHROPIC_API_KEY`,
+   and `SENTRY_DSN` once you add it) is used anywhere else, and none is taken from anywhere else:
+   make each one new for this file.
 
 Create it with mode 600, and add each value without printing it:
 
@@ -123,6 +134,7 @@ Not rehearsed: no agent pushes a tag or an image.
 ### 2.5 The first deploy
 
 ```sh
+git fetch --tags origin && git checkout <tag>
 infra/deploy.sh <tag>
 curl -s -o /dev/null -w '%{http_code}\n' 127.0.0.1:3000/api/v1/readyz
 cat infra/.current
@@ -156,7 +168,11 @@ Not rehearsed: the rehearsal leaves `cloudflared` off, so nothing reaches Cloudf
 ### 2.7 The production seed
 
 The seed writes the catalog, the seed sandbox with 60 days of orders, and the real admin with your
-password. The password goes through the environment only, never a command line:
+password. The password reaches the seed through the environment, so no command line holds it and
+`ps` does not show it. But while the seed runs, its container's environment holds it, and every
+session that can use Docker on this host can read it there with `docker inspect` (see "Who can read
+the secrets"). So it is one more secret of this deployment, and Kane's condition applies to it: make
+it a new password, used nowhere else.
 
 ```sh
 read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD
@@ -164,8 +180,8 @@ infra/systemd/poke-life-job.sh reset
 unset ADMIN_PASSWORD
 ```
 
-You see `Seeded profile prod: { ingredients: 20, products: 10, … orders: 373 }` (the order count
-depends on the day). Then sign in at `https://poke.kanenguyen.com/admin` with `ADMIN_EMAIL` and that
+You see `Seeded profile prod: { ingredients: 20, products: 10, … orders: 373 }`; the seed always
+writes 373 orders. Then sign in at `https://poke.kanenguyen.com/admin` with `ADMIN_EMAIL` and that
 password once the web is up (step 2.8).
 
 The seed sets a password only when it creates the user. The nightly reset (step 2.9) runs the same
@@ -174,7 +190,8 @@ the next nightly run creates it again with that random password: delete the row 
 again.
 
 Rehearsed, the deleted row included: while the seed ran, 0 of 152,641 sampled `ps` lines held the
-password, and the admin signed in with it (200), not with another (401).
+password, and the admin signed in with it (200), not with another (401). A rehearsal also found it in
+the seed container's environment with `docker inspect`.
 
 ### 2.8 The web
 
@@ -212,6 +229,12 @@ sandboxes that expired more than 15 minutes ago), `poke-life-backup.timer` at 02
 `poke-life-reset.timer` at 03:00, Ho Chi Minh City time (the catalog is restored and the seed
 sandbox gets 60 new days of orders, dated before that night). Their units call `~/poke-life-prod`.
 
+The reset puts back what the seed writes for each seed ingredient (names, category, kcal and grams
+per portion, price, tags, most portions) and each seed product (names, descriptions, price, photo,
+the kcal of a side, the recipe of a bowl). It leaves `is_available` and `archived_at` as they are,
+so a seed item you made unavailable or archived stays so, while a price you changed comes back. It
+keeps the items you added and the visitors' sandboxes.
+
 ```sh
 loginctl show-user "$USER" -p Linger
 systemctl --user link ~/poke-life-prod/infra/systemd/poke-life-{cleanup,backup,reset}.service
@@ -231,6 +254,18 @@ The cleanup prints `{"event":"sandbox_cleanup","cutoff":"…","deleted":<n>}`; t
 `Seeded profile prod: …`; the backup prints `backup: wrote …` and `backup: copied … off the host`
 once step 2.11 is done, and fails until then.
 
+Each job has a time limit: 5 minutes for the cleanup, 15 for the reset, 35 for the backup, whose copy
+gives up after 30 (step 2.11). Past it, systemd stops the job and marks it failed. To see a job that
+failed or is still running:
+
+```sh
+systemctl --user list-units 'poke-life-*'
+journalctl --user -u poke-life-backup.service -n 20 --no-pager
+```
+
+A failed job's line reads `failed`, a running one `activating`, and its log says why. Nothing tells
+you otherwise, so look after a night you care about.
+
 Not rehearsed: no unit was installed, enabled or started on this host. `systemd-analyze --user
 verify` passes on the six files once the checkout exists, and the rehearsal ran each command they
 run by hand: the cleanup, the backup, and the reset with its date 40 days ahead (the seed sandbox
@@ -243,7 +278,9 @@ In Sentry, create a project (platform Node.js) on the free plan. Its **Settings 
 (DSN)** shows `https://<public key>@<host>/<project id>`. Add it as `SENTRY_DSN=<dsn>` to
 `infra/.env`, then run `infra/deploy.sh <tag in infra/.current>` so the API reads it.
 
-Each error the API logs is then sent to Sentry too. A report holds the log line (for an HTTP error,
+Each error the API logs is then sent to Sentry too, at most four at a time: while four reports are
+on their way, a further error is logged on the host but not sent, and not queued either. A report
+holds the log line (for an HTTP error,
 `traceId=<id>`, the same id the client got and the host's log has), the logger's name, the error's
 type and its stack frames: no request body, cookie, header, email, client address, error message or
 environment value. Find the full error in the host's log by its trace id:
@@ -258,28 +295,42 @@ Rehearsed against a stand-in on `127.0.0.1` (the API running on the host); not a
 1. In Cloudflare, **R2 > Create bucket**, named `<bucket>`. Under the bucket's **Settings > Object
    lifecycle rules**, add a rule that deletes objects under `poke-life/` after 35 days: the host
    keeps 7 daily and 4 weekly copies, R2 keeps 35 days of nightly ones.
+   Optional, not rehearsed: under the same **Settings**, in **Bucket lock rules**, **Add rule** with
+   the prefix `poke-life/` and a retention of 35 days. Then no request can delete or overwrite a copy
+   younger than that, the host's token included, which every Docker session of this host can read;
+   only an account allowed to edit the bucket's settings can lift the rule. A lock rule takes
+   precedence over the lifecycle rule ([bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/)).
 2. **R2 > Manage API tokens > Create API token**, permission **Object Read & Write**, for that bucket
    only. It shows an **Access Key ID**, a **Secret Access Key** and the S3 endpoint
    `https://<account id>.r2.cloudflarestorage.com`.
 3. Write them to the credentials file, which only you can read:
 
    ```sh
-   mkdir -p ~/.config/poke-life && umask 077
+   umask 077 && mkdir -p ~/.config/poke-life
    read -rs ID && read -rs SECRET
    printf 'R2_ENDPOINT=%s\nR2_BUCKET=%s\nR2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\n' \
      'https://<account id>.r2.cloudflarestorage.com' '<bucket>' "$ID" "$SECRET" > ~/.config/poke-life/r2.env
    unset ID SECRET
    ```
 
-4. Run `infra/backup.sh` once. You see `backup: wrote ~/.local/state/poke-life/backups/poke-<date>.dump
-(<n> bytes)` and `backup: copied poke-<date>.dump off the host`, and the object appears in the
-   bucket under `poke-life/`.
+4. Run `infra/backup.sh` once. You see
+   `backup: wrote ~/.local/state/poke-life/backups/poke-life-<date>.dump (<n> bytes)` and
+   `backup: copied poke-life-<date>.dump off the host`, and the object appears in the bucket under
+   `poke-life/`.
 
 `infra/backup.sh` dumps the whole database with `pg_dump` inside the `db` container, writes it with
 mode 600 into a folder of mode 700 outside the checkout (`POKE_BACKUP_DIR` moves it), keeps the
 newest copy of each of the last 7 days and of each of the last 4 weeks, and copies the new dump to
 R2 with `curl --aws-sigv4` over TLS only. The credentials go to `curl` on its standard input, so no
-command line holds them. Without the credentials file it keeps the dump, fails, and says so.
+command line holds them. A copy that has not finished after 30 minutes is stopped (a line
+`R2_COPY_DEADLINE_SECONDS=<seconds>` in the credentials file changes that); a seed-only dump is about
+180 KB, and one under heavy demo use about 20 MB. Without the credentials file, or when the copy
+fails or passes its deadline, it keeps the dump, fails, and says so.
+
+Each compose project has its own folder, file names, credentials file and key prefix, named after
+it: production's are `~/.local/state/poke-life/backups`, `poke-life-<date>.dump`,
+`~/.config/poke-life/r2.env` and `poke-life/`. A rehearsal (a `local-*` tag) uses
+`poke-life-rehearsal` in each place, so it never reads, rotates or uploads production's copies.
 
 Rehearsed against a stand-in HTTPS server on `127.0.0.1`, not R2: the copy arrived over TLS 1.3 with
 a valid signature and the dump's SHA-256, and `ps` during the copy showed `curl --silent
@@ -313,7 +364,9 @@ and prints `requests=200 failed=0 p50_ms=… p95_ms=… max_ms=…`. Design §12
 2. Tag the release on `main` and wait for the `Release` workflow's `publish` job.
 3. Make sure no other deploy runs: the script has no lock, and two runs at once race on the
    containers and on `infra/.current`. `ps -ef | grep '[d]eploy.sh'` prints nothing.
-4. `infra/deploy.sh <tag>`. You see `deploy: <tag> is ready`; `/readyz` answers `200`;
+4. Bring the checkout to the release, so its scripts and `infra/compose.prod.yml` match the image:
+   `git fetch --tags origin && git checkout <tag>`. Not rehearsed.
+5. `infra/deploy.sh <tag>`. You see `deploy: <tag> is ready`; `/readyz` answers `200`;
    `infra/.current` reads `<tag>`.
 
 When it says `deploy: compose cannot resolve the values of infra/.env, so nothing is deployed`,
@@ -386,7 +439,7 @@ how to stop merges first.
 database `poke_restore` unless told otherwise, and says which database it is about to write first:
 
 ```sh
-infra/restore.sh ~/.local/state/poke-life/backups/<dump>
+infra/restore.sh ~/.local/state/poke-life/backups/poke-life-<date>.dump
 P="scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -qtA"
 $P -d poke -c 'SELECT count(*) FROM orders'; $P -d poke_restore -c 'SELECT count(*) FROM orders'
 ```
@@ -397,16 +450,49 @@ Run it again and it refuses: `database poke_restore holds 16 tables; pass --forc
 Rehearsed: 373 orders in both. Drop it when done: `$P -d postgres -c 'DROP DATABASE poke_restore'`
 (not rehearsed: the rehearsal removed it with its stack).
 
-**Restore the live database.**
+**Restore the live database.** `infra/restore.sh` loads the dump into a scratch database,
+`poke_incoming`, checks that it holds tables, and only then swaps it in: one transaction renames
+`poke` to `poke_before_<UTC time>` and `poke_incoming` to `poke`. If the file is not a dump, is cut
+short or holds no tables, or the run is interrupted, `poke` keeps all of its old data. The last line
+says which: `restore: database poke of compose project poke-life now holds <dump>`, or
+`restore: database poke of compose project poke-life is unchanged: it holds what it held before`.
 
-1. `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml stop api`. While the API runs,
+1. Stop the three timers, and wait until no job runs:
+
+   ```sh
+   systemctl --user stop poke-life-{cleanup,backup,reset}.timer
+   systemctl --user list-units 'poke-life-*.service' --state=activating
+   ```
+
+   The second command lists no unit; a job that still runs shows `activating`, so wait and run it
+   again. Not rehearsed: no timer is installed on this host.
+
+2. `infra/backup.sh`, a copy of the database as it is now. You see `backup: wrote …`.
+3. `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml stop api`. While the API runs,
    `restore.sh` refuses the database `poke`.
-2. `infra/restore.sh --force --database poke <dump>`. It drops `poke` and restores the dump into a
-   new one.
-3. `infra/deploy.sh <tag in infra/.current>`: it applies the migrations newer than the dump, starts
+4. `infra/restore.sh --force --database poke <dump>`. You see `restore: about to write …`, then the
+   name the old data is kept under with the command that drops it, and last `… now holds <dump>`. If
+   the last line says `is unchanged`, `poke` is as it was: go on with step 6, and look at the dump.
+5. Optional: sign everyone out. The dump holds the refresh tokens of its day, so a session that
+   signed out or was revoked after the dump works again until it expires (30 days).
+   `$P -d poke -c 'DELETE FROM refresh_tokens'` ends every session, the admin's included (`$P` is
+   the `psql` prefix set under "Check a backup").
+6. `infra/deploy.sh <tag in infra/.current>`: it applies the migrations newer than the dump, starts
    the API and waits. You see `deploy: <tag> is ready` and `200`.
+7. `systemctl --user start poke-life-{cleanup,backup,reset}.timer`. Not rehearsed.
+8. Once the site checks out, drop the old data with the command step 4 printed:
+   `$P -d postgres -c 'DROP DATABASE "poke_before_<UTC time>"'`.
 
-Rehearsed: 373 orders, 60 after a deletion, 373 again after the restore, then ready.
+While the API is stopped, the uptime check (step 2.12) fails; a restore that keeps it stopped for
+more than 15 minutes can make two checks in a row fail, and it then opens its issue. Close the issue once the
+site answers again.
+
+Rehearsed on a database with a 1.5-million-row table added, so that a load lasted long enough to
+interrupt. A file that is not a dump, a dump cut in half, and an interrupt 2 s into a load each left
+`poke` with the same tables, row counts and order checksum, and ended on `is unchanged`; after them
+`infra/deploy.sh` was ready and `GET /api/v1/products` gave the 10 products. Then steps 2 to 6 and
+8: 63 orders after a deletion, 373 after the restore, `ready`, the admin signed in, and the old data
+was dropped. Steps 1 and 7 were not rehearsed: no timer is installed on this host.
 
 **A dump from R2**, when the host's copies are gone: download the object from the bucket in the
 Cloudflare dashboard, then restore it as above. **A new host**: steps 2.1 to 2.6, then "Restore the
@@ -457,11 +543,17 @@ with its refresh cookie and gets it, so visitors and the admin stay signed in. R
 change it in the database first, then in the file, then deploy at once:
 
 ```sh
-NEW=$(openssl rand -hex 32)
-printf "ALTER ROLE poke PASSWORD '%s';\n" "$NEW" | scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -q
-set_value POSTGRES_PASSWORD "$NEW" && unset NEW
-infra/deploy.sh <tag in infra/.current>
+NEW=$(openssl rand -hex 32) &&
+  printf "ALTER ROLE poke PASSWORD '%s';\n" "$NEW" |
+  scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -q -v ON_ERROR_STOP=1 &&
+  set_value POSTGRES_PASSWORD "$NEW" &&
+  infra/deploy.sh <tag in infra/.current>
+unset NEW
 ```
+
+Each command runs only when the one before it worked, so a refused `ALTER ROLE` changes neither the
+file nor the running stack. Rehearsed in this chained form: the deploy was ready and the admin signed
+in; a refused `ALTER ROLE` stopped the chain with exit 3 and `infra/.env` unchanged.
 
 The deploy also recreates the `db` container, because its environment changed; the data stays in its
 volume. Rehearsed: 0 of 28,624 `ps` lines sampled during the change held the new password; `/readyz` stayed `200` between the change and the deploy, and was not `200` for 7.4 s of the deploy; then the admin signed in (200) and all 373 orders were there.
@@ -469,6 +561,25 @@ volume. Rehearsed: 0 of 28,624 `ps` lines sampled during the change held the new
 **`SENTRY_DSN`.** Not rehearsed. In Sentry, **Settings > Client Keys (DSN)**, create a new key;
 `read -rs NEW && set_value SENTRY_DSN "$NEW" && unset NEW`; `infra/deploy.sh <tag in infra/.current>`;
 then disable the old key.
+
+**The admin password.** It is in no file of this host, but a seed run with it (step 2.7) shows it in
+its container's environment, so it is replaced like the others, with a new password used nowhere
+else. Deleting the admin row and running step 2.7 again would also delete every chat message the
+admin sent, so set the new password's hash in place, made by the release image's own `argon2`, and
+end the admin's sessions:
+
+```sh
+read -rs NEW && export NEW
+HASH=$(API_TAG=$(cat infra/.current) scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml run --rm --no-deps -e NEW api \
+  node -e "require('argon2').hash(process.env.NEW, { type: 2 }).then((hash) => process.stdout.write(hash))") &&
+  printf "UPDATE users SET password_hash = '%s' WHERE email = '%s' AND role = 'ADMIN';\nDELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE email = '%s');\n" \
+    "$HASH" '<admin email>' '<admin email>' |
+  scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -d poke -v ON_ERROR_STOP=1
+unset NEW HASH
+```
+
+You see `UPDATE 1` and `DELETE <n>`. Sign in at `/admin` with the new password. Rehearsed: `UPDATE 1`, `DELETE 2`, then sign-in 200 with
+the new password and 401 with the old one.
 
 **The R2 token.** Create a new token (step 2.11, item 2), write `~/.config/poke-life/r2.env` again
 (item 3), and run `infra/backup.sh`. Once it says `backup: copied … off the host`, delete the old
