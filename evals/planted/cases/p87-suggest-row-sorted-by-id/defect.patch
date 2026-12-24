@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+index eaafff3801846591742865496ad6554890196227..0dee35ca3b44f112e874e8a503b552281045c9da 100644
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -285,7 +285,7 @@ export function SuggestPanelView({
+                 </p>
+               )}
+               <ul aria-label={t('ai.items')} className="flex flex-wrap gap-x-3 gap-y-2">
+-                {suggestion.items.map(({ ingredientId, portions }) => {
++                {[...suggestion.items].sort((a, b) => a.ingredientId.localeCompare(b.ingredientId)).map(({ ingredientId, portions }) => {
+                   const ingredient = ingredients.find(({ id }) => id === ingredientId);
+                   return ingredient ? (
+                     <li
