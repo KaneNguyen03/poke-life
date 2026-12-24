@@ -383,14 +383,25 @@ line it cannot read, as `failed to read …/infra/.env: line <n>: …`, and
 that message can quote the line's value, a secret included, so read it in your own terminal and
 paste it nowhere. Fix the line and deploy again. Rehearsed.
 
+**A network made before the address range.** Before a deploy, run
+`scripts/docker.sh network inspect poke-life_default -f '{{json .IPAM.Config}}'`. When it says
+`network poke-life_default not found`, or its output names an `IPRange`, there is nothing to do. When it shows no
+`IPRange`, the stack was started before the range was added: run
+`scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml down` first. It removes the
+containers and the network; the database volume stays. Without it, Compose (5.8.1 here) makes the
+network again and reconnects the database without its name `db`: the API answers `503`, the restore
+fails the same way, and the script ends without its last line. Rehearsed both ways; after `down`, the
+deploy was ready and the data was all there.
+
 ## 4. Rollback
 
 **On its own.** When the new tag does not become ready, the script restores the previous tag:
 `deploy: <tag> did not become ready; <previous> is restored and infra/.current still reads
 <previous>`, and it exits 1. Rehearsed. One interrupt (Ctrl-C) during the deploy does the same: it
 prints `deploy: <tag> was interrupted by SIGINT; restoring <previous>`, then `… <previous> is
-restored …` (the line can also read `did not become ready`). Rehearsed. A hang-up of your terminal
-does the same; 21a's tests show it, this rehearsal did not.
+restored …`. A termination (SIGTERM) does the same and names `SIGTERM`. Rehearsed during the
+migration and during the wait, from a terminal and as a background job of a script. A hang-up of
+your terminal does the same; the tests show it, the rehearsal did not.
 
 **After a rollback the old image runs on the schema the new one migrated.** The new release's
 migrations stay applied. That is safe only because of the expand-and-contract rule (step 3.1).
@@ -400,10 +411,11 @@ database and answered `200`.
 **A second interrupt or a termination during that restore does not stop it.** The restore, and
 after readiness the start of the tunnel, run in a session of their own that the terminal's signals
 do not reach; the script ignores further signals itself and ends with `… <previous> is restored …`.
-REHEARSED_SECOND
+Rehearsed: a second SIGINT, and a SIGTERM, 0.3 s after `restoring <previous>`; the script ended
+with `… <previous> is restored …`, exit 1, and `/readyz` answered `200`.
 
-**If the script ends without that line**, because its terminal was killed outright, what runs depends
-on how far the restore got, and `infra/.current` still reads `<previous>`. Read it with
+**If the script ends without that line**, because its terminal was killed outright or the restore
+itself failed, what runs depends on how far the restore got, and `infra/.current` still reads `<previous>`. Read it with
 `cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it finish. You see
 `deploy: <previous> is ready` and `200`. Rehearsed on the script before this one, after a second
 interrupt.
