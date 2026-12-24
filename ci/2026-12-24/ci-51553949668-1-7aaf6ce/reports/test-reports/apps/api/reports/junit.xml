@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="150" failures="0" errors="0" time="11.802755199">
+    <testsuite name="src/health/health.controller.test.ts" timestamp="2026-12-24T09:19:04.747Z" hostname="runnervmee2he" tests="2" failures="0" errors="0" skipped="0" time="0.336687989">
+        <testcase classname="src/health/health.controller.test.ts" name="health without a database &gt; GET /healthz returns 200 with status ok" time="0.025916441">
+        </testcase>
+        <testcase classname="src/health/health.controller.test.ts" name="health without a database &gt; GET /readyz returns 503 when the database does not answer" time="0.106682028">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/ai/ai-client.test.ts" timestamp="2026-12-24T09:19:04.749Z" hostname="runnervmee2he" tests="5" failures="0" errors="0" skipped="0" time="0.238686363">
+        <testcase classname="src/modules/ai/ai-client.test.ts" name="the Anthropic client and the ambient environment &gt; with ANTHROPIC_API_KEY unset or empty and the ambient base URL and token set, the module is fallback-only and constructs no client" time="0.187993188">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-client.test.ts" name="the Anthropic client and the ambient environment &gt; with a key in the app’s config, builds one client with that key, the public base URL and no auth token" time="0.011710569">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-client.test.ts" name="the Anthropic client and the ambient environment &gt; sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was" time="0.026082834">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-client.test.ts" name="the reservation against the body the SDK sends &gt; is two attempts, each reading the bytes of the system, message and schema sent plus 2,000 tokens, writing 3,000, the rescue also reading the first output, at $5 / $25" time="0.009433251">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-client.test.ts" name="AI_MONTHLY_BUDGET_USD &gt; is a positive number of dollars, and anything else is no budget, so the client is never called" time="0.00121242">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/ai/ai-pricing.test.ts" timestamp="2026-12-24T09:19:04.750Z" hostname="runnervmee2he" tests="7" failures="0" errors="0" skipped="0" time="0.041638719">
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="usageOf &gt; prices a call served by claude-opus-5-5 at $4 / $20 per million tokens" time="0.002965434">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="usageOf &gt; prices the fallback-served fixture at the fallback model’s $5 / $25, not at claude-opus-5-5’s rates" time="0.000704662">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="usageOf &gt; prices each attempt at its own model: a mid-stream refusal plus a rescue stays within the $0.16 reservation" time="0.000343598">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="usageOf &gt; prices an attempt that names no model at the served model, and an unknown model at the highest rates" time="0.000562288">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="usageOf &gt; falls back to the top-level usage when a response has no iterations" time="0.000230155">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="reservationFor &gt; is at least what the request costs if every byte sent were a token, refused and then rescued, for 1, 16 and 400 candidates" time="0.030841605">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-pricing.test.ts" name="reservationFor &gt; grows with the request, past the design’s fixed $0.16 for a large catalog" time="0.003423012">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/ai/ai-prompt.test.ts" timestamp="2026-12-24T09:19:04.752Z" hostname="runnervmee2he" tests="6" failures="0" errors="0" skipped="0" time="0.033451361">
+        <testcase classname="src/modules/ai/ai-prompt.test.ts" name="candidatesFor &gt; keeps available ingredients that are not excluded and fit every diet by their tags" time="0.006053399">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-prompt.test.ts" name="suggestionRequest &gt; has no field that carries free text: the request refuses unknown keys and strings outside its enums" time="0.007011106">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-prompt.test.ts" name="suggestionRequest &gt; matches the snapshot of the prompt and the JSON schema, with the candidate ids as the only ingredientId values" time="0.007158674">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-prompt.test.ts" name="suggestionRequest &gt; sets the model parameters of design §9.3" time="0.002263784">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-prompt.test.ts" name="modelSuggestions &gt; reads the last text block of a finished answer" time="0.004135313">
+        </testcase>
+        <testcase classname="src/modules/ai/ai-prompt.test.ts" name="modelSuggestions &gt; returns null for a refusal, a truncation, no text, text that is not JSON, or an id that is not a candidate" time="0.004302081">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/auth/access-tokens.test.ts" timestamp="2026-12-24T09:19:04.753Z" hostname="runnervmee2he" tests="3" failures="0" errors="0" skipped="0" time="0.009004453">
+        <testcase classname="src/modules/auth/access-tokens.test.ts" name="AccessTokens &gt; round-trips the claims sub, role and sbx, and expires after 15 minutes" time="0.00514455">
+        </testcase>
+        <testcase classname="src/modules/auth/access-tokens.test.ts" name="AccessTokens &gt; rejects another secret, a changed payload, alg none and garbage" time="0.000810124">
+        </testcase>
+        <testcase classname="src/modules/auth/access-tokens.test.ts" name="BearerActorResolver &gt; reads the caller from a Bearer access token only" time="0.000999195">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/auth/auth.service.test.ts" timestamp="2026-12-24T09:19:04.754Z" hostname="runnervmee2he" tests="2" failures="0" errors="0" skipped="0" time="0.332133031">
+        <testcase classname="src/modules/auth/auth.service.test.ts" name="AuthService.login timing &gt; runs one argon2 verify against a hash of the same cost when the email is unknown" time="0.211569532">
+        </testcase>
+        <testcase classname="src/modules/auth/auth.service.test.ts" name="AuthService.login timing &gt; runs exactly one verify, against the user’s hash, for a wrong password" time="0.11817613">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/chat/chat.service.test.ts" timestamp="2026-12-24T09:19:04.754Z" hostname="runnervmee2he" tests="1" failures="0" errors="0" skipped="0" time="0.127611823">
+        <testcase classname="src/modules/chat/chat.service.test.ts" name="ascendingIds &gt; gives UUID v7 ids that ascend even when many fall in one millisecond" time="0.125477716">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/config/config.test.ts" timestamp="2026-12-24T09:19:04.754Z" hostname="runnervmee2he" tests="6" failures="0" errors="0" skipped="0" time="1.866341608">
+        <testcase classname="src/modules/config/config.test.ts" name="parseEnv &gt; parses a valid environment and applies the non-secret defaults" time="0.004862689">
+        </testcase>
+        <testcase classname="src/modules/config/config.test.ts" name="parseEnv &gt; splits TRUSTED_PROXY_IPS and rejects a value that is not an IP" time="0.00725472">
+        </testcase>
+        <testcase classname="src/modules/config/config.test.ts" name="parseEnv &gt; parses REGISTRATION_ENABLED and WEB_ORIGINS, and rejects a path as an origin" time="0.001137223">
+        </testcase>
+        <testcase classname="src/modules/config/config.test.ts" name="parseEnv &gt; names every missing variable" time="0.000450674">
+        </testcase>
+        <testcase classname="src/modules/config/config.test.ts" name="parseEnv &gt; names an invalid variable" time="0.000573683">
+        </testcase>
+        <testcase classname="src/modules/config/config.test.ts" name="booting the API &gt; exits non-zero and names JWT_SECRET when it is unset [v1:S5]" time="1.850086234">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/demo/ip-hash.test.ts" timestamp="2026-12-24T09:19:04.756Z" hostname="runnervmee2he" tests="2" failures="0" errors="0" skipped="0" time="0.015038133">
+        <testcase classname="src/modules/demo/ip-hash.test.ts" name="sandboxIpHash &gt; stores an HMAC of the client key, never the address" time="0.005022525">
+        </testcase>
+        <testcase classname="src/modules/demo/ip-hash.test.ts" name="sandboxIpHash &gt; keys an IPv6 client by its /64, as the rate limiter does" time="0.008091113">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/demo/scope.test.ts" timestamp="2026-12-24T09:19:04.756Z" hostname="runnervmee2he" tests="4" failures="0" errors="0" skipped="0" time="0.004831297">
+        <testcase classname="src/modules/demo/scope.test.ts" name="scopeFor &gt; filters nothing for the real admin, for reads and for writes" time="0.002007022">
+        </testcase>
+        <testcase classname="src/modules/demo/scope.test.ts" name="scopeFor &gt; lets a sandbox admin read their own sandbox and the seed sandbox, nothing else" time="0.00029134">
+        </testcase>
+        <testcase classname="src/modules/demo/scope.test.ts" name="scopeFor &gt; lets a sandbox admin write only their own sandbox, never seed rows" time="0.00025687">
+        </testcase>
+        <testcase classname="src/modules/demo/scope.test.ts" name="scopeFor &gt; refuses a customer: customers are scoped by ownership" time="0.000664481">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/http/client-ip.test.ts" timestamp="2026-12-24T09:19:04.757Z" hostname="runnervmee2he" tests="9" failures="0" errors="0" skipped="0" time="0.013644537">
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; peer in the list with the header: the header" time="0.002859783">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; peer in the list without the header: the shared strict bucket" time="0.000281176">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; peer not in the list with the header: the peer, header ignored" time="0.000272995">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; empty list: the peer" time="0.000177471">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; treats an IPv4-mapped IPv6 peer as its IPv4 address" time="0.005462847">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; keys two IPv6 addresses in one /64 together, and two in different /64s apart" time="0.001716811">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; keys one IPv6 address the same however it is written" time="0.000491611">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; keys an IPv4-mapped IPv6 address as its IPv4 address, in either spelling" time="0.000305208">
+        </testcase>
+        <testcase classname="src/modules/http/client-ip.test.ts" name="resolveClientKey (design §6.1) &gt; keys an untrusted IPv6 peer by its /64 too" time="0.000396731">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/http/http-foundation.test.ts" timestamp="2026-12-24T09:19:04.759Z" hostname="runnervmee2he" tests="11" failures="0" errors="0" skipped="0" time="0.40522478">
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; returns the parsed body" time="0.046476209">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; rejects an unknown body key with 400 VALIDATION_FAILED at its path [v1:S4]" time="0.017538845">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; validates the query string and applies its defaults" time="0.01710219">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; answers malformed JSON with a fixed detail and no parser text" time="0.033748837">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; fails closed with 500 on a parameter that has no schema [v1:S4]" time="0.017656998">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; never returns the message of an unexpected error" time="0.013878368">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="validation and errors &gt; answers unknown routes and policy failures with problem+json [v1:M3]" time="0.005096398">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="rate limits by client IP &gt; gives the 11th call in a minute 429, and does not limit another client IP" time="0.021202967">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="rate limits by client IP &gt; counts every address of one IPv6 /64 together, and not another /64" time="0.021034147">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="policy boot check &gt; fails the boot on a route without a policy, and names it [v1:M3]" time="0.007371535">
+        </testcase>
+        <testcase classname="src/modules/http/http-foundation.test.ts" name="policy boot check &gt; fails the boot on a route with two policies" time="0.004659016">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/http/problem.filter.test.ts" timestamp="2026-12-24T09:19:04.761Z" hostname="runnervmee2he" tests="3" failures="0" errors="0" skipped="0" time="0.010589326">
+        <testcase classname="src/modules/http/problem.filter.test.ts" name="toProblem &gt; copies the totals of a CART_STALE error into a problem the contract accepts" time="0.006438634">
+        </testcase>
+        <testcase classname="src/modules/http/problem.filter.test.ts" name="toProblem &gt; adds no totals member to other problems" time="0.001334948">
+        </testcase>
+        <testcase classname="src/modules/http/problem.filter.test.ts" name="toProblem &gt; refuses a totals member with a key the contract does not list" time="0.000591019">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/http/rate-limiter.test.ts" timestamp="2026-12-24T09:19:04.761Z" hostname="runnervmee2he" tests="6" failures="0" errors="0" skipped="0" time="0.099431426">
+        <testcase classname="src/modules/http/rate-limiter.test.ts" name="RATE_LIMITS &gt; matches design §6.1: sign-in 10/min, sandbox creation 5/h per IP, writes 60/min per user" time="0.001961084">
+        </testcase>
+        <testcase classname="src/modules/http/rate-limiter.test.ts" name="RateLimiter &gt; lets 10 calls a minute through, refuses the 11th, and resets after the window" time="0.001000389">
+        </testcase>
+        <testcase classname="src/modules/http/rate-limiter.test.ts" name="RateLimiter &gt; keys by client IP, the shared bucket, or the user" time="0.000383359">
+        </testcase>
+        <testcase classname="src/modules/http/rate-limiter.test.ts" name="RateLimiter &gt; gives the shared bucket the strictest rate of all rules" time="0.000309105">
+        </testcase>
+        <testcase classname="src/modules/http/rate-limiter.test.ts" name="RateLimiter &gt; holds at most maxKeys, evicting the bucket closest to expiry" time="0.003187272">
+        </testcase>
+        <testcase classname="src/modules/http/rate-limiter.test.ts" name="RateLimiter &gt; drops expired keys, and a request stays cheap with the map full" time="0.090875137">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/ops/ops.test.ts" timestamp="2026-12-24T09:19:04.762Z" hostname="runnervmee2he" tests="15" failures="0" errors="0" skipped="0" time="7.763921025">
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports with SENTRY_DSN set &gt; sends one envelope per thrown error, with the trace id, the type and the frames only" time="0.091555584">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports with SENTRY_DSN set &gt; holds no request body, cookie, Authorization, email, client address or environment value" time="0.02918547">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="the frames of a report &gt; name files inside the API folder by their path from it, and any other by its node_modules path or its name" time="0.000890492">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="the frames of a report &gt; send no line of an error&apos;s message shaped like a frame, which is what the review&apos;s probe threw" time="0.00431428">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="a slow or failing Sentry &gt; never fails or slows the request, and drops reports past four in flight until they time out" time="5.568786032">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="a slow or failing Sentry &gt; answers the request when Sentry answers 500" time="0.03325691">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; opens no connection with SENTRY_DSN undefined" time="0.208231814">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; opens no connection with SENTRY_DSN &quot;&quot;" time="0.209276153">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; opens no connection with SENTRY_DSN &quot;   &quot;" time="0.208960642">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; says so once at start, starts, and sends nothing with SENTRY_DSN not-a-dsn" time="0.20903132">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; says so once at start, starts, and sends nothing with SENTRY_DSN http://key@sentry.example.com/1" time="0.207891173">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; says so once at start, starts, and sends nothing with SENTRY_DSN https://sentry.example.com/1" time="0.208971642">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; says so once at start, starts, and sends nothing with SENTRY_DSN https://key@sentry.example.com/project" time="0.209199987">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; says so once at start, starts, and sends nothing with SENTRY_DSN https://key:secret@sentry.example.com/1" time="0.20876501">
+        </testcase>
+        <testcase classname="src/modules/ops/ops.test.ts" name="error reports without a usable SENTRY_DSN &gt; says so once at start, starts, and sends nothing with SENTRY_DSN https://%@sentry.example.com/1" time="0.209739421">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/orders/order-pricing.test.ts" timestamp="2026-12-24T09:19:04.765Z" hostname="runnervmee2he" tests="6" failures="0" errors="0" skipped="0" time="0.009167014">
+        <testcase classname="src/modules/orders/order-pricing.test.ts" name="priceOrder &gt; prices the plan’s bowl at 145,000 ₫ / 705 kcal with the bowl fee once, plus a side and the delivery fee" time="0.004058303">
+        </testcase>
+        <testcase classname="src/modules/orders/order-pricing.test.ts" name="priceOrder &gt; multiplies each line by its quantity" time="0.000437452">
+        </testcase>
+        <testcase classname="src/modules/orders/order-pricing.test.ts" name="priceOrder &gt; refuses invalid lines before unavailable ones, and an unavailable ingredient before a product" time="0.00095404">
+        </testcase>
+        <testcase classname="src/modules/orders/order-pricing.test.ts" name="priceOrder &gt; reports every violation of a bowl that also has an unavailable ingredient as invalid" time="0.000512366">
+        </testcase>
+        <testcase classname="src/modules/orders/order-pricing.test.ts" name="priceOrder &gt; accepts a total of exactly 2,147,483,647 VND and refuses 1 VND more" time="0.000673404">
+        </testcase>
+        <testcase classname="src/modules/orders/order-pricing.test.ts" name="priceOrder &gt; refuses a total that does not fit a Postgres integer with 400, not a database error" time="0.000459942">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/orders/order-status.test.ts" timestamp="2026-12-24T09:19:04.766Z" hostname="runnervmee2he" tests="2" failures="0" errors="0" skipped="0" time="0.00383332">
+        <testcase classname="src/modules/orders/order-status.test.ts" name="status enums of the contracts &gt; list the order statuses of the domain, in its order" time="0.002049365">
+        </testcase>
+        <testcase classname="src/modules/orders/order-status.test.ts" name="status enums of the contracts &gt; list the payment statuses of the domain, in its order" time="0.000283335">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/orders/payment-step.test.ts" timestamp="2026-12-24T09:19:04.766Z" hostname="runnervmee2he" tests="30" failures="0" errors="0" skipped="0" time="0.008203403">
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; system pays: AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID) leaves SUCCEEDED" time="0.002210943">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; system declines: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED) leaves FAILED" time="0.000221526">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; system expires: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (null) leaves VOIDED" time="0.000141972">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; owner cancels: AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (null) leaves VOIDED" time="0.000152166">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin prepares: PLACED → PREPARING, SIMULATED_CARD SUCCEEDED (null) leaves SUCCEEDED" time="0.000179865">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin prepares: PLACED → PREPARING, CASH_ON_DELIVERY PENDING (null) leaves PENDING" time="0.000171146">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; owner cancels: PLACED → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED" time="0.000151985">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; owner cancels: PLACED → CANCELLED, CASH_ON_DELIVERY PENDING (null) leaves VOIDED" time="0.000116441">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin cancels: PLACED → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED" time="0.000153349">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin cancels: PLACED → CANCELLED, CASH_ON_DELIVERY PENDING (null) leaves VOIDED" time="0.000166423">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin sends out: PREPARING → OUT_FOR_DELIVERY, SIMULATED_CARD SUCCEEDED (null) leaves SUCCEEDED" time="0.000090736">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin sends out: PREPARING → OUT_FOR_DELIVERY, CASH_ON_DELIVERY PENDING (null) leaves PENDING" time="0.000097903">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin cancels: PREPARING → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED" time="0.000065599">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin cancels: PREPARING → CANCELLED, CASH_ON_DELIVERY PENDING (null) leaves VOIDED" time="0.000057307">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin delivers: OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD SUCCEEDED (null) leaves SUCCEEDED" time="0.00009514">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin delivers: OUT_FOR_DELIVERY → DELIVERED, CASH_ON_DELIVERY PENDING (null) leaves SUCCEEDED" time="0.000090019">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin cancels: OUT_FOR_DELIVERY → CANCELLED, SIMULATED_CARD SUCCEEDED (null) leaves REFUNDED" time="0.000053265">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; admin cancels: OUT_FOR_DELIVERY → CANCELLED, CASH_ON_DELIVERY PENDING (null) leaves VOIDED" time="0.000041396">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: admin prepares an unpaid card order, PLACED → PREPARING, SIMULATED_CARD PENDING (null), naming the order" time="0.000735345">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: admin delivers an unpaid card order, OUT_FOR_DELIVERY → DELIVERED, SIMULATED_CARD PENDING (null), naming the order" time="0.000141094">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: admin cancels an unpaid card order late, PREPARING → CANCELLED, SIMULATED_CARD PENDING (null), naming the order" time="0.000142061">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: owner cancels a FAILED payment, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD FAILED (null), naming the order" time="0.000110451">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: system pays a card twice, AWAITING_PAYMENT → PLACED, SIMULATED_CARD SUCCEEDED (CARD_PAID), naming the order" time="0.00009887">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: admin cancels a VOIDED cash payment, PLACED → CANCELLED, CASH_ON_DELIVERY VOIDED (null), naming the order" time="0.000097728">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: system pays into a cancel, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_PAID), naming the order" time="0.000085461">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: system places on a decline, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order" time="0.000079778">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: owner pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order" time="0.000156129">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: owner declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order" time="0.000263882">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: admin pays, AWAITING_PAYMENT → PLACED, SIMULATED_CARD PENDING (CARD_PAID), naming the order" time="0.000148062">
+        </testcase>
+        <testcase classname="src/modules/orders/payment-step.test.ts" name="paymentStatusAfter (design §5.5) &gt; refuses: admin declines, AWAITING_PAYMENT → CANCELLED, SIMULATED_CARD PENDING (CARD_DECLINED), naming the order" time="0.000086374">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/orders/request-hash.test.ts" timestamp="2026-12-24T09:19:04.771Z" hostname="runnervmee2he" tests="2" failures="0" errors="0" skipped="0" time="0.006617249">
+        <testcase classname="src/modules/orders/request-hash.test.ts" name="requestHash &gt; is the sha256 hex of the body as JSON with its keys sorted at every depth" time="0.003030267">
+        </testcase>
+        <testcase classname="src/modules/orders/request-hash.test.ts" name="requestHash &gt; ignores key order and absent optional keys, and keeps array order" time="0.001537547">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/modules/payments/payment-expiry.scheduler.test.ts" timestamp="2026-12-24T09:19:04.771Z" hostname="runnervmee2he" tests="6" failures="0" errors="0" skipped="0" time="0.217256852">
+        <testcase classname="src/modules/payments/payment-expiry.scheduler.test.ts" name="PaymentExpiryScheduler &gt; does not run at bootstrap, then runs once a minute" time="0.007419258">
+        </testcase>
+        <testcase classname="src/modules/payments/payment-expiry.scheduler.test.ts" name="PaymentExpiryScheduler &gt; does not keep the process alive" time="0.001503411">
+        </testcase>
+        <testcase classname="src/modules/payments/payment-expiry.scheduler.test.ts" name="PaymentExpiryScheduler &gt; skips a tick while a run is in flight" time="0.00113649">
+        </testcase>
+        <testcase classname="src/modules/payments/payment-expiry.scheduler.test.ts" name="PaymentExpiryScheduler &gt; logs a failed run and runs again at the next tick" time="0.006880355">
+        </testcase>
+        <testcase classname="src/modules/payments/payment-expiry.scheduler.test.ts" name="PaymentExpiryScheduler &gt; waits in onModuleDestroy for the run in flight, and runs nothing after it" time="0.000946893">
+        </testcase>
+        <testcase classname="src/modules/payments/payment-expiry.scheduler.test.ts" name="PaymentExpiryScheduler in the app &gt; is registered in AppModule and runs PaymentExpiry a minute after boot, not before" time="0.196907115">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/openapi/openapi.test.ts" timestamp="2026-12-24T09:19:04.772Z" hostname="runnervmee2he" tests="22" failures="0" errors="0" skipped="0" time="0.25944149">
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; includes every registered route with its method and policy, including itself outside the prefix" time="0.010033756">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/bowls/quote body field selection from its contract" time="0.000461324">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/admin/ingredients body field kcalPerPortion from its contract" time="0.000160805">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents patch /api/v1/admin/ingredients/{id} body field maxPortions from its contract" time="0.000144465">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/admin/products body field recipe from its contract" time="0.000148683">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents patch /api/v1/admin/products/{id} body field kcal from its contract" time="0.000117326">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents patch /api/v1/admin/products/{id}/recipe body field recipe from its contract" time="0.000262296">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/auth/login body field email from its contract" time="0.000133963">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/auth/register body field email from its contract" time="0.000156871">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/orders body field expectedTotalVnd from its contract" time="0.000248784">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents post /api/v1/admin/orders/{id}/transition body field reason from its contract" time="0.000133954">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the required slot header for /api/v1/auth/login" time="0.00082122">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the required slot header for /api/v1/auth/refresh" time="0.0001491">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the required slot header for /api/v1/auth/logout" time="0.000115593">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the required Idempotency-Key header and the 200 replay for POST /orders only" time="0.000415698">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the order route post /api/v1/orders with the policy authenticated" time="0.000107143">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the order route get /api/v1/orders with the policy owner(order)" time="0.000538214">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the order route get /api/v1/orders/{id} with the policy owner(order)" time="0.000111627">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the order route post /api/v1/orders/{id}/cancel with the policy owner(order)" time="0.000071708">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the order route get /api/v1/admin/orders with the policy admin" time="0.000053112">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents the order route post /api/v1/admin/orders/{id}/transition with the policy admin" time="0.00004987">
+        </testcase>
+        <testcase classname="src/openapi/openapi.test.ts" name="OpenAPI JSON through a public controller &gt; documents path and query schemas" time="0.00025389">
+        </testcase>
+    </testsuite>
+</testsuites>
