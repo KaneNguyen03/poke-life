@@ -121,7 +121,10 @@ async function receiver(mode = 'accept', redirectTo = '') {
         headers: request.headers,
         body: Buffer.concat(chunks).toString('utf8'),
       });
-      if (mode === 'hang') return;
+      if (mode === 'hang') {
+        setTimeout(() => request.socket.destroy(), 15_000).unref();
+        return;
+      }
       if (mode === 'redirect') {
         response.writeHead(307, { location: redirectTo });
         response.end();
@@ -417,6 +420,30 @@ describe('infra/systemd/poke-life-job.sh reports a failed job to Sentry', () => 
         mode === 'redirect'
           ? /^poke-life-job: Sentry did not take the report of this failure \(HTTP 307\)$/
           : /^poke-life-job: the report of this failure did not reach Sentry \(curl exit \d+\)$/,
+      );
+    });
+
+  for (const [what, dsn] of [
+    [
+      'plain http to a host other than this one',
+      (port, key) => `http://${key}@127.0.0.2:${port}/42`,
+    ],
+    ['a secret part', (port, key) => `http://${key}:${marked()}@127.0.0.1:${port}/42`],
+    ['a query', (port, key) => `http://${key}@127.0.0.1:${port}/42?x=1`],
+    ['no project id', (port, key) => `http://${key}@127.0.0.1:${port}/`],
+  ])
+    it(`sends nothing, and says so, for a SENTRY_DSN with ${what}, as the API refuses it`, async () => {
+      const sentry = await receiver();
+      const { text } = environmentWith(dsn(sentry.port, marked()));
+      const run = await jobAsync('backup', {
+        env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3' },
+      });
+      await sentry.close();
+      assert.equal(run.status, 3);
+      assert.equal(sentry.requests.length, 0);
+      assert.equal(
+        run.stderr.trimEnd().split('\n').at(-1),
+        'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported',
       );
     });
 
