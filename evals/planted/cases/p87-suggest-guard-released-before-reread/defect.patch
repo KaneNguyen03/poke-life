@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+index eaafff3801846591742865496ad6554890196227..68d121fc7398f5fd837dc697839601e9ec6e8844 100644
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -365,10 +365,10 @@ function Asker({
+         asking.current = true;
+         setAnswer({ kind: 'loading' });
+         void ask(client, { targetKcal, diet, locale }).then(async (next) => {
++          asking.current = false;
+           if (next.kind === 'answered' && !next.suggestions.every(madeOf(ingredients))) {
+             await catalog.refetch();
+           }
+-          asking.current = false;
+           setAnswer(next);
+         });
+       }}

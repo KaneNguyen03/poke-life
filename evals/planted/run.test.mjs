@@ -13,14 +13,17 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './db-scope.mjs';
-import { parsePatch, readCases, REDEFINABLE } from './lib.mjs';
+import { decide as decideE2e } from './e2e-scope.mjs';
+import { parsePatch, readCases, REDEFINABLE, TIERS } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
 const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
+const e2eScope = join(dirname(fileURLToPath(import.meta.url)), 'e2e-scope.mjs');
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scratch = mkdtempSync(join(tmpdir(), 'planted-selftest-'));
 const cleanup = () => rmSync(scratch, { recursive: true, force: true });
@@ -54,6 +57,9 @@ import { resolve } from 'node:path';
 const root = realpathSync(resolve(import.meta.dirname, '..'));
 const values = {
   DATABASE_URL: process.env.DATABASE_URL || 'toy-db-for:' + root,
+  PORT: process.env.PORT || 'toy-api-for:' + root,
+  POKE_WEB_PORT: process.env.POKE_WEB_PORT || 'toy-web-for:' + root,
+  WEB_ORIGINS: process.env.WEB_ORIGINS || 'toy-origins-for:' + root,
   POKE_DB_PROJECT: 'toy',
   POKE_DB_VOLUME: 'toy',
   POKE_DB_NAME: 'toy',
@@ -84,6 +90,11 @@ function writeCase(casesDir, id, { check, catches, patch, defect = id, tier }) {
   writeFileSync(join(casesDir, id, 'case.json'), `${JSON.stringify(c, null, 2)}\n`);
   writeFileSync(join(casesDir, id, 'defect.patch'), patch);
 }
+
+const ASIDE = 'v1';
+const BROWSER_FAILS = `{ echo '  1) [chromium] › toy.spec.ts:3:5 › limits › topping is 5'; echo '  1 failed'; exit 1; }`;
+const BROWSER_CATCHES =
+  '^\\s+1\\) \\[chromium\\] › toy\\.spec\\.ts:\\d+:\\d+ › limits › topping is 5';
 
 function toyRepo() {
   const dir = realpathSync(mkdtempSync(join(scratch, 'toy-')));
@@ -139,25 +150,25 @@ function toyRepo() {
     check: `grep -qx topping=6 src/limits.txt && sleep 30; ${CHECK_TOPPING}`,
     catches: '× limits > topping is 5',
     patch: topping,
-    tier: 'slow',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-wip', {
     check: CHECK_WIP,
     catches: '× limits > topping is 5',
     patch: topping,
-    tier: 'wip',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-dup', {
     check: CHECK_DUP,
     catches: '× dup x=1 changed',
     patch: patchFor(dir, 'src/dup.txt', 'b\nx=1', 'b\nx=2'),
-    tier: 'dup',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-indent', {
     check: CHECK_INDENT,
     catches: '× indented topping is 5',
     patch: topping,
-    tier: 'indent',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-db', {
     check: `test "$DATABASE_URL" = 'toy-db-for:${dir}' || { echo "wrong database: $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
@@ -169,13 +180,34 @@ function toyRepo() {
     check: `f=src/limits.txt; [ -f "$f" ] || f=src/moved/limits.txt; grep -qx 'topping=5' "$f" || { echo '× moved topping is 5'; exit 1; }`,
     catches: '× moved topping is 5',
     patch: topping,
-    tier: 'move',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-nodb', {
     check: `[ -z "$DATABASE_URL" ] || { echo "a check outside the db tier got $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
     catches: '× limits > topping is 5',
     patch: topping,
-    tier: 'nodb',
+    tier: ASIDE,
+  });
+  writeCase(cases, 'p1-e2e', {
+    check:
+      `for v in "DATABASE_URL=toy-db-for" "PORT=toy-api-for" "POKE_WEB_PORT=toy-web-for" "WEB_ORIGINS=toy-origins-for"; do ` +
+      `[ "$(printenv "\${v%%=*}")" = "\${v#*=}:${dir}" ] || { echo "not the checkout's \${v%%=*}"; exit 1; }; done; ` +
+      `grep -qx 'topping=5' src/limits.txt && echo '  1 passed (1.0s)' || ${BROWSER_FAILS}`,
+    catches: BROWSER_CATCHES,
+    patch: topping,
+    tier: 'e2e',
+  });
+  writeCase(cases, 'p1-e2e-two-tests', {
+    check: `grep -qx 'topping=5' src/limits.txt && echo '  2 passed (2.0s)' || ${BROWSER_FAILS}`,
+    catches: BROWSER_CATCHES,
+    patch: topping,
+    tier: 'e2e',
+  });
+  writeCase(cases, 'p1-hangs', {
+    check: `[ -e src/hang ] && sleep 30; grep -qx topping=6 src/limits.txt && { echo '× limits > topping is 5'; sleep 30; exit 1; }; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: topping,
+    tier: ASIDE,
   });
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'cases');
@@ -185,7 +217,7 @@ function toyRepo() {
 
 const runnerEnv = (runTmp) => {
   const env = { ...process.env, TMPDIR: runTmp };
-  delete env.DATABASE_URL;
+  for (const name of ['DATABASE_URL', 'PORT', 'POKE_WEB_PORT', 'WEB_ORIGINS']) delete env[name];
   return env;
 };
 const run = (toy, ...args) => {
@@ -197,9 +229,10 @@ const run = (toy, ...args) => {
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const label = (out, id) =>
-  new RegExp(`^(CAUGHT|SURVIVED|STALE|FAILED_OTHERWISE|BASELINE_FAILS)\\s+${id}\\b`, 'm').exec(
-    out,
-  )?.[1];
+  new RegExp(
+    `^(CAUGHT|SURVIVED|STALE|FAILED_OTHERWISE|BASELINE_FAILS|TIMED_OUT)\\s+${id}\\b`,
+    'm',
+  ).exec(out)?.[1];
 const clean = (dir) => git(dir, 'status', '--porcelain', '--untracked-files=all');
 const worktrees = (dir) => git(dir, 'worktree', 'list').trim().split('\n').length;
 const leftInTmp = (toy) => readdirSync(toy.runTmp);
@@ -250,6 +283,7 @@ test('each outcome gets its label and exit code, the tree is untouched, nothing 
   assert.equal(r.status, 1, r.out);
   assert.equal(label(r.out, 'p1-caught-next'), 'CAUGHT', r.out);
   assert.match(r.out, /2\/6 caught, 4 problems/, r.out);
+  assert.doesNotMatch(r.out, /p1-db|p1-e2e/, 'tier pr runs no case of tier db or e2e');
   assert.equal(clean(toy.dir), '');
   assert.equal(worktrees(toy.dir), 1, 'the temporary worktree is removed');
   assert.deepEqual(leftInTmp(toy), []);
@@ -286,6 +320,216 @@ test('db-tier checks get the checkout’s own database, not one derived from the
   assert.equal(r.status, 0, r.out);
   const n = run(toy, '--only', 'p1-nodb');
   assert.equal(label(n.out, 'p1-nodb'), 'CAUGHT', n.out);
+});
+
+test('e2e-tier checks get the checkout’s database and ports, not ones derived from the worktree path', () => {
+  const toy = toyRepo();
+  const r = run(toy, '--tier', 'e2e', '--only', 'p1-e2e');
+  assert.equal(label(r.out, 'p1-e2e'), 'CAUGHT', r.out);
+  assert.equal(r.status, 0, r.out);
+});
+
+test('an e2e case’s check runs the one test it names: a baseline that runs two is BASELINE_FAILS', () => {
+  const toy = toyRepo();
+  const r = run(toy, '--only', 'p1-e2e-two-tests');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /BASELINE_FAILS p1-e2e-two-tests: its check ran 2 tests on the clean tree/);
+});
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const pidIn = (file) => (existsSync(file) ? Number(readFileSync(file, 'utf8')) : NaN);
+const until = async (ok, ms) => {
+  const end = Date.now() + ms;
+  while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 100));
+  return ok();
+};
+
+test('#92 S1: a check stopped at its budget gets SIGINT first, so a child in a process group of its own is stopped too', async () => {
+  const toy = toyRepo();
+  const script = join(toy.runTmp, '..', `keeper-${Date.now()}.mjs`);
+  const pidFile = `${script}.pid`;
+  writeFileSync(
+    script,
+    "import { spawn } from 'node:child_process';\n" +
+      "import { writeFileSync } from 'node:fs';\n" +
+      "const child = spawn('sleep', ['300'], { detached: true, stdio: 'ignore' });\n" +
+      'writeFileSync(process.argv[2], String(child.pid));\n' +
+      "process.on('SIGINT', () => {\n" +
+      "  process.kill(-child.pid, 'SIGTERM');\n" +
+      '  process.exit(1);\n' +
+      '});\n' +
+      'setInterval(() => {}, 1000);\n',
+  );
+  writeCase(toy.cases, 'p1-keeps-a-child', {
+    check: `grep -qx topping=6 src/limits.txt && node ${script} ${pidFile}; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8'),
+    tier: ASIDE,
+  });
+  try {
+    const r = run(toy, '--only', 'p1-keeps-a-child', '--timeout', '3');
+    assert.equal(label(r.out, 'p1-keeps-a-child'), 'TIMED_OUT', r.out);
+    assert.equal(r.status, 1, r.out);
+    const pid = pidIn(pidFile);
+    assert.ok(Number.isInteger(pid), r.out);
+    assert.ok(
+      await until(() => !alive(pid), 3000),
+      `the check's own child ${pid} outlived the run\n${r.out}`,
+    );
+  } finally {
+    if (alive(pidIn(pidFile))) process.kill(pidIn(pidFile), 'SIGKILL');
+  }
+});
+
+test('#92 S1: a check that ignores SIGINT is killed when the grace period ends, and the run says so', async () => {
+  const toy = toyRepo();
+  const pidFile = join(toy.runTmp, '..', `ignores-${Date.now()}.pid`);
+  writeCase(toy.cases, 'p1-ignores-sigint', {
+    check: `grep -qx topping=6 src/limits.txt && { trap '' INT; echo $$ > ${pidFile}; while :; do sleep 0.2; done; }; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8'),
+    tier: ASIDE,
+  });
+  try {
+    const r = run(toy, '--only', 'p1-ignores-sigint', '--timeout', '2');
+    assert.equal(label(r.out, 'p1-ignores-sigint'), 'TIMED_OUT', r.out);
+    assert.equal(r.status, 1, r.out);
+    assert.match(
+      r.out,
+      /p1-ignores-sigint: .*did not stop within 30 s of SIGINT, so it was killed/,
+    );
+    assert.ok(!alive(pidIn(pidFile)), r.out);
+  } finally {
+    if (alive(pidIn(pidFile))) process.kill(pidIn(pidFile), 'SIGKILL');
+  }
+});
+
+const freePort = () =>
+  new Promise((done) => {
+    const s = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => done(port));
+    });
+  });
+
+test('#92 S1: a port of the checkout still taken after an e2e check stops the run, naming the case', async () => {
+  const toy = toyRepo();
+  const [api, web] = [await freePort(), await freePort()];
+  const server = join(toy.runTmp, '..', `server-${Date.now()}.mjs`);
+  const pidFile = `${server}.pid`;
+  writeFileSync(
+    server,
+    "import { createServer } from 'node:net';\n" +
+      "import { writeFileSync } from 'node:fs';\n" +
+      'createServer().listen(Number(process.argv[2]), () => writeFileSync(process.argv[3], String(process.pid)));\n',
+  );
+  const patch = readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8');
+  writeCase(toy.cases, 'p1-browser-leaves-port', {
+    check:
+      `grep -qx topping=5 src/limits.txt && echo '  1 passed (1.0s)' && exit 0; ` +
+      `node -e "require('child_process').spawn(process.execPath, process.argv.slice(1), { detached: true, stdio: 'ignore' }).unref()" ${server} "$PORT" ${pidFile}; ` +
+      `for i in $(seq 100); do [ -s ${pidFile} ] && break; sleep 0.1; done; ${BROWSER_FAILS}`,
+    catches: BROWSER_CATCHES,
+    patch,
+    tier: 'e2e',
+  });
+  writeCase(toy.cases, 'p1-browser-next', {
+    check: `grep -qx 'topping=5' src/limits.txt && echo '  1 passed (1.0s)' || ${BROWSER_FAILS}`,
+    catches: BROWSER_CATCHES,
+    patch,
+    tier: 'e2e',
+  });
+  const ports = (...args) => {
+    const r = spawnSync(
+      process.execPath,
+      [runner, '--root', toy.dir, '--cases', toy.cases, ...args],
+      {
+        cwd: toy.dir,
+        encoding: 'utf8',
+        env: { ...runnerEnv(toy.runTmp), PORT: String(api), POKE_WEB_PORT: String(web) },
+      },
+    );
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  try {
+    let r = ports('--only', 'p1-browser-leaves-port,p1-browser-next');
+    assert.equal(r.status, 1, r.out);
+    assert.match(
+      r.out,
+      new RegExp(
+        `PORT_HELD p1-browser-leaves-port: its check left PORT ${api} taken after it stopped; the run stops here and does not judge p1-browser-next`,
+      ),
+    );
+    assert.equal(label(r.out, 'p1-browser-next'), undefined, r.out);
+    r = ports('--only', 'p1-browser-next');
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, new RegExp(`PORT ${api} of this checkout is taken before any e2e check`));
+    assert.deepEqual(leftInTmp(toy), []);
+  } finally {
+    if (alive(pidIn(pidFile))) process.kill(pidIn(pidFile), 'SIGKILL');
+  }
+});
+
+test('a check that runs past --timeout is TIMED_OUT with the case’s id, even when its output names the test', () => {
+  const toy = toyRepo();
+  let r = run(toy, '--only', 'p1-hangs', '--timeout', '3');
+  assert.equal(r.status, 1, r.out);
+  assert.equal(label(r.out, 'p1-hangs'), 'TIMED_OUT', r.out);
+  assert.match(
+    r.out,
+    /p1-hangs: its check ran past the budget of 3 s \(--timeout\) and was stopped/,
+  );
+  assert.match(r.out, /problem: p1-hangs TIMED_OUT its check ran past the budget of 3 s/);
+  writeFileSync(join(toy.dir, 'src/hang'), '');
+  git(toy.dir, 'add', 'src/hang');
+  git(toy.dir, 'commit', '-qm', 'hang');
+  r = run(toy, '--only', 'p1-hangs', '--timeout', '3');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /baseline TIMED_OUT/);
+  assert.match(
+    r.out,
+    /BASELINE_FAILS p1-hangs: it ran past the budget of 3 s \(--timeout\) on the clean tree/,
+  );
+  assert.equal(clean(toy.dir), '');
+  assert.deepEqual(leftInTmp(toy), []);
+});
+
+test('a case of a tier the runner does not know is an error in every run, never a case that no job runs', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeCase(toy.cases, 'p1-nightly', {
+    check: CHECK_TOPPING,
+    catches: '× limits > topping is 5',
+    patch: readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8'),
+    tier: 'nightly',
+  });
+  pr.commit();
+  const unknown = /p1-nightly\/case\.json: tier "nightly" is not one of pr, db, v1, e2e/;
+  for (const args of [[], ['--tier', 'e2e'], ['--only', 'p1-caught']]) {
+    const r = run(toy, ...args);
+    assert.equal(r.status, 2, `${args.join(' ')}: ${r.out}`);
+    assert.match(r.out, unknown, args.join(' '));
+  }
+  const judged = pr.judge('--tier', 'pr');
+  assert.equal(judged.status, 2, judged.out);
+  assert.match(judged.out, unknown);
+  const tier = run(toy, '--tier', 'nightly');
+  assert.equal(tier.status, 2, tier.out);
+  assert.match(tier.out, /--tier nightly: the tiers are pr, db, v1, e2e/);
+});
+
+test('every case of the dataset is of a tier the runner knows', () => {
+  const unknown = [...readCases(join(repoRoot, 'evals/planted/cases')).values()]
+    .filter((c) => !TIERS.includes(c.tier ?? 'pr'))
+    .map((c) => `${c.id}: ${String(c.tier)}`);
+  assert.deepEqual(unknown, [], `tiers the runner does not know (${TIERS.join(', ')})`);
 });
 
 test('a moved defect applies 3-way, then by its lines with the most context that is unique', () => {
@@ -626,7 +870,15 @@ test('the optional v1 field is part of a case: absent equals absent, a change is
 async function startSlow(toy) {
   const child = spawn(
     process.execPath,
-    [runner, '--root', toy.dir, '--cases', join(toy.dir, 'evals/planted/cases'), '--tier', 'slow'],
+    [
+      runner,
+      '--root',
+      toy.dir,
+      '--cases',
+      join(toy.dir, 'evals/planted/cases'),
+      '--only',
+      'p1-slow',
+    ],
     { cwd: toy.dir, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: runnerEnv(toy.runTmp) },
   );
   let out = '';
@@ -756,6 +1008,231 @@ test('#35 S1: the db tier runs on every PR but one that changes only documentati
   assert.match(r.err, /part of a db-tier case/);
   for (const event of ['schedule', 'workflow_dispatch'])
     assert.equal(t.scope(event, empty).out, 'run=1\n', event);
+});
+
+test('the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event', () => {
+  const cases = [{ id: 'p1-browser', tier: 'e2e' }, { id: 'p1-unit' }];
+  const runs = (path, event = 'pull_request') => decideE2e({ event, changed: [path], cases }).run;
+  for (const path of [
+    'apps/web/src/features/ai-suggest/SuggestPanel.tsx',
+    'apps/api/prisma/seed.ts',
+    'apps/api/prisma/schema.prisma',
+    'packages/config/allure.mjs',
+    'e2e/ai-suggest.spec.ts',
+    'e2e/fixtures.ts',
+    'playwright.config.ts',
+    'package.json',
+    'package-lock.json',
+    '.nvmrc',
+    '.npmrc',
+    '.env.example',
+    '.gitignore',
+    'scripts/dev-env.mjs',
+    'scripts/docker.sh',
+    'infra/compose.dev.yml',
+    '.github/workflows/planted-defects.yml',
+    'evals/planted/cases/p1-browser/case.json',
+    'tsconfig.base.json',
+    'scripts/new-tool.mjs',
+  ])
+    assert.equal(runs(path), true, `${path} counts`);
+  for (const path of [
+    'README.md',
+    'apps/web/README.md',
+    'docs/v2-plan.md',
+    'docs/process/plan-scope.json',
+    'evals/planted/run.mjs',
+    'evals/planted/cases/p1-unit/defect.patch',
+    'evals/review/cases.json',
+    '.claude/hooks/guard.mjs',
+    '.coderabbit.yaml',
+    'scripts/guards/pr-title.mjs',
+    'scripts/qa/save-log.sh',
+    'scripts/dev-env.test.mjs',
+    '.github/workflows/ci.yml',
+    'infra/compose.prod.yml',
+    'infra/deploy.sh',
+    '.prettierrc',
+    '.prettierignore',
+    '.editorconfig',
+    '.gitleaks.toml',
+    '.gitleaksignore',
+    'renovate.json',
+    'wrangler.jsonc',
+  ])
+    assert.equal(runs(path), false, `${path} does not count`);
+  for (const event of ['push', 'schedule', 'workflow_dispatch'])
+    assert.equal(runs('README.md', event), true, event);
+  const t = dbScopeToy();
+  mkdirSync(join(t.dir, 'docs'));
+  git(t.dir, 'mv', 'apps/web/src/app.ts', 'docs/app.md');
+  git(t.dir, 'commit', '-qm', 'moved into docs');
+  const r = spawnSync(
+    process.execPath,
+    [
+      e2eScope,
+      '--root',
+      t.dir,
+      '--event',
+      'pull_request',
+      '--base',
+      t.base,
+      '--cases',
+      t.baseCases,
+    ],
+    { cwd: t.dir, encoding: 'utf8' },
+  );
+  assert.equal(r.stdout, 'run=1\n', r.stderr);
+  assert.match(r.stderr, /apps\/web\/src\/app\.ts is read by the build/);
+  git(t.dir, 'reset', '-q', '--hard', t.base);
+  writeFileSync(join(t.dir, 'README.md'), 'x\n');
+  git(t.dir, 'add', '-A');
+  git(t.dir, 'commit', '-qm', 'docs');
+  const s = spawnSync(
+    process.execPath,
+    [
+      e2eScope,
+      '--root',
+      t.dir,
+      '--event',
+      'pull_request',
+      '--base',
+      t.base,
+      '--cases',
+      t.baseCases,
+    ],
+    { cwd: t.dir, encoding: 'utf8' },
+  );
+  assert.equal(s.stdout, 'run=0\n', s.stderr);
+  assert.match(
+    s.stderr,
+    /skipped, no build: nothing an e2e case rests on changed \(1 paths: documentation\)/,
+  );
+});
+
+const WORKFLOW = join(repoRoot, '.github/workflows/planted-defects.yml');
+
+function workflowEnv(name) {
+  const lines = readFileSync(WORKFLOW, 'utf8').split('\n');
+  const at = lines.indexOf(`  ${name}: |`);
+  assert.ok(at >= 0, `env ${name} in ${WORKFLOW}`);
+  const body = [];
+  for (const line of lines.slice(at + 1)) {
+    if (line && !line.startsWith('    ')) break;
+    body.push(line.slice(4));
+  }
+  return body.join('\n');
+}
+
+function workflowStep(job, id) {
+  const lines = readFileSync(WORKFLOW, 'utf8').split('\n');
+  const from = lines.indexOf(`  ${job}:`);
+  assert.ok(from >= 0, `job ${job} in ${WORKFLOW}`);
+  const idAt = lines.findIndex((l, i) => i > from && l === `        id: ${id}`);
+  assert.ok(idAt > from, `step ${id} of ${job}`);
+  let start = idAt;
+  while (!lines[start].startsWith('      - ')) start--;
+  const step = { shell: null, run: null };
+  for (let i = start; i < lines.length; i++) {
+    const l = lines[i];
+    if (i > start && !l.startsWith('        ')) break;
+    const shell = /^ {6}[- ] shell: (.+)$/.exec(l);
+    if (shell) step.shell = shell[1];
+    if (/^ {6}[- ] run: \|$/.test(l)) {
+      const body = [];
+      for (const r of lines.slice(i + 1)) {
+        if (r && !r.startsWith('          ')) break;
+        body.push(r.slice(10));
+      }
+      step.run = body.join('\n');
+    }
+  }
+  assert.ok(step.run, `step ${id} has a run: block`);
+  return step;
+}
+
+const githubShell = (shell) =>
+  !shell
+    ? ['bash', '-e']
+    : shell === 'bash'
+      ? ['bash', '--noprofile', '--norc', '-eo', 'pipefail']
+      : shell === 'sh'
+        ? ['sh', '-e']
+        : shell.replace(/\s*\{0\}$/, '').split(/\s+/);
+
+test('#92 B1, N3: the e2e scope step, as the workflow runs it, fails unless its script decides run=0 or run=1 and the base runner is read', () => {
+  const step = workflowStep('planted-defects-e2e', 'scope');
+  const dir = realpathSync(mkdtempSync(join(scratch, 'scope-step-')));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'config', 'user.email', 'toy@example.invalid');
+  git(dir, 'config', 'user.name', 'toy');
+  const SCOPE = {
+    exits1: 'process.exit(1);\n',
+    throws: "import { notInThisNode } from 'node:fs';\n",
+    silent: '',
+    run0: "console.log('run=0');\n",
+    run1: "console.log('run=1');\n",
+  };
+  const LIB = {
+    e2e: "export const TIERS = ['pr', 'db', 'v1', 'e2e'];\n",
+    noE2e: "export const TIERS = ['pr', 'db', 'v1'];\n",
+    throws: "import { notInThisNode } from 'node:fs';\n",
+  };
+  const runStep = (scope, lib) => {
+    const planted = join(dir, 'evals/planted');
+    mkdirSync(planted, { recursive: true });
+    writeFileSync(join(planted, 'run.mjs'), '');
+    writeFileSync(join(planted, 'lib.mjs'), LIB[lib]);
+    writeFileSync(join(planted, 'e2e-scope.mjs'), SCOPE[scope]);
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-qm', `${scope} ${lib}`, '--allow-empty');
+    const base = git(dir, 'rev-parse', 'HEAD').trim();
+    const out = mkdtempSync(join(scratch, 'scope-files-'));
+    const files = Object.fromEntries(
+      ['GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_STEP_SUMMARY'].map((k) => [k, join(out, k)]),
+    );
+    for (const f of Object.values(files)) writeFileSync(f, '');
+    const own = (text) => text.replaceAll('/tmp/planted-base', join(out, 'planted-base'));
+    const [shell, ...flags] = githubShell(step.shell);
+    const r = spawnSync(shell, [...flags, '-c', own(step.run)], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...files,
+        EXTRACT_PLANTED: own(workflowEnv('EXTRACT_PLANTED')),
+        BASE_SHA: base,
+        BASE_REF: 'main',
+        EVENT: 'pull_request',
+      },
+    });
+    return {
+      status: r.status,
+      log: `${r.stdout}${r.stderr}`,
+      output: readFileSync(files.GITHUB_OUTPUT, 'utf8'),
+      runner: readFileSync(files.GITHUB_ENV, 'utf8').trim().split('\n').at(-1),
+    };
+  };
+  for (const scope of ['exits1', 'throws', 'silent']) {
+    const r = runStep(scope, 'e2e');
+    assert.notEqual(r.status, 0, `${scope}: the step passed with no decision\n${r.log}`);
+  }
+  for (const [scope, line] of [
+    ['run0', 'run=0'],
+    ['run1', 'run=1'],
+  ]) {
+    const r = runStep(scope, 'e2e');
+    assert.equal(r.status, 0, `${scope}: ${r.log}`);
+    assert.match(r.output, new RegExp(`^${line}$`, 'm'), scope);
+    assert.match(r.runner, /planted-base\/evals\/planted\/run\.mjs --root \. /, scope);
+  }
+  const old = runStep('run1', 'noE2e');
+  assert.equal(old.status, 0, old.log);
+  assert.equal(old.runner, 'RUNNER=evals/planted/run.mjs');
+  assert.match(old.log, /the base commit's runner has no e2e tier/);
+  const broken = runStep('run1', 'throws');
+  assert.notEqual(broken.status, 0, `a base lib.mjs that cannot be read passed\n${broken.log}`);
+  assert.doesNotMatch(broken.runner, /^RUNNER=evals\/planted\/run\.mjs$/, broken.log);
 });
 
 test('#35 D8, D10: a product file moved into evals/planted/, renamed to .md or deleted counts at its old path', () => {
