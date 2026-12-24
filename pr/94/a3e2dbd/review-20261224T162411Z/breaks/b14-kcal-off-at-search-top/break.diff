@@ -1,0 +1,14 @@
+diff --git a/packages/domain/src/repair.ts b/packages/domain/src/repair.ts
+index 2118a898..3ec7ed6e 100644
+--- a/packages/domain/src/repair.ts
++++ b/packages/domain/src/repair.ts
+@@ -51,7 +51,8 @@ export function repairBowl(
+     const repaired = quoteBowl(candidates, variant, rules);
+     if (!repaired.ok || !isOnTarget(repaired.kcal, targetKcal)) continue;
+     if (best && Math.abs(repaired.kcal - targetKcal) >= Math.abs(best.kcal - targetKcal)) continue;
+-    best = { items: variant, kcal: repaired.kcal, priceVnd: repaired.priceVnd, repaired: true };
++    const top = items.every((it, j) => !ADJUSTABLE.includes(byId.get(it.ingredientId)?.category ?? 'SAUCE') || portions[j] === MAX_REPAIR_PORTIONS);
++    best ={ items: variant, kcal: top ? repaired.kcal - 1 : repaired.kcal, priceVnd: repaired.priceVnd, repaired: true };
+   }
+   return best;
+ }

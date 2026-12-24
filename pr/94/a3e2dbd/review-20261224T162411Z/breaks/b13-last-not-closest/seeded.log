@@ -1,0 +1,59 @@
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 4ms
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 1ms
+ × src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried 16ms
+   → expected { items: [ { …(2) }, …(2) ], …(3) } to match object { items: [ { …(2) }, …(2) ], …(2) }
+(1 matching property omitted from actual)
+ ✓ src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 1ms
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 1ms
+ ✓ src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 213ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried
+AssertionError: expected { items: [ { …(2) }, …(2) ], …(3) } to match object { items: [ { …(2) }, …(2) ], …(2) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "items": [
+      {
+        "ingredientId": "base",
+-       "portions": 2,
++       "portions": 3,
+      },
+      {
+        "ingredientId": "protein",
+-       "portions": 2,
++       "portions": 1,
+      },
+      {
+        "ingredientId": "sauce",
+        "portions": 1,
+      },
+    ],
+-   "kcal": 430,
++   "kcal": 440,
+    "repaired": true,
+  }
+
+ ❯ src/repair.test.ts:65:52
+     63|       { ingredientId: 'sauce', portions: 1 },
+     64|     ];
+     65|     expect(repairBowl(three, portions(1, 1), 432)).toMatchObject({
+       |                                                    ^
+     66|       items: portions(2, 2),
+     67|       kcal: 430,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  16:12:27
+   Duration  607ms (tests 69%, transform 17%, import 12%, worker 2%)
+

@@ -1,0 +1,67 @@
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 4ms
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 1ms
+ ✓ src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried 1ms
+ ✓ src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 1ms
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 0ms
+ × src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 147ms
+   → Property failed after 159 tests
+{ seed: -1084186582, path: "158:5:8:19:19:20:19:19:22:0:0:0:4:0:10:17:0:0:0:5:0:16:0:0:6:0:16:0:6:16:0:16:15:10:9:10:9:19:0:4:0:0:0:7:17:0:4:18:0:0:17:0:16:11:8:10:9:10:9:16:15:12:0:3:0:0:0:7:9:0:0:3:1:9:0:0:4:8:9:0:0:8:15:0:20:19:13:14:13:20:19:15:2:0:0:0:9:0:0:2:0:9:0:0:0:3:8:9:0:3:8:15:0:17:16:10:11:10:17:16", endOnFailure: true }
+Counterexample: [[[{"category":"BASE","kcalPerPortion":7,"maxPortions":5}],[{"category":"PROTEIN","kcalPerPortion":46,"maxPortions":5}],[{"category":"SAUCE","kcalPerPortion":0,"maxPortions":5}],[{"category":"TOPPING","kcalPerPortion":101,"maxPortions":5}]],[1,1,2,1,1,1,1],300]
+Shrunk 119 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed
+Error: Property failed after 159 tests
+{ seed: -1084186582, path: "158:5:8:19:19:20:19:19:22:0:0:0:4:0:10:17:0:0:0:5:0:16:0:0:6:0:16:0:6:16:0:16:15:10:9:10:9:19:0:4:0:0:0:7:17:0:4:18:0:0:17:0:16:11:8:10:9:10:9:16:15:12:0:3:0:0:0:7:9:0:0:3:1:9:0:0:4:8:9:0:0:8:15:0:20:19:13:14:13:20:19:15:2:0:0:0:9:0:0:2:0:9:0:0:0:3:8:9:0:3:8:15:0:17:16:10:11:10:17:16", endOnFailure: true }
+Counterexample: [[[{"category":"BASE","kcalPerPortion":7,"maxPortions":5}],[{"category":"PROTEIN","kcalPerPortion":46,"maxPortions":5}],[{"category":"SAUCE","kcalPerPortion":0,"maxPortions":5}],[{"category":"TOPPING","kcalPerPortion":101,"maxPortions":5}]],[1,1,2,1,1,1,1],300]
+Shrunk 119 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError ../../node_modules/fast-check/lib/fast-check.js:2497:16
+ ❯ throwIfFailed ../../node_modules/fast-check/lib/fast-check.js:2504:8
+ ❯ reportRunDetails ../../node_modules/fast-check/lib/fast-check.js:2520:14
+ ❯ Module.assert ../../node_modules/fast-check/lib/fast-check.js:2711:53
+ ❯ src/repair.test.ts:98:8
+     96|       );
+     97|     let repaired = 0;
+     98|     fc.assert(
+       |        ^
+     99|       fc.property(
+    100|         fc.tuple(
+
+Caused by: AssertionError: expected { Object (ok, kcal, ...) } to deeply equal { Object (ok, kcal, ...) }
+
+- Expected
++ Received
+
+  {
+-   "kcal": 259,
++   "kcal": 260,
+    "ok": true,
+    "priceVnd": 39000,
+  }
+
+ ❯ src/repair.test.ts:122:55
+ ❯ Property.predicate ../../node_modules/fast-check/lib/fast-check.js:1379:99
+ ❯ Property.run ../../node_modules/fast-check/lib/fast-check.js:1348:24
+ ❯ propertyExecution ../../node_modules/fast-check/lib/fast-check.js:2589:23
+ ❯ run ../../node_modules/fast-check/lib/fast-check.js:2685:91
+ ❯ runIt ../../node_modules/fast-check/lib/fast-check.js:2582:15
+ ❯ check ../../node_modules/fast-check/lib/fast-check.js:2701:14
+ ❯ Module.assert ../../node_modules/fast-check/lib/fast-check.js:2706:14
+ ❯ src/repair.test.ts:98:8
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  16:14:47
+   Duration  457ms (tests 68%, import 22%, transform 8%, worker 2%)
+

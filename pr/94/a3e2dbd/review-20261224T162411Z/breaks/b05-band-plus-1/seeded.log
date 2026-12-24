@@ -1,0 +1,60 @@
+
+ RUN  v5.1.2 <scratch>/clone/packages/domain
+
+ ✓ src/repair.test.ts > repairBowl > keeps a valid bowl on target as it is 72ms
+ ✓ src/repair.test.ts > repairBowl > repairs an off-target bowl by the base and protein portions closest to the target 5ms
+ ✓ src/repair.test.ts > repairBowl > keeps the on-target variant closest to the target, not the first or the last one tried 6ms
+ × src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions 41ms
+   → expected { items: [ { …(2) }, …(3) ], …(3) } to be null
+ ✓ src/repair.test.ts > repairBowl > drops a bowl that breaks a rule, even one on target 2ms
+ ✓ src/repair.test.ts > repairBowl > property: a bowl it returns is valid and on target, with the same ingredients and only base and protein portions changed 655ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/repair.test.ts > repairBowl > never goes above 3 portions of a base or protein, nor above its maxPortions
+AssertionError: expected { items: [ { …(2) }, …(3) ], …(3) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "items": [
+    {
+      "ingredientId": "rice",
+      "portions": 2,
+    },
+    {
+      "ingredientId": "salmon",
+      "portions": 3,
+    },
+    {
+      "ingredientId": "edamame",
+      "portions": 1,
+    },
+    {
+      "ingredientId": "shoyu",
+      "portions": 1,
+    },
+  ],
+  "kcal": 1125,
+  "priceVnd": 100000,
+  "repaired": true,
+}
+
+ ❯ src/repair.test.ts:75:51
+     73|     expect(repairBowl(catalog, bowl(1, 1), 1125)).toMatchObject({ item…
+     74|     expect(repairBowl(catalog, bowl(1, 1), 1305)).toBeNull();
+     75|     expect(repairBowl(catalog, bowl(1, 1), 1185)).toBeNull();
+       |                                                   ^
+     76|   });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  15:49:26
+   Duration  2.67s (transform 49%, tests 38%, import 12%)
+
