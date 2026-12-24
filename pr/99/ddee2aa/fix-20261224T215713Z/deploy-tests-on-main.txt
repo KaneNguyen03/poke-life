@@ -1,0 +1,309 @@
+$ node --test infra/test/deploy.test.mjs   (the tests of the head; infra/deploy.sh, infra/compose.prod.yml and .gitignore as on main dc4f142c)
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (1.25276ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (233.969955ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (244.426992ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (232.443076ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (217.541002ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (223.19684ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (255.766107ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (273.997061ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (246.482151ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (203.432167ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (299.417891ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (386.75586ms)
+  ✔ refuses when it cannot search the tracked files (245.082072ms)
+  ✖ refuses when compose cannot resolve the values (25.62375ms)
+  ✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (459.266674ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (21.961712ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (204.019526ms)
+  ✔ matches a value as text, not as a pattern (222.90548ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (4003.682792ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (226.283319ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (334.855759ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (392.108218ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (318.961925ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1273.34838ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (44.715944ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (46.782343ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (43.034024ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (45.547824ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (43.443024ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (40.924545ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (40.092586ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (305.247449ms)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGINT reaches its process group during it (121.083557ms)
+  ✖ finishes the restore when a second SIGTERM reaches its process group during it (172.146857ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (185.584253ms)
+  ✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (158.190623ms)
+  ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (145.621387ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration (310.378728ms)
+  ✖ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (138.07255ms)
+  ✔ restores the previous tag, and says so, on SIGTERM during the migration (233.995235ms)
+  ✖ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (200.645327ms)
+  ✖ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (102.487443ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (1772.495999ms)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✖ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (595.963865ms)
+✖ infra/deploy.sh runs one at a time in a checkout (596.575584ms)
+▶ the production stack keeps the tunnel address its own
+  ✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (183.340054ms)
+  ✖ keeps infra/.current out of git (4.523318ms)
+✖ the production stack keeps the tunnel address its own (188.082132ms)
+ℹ tests 42
+ℹ suites 6
+ℹ pass 30
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8299.855798
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:158:3
+✖ refuses when compose cannot resolve the values (25.62375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m. Input:
+  
+  'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed\n'
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:161:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed\n',
+    expected: /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:168:3
+✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (459.266674ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at assertRefused (file://<main-worktree>/infra/test/deploy.test.mjs:113:10)
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:169:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGINT reaches its process group during it (121.083557ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 1
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:397:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGTERM reaches its process group during it (172.146857ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  143 !== 1
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:397:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 143,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:408:5
+✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (158.190623ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m. Input:
+  
+  'deploy: local-bad did not become ready; restoring local-good\n' +
+    'deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good\n'
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:422:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: local-bad did not become ready; restoring local-good\ndeploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good\n',
+    expected: /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:426:3
+✖ neither restores nor stops the tunnel start on a signal that lands after readiness (145.621387ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 0
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:436:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:444:5
+✖ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (138.07255ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 1
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:462:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:495:5
+✖ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (200.645327ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 1
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:508:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:495:5
+✖ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (102.487443ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 1
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:508:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:520:3
+✖ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (595.963865ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:528:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:541:3
+✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (183.340054ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+  -     gateway: '10.88.0.1',
+  -     ip_range: '10.88.0.128/25',
+        subnet: '10.88.0.0/24'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:552:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { subnet: '10.88.0.0/24' } ],
+    expected: [ { subnet: '10.88.0.0/24', ip_range: '10.88.0.128/25', gateway: '10.88.0.1' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/deploy.test.mjs:558:3
+✖ keeps infra/.current out of git (4.523318ms)
+  Error: Command failed: git check-ignore -q infra/.current
+      at genericNodeError (node:internal/errors:999:15)
+      at wrappedFn (node:internal/errors:544:14)
+      at checkExecSyncError (node:child_process:990:11)
+      at execFileSync (node:child_process:1026:15)
+      at TestContext.<anonymous> (file://<main-worktree>/infra/test/deploy.test.mjs:559:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 2642298,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+exit 1

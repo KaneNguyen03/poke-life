@@ -1,0 +1,48 @@
+A7 traps set after the migration (T7): KILLED (pass 41 fail 1)
+    red: restores the previous tag, and says so, on SIGTERM during the migration
+Q6 database start status not mapped: KILLED (pass 41 fail 1)
+    red: names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored
+Q7 pull status not mapped: KILLED (pass 41 fail 1)
+    red: names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored
+A1 restore compose without setsid: KILLED (pass 39 fail 3)
+    red: finishes the restore when a second SIGINT reaches its process group during it
+    red: finishes the restore when a second SIGTERM reaches its process group during it
+    red: neither restores nor stops the tunnel start on a signal that lands after readiness
+A2 restore_previous without trap '': KILLED (pass 41 fail 1)
+    red: finishes the restore when a second SIGTERM reaches its process group during it
+A3 no trap '' after readiness (T5): KILLED (pass 41 fail 1)
+    red: neither restores nor stops the tunnel start on a signal that lands after readiness
+A4 tunnel start in the terminal session: KILLED (pass 41 fail 1)
+    red: neither restores nor stops the tunnel start on a signal that lands after readiness
+A5 wait status not mapped: KILLED (pass 41 fail 1)
+    red: says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background jo
+A6 migration status not mapped: KILLED (pass 41 fail 1)
+    red: restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored
+A8 no lock: KILLED (pass 41 fail 1)
+    red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+A9 lock on the script file: KILLED (pass 41 fail 1)
+    red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+A10 untrimmed value only: KILLED (pass 41 fail 1)
+    red: refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims
+A11 old cannot-resolve line: KILLED (pass 41 fail 1)
+    red: refuses when compose cannot resolve the values
+Q1 130 named SIGTERM: KILLED (pass 38 fail 4)
+    red: names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored
+    red: names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored
+    red: restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored
+    red: says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background jo
+Q2 a failed step exits 0: KILLED (pass 40 fail 2)
+    red: stops at a failed the migration, before the API restarts, and keeps infra/.current
+    red: stops at a failed the pull, before the API restarts, and keeps infra/.current
+Q3 flock waits instead of refusing: KILLED (pass 41 fail 1)
+    red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+Q4 lock taken after the refusal and the read of .current: KILLED (pass 41 fail 1)
+    red: refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout
+Q5 trailing spaces not trimmed: KILLED (pass 41 fail 1)
+    red: refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims
+Q8 143 dropped from the wait mapping: SURVIVED (pass 42 fail 0)
+Q9 ip_range dropped: KILLED (pass 41 fail 1)
+    red: gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1
+Q10 .gitignore line dropped: KILLED (pass 41 fail 1)
+    red: keeps infra/.current out of git
+tree after: clean
