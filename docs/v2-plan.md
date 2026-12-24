@@ -103,7 +103,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - 19 can be written while 14–18 are in review, but it merges last.
 - 21a can be written alongside 19 and 20.
 - 21c with 21b.
-- 21d with 21b and 22.
+- 21d with 22 (21b has merged).
 
 ---
 
@@ -765,7 +765,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - **May touch:** `apps/web/index.html`, `apps/web/public/share.png`, `docs/design/logo/share.html`, `e2e/header.spec.ts`.
 - **Change:**
   - **The picture.** `apps/web/public/share.png` is the share image Kane chose, byte for byte the file he saw: 1200 × 630 px, 285,513 bytes, sha256 `67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef`. The coordinator supplies it. It carries no words but the name (§7.4.11).
-  - **Its source.** `docs/design/logo/share.html` is the page that draws it, kept beside the mark's sources: the Classic Salmon photo (`apps/web/public/images/products/classic-salmon-1024.webp`) cut as `ProductPhoto` cuts it, the hero's mango shape in `accent`, and `lockup.svg`, with its styles inline and its addresses relative to the repository. It draws the same picture in the repository's Playwright Chromium at 1200 × 630. The committed PNG is the file Kane saw, not a new render, and no render script is committed (§7.4.10).
+  - **Its source.** `docs/design/logo/share.html` is the page that draws it, kept beside the mark's sources: the Classic Salmon photo (`apps/web/public/images/products/classic-salmon-1024.webp`) cut as `ProductPhoto` cuts it, the hero's mango shape in `accent`, and `lockup.svg`, with its styles inline and its addresses relative to the repository. It is meant to draw the same picture in the repository's Playwright Chromium at 1200 × 630; the source check under Verification measures how close it comes. The committed PNG is the file Kane saw, not a new render, and no render script is committed (§7.4.10).
   - **The page head.** `apps/web/index.html` gains these tags after the icon links; the `<title>` stays "Poke Life v2":
     - `<meta name="description" content="Build your own poke bowl. Dish photos are AI-generated." />`
     - `<meta property="og:type" content="website" />`
@@ -781,13 +781,15 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - It is the builders' wording of his choice, made of the app's own sentences: the first sentence of `app.tagline` and the footer's own `footer.photos`. Kane sees the words in this PR's captures before it merges.
     - The tagline's first sentence comes first: it says what the shop is in five words, shorter than `home.body`'s first sentence (52 characters, 82 with the note). A description that opened with the note would say nothing about the shop.
     - Previews that show a description commonly show one to three lines, and the shortest cut the builders know of falls near 100 characters; some apps show no description at all. At 55 characters the note ends before any such cut. These lengths are general knowledge, not measured.
-  - **The plain description.** `<meta name="description">` takes the same words: one sentence for a search result and a link preview, and a previewer that skips `og:description` falls back to it. That is the builders' reading; Kane chose only the share description.
+  - **The plain description.** `<meta name="description">` takes the same words, so a search result and a link preview say one sentence. A previewer that skips `og:description` may fall back to it; no service the builders read documents that. That is the builders' reading; Kane chose only that the photo note goes in the description under the picture (decision 26).
   - **The address.** `og:url` and `og:image` are absolute, as a preview needs, on `poke.kanenguyen.com`: the web's hostname in design §11.3 ("Web", decision 6) and in `wrangler.jsonc`'s `routes`. The site does not answer there until Kane's first deploy (design §11.3). Until then, a link pasted into a chat gets no page at all, so it shows no preview of any kind, neither picture nor words.
-  - **`og:image:alt`** uses the hero photo's own alt text, "Salmon poke bowl, from above" (§7.4.7), and names the mark and the name.
+  - **`og:image:alt`** is the builders' wording.
+    - Its first half, "Salmon poke bowl, from above", is the hero photo's own alt text (§7.4.7). Its second half, ", with the Poke Life mark and name", is new.
+    - It is what a screen reader says for the picture wherever an app passes the alt text on. Kane reads it in this PR's captures before it merges.
 - **Leaves:**
   - a Vietnamese head. `index.html` is one static head, so the tags are English for every reader. A Vietnamese head would take "Tự chọn bát poke của bạn. Ảnh món ăn được tạo bằng AI." (the first sentence of the Vietnamese `app.tagline` and the Vietnamese `footer.photos`, 54 characters), "Bát cá hồi, nhìn từ trên xuống" in its alt text, and a way to serve a head per language, which this static single-page site does not have;
   - a picture per page, such as a product's own photo on its page: one head serves every address, so every link shows this picture;
-  - the first real preview in a real app, after Kane's first deploy.
+  - the first real preview in a real app, after the first deploy that holds 21d. 22 does not wait for 21d, so Kane's first deploy may go out without it.
 - **Visible result:** once the site is live, a link to it shows the bowl on the mango shape with the name, the title "Poke Life" and the description.
 - **Verification:**
   - E2E, in `e2e/header.spec.ts`, against the built page (`vite preview`):
@@ -796,9 +798,26 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - each of these must turn it red: the note dropped from `og:description`, and another file put in place of `share.png`.
   - Planted: none. No rule of the repository asks one of this change, for the reasons plan PR 21c gives.
   - Docs: `node scripts/guards/doc-links.mjs` passes.
-  - Live: `npm run db:reset`, then `npm run dev`. The source of `/` shows each tag. `curl -sI` of `/share.png` answers 200 `image/png`, and the sha256 of its body is the one above. Pass when both hold.
-  - Not doable before the first deploy: a real preview in a real app. After Kane's first deploy, the coordinator pastes `https://poke.kanenguyen.com/` into one chat app, looks at the preview, and says which app.
-  - **Captures for Kane.** The build ends with a capture of the built page's head values as a preview would use them: the picture, with the title and the description under it, in a mock drawn in HTML and labelled so. That way Kane reads the description's words before the merge. The capture is not committed: its path and sha256 go in the PR comment and the report, and the coordinator shows it to Kane.
+  - Source check: does `share.html` still draw `share.png`?
+    - The builder renders `docs/design/logo/share.html` once, with the repository's Playwright Chromium, at 1200 × 630 and a device pixel ratio of 1. The PR comment gives how many pixels differ from `share.png` and the largest difference in any channel. The render is not committed.
+    - It passes when every differing pixel lies on an edge (the bowl's rim, the mango shape's outline, the lockup's letters) and they are under 1 % of the picture's 756,000 pixels. A difference inside a flat area, or across the photo, fails.
+    - Zero may not be reachable. The sample was drawn from a page outside the repository, with its own copies of the files, and a different Chromium build or a different rasterising of the font embedded in `lockup.svg`, the photo's decode or its scaling moves edge pixels. The committed PNG stays the file Kane saw whatever this check shows.
+  - Live: `npm run db:reset`, then `npm run dev`.
+    - The source of `/` shows each tag.
+    - `curl -sI "localhost:$(npm run -s dev:env -- --get POKE_WEB_PORT)/share.png"` answers 200 with `content-type: image/png`.
+    - `curl -s "localhost:$(npm run -s dev:env -- --get POKE_WEB_PORT)/share.png" | sha256sum` prints the sha256 above.
+    - Pass when all three hold.
+  - Not doable before the first deploy that holds 21d: a real preview in a real app.
+    - After that deploy, the coordinator pastes `https://poke.kanenguyen.com/` into one chat app that no one has used for that address in the last half hour, looks at the preview, and says which app.
+    - An app may keep a link's preview for a while. The review of this PR read Slack's page ([robots](https://api.slack.com/robots), 2026-12-24) as keeping a link's result for "around 30 minutes"; the builders have not read it.
+  - **Captures for Kane.** The build ends with captures that put before Kane every public string the head sets, taken from the built page's head, each labelled by its tag and by where a person meets it:
+    - `og:title`: the preview's title;
+    - `og:description`: the line under the picture in a preview;
+    - `<meta name="description">`: the line a search result shows under the site's name;
+    - `og:image:alt`: what a screen reader says for the picture;
+    - `<title>`, "Poke Life v2", as it stays: the browser tab's title.
+
+    One capture shows the picture with the title and the description under it, as a preview would use them, in a mock drawn in HTML and labelled so. Kane reads all of these strings before the build merges. The captures are not committed: their paths and sha256 go in the PR comment and the report, and the coordinator shows them to Kane.
 
 ## PR 22 — `docs: v2 README with before and after numbers`
 
