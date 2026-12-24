@@ -44,7 +44,7 @@ compose() {
 sql() {
   local in=$1
   shift
-  compose exec -T db psql -U poke -d "$in" -v ON_ERROR_STOP=1 -qtA -c "$@"
+  compose exec -T -e PGOPTIONS="-c client_min_messages=warning" db psql -U poke -d "$in" -v ON_ERROR_STOP=1 -qtA -c "$@"
 }
 
 exists() {
