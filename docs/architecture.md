@@ -100,6 +100,7 @@ fails CI (workflow `docs`, job `docs-links`) when it and `EDGES` disagree, and
 | `chat` | product | yes | `config`, `prisma`, `logger`, `http`, `demo`, `realtime` | no |
 | `stats` | product | yes | `config`, `prisma`, `logger`, `http`, `demo` | no |
 | `ai` | product | yes | `config`, `prisma`, `logger`, `http`, `catalog` | yes |
+| `ops` | product | yes | `config`, `prisma`, `logger`, `http` | no |
 | `src/common` | shared ports | yes | none | no |
 
 The edges in use on `main` are a subset: `auth → users`, `demo → users`, `orders → catalog`,
@@ -295,8 +296,6 @@ The code is right about what runs; these are the places a reader of the design w
 - `ai` sends `inference_geo: "global"`, so its global price table is what is billed (US-only inference
   costs 1.1 times as much); a workspace that allows only `us` answers 400, settled at $0, and the solver
   answers.
-- Plan PR 21b puts code in `apps/api/src/modules/ops/`, which has no row in `EDGES`, so its first
-  file fails lint until the row is added.
 
 ## Technical-debt register
 

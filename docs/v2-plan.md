@@ -56,7 +56,8 @@ says what they enforce and where. Do not repeat their steps in a brief.
 | 20 | `feat(web): AI suggestions in the builder` | 10, 19 |
 | 21a | `chore(deploy): release image, production compose with tunnel, deploy with rollback` | 18 |
 | 21b | `chore(ops): backups, housekeeping jobs, monitoring and runbook` | 21a |
-| 22 | `docs: v2 README with before and after numbers` | 21b and Kane's first deploy (which needs the DNS move in design §11.3) |
+| 21c | `feat(web): the Poke Life mark in the header, its favicon and the README lockup` | 13b; lands after 21b and before 22 |
+| 22 | `docs: v2 README with before and after numbers` | 21b, 21c and Kane's first deploy (which needs the DNS move in design §11.3) |
 
 The dependencies are transitive. For example, 7 needs 2 through 6.
 
@@ -68,7 +69,13 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
                                                                               │             └─ 13d ─┘
                                                                               └─ 17 ─ 18 (also needs 13c and 13d) ─ 19 ─ 20
                                                                      18 ─ 21a ─ 21b ─ [Kane deploys] ─ 22
+                                                               13b ─ 21c (alongside 21b) ─────────────── 22
 ```
+
+**Changed in the revision of 2026-12-24:**
+
+- PR 21c builds the Poke Life mark Kane chose (decisions 24 and 25, design §7.4.11): the mark in the header, the favicon and the lockup in `README.md`. A PR added later takes the number of the PR it lands after and the next free letter, as 13a to 13d took 13's in the revision of 2026-12-09; 21c lands after 21b and before 22. That makes 30 PRs.
+- 22 now waits for 21c too, and keeps its lockup.
 
 **Changed in the revision of 2026-12-09:**
 
@@ -92,6 +99,7 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
 - 14, 15 and 16 once their inputs merge.
 - 19 can be written while 14–18 are in review, but it merges last.
 - 21a can be written alongside 19 and 20.
+- 21c with 21b.
 
 ---
 
@@ -701,11 +709,58 @@ The dependencies are transitive. For example, 7 needs 2 through 6.
     - Run the nightly job with the clock set 40 days ahead. The seed sandbox must again hold orders in the last 30 days.
     - Pass when both hold. Tear everything down.
 
+## PR 21c — `feat(web): the Poke Life mark in the header, its favicon and the README lockup`
+
+- **Depends on:** 13b, which keeps `BowlMark` as the drawing of a product without a photo. It lands after 21b and before 22, and can be built alongside 21b. Kane chose the mark and its dark form (decisions 24 and 25); design §7.4.11 describes it, and §7.4.3 holds its contrast pairs.
+- **May touch:**
+  - `apps/web/src/shared/ui/{Icon.tsx,Icon.test.tsx}`;
+  - `apps/web/src/app/{Header.tsx,Header.test.tsx,theme.test.ts}`;
+  - `apps/web/index.html`, `apps/web/public/{favicon-16.png,favicon-32.png,favicon-48.png,apple-touch-icon.png}`;
+  - `e2e/header.spec.ts`;
+  - `docs/design/logo/{mark.svg,mark-dark.svg,mark-mono.svg,mark-mono-dark.svg,favicon.svg,favicon-16.svg,lockup.svg,lockup-dark.svg,lockup.png,lockup-dark.png}`;
+  - `README.md`.
+- **Change:**
+  - **The mark.** `LetterMark` in `Icon.tsx`: the letter p of design §7.4.11, drawn on the 40 grid from `docs/design/logo/mark.svg` with the token class of each colour it uses (`fill-brand`; `stroke-brand` for the 0.8 `brand` stroke of the stem, the flag and the foot, which `mark.svg` draws over their fill; `fill-food-salmon`, `stroke-food-salmon-fat`, `fill-food-greens-light`, `stroke-food-outline`), and the food's outline left out under the `dark:` variant, as Kane chose (decision 25). Its `<svg>` opens as `BowlMark`'s does: `viewBox="0 0 40 40" aria-hidden="true" focusable="false"`. `theme.css` does not change: every colour of the mark is a token already.
+  - **The header.** `LetterMark` replaces `BowlMark` beside the words, at the same `size-8 lg:size-9`. "Poke Life" stays live text in the link, and the link's accessible name stays "Poke Life".
+  - **The empty photo.** `BowlMark` stays in `Icon.tsx` and in `ProductPhoto.tsx`, where a product without a photo shows it (§7.4.7). `ProductPhoto.tsx` and its test do not change.
+  - **The favicon** is the letter alone: the food does not hold below about 32 px (§7.4.11). `index.html` gains one link per file, and each choice has its reason:
+    - PNG icons at 16, 32 and 48 px (`<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">`, and the same for 32 and 48): in. Kane saw the favicon at these three sizes. The HTML standard has the browser "select the most appropriate icon according to the type, media, and sizes attributes", and counts `sizes` in device pixels ([links](https://html.spec.whatwg.org/multipage/links.html#rel-icon), read 2026-12-24): 16 px is a 16 px tab icon at a device pixel ratio of 1, and has its own drawing; 32 px is the same icon at a ratio of 2, and 48 px at a ratio of 3. Google Search does not ask for 48 px: it recommends "a favicon that's larger than 48x48px", and it also reads `apple-touch-icon`, so a search result can use the 180 px icon below ([Google Search Central, "Define a favicon to show in search results"](https://developers.google.com/search/docs/appearance/favicon-in-search), last updated 2026-10-27, read 2026-12-24).
+    - An icon for a phone's home screen (`<link rel="apple-touch-icon" href="/apple-touch-icon.png">`, 180 × 180): in. iOS and iPadOS Safari take the home-screen icon from this link, and Apple lists `180x180` for an iPhone at retina density ([Safari Web Content Guide, "Configuring Web Applications"](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html), updated 2016-12-12, read 2026-12-24). It is opaque on `canvas`: the guide does not say what iOS draws behind a transparent icon, and an opaque square leaves it nothing to draw. No web app manifest: installing the demo as an app is not asked, and a manifest brings a name, colours and a start page to decide.
+    - An SVG icon: out. A browser that takes an SVG icon draws the 40-grid letter at 16 px in place of the 16 px drawing, and the three PNG sizes already cover a tab and a site icon.
+    - A `.ico`: out. No browser of the floor (`docs/design/market-table/README.md`, "What the CSS relies on (browser floor)") needs one when the page links PNG icons: the HTML standard fetches `/favicon.ico` only "in the absence of a link with the icon keyword" ([links](https://html.spec.whatwg.org/multipage/links.html#rel-icon), read 2026-12-24). A client that asks for it anyway gets the app's HTML with 200: `wrangler.jsonc` sets `not_found_handling` to `single-page-application`, and for a request that matches no file Workers "serve the contents of the `/index.html` file with a `200 OK` status" ([Single Page Application](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/), read 2026-12-24). That client shows no icon, which is harmless.
+  - The 16, 32 and 48 px files are those Kane saw beside the samples, which the coordinator supplies. The home-screen icon is `favicon.svg` on an opaque `canvas` square, rendered once at 180 px with the repository's Playwright Chromium. It is new: Kane saw the letter at 16, 32 and 48 px on a transparent ground, not this icon, so it goes in the captures for Kane. No package and no image tooling are added, and no render script is committed (§7.4.10).
+  - **The sources** in `docs/design/logo/`: the SVGs of §7.4.11 as Kane saw them, but `mark-dark.svg` and `lockup-dark.svg` without the food's outline, by Kane's choice of 2026-12-24 (decision 25); and the two lockup PNGs, rendered from `lockup.svg` and `lockup-dark.svg` at three times their size (486 × 120 px).
+  - **The README.** `README.md` opens with the lockup in a `<picture>`: a `<source media="(prefers-color-scheme: dark)">` names `lockup-dark.png`, and the `<img alt="Poke Life">` names `lockup.png` at 243 × 60. GitHub says such a `<picture>` shows "an image that changes depending on whether a visitor is using light or dark mode" ([Quickstart for writing on GitHub](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/quickstart-for-writing-on-github), read 2026-12-24). PNG and not the SVG lockup: the SVG's words come from a Fraunces font embedded in the file, and whether GitHub's file server lets an image load that font was not checked, while a PNG shows the same pixels everywhere.
+- **Leaves:**
+  - a share image for link previews (`og:image`): it is what the public sees of the product in a chat or a feed, so its picture is asked of Kane on its own;
+  - a trademark search for the mark;
+  - the favicon on a high-density screen and against the tab colours of browser themes: the samples were checked only at a device pixel ratio of 1, on the identity's grounds.
+- **Visible result:** the header shows the terracotta p with its bowl beside "Poke Life", in light and in dark; the browser tab shows the p; the README opens with the lockup in the reader's theme.
+- **Verification:**
+  - Unit:
+    - `Icon.test.tsx`: `LetterMark` renders `<svg viewBox="0 0 40 40" aria-hidden="true"`, and its shapes are those of `docs/design/logo/mark.svg`, one by one: the element, its geometry, and the token class of its colour (`#c4471f` `fill-brand`, and `stroke-brand` for the 0.8 stroke of the stem, the flag and the foot, `#f07f4f` `fill-food-salmon`, `#ffe1cf` `stroke-food-salmon-fat`, `#93c55e` `fill-food-greens-light`, `#5a3a28` `stroke-food-outline`), with the food's outline dropped under `dark:`. Each of these must fail it: the letter's class changed to `fill-ink`, the stem's `stroke-brand` removed, one food shape removed, the dark rule removed.
+    - `Header.test.tsx`: the header renders `LetterMark`, not `BowlMark`, right before the "Poke Life" link, and the case "keeps the wordmark link text only" passes unchanged. Putting `BowlMark` back must fail it.
+    - `theme.test.ts`: the rows §7.4.3 gains for the mark, each against its minimum, among them the two that cross schemes (the light `brand` on the dark `canvas` and `surface`) and the food colours, which keep their light value in dark mode. Setting light `--color-brand` to `#a93e1b` must fail the new case (2.89 on dark `canvas` and 2.60 on dark `surface`, while every other pair of the light `brand` still passes), and so must light `--color-food-outline` at `#b39a88` (2.45 on `canvas`).
+    - `ProductPhoto.test.tsx` passes unchanged (line 177 reads `BowlMark`'s opening tag).
+  - E2E, in `e2e/header.spec.ts`, at 1440 and at 390 px, with the colour scheme light and dark:
+    - the mark sits right before the "Poke Life" link, 36 px square at 1440 and 32 px at 390, its letter filled with that scheme's `brand` (`rgb(196, 71, 31)` light, `rgb(242, 128, 92)` dark), and the link's accessible name is still "Poke Life";
+    - the page's `<head>` holds `link[rel="icon"]` with the sizes `16x16`, `32x32` and `48x48`, and `link[rel="apple-touch-icon"]`, and a request to each `href` answers 200 with `content-type: image/png`;
+    - putting `BowlMark` back in the header, or pointing one icon link at a missing file, turns it red.
+  - Planted: none. No rule of the repository asks a planted case of this change: it adds no folder under `apps/api/src/modules/` (`evals/planted/README.md`, "Every module folder has a lint case"), closes no v1 defect (`scripts/guards/README.md`, "Who adds what"), and fixes no bug found after merge (`docs/quality/README.md`, "A fix adds the case for its bug"). A break its review makes becomes a case afterwards, in a harness PR (`evals/planted/README.md`, "Adding a case").
+  - Docs: `node scripts/guards/doc-links.mjs` passes. It does not read the files a `<picture>` names, so the builder shows them by hand and 21c's reviewer repeats it: `git ls-files docs/design/logo/lockup.png docs/design/logo/lockup-dark.png` lists both, and GitHub's render, below, resolves both.
+  - GitHub's render of the README. Whether GitHub resolves a relative address in a README's `<source srcset>` is not documented, so the build checks it instead of assuming it. After the push, the builder reads the branch's `README.md` as GitHub renders it (`gh api "repos/KaneNguyen03/poke-life/contents/README.md?ref=<branch>" -H "Accept: application/vnd.github.html+json"`) and shows that both image addresses in it, the `<img src>` and the dark `<source srcset>`, answer 200 with `content-type: image/png` (`curl -sIL`). If the dark address does not resolve, the README names both files by their absolute address on `main` (`https://raw.githubusercontent.com/KaneNguyen03/poke-life/main/docs/design/logo/lockup.png` and `lockup-dark.png`), which need no resolving, and the coordinator repeats this check on `main` after the merge.
+  - Live: `npm run db:reset`, then `npm run dev`.
+    - Open `/` at 1440 and at 390 px, in light and in dark: the header shows the mark beside "Poke Life", as §7.4.11 draws it in each scheme.
+    - `curl -sI` each icon address on this checkout's web port: 200, and `content-type: image/png`.
+    - Pass when both hold.
+  - **Captures for Kane.** The build ends with captures of the real running app, not a mock: the header at 1440 and at 390 px, in light and in dark (four); the favicon in a browser tab; and the 180 px home-screen icon on its `canvas` square, which Kane has not seen. A tab strip needs a headed browser: the repository's Playwright Chromium with `headless: false` on the host's virtual display (`xvfb-run`). The host has no screenshot tool, so the tab is captured from the display itself (for example `Xvfb -fbdir`, which writes the screen to a file) and converted without adding a package; installing a tool waits for the coordinator. The captures are not committed: their paths and sha256 go in the PR comment and the report, and the coordinator shows them to Kane.
+
 ## PR 22 — `docs: v2 README with before and after numbers`
 
-- **Depends on:** 21b, **and Kane's first public deploy**. The "public demo p95" figure can only be measured against the live site.
+- **Depends on:** 21b and 21c, **and Kane's first public deploy**. The "public demo p95" figure can only be measured against the live site.
 - **May touch:** `README.md`, `docs/architecture.svg`, `docs/adr/**`, `docs/screenshots/**`.
 - **Change:** the portfolio README:
+  - the Poke Life lockup at the top, kept as 21c placed it (design §7.4.11);
   - what the project is, with a live demo link, how sandboxes and "Open admin view" work, and a privacy note;
   - an architecture diagram;
   - the design §12 before and after table, with every "after" value measured on `main` and on the live site;

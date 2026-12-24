@@ -27,11 +27,17 @@ const databaseUrl = z
   .string()
   .min(1)
   .parse(process.env.DATABASE_URL, { error: () => 'DATABASE_URL is not set' });
+const seedNow = z.iso
+  .datetime({ offset: true })
+  .optional()
+  .parse(process.env.SEED_NOW, {
+    error: () => 'SEED_NOW is not an ISO datetime such as 2030-01-15T05:00:00Z',
+  });
 const options = readOptions();
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
 try {
   const counts = await seed(prisma, options);
-  const orders = await seedOrders(prisma, new Date());
+  const orders = await seedOrders(prisma, seedNow === undefined ? new Date() : new Date(seedNow));
   console.log(`Seeded profile ${options.profile}:`, { ...counts, orders });
 } finally {
   await prisma.$disconnect();
