@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+args=()
+while IFS= read -r name; do args+=(-u "$name"); done < <(env | grep -o '^\(ANTHROPIC\|CLOUDFLARE\|AWS\|R2\|SENTRY\)_[A-Za-z0-9_]*' | sort -u)
+exec env "${args[@]}" "$@"

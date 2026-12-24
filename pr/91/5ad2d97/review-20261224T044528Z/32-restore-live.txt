@@ -1,0 +1,16 @@
+live before: orders=3387 users=13
+== runbook 5, step 1: stop api
+ Container poke-life-rehearsal-api-1 Stopped 
+== --force --database poke with a file that is not a dump
+restore: about to write <scratch>/backups/not-a-dump.dump into database poke of compose project poke-life-rehearsal
+pg_restore: error: input file does not appear to be a valid archive (too short?)
+rc=1
+poke after: exists=1 tables=0
+== the same with the truncated dump (poke has 0 tables now, so no --force needed)
+restore: about to write <scratch>/backups/truncated.dump into database poke of compose project poke-life-rehearsal
+pg_restore: error: could not read from input file: end of file
+rc=1
+poke after: tables=16 orders=0 users=0
+== deploy now (runbook step 3) on that database
+deploy: local-qa91 is ready
+readyz=200 products_served=[]

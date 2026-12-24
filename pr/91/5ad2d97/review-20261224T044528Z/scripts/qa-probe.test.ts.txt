@@ -1,0 +1,251 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { Body, Controller, Logger, Module, Post } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { AnonymousActorsModule, startApp } from '../../../test/setup/app.js';
+import { Policy } from '../../common/policy.js';
+import { zodDto } from '../../common/zod-dto.js';
+import { HttpModule } from '../http/http.module.js';
+import { OpsModule } from './ops.module.js';
+
+const OUT = process.env.QA_PROBE_OUT ?? '/dev/null';
+const EMAIL = 'visitor.probe@example.org';
+const TOKEN = `tok_${'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'}`;
+const ADDRESS = '77 Probe Visitor Street';
+const SQL = `INSERT INTO orders (address, phone) VALUES ('${ADDRESS}', '0900 111 222')`;
+
+class Strict extends zodDto(z.strictObject({ email: z.email(), n: z.int() })) {}
+
+@Controller('probe')
+@Policy.public()
+class ProbeController {
+  @Post('message')
+  message(): never {
+    throw new Error(`lookup failed for ${EMAIL} with ${TOKEN}; query: ${SQL}`);
+  }
+
+  @Post('cause')
+  cause(): never {
+    throw new Error('wrapped', {
+      cause: { email: EMAIL, token: TOKEN, address: ADDRESS, inner: new Error(`inner ${EMAIL}`) },
+    });
+  }
+
+  @Post('prisma')
+  prisma(): never {
+    throw new Prisma.PrismaClientKnownRequestError(
+      `Raw query failed. Code: 23505. Message: duplicate key value violates unique constraint "users_email_key"\nDETAIL: Key (email)=(${EMAIL}) already exists; ${SQL}`,
+      { code: 'P2010', clientVersion: '7.10.1', meta: { email: EMAIL, address: ADDRESS } },
+    );
+  }
+
+  @Post('validation')
+  validation(@Body() body: Strict): unknown {
+    return body;
+  }
+
+  @Post('frame-shaped')
+  frameShaped(): never {
+    throw new Error(`bad input:\n    at ${EMAIL} (~/private-path/${TOKEN}.js:1:1)`);
+  }
+
+  @Post('object')
+  object(): never {
+    throw { email: EMAIL, token: TOKEN };
+  }
+
+  @Post('string-with-stack')
+  stringWithStack(): never {
+    throw `oops ${EMAIL}\n    at leak (~/private-path/x.js:2:3)`;
+  }
+}
+
+@Module({ controllers: [ProbeController] })
+class ProbeModule {}
+
+type Mode = 'ok' | 'hang' | { delayMs: number };
+function standIn(mode: Mode) {
+  const bodies: string[] = [];
+  const headers: Record<string, unknown>[] = [];
+  let open = 0;
+  let maxOpen = 0;
+  const server: Server = createServer((request, response) => {
+    open += 1;
+    maxOpen = Math.max(maxOpen, open);
+    response.on('close', () => (open -= 1));
+    let body = '';
+    request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+    request.on('end', () => {
+      bodies.push(body);
+      headers.push(request.headers);
+      if (mode === 'hang') return;
+      const delay = mode === 'ok' ? 0 : mode.delayMs;
+      setTimeout(() => response.end('{}'), delay);
+    });
+  });
+  return {
+    bodies,
+    headers,
+    stats: () => ({ received: bodies.length, maxOpen }),
+    listen: () =>
+      new Promise<number>((done) => {
+        server.listen(0, '127.0.0.1', () => done((server.address() as AddressInfo).port));
+      }),
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+async function boot(dsn: string | undefined) {
+  if (dsn === undefined) vi.stubEnv('SENTRY_DSN', undefined);
+  else vi.stubEnv('SENTRY_DSN', dsn);
+  return startApp({ imports: [OpsModule, HttpModule, AnonymousActorsModule, ProbeModule] });
+}
+
+const post = (baseUrl: string, path: string, body: unknown = {}) =>
+  fetch(`${baseUrl}/probe/${path}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      cookie: `poke_rt=${TOKEN}`,
+      authorization: `Bearer ${TOKEN}`,
+      'cf-connecting-ip': '203.0.113.9',
+    },
+    body: JSON.stringify(body),
+  });
+
+function record(name: string, value: unknown) {
+  appendFileSync(OUT, `${JSON.stringify({ name, value })}\n`);
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('QA probe', () => {
+  it('records every report body for each kind of error', async () => {
+    writeFileSync(OUT, '');
+    const sentry = standIn('ok');
+    const { app, baseUrl } = await boot(`http://probekey@127.0.0.1:${await sentry.listen()}/9`);
+    try {
+      for (const [path, body] of [
+        ['message', {}],
+        ['cause', {}],
+        ['prisma', {}],
+        ['validation', { email: 'not-an-email', n: 'x', extra: EMAIL }],
+        ['frame-shaped', {}],
+        ['object', {}],
+        ['string-with-stack', {}],
+      ] as const) {
+        const before = sentry.bodies.length;
+        const response = await post(baseUrl, path, body);
+        await sleep(300);
+        const sent = sentry.bodies.slice(before);
+        const probes = [EMAIL, 'visitor.probe', TOKEN, ADDRESS, 'INSERT INTO', '203.0.113.9'];
+        record(`kind:${path}`, {
+          status: response.status,
+          reports: sent.length,
+          events: sent.map((raw) => JSON.parse(raw.split('\n')[2] ?? '{}') as unknown),
+          leaks: [...probes, '/home/', 'private-path', 'Bearer', 'poke_rt'].filter((value) =>
+            sent.some((raw) => raw.includes(value)),
+          ),
+        });
+      }
+      record('request-headers', sentry.headers[0]);
+      record('envelope-lines', sentry.bodies[0]?.split('\n').slice(0, 2));
+    } finally {
+      await app.close();
+      sentry.close();
+    }
+  }, 60_000);
+
+  it.each([
+    ['percent', 'https://%@sentry.example.com/1'],
+    ['private-range', 'https://k@10.1.2.3/1'],
+    ['localhost-http', 'http://k@localhost:1/1'],
+    ['credentials', 'https://k:s@sentry.example.com/1'],
+    ['path-prefix', 'https://k@sentry.example.com/some/prefix/5'],
+    ['public-http', 'http://k@203.0.113.5/1'],
+  ])('DSN %s', async (name, dsn) => {
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    const real = globalThis.fetch;
+    const sent: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes('/probe/')) return real(input, init);
+      sent.push(url);
+      return new Response('{}');
+    });
+    let outcome: unknown;
+    try {
+      const { app, baseUrl } = await boot(dsn);
+      try {
+        await post(baseUrl, 'message');
+        await sleep(200);
+        outcome = { started: true, warned: warn.mock.calls.map((call) => call[0]), sentTo: sent };
+      } finally {
+        await app.close();
+      }
+    } catch (error) {
+      outcome = {
+        started: false,
+        error: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+      };
+    }
+    record(`dsn:${name}`, outcome);
+    expect(outcome).toBeDefined();
+  });
+
+  it('a storm of errors against a fast, a slow and a hanging endpoint', async () => {
+    for (const [name, mode, count, concurrency] of [
+      ['fast', 'ok', 500, 25],
+      ['slow-2s', { delayMs: 2000 }, 300, 25],
+      ['hang', 'hang', 2000, 50],
+    ] as const) {
+      const sentry = standIn(mode);
+      const { app, baseUrl } = await boot(`http://k@127.0.0.1:${await sentry.listen()}/1`);
+      try {
+        const heapBefore = process.memoryUsage().heapUsed;
+        const latencies: number[] = [];
+        const started = Date.now();
+        let next = 0;
+        await Promise.all(
+          Array.from({ length: concurrency }, async () => {
+            while (next < count) {
+              next += 1;
+              const t = performance.now();
+              await post(baseUrl, 'message');
+              latencies.push(performance.now() - t);
+            }
+          }),
+        );
+        const elapsed = Date.now() - started;
+        await sleep(500);
+        const atEnd = sentry.stats();
+        await sleep(5_600);
+        latencies.sort((a, b) => a - b);
+        record(`storm:${name}`, {
+          errors: count,
+          concurrency,
+          elapsedMs: elapsed,
+          requestsToSentryAtEnd: atEnd.received,
+          requestsToSentryAfter6s: sentry.stats().received,
+          maxOpenAtSentry: sentry.stats().maxOpen,
+          p50Ms: Math.round(latencies[Math.floor(latencies.length * 0.5)] ?? 0),
+          p95Ms: Math.round(latencies[Math.floor(latencies.length * 0.95)] ?? 0),
+          heapDeltaMb: Math.round((process.memoryUsage().heapUsed - heapBefore) / 1e5) / 10,
+        });
+      } finally {
+        await app.close();
+        sentry.close();
+      }
+    }
+  }, 180_000);
+});

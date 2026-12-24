@@ -1,0 +1,18 @@
+== cleanup and reset started together
+[1]-  Done                    ( $S/bin/clean infra/systemd/poke-life-job.sh cleanup > $S/out/c1.txt 2>&1; echo "cleanup rc=$?" >> $S/out/c1.txt )
+[2]+  Done                    ( $S/bin/clean infra/systemd/poke-life-job.sh reset > $S/out/r1.txt 2>&1; echo "reset rc=$?" >> $S/out/r1.txt )
+{"event":"sandbox_cleanup","cutoff":"2026-12-24T04:01:44.873Z","deleted":0}
+cleanup rc=0
+  orders: 373
+reset rc=0
+== cleanup and reset during a deploy of the same tag
+[1]   Done                    ( $S/bin/clean infra/deploy.sh local-qa91 > $S/out/d2.txt 2>&1; echo "deploy rc=$?" >> $S/out/d2.txt )
+[2]-  Done                    ( $S/bin/clean infra/systemd/poke-life-job.sh cleanup > $S/out/c2.txt 2>&1; echo "cleanup rc=$?" >> $S/out/c2.txt )
+[3]+  Done                    ( $S/bin/clean infra/systemd/poke-life-job.sh reset > $S/out/r2.txt 2>&1; echo "reset rc=$?" >> $S/out/r2.txt )
+deploy: local-qa91 is ready
+deploy rc=0
+{"event":"sandbox_cleanup","cutoff":"2026-12-24T04:01:55.538Z","deleted":1}
+cleanup rc=0
+  orders: 373
+reset rc=0
+readyz=200

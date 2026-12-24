@@ -1,0 +1,32 @@
+== again into poke_restore, no --force
+restore: about to write <scratch>/backups/poke-life/poke-2026-12-24T041925Z.dump into database poke_restore of compose project poke-life-rehearsal
+restore: database poke_restore holds 16 tables; pass --force to replace it
+rc=1
+== --force --database poke while the API runs
+restore: about to write <scratch>/backups/poke-life/poke-2026-12-24T041925Z.dump into database poke of compose project poke-life-rehearsal
+restore: the API is running on poke; stop it first: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml stop api
+rc=1
+== bad name
+restore: Poke is not a database name of lower-case letters, digits and _
+rc=1
+== --database with no value
+restore: usage: infra/restore.sh [--force] [--database <name>] <dump file>
+rc=1
+== not a dump, into a new scratch db
+restore: about to write <scratch>/backups/not-a-dump.dump into database poke_bad1 of compose project poke-life-rehearsal
+pg_restore: error: input file does not appear to be a valid archive (too short?)
+rc=1
+poke_bad1 exists=1 tables=0
+== truncated dump into a new scratch db
+restore: about to write <scratch>/backups/truncated.dump into database poke_bad2 of compose project poke-life-rehearsal
+pg_restore: error: could not read from input file: end of file
+rc=1
+poke_bad2 tables=16 orders=0 order_events=0 users=0
+== retry the truncated one into poke_bad2 without --force
+restore: about to write <scratch>/backups/truncated.dump into database poke_bad2 of compose project poke-life-rehearsal
+restore: database poke_bad2 holds 16 tables; pass --force to replace it
+rc=1
+== a dump that is empty is refused?
+restore: about to write <scratch>/backups/empty.dump into database poke_bad3 of compose project poke-life-rehearsal
+pg_restore: error: input file is too short (read 0, expected 5)
+rc=1

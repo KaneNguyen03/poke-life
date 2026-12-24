@@ -1,0 +1,26 @@
+{
+ "samples": 897,
+ "hitsBySecretIndex": [
+  0,
+  0,
+  0,
+  897,
+  0,
+  0
+ ],
+ "argv": [
+  "SECRET#3 in: /bin/bash",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d poke -q -v ON_ERROR_STOP=1",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE \"poke_restore\"",
+  "sh <scratch>/clone/scripts/docker.sh compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml exec -T db pg_restore -U poke -d poke_restore --no-owner --exit-on-error",
+  "node <scratch>/clone/scripts/dev-env.mjs --export compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml exec -T db pg_restore -U poke -d poke_restore --no-owner --exit-on-error",
+  "docker compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml exec -T db pg_restore -U poke -d poke_restore --no-owner --exit-on-error",
+  "/usr/libexec/docker/cli-plugins/docker-compose compose -p poke-life-rehearsal -f <scratch>/clone/infra/compose.prod.yml exec -T db pg_restore -U poke -d poke_restore --no-owner --exit-on-error",
+  "/usr/lib/postgresql/17/bin/pg_restore -U poke -d poke_restore --no-owner --exit-on-error",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d poke_restore -v ON_ERROR_STOP=1 -qtA -c SELECT count(*) FROM payments",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d poke_restore -v ON_ERROR_STOP=1 -qtA -c SELECT count(*) FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.address LIKE 'writer %'",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d poke_restore -v ON_ERROR_STOP=1 -qtA -c SELECT count(*) FROM orders o WHERE NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id)",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d poke_restore -v ON_ERROR_STOP=1 -qtA -c SELECT max(substring(address from 8)::int) FROM orders WHERE address LIKE 'writer %'",
+  "/usr/lib/postgresql/17/bin/psql -U poke -d poke_restore -v ON_ERROR_STOP=1 -qtA -c SELECT max(substring(address from 8)::int) - count(*) FROM orders WHERE address LIKE 'writer %'"
+ ]
+}
