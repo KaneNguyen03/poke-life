@@ -467,6 +467,53 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
       );
       assert.equal(currentOf(dir), 'v9.9.8\n');
     });
+
+  it('restores the previous tag, and says so, on SIGTERM during the migration', async () => {
+    const dir = checkout();
+    writeFileSync(join(dir, 'infra/.env'), envWith({}));
+    writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+    const run = interruptible(dir, 'v9.9.9', {
+      STAND_IN_SLOW: 'run:deploy@v9.9.9',
+      STAND_IN_SLOW_MS: '60000',
+    });
+    assert.ok(await until(() => callsOf(dir).includes('ready run:deploy@v9.9.9')));
+    process.kill(run.group, 'SIGTERM');
+    const { code, stderr } = await run.exited;
+    assert.equal(code, 1);
+    assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGTERM; restoring v9\.9\.8$/m);
+    assert.equal(
+      callsOf(dir).at(-1),
+      REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
+    );
+    assert.equal(currentOf(dir), 'v9.9.8\n');
+  });
+
+  for (const [step, call] of [
+    ['the pull', 'pull:api@v9.9.9'],
+    ['the database start', 'up:db@-'],
+  ])
+    it(`names SIGINT during ${step}, and restores the previous tag, also when it started with SIGINT ignored`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+      const run = interruptible(
+        dir,
+        'v9.9.9',
+        { STAND_IN_SLOW: call, STAND_IN_SLOW_MS: '60000' },
+        { intIgnored: true },
+      );
+      assert.ok(await until(() => callsOf(dir).includes(`ready ${call}`)));
+      process.kill(run.group, 'SIGINT');
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGINT; restoring v9\.9\.8$/m);
+      assert.ok(!callsOf(dir).some((c) => c.includes('prisma migrate deploy')));
+      assert.equal(
+        callsOf(dir).at(-1),
+        REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
+      );
+      assert.equal(currentOf(dir), 'v9.9.8\n');
+    });
 });
 
 describe('infra/deploy.sh runs one at a time in a checkout', () => {
