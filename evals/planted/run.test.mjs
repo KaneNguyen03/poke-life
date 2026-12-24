@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './db-scope.mjs';
-import { parsePatch, readCases, REDEFINABLE } from './lib.mjs';
+import { parsePatch, readCases, REDEFINABLE, TIERS } from './lib.mjs';
 
 const runner = join(dirname(fileURLToPath(import.meta.url)), 'run.mjs');
 const dbScope = join(dirname(fileURLToPath(import.meta.url)), 'db-scope.mjs');
@@ -54,6 +54,9 @@ import { resolve } from 'node:path';
 const root = realpathSync(resolve(import.meta.dirname, '..'));
 const values = {
   DATABASE_URL: process.env.DATABASE_URL || 'toy-db-for:' + root,
+  PORT: process.env.PORT || 'toy-api-for:' + root,
+  POKE_WEB_PORT: process.env.POKE_WEB_PORT || 'toy-web-for:' + root,
+  WEB_ORIGINS: process.env.WEB_ORIGINS || 'toy-origins-for:' + root,
   POKE_DB_PROJECT: 'toy',
   POKE_DB_VOLUME: 'toy',
   POKE_DB_NAME: 'toy',
@@ -84,6 +87,11 @@ function writeCase(casesDir, id, { check, catches, patch, defect = id, tier }) {
   writeFileSync(join(casesDir, id, 'case.json'), `${JSON.stringify(c, null, 2)}\n`);
   writeFileSync(join(casesDir, id, 'defect.patch'), patch);
 }
+
+const ASIDE = 'v1';
+const BROWSER_FAILS = `{ echo '  1) [chromium] › toy.spec.ts:3:5 › limits › topping is 5'; echo '  1 failed'; exit 1; }`;
+const BROWSER_CATCHES =
+  '^\\s+1\\) \\[chromium\\] › toy\\.spec\\.ts:\\d+:\\d+ › limits › topping is 5';
 
 function toyRepo() {
   const dir = realpathSync(mkdtempSync(join(scratch, 'toy-')));
@@ -139,25 +147,25 @@ function toyRepo() {
     check: `grep -qx topping=6 src/limits.txt && sleep 30; ${CHECK_TOPPING}`,
     catches: '× limits > topping is 5',
     patch: topping,
-    tier: 'slow',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-wip', {
     check: CHECK_WIP,
     catches: '× limits > topping is 5',
     patch: topping,
-    tier: 'wip',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-dup', {
     check: CHECK_DUP,
     catches: '× dup x=1 changed',
     patch: patchFor(dir, 'src/dup.txt', 'b\nx=1', 'b\nx=2'),
-    tier: 'dup',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-indent', {
     check: CHECK_INDENT,
     catches: '× indented topping is 5',
     patch: topping,
-    tier: 'indent',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-db', {
     check: `test "$DATABASE_URL" = 'toy-db-for:${dir}' || { echo "wrong database: $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
@@ -169,13 +177,34 @@ function toyRepo() {
     check: `f=src/limits.txt; [ -f "$f" ] || f=src/moved/limits.txt; grep -qx 'topping=5' "$f" || { echo '× moved topping is 5'; exit 1; }`,
     catches: '× moved topping is 5',
     patch: topping,
-    tier: 'move',
+    tier: ASIDE,
   });
   writeCase(cases, 'p1-nodb', {
     check: `[ -z "$DATABASE_URL" ] || { echo "a check outside the db tier got $DATABASE_URL"; exit 1; }; ${CHECK_TOPPING}`,
     catches: '× limits > topping is 5',
     patch: topping,
-    tier: 'nodb',
+    tier: ASIDE,
+  });
+  writeCase(cases, 'p1-e2e', {
+    check:
+      `for v in "DATABASE_URL=toy-db-for" "PORT=toy-api-for" "POKE_WEB_PORT=toy-web-for" "WEB_ORIGINS=toy-origins-for"; do ` +
+      `[ "$(printenv "\${v%%=*}")" = "\${v#*=}:${dir}" ] || { echo "not the checkout's \${v%%=*}"; exit 1; }; done; ` +
+      `grep -qx 'topping=5' src/limits.txt && echo '  1 passed (1.0s)' || ${BROWSER_FAILS}`,
+    catches: BROWSER_CATCHES,
+    patch: topping,
+    tier: 'e2e',
+  });
+  writeCase(cases, 'p1-e2e-two-tests', {
+    check: `grep -qx 'topping=5' src/limits.txt && echo '  2 passed (2.0s)' || ${BROWSER_FAILS}`,
+    catches: BROWSER_CATCHES,
+    patch: topping,
+    tier: 'e2e',
+  });
+  writeCase(cases, 'p1-hangs', {
+    check: `[ -e src/hang ] && sleep 30; grep -qx topping=6 src/limits.txt && { echo '× limits > topping is 5'; sleep 30; exit 1; }; ${CHECK_TOPPING}`,
+    catches: '× limits > topping is 5',
+    patch: topping,
+    tier: ASIDE,
   });
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'cases');
@@ -185,7 +214,7 @@ function toyRepo() {
 
 const runnerEnv = (runTmp) => {
   const env = { ...process.env, TMPDIR: runTmp };
-  delete env.DATABASE_URL;
+  for (const name of ['DATABASE_URL', 'PORT', 'POKE_WEB_PORT', 'WEB_ORIGINS']) delete env[name];
   return env;
 };
 const run = (toy, ...args) => {
@@ -197,9 +226,10 @@ const run = (toy, ...args) => {
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const label = (out, id) =>
-  new RegExp(`^(CAUGHT|SURVIVED|STALE|FAILED_OTHERWISE|BASELINE_FAILS)\\s+${id}\\b`, 'm').exec(
-    out,
-  )?.[1];
+  new RegExp(
+    `^(CAUGHT|SURVIVED|STALE|FAILED_OTHERWISE|BASELINE_FAILS|TIMED_OUT)\\s+${id}\\b`,
+    'm',
+  ).exec(out)?.[1];
 const clean = (dir) => git(dir, 'status', '--porcelain', '--untracked-files=all');
 const worktrees = (dir) => git(dir, 'worktree', 'list').trim().split('\n').length;
 const leftInTmp = (toy) => readdirSync(toy.runTmp);
@@ -250,6 +280,7 @@ test('each outcome gets its label and exit code, the tree is untouched, nothing 
   assert.equal(r.status, 1, r.out);
   assert.equal(label(r.out, 'p1-caught-next'), 'CAUGHT', r.out);
   assert.match(r.out, /2\/6 caught, 4 problems/, r.out);
+  assert.doesNotMatch(r.out, /p1-db|p1-e2e/, 'tier pr runs no case of tier db or e2e');
   assert.equal(clean(toy.dir), '');
   assert.equal(worktrees(toy.dir), 1, 'the temporary worktree is removed');
   assert.deepEqual(leftInTmp(toy), []);
@@ -286,6 +317,75 @@ test('db-tier checks get the checkout’s own database, not one derived from the
   assert.equal(r.status, 0, r.out);
   const n = run(toy, '--only', 'p1-nodb');
   assert.equal(label(n.out, 'p1-nodb'), 'CAUGHT', n.out);
+});
+
+test('e2e-tier checks get the checkout’s database and ports, not ones derived from the worktree path', () => {
+  const toy = toyRepo();
+  const r = run(toy, '--tier', 'e2e', '--only', 'p1-e2e');
+  assert.equal(label(r.out, 'p1-e2e'), 'CAUGHT', r.out);
+  assert.equal(r.status, 0, r.out);
+});
+
+test('an e2e case’s check runs the one test it names: a baseline that runs two is BASELINE_FAILS', () => {
+  const toy = toyRepo();
+  const r = run(toy, '--only', 'p1-e2e-two-tests');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /BASELINE_FAILS p1-e2e-two-tests: its check ran 2 tests on the clean tree/);
+});
+
+test('a check that runs past --timeout is TIMED_OUT with the case’s id, even when its output names the test', () => {
+  const toy = toyRepo();
+  let r = run(toy, '--only', 'p1-hangs', '--timeout', '3');
+  assert.equal(r.status, 1, r.out);
+  assert.equal(label(r.out, 'p1-hangs'), 'TIMED_OUT', r.out);
+  assert.match(
+    r.out,
+    /p1-hangs: its check ran past the budget of 3 s \(--timeout\) and was stopped/,
+  );
+  assert.match(r.out, /problem: p1-hangs TIMED_OUT its check ran past the budget of 3 s/);
+  writeFileSync(join(toy.dir, 'src/hang'), '');
+  git(toy.dir, 'add', 'src/hang');
+  git(toy.dir, 'commit', '-qm', 'hang');
+  r = run(toy, '--only', 'p1-hangs', '--timeout', '3');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /baseline TIMED_OUT/);
+  assert.match(
+    r.out,
+    /BASELINE_FAILS p1-hangs: it ran past the budget of 3 s \(--timeout\) on the clean tree/,
+  );
+  assert.equal(clean(toy.dir), '');
+  assert.deepEqual(leftInTmp(toy), []);
+});
+
+test('a case of a tier the runner does not know is an error in every run, never a case that no job runs', () => {
+  const toy = toyRepo();
+  const pr = prOnBase(toy);
+  writeCase(toy.cases, 'p1-nightly', {
+    check: CHECK_TOPPING,
+    catches: '× limits > topping is 5',
+    patch: readFileSync(join(toy.cases, 'p1-caught/defect.patch'), 'utf8'),
+    tier: 'nightly',
+  });
+  pr.commit();
+  const unknown = /p1-nightly\/case\.json: tier "nightly" is not one of pr, db, v1, e2e/;
+  for (const args of [[], ['--tier', 'e2e'], ['--only', 'p1-caught']]) {
+    const r = run(toy, ...args);
+    assert.equal(r.status, 2, `${args.join(' ')}: ${r.out}`);
+    assert.match(r.out, unknown, args.join(' '));
+  }
+  const judged = pr.judge('--tier', 'pr');
+  assert.equal(judged.status, 2, judged.out);
+  assert.match(judged.out, unknown);
+  const tier = run(toy, '--tier', 'nightly');
+  assert.equal(tier.status, 2, tier.out);
+  assert.match(tier.out, /--tier nightly: the tiers are pr, db, v1, e2e/);
+});
+
+test('every case of the dataset is of a tier the runner knows', () => {
+  const unknown = [...readCases(join(repoRoot, 'evals/planted/cases')).values()]
+    .filter((c) => !TIERS.includes(c.tier ?? 'pr'))
+    .map((c) => `${c.id}: ${String(c.tier)}`);
+  assert.deepEqual(unknown, [], `tiers the runner does not know (${TIERS.join(', ')})`);
 });
 
 test('a moved defect applies 3-way, then by its lines with the most context that is unique', () => {
@@ -626,7 +726,15 @@ test('the optional v1 field is part of a case: absent equals absent, a change is
 async function startSlow(toy) {
   const child = spawn(
     process.execPath,
-    [runner, '--root', toy.dir, '--cases', join(toy.dir, 'evals/planted/cases'), '--tier', 'slow'],
+    [
+      runner,
+      '--root',
+      toy.dir,
+      '--cases',
+      join(toy.dir, 'evals/planted/cases'),
+      '--only',
+      'p1-slow',
+    ],
     { cwd: toy.dir, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: runnerEnv(toy.runTmp) },
   );
   let out = '';

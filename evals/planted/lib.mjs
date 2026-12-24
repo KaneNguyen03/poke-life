@@ -31,6 +31,12 @@ const tryGit = (cwd, ...args) => {
 
 export const REDEFINABLE = (path) => path.startsWith('evals/planted/') || path.endsWith('.md');
 
+export const TIERS = ['pr', 'db', 'v1', 'e2e'];
+export const TIER_VALUES = {
+  db: ['DATABASE_URL'],
+  e2e: ['DATABASE_URL', 'PORT', 'POKE_WEB_PORT', 'WEB_ORIGINS'],
+};
+
 export const DEFINITION = ['source', 'defect', 'check', 'tier', 'v1'];
 export const definitionOf = (c) =>
   JSON.stringify(Object.fromEntries(DEFINITION.map((k) => [k, c[k] ?? null])));
@@ -348,15 +354,16 @@ const hasRepoLink = (dir, root) =>
     return lstatSync(p).isSymbolicLink() && intoRepo(p, root);
   });
 
-export function checkoutDatabase(root) {
+export function checkoutValues(root, names) {
   const devEnv = join(root, 'scripts/dev-env.mjs');
   if (!existsSync(devEnv)) return {};
-  const url = execFileSync(process.execPath, [devEnv, '--get', 'DATABASE_URL'], {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
-  return url ? { DATABASE_URL: url } : {};
+  const get = (name) =>
+    execFileSync(process.execPath, [devEnv, '--get', name], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  return Object.fromEntries(names.map((name) => [name, get(name)]).filter(([, value]) => value));
 }
 
 export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {}, env = {} } = {}) {
@@ -371,11 +378,20 @@ export function runCheck(command, cwd, { timeout = 240_000, onChild = () => {}, 
     let output = '';
     child.stdout.on('data', (d) => (output += d));
     child.stderr.on('data', (d) => (output += d));
-    const timer = setTimeout(() => killGroup(child), timeout);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killGroup(child);
+    }, timeout);
     child.on('close', (code, signal) => {
       clearTimeout(timer);
       onChild(null);
-      done({ status: code ?? (signal ? 124 : 1), output, seconds: (Date.now() - t) / 1000 });
+      done({
+        status: code ?? (signal ? 124 : 1),
+        output,
+        seconds: (Date.now() - t) / 1000,
+        timedOut,
+      });
     });
   });
 }
