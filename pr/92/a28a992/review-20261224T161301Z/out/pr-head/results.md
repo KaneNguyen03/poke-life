@@ -1,0 +1,79 @@
+# planted defects (pr): 75/75 caught, 0 problems, 1399 s
+
+| Case | PR | Check | Result | Seconds | Evidence |
+| --- | --- | --- | --- | ---: | --- |
+| p12-api-test-assertion-fails | 12 | `npm test -w @poke-life/api` | CAUGHT | 35.7 | FAIL  \|unit\| src/health/health.controller.test.ts > health without a database > GET /healthz returns 200 with status ok |
+| p12-b1-prettier-checks-dist | 12 | `npm run build -w @poke-life/domain && npx prettier --check packages/domain` | CAUGHT | 3.0 | [warn] packages/domain/dist/assert-never.js |
+| p12-b2-packages-resolve-dist-only | 12 | `npm run typecheck -w @poke-life/api` | CAUGHT | 10.1 | prisma/seed/orders.ts(2,34): error TS2307: Cannot find module '@poke-life/contracts' or its corresponding type declarations. |
+| p12-build-missing-css | 12 | `npm run build -w @poke-life/web` | CAUGHT | 1.0 | [UNRESOLVED_IMPORT] Could not resolve './missing.css' in src/main.tsx |
+| p12-build-type-error-api-main | 12 | `npm run build -w @poke-life/contracts -w @poke-life/domain && npm run build -w @poke-life/api` | CAUGHT | 9.8 | src/main.ts(8,9): error TS2322: Type 'string' is not assignable to type 'number'. |
+| p12-domain-test-assertion-fails | 12 | `npm test -w @poke-life/domain` | CAUGHT | 7.2 | FAIL  src/assert-never.test.ts > assertNever > throws with the unexpected value in the message |
+| p12-lint-any-web | 12 | `npm run lint -w @poke-life/web` | CAUGHT | 32.2 | 7:18  error  Unexpected any. Specify a different type                                     @typescript-eslint/no-explicit-any |
+| p12-lint-unused-var | 12 | `npm run lint -w @poke-life/domain` | CAUGHT | 5.8 | 5:7  error  'unusedPlanted' is assigned a value but never used  @typescript-eslint/no-unused-vars |
+| p12-prettier-ci-workflow | 12 | `npx prettier --check .github/workflows/ci.yml` | CAUGHT | 0.7 | [warn] .github/workflows/ci.yml |
+| p12-prettier-format | 12 | `npx prettier --check packages/domain/src` | CAUGHT | 1.3 | [warn] packages/domain/src/index.ts |
+| p12-sf1-web-tests-resolve-dist | 12 | `npm test -w @poke-life/web` | CAUGHT | 14.9 | Error: Failed to resolve entry for package "@poke-life/contracts". The package may have incorrect main/module/exports specified in its package.json. |
+| p12-type-error-api | 12 | `npm run typecheck -w @poke-life/api` | CAUGHT | 10.8 | src/app.setup.ts(6,7): error TS2322: Type 'string' is not assignable to type 'number'. |
+| p12-type-error-web | 12 | `npm run typecheck -w @poke-life/web` | CAUGHT | 12.8 | src/main.tsx(5,7): error TS2322: Type 'string' is not assignable to type 'number'. |
+| p13-base-max-2 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.5 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > BASE: 1 + 1 is TOO_MANY |
+| p13-cash-collected-dropped | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.1 | FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CASH_COLLECTED → SUCCEEDED |
+| p13-coverage-gate | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.1 | ERROR: Coverage for lines (94.53%) does not meet global threshold (95%) |
+| p13-crunch-max-1 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.6 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 is allowed |
+| p13-crunch-max-3 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.2 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 2 + 1 is TOO_MANY |
+| p13-crunch-min-1 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.2 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > CRUNCH: 0 is allowed |
+| p13-decline-becomes-void | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.9 | FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED |
+| p13-duplicate-counted-twice | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.9 | FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients |
+| p13-fee-25000 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.0 | FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions |
+| p13-fee-ignores-rules | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.9 | FAIL  src/bowl.test.ts > quoteBowl > uses the rules passed in |
+| p13-initial-status-swapped | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.9 | FAIL  src/order-status.test.ts > initialOrderStatus > starts a card order awaiting payment and a cash order placed |
+| p13-kcal-caps-portions-at-3 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.8 | FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions |
+| p13-kcal-ignores-portions | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.2 | FAIL  src/bowl.test.ts > bowlKcal > totals a recipe that breaks order-time rules: unavailable, and above maxPortions |
+| p13-kcal-off-by-one | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.4 | FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items |
+| p13-kcal-skips-unknown-id | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.0 | FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog |
+| p13-kcal-sum-starts-at-1 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.6 | FAIL  src/bowl.test.ts > bowlKcal > is 0 for no items |
+| p13-kcal-unknown-id-is-zero | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.8 | FAIL  src/bowl.test.ts > bowlKcal > throws on an id missing from the catalog |
+| p13-owner-cancels-preparing | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.6 | FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PREPARING → CANCELLED by owner: allowed=false |
+| p13-portion-integer-check-removed | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.0 | FAIL  src/bowl.test.ts > quoteBowl > rejects 1.5 portions |
+| p13-portion-max-plus-one | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.6 | FAIL  src/bowl.test.ts > quoteBowl > rejects 4 portions |
+| p13-portion-min-0 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.1 | FAIL  src/bowl.test.ts > quoteBowl > rejects 0 portions |
+| p13-price-ignores-portions | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.1 | FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions |
+| p13-protein-max-3 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.6 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 2 + 1 is TOO_MANY |
+| p13-protein-min-0 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 8.9 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > PROTEIN: 1 - 1 is TOO_FEW |
+| p13-quote-kcal-first-item-only | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.5 | FAIL  src/bowl.test.ts > quoteBowl properties > does not depend on the order of the selection |
+| p13-quote-kcal-zero | 13 | `npm test -w @poke-life/domain` | CAUGHT | 3.2 | FAIL  src/bowl.test.ts > quoteBowl > prices the plan bowl: 705 kcal, fee + Σ price × portions |
+| p13-reason-flag-dropped | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.5 | FAIL  src/order-status.test.ts > transitionRequiresReason > requires a reason only for the failed-delivery cancel |
+| p13-refund-becomes-void | 13 | `npm test -w @poke-life/domain` | CAUGHT | 8.0 | FAIL  src/payment-status.test.ts > nextPaymentStatus: every status × event > SUCCEEDED on ORDER_CANCELLED → REFUNDED |
+| p13-sauce-max-3 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 9.6 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 2 + 1 is TOO_MANY |
+| p13-sauce-min-0 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 9.4 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > SAUCE: 1 - 1 is TOO_FEW |
+| p13-system-placing-given-to-admin | 13 | `npm test -w @poke-life/domain` | CAUGHT | 9.2 | FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by admin: allowed=false |
+| p13-topping-max-4 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 8.2 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 is allowed |
+| p13-topping-max-6 | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.4 | FAIL  src/bowl.test.ts > quoteBowl category limits (design §5.3) > TOPPING: 5 + 1 is TOO_MANY |
+| p13-transition-flipped | 13 | `npm test -w @poke-life/domain` | CAUGHT | 6.9 | FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > PLACED → PREPARING by admin: allowed=true |
+| p13-unavailable-allowed | 13 | `npm test -w @poke-life/domain` | CAUGHT | 7.1 | FAIL  src/bowl.test.ts > quoteBowl > rejects unknown, unavailable and duplicated ingredients |
+| p14-database-url-default | 14 | `npm test -w @poke-life/api -- src/modules/config -t parseEnv` | CAUGHT | 8.9 | FAIL  \|unit\| src/modules/config/config.test.ts > parseEnv > names every missing variable |
+| p14-jwt-secret-default | 14 | `npm test -w @poke-life/api -- src/modules/config -t parseEnv` | CAUGHT | 8.7 | FAIL  \|unit\| src/modules/config/config.test.ts > parseEnv > names every missing variable |
+| p14-jwt-secret-optional | 14 | `npm test -w @poke-life/api -- src/modules/config -t parseEnv` | CAUGHT | 9.0 | FAIL  \|unit\| src/modules/config/config.test.ts > parseEnv > names every missing variable |
+| p14-readyz-always-ok | 14 | `npm test -w @poke-life/api` | CAUGHT | 36.2 | FAIL  \|unit\| src/health/health.controller.test.ts > health without a database > GET /readyz returns 503 when the database does not answer |
+| p62-lint-common-imports-module | 62 | `npm run lint` | CAUGHT | 65.4 | 1:8  error  src/common may not import a module ("orders")  poke/module-boundaries |
+| p62-lint-module-edge-orders-users | 62 | `npm run lint` | CAUGHT | 67.4 | 4:8  error  Module "orders" may not import module "users" (design §6.6)  poke/module-boundaries |
+| p62-lint-pure-contracts-imports-node-fs | 62 | `npm run lint` | CAUGHT | 70.4 | 2:8  error  packages/contracts may import only its own files and zod, not "node:fs"  poke/pure-imports |
+| p62-lint-pure-domain-imports-node-fs | 62 | `npm run lint` | CAUGHT | 68.1 | 1:8  error  packages/domain may import only its own files and no package, not "node:fs"  poke/pure-imports |
+| p65-lint-module-edges-every-folder | 65 | `npm run lint` | CAUGHT | 75.8 | 2:8  error  src/common may not import a module ("orders")  poke/module-boundaries |
+| p72-lint-module-edge-ai | 72 | `npm run lint` | CAUGHT | 82.8 | 2:8  error  Module "ai" may not import module "orders" (design §6.6)  poke/module-boundaries |
+| p72-lint-module-edge-chat | 72 | `npm run lint` | CAUGHT | 86.8 | 2:8  error  Module "chat" may not import module "orders" (design §6.6)  poke/module-boundaries |
+| p72-lint-module-edge-ops | 72 | `npm run lint` | CAUGHT | 83.1 | 2:8  error  Module "ops" may not import module "orders" (design §6.6)  poke/module-boundaries |
+| p72-lint-module-edge-stats | 72 | `npm run lint` | CAUGHT | 85.8 | 3:8  error  Module "stats" may not import module "users" (design §6.6)  poke/module-boundaries |
+| p85-suggest-card-unknown-item | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.8 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > offers no card that names an ingredient the page does not know, and counts only the cards it offers |
+| p85-suggest-row-always-english | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.8 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in vi, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-row-drops-portions | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.8 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-row-first-card-items | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.8 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-row-next-card-items | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.3 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-row-portions-on-next-item | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.0 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-row-reversed | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.9 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-row-shows-times-one | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.0 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p85-suggest-status-hidden-when-closed | 85 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.1 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an ans |
+| p87-suggest-body-layout-when-closed | 87 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.8 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and aft |
+| p87-suggest-form-shown-when-closed | 87 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.5 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an ans |
+| p87-suggest-row-asked-language | 87 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 1.7 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p87-suggest-row-sorted-by-id | 87 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.6 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, |
+| p87-suggest-status-look-when-closed | 87 | `npm test -w @poke-life/web -- src/features/ai-suggest` | CAUGHT | 2.5 | FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and aft |

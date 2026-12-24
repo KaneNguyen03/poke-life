@@ -1,0 +1,67 @@
+
+> @poke-life/web@0.0.0 test
+> vitest run src/features/ai-suggest
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/web
+
+(node:846004) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/features/ai-suggest/SuggestPanel.test.tsx (27 tests | 2 failed) 199ms
+   ❯ the suggestions panel (27)
+     × says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an answer that arrives then is said 13ms
+     × shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and after an answer 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an answer that arrives then is said
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/features/ai-suggest/SuggestPanel.test.tsx:290:54
+    288|     expect(statusOf(panel({ answer: { kind: 'loading' } }))).toEqual([…
+    289|     expect(statusOf(closed)).toEqual(['Suggestions for 700\u00a0kcal: …
+    290|     expect(insideHidden(closed, '<p role="status"')).toBe(false);
+       |                                                      ^
+    291|     expect(closed).toMatch(/aria-expanded="false"[^>]*>Suggest bowls f…
+    292|     expect(closed).toMatch(/<form hidden=""/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and after an answer
+AssertionError: expected '<section data-testid="ai-suggest" cla…' to match /aria-controls="([^"]+)".*<div id="\1…/s
+
+- Expected:
+/aria-controls="([^"]+)".*<div id="\1" class="contents">/s
+
++ Received:
+"<section data-testid=\"ai-suggest\" class=\"@container flex flex-col gap-4 wrap-break-word\"><div class=\"rounded-xl bg-surface-muted flex flex-col gap-4 p-5 @max-xs:p-2.5 lg:p-7\"><h2 class=\"text-xl\">Bowls for your calorie target</h2><p class=\"max-w-(--container-prose) text-muted\">Choose a calorie target and a diet, and get up to three bowls you can load into the builder.</p><button type=\"button\" aria-expanded=\"false\" aria-controls=\"_R_0_-body\" data-action=\"toggle-suggest\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted icon-before icon-plus flex-wrap justify-center text-center @max-xs:px-3 @max-xs:text-sm self-start pl-4\">Suggest bowls for my target</button><div id=\"_R_0_-body\" hidden=\"\" class=\"flex flex-col gap-5\"><form hidden=\"\" class=\"flex flex-col gap-4\"><div class=\"flex max-w-(--container-prose) flex-col gap-1\"><label for=\"_R_0_-slider\" class=\"text-sm font-medium\">Calorie target</label><div class=\"flex flex-wrap items-center gap-x-4\"><input id=\"_R_0_-slider\" type=\"range\" min=\"300\" max=\"1200\" step=\"25\" aria-valuetext=\"700 kcal\" style=\"--filled:44.44444444444444%\" class=\"h-11 min-w-0 grow basis-48 cursor-pointer appearance-none bg-transparent [&amp;::-webkit-slider-runnable-track]:h-1.5 [&amp;::-webkit-slider-runnable-track]:rounded-full [&amp;::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-brand)_var(--filled),var(--color-line-strong)_var(--filled))] [&amp;::-webkit-slider-thumb]:-mt-2.25 [&amp;::-webkit-slider-thumb]:size-6 [&amp;::-webkit-slider-thumb]:appearance-none [&amp;::-webkit-slider-thumb]:rounded-full [&amp;::-webkit-slider-thumb]:border-2 [&amp;::-webkit-slider-thumb]:border-surface [&amp;::-webkit-slider-thumb]:bg-brand [&amp;::-webkit-slider-thumb]:shadow-(--shadow-sm) [&amp;::-moz-range-track]:h-1.5 [&amp;::-moz-range-track]:rounded-full [&amp;::-moz-range-track]:bg-line-strong [&amp;::-moz-range-progress]:h-1.5 [&amp;::-moz-range-progress]:rounded-full [&amp;::-moz-range-progress]:bg-brand [&amp;::-moz-range-thumb]:size-6 [&amp;::-moz-range-thumb]:rounded-full [&amp;::-moz-range-thumb]:border-2 [&amp;::-moz-range-thumb]:border-surface [&amp;::-moz-range-thumb]:bg-brand\" value=\"700\"/><span data-field=\"target\" class=\"font-semibold whitespace-nowrap tabular-nums\">700 kcal</span></div></div><fieldset class=\"flex flex-col gap-2\"><legend class=\"text-sm font-medium\">Diet</legend><div class=\"flex flex-wrap gap-2\"><button type=\"button\" aria-pressed=\"false\" data-diet=\"vegetarian\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted icon-before icon-plus flex-wrap justify-center text-center @max-xs:px-3 @max-xs:text-sm pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft\">Vegetarian</button><button type=\"button\" aria-pressed=\"false\" data-diet=\"vegan\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted icon-before icon-plus flex-wrap justify-center text-center @max-xs:px-3 @max-xs:text-sm pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft\">Vegan</button><button type=\"button\" aria-pressed=\"false\" data-diet=\"no-seafood\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-line-strong bg-surface px-5 text-sm text-ink can-hover:bg-surface-muted icon-before icon-plus flex-wrap justify-center text-center @max-xs:px-3 @max-xs:text-sm pl-4 aria-pressed:border-brand aria-pressed:bg-brand-soft\">No seafood</button></div></fieldset><button type=\"submit\" data-action=\"ask\" class=\"motion-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border-brand bg-surface px-5.5 text-base text-brand-strong can-hover:bg-canvas icon-after icon-arrow flex-wrap justify-center text-center @max-xs:px-3 @max-xs:text-sm self-start\">Show suggestions</button></form><p role=\"status\" data-answer=\"none\" class=\"sr-only\"></p></div></div></section>"
+
+ ❯ src/features/ai-suggest/SuggestPanel.test.tsx:304:22
+    302|       const closed = panel({ open: false, answer });
+    303|
+    304|       expect(closed).toMatch(/aria-controls="([^"]+)".*<div id="\1" cl…
+       |                      ^
+    305|       expect(closed).toMatch(/<p role="status" data-answer="\w+" class…
+    306|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 25 passed (27)
+   Start at  15:41:10
+   Duration  1.27s (import 53%, tests 28%, transform 18%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/web
+npm error workspace @poke-life/web@0.0.0
+npm error location <run-dir>/tree/apps/web
+npm error command failed
+npm error command sh -c vitest run src/features/ai-suggest

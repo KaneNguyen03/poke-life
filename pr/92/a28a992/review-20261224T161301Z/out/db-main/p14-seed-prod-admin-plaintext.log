@@ -1,0 +1,45 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int prisma/seed
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| prisma/seed/seed.int.test.ts (5 tests | 1 failed) 2571ms
+   ❯ seed, prod profile (1)
+     × creates the catalog and the real admin, and no @dev.poke users 237ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| prisma/seed/seed.int.test.ts > seed, prod profile > creates the catalog and the real admin, and no @dev.poke users
+AssertionError: expected 'test-password-2' to match /^\$argon2id\$/
+
+- Expected:
+/^\$argon2id\$/
+
++ Received:
+"test-password-2"
+
+ ❯ prisma/seed/seed.int.test.ts:82:32
+     80|     const admin = await db.prisma.user.findUniqueOrThrow({ where: { em…
+     81|     expect(admin.role).toBe('ADMIN');
+     82|     expect(admin.passwordHash).toMatch(/^\$argon2id\$/);
+       |                                ^
+     83|   });
+     84| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 10 passed (11)
+   Start at  14:53:35
+   Duration  15.36s (tests 96%, import 3%, transform 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int prisma/seed

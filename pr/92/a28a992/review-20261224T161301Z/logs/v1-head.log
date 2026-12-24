@@ -1,0 +1,26 @@
+baseline pass (6.2 s): cd packages/domain && npx vitest run --passWithNoTests
+baseline pass (2.4 s): npm test -w @poke-life/web -- src/features/checkout/order-body.test.ts --passWithNoTests
+baseline pass (0.1 s): node scripts/guards/v1-checks.mjs
+baseline pass (0.1 s): node scripts/guards/no-exists-only-tests.mjs
+baseline pass (16.0 s): npm test -w @poke-life/api -- src/modules/http --passWithNoTests
+baseline pass (18.6 s): npm test -w @poke-life/api -- src/modules/config --passWithNoTests
+CAUGHT   v1-c1-kcal-ignores-portions (unit, exit 1, 4.4 s) FAIL  src/bowl.test.ts > quoteBowl properties > a valid selection has no violations, and kcal = Σ kcalPerPortion × portions [v1:C1]
+CAUGHT   v1-c2-custom-bowl-dropped (unit, exit 1, 1.9 s) FAIL  src/features/checkout/order-body.test.ts > the order body > sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2]
+CAUGHT   v1-c5-custom-bowl-product (defect-register, exit 1, 0.1 s) [v1:C5] FAIL: ProductKind is SIGNATURE_BOWL, SIDE, CUSTOM_BOWL, not SIGNATURE_BOWL, SIDE: a custom bowl would be a menu row
+CAUGHT   v1-c6-custom-flag-on-product (defect-register, exit 1, 0.1 s) [v1:C6] FAIL: Product has a custom-bowl field: isCustom    Boolean     @default(false)
+CAUGHT   v1-d3-customer-table (defect-register, exit 1, 0.1 s) [v1:D3] FAIL: a second account table beside User: Customer
+CAUGHT   v1-d5-any-order-transition (unit, exit 1, 5.2 s) FAIL  src/order-status.test.ts > canTransition: all 36 order status pairs × 3 actors [v1:D5] > AWAITING_PAYMENT → PLACED by owner: allowed=false
+CAUGHT   v1-d5-payment-back-to-pending (unit, exit 1, 4.6 s) FAIL  src/payment-status.test.ts > payment status pairs [v1:D5] > SUCCEEDED → PENDING: allowed=true
+CAUGHT   v1-d7-second-prisma-client (defect-register, exit 1, 0.1 s) [v1:D7] FAIL: a Prisma client or pool outside apps/api/src/modules/prisma/prisma.service.ts: apps/api/src/database/database.service.ts
+CAUGHT   v1-m1-ci-step-removed (defect-register, exit 1, 0.1 s) (applied by its lines, 3 context lines; node evals/planted/run.mjs --regenerate v1-m1-ci-step-removed refreshes it) [v1:M1] FAIL: no step in `guards-selftest` runs exactly `node /tmp/guards/scripts/guards/no-exists-only-tests.mjs`
+CAUGHT   v1-m1-should-be-defined-test (guards-selftest, exit 1, 0.1 s) [v1:M1] FAIL apps/api/src/health/health.module.test.ts: only "exists" checks: 1x expect(...).toBeDefined()
+CAUGHT   v1-m3-boot-check-noop (unit, exit 1, 14.3 s) FAIL  |unit| src/modules/http/http-foundation.test.ts > policy boot check > fails the boot on a route without a policy, and names it [v1:M3]
+CAUGHT   v1-m3-guard-allows-all (unit, exit 1, 12.7 s) (applied by its lines, 3 context lines; node evals/planted/run.mjs --regenerate v1-m3-guard-allows-all refreshes it) FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > answers unknown routes and policy failures with problem+json [v1:M3]
+CAUGHT   v1-m5-lint-fix-chain (defect-register, exit 1, 0.1 s) (applied by its lines, 1 context line; node evals/planted/run.mjs --regenerate v1-m5-lint-fix-chain refreshes it) [v1:M5] FAIL: `npm run lint` rewrites files: apps/api/package.json "lint:fix": eslint . --fix
+CAUGHT   v1-m6-second-datastore (defect-register, exit 1, 0.1 s) (applied by its lines, 3 context lines; node evals/planted/run.mjs --regenerate v1-m6-second-datastore refreshes it) [v1:M6] FAIL: a second data store: apps/api/package.json dependencies.mongoose
+CAUGHT   v1-s4-body-not-validated (unit, exit 1, 12.7 s) FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > rejects an unknown body key with 400 VALIDATION_FAILED at its path [v1:S4]
+CAUGHT   v1-s4-no-schema-passes (unit, exit 1, 12.7 s) FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > fails closed with 500 on a parameter that has no schema [v1:S4]
+CAUGHT   v1-s5-jwt-secret-fallback (unit, exit 1, 12.8 s) FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]
+CAUGHT   v1-s8-audit-commented-out (defect-register, exit 1, 0.2 s) [v1:S8] FAIL: no step in `audit` runs exactly `npm audit --omit=dev --audit-level=high`
+CAUGHT   v1-s8-audit-or-true (defect-register, exit 1, 0.1 s) [v1:S8] FAIL: no step in `audit` runs exactly `npm audit --omit=dev --audit-level=high`
+planted defects (v1): 19/19 caught, 0 problems, 127 s

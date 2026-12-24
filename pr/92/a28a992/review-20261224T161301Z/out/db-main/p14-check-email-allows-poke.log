@@ -1,0 +1,57 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (33 tests | 1 failed) 1347ms
+   ❯ CHECK constraints (design §5.3) (32)
+     × rejects a row that breaks users_email_lowercase 31ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks users_email_lowercase
+AssertionError: promise resolved "{ …(10) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "createdAt": 2026-12-24T14:52:34.383Z,
++   "email": "Mixed@Test.poke",
++   "id": "88a5782b-dbd1-49da-8248-7c0555cf3ce8",
++   "locale": "vi",
++   "name": "User",
++   "passwordHash": "x",
++   "phone": null,
++   "role": "CUSTOMER",
++   "sandboxId": null,
++   "updatedAt": 2026-12-24T14:52:34.383Z,
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:258:18
+    256|
+    257|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    258|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    259|   });
+    260| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 32 passed (33)
+   Start at  14:52:33
+   Duration  1.77s (tests 91%, import 7%, transform 1%, worker 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma

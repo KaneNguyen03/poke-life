@@ -1,0 +1,6 @@
+baseline pass (0.0 s): if grep -q 'bowlFeeVnd: 25_000' packages/domain/src/bowl.ts; then node -e "require('child_process').spawn(process.execPath, ['-e', 'require(\"net\").createServer().listen(' + process.env.PORT + ', () => require(\"fs\").writeFileSync(\"<scratch>/left.pid\", String(process.pid)))'], { detached: true, stdio: 'ignore' }).unref()"; for i in $(seq 50); do [ -s <scratch>/left.pid ] && break; sleep 0.1; done; { echo '  1) [chromium] › toy.spec.ts:3:5 › toy › fee'; echo '  1 failed'; exit 1; }; fi; echo '  1 passed (1.0s)'
+baseline pass (0.0 s): if grep -q 'bowlFeeVnd: 25_000' packages/domain/src/bowl.ts; then { echo '  1) [chromium] › toy.spec.ts:3:5 › toy › fee'; echo '  1 failed'; exit 1; }; fi; echo '  1 passed (1.0s)'
+CAUGHT   p92-e1-leaves-port (e2e, exit 1, 0.2 s) 1) [chromium] › toy.spec.ts:3:5 › toy › fee
+PORT_HELD p92-e1-leaves-port: its check left PORT <side-api-port> taken after it stopped; the run stops here and does not judge p92-e2-correct. Stop what listens there (ss -ltnp) and run again.
+planted defects (e2e): 1/2 caught, 1 problems, 6 s
+problem: p92-e1-leaves-port PORT_HELD its check left PORT <side-api-port> taken after it stopped; the run stops here and does not judge p92-e2-correct

@@ -1,0 +1,45 @@
+### B1 inputs (base = this head, standing for main after the merge)
+== counted path (SuggestPanel.tsx) [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=a28a9922 step_exit=0 output=[run=1 ] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base a28a9922955134d3b67fa5eca7f5e0d22b8b5575 ]
+   summary: e2e-scope: runs: apps/web/src/features/ai-suggest/SuggestPanel.tsx is read by the build, the database or the e2e tests
+== counted path + case.json not JSON [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=a28a9922 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base a28a9922955134d3b67fa5eca7f5e0d22b8b5575 ]
+   summary: SyntaxError: Expected property name or '}' in JSON at position 2 (line 2 column 1)
+   summary:     at file://<sim>/planted-base/evals/planted/e2e-scope.mjs:81:54
+   log: SyntaxError: Expected property name or '}' in JSON at position 2 (line 2 column 1)
+== counted path, base git cannot find [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=01234567 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 0123456789abcdef0123456789abcdef01234567 ]
+   summary: node:internal/errors:999
+   summary:   const err = new Error(message);
+   log: ::warning::planted: the base commit 0123456789abcdef0123456789abcdef01234567 has no evals/planted; judged by origin/main instead (update the branch)
+   log:   const err = new Error(message);
+   log: Error: Command failed: git diff --name-only --no-renames 0123456789abcdef0123456789abcdef01234567...HEAD
+== no common history [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=a28a9922 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base a28a9922955134d3b67fa5eca7f5e0d22b8b5575 ]
+   summary: SyntaxError: Expected property name or '}' in JSON at position 2 (line 2 column 1)
+   summary:     at file://<sim>/planted-base/evals/planted/e2e-scope.mjs:81:54
+   log: SyntaxError: Expected property name or '}' in JSON at position 2 (line 2 column 1)
+### base scope scripts that fail
+== base e2e-scope.mjs exits 1 [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=fef254bf step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base fef254bfc6fe05d2cd7ca13703b47851d0b90d6e ]
+== base e2e-scope.mjs throws at import [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=cf112d34 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base cf112d3479369213c6e4c88fc124310e708892e2 ]
+   summary: file://<sim>/planted-base/evals/planted/e2e-scope.mjs:1
+   summary: SyntaxError: The requested module 'node:fs' does not provide an export named 'notInThisNode'
+   log: SyntaxError: The requested module 'node:fs' does not provide an export named 'notInThisNode'
+== base e2e-scope.mjs prints nothing, exit 0 [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=5a8cdf41 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 5a8cdf4171dc9ebdd5010b6df89ee3d0ad62753d ]
+   log: ::error::e2e-scope decided nothing (no run=0 or run=1)
+### N3 probe
+== base has the e2e tier [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=a28a9922 step_exit=0 output=[run=1 ] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base a28a9922955134d3b67fa5eca7f5e0d22b8b5575 ]
+   summary: e2e-scope: runs: apps/web/src/features/ai-suggest/SuggestPanel.tsx is read by the build, the database or the e2e tests
+== base lib.mjs has no e2e tier [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=530a3ba7 step_exit=0 output=[run=1 ] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 530a3ba7c9858b81a3a57d18ccba2392a0b2045e RUNNER=evals/planted/run.mjs ]
+   summary: e2e-scope: runs: apps/web/src/features/ai-suggest/SuggestPanel.tsx is read by the build, the database or the e2e tests
+   log: ::warning::planted: the base commit's runner has no e2e tier; this PR's own runner runs the e2e cases
+== base lib.mjs throws under the probe only [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=900906df step_exit=1 output=[run=1 ] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 900906df152f1c1a60b9a2e8f6c22099f270abe4 ]
+   summary: e2e-scope: runs: apps/web/src/features/ai-suggest/SuggestPanel.tsx is read by the build, the database or the e2e tests
+   log: if (!process.argv[1]) throw new Error('lib.mjs cannot be read by the probe');
+   log: Error: lib.mjs cannot be read by the probe
+   log: ::error::planted: the base commit's evals/planted/lib.mjs could not be read (node exited 1)
+== base lib.mjs throws at import (scope script too) [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=4f9cdbb9 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base 4f9cdbb92f8d9fe076324d6c31692251383508d1 ]
+   summary: SyntaxError: The requested module 'node:fs' does not provide an export named 'notInThisNode'
+   log: SyntaxError: The requested module 'node:fs' does not provide an export named 'notInThisNode'
+== no common history (clean tree) [planted-defects-e2e, bash --noprofile --norc -eo pipefail]: event=pull_request base=a28a9922 step_exit=1 output=[] env=[RUNNER=<sim>/planted-base/evals/planted/run.mjs --root . --head-cases evals/planted/cases --base a28a9922955134d3b67fa5eca7f5e0d22b8b5575 ]
+   summary: node:internal/errors:999
+   summary:   const err = new Error(message);
+   log:   const err = new Error(message);
+   log: Error: Command failed: git diff --name-only --no-renames a28a9922955134d3b67fa5eca7f5e0d22b8b5575...HEAD
+   log: fatal: a28a9922955134d3b67fa5eca7f5e0d22b8b5575...HEAD: no merge base

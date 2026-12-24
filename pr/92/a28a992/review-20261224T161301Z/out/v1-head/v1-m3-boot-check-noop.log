@@ -1,0 +1,114 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/http --passWithNoTests
+
+✔ values are stable for one checkout and differ between checkouts (510.129775ms)
+✔ the project name is a valid compose name for any directory name (517.087572ms)
+✔ DATABASE_URL follows the database port and name (237.802376ms)
+✔ WEB_ORIGINS follows the web port (258.872846ms)
+✔ an exported variable wins over each derived value (136.416179ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (262.693605ms)
+✔ a port in use stops the command and names the variable (245.967771ms)
+✔ a database port held by another checkout stops every command, not only db:up (242.893853ms)
+✔ this checkout's own database on the port is not a conflict (200.624712ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (705.951209ms)
+✔ scripts/docker.sh gets values for the development compose file only (361.453241ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (325.441376ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (195.453314ms)
+✔ the database port counts as own only with both this project and this checkout (349.597966ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (2552.386637ms)
+✔ the wrapper forwards SIGTERM to its command (115.848789ms)
+✔ a port held on IPv6 loopback only is still in use (64.796931ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (805.981806ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8212.582305
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+[Nest] 634942  - 12/24/2026, 2:45:22 PM   ERROR [ProblemFilter] traceId=bbc6db30-9adf-4b25-a4dc-a82089fcc68b
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (<run-dir>/tree/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file://<scratch>/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file://<scratch>/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 634942  - 12/24/2026, 2:45:22 PM   ERROR [ProblemFilter] traceId=4e76260c-f958-44fa-8705-c5e4a8ad9661
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (<run-dir>/tree/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |unit| src/modules/http/http-foundation.test.ts (11 tests | 2 failed) 761ms
+   ❯ policy boot check (2)
+     × fails the boot on a route without a policy, and names it [v1:M3] 23ms
+     × fails the boot on a route with two policies 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/http/http-foundation.test.ts > policy boot check > fails the boot on a route without a policy, and names it [v1:M3]
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ src/modules/http/http-foundation.test.ts:194:23
+    192|
+    193|   it('fails the boot on a route without a policy, and names it [v1:M3]…
+    194|     await expect(boot(UnannotatedController)).rejects.toThrow(
+       |                       ^
+    195|       'GET /unannotated (UnannotatedController.open): no policy',
+    196|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/http/http-foundation.test.ts > policy boot check > fails the boot on a route with two policies
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ src/modules/http/http-foundation.test.ts:200:23
+    198|
+    199|   it('fails the boot on a route with two policies', async () => {
+    200|     await expect(boot(DoubledController)).rejects.toThrow(
+       |                       ^
+    201|       'GET /doubled (DoubledController.open): 2 policies',
+    202|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  2 failed | 27 passed (29)
+   Start at  14:45:18
+   Duration  5.07s (import 69%, tests 23%, transform 8%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/http --passWithNoTests

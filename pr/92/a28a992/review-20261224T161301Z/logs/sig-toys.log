@@ -1,0 +1,19 @@
+baseline pass (0.0 s): if grep -q 'bowlFeeVnd: 25_000' packages/domain/src/bowl.ts; then trap '' INT; echo $$ > <scratch>/ignores.pid; while :; do sleep 0.2; done; fi; exit 0
+baseline pass (0.0 s): if grep -q 'bowlFeeVnd: 25_000' packages/domain/src/bowl.ts; then trap 'echo got-int; sleep 5; echo "× toy fee"; exit 1' INT; while :; do sleep 0.2; done; fi; exit 0
+baseline pass (0.0 s): if grep -q 'bowlFeeVnd: 25_000' packages/domain/src/bowl.ts; then echo '× toy fee'; exit 1; fi; exit 0
+TIMED_OUT p92-a-ignores-sigint (toy, exit 124, 33.1 s) 
+         p92-a-ignores-sigint: its check ran past the budget of 3 s (--timeout) and was stopped; it did not stop within 30 s of SIGINT, so it was killed
+
+TIMED_OUT p92-b-ends-between (toy, exit 1, 8.0 s) × toy fee
+         p92-b-ends-between: its check ran past the budget of 3 s (--timeout) and was stopped
+got-int
+× toy fee
+
+CAUGHT   p92-c-normal (toy, exit 1, 0.0 s) × toy fee
+planted defects (v1): 1/3 caught, 2 problems, 42 s
+problem: p92-a-ignores-sigint TIMED_OUT its check ran past the budget of 3 s
+problem: p92-b-ends-between TIMED_OUT its check ran past the budget of 3 s
+
+real	0m42.314s
+user	0m0.552s
+sys	0m0.409s

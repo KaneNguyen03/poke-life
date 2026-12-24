@@ -1,0 +1,32 @@
+== drop-shell-bash
+   -        shell: bash
+   exit 0 : 41/41 passed, scratch removed
+== drop-refusal
+   -          grep -qxE 'run=[01]' "$GITHUB_OUTPUT" || { echo "::error::e2e-scope decided nothing (no run=0 or run=1)"; exit 1; }
+   exit 1 : 40/41 passed, scratch removed
+   FAIL #92 B1, N3: the e2e scope step, as the workflow runs it, fails unless its script decides run=0 or run=1 and the base runner is read
+   AssertionError [ERR_ASSERTION]: silent: the step passed with no decision
+== drop-both
+   -        shell: bash
+   -          grep -qxE 'run=[01]' "$GITHUB_OUTPUT" || { echo "::error::e2e-scope decided nothing (no run=0 or run=1)"; exit 1; }
+   exit 1 : 40/41 passed, scratch removed
+   FAIL #92 B1, N3: the e2e scope step, as the workflow runs it, fails unless its script decides run=0 or run=1 and the base runner is read
+   AssertionError [ERR_ASSERTION]: exits1: the step passed with no decision
+== probe-fails-open
+   -            elif [ "$tiers" != 0 ]; then
+   +            elif false; then
+   exit 1 : 40/41 passed, scratch removed
+   FAIL #92 B1, N3: the e2e scope step, as the workflow runs it, fails unless its script decides run=0 or run=1 and the base runner is read
+   AssertionError [ERR_ASSERTION]: a base lib.mjs that cannot be read passed
+== fixtures-not-read
+   -      p === 'scripts/dev-env.test.mjs',
+   +      p === 'scripts/dev-env.test.mjs' || p === 'e2e/fixtures.ts',
+   exit 1 : 40/41 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+   AssertionError [ERR_ASSERTION]: e2e/fixtures.ts counts
+== prisma-schema-not-read
+   -      p === 'scripts/dev-env.test.mjs',
+   +      p === 'scripts/dev-env.test.mjs' || p === 'apps/api/prisma/schema.prisma',
+   exit 1 : 40/41 passed, scratch removed
+   FAIL the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+   AssertionError [ERR_ASSERTION]: apps/api/prisma/schema.prisma counts

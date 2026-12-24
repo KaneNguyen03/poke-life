@@ -1,0 +1,98 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (33 tests | 3 failed) 1251ms
+   ❯ CHECK constraints (design §5.3) (32)
+     × the migrated database has exactly the CHECKs the design names 53ms
+     × rejects a row that breaks product_ingredients_portions_range 23ms
+     × rejects a row that breaks product_ingredients_portions_range 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > the migrated database has exactly the CHECKs the design names
+AssertionError: expected { Object (missing) } to deeply equal { missing: [] }
+
+- Expected
++ Received
+
+  {
+-   "missing": [],
++   "missing": [
++     "product_ingredients_portions_range",
++   ],
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:227:82
+    225|       order by conname`;
+    226|     const present = rows.map((row) => row.conname);
+    227|     expect({ missing: DESIGN_CHECKS.filter((name) => !present.includes…
+       |                                                                                  ^
+    228|       missing: [],
+    229|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks product_ingredients_portions_range
+AssertionError: promise resolved "{ …(3) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "ingredientId": "b0965808-fdfc-413d-a5aa-d5a48a0b1e93",
++   "portions": 0,
++   "productId": "138e077c-e9d2-4a98-83d9-10266dac27fb",
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:258:18
+    256|
+    257|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    258|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    259|   });
+    260| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks product_ingredients_portions_range
+AssertionError: expected [Function] to throw error including 'violates check constraint "product_in…' but got '\nInvalid `prisma.productIngredient.c…'
+
+- Expected
++ Received
+
+- violates check constraint "product_ingredients_portions_range"
++
++ Invalid `prisma.productIngredient.create()` invocation:
++
++
++ Unique constraint failed on the constraint: `product_ingredients_pkey`
+
+ ❯ src/modules/prisma/schema.int.test.ts:258:18
+    256|
+    257|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    258|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    259|   });
+    260| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 30 passed (33)
+   Start at  14:49:05
+   Duration  1.53s (tests 92%, import 6%, transform 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma

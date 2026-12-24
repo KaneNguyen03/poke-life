@@ -1,0 +1,57 @@
+16:02:53 load 5.77 8.58 8.53 start weak-M6
+== M6: p87-suggest-ingredients-reread-on-mount, sed '386d'
+-      expect(reads).toBe(1);
+baseline pass (49.6 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+SURVIVED p87-suggest-ingredients-reread-on-mount (e2e, exit 0, 32.4 s) 
+planted defects (pr): 0/1 caught, 1 problems, 83 s
+problem: p87-suggest-ingredients-reread-on-mount SURVIVED 
+16:05:16 load 5.86 8.07 8.38 start weak-M13
+== M13: p87-suggest-guard-released-before-reread, sed '364,365d'
+-      expect(asked).toBe(2);
+-      expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+baseline pass (54.9 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+SURVIVED p87-suggest-guard-released-before-reread (e2e, exit 0, 45.9 s) 1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page k
+planted defects (pr): 0/1 caught, 1 problems, 103 s
+problem: p87-suggest-guard-released-before-reread SURVIVED 
+16:07:20 load 5.49 7.90 8.32 start weak-X1
+== X1: p87-suggest-reread-removed, sed '357,370d;351d'
+-      await expect.poll(() => reads).toBe(1);
+-      await expect(panel.getByRole('heading', { name: 'New bowl' })).toBeVisible();
+-      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+-      await expect(panel.getByTestId('suggestion').locator('li[data-slug]')).toHaveText([
+-        first?.nameEn ?? '',
+-        added?.nameEn ?? '',
+-      ]);
+-      expect(reads).toBe(1);
+-      expect(asked).toBe(2);
+-      expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+-      await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+-      await expect(
+-        page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
+-      ).toHaveText('1');
+-      await expect(page.getByTestId('unknown-ingredient')).toHaveCount(0);
+baseline pass (39.9 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+SURVIVED p87-suggest-reread-removed (e2e, exit 0, 21.0 s) 
+planted defects (pr): 0/1 caught, 1 problems, 61 s
+problem: p87-suggest-reread-removed SURVIVED 
+16:08:41 load 5.56 7.55 8.18 start weak-X2
+== X2: p87-suggest-reread-skipped-before-first-read, sed '422,425d'
+-      expect(await states()).toEqual([
+-        { said: 'Finding bowls…', cards: [] },
+-        { said: found, cards: answer.suggestions.map(({ items }) => items.length) },
+-      ]);
+baseline pass (53.0 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "a press while the builder still waits for its first read of the 
+SURVIVED p87-suggest-reread-skipped-before-first-read (e2e, exit 0, 41.2 s) 
+planted defects (pr): 0/1 caught, 1 problems, 96 s
+problem: p87-suggest-reread-skipped-before-first-read SURVIVED 
+16:10:58 load 5.73 7.33 8.04 start weak-S1
+== S1: p89-suggest-count-before-first-read, sed '422,425d'
+-      expect(await states()).toEqual([
+-        { said: 'Finding bowls…', cards: [] },
+-        { said: found, cards: answer.suggestions.map(({ items }) => items.length) },
+-      ]);
+baseline pass (34.1 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "a press while the builder still waits for its first read of the 
+SURVIVED p89-suggest-count-before-first-read (e2e, exit 0, 33.3 s) 
+planted defects (pr): 0/1 caught, 1 problems, 69 s
+problem: p89-suggest-count-before-first-read SURVIVED 
+leftovers: none (ports <api-port>/<web-port> free; no process of mine in a planted-run tree)

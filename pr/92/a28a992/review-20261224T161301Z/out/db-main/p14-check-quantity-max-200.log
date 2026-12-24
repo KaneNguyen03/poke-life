@@ -1,0 +1,56 @@
+
+> @poke-life/api@0.0.0 test:int
+> node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma
+
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+ ❯ |int| src/modules/prisma/schema.int.test.ts (33 tests | 1 failed) 1628ms
+   ❯ CHECK constraints (design §5.3) (32)
+     × rejects a row that breaks order_lines_quantity_range 31ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |int| src/modules/prisma/schema.int.test.ts > CHECK constraints (design §5.3) > rejects a row that breaks order_lines_quantity_range
+AssertionError: promise resolved "{ …(9) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "id": "cc1f37d0-3df3-480d-9402-979c15e346b1",
++   "kind": "PRODUCT",
++   "nameEn": "Line",
++   "nameVi": "Dòng",
++   "orderId": "a9759a77-3599-4943-8bc9-d3305f903dd8",
++   "productId": "e6d8504d-917c-4f4a-b965-3d21e0566472",
++   "quantity": 21,
++   "unitKcal": 120,
++   "unitPriceVnd": 30000,
+  }
+
+ ❯ src/modules/prisma/schema.int.test.ts:258:18
+    256|
+    257|   it.each(REJECTED)('rejects a row that breaks %s', async (constraint,…
+    258|     await expect(write()).rejects.toThrow(`violates check constraint "…
+       |                  ^
+    259|   });
+    260| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 32 passed (33)
+   Start at  14:52:45
+   Duration  2.24s (tests 88%, import 10%, transform 1%, worker 1%)
+
+npm error Lifecycle script `test:int` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node ../../scripts/dev-env.mjs vitest run --project int src/modules/prisma

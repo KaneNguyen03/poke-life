@@ -1,0 +1,90 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/http --passWithNoTests
+
+✔ values are stable for one checkout and differ between checkouts (212.213989ms)
+✔ the project name is a valid compose name for any directory name (463.02572ms)
+✔ DATABASE_URL follows the database port and name (209.03359ms)
+✔ WEB_ORIGINS follows the web port (258.992329ms)
+✔ an exported variable wins over each derived value (153.219174ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (198.918875ms)
+✔ a port in use stops the command and names the variable (129.849584ms)
+✔ a database port held by another checkout stops every command, not only db:up (309.345666ms)
+✔ this checkout's own database on the port is not a conflict (527.667453ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (1000.963648ms)
+✔ scripts/docker.sh gets values for the development compose file only (349.30553ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (557.697519ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (441.15441ms)
+✔ the database port counts as own only with both this project and this checkout (856.957271ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (3062.73824ms)
+✔ the wrapper forwards SIGTERM to its command (166.982368ms)
+✔ a port held on IPv6 loopback only is still in use (114.835871ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (877.434262ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10052.411268
+
+ RUN  v5.1.2 <run-dir>/tree/apps/api
+
+[Nest] 656161  - 12/24/2026, 2:47:49 PM   ERROR [ProblemFilter] traceId=36fd52d3-c3e6-4e6f-b3f1-bd100fb13573
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (<run-dir>/tree/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file://<scratch>/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file://<scratch>/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] 656161  - 12/24/2026, 2:47:49 PM   ERROR [ProblemFilter] traceId=7ab76bc8-2403-4477-8463-020c70699d3b
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (<run-dir>/tree/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |unit| src/modules/http/http-foundation.test.ts (11 tests | 1 failed) 585ms
+   ❯ validation and errors (7)
+     × rejects an unknown body key with 400 VALIDATION_FAILED at its path [v1:S4] 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/http/http-foundation.test.ts > validation and errors > rejects an unknown body key with 400 VALIDATION_FAILED at its path [v1:S4]
+AssertionError: expected 201 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 201
+
+ ❯ src/modules/http/http-foundation.test.ts:64:29
+     62|   it('rejects an unknown body key with 400 VALIDATION_FAILED at its pa…
+     63|     const response = await post('{"name":"bowl","qty":2,"role":"ADMIN"…
+     64|     expect(response.status).toBe(400);
+       |                             ^
+     65|     expect(await problemOf(response)).toMatchObject({
+     66|       status: 400,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 28 passed (29)
+   Start at  14:47:46
+   Duration  3.83s (import 59%, tests 28%, transform 12%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <run-dir>/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <run-dir>/tree/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/http --passWithNoTests

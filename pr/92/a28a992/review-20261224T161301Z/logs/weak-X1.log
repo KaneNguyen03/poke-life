@@ -1,0 +1,20 @@
+== X1: p87-suggest-reread-removed, sed '357,370d;351d'
+-      await expect.poll(() => reads).toBe(1);
+-      await expect(panel.getByRole('heading', { name: 'New bowl' })).toBeVisible();
+-      await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+-      await expect(panel.getByTestId('suggestion').locator('li[data-slug]')).toHaveText([
+-        first?.nameEn ?? '',
+-        added?.nameEn ?? '',
+-      ]);
+-      expect(reads).toBe(1);
+-      expect(asked).toBe(2);
+-      expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+-      await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+-      await expect(
+-        page.locator(`li[data-slug="${added?.slug ?? ''}"] [data-field="portions"]`),
+-      ).toHaveText('1');
+-      await expect(page.getByTestId('unknown-ingredient')).toHaveCount(0);
+baseline pass (39.9 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; o
+SURVIVED p87-suggest-reread-removed (e2e, exit 0, 21.0 s) 
+planted defects (pr): 0/1 caught, 1 problems, 61 s
+problem: p87-suggest-reread-removed SURVIVED 
