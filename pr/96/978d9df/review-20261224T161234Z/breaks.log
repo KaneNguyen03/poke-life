@@ -1,0 +1,24 @@
+Breaks of the changed harness checks, one at a time in the scratch clone at 978d9df0, each reverted with git checkout -- docs scripts.
+Command after each break: node scripts/guards/guards.test.mjs
+M1: del sections['21d'] in docs/process/plan-scope.json
+M2: 21d title in plan-scope.json 'reads' -> 'read'
+M3: sed -i '/^| 21d | /d' docs/v2-plan.md
+M4: guards.test.mjs:41 rows.length 32 -> 33
+M5: append apps/web/src/app/Header.tsx to sections['21d'].paths
+M6: remove apps/web/public/share.png from sections['21d'].paths
+M7: the 21d table row's title 'the page head' -> 'the head' in docs/v2-plan.md
+
+ 1 file changed, 9 deletions(-)
+### M1 drop section 21d from plan-scope.json: exit 1 | FAIL every PR in the plan table has a section with the same title, and no extra ones       section 21d | guards self-test: 93/94 passed
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+### M2 21d title one letter off in json: exit 1 | FAIL every PR in the plan table has a section with the same title, and no extra ones       section 21d | guards self-test: 93/94 passed
+ 1 file changed, 1 deletion(-)
+### M3 drop the 21d row from the plan table: exit 1 | FAIL every PR in the plan table has a section with the same title, and no extra ones FAIL #54 N7: every ## PR heading of the plan names its row of the table, and every row but 0 has one       Expected values to be strictly equal: | guards self-test: 92/94 passed
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+### M4 row count pinned at 33: exit 1 | FAIL every PR in the plan table has a section with the same title, and no extra ones       Expected values to be strictly equal: | guards self-test: 93/94 passed
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+### M5 extra path Header.tsx in 21d json: exit 0 |   | guards self-test: 94/94 passed
+ 1 file changed, 1 deletion(-)
+### M6 share.png dropped from 21d json: exit 0 |   | guards self-test: 94/94 passed
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+### M7 21d row title differs from the json title: exit 1 | FAIL every PR in the plan table has a section with the same title, and no extra ones FAIL #54 N7: every ## PR heading of the plan names its row of the table, and every row but 0 has one       section 21d | guards self-test: 92/94 passed
