@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -9,6 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -16,10 +18,16 @@ import { after, describe, it } from 'node:test';
 const repo = resolve(import.meta.dirname, '../..');
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+const receivers = [];
+after(() => Promise.all(receivers.map((close) => close())));
 
 const STAND_IN = `#!/usr/bin/env bash
 if [[ "\${*: -1}" == "--environment" ]]; then
-  [[ -n \${STAND_IN_NO_EMAIL-} ]] || printf 'JWT_SECRET=not-for-the-job\\nADMIN_EMAIL=owner@example.com\\n'
+  if [[ -v STAND_IN_ENVIRONMENT ]]; then
+    printf '%s\\n' "$STAND_IN_ENVIRONMENT"
+  elif [[ -z \${STAND_IN_NO_EMAIL-} ]]; then
+    printf 'JWT_SECRET=not-for-the-job\\nADMIN_EMAIL=owner@example.com\\n'
+  fi
   exit 0
 fi
 if [[ "\${*:6}" == "exec -T db pg_isready -U poke -q" ]]; then
@@ -36,16 +44,40 @@ fi
   done
   echo ---
 } >> "$0.calls"
+[[ -z \${STAND_IN_SLOW-} ]] || exec sleep 30
+if [[ -n \${STAND_IN_FAIL-} ]]; then
+  printf '%s\\n' "$STAND_IN_LAST_LINE" >&2
+  exit "$STAND_IN_FAIL"
+fi
 `;
 
-function job(argument, { current = 'v2.0.0', env = {}, noEmail = false } = {}) {
+const BACKUP_STAND_IN = `#!/usr/bin/env bash
+printf '%s\\n' "\${STAND_IN_BACKUP_LINE:-backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)}" >&2
+exit "\${STAND_IN_BACKUP_STATUS:-0}"
+`;
+
+function checkoutFor(current) {
   const dir = mkdtempSync(join(tmpdir(), 'job-test-'));
   made.push(dir);
   mkdirSync(join(dir, 'infra/systemd'), { recursive: true });
   mkdirSync(join(dir, 'scripts'));
   cpSync(join(repo, 'infra/systemd/poke-life-job.sh'), join(dir, 'infra/systemd/poke-life-job.sh'));
+  writeFileSync(join(dir, 'infra/backup.sh'), BACKUP_STAND_IN, { mode: 0o755 });
   writeFileSync(join(dir, 'scripts/docker.sh'), STAND_IN, { mode: 0o755 });
   if (current) writeFileSync(join(dir, 'infra/.current'), `${current}\n`);
+  return dir;
+}
+
+const callsOf = (dir) =>
+  existsSync(join(dir, 'scripts/docker.sh.calls'))
+    ? readFileSync(join(dir, 'scripts/docker.sh.calls'), 'utf8')
+        .split('---\n')
+        .filter(Boolean)
+        .map((call) => call.trim().split('\n'))
+    : [];
+
+function job(argument, { current = 'v2.0.0', env = {}, noEmail = false } = {}) {
+  const dir = checkoutFor(current);
   const run = spawnSync(
     'bash',
     [join(dir, 'infra/systemd/poke-life-job.sh'), ...(argument ? [argument] : [])],
@@ -54,14 +86,100 @@ function job(argument, { current = 'v2.0.0', env = {}, noEmail = false } = {}) {
       env: { PATH: process.env.PATH, ...(noEmail ? { STAND_IN_NO_EMAIL: '1' } : {}), ...env },
     },
   );
-  const calls = existsSync(join(dir, 'scripts/docker.sh.calls'))
-    ? readFileSync(join(dir, 'scripts/docker.sh.calls'), 'utf8')
-        .split('---\n')
-        .filter(Boolean)
-        .map((call) => call.trim().split('\n'))
-    : [];
-  return { ...run, calls };
+  return { ...run, calls: callsOf(dir) };
 }
+
+function jobAsync(argument, { current = 'v2.0.0', env = {}, signal, after: afterMs = 1000 } = {}) {
+  const dir = checkoutFor(current);
+  const started = Date.now();
+  const child = spawn('bash', [join(dir, 'infra/systemd/poke-life-job.sh'), argument], {
+    detached: true,
+    env: { PATH: process.env.PATH, ...env },
+  });
+  if (signal) setTimeout(() => process.kill(-child.pid, signal), afterMs);
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => (stdout += chunk));
+  child.stderr.on('data', (chunk) => (stderr += chunk));
+  return new Promise((done) =>
+    child.on('close', (status) =>
+      done({ status, stdout, stderr, ms: Date.now() - started, calls: callsOf(dir) }),
+    ),
+  );
+}
+
+async function receiver(mode = 'accept', redirectTo = '') {
+  const requests = [];
+  const sockets = new Set();
+  const server = createServer((request, response) => {
+    const chunks = [];
+    request.on('data', (chunk) => chunks.push(chunk));
+    request.on('end', () => {
+      requests.push({
+        method: request.method,
+        url: request.url,
+        headers: request.headers,
+        body: Buffer.concat(chunks).toString('utf8'),
+      });
+      if (mode === 'hang') return;
+      if (mode === 'redirect') {
+        response.writeHead(307, { location: redirectTo });
+        response.end();
+        return;
+      }
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end('{"id":"stand-in"}');
+    });
+  });
+  server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address();
+  const close = () =>
+    new Promise((done) => {
+      sockets.forEach((socket) => socket.destroy());
+      if (server.listening) server.close(() => done());
+      else done();
+    });
+  receivers.push(close);
+  return { port, requests, close };
+}
+
+async function closedPort() {
+  const server = createServer();
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address();
+  await new Promise((done) => server.close(done));
+  return port;
+}
+
+const marked = () => `marker${randomBytes(8).toString('hex')}`;
+
+function environmentWith(dsn) {
+  const values = {
+    POSTGRES_PASSWORD: marked(),
+    JWT_SECRET: marked(),
+    TUNNEL_TOKEN: marked(),
+    ANTHROPIC_API_KEY: marked(),
+    ADMIN_EMAIL: `${marked()}@example.com`,
+    AI_MONTHLY_BUDGET_USD: '5',
+    ...(dsn === undefined ? {} : { SENTRY_DSN: dsn }),
+  };
+  return {
+    values,
+    text: Object.entries(values)
+      .map(([name, value]) => `${name}=${value}`)
+      .join('\n'),
+  };
+}
+
+const eventsOf = (request) =>
+  request.body
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line));
 
 const RESET =
   'run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD api node --conditions=@poke-life/source --disable-warning=DEP0205 --import @swc-node/register/esm-register prisma/seed.ts';
@@ -119,7 +237,7 @@ describe('infra/systemd/poke-life-job.sh', () => {
     assert.match(job('reset', { current: '' }).stderr, /infra\/\.current names no deployed tag/);
     const none = job(undefined);
     assert.equal(none.status, 1);
-    assert.match(none.stderr, /usage: infra\/systemd\/poke-life-job\.sh cleanup\|reset/);
+    assert.match(none.stderr, /usage: infra\/systemd\/poke-life-job\.sh backup\|cleanup\|reset/);
   });
 
   for (const name of ['cleanup', 'reset'])
@@ -132,7 +250,206 @@ describe('infra/systemd/poke-life-job.sh', () => {
     });
 });
 
+describe('infra/systemd/poke-life-job.sh reports a failed job to Sentry', () => {
+  const FAILURES = [
+    {
+      name: 'backup',
+      current: 'v2.0.0',
+      env: {
+        STAND_IN_BACKUP_STATUS: '3',
+        STAND_IN_BACKUP_LINE:
+          'backup: wrote /home/someone/.local/state/poke-life/backups/poke-life-2026-12-24T193000Z.dump, but made no off-host copy: /home/someone/.config/poke-life/r2.env is missing',
+      },
+      status: 3,
+      project: 'poke-life',
+      lastLine:
+        'backup: wrote poke-life-2026-12-24T193000Z.dump, but made no off-host copy: r2.env is missing',
+    },
+    {
+      name: 'cleanup',
+      current: 'local-good',
+      env: {
+        STAND_IN_FAIL: '1',
+        STAND_IN_LAST_LINE: 'PrismaClientKnownRequestError: value markerquoted is not unique',
+      },
+      status: 1,
+      project: 'poke-life-rehearsal',
+      lastLine: undefined,
+    },
+    {
+      name: 'reset',
+      current: 'v2.0.0',
+      env: {},
+      noEmail: true,
+      status: 1,
+      project: 'poke-life',
+      lastLine: 'poke-life-job: infra/.env sets no ADMIN_EMAIL',
+    },
+  ];
+
+  for (const failure of FAILURES)
+    it(`a failed ${failure.name} sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it`, async () => {
+      const sentry = await receiver();
+      const key = marked();
+      const password = marked();
+      const { values, text } = environmentWith(`http://${key}@127.0.0.1:${sentry.port}/42`);
+      const environment = failure.noEmail ? text.replace(/^ADMIN_EMAIL=.*\n/m, '') : text;
+      const before = new Date().toISOString().slice(0, 19);
+      const run = await jobAsync(failure.name, {
+        current: failure.current,
+        env: { ...failure.env, STAND_IN_ENVIRONMENT: environment, ADMIN_PASSWORD: password },
+      });
+      const after = new Date().toISOString().slice(0, 19);
+      await sentry.close();
+      assert.equal(run.status, failure.status, run.stderr);
+      assert.equal(sentry.requests.length, 1);
+      const [request] = sentry.requests;
+      assert.equal(request.method, 'POST');
+      assert.equal(request.url, '/api/42/envelope/');
+      assert.equal(request.headers['content-type'], 'application/x-sentry-envelope');
+      assert.equal(
+        request.headers['x-sentry-auth'],
+        `Sentry sentry_version=7, sentry_key=${key}, sentry_client=poke-life-job/2.0.0`,
+      );
+      const [header, item, event] = eventsOf(request);
+      assert.deepEqual(Object.keys(header).sort(), ['event_id', 'sent_at']);
+      assert.deepEqual(item, { type: 'event' });
+      assert.equal(header.event_id, event.event_id);
+      assert.match(event.event_id, /^[0-9a-f]{32}$/);
+      assert.match(event.timestamp, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+      assert.ok(event.timestamp.slice(0, 19) >= before && event.timestamp.slice(0, 19) <= after);
+      assert.deepEqual(
+        { ...event, event_id: '<id>', timestamp: '<time>' },
+        {
+          event_id: '<id>',
+          timestamp: '<time>',
+          platform: 'other',
+          level: 'error',
+          logger: 'poke-life-job',
+          message: { formatted: `${failure.name} failed with exit status ${failure.status}` },
+          tags: {
+            job: failure.name,
+            exit_status: String(failure.status),
+            project: failure.project,
+          },
+          ...(failure.lastLine ? { extra: { last_line: failure.lastLine } } : {}),
+        },
+      );
+      const sent = JSON.stringify(sentry.requests);
+      for (const [name, value] of Object.entries(values))
+        if (name !== 'AI_MONTHLY_BUDGET_USD') assert.ok(!sent.includes(value), name);
+      assert.ok(!sent.includes(password));
+      assert.ok(!request.body.includes(key));
+      assert.ok(!request.body.includes('markerquoted'));
+      assert.ok(!request.body.includes('/home/'));
+      assert.match(run.stderr, /^poke-life-job: sent a report of this failure to Sentry$/m);
+    });
+
+  it('reports a job that systemd stops at its time limit, with exit status 143', async () => {
+    const sentry = await receiver();
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    const run = await jobAsync('cleanup', {
+      env: { STAND_IN_ENVIRONMENT: text, STAND_IN_SLOW: '1' },
+      signal: 'SIGTERM',
+    });
+    await sentry.close();
+    assert.equal(run.status, 143, run.stderr);
+    assert.ok(run.ms < 10_000, `${run.ms} ms`);
+    assert.equal(sentry.requests.length, 1);
+    const [, , event] = eventsOf(sentry.requests[0]);
+    assert.deepEqual(event.tags, { job: 'cleanup', exit_status: '143', project: 'poke-life' });
+  });
+
+  it('sends nothing when the job succeeds', async () => {
+    const sentry = await receiver();
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    const run = await jobAsync('cleanup', { env: { STAND_IN_ENVIRONMENT: text } });
+    await sentry.close();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(sentry.requests.length, 0);
+    assert.equal(run.stderr, '');
+  });
+
+  for (const [what, dsn] of [
+    ['unset', undefined],
+    ['empty', ''],
+  ])
+    it(`sends nothing with SENTRY_DSN ${what}, and the failed job ends with its own status and output`, async () => {
+      const sentry = await receiver();
+      const { text } = environmentWith(dsn);
+      const run = await jobAsync('backup', {
+        env: {
+          STAND_IN_ENVIRONMENT: text,
+          STAND_IN_BACKUP_STATUS: '3',
+          STAND_IN_BACKUP_LINE:
+            'backup: the database did not answer for 3 minutes, so nothing is dumped',
+        },
+      });
+      await sentry.close();
+      assert.equal(run.status, 3);
+      assert.equal(sentry.requests.length, 0);
+      assert.equal(
+        run.stderr,
+        'backup: the database did not answer for 3 minutes, so nothing is dumped\n',
+      );
+    });
+
+  for (const mode of ['refuse', 'hang', 'redirect'])
+    it(`keeps the failed job's status, and ends within the report's 5 s limit, when the receiver ${mode === 'refuse' ? 'refuses the connection' : mode === 'hang' ? 'never answers' : 'redirects'}`, async () => {
+      const elsewhere = await receiver();
+      const sentry =
+        mode === 'refuse'
+          ? undefined
+          : await receiver(mode, `http://127.0.0.1:${elsewhere.port}/api/42/envelope/`);
+      const port = sentry ? sentry.port : await closedPort();
+      const { text } = environmentWith(`http://${marked()}@127.0.0.1:${port}/42`);
+      const run = await jobAsync('backup', {
+        env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3' },
+      });
+      await sentry?.close();
+      await elsewhere.close();
+      assert.equal(run.status, 3, run.stderr);
+      assert.ok(run.ms < 9000, `${run.ms} ms`);
+      assert.equal(elsewhere.requests.length, 0);
+      assert.equal(sentry?.requests.length ?? 0, mode === 'refuse' ? 0 : 1);
+      assert.match(
+        run.stderr.trimEnd().split('\n').at(-1) ?? '',
+        mode === 'redirect'
+          ? /^poke-life-job: Sentry did not take the report of this failure \(HTTP 307\)$/
+          : /^poke-life-job: the report of this failure did not reach Sentry \(curl exit \d+\)$/,
+      );
+    });
+
+  it('shows the DSN in no command line while the report is on its way', async () => {
+    const sentry = await receiver('hang');
+    const key = marked();
+    const { text } = environmentWith(`http://${key}@127.0.0.1:${sentry.port}/42`);
+    const running = jobAsync('backup', {
+      env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3' },
+    });
+    for (let waited = 0; sentry.requests.length === 0; waited += 50) {
+      assert.ok(waited < 10_000, 'no report arrived');
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    const commands = spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' }).stdout;
+    await sentry.close();
+    const run = await running;
+    assert.equal(run.status, 3);
+    assert.match(commands, /curl/);
+    assert.ok(!commands.includes(key));
+  });
+});
+
 describe('infra/systemd units', () => {
+  it('run each job through poke-life-job.sh, which reports a failure', () => {
+    for (const name of ['cleanup', 'reset', 'backup'])
+      assert.match(
+        readFileSync(join(repo, 'infra/systemd', `poke-life-${name}.service`), 'utf8'),
+        new RegExp(`^ExecStart=%h/poke-life-prod/infra/systemd/poke-life-job\\.sh ${name}$`, 'm'),
+        name,
+      );
+  });
+
   it('give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup', () => {
     for (const [unit, limit] of [
       ['poke-life-cleanup.service', '5min'],
