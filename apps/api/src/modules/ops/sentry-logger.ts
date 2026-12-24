@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConsoleLogger } from '@nestjs/common';
@@ -9,6 +10,8 @@ const OPS_CONTEXT = 'OpsModule';
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
 const FRAME = /^ {4}at (?:(.+?) \()?((?:file:\/\/|\/|node:).+?):(\d+):(\d+)\)?$/;
 const ERROR_TYPE = /^([A-Za-z_$][\w$]*)(?::|$)/;
+const FUNCTION_NAME = /^[\w$.<>[\] ]+$/;
+const DSN_KEY = /^[\w-]+$/;
 
 export interface SentryTarget {
   endpoint: string;
@@ -34,10 +37,11 @@ export function sentryTarget(dsn: string): SentryTarget | undefined {
     url.protocol === 'https:' ||
     (url.protocol === 'http:' && LOOPBACK_HOSTS.includes(url.hostname));
   const path = /^(.*)\/(\d+)$/.exec(url.pathname);
-  if (!secure || !url.username || url.password || url.search || url.hash || !path) return undefined;
+  if (!secure || !DSN_KEY.test(url.username) || url.password || url.search || url.hash || !path)
+    return undefined;
   return {
     endpoint: `${url.origin}${path[1] ?? ''}/api/${path[2] ?? ''}/envelope/`,
-    publicKey: decodeURIComponent(url.username),
+    publicKey: url.username,
   };
 }
 
@@ -57,9 +61,10 @@ function framesOf(stack: string): Frame[] {
       const [, name, location = '', lineno = '', colno = ''] = match;
       const file = location.startsWith('file://') ? fileURLToPath(location) : location;
       const internal = file.startsWith('node:');
+      if (!internal && !existsSync(file)) return [];
       return [
         {
-          function: name ?? '<anonymous>',
+          function: name && FUNCTION_NAME.test(name) ? name : '<anonymous>',
           filename: internal ? file : shortPath(file),
           lineno: Number(lineno),
           colno: Number(colno),

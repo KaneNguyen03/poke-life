@@ -1,6 +1,8 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { basename, dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Controller, Logger, Module, Post, type INestApplication } from '@nestjs/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AnonymousActorsModule, startApp } from '../../../test/setup/app.js';
@@ -10,6 +12,7 @@ import { OpsModule } from './ops.module.js';
 import { SentryLogger, sentryEvent } from './sentry-logger.js';
 
 const EMAIL = 'ann.visitor@example.com';
+const TOKEN = 'tok_9f8e7d6c5b4a39281706';
 const CLIENT_IP = '203.0.113.77';
 const COOKIE = 'poke_rt=cookie-value-never-sent';
 const BEARER = 'Bearer token-value-never-sent';
@@ -170,22 +173,48 @@ describe('error reports with SENTRY_DSN set', () => {
 });
 
 describe('the frames of a report', () => {
+  const NODE_MODULES_FILE = join(
+    process.cwd(),
+    '../../node_modules/@nestjs/core/router/router-proxy.js',
+  );
+
   it('name files inside the API folder by their path from it, and any other by its node_modules path or its name', () => {
     const stack = [
       'Error: lookup failed for ann.visitor@example.com',
       `    at inApp (${process.cwd()}/src/modules/ops/ops.module.ts:3:7)`,
-      '    at Router.handle (/srv/elsewhere/node_modules/@nestjs/core/router/router-proxy.js:6:17)',
-      '    at file:///home/someone/outside/main.js:1:1',
+      `    at Router.handle (${NODE_MODULES_FILE}:6:17)`,
+      `    at ${pathToFileURL(process.execPath).href}:1:1`,
       '    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)',
     ].join('\n');
     const event = sentryEvent('line', [stack, 'Ctx'], undefined);
     expect(event.exception?.values[0]?.stacktrace.frames.map((frame) => frame.filename)).toEqual([
       'node:internal/process/task_queues',
-      'main.js',
+      basename(process.execPath),
       'node_modules/@nestjs/core/router/router-proxy.js',
       'src/modules/ops/ops.module.ts',
     ]);
-    expect(JSON.stringify(event)).not.toMatch(/srv|elsewhere|someone|outside|ann\.visitor/);
+    expect(JSON.stringify(event)).not.toContain(dirname(process.execPath));
+    expect(JSON.stringify(event)).not.toMatch(/ann\.visitor/);
+  });
+
+  it("send no line of an error's message shaped like a frame, which is what the review's probe threw", () => {
+    const thrown = [
+      new Error(`bad input:\n    at ${EMAIL} (/private-path/${TOKEN}.js:1:1)`),
+      new Error(`bad input:\n    at ${EMAIL} (${NODE_MODULES_FILE}:1:1)`),
+      new Error(`bad input:\n    at file:///private-path/${TOKEN}.js:1:1`),
+    ];
+    for (const error of thrown) {
+      const fromStack = sentryEvent('traceId=x', [error.stack, 'ProblemFilter'], undefined);
+      const fromError = sentryEvent(error, [undefined, 'WsExceptionsHandler'], undefined);
+      for (const event of [fromStack, fromError]) {
+        expect(JSON.stringify(event)).not.toMatch(
+          new RegExp(`${EMAIL}|ann\\.visitor|${TOKEN}|private-path`),
+        );
+        expect(
+          event.exception?.values[0]?.stacktrace.frames.map((frame) => frame.filename),
+        ).toContain('src/modules/ops/ops.test.ts');
+      }
+    }
   });
 });
 
@@ -254,6 +283,7 @@ describe('error reports without a usable SENTRY_DSN', () => {
     'https://sentry.example.com/1',
     'https://key@sentry.example.com/project',
     'https://key:secret@sentry.example.com/1',
+    'https://%@sentry.example.com/1',
   ])('says so once at start, starts, and sends nothing with SENTRY_DSN %s', async (dsn) => {
     const warn = vi.spyOn(Logger.prototype, 'warn');
     const override = vi.spyOn(Logger, 'overrideLogger');
