@@ -6,7 +6,7 @@ import { homePathFor, signInPathFor } from '../shared/api/slot.js';
 import { useI18n } from '../shared/i18n/i18n.js';
 import { slotBadgeClass } from '../shared/ui/classes.js';
 import { buttonClass } from '../shared/ui/Field.js';
-import { BowlMark, iconClass } from '../shared/ui/Icon.js';
+import { iconClass, LetterMark } from '../shared/ui/Icon.js';
 
 const navLinkClass =
   'relative inline-flex min-h-11 items-center rounded-full px-2 text-sm font-semibold whitespace-nowrap hover:text-brand-strong aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:bottom-1.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-brand lg:px-3 lg:text-base lg:aria-[current=page]:after:inset-x-3';
@@ -119,7 +119,7 @@ export function Header() {
       <div className="@container relative mx-auto flex max-w-page flex-wrap items-center gap-x-2.5 gap-y-2 px-gutter pt-2.5 pb-3 md:px-gutter-lg lg:gap-3 lg:py-3.5">
         <div className="flex min-h-17.5 basis-full flex-col items-start justify-center lg:min-h-0 lg:basis-auto lg:flex-row lg:items-center lg:gap-3.5">
           <div className="relative inline-flex items-center gap-2">
-            <BowlMark className="size-8 lg:size-9" />
+            <LetterMark className="size-8 lg:size-9" />
             <Link
               to={homePathFor(client.slot)}
               className="inline-flex min-h-11 items-center rounded-sm font-display text-[1.5rem] font-[650] tracking-snug after:absolute after:inset-0 lg:text-[1.625rem]"

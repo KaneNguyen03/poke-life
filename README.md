@@ -1,3 +1,16 @@
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://raw.githubusercontent.com/KaneNguyen03/poke-life/main/docs/design/logo/lockup-dark.png"
+  />
+  <img
+    alt="Poke Life"
+    src="https://raw.githubusercontent.com/KaneNguyen03/poke-life/main/docs/design/logo/lockup.png"
+    width="243"
+    height="60"
+  />
+</picture>
+
 # Poke Life
 
 Build-your-own poke bowl ordering with live calorie and price totals, an admin back office, live order
