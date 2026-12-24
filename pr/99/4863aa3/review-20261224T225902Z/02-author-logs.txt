@@ -1,0 +1,38 @@
+=== author live/14 (deploy: and unhealthy lines)
+1:$ compose down   (the volume stays)
+3:$ infra/deploy.sh local-good   (infra/compose.prod.yml as on main 824329c1: a network made before this pull request)
+4:deploy: local-good is ready
+6:$ infra/deploy.sh local-good   (infra/compose.prod.yml of this pull request)
+10:container poke-life-rehearsal-api-1 is unhealthy
+11:deploy: local-good did not become ready; restoring local-good
+18:container poke-life-rehearsal-api-1 is unhealthy
+19:exit=1
+21:api: 10.88.0.129; readyz: 503
+24:$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml down   (the volume stays)
+26:$ infra/deploy.sh local-good
+27:deploy: local-good is ready
+28:exit=0; db DNS names: [poke-life-rehearsal-db-1 db 155f9d106605]; readyz: 200; orders: 373
+=== author live/03 (main, second INT, then the rerun)
+1:(infra/deploy.sh replaced by main's, 824329c1, for these runs)
+2:--- main: one SIGINT during the wait
+3:before: running: local-good running; infra/.current: local-good; readyz: 200
+4:t=18:50:28 local-bad runs and deploy.sh waits for it: INT to its group
+5:deploy.sh ended, exit=1; what it printed after the first signal:
+6:deploy: local-bad did not become ready; restoring local-good
+7:deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good
+8:after: running: local-good running; infra/.current: local-good; readyz: 200
+9:
+10:--- main: SIGINT, then a second SIGINT during the restore
+11:before: running: local-good running; infra/.current: local-good; readyz: 200
+12:t=18:50:42 local-bad runs and deploy.sh waits for it: INT to its group
+13:t=18:50:42 deploy.sh printed: 'deploy: local-bad did not become ready; restoring local-good'; INT to its group
+14:deploy.sh ended, exit=130; what it printed after the first signal:
+15:deploy: local-bad did not become ready; restoring local-good
+16:after: running: local-bad running; infra/.current: local-good; readyz: 503
+17:
+18:$ infra/deploy.sh local-good   (what to do, as the runbook says)
+19:deploy: local-good did not become ready; restoring local-good
+20:deploy: local-good did not become ready; local-good is restored and infra/.current still reads local-good
+21:running: 
+22:error: no such object: poke-life-rehearsal-api-1; infra/.current: local-good; readyz: 200
+23:(infra/deploy.sh is this pull request's again)
