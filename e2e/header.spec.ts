@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
@@ -242,6 +243,50 @@ test.describe(
         answers.push([href, response.status(), response.headers()['content-type']?.split(';')[0]]);
       }
       expect(answers).toEqual(icons.map(({ href }) => [href, 200, 'image/png']));
+    });
+
+    test('the head names the share image and its description with exactly their values, and the path of og:image answers 200 image/png with the share image Kane chose, byte for byte', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      const tags = await page
+        .locator(
+          'head meta[name="description"], head meta[property^="og:"], head meta[name="twitter:card"]',
+        )
+        .evaluateAll((metas) =>
+          metas.map((meta) => [
+            meta.getAttribute('name') ?? meta.getAttribute('property'),
+            meta.getAttribute('content'),
+          ]),
+        );
+      expect(tags).toEqual([
+        ['description', 'Build your own poke bowl. Dish photos are AI-generated.'],
+        ['og:type', 'website'],
+        ['og:title', 'Poke Life'],
+        ['og:description', 'Build your own poke bowl. Dish photos are AI-generated.'],
+        ['og:url', 'https://poke.kanenguyen.com/'],
+        ['og:image', 'https://poke.kanenguyen.com/share.png'],
+        ['og:image:width', '1200'],
+        ['og:image:height', '630'],
+        ['og:image:alt', 'Salmon poke bowl, from above, with the Poke Life mark and name'],
+        ['twitter:card', 'summary_large_image'],
+      ]);
+
+      const image = new URL(String(tags.find(([name]) => name === 'og:image')?.[1]));
+      const response = await page.request.get(image.pathname);
+      expect([
+        image.pathname,
+        response.status(),
+        response.headers()['content-type']?.split(';')[0],
+        createHash('sha256')
+          .update(await response.body())
+          .digest('hex'),
+      ]).toEqual([
+        '/share.png',
+        200,
+        'image/png',
+        '67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef',
+      ]);
     });
   },
 );
