@@ -7,7 +7,7 @@ import { AnonymousActorsModule, startApp } from '../../../test/setup/app.js';
 import { Policy } from '../../common/policy.js';
 import { HttpModule } from '../http/http.module.js';
 import { OpsModule } from './ops.module.js';
-import { SentryLogger } from './sentry-logger.js';
+import { SentryLogger, sentryEvent } from './sentry-logger.js';
 
 const EMAIL = 'ann.visitor@example.com';
 const CLIENT_IP = '203.0.113.77';
@@ -166,6 +166,26 @@ describe('error reports with SENTRY_DSN set', () => {
     expect(body).not.toContain(process.cwd());
     for (const [name, value] of Object.entries(process.env))
       if (value && value.length >= 8 && name !== 'SENTRY_DSN') expect(body).not.toContain(value);
+  });
+});
+
+describe('the frames of a report', () => {
+  it('name files inside the API folder by their path from it, and any other by its node_modules path or its name', () => {
+    const stack = [
+      'Error: lookup failed for ann.visitor@example.com',
+      `    at inApp (${process.cwd()}/src/modules/ops/ops.module.ts:3:7)`,
+      '    at Router.handle (/srv/elsewhere/node_modules/@nestjs/core/router/router-proxy.js:6:17)',
+      '    at file:///home/someone/outside/main.js:1:1',
+      '    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)',
+    ].join('\n');
+    const event = sentryEvent('line', [stack, 'Ctx'], undefined);
+    expect(event.exception?.values[0]?.stacktrace.frames.map((frame) => frame.filename)).toEqual([
+      'node:internal/process/task_queues',
+      'main.js',
+      'node_modules/@nestjs/core/router/router-proxy.js',
+      'src/modules/ops/ops.module.ts',
+    ]);
+    expect(JSON.stringify(event)).not.toMatch(/srv|elsewhere|someone|outside|ann\.visitor/);
   });
 });
 

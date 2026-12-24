@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { relative } from 'node:path';
+import { basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConsoleLogger } from '@nestjs/common';
 
@@ -41,6 +41,13 @@ export function sentryTarget(dsn: string): SentryTarget | undefined {
   };
 }
 
+function shortPath(file: string): string {
+  const inside = relative(process.cwd(), file);
+  if (!inside.startsWith('..')) return inside;
+  const modules = file.lastIndexOf('/node_modules/');
+  return modules >= 0 ? file.slice(modules + 1) : basename(file);
+}
+
 function framesOf(stack: string): Frame[] {
   return stack
     .split('\n')
@@ -53,7 +60,7 @@ function framesOf(stack: string): Frame[] {
       return [
         {
           function: name ?? '<anonymous>',
-          filename: internal ? file : relative(process.cwd(), file),
+          filename: internal ? file : shortPath(file),
           lineno: Number(lineno),
           colno: Number(colno),
           in_app: !internal && !file.includes('/node_modules/'),
