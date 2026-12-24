@@ -1,0 +1,58 @@
+$ (the fix reverted) node evals/planted/run.mjs --only p12-api-test-assertion-fails
+baseline FAIL (30.9 s): npm test -w @poke-life/api
+ames":[{"function":"async BrokenController.throws","filename":"../../../../..~/orca/workspaces/poke-life/pr21b-ops/node_modules/@nestjs/core/router/router-proxy.js","lineno":6,"colno":17,"in_app":false},{"function":"process.processTicksAndRejections","filename":"node:internal/process/task_queues","lineno":104,"colno":5,"in_app":false},{"function":"<anonymous>","filename":"../../../../..~/orca/workspaces/poke-life/pr21b-ops/node_modules/@nestjs/core/router/router-execution-context.js","lineno":116,"colno":64,"in_app":false},{"function":"InterceptorsConsumer.intercept","filename":"../../../../..~/orca/workspaces/poke-life/pr21b-ops/node_modules/@nestjs/core/interceptors/interceptors-consumer.js","lineno":11,"colno":20,"in_app":false},{"function":"<anonymous>","filename":"../../../../..~/orca/workspaces/poke-life/pr21b-ops/node_modules/@nestjs/core/router/router-execution-context.js","lineno":80,"colno":37,"in_app":false},{"function":"BrokenController.throws","filename":"src/modules/ops/ops.test.ts","lineno":23,"colno":11,"in_app":true}]}}]}}
++
+
+ ❯ src/modules/ops/ops.test.ts:168:81
+    166|     expect(body).not.toContain(process.cwd());
+    167|     for (const [name, value] of Object.entries(process.env))
+    168|       if (value && value.length >= 8 && name !== 'SENTRY_DSN') expect(…
+       |                                                                                 ^
+    169|   });
+    170| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/modules/ops/ops.test.ts > the frames of a report > name files inside the API folder by their path from it, and any other by its node_modules path or its name
+AssertionError: expected [ …(4) ] to deeply equal [ …(4) ]
+
+- Expected
++ Received
+
+  [
+    "node:internal/process/task_queues",
+-   "main.js",
+-   "node_modules/@nestjs/core/router/router-proxy.js",
++   "../../../../../home/someone/outside/main.js",
++   "../../../../../srv/elsewhere/node_modules/@nestjs/core/router/router-proxy.js",
+    "src/modules/ops/ops.module.ts",
+  ]
+
+ ❯ src/modules/ops/ops.test.ts:182:90
+    180|     ].join('\n');
+    181|     const event = sentryEvent('line', [stack, 'Ctx'], undefined);
+    182|     expect(event.exception?.values[0]?.stacktrace.frames.map((frame) =…
+       |                                                                                          ^
+    183|       'node:internal/process/task_queues',
+    184|       'main.js',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 20 passed (21)
+      Tests  2 failed | 146 passed (148)
+   Start at  03:18:02
+   Duration  24.38s (tests 60%, import 34%, transform 5%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /tmp/planted-run-DGbnOD/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location /tmp/planted-run-DGbnOD/tree/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit
+
+BASELINE_FAILS p12-api-test-assertion-fails: its check fails without the defect (output above)
+planted defects (pr): 0/1 caught, 1 problems, 31 s
+problem: p12-api-test-assertion-fails BASELINE_FAILS its check fails on the clean tree
+exit=1
