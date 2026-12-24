@@ -40,7 +40,7 @@ fi
 call="$6:\${*: -1}@\${API_TAG:--}"
 [[ " \${STAND_IN_HANG-} " == *" $call "* ]] && exec sleep 60
 if [[ " \${STAND_IN_SLOW-} " == *" $call "* ]]; then
-  exec node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); setTimeout(() => { require('node:fs').appendFileSync(process.argv[1], 'done ' + process.argv[2] + '\\n'); process.exit(0); }, Number(process.env.STAND_IN_SLOW_MS || 1500));" "$0.calls" "$call"
+  exec node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); require('node:fs').appendFileSync(process.argv[1], 'ready ' + process.argv[2] + '\\n'); setTimeout(() => { require('node:fs').appendFileSync(process.argv[1], 'done ' + process.argv[2] + '\\n'); process.exit(0); }, Number(process.env.STAND_IN_SLOW_MS || 1500));" "$0.calls" "$call"
 fi
 if [[ " \${STAND_IN_FAIL-} " == *" $call "* ]]; then
   cat >/dev/null
@@ -391,8 +391,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
       });
       assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
       process.kill(run.group, 'SIGINT');
-      assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-good'))));
-      await sleep(300);
+      assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
       process.kill(run.group, second);
       const { code, stderr } = await run.exited;
       assert.equal(code, 1);
@@ -416,7 +415,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
         { STAND_IN_SLOW: 'up:api@local-bad', STAND_IN_SLOW_MS: '60000' },
         { intIgnored },
       );
-      assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+      assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-bad')));
       process.kill(run.group, 'SIGINT');
       const { code, stderr } = await run.exited;
       assert.equal(code, 1);
@@ -430,7 +429,8 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
     writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
     const tunnel = REAL_CALL('-', 'up -d cloudflared');
     const run = interruptible(dir, 'v9.9.9', { STAND_IN_SLOW: 'up:cloudflared@-' });
-    assert.ok(await until(() => callsOf(dir).includes(tunnel)));
+    assert.ok(await until(() => callsOf(dir).includes('ready up:cloudflared@-')));
+    assert.ok(callsOf(dir).includes(tunnel));
     process.kill(run.group, 'SIGINT');
     const { code, stdout } = await run.exited;
     assert.equal(code, 0);
@@ -440,29 +440,33 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach 
     assert.equal(currentOf(dir), 'v9.9.9\n');
   });
 
-  it('restores the previous tag, and says so, on a signal during the migration', async () => {
-    const dir = checkout();
-    writeFileSync(join(dir, 'infra/.env'), envWith({}));
-    writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
-    const migrate = REAL_CALL(
-      'v9.9.9',
-      'run --rm --no-deps --pull missing api npx --no-install prisma migrate deploy',
-    );
-    const run = interruptible(dir, 'v9.9.9', {
-      STAND_IN_SLOW: 'run:deploy@v9.9.9',
-      STAND_IN_SLOW_MS: '60000',
+  for (const intIgnored of [false, true])
+    it(`restores the previous tag, and says so, on a signal during the migration${intIgnored ? ', also when it started with SIGINT ignored' : ''}`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+      const migrate = REAL_CALL(
+        'v9.9.9',
+        'run --rm --no-deps --pull missing api npx --no-install prisma migrate deploy',
+      );
+      const run = interruptible(
+        dir,
+        'v9.9.9',
+        { STAND_IN_SLOW: 'run:deploy@v9.9.9', STAND_IN_SLOW_MS: '60000' },
+        { intIgnored },
+      );
+      assert.ok(await until(() => callsOf(dir).includes('ready run:deploy@v9.9.9')));
+      assert.ok(callsOf(dir).includes(migrate));
+      process.kill(run.group, 'SIGINT');
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGINT; restoring v9\.9\.8$/m);
+      assert.equal(
+        callsOf(dir).at(-1),
+        REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
+      );
+      assert.equal(currentOf(dir), 'v9.9.8\n');
     });
-    assert.ok(await until(() => callsOf(dir).includes(migrate)));
-    process.kill(run.group, 'SIGINT');
-    const { code, stderr } = await run.exited;
-    assert.equal(code, 1);
-    assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGINT; restoring v9\.9\.8$/m);
-    assert.equal(
-      callsOf(dir).at(-1),
-      REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
-    );
-    assert.equal(currentOf(dir), 'v9.9.8\n');
-  });
 });
 
 describe('infra/deploy.sh runs one at a time in a checkout', () => {

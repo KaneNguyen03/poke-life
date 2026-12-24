@@ -58,6 +58,15 @@ restore_previous() {
   fail "$1; $previous is restored and infra/.current still reads $previous"
 }
 
+stopped_by() {
+  case $1 in
+    129) restore_previous "$tag was interrupted by SIGHUP" ;;
+    130) restore_previous "$tag was interrupted by SIGINT" ;;
+    143) restore_previous "$tag was interrupted by SIGTERM" ;;
+  esac
+  exit "$1"
+}
+
 exec 9<"$infra"
 flock -n 9 || fail "another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again"
 
@@ -70,9 +79,9 @@ trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP
 trap 'restore_previous "$tag was interrupted by SIGINT"' INT
 trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
 
-[[ $pull == never ]] || API_TAG=$tag compose pull api
-compose up -d --pull "$pull" --wait db
-API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy
+[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
+compose up -d --pull "$pull" --wait db || stopped_by $?
+API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy || stopped_by $?
 
 status=0
 API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api || status=$?
@@ -85,8 +94,6 @@ if ((status == 0)); then
 fi
 
 case $status in
-  129) restore_previous "$tag was interrupted by SIGHUP" ;;
-  130) restore_previous "$tag was interrupted by SIGINT" ;;
-  143) restore_previous "$tag was interrupted by SIGTERM" ;;
+  129 | 130 | 143) stopped_by "$status" ;;
 esac
 restore_previous "$tag did not become ready"
