@@ -587,9 +587,13 @@ step 2 the usual folder still held that dump, and step 5 restored it. Step 4 lis
 open on purpose, which the `pg_terminate_backend` command ended. A `poke_incoming` left on purpose was
 listed and dropped. With the admin password replaced after the dump, the restore brought back the old
 one, step 7 set the new one again, and after step 8 the old password was refused (401) and the new
-one accepted (200). Steps 1 and 9 were not rehearsed: no timer is installed on this host. A restore
-run with a session still open on `poke`, skipping step 4, made Postgres restart, and ended on
-`is unchanged`.
+one accepted (200). Steps 1 and 9 were not rehearsed: no timer is installed on this host. With the
+script before this one, a restore run with a session still open on `poke`, skipping step 4, made
+Postgres restart. The script now refuses before it writes: rehearsed, with `poke`'s order checksum
+unchanged. Also rehearsed on the script now: a `poke_incoming` left on purpose, refused without
+`--force` and replaced with it; an interrupt during the load, alone, then followed by a second one
+or by a termination, each ended on `is unchanged` with `poke` as it was; the whole dump ended on
+`now holds`, exit 0.
 
 **A dump from R2**, when the host's copies are gone: download the object from the bucket in the
 Cloudflare dashboard, then restore it as above. Step 2's copy lands in R2 beside the nightly ones,
