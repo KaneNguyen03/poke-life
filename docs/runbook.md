@@ -377,8 +377,9 @@ and prints `requests=200 failed=0 p50_ms=… p95_ms=… max_ms=…`. Design §12
    `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml down` first. It removes the
    containers and the network; the database volume stays. Without it, Compose (5.8.1 here) makes the
    network again and reconnects the database without its name `db`: the API answers `503`, the
-   restore fails the same way, and the script ends on Compose's `container poke-life-api-1 is
-   unhealthy`, with no `deploy:` line. After a deploy that ended that way, the check names the range,
+   restore fails the same way, and the script prints `deploy: <tag> did not become ready; restoring
+   <previous>`, then ends on Compose's `container poke-life-api-1 is unhealthy`, with no `… is
+   restored` line. After a deploy that ended that way, the check names the range,
    as Compose has made the network again, but the stack is still broken: run the `down` command
    anyway, then step 5 again. Any other output, such as `failed to connect to the docker API …`,
    means stop there. Rehearsed both ways; after `down`, the deploy was ready and the data was all
@@ -434,8 +435,10 @@ two minutes (its wait), longer if it pulls, and keeps the deploy lock that long:
 then refuses with `another infra/deploy.sh runs in this checkout …` although
 `ps -ef | grep '[d]eploy.sh'` shows none. Wait until it no longer refuses. Read `infra/.current` with
 `cat infra/.current`, run `infra/deploy.sh <that tag>` once and let it finish. You see
-`deploy: <previous> is ready` and `200`. Rehearsed on the script before this one, after a second
-interrupt.
+`deploy: <previous> is ready`, or, after a restore that was stopped while it replaced the container,
+`deploy: <previous> did not become ready; <previous> is restored and infra/.current still reads
+<previous>`; either way `/readyz` answers `200`. Rehearsed on the script before this one, after a
+second interrupt: the first run printed the second line, then `/readyz` answered `200`.
 
 **To an older tag by hand.** `infra/deploy.sh <older tag>`, with the same rule on the schema.
 
