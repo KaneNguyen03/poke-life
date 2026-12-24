@@ -26,7 +26,7 @@ case ${1-} in
       fail "compose cannot resolve the values of infra/.env"
     admin_email=$(printf '%s\n' "$environment" | sed -n 's/^ADMIN_EMAIL=//p')
     [[ -n $admin_email ]] || fail "infra/.env sets no ADMIN_EMAIL"
-    ADMIN_EMAIL=$admin_email ADMIN_PASSWORD=$(openssl rand -hex 32) SEED_PROFILE=prod \
+    ADMIN_EMAIL=$admin_email ADMIN_PASSWORD=${ADMIN_PASSWORD:-$(openssl rand -hex 32)} SEED_PROFILE=prod \
       compose run --rm --no-deps -e SEED_PROFILE -e ADMIN_EMAIL -e ADMIN_PASSWORD ${SEED_NOW:+-e SEED_NOW} \
       api node --conditions=@poke-life/source --disable-warning=DEP0205 \
       --import @swc-node/register/esm-register prisma/seed.ts
