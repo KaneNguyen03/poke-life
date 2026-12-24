@@ -2,7 +2,7 @@ import {
   createContext,
   use,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -47,7 +47,7 @@ export function I18nProvider({
     () => initialLocale ?? storedLocale() ?? preferredLocale(navigator.languages),
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
