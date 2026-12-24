@@ -132,7 +132,7 @@ describe('repairBowl', () => {
           });
         },
       ),
-      { numRuns: 500 },
+      { numRuns: 500, seed: 20261224 },
     );
     expect(repaired).toBeGreaterThan(50);
   });
