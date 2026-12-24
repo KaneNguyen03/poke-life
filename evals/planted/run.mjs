@@ -6,28 +6,34 @@ import {
   applyDefect,
   DEFINITION,
   changedFields,
-  checkoutDatabase,
+  checkoutValues,
   describeSignature,
   diffOf,
   git,
-  killGroup,
   makeRun,
+  portFree,
   REDEFINABLE,
   readCases,
   sameDefect,
+  stopGroup,
   removeRun,
   resetTree,
   runCheck,
   sweepAbandoned,
+  TIER_VALUES,
+  GRACE_MS,
+  TIERS,
 } from './lib.mjs';
 
 const USAGE = `Usage: node evals/planted/run.mjs [options]
 
 Applies each planted defect in evals/planted/cases/<id>/ to a temporary worktree of this checkout
 (uncommitted changes included), runs the case's check there, and reports CAUGHT, SURVIVED,
-FAILED_OTHERWISE, STALE or BASELINE_FAILS. The checkout is never edited. See evals/planted/README.md.
+FAILED_OTHERWISE, STALE, BASELINE_FAILS or TIMED_OUT. The checkout is never edited. See
+evals/planted/README.md.
 
-  --tier pr|db|v1               the cases of one tier (default pr)
+  --tier pr|db|v1|e2e           the cases of one tier (default pr); any case of a tier not
+                                in this list is an error
   --only <id>[,<id>]            these cases, in any tier unless --tier is given
   --out <dir>                   write results.json, results.md and one log per case
   --regenerate <id>[,<id>]      re-apply each defect to the current tree and, when it is still
@@ -58,6 +64,10 @@ const casesDir = resolve(flag('cases') ?? join(here, 'cases'));
 const headDir = resolve(flag('head-cases') ?? join(root, 'evals/planted/cases'));
 const baseRev = flag('base');
 const tier = flag('tier') ?? 'pr';
+if (!TIERS.includes(tier)) {
+  console.error(`--tier ${tier}: the tiers are ${TIERS.join(', ')}`);
+  process.exit(2);
+}
 const regenerate = flag('regenerate')?.split(',');
 const fromWorktree = argv.includes('--from-worktree');
 if (fromWorktree && regenerate?.length !== 1) {
@@ -81,6 +91,17 @@ const mayRedefine = others !== null && others.length === 0;
 
 const base = readCases(casesDir);
 const head = headDir === casesDir ? base : readCases(headDir);
+const unknown = [...new Set([...base.values(), ...head.values()])].filter(
+  (c) => !TIERS.includes(c.tier ?? 'pr'),
+);
+if (unknown.length) {
+  for (const c of unknown)
+    console.error(
+      `${c.patchFile.replace(/defect\.patch$/, 'case.json')}: tier ${JSON.stringify(c.tier)} is not one of ${TIERS.join(', ')}`,
+    );
+  console.error('A case of an unknown tier would run in no job. Give it a tier the runner knows.');
+  process.exit(2);
+}
 const problems = [];
 const notes = [];
 const redefined = [];
@@ -149,17 +170,6 @@ for (const r of redefined)
 let w = null;
 let child = null;
 const started = Date.now();
-for (const [sig, code] of [
-  ['SIGINT', 130],
-  ['SIGTERM', 143],
-  ['SIGHUP', 129],
-])
-  process.on(sig, () => {
-    if (child) killGroup(child);
-    removeRun(root, w);
-    console.error(`interrupted (${sig}); the worktree is removed, the checkout was not touched`);
-    process.exit(code);
-  });
 const handMade = fromWorktree
   ? git(root, 'diff', '--full-index', '--no-color', 'HEAD', '--', '.', ':!evals/planted')
   : null;
@@ -170,42 +180,117 @@ if (fromWorktree && !handMade.trim()) {
 if (handMade) selected[0] = { ...selected[0], stored: selected[0].patch, patch: handMade };
 for (const gone of sweepAbandoned(root))
   console.log(`note: removed ${gone}, left by a run that was killed`);
-const database = checkoutDatabase(root);
-const needsDatabase = new Set(selected.filter((c) => c.tier === 'db').map((c) => c.check.command));
+const valuesOf = new Map(selected.map((c) => [c.check.command, TIER_VALUES[c.tier ?? 'pr'] ?? []]));
+const values = checkoutValues(root, [...new Set([...valuesOf.values()].flat())]);
+const browser = new Set(selected.filter((c) => c.tier === 'e2e').map((c) => c.check.command));
+const testsRun = (output) =>
+  [
+    ...output.matchAll(/^\s+(\d+) (?:passed|failed|flaky|skipped|interrupted|did not run)\b/gm),
+  ].reduce((n, m) => n + Number(m[1]), 0);
+const heldPorts = async () => {
+  const held = [];
+  for (const name of ['PORT', 'POKE_WEB_PORT'])
+    if (/^\d+$/.test(values[name] ?? '') && !(await portFree(Number(values[name]))))
+      held.push(`${name} ${values[name]}`);
+  return held;
+};
+const portsLeft = async () => {
+  const until = Date.now() + 5000;
+  let held = await heldPorts();
+  while (held.length && Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 250));
+    held = await heldPorts();
+  }
+  return held;
+};
+if (browser.size) {
+  const held = await heldPorts();
+  if (held.length) {
+    console.error(
+      `${held.join(' and ')} of this checkout ${held.length > 1 ? 'are' : 'is'} taken before any e2e check: stop what listens there (ss -ltnp) and run again`,
+    );
+    process.exit(1);
+  }
+}
+let interrupted = false;
+for (const [sig, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+])
+  process.on(sig, async () => {
+    if (interrupted) return;
+    interrupted = true;
+    if (child) await stopGroup(child);
+    const held = browser.size ? await heldPorts() : [];
+    removeRun(root, w);
+    console.error(
+      `interrupted (${sig}); the worktree is removed, the checkout was not touched` +
+        (held.length ? `; ${held.join(' and ')} still taken: stop what listens there` : ''),
+    );
+    process.exit(code);
+  });
 w = makeRun(root, { rev: fromWorktree ? 'HEAD' : undefined });
-const check = (command) =>
-  runCheck(command, w.wt, {
+const check = async (command) => {
+  const r = await runCheck(command, w.wt, {
     timeout: TIMEOUT,
-    env: needsDatabase.has(command) ? database : {},
+    env: Object.fromEntries(
+      Object.entries(values).filter(([n]) => valuesOf.get(command).includes(n)),
+    ),
     onChild: (c) => (child = c),
   });
+  if (interrupted) await new Promise(() => {});
+  return r;
+};
 const results = [...problems];
+const STOPPED = Symbol('stopped');
 const logs = new Map();
 let rewritten = 0;
+const stopIfPortsLeft = async (command, ids, by) => {
+  if (!browser.has(command)) return false;
+  const held = await portsLeft();
+  if (!held.length) return false;
+  const rest = selected.filter((c) => !results.some((r) => r.id === c.id) && !ids.includes(c.id));
+  const detail =
+    `${by} left ${held.join(' and ')} taken after it stopped; the run stops here` +
+    (rest.length ? ` and does not judge ${rest.map((c) => c.id).join(', ')}` : '');
+  for (const id of ids) {
+    results.push({ id, result: 'PORT_HELD', detail });
+    console.log(`PORT_HELD ${id}: ${detail}. Stop what listens there (ss -ltnp) and run again.`);
+  }
+  return true;
+};
 
 try {
-  const brokenBaseline = new Set();
+  const brokenBaseline = new Map();
   for (const command of [...new Set(selected.map((c) => c.check.command))]) {
     const r = await check(command);
     resetTree(w.wt);
+    const ran = browser.has(command) && r.status === 0 ? testsRun(r.output) : 1;
+    const broken = r.timedOut
+      ? `it ran past the budget of ${TIMEOUT / 1000} s (--timeout) on the clean tree${r.killed ? ` and was killed ${GRACE_MS / 1000} s after SIGINT` : ''}`
+      : r.status !== 0
+        ? 'its check fails on the clean tree'
+        : ran !== 1
+          ? `its check ran ${ran} tests on the clean tree; an e2e case's check runs the one test it names`
+          : null;
     console.log(
-      `baseline ${r.status === 0 ? 'pass' : 'FAIL'} (${r.seconds.toFixed(1)} s): ${command}`,
+      `baseline ${broken ? (r.timedOut ? 'TIMED_OUT' : 'FAIL') : 'pass'} (${r.seconds.toFixed(1)} s): ${command}`,
     );
-    if (r.status !== 0) {
+    if (broken) {
       console.error(r.output.slice(-3000));
-      brokenBaseline.add(command);
+      brokenBaseline.set(command, broken);
     }
+    const ids = selected.filter((c) => c.check.command === command).map((c) => c.id);
+    if (await stopIfPortsLeft(command, ids, 'the baseline of their check')) throw STOPPED;
   }
 
   for (const c of selected) {
     const row = { id: c.id, pr: c.source?.pr, job: c.check.job, command: c.check.command };
     if (brokenBaseline.has(c.check.command)) {
-      results.push({
-        ...row,
-        result: 'BASELINE_FAILS',
-        detail: 'its check fails on the clean tree',
-      });
-      console.log(`BASELINE_FAILS ${c.id}: its check fails without the defect (output above)`);
+      const detail = brokenBaseline.get(c.check.command);
+      results.push({ ...row, result: 'BASELINE_FAILS', detail });
+      console.log(`BASELINE_FAILS ${c.id}: ${detail} (output above)`);
       continue;
     }
     const applied = applyDefect(w.wt, c.patch, w.scratch);
@@ -226,8 +311,13 @@ try {
     const re = new RegExp(c.check.catches, 'im');
     const matched = re.test(r.output);
     const untagged = !matched && c.v1 !== undefined;
-    const result =
-      r.status === 0 || untagged ? 'SURVIVED' : matched ? 'CAUGHT' : 'FAILED_OTHERWISE';
+    const result = r.timedOut
+      ? 'TIMED_OUT'
+      : r.status === 0 || untagged
+        ? 'SURVIVED'
+        : matched
+          ? 'CAUGHT'
+          : 'FAILED_OTHERWISE';
     const evidence =
       r.output
         .split('\n')
@@ -245,10 +335,20 @@ try {
       seconds: r.seconds,
       method: applied.method,
       evidence,
+      ...(r.timedOut && { detail: `its check ran past the budget of ${TIMEOUT / 1000} s` }),
     });
     console.log(
       `${result.padEnd(8)} ${c.id} (${c.check.job}, exit ${r.status}, ${r.seconds.toFixed(1)} s)${moved} ${evidence}`,
     );
+    if (r.timedOut)
+      console.log(
+        `         ${c.id}: its check ran past the budget of ${TIMEOUT / 1000} s (--timeout) and was stopped` +
+          (r.killed
+            ? `; it did not stop within ${GRACE_MS / 1000} s of SIGINT, so it was killed`
+            : '') +
+          `\n${r.output.slice(-1500)}`,
+      );
+    if (await stopIfPortsLeft(c.check.command, [c.id], 'its check')) throw STOPPED;
     if (untagged && r.status !== 0)
       console.log(
         `         no failing test tagged [v1:${c.v1}]: it was skipped, excluded or passed, and the check failed for another reason\n${r.output.slice(-1500)}`,
@@ -276,6 +376,8 @@ try {
       console.log(`         ${c.id}: rewrote ${file} (same defect lines, definition unchanged)`);
     }
   }
+} catch (e) {
+  if (e !== STOPPED) throw e;
 } finally {
   removeRun(root, w);
   w = null;

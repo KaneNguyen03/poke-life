@@ -1,0 +1,15 @@
+{
+  "id": "p89-suggest-count-before-first-read",
+  "source": {
+    "pr": 89,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/89#pullrequestreview-6487801473",
+    "finding": "S1: the early-press test passes a panel that says the count and shows the cards before the builder's first read, with no items on them (madeOf gets ingredients.length === 0 ||)"
+  },
+  "defect": "the suggestions panel counts an empty list of ingredients as knowing every one, so a press before the first read says the count and shows the cards with no items",
+  "check": {
+    "job": "e2e",
+    "command": "node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g \"a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row\"",
+    "catches": "^\\s+\\d+\\) \\[chromium\\] › e2e/ai-suggest\\.spec\\.ts:\\d+:\\d+ › AI bowl suggestions in the builder › a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row"
+  },
+  "tier": "e2e"
+}
