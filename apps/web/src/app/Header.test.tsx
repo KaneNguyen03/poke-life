@@ -6,6 +6,7 @@ import type * as CartStore from '../features/cart/cart-store.js';
 import { useCart } from '../features/cart/cart-store.js';
 import type { SessionState } from '../shared/api/client.js';
 import { I18nProvider } from '../shared/i18n/i18n.js';
+import { BowlMark, LetterMark } from '../shared/ui/Icon.js';
 import { Header } from './Header.js';
 
 vi.mock('../features/cart/cart-store.js', async (importOriginal) => {
@@ -150,6 +151,17 @@ describe('the header', () => {
       contentOf('/'),
       contentOf('/cart')?.replace(/<span [^>]*data-testid="cart-count">/, '<count>'),
     ]).toEqual(['Poke Life', 'Cart<count>3</span>']);
+  });
+
+  it('draws the letter mark, not the bowl mark, right before the Poke Life link (design §7.4.11)', () => {
+    const html = renderHeader('/');
+    const letter = renderToStaticMarkup(<LetterMark className="size-8 lg:size-9" />);
+    const bowl = renderToStaticMarkup(<BowlMark className="size-8 lg:size-9" />);
+    const afterLetter = html.split(letter)[1] ?? '';
+    expect({
+      bowl: html.includes(bowl),
+      next: /^<a [^>]*href="\/"[^>]*>(.*?)<\/a>/.exec(afterLetter)?.[1],
+    }).toEqual({ bowl: false, next: 'Poke Life' });
   });
 
   it('keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button', () => {

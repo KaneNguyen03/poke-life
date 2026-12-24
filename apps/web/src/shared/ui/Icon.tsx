@@ -37,3 +37,38 @@ export function BowlMark({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function LetterMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false" className={className}>
+      <g transform="translate(2.6 0)">
+        <path
+          className="fill-brand"
+          fillRule="evenodd"
+          d="M7.5 17.5a12 12 0 1 0 24 0a12 12 0 1 0-24 0zM13.4 17.5a6.6 7.4 0 1 0 13.2 0a6.6 7.4 0 1 0-13.2 0z"
+        />
+        <path
+          className="fill-brand stroke-brand"
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+          d="M13 5.4V34.5c0 .6 1.6 1 3.6 1.1v2.2H3.4v-2.2c2-.1 3.6-.5 3.6-1.1V10.4c-1.2-.4-2.4-.6-3.6-.7V8.3z"
+        />
+        <g
+          className="stroke-food-outline dark:stroke-none"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <g transform="rotate(20 21.3 15.4)">
+            <rect className="fill-food-salmon" x="18.8" y="12.9" width="5" height="5" rx="1" />
+            <path className="stroke-food-salmon-fat" fill="none" d="M19.9 14.6h2.8M19.9 16.3h2.8" />
+          </g>
+          <path
+            className="fill-food-greens-light"
+            d="M15.8 22.3c-.3-2.4.9-3.6 2.9-3.3.1 2-.9 3.1-2.9 3.3z"
+          />
+        </g>
+      </g>
+    </svg>
+  );
+}
