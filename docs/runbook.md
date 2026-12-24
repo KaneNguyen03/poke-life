@@ -265,8 +265,46 @@ systemctl --user list-units 'poke-life-*'
 journalctl --user -u poke-life-backup.service -n 20 --no-pager
 ```
 
-A failed job's line reads `failed`, a running one `activating`, and its log says why. Nothing tells
-you otherwise, so look after a night you care about.
+A failed job's line reads `failed`, a running one `activating`, and its log says why. With
+`SENTRY_DSN` set (step 2.10), Sentry tells you too; without it nothing does, so look after a night
+you care about.
+
+**A failed job in Sentry.** Each unit runs `infra/systemd/poke-life-job.sh`, which, when its job
+fails or systemd stops it at its time limit, sends one event to the address `SENTRY_DSN` names. In
+Sentry it is an issue named `<job> failed with exit status <n>`, such as `backup failed with exit
+status 1`, from the logger `poke-life-job`, with the tags `job`, `exit_status` and `project`, and,
+under **Additional Data**, `last_line`: the job's last error line, when the job's own code wrote it
+(it starts with `backup:` or `poke-life-job:`), each path cut to its file name. It holds nothing
+else: no value of `infra/.env`, nothing of the database, no path. The journal keeps the whole log,
+which then ends with `poke-life-job: sent a report of this failure to Sentry`, or with a line that
+says why it was not sent. The job fails the same either way, the report gives up after 5 seconds,
+and nothing retries the job. Without `SENTRY_DSN`, nothing is sent and the log is as before.
+
+To see one arrive, after the first deploy, make one backup fail on purpose. It stops before it
+dumps or copies anything:
+
+```sh
+POKE_BACKUP_DIR="$PWD/infra" infra/systemd/poke-life-job.sh backup
+```
+
+You see `backup: …/infra is inside the checkout; set POKE_BACKUP_DIR to a folder outside it`, then
+`poke-life-job: sent a report of this failure to Sentry`, and in Sentry an issue
+`backup failed with exit status 1` whose `last_line` reads `backup: infra is inside the checkout;
+set POKE_BACKUP_DIR to a folder outside it`. When none arrives, the script's last line says why:
+
+- `poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported`: fix the
+  value as in step 2.10.
+- `poke-life-job: the report of this failure did not reach Sentry (curl exit <n>)`: the host could
+  not reach Sentry within 5 seconds (`6`: the name did not resolve, `7`: the connection was refused,
+  `28`: no answer in time). Check the host's network and run it again.
+- `poke-life-job: Sentry did not take the report of this failure (HTTP <code>)`: `401` or `403`, the
+  key was revoked, so take a new DSN (step 2.10); `429`, the plan's quota is spent for now.
+- No such line: `infra/.env` sets no `SENTRY_DSN`, or Compose cannot read the file. Run
+  `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config --quiet` in your own
+  terminal, as its message can quote a value.
+
+Not rehearsed: no agent reaches Sentry. The tests send the reports to a stand-in on `127.0.0.1`,
+and the command above was run there against the real `infra/backup.sh`.
 
 Not rehearsed: no unit was installed, enabled or started on this host. `systemd-analyze --user
 verify` passes on the six files once the checkout exists, and the rehearsal ran each command they
@@ -289,7 +327,8 @@ type and its stack frames: no request body, cookie, header, email, client addres
 environment value. Find the full error in the host's log by its trace id:
 `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml logs api | grep <trace id>`. A slow
 or failing Sentry never slows or fails a request. A `SENTRY_DSN` that is not a DSN makes the API log
-`error_reports_off reason=SENTRY_DSN_not_a_dsn` once at start, and send nothing.
+`error_reports_off reason=SENTRY_DSN_not_a_dsn` once at start, and send nothing. The nightly jobs
+send their failures to the same project (step 2.9).
 
 Rehearsed against a stand-in on `127.0.0.1` (the API running on the host); not against Sentry.
 
