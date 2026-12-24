@@ -1,0 +1,428 @@
+(terminal: started with SIGINT at its default, as from a terminal; ignored: started with SIGINT ignored, as a background job of a script)
+
+--- deploy.sh local-bad, terminal: INT during the wait
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT default at start)
+t=19:17:32 local-bad runs and deploy.sh waits for it: INT to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-caeee23630da Creating 
+   Container poke-life-rehearsal-api-run-caeee23630da Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, terminal: INT during the wait, then INT during the restore
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT default at start)
+t=19:18:01 local-bad runs and deploy.sh waits for it: INT to its group
+t=19:18:02 it printed: 'deploy: local-bad was interrupted by SIGINT; restoring local-good'; INT to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-dceead2d0076 Creating 
+   Container poke-life-rehearsal-api-run-dceead2d0076 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, terminal: INT during the wait, then TERM during the restore
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT default at start)
+t=19:18:31 local-bad runs and deploy.sh waits for it: INT to its group
+t=19:18:31 it printed: 'deploy: local-bad was interrupted by SIGINT; restoring local-good'; TERM to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-d95b66d5c616 Creating 
+   Container poke-life-rehearsal-api-run-d95b66d5c616 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-api-1 Waiting 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, terminal: TERM during the wait
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT default at start)
+t=19:18:58 local-bad runs and deploy.sh waits for it: TERM to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-4a5b04f81718 Creating 
+   Container poke-life-rehearsal-api-run-4a5b04f81718 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+  Terminated
+  deploy: local-bad was interrupted by SIGTERM; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGTERM; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, terminal: INT during the migration
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT default at start)
+t=19:19:14 the migration runs (its compose run is in the script's session): INT to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-api-1 Running 
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, ignored: INT during the wait
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT ignored at start)
+t=19:19:35 local-bad runs and deploy.sh waits for it: INT to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-2ef4465087d6 Creating 
+   Container poke-life-rehearsal-api-run-2ef4465087d6 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-api-1 Waiting 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, ignored: INT during the wait, then INT during the restore
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT ignored at start)
+t=19:20:00 local-bad runs and deploy.sh waits for it: INT to its group
+t=19:20:00 it printed: 'deploy: local-bad was interrupted by SIGINT; restoring local-good'; INT to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-d62a2471af86 Creating 
+   Container poke-life-rehearsal-api-run-d62a2471af86 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, ignored: INT during the wait, then TERM during the restore
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT ignored at start)
+t=19:20:21 local-bad runs and deploy.sh waits for it: INT to its group
+t=19:20:22 it printed: 'deploy: local-bad was interrupted by SIGINT; restoring local-good'; TERM to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-a4642277caa5 Creating 
+   Container poke-life-rehearsal-api-run-a4642277caa5 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+  deploy: local-bad was interrupted by SIGINT; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGINT; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, ignored: TERM during the wait
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT ignored at start)
+t=19:20:44 local-bad runs and deploy.sh waits for it: TERM to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-run-3c1bc9f0d6d2 Creating 
+   Container poke-life-rehearsal-api-run-3c1bc9f0d6d2 Created 
+  Loaded Prisma config from prisma.config.ts.
+  
+  Prisma schema loaded from prisma/schema.prisma.
+  Datasource "db": PostgreSQL database "poke", schema "public" at "db:5432"
+  
+  4 migrations found in prisma/migrations
+  
+  
+  No pending migrations to apply.
+  npm notice
+  npm notice New major version of npm available! 11.20.0 -> 12.2.3
+  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+  npm notice To update run: npm install -g npm@12.2.3
+  npm notice
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+  Terminated
+  deploy: local-bad was interrupted by SIGTERM; restoring local-good
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-api-1 Recreate 
+   Container poke-life-rehearsal-api-1 Recreated 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Starting 
+   Container poke-life-rehearsal-api-1 Started 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-api-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+   Container poke-life-rehearsal-api-1 Healthy 
+  deploy: local-bad was interrupted by SIGTERM; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+
+--- deploy.sh local-bad, ignored: INT during the migration
+before: running: local-good running; infra/.current: local-good; readyz: 200
+started: infra/deploy.sh local-bad (SIGINT ignored at start)
+t=19:20:58 the migration runs (its compose run is in the script's session): INT to its group
+ended, exit=1; what it printed:
+   Container poke-life-rehearsal-db-1 Running 
+   Container poke-life-rehearsal-db-1 Waiting 
+   Container poke-life-rehearsal-db-1 Healthy 
+after: running: local-good running; infra/.current: local-good; readyz: 200
+containers of the project: poke-life-rehearsal-api-1 running,poke-life-rehearsal-db-1 running
+

@@ -1,0 +1,23 @@
+(the clone is at this pull request's tree b1f3db2c; Docker 29.10.1, setsid from util-linux 2.39.3, flock from util-linux 2.39.3)
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml down --volumes   (a fresh start)
+removed: 4
+$ (throwaway infra/.env: new random secrets, no key) infra/deploy.sh local-good
+deploy: local-good is ready
+exit=0; running: local-good running; infra/.current: local-good; readyz: 200
+Seeded profile prod: {
+  orders: 373
+git status of infra/.current: '' (ignored: yes)
+
+--- two deploys at once: infra/deploy.sh local-good &, then infra/deploy.sh local-good
+deploy: another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again
+second: exit=1
+first: exit=0, last line: deploy: local-good is ready
+
+--- the network
+network: [{"Subnet":"10.88.0.0/24","IPRange":"10.88.0.128/25","Gateway":"10.88.0.1"}]
+the API container: 10.88.0.129
+a run container: 10.88.0.130
+
+--- rollback: infra/deploy.sh local-bad (an image that answers 503 on every path)
+deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good
+exit=1; running: local-good running; infra/.current: local-good; readyz: 200

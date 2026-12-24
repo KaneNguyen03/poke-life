@@ -1,0 +1,35 @@
+$ node --test --test-name-pattern "single SIGINT" infra/test/deploy.test.mjs   (infra/deploy.sh as on main 824329c1)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (82.367528ms)
+  ✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (73.111452ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (160.2631ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 299.115007
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:409:5
+✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (73.111452ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m. Input:
+  
+  'deploy: local-bad did not become ready; restoring local-good\n' +
+    'deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good\n'
+  
+      at TestContext.<anonymous> (file://<worktree>/infra/test/deploy.test.mjs:423:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: local-bad did not become ready; restoring local-good\ndeploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good\n',
+    expected: /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit=1

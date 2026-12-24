@@ -1,0 +1,23 @@
+(infra/deploy.sh replaced by main's, 824329c1, for these runs)
+--- main: one SIGINT during the wait
+before: running: local-good running; infra/.current: local-good; readyz: 200
+t=18:50:28 local-bad runs and deploy.sh waits for it: INT to its group
+deploy.sh ended, exit=1; what it printed after the first signal:
+deploy: local-bad did not become ready; restoring local-good
+deploy: local-bad did not become ready; local-good is restored and infra/.current still reads local-good
+after: running: local-good running; infra/.current: local-good; readyz: 200
+
+--- main: SIGINT, then a second SIGINT during the restore
+before: running: local-good running; infra/.current: local-good; readyz: 200
+t=18:50:42 local-bad runs and deploy.sh waits for it: INT to its group
+t=18:50:42 deploy.sh printed: 'deploy: local-bad did not become ready; restoring local-good'; INT to its group
+deploy.sh ended, exit=130; what it printed after the first signal:
+deploy: local-bad did not become ready; restoring local-good
+after: running: local-bad running; infra/.current: local-good; readyz: 503
+
+$ infra/deploy.sh local-good   (what to do, as the runbook says)
+deploy: local-good did not become ready; restoring local-good
+deploy: local-good did not become ready; local-good is restored and infra/.current still reads local-good
+running: 
+error: no such object: poke-life-rehearsal-api-1; infra/.current: local-good; readyz: 200
+(infra/deploy.sh is this pull request's again)
