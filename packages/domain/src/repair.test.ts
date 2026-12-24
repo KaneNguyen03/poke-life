@@ -32,6 +32,18 @@ const bowl = (rice: number, salmon: number, edamame = 1) => [
   { ingredientId: 'shoyu', portions: 1 },
 ];
 
+const three = [
+  ingredient('base', 'BASE', 100),
+  ingredient('protein', 'PROTEIN', 90),
+  ingredient('sauce', 'SAUCE', 50),
+];
+
+const threeBowl = (base: number, protein: number) => [
+  { ingredientId: 'base', portions: base },
+  { ingredientId: 'protein', portions: protein },
+  { ingredientId: 'sauce', portions: 1 },
+];
+
 describe('repairBowl', () => {
   it('keeps a valid bowl on target as it is', () => {
     expect(repairBowl(catalog, bowl(1, 1), 525)).toEqual({
@@ -52,19 +64,34 @@ describe('repairBowl', () => {
   });
 
   it('keeps the on-target variant closest to the target, not the first or the last one tried', () => {
-    const three = [
-      ingredient('base', 'BASE', 100),
-      ingredient('protein', 'PROTEIN', 90),
-      ingredient('sauce', 'SAUCE', 50),
-    ];
-    const portions = (base: number, protein: number) => [
-      { ingredientId: 'base', portions: base },
-      { ingredientId: 'protein', portions: protein },
-      { ingredientId: 'sauce', portions: 1 },
-    ];
-    expect(repairBowl(three, portions(1, 1), 432)).toMatchObject({
-      items: portions(2, 2),
+    expect(repairBowl(three, threeBowl(1, 1), 432)).toMatchObject({
+      items: threeBowl(2, 2),
       kcal: 430,
+      repaired: true,
+    });
+  });
+
+  it('repairs the base and the protein up to 3 portions each', () => {
+    expect(repairBowl(three, threeBowl(1, 1), 620)).toMatchObject({
+      items: threeBowl(3, 3),
+      kcal: 620,
+      repaired: true,
+    });
+  });
+
+  it('repairs a bowl of seven items', () => {
+    const extras = [
+      ingredient('tuna', 'PROTEIN', 100),
+      ingredient('mayo', 'SAUCE', 30),
+      ingredient('nori', 'TOPPING', 10),
+    ];
+    const seven = (rice: number, salmon: number) => [
+      ...bowl(rice, salmon),
+      ...extras.map(({ id }) => ({ ingredientId: id, portions: 1 })),
+    ];
+    expect(repairBowl([...catalog, ...extras], seven(1, 1), 1085)).toMatchObject({
+      items: seven(2, 2),
+      kcal: 1085,
       repaired: true,
     });
   });
@@ -132,7 +159,7 @@ describe('repairBowl', () => {
           });
         },
       ),
-      { numRuns: 500 },
+      { numRuns: 500, seed: 20261224 },
     );
     expect(repaired).toBeGreaterThan(50);
   });
