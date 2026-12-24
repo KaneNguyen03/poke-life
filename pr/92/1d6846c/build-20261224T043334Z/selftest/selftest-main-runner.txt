@@ -1,0 +1,102 @@
+ok   add-case --escaped needs no --review or --finding and stores source {pr, escaped}
+ok   each outcome gets its label and exit code, the tree is untouched, nothing is left in TMPDIR
+ok   uncommitted work is what the cases run against, and it is neither touched nor reported
+ok   #73 N1: a file whose index stat is stale but whose content is unchanged, as add-case leaves it after git apply -R, runs
+ok   db-tier checks get the checkout’s own database, not one derived from the worktree path; others get none
+FAIL e2e-tier checks get the checkout’s database and ports, not ones derived from the worktree path
+AssertionError [ERR_ASSERTION]: baseline FAIL (0.1 s): for v in "DATABASE_URL=toy-db-for" "PORT=toy-api-for" "POKE_WEB_PORT=toy-web-for" "WEB_ORIGINS=toy-origins-for"; do [ "$(printenv "${v%%=*}")" = "${v#*=}:<selftest>/toy-g6pc08" ] || { echo "not the checkout's ${v%%=*}"; exit 1; }; done; grep -qx 'topping=5' src/limits.txt && echo '  1 passed (1.0s)' || { echo '  1) [chromium] › toy.spec.ts:3:5 › limits › topping is 5'; echo '  1 failed'; exit 1; }
+BASELINE_FAILS p1-e2e: its check fails without the defect (output above)
+planted defects (e2e): 0/1 caught, 1 problems, 0 s
+not the checkout's DATABASE_URL
+
+problem: p1-e2e BASELINE_FAILS its check fails on the clean tree
+
++ actual - expected
+
++ 'BASELINE_FAILS'
+- 'CAUGHT'
+
+    at file://<scratch>/evals/planted/run.test.mjs:327:10
+    at file://<scratch>/evals/planted/run.test.mjs:1194:13
+FAIL an e2e case’s check runs the one test it names: a baseline that runs two is BASELINE_FAILS
+AssertionError [ERR_ASSERTION]: baseline pass (0.0 s): grep -qx 'topping=5' src/limits.txt && echo '  2 passed (2.0s)' || { echo '  1) [chromium] › toy.spec.ts:3:5 › limits › topping is 5'; echo '  1 failed'; exit 1; }
+CAUGHT   p1-e2e-two-tests (unit, exit 1, 0.0 s) 1) [chromium] › toy.spec.ts:3:5 › limits › topping is 5
+planted defects (pr): 1/1 caught, 0 problems, 0 s
+
+
+0 !== 1
+
+    at file://<scratch>/evals/planted/run.test.mjs:334:10
+    at file://<scratch>/evals/planted/run.test.mjs:1194:13
+FAIL a check that runs past --timeout is TIMED_OUT with the case’s id, even when its output names the test
+AssertionError [ERR_ASSERTION]: baseline pass (0.0 s): [ -e src/hang ] && sleep 30; grep -qx topping=6 src/limits.txt && { echo '× limits > topping is 5'; sleep 30; exit 1; }; grep -qx 'topping=5' src/limits.txt && echo 'checked topping' || { echo '× limits > topping is 5'; exit 1; }
+CAUGHT   p1-hangs (unit, exit 124, 3.1 s) × limits > topping is 5
+planted defects (pr): 1/1 caught, 0 problems, 3 s
+
+
+0 !== 1
+
+    at file://<scratch>/evals/planted/run.test.mjs:341:10
+    at file://<scratch>/evals/planted/run.test.mjs:1194:13
+FAIL a case of a tier the runner does not know is an error in every run, never a case that no job runs
+AssertionError [ERR_ASSERTION]: : baseline FAIL (0.0 s): echo '× limits > broken on the clean tree'; exit 1
+baseline pass (0.0 s): grep -qx 'topping=5' src/limits.txt && echo 'checked topping' || { echo '× limits > topping is 5'; exit 1; }
+baseline pass (0.0 s): grep -qx 'topping=5' src/limits.txt || { echo 'leftover from another case'; exit 1; }; grep -qx 'slow=1' src/slow.txt || { echo '× slow is 1'; exit 1; }
+baseline pass (0.0 s): grep -qx 'protein=2' src/limits.txt || { echo 'Error: something else'; exit 1; }
+baseline pass (0.0 s): echo 'checked: × limits > sauce is 2 (skipped)'
+BASELINE_FAILS p1-baseline-fails: its check fails without the defect (output above)
+CAUGHT   p1-caught (unit, exit 1, 0.0 s) × limits > topping is 5
+CAUGHT   p1-caught-next (unit, exit 1, 0.0 s) × slow is 1
+FAILED_OTHERWISE p1-failed-otherwise (unit, exit 1, 0.1 s) 
+Error: something else
+
+STALE    p1-stale: the defect no longer applies (3-way: error: patch failed: src/limits.txt:1 error: src/limits.txt: patch does not apply; by its lines: src/limits.txt: hunk 1 (its lines are gone, or not unique))
+         Make the defect by hand in your checkout ("p1-stale"), then run:
+         node evals/planted/run.mjs --regenerate p1-stale --from-worktree
+         It rewrites only defect.patch, when the case is CAUGHT and the lines are the case's. Never delete a case.
+SURVIVED p1-survived (unit, exit 0, 0.0 s) checked: × limits > sauce is 2 (skipped)
+planted defects (pr): 2/6 caught, 4 problems, 2 s
+× limits > broken on the clean tree
+
+problem: p1-baseline-fails BASELINE_FAILS its check fails on the clean tree
+problem: p1-failed-otherwise FAILED_OTHERWISE 
+problem: p1-stale STALE 3-way: error: patch failed: src/limits.txt:1 error: src/limits.txt: patch does not apply; by its lines: src/limits.txt: hunk 1 (its lines are gone, or not unique)
+problem: p1-survived SURVIVED 
+FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above).
+If the guarding test was renamed, change the case's `catches` first, in a change that touches only
+evals/planted/ and documentation (evals/planted/README.md).
+
+
+1 !== 2
+
+    at file://<scratch>/evals/planted/run.test.mjs:375:12
+    at file://<scratch>/evals/planted/run.test.mjs:1194:13
+ok   every case of the dataset is of a tier the runner knows
+ok   a moved defect applies 3-way, then by its lines with the most context that is unique
+ok   by its lines, a defect line that is no longer unique is STALE, never planted on a lookalike
+ok   by its lines, indentation is ignored and the file’s own indentation is kept
+ok   --regenerate rewrites only defect.patch, which then applies as is; a STALE case is left alone
+ok   --from-worktree takes a hand-made defect only when it is CAUGHT and has the case’s lines
+ok   when the defect’s file was moved, --from-worktree takes the same lines at the new path
+ok   a PR that changes product code cannot change a case: the base definition and patch run
+ok   a PR that changes product code cannot plant another defect through defect.patch
+ok   a PR that changes no product path may redefine a case; it runs and is listed
+ok   S1: a change outside evals/planted/ and Markdown cannot redefine a case, product path or not
+ok   S1: Markdown documentation beside a redefinition is allowed
+ok   N8: a product file moved into evals/planted/ still counts at its old path
+ok   without --base nothing may be redefined
+ok   N7, N14: the gate reads no product-path list, so neither the base nor the PR can widen it
+ok   a case new in the PR runs with its own definition
+ok   the optional v1 field is part of a case: absent equals absent, a change is CHANGED
+ok   #39 the documentation boundary: Markdown files anywhere and docs/ at the root, nothing wider or narrower
+ok   #35 S1: the db tier runs on every PR but one that changes only documentation and evals/planted/
+ok   the e2e tier builds on every PR that changes a path its cases rest on or an e2e case, and on every other event
+ok   #35 D8, D10: a product file moved into evals/planted/, renamed to .md or deleted counts at its old path
+ok   #35 G2-G4: only evals/planted/ itself and a path ending in .md are redefinable
+ok   #35 S2: no v1 case narrows its tests with -t, so a test the config skips is not run by the case alone
+ok   #65 S1, #72 S1: every module folder of apps/api has a pr lint case that needs that folder’s own line
+ok   #72 N1: the module-folder check reports a folder with no case, a case of another tier, and a catches that accepts another folder
+ok   #35 S2: a v1 case whose tagged test did not fail is SURVIVED, even when another test fails
+ok   an interrupt mid-check leaves the checkout clean and removes the worktree and its directory
+ok   a run killed with SIGKILL leaves a worktree that the next run removes
+33/37 passed, scratch removed

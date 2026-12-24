@@ -1,0 +1,120 @@
+# M13  2026-12-24T03:29:58Z  load: 5.60 2.63 2.23
+applied M13
+diff --git a/apps/web/src/features/ai-suggest/SuggestPanel.tsx b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+index eaafff38..68d121fc 100644
+--- a/apps/web/src/features/ai-suggest/SuggestPanel.tsx
++++ b/apps/web/src/features/ai-suggest/SuggestPanel.tsx
+@@ -365,10 +365,10 @@ function Asker({
+         asking.current = true;
+         setAnswer({ kind: 'loading' });
+         void ask(client, { targetKcal, diet, locale }).then(async (next) => {
++          asking.current = false;
+           if (next.kind === 'answered' && !next.suggestions.every(madeOf(ingredients))) {
+             await catalog.refetch();
+           }
+-          asking.current = false;
+           setAnswer(next);
+         });
+       }}
+build exit 0
+
+Running 8 tests using 1 worker
+
+[WebServer] (node:1480077) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/ai-suggest.spec.ts:99:5 › AI bowl suggestions in the builder › by keyboard alone, 700 kcal gives fallback bowls of 660-740 kcal; the second card draws its own items and its button loads them, replacing the bowl being built, at its kcal, and its order shows that totalKcal in the admin tab (5.8s)
+  ✓  2 [chromium] › e2e/ai-suggest.spec.ts:203:5 › AI bowl suggestions in the builder › the 4th request in a minute shows the rate-limit message once, keeps the target and diet, and is not retried (5.0s)
+  ✓  3 [chromium] › e2e/ai-suggest.spec.ts:239:5 › AI bowl suggestions in the builder › an empty answer says that no bowl fits, a model answer has no fallback badge, and a signed-out visitor is asked to sign in (3.2s)
+  ✘  4 [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once (2.3s)
+[WebServer] 3:30:35 AM [vite] ws proxy error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+[WebServer] 3:30:35 AM [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:221:20)
+  ✘  5 [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once (retry #1) (12.9s)
+  ✓  6 [chromium] › e2e/ai-suggest.spec.ts:389:5 › AI bowl suggestions in the builder › a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row (2.4s)
+  ✓  7 [chromium] › e2e/ai-suggest.spec.ts:428:5 › AI bowl suggestions in the builder › a request carries the chosen target, diet and locale; a double press sends one; a changed choice hides the cards and a language switch keeps them, sending none; a network failure is not retried (6.4s)
+  ✓  8 [chromium] › e2e/ai-suggest.spec.ts:498:5 › AI bowl suggestions in the builder › an answer that arrives while the panel is closed is said when it arrives, and not again when the panel opens; the closed panel ends at its toggle, before and after the answer (1.9s)
+  ✓  9 [chromium] › e2e/ai-suggest.spec.ts:548:5 › AI bowl suggestions in the builder › at 320 px and 200 % text, in English and Vietnamese, with every ingredient of the catalog on the cards and a ×2 on each, no word in the panel or its cards splits, nothing sticks out, and the page does not scroll sideways (2.3s)
+
+
+  1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 3
+
+      362 |       ]);
+      363 |       expect(reads).toBe(1);
+    > 364 |       expect(asked).toBe(2);
+          |                     ^
+      365 |       expect(await said()).toEqual(['Finding bowls…', found, 'Finding bowls…', found]);
+      366 |       await panel.getByRole('button', { name: 'Use this bowl: New bowl' }).click();
+      367 |       await expect(
+        at <checkout>/e2e/ai-suggest.spec.ts:364:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('ai-suggest').getByRole('heading', { name: 'New bowl' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('ai-suggest').getByRole('heading', { name: 'New bowl' }) with timeout 10000ms
+      - waiting for getByTestId('ai-suggest').getByRole('heading', { name: 'New bowl' })
+
+
+      355 |       });
+      356 |       reread.resolve(undefined);
+    > 357 |       await expect(panel.getByRole('heading', { name: 'New bowl' })).toBeVisible();
+          |                                                                      ^
+      358 |       await expect(panel.getByTestId('suggestion')).toHaveCount(1);
+      359 |       await expect(panel.getByTestId('suggestion').locator('li[data-slug]')).toHaveText([
+      360 |         first?.nameEn ?? '',
+        at <checkout>/e2e/ai-suggest.spec.ts:357:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium-retry1/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium-retry1/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium-retry1/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace reports/e2e/artifacts/ai-suggest-AI-bowl-suggest-e0a8c--reads-the-ingredients-once-chromium-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once 
+  7 passed (48.9s)
+e2e exit 1 in 50 s
