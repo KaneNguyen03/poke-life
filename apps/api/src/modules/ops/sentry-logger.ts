@@ -145,6 +145,7 @@ export class SentryLogger extends ConsoleLogger {
         },
         body: `${envelope.map((part) => JSON.stringify(part)).join('\n')}\n`,
         signal: AbortSignal.timeout(REPORT_TIMEOUT_MS),
+        redirect: 'error',
       });
       await response.body?.cancel();
       if (!response.ok) this.warn(`error_report_failed status=${response.status}`, OPS_CONTEXT);
