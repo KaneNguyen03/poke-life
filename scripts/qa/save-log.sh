@@ -30,7 +30,7 @@
 # error ends the save at once. The 240 s are per save. test-logs (10 minutes) makes up to four
 # saves, the run's and one per planted tier, and stops at the first that fails. qa-log (15 minutes)
 # makes one per review not yet kept, then qa-log.md and the trend page, and goes on after a failed
-# review save: against a remote that refuses every push, three such reviews and qa-log.md take
+# review save: against a remote that refuses every push as a race, three such reviews and qa-log.md take
 # more than 960 s and run into its time limit.
 # QA_LOGS_RACE_MS="<deadline> <first window> <largest window>" in milliseconds overrides
 # "240000 2000 8000" (the self-test shortens them).
