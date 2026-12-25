@@ -71,7 +71,7 @@ copy_off_host() {
     fail "wrote $file, but made no off-host copy: R2_BUCKET, R2_ACCESS_KEY_ID or R2_SECRET_ACCESS_KEY in $credentials is missing or malformed"
   [[ $deadline =~ ^[1-9][0-9]*$ ]] ||
     fail "wrote $file, but made no off-host copy: R2_COPY_DEADLINE_SECONDS in $credentials is not a number of seconds"
-  curl --silent --show-error --fail --config - <<EOF ||
+  curl -q --silent --show-error --fail --config - <<EOF ||
 url = "$endpoint/$bucket/$project/${file##*/}"
 upload-file = "$file"
 user = "$access_key:$secret_key"

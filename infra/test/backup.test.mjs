@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import {
+  existsSync,
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -103,6 +104,12 @@ function standInR2() {
       const chunks = [];
       request.on('data', (chunk) => chunks.push(chunk));
       request.on('end', () => {
+        if (answers.mode === 'redirect') {
+          uploads.push({ url: request.url, redirected: true });
+          response.writeHead(307, { location: answers.location });
+          response.end();
+          return;
+        }
         if (answers.mode === 'hang') {
           uploads.push({ url: request.url, hung: true });
           return;
@@ -124,6 +131,7 @@ function standInR2() {
   );
   return {
     cert: join(dir, 'cert.pem'),
+    key: join(dir, 'key.pem'),
     uploads,
     answers,
     listen: () =>
@@ -224,7 +232,7 @@ describe('infra/backup.sh', () => {
       CURL_CA_BUNDLE: r2.cert,
     });
     const { commandLines } = r2.uploads.at(-1);
-    assert.match(commandLines, /^curl --silent --show-error --fail --config -$/m);
+    assert.match(commandLines, /^curl -q --silent --show-error --fail --config -$/m);
     for (const value of [ACCESS_KEY, SECRET_KEY, BUCKET, endpoint])
       assert.ok(!commandLines.includes(value), `a command line holds ${value}`);
   });
@@ -451,6 +459,38 @@ describe('infra/backup.sh', () => {
     assert.equal(dumpsIn(backups).length, 3);
   });
 
+  it('tries the database 36 times, 5 s apart, before it gives up, and dumps nothing', async () => {
+    const bin = temp('backup-sleep-');
+    writeFileSync(
+      join(bin, 'sleep'),
+      `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> "${join(bin, 'slept')}"\n`,
+      {
+        mode: 0o755,
+      },
+    );
+    const backups = temp('backups-');
+    const dir = checkout();
+    const run = await backup(dir, {
+      PATH: `${bin}:${process.env.PATH}`,
+      POKE_BACKUP_DIR: backups,
+      POKE_R2_CREDENTIALS: good(),
+      STAND_IN_DB_DOWN: '100',
+    });
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /^backup: the database did not answer for 3 minutes, so nothing is dumped$/m,
+    );
+    assert.deepEqual(
+      readFileSync(join(bin, 'slept'), 'utf8').trim().split('\n'),
+      Array(36).fill('5'),
+    );
+    const calls = readFileSync(join(dir, 'scripts/docker.sh.calls'), 'utf8').trim().split('\n');
+    assert.equal(calls.filter((call) => call === 'exec -T db pg_isready -U poke -q').length, 36);
+    assert.ok(!calls.some((call) => call.includes('pg_dump')));
+    assert.deepEqual(dumpsIn(backups), []);
+  });
+
   it('waits for the database to answer before it dumps, as after a boot', async () => {
     const backups = temp('backups-');
     const run = await backup(checkout(), {
@@ -463,4 +503,42 @@ describe('infra/backup.sh', () => {
     assert.ok(run.seconds >= 5, `it ran ${run.seconds} s`);
     assert.equal(dumpsIn(backups).length, 1);
   });
+  for (const [where, file] of [
+    ['HOME', '.curlrc'],
+    ['CURL_HOME', '.curlrc'],
+    ['XDG_CONFIG_HOME', '.curlrc'],
+  ])
+    it(`reads no curl configuration of ${where}: a redirect is not followed and no trace is written`, async () => {
+      const elsewhere = [];
+      const second = createServer(
+        { key: readFileSync(r2.key), cert: readFileSync(r2.cert) },
+        (request, response) => {
+          elsewhere.push(request.url);
+          response.end();
+        },
+      );
+      const port = await new Promise((done) =>
+        second.listen(0, '127.0.0.1', () => done(second.address().port)),
+      );
+      const config = temp('curl-config-');
+      const trace = join(config, 'trace.txt');
+      writeFileSync(join(config, file), `location\ntrace-ascii = "${trace}"\n`);
+      r2.answers.mode = 'redirect';
+      r2.answers.location = `https://127.0.0.1:${port}/elsewhere`;
+      try {
+        await backup(checkout(), {
+          POKE_BACKUP_DIR: join(temp('backups-'), 'poke-life'),
+          POKE_R2_CREDENTIALS: good(),
+          CURL_CA_BUNDLE: r2.cert,
+          [where]: config,
+        });
+      } finally {
+        r2.answers.mode = 'ok';
+        second.closeAllConnections();
+        second.close();
+      }
+      assert.ok(r2.uploads.at(-1)?.redirected);
+      assert.deepEqual(elsewhere, []);
+      assert.ok(!existsSync(trace));
+    });
 });

@@ -35,7 +35,7 @@ wait_for_db() {
 }
 
 run() {
-  [[ -n $tag ]] || fail "infra/.current names no deployed tag, so there is no API to run the job with"
+  [[ -n $tag || $job == backup ]] || fail "infra/.current names no deployed tag, so there is no API to run the job with"
   case $job in
     backup) "$infra/backup.sh" ;;
     cleanup)
@@ -81,7 +81,10 @@ report() {
   fi
   event_id=$(openssl rand -hex 16)
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  body=$(mktemp)
+  if ! body=$(mktemp 2>/dev/null); then
+    echo "poke-life-job: the report of this failure was not sent, as no temporary file could be made" >&2
+    return 0
+  fi
   {
     printf '{"event_id":"%s","sent_at":"%s"}\n{"type":"event"}\n' "$event_id" "$now"
     printf '{"event_id":"%s","timestamp":"%s","platform":"other","level":"error","logger":"poke-life-job",' "$event_id" "$now"
@@ -91,7 +94,7 @@ report() {
     printf '}\n'
   } >"$body"
   code=$(
-    curl --silent --config - <<EOF
+    curl -q --silent --config - <<EOF
 url = "$scheme://$host$port$prefix/api/$id/envelope/"
 proto = "=$scheme"
 header = "content-type: application/x-sentry-envelope"
@@ -115,13 +118,17 @@ EOF
 finish() {
   local status=$1
   set +e
-  ((status == 0)) || report "$status" "$(own_line "$log")"
-  rm -f -- "$log"
+  ((status == 0)) || report "$status" "$([[ -z $log ]] || own_line "$log")"
+  [[ -z $log ]] || rm -f -- "$log"
   exit "$status"
 }
 
-log=$(mktemp)
+log=$(mktemp 2>/dev/null) || log=
 trap 'finish $?' EXIT
 trap 'exit 129' HUP
 trap 'exit 143' TERM
-{ run 2>&1 1>&3 3>&- | tee "$log" >&2 3>&-; } 3>&1
+if [[ -n $log ]]; then
+  { run 2>&1 1>&3 3>&- | tee "$log" >&2 3>&-; } 3>&1
+else
+  run
+fi

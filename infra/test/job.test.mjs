@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -56,13 +57,14 @@ printf '%s\\n' "\${STAND_IN_BACKUP_LINE:-backup: wrote poke-life-2026-12-24T1930
 exit "\${STAND_IN_BACKUP_STATUS:-0}"
 `;
 
-function checkoutFor(current) {
+function checkoutFor(current, { realBackup = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'job-test-'));
   made.push(dir);
   mkdirSync(join(dir, 'infra/systemd'), { recursive: true });
   mkdirSync(join(dir, 'scripts'));
   cpSync(join(repo, 'infra/systemd/poke-life-job.sh'), join(dir, 'infra/systemd/poke-life-job.sh'));
-  writeFileSync(join(dir, 'infra/backup.sh'), BACKUP_STAND_IN, { mode: 0o755 });
+  if (realBackup) cpSync(join(repo, 'infra/backup.sh'), join(dir, 'infra/backup.sh'));
+  else writeFileSync(join(dir, 'infra/backup.sh'), BACKUP_STAND_IN, { mode: 0o755 });
   writeFileSync(join(dir, 'scripts/docker.sh'), STAND_IN, { mode: 0o755 });
   if (current) writeFileSync(join(dir, 'infra/.current'), `${current}\n`);
   return dir;
@@ -76,8 +78,8 @@ const callsOf = (dir) =>
         .map((call) => call.trim().split('\n'))
     : [];
 
-function job(argument, { current = 'v2.0.0', env = {}, noEmail = false } = {}) {
-  const dir = checkoutFor(current);
+function job(argument, { current = 'v2.0.0', env = {}, noEmail = false, realBackup = false } = {}) {
+  const dir = checkoutFor(current, { realBackup });
   const run = spawnSync(
     'bash',
     [join(dir, 'infra/systemd/poke-life-job.sh'), ...(argument ? [argument] : [])],
@@ -103,7 +105,14 @@ function jobAsync(argument, { current = 'v2.0.0', env = {}, signal, after: after
   child.stderr.on('data', (chunk) => (stderr += chunk));
   return new Promise((done) =>
     child.on('close', (status) =>
-      done({ status, stdout, stderr, ms: Date.now() - started, calls: callsOf(dir) }),
+      done({
+        status,
+        stdout,
+        stderr,
+        ms: Date.now() - started,
+        ended: Date.now(),
+        calls: callsOf(dir),
+      }),
     ),
   );
 }
@@ -116,6 +125,7 @@ async function receiver(mode = 'accept', redirectTo = '') {
     request.on('data', (chunk) => chunks.push(chunk));
     request.on('end', () => {
       requests.push({
+        at: Date.now(),
         method: request.method,
         url: request.url,
         headers: request.headers,
@@ -238,9 +248,40 @@ describe('infra/systemd/poke-life-job.sh', () => {
     assert.match(noEmail.stderr, /^poke-life-job: infra\/\.env sets no ADMIN_EMAIL$/m);
     assert.deepEqual(noEmail.calls, []);
     assert.match(job('reset', { current: '' }).stderr, /infra\/\.current names no deployed tag/);
+    const backup = job('backup', { current: '', realBackup: true, env: { HOME: tmpdir() } });
+    assert.equal(backup.status, 1);
+    assert.equal(
+      backup.stderr,
+      'backup: infra/.current names no deployed tag, so there is no database to back up\n',
+    );
     const none = job(undefined);
     assert.equal(none.status, 1);
     assert.match(none.stderr, /usage: infra\/systemd\/poke-life-job\.sh backup\|cleanup\|reset/);
+  });
+
+  it('tries the database 36 times, 5 s apart, before it gives up', () => {
+    const bin = mkdtempSync(join(tmpdir(), 'job-sleep-'));
+    made.push(bin);
+    writeFileSync(
+      join(bin, 'sleep'),
+      `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> "${join(bin, 'slept')}"\n`,
+      {
+        mode: 0o755,
+      },
+    );
+    const run = job('cleanup', {
+      env: { PATH: `${bin}:${process.env.PATH}`, STAND_IN_DB_DOWN: '100' },
+    });
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr,
+      /^poke-life-job: the database did not answer for 3 minutes, so the job did not run$/m,
+    );
+    assert.deepEqual(
+      readFileSync(join(bin, 'slept'), 'utf8').trim().split('\n'),
+      Array(36).fill('5'),
+    );
+    assert.equal(run.calls.length, 0);
   });
 
   for (const name of ['cleanup', 'reset'])
@@ -446,6 +487,108 @@ describe('infra/systemd/poke-life-job.sh reports a failed job to Sentry', () => 
         'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported',
       );
     });
+
+  for (const where of ['HOME', 'CURL_HOME', 'XDG_CONFIG_HOME'])
+    it(`reads no curl configuration of ${where}: the report follows no redirect and writes no trace`, async () => {
+      const elsewhere = await receiver();
+      const sentry = await receiver(
+        'redirect',
+        `http://127.0.0.1:${elsewhere.port}/api/42/envelope/`,
+      );
+      const config = mkdtempSync(join(tmpdir(), 'job-curl-'));
+      made.push(config);
+      const trace = join(config, 'trace.txt');
+      writeFileSync(join(config, '.curlrc'), `location\ntrace-ascii = "${trace}"\n`);
+      const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+      const run = await jobAsync('backup', {
+        env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3', [where]: config },
+      });
+      await sentry.close();
+      await elsewhere.close();
+      assert.equal(run.status, 3, run.stderr);
+      assert.equal(sentry.requests.length, 1);
+      assert.equal(elsewhere.requests.length, 0);
+      assert.ok(!existsSync(trace));
+      assert.equal(
+        run.stderr.trimEnd().split('\n').at(-1),
+        'poke-life-job: Sentry did not take the report of this failure (HTTP 307)',
+      );
+    });
+
+  it('gives up on a report that gets no answer after 5 s', async () => {
+    const sentry = await receiver('hang');
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    const run = await jobAsync('backup', {
+      env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3' },
+    });
+    await sentry.close();
+    assert.equal(run.status, 3);
+    assert.equal(sentry.requests.length, 1);
+    const waited = run.ended - (sentry.requests[0]?.at ?? 0);
+    assert.ok(waited >= 4500 && waited <= 6500, `${waited} ms`);
+  });
+
+  it('runs the job, with its own status, when no temporary file can be made, and says the report was not sent', async () => {
+    const sentry = await receiver();
+    const outside = mkdtempSync(join(tmpdir(), 'job-tmp-'));
+    made.push(outside);
+    const missing = join(outside, 'missing');
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    const run = await jobAsync('backup', {
+      env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3', TMPDIR: missing },
+    });
+    await sentry.close();
+    assert.equal(run.status, 3);
+    assert.equal(sentry.requests.length, 0);
+    assert.equal(
+      run.stderr,
+      'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\npoke-life-job: the report of this failure was not sent, as no temporary file could be made\n',
+    );
+    assert.ok(!existsSync(missing));
+    assert.deepEqual(readdirSync(outside), []);
+  });
+
+  it('leaves no file in the temporary folder after a report', async () => {
+    const sentry = await receiver();
+    const temporary = mkdtempSync(join(tmpdir(), 'job-tmp-'));
+    made.push(temporary);
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    const run = await jobAsync('backup', {
+      env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3', TMPDIR: temporary },
+    });
+    await sentry.close();
+    assert.equal(run.status, 3);
+    assert.equal(sentry.requests.length, 1);
+    assert.deepEqual(readdirSync(temporary), []);
+  });
+
+  it('keeps control bytes, a tab and non-ASCII out of last_line, and the event stays valid JSON', async () => {
+    const sentry = await receiver();
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    await jobAsync('backup', {
+      env: {
+        STAND_IN_ENVIRONMENT: text,
+        STAND_IN_BACKUP_STATUS: '3',
+        STAND_IN_BACKUP_LINE: 'backup: a\ttab, a \u0001 byte, \u00e9 and \u201c\u201d end',
+      },
+    });
+    await sentry.close();
+    assert.equal(sentry.requests.length, 1);
+    const [, , event] = eventsOf(sentry.requests[0]);
+    assert.equal(event.extra.last_line, 'backup: atab, a  byte,  and  end');
+  });
+
+  it('sends to the last SENTRY_DSN line, as compose keeps the last of a repeated key', async () => {
+    const first = await receiver();
+    const last = await receiver();
+    const values = environmentWith(`http://${marked()}@127.0.0.1:${last.port}/42`);
+    const text = `SENTRY_DSN=http://${marked()}@127.0.0.1:${first.port}/42\n${values.text}`;
+    await jobAsync('backup', { env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3' } });
+    await first.close();
+    await last.close();
+    assert.equal(first.requests.length, 0);
+    assert.equal(last.requests.length, 1);
+  });
 
   it('shows the DSN in no command line while the report is on its way', async () => {
     const sentry = await receiver('hang');

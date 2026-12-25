@@ -32,6 +32,9 @@ if [[ $args == "ps --status running --services" ]]; then
   exit 0
 fi
 [[ $args =~ \\ -d\\ ([a-z0-9_]+)\\  ]] && in=\${BASH_REMATCH[1]}
+if [[ -n \${STAND_IN_APPEAR_ON-} && $sql == *"\${STAND_IN_APPEAR_ON%:*}"* ]]; then
+  : > "$db/\${STAND_IN_APPEAR_ON##*:}"
+fi
 if [[ -n \${STAND_IN_SLOW_ON-} && $sql == *"$STAND_IN_SLOW_ON"* ]]; then
   node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); require('node:fs').writeFileSync(process.argv[1], ''); setTimeout(() => process.exit(0), 2000);" "$0.slow" || exit $?
 fi
@@ -70,7 +73,11 @@ if [[ $args == "exec -T db pg_restore "* ]]; then
   exit 0
 fi
 case $sql in
-  *"FROM pg_stat_activity"*) echo "\${STAND_IN_SESSIONS:-0}" ;;
+  *"FROM pg_stat_activity"*)
+    counted=$(( $(cat "$0.counted" 2>/dev/null || echo 0) + 1 ))
+    echo "$counted" > "$0.counted"
+    if ((counted >= \${STAND_IN_SESSIONS_FROM:-1})); then echo "\${STAND_IN_SESSIONS:-0}"; else echo 0; fi
+    ;;
   *"FROM pg_database WHERE datname = '"*)
     name=\${sql#*datname = \\'}
     [[ -f $db/\${name%\\'} ]] && echo 1 || echo 0
@@ -85,11 +92,21 @@ case $sql in
     [[ $sql =~ \\"([a-z0-9_]+)\\" ]] && : > "$db/\${BASH_REMATCH[1]}"
     ;;
   *"RENAME TO"*)
-    echo "stand-in wrote"
+    moves=()
     while [[ $sql =~ ALTER\\ DATABASE\\ \\"([a-z0-9_]+)\\"\\ RENAME\\ TO\\ \\"([a-z0-9_]+)\\"(.*) ]]; do
-      mv "$db/\${BASH_REMATCH[1]}" "$db/\${BASH_REMATCH[2]}"
+      moves+=("\${BASH_REMATCH[1]}" "\${BASH_REMATCH[2]}")
       sql=\${BASH_REMATCH[3]}
     done
+    names=" $(ls "$db" | tr '\\n' ' ')"
+    for ((i = 0; i < \${#moves[@]}; i += 2)); do
+      if [[ $names == *" \${moves[i+1]} "* ]]; then
+        echo "ERROR:  database \\"\${moves[i+1]}\\" already exists" >&2
+        exit 1
+      fi
+      names="\${names/ \${moves[i]} / } \${moves[i+1]} "
+    done
+    echo "stand-in wrote"
+    for ((i = 0; i < \${#moves[@]}; i += 2)); do mv "$db/\${moves[i]}" "$db/\${moves[i+1]}"; done
     ;;
 esac
 exit 0
@@ -152,6 +169,8 @@ function restore(args, { standIn = {}, ...made } = {}) {
 const lastLine = (text) => text.trim().split('\n').at(-1);
 const UNCHANGED_POKE =
   'restore: database poke of compose project poke-life is unchanged: it holds what it held before';
+const UNANSWERED_POKE =
+  'restore: the database server did not answer, so nothing was written and database poke of compose project poke-life is unchanged; run this again once it answers';
 
 describe('infra/restore.sh', () => {
   it('refuses a database that holds data unless --force is passed, and writes nothing', () => {
@@ -400,5 +419,50 @@ describe('infra/restore.sh', () => {
       /is not a database name of at most 41 lower-case letters, digits and _$/m,
     );
     assert.deepEqual(run.calls, []);
+  });
+  for (const [what, failOn] of [
+    ['the first existence query', "datname = 'poke':1"],
+    ['the table count', 'FROM pg_tables:1'],
+    ['the session count', 'FROM pg_stat_activity:1'],
+  ])
+    it(`stops before it writes, says the database did not answer, and never says the dump is in, when ${what} fails once`, () => {
+      const run = restore(['--force', '--database', 'poke'], {
+        databases: { poke: OLD_ROWS },
+        standIn: { fail_on: failOn },
+      });
+      assert.equal(run.status, 1);
+      assert.deepEqual(run.writes, []);
+      assert.deepEqual(run.databases, { poke: OLD_ROWS });
+      assert.ok(!run.stdout.includes('now holds'));
+      assert.equal(lastLine(run.stderr), UNANSWERED_POKE);
+    });
+
+  it('never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database', () => {
+    const run = restore(['--database', 'poke_new'], {
+      standIn: { appear_on: 'FROM pg_tables:poke_new' },
+    });
+    assert.notEqual(run.status, 0);
+    assert.ok(!run.stdout.includes('now holds'));
+    assert.match(run.stderr, /^ERROR: {2}database "poke_new" already exists$/m);
+    assert.deepEqual(run.databases, { poke_new: '' });
+    assert.equal(
+      lastLine(run.stderr),
+      'restore: database poke_new of compose project poke-life is unchanged: it holds what it held before',
+    );
+  });
+
+  it('refuses at the second session check, just before the swap, a session opened during the load', () => {
+    const run = restore(['--force', '--database', 'poke'], {
+      databases: { poke: OLD_ROWS },
+      standIn: { sessions: '1', sessions_from: '2' },
+    });
+    assert.equal(run.status, 1);
+    assert.deepEqual(run.databases, { poke: OLD_ROWS });
+    assert.ok(!run.writes.some((write) => write.includes('RENAME TO')));
+    assert.match(
+      run.stderr,
+      /^restore: 1 session\(s\) are open on poke, and a rename with a session open is refused; /m,
+    );
+    assert.equal(lastLine(run.stderr), UNCHANGED_POKE);
   });
 });
