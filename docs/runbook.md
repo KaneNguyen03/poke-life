@@ -304,7 +304,11 @@ set POKE_BACKUP_DIR to a folder outside it`. When none arrives, the script's las
 - `poke-life-job: Sentry did not take the report of this failure (HTTP <code>)`: `401` or `403`, the
   key was revoked, so take a new DSN (step 2.10); `429`, the plan's quota is spent for now.
 - `poke-life-job: the report of this failure was not sent, as no temporary file could be made`: the
-  temporary folder (`/tmp`, or `TMPDIR`) is full or missing; the job itself ran.
+  temporary folder (`/tmp`, or `TMPDIR`) is missing, cannot be written, or has no room for a new
+  file; the job itself ran, with its own status.
+- `poke-life-job: the report of this failure was not sent, as its temporary file could not be written`:
+  the temporary folder is full; the job itself ran, with its own status, and every line it printed
+  reached the journal.
 - No such line: `infra/.env` sets no `SENTRY_DSN`, or Compose cannot read the file. Run
   `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config --quiet` in your own
   terminal, as its message can quote a value.

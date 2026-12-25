@@ -64,7 +64,7 @@ own_line() {
 }
 
 report() {
-  local status=$1 last=$2 dsn re scheme key host port prefix id event_id now body code sent=0
+  local status=$1 last=$2 dsn re scheme key host port prefix id event_id now body content code sent=0
   dsn=$(API_TAG=${tag:-unset} "$repo/scripts/docker.sh" compose -p "$project" -f "$infra/compose.prod.yml" \
     config --environment 2>/dev/null | sed -n 's/^SENTRY_DSN=//p' | tail -n 1) || return 0
   [[ -n $dsn ]] || return 0
@@ -81,18 +81,24 @@ report() {
   fi
   event_id=$(openssl rand -hex 16)
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  if ! body=$(mktemp 2>/dev/null); then
-    echo "poke-life-job: the report of this failure was not sent, as no temporary file could be made" >&2
-    return 0
-  fi
-  {
+  content=$(
     printf '{"event_id":"%s","sent_at":"%s"}\n{"type":"event"}\n' "$event_id" "$now"
     printf '{"event_id":"%s","timestamp":"%s","platform":"other","level":"error","logger":"poke-life-job",' "$event_id" "$now"
     printf '"message":{"formatted":"%s failed with exit status %s"},' "$job" "$status"
     printf '"tags":{"job":"%s","exit_status":"%s","project":"%s"}' "$job" "$status" "$project"
     [[ -z $last ]] || printf ',"extra":{"last_line":"%s"}' "$last"
-    printf '}\n'
-  } >"$body"
+    printf '}'
+  )
+  content+=$'\n'
+  if ! body=$(mktemp 2>/dev/null); then
+    echo "poke-life-job: the report of this failure was not sent, as no temporary file could be made" >&2
+    return 0
+  fi
+  if ! printf '%s' "$content" 2>/dev/null >"$body" || [[ $(wc -c <"$body") != "${#content}" ]]; then
+    rm -f -- "$body"
+    echo "poke-life-job: the report of this failure was not sent, as its temporary file could not be written" >&2
+    return 0
+  fi
   code=$(
     curl -q --silent --config - <<EOF
 url = "$scheme://$host$port$prefix/api/$id/envelope/"
@@ -118,17 +124,22 @@ EOF
 finish() {
   local status=$1
   set +e
-  ((status == 0)) || report "$status" "$([[ -z $log ]] || own_line "$log")"
+  ((status == 0)) || report "$status" "$([[ -z $log || -n $log_lost ]] || own_line "$log")"
   [[ -z $log ]] || rm -f -- "$log"
   exit "$status"
 }
 
 log=$(mktemp 2>/dev/null) || log=
+log_lost=
 trap 'finish $?' EXIT
 trap 'exit 129' HUP
 trap 'exit 143' TERM
 if [[ -n $log ]]; then
-  { run 2>&1 1>&3 3>&- | tee "$log" >&2 3>&-; } 3>&1
-else
-  run
+  set +e
+  { (set -e; run) 2>&1 1>&3 3>&- | tee "$log" >&2 2>/dev/null 3>&-; } 3>&1
+  statuses=("${PIPESTATUS[@]}")
+  set -e
+  ((statuses[1] == 0)) || log_lost=1
+  exit "${statuses[0]}"
 fi
+run

@@ -33,7 +33,7 @@ if [[ "\${*: -1}" == "--environment" ]]; then
 fi
 if [[ "\${*:6}" == "exec -T db pg_isready -U poke -q" ]]; then
   down=$(cat "$0.down" 2>/dev/null || echo "\${STAND_IN_DB_DOWN:-0}")
-  echo $((down - 1)) > "$0.down"
+  echo $((down - 1)) 2>/dev/null > "$0.down"
   ((down <= 0)) || exit 2
   exit 0
 fi
@@ -44,7 +44,8 @@ fi
     if [[ -v $name ]]; then printf '%s=%s\\n' "$name" "\${!name}"; else printf '%s unset\\n' "$name"; fi
   done
   echo ---
-} >> "$0.calls"
+} 2>/dev/null >> "$0.calls"
+[[ -z \${STAND_IN_STDERR_LINE-} ]] || printf '%s\\n' "$STAND_IN_STDERR_LINE" >&2
 [[ -z \${STAND_IN_SLOW-} ]] || exec sleep 30
 if [[ -n \${STAND_IN_FAIL-} ]]; then
   printf '%s\\n' "$STAND_IN_LAST_LINE" >&2
@@ -91,10 +92,17 @@ function job(argument, { current = 'v2.0.0', env = {}, noEmail = false, realBack
   return { ...run, calls: callsOf(dir) };
 }
 
-function jobAsync(argument, { current = 'v2.0.0', env = {}, signal, after: afterMs = 1000 } = {}) {
+function jobAsync(
+  argument,
+  { current = 'v2.0.0', env = {}, signal, after: afterMs = 1000, unwritable = false } = {},
+) {
   const dir = checkoutFor(current);
   const started = Date.now();
-  const child = spawn('bash', [join(dir, 'infra/systemd/poke-life-job.sh'), argument], {
+  const script = join(dir, 'infra/systemd/poke-life-job.sh');
+  const command = unwritable
+    ? ['-c', `trap '' XFSZ; ulimit -f 0; exec bash "$0" "$1"`, script, argument]
+    : [script, argument];
+  const child = spawn('bash', command, {
     detached: true,
     env: { PATH: process.env.PATH, ...env },
   });
@@ -546,6 +554,39 @@ describe('infra/systemd/poke-life-job.sh reports a failed job to Sentry', () => 
     );
     assert.ok(!existsSync(missing));
     assert.deepEqual(readdirSync(outside), []);
+  });
+
+  for (const name of ['cleanup', 'reset'])
+    it(`${name} that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once`, async () => {
+      const sentry = await receiver();
+      const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+      const run = await jobAsync(name, {
+        unwritable: true,
+        env: {
+          STAND_IN_ENVIRONMENT: text,
+          STAND_IN_STDERR_LINE: ' Container poke-life-api-run-1 Creating',
+        },
+      });
+      await sentry.close();
+      assert.equal(run.status, 0, run.stderr);
+      assert.equal(sentry.requests.length, 0);
+      assert.equal(run.stderr, ' Container poke-life-api-run-1 Creating\n');
+    });
+
+  it("keeps a failed job's own status when its log cannot be written, and sends no empty report", async () => {
+    const sentry = await receiver();
+    const { text } = environmentWith(`http://${marked()}@127.0.0.1:${sentry.port}/42`);
+    const run = await jobAsync('backup', {
+      unwritable: true,
+      env: { STAND_IN_ENVIRONMENT: text, STAND_IN_BACKUP_STATUS: '3' },
+    });
+    await sentry.close();
+    assert.equal(run.status, 3, run.stderr);
+    assert.equal(sentry.requests.length, 0);
+    assert.equal(
+      run.stderr,
+      'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\npoke-life-job: the report of this failure was not sent, as its temporary file could not be written\n',
+    );
   });
 
   it('leaves no file in the temporary folder after a report', async () => {

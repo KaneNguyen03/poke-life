@@ -38,6 +38,14 @@ fi
 if [[ -n \${STAND_IN_SLOW_ON-} && $sql == *"$STAND_IN_SLOW_ON"* ]]; then
   node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); require('node:fs').writeFileSync(process.argv[1], ''); setTimeout(() => process.exit(0), 2000);" "$0.slow" || exit $?
 fi
+if [[ -n \${STAND_IN_EMPTY_ON-} && $sql == *"\${STAND_IN_EMPTY_ON%:*}"* ]]; then
+  emptied=$(( $(cat "$0.emptied" 2>/dev/null || echo 0) + 1 ))
+  echo "$emptied" > "$0.emptied"
+  if [[ $emptied == "\${STAND_IN_EMPTY_ON##*:}" ]]; then
+    echo
+    exit 0
+  fi
+fi
 if [[ -n \${STAND_IN_FAIL_ON-} && $sql == *"\${STAND_IN_FAIL_ON%:*}"* ]]; then
   seen=$(( $(cat "$0.seen" 2>/dev/null || echo 0) + 1 ))
   echo "$seen" > "$0.seen"
@@ -436,6 +444,17 @@ describe('infra/restore.sh', () => {
       assert.ok(!run.stdout.includes('now holds'));
       assert.equal(lastLine(run.stderr), UNANSWERED_POKE);
     });
+
+  it('stops before it writes, and says the database did not answer, when a count is answered with an empty line', () => {
+    const run = restore(['--force', '--database', 'poke'], {
+      databases: { poke: OLD_ROWS },
+      standIn: { empty_on: "datname = 'poke':1" },
+    });
+    assert.equal(run.status, 1);
+    assert.deepEqual(run.writes, []);
+    assert.deepEqual(run.databases, { poke: OLD_ROWS });
+    assert.equal(lastLine(run.stderr), UNANSWERED_POKE);
+  });
 
   it('never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database', () => {
     const run = restore(['--database', 'poke_new'], {
