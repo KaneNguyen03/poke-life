@@ -29,12 +29,13 @@ saves: CodeRabbit's links carry one shaped like a token, which the secret scan d
 of `gh pr checks` carries the same value in CodeRabbit's check link, so redact it before you save
 the log.
 
-`archive-review.sh` first reads `review.md` in the review's folder at the tip of `qa-logs`. When its
-first line is `# Review <id> on #<n>` for this review, the review is archived already: it saves
-nothing and prints one line, `url: <permanent link> (review <id> on #<n> is archived already)`, with
-exit 0. When `review.md` is there with any other first line, the folder holds another review: it
-saves nothing and exits 1. When the tip or `review.md` cannot be read (no such file, an error, a
-rate limit), it builds and saves the review as before, and `save-log.sh` decides.
+Once it has read the review from GitHub, `archive-review.sh` reads `review.md` in the review's
+folder at the tip of `qa-logs`. When its first line is `# Review <id> on #<n>` for this review, the
+review is archived already: it saves nothing and prints one line, `url: <permanent link> (review
+<id> on #<n> is archived already)`, with exit 0. When `review.md` is there with any other first
+line, the folder holds another review: it saves nothing and exits 1. When the tip or `review.md`
+cannot be read (no such file, an error, a rate limit), it builds and saves the review as before, and
+`save-log.sh` decides.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
