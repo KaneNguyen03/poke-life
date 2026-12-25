@@ -1,0 +1,14 @@
+{
+  "id": "p91-sentry-follows-redirect",
+  "source": {
+    "pr": 91,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6491080138",
+    "finding": "N3: fetch follows redirects (CodeRabbit)"
+  },
+  "defect": "the API's error reports follow a redirect, so a Sentry address that answers 307 sends the report to whatever address it names",
+  "check": {
+    "job": "unit",
+    "command": "npm test -w @poke-life/api -- src/modules/ops -t \"sends nothing to the address a redirect names, and logs the failure\"",
+    "catches": "FAIL .*ops\\.test\\.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure"
+  }
+}
