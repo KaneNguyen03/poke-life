@@ -1,0 +1,14 @@
+{
+  "id": "p88-deploy-padded-key",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6488111421",
+    "finding": "N21: ANTHROPIC_API_KEY is trimmed by the API but searched untrimmed, so ANTHROPIC_API_KEY=\"  <published key>  \" passes the refusal"
+  },
+  "defect": "the refusal searches each secret only as compose reads it, not trimmed too, so ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims, deploys",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims \\("
+  }
+}

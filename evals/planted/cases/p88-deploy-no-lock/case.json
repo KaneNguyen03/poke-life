@@ -1,0 +1,14 @@
+{
+  "id": "p88-deploy-no-lock",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6484480026",
+    "finding": "N4: no lock, so two runs race on the containers and on infra/.current"
+  },
+  "defect": "infra/deploy.sh takes no lock on the infra folder, so a second run in the same checkout goes on while another one runs",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ refuses to start, and touches nothing, while another infra/deploy\\.sh runs in the same checkout \\("
+  }
+}
