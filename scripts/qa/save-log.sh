@@ -226,7 +226,7 @@ for ((attempt = 1; ; attempt++)); do
     pause=$((RANDOM * window / 32768))
     [ "$pause" -le "$left" ] || pause=$left
     pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
-    echo "save-log: trying again in $pause s" >&2
+    echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
     sleep "$pause"
     window=$((window * 2 < window_max ? window * 2 : window_max))
   fi
