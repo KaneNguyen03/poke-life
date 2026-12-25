@@ -154,7 +154,6 @@ for i in 1 2 3; do (cd "$repo" && "$here/save-log.sh" "$t/logs" "evals/race-test
 ok "$(cat "$t/race1" "$t/race2" "$t/race3" | tr -d '\n')" 000 "three saves at once all exit 0"
 ok "$(git -C "$t/remote.git" ls-tree --name-only qa-logs:evals/race-test | wc -l | tr -d ' ')" 3 "M4 and all three folders are on the branch (a force push would drop one)"
 grep -nE 'push[^#]*( -f\b|--force|\+[a-z])' "$here/save-log.sh" >/dev/null; ok $? 1 "M4 save-log.sh never force-pushes (the branch protection refuses it too)"
-# Thirty saves started at once against one remote all land: a loser waits a random time, from a window that grows, until the deadline.
 git init -q --bare "$t/thirty.git" && mkdir -p "$t/thirty"
 racers=() thirty="" thirty_tree=""
 for i in $(seq -w 1 30); do mkdir -p "$t/thirty/$i" && echo "log $i of thirty" > "$t/thirty/$i/a.txt"; done
@@ -683,7 +682,6 @@ ok "$(stub "$here/archive-review.sh" 11 21)" 0 "archive-review.sh saves a review
 saved="$(for f in review.md comments.md ci-runs.txt run-41.log; do git -C "$t/remote.git" show "qa-logs:pr/11/1234567/review-20261129T020000Z/$f" 2>/dev/null; done)"
 ok "$(grep -o 'scope=masked' <<<"$saved" | wc -l)" 5 "the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log"
 ok "$(grep -cF "${scopeval:4}" <<<"$saved")" 0 "and no part of the saved archive holds it"
-# archive-review.sh run again after qa-log.yml archived the review: "archived already" is decided by the review id in review.md, not by the folder's name.
 d11="pr/11/1234567/review-20261129T020000Z"
 printf '#!/bin/sh\necho "read at another moment"\n' > "$t/stub/run-view"
 jq '.id = 23 | .submitted_at = "2026-11-29T03:00:00Z"' "${A}_pulls_11_reviews_21" > "${A}_pulls_11_reviews_23"
