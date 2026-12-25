@@ -22,12 +22,16 @@
 # changed. Exit 2: a path outside the layout. Exit 1: try again later or fix the call (the folder
 # exists already with other content, a tool is missing, a file cannot be read or copied for the
 # scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the push
-# failed or lost every race for 240 s, the remote could not be asked after the push, its qa-logs
-# does not hold the commit, or QA_LOGS_RACE_MS is not three whole numbers).
+# failed, or lost a race and no retry landed in 240 s, the remote could not be asked after the push,
+# its qa-logs does not hold the commit, or QA_LOGS_RACE_MS is not three whole numbers).
 # A push that loses a race with another push is made again on the new tip after a random wait drawn
 # from a window that starts at 2 s and doubles up to 8 s, until 240 s after the first try; then
-# exit 1 (240 s fits inside the 10 minutes of test-logs and the 15 of qa-log). A retry whose fetch
-# of qa-logs fails waits and tries again the same way. Any other push error ends the save at once.
+# exit 1. A retry whose fetch of qa-logs fails waits and tries again the same way. Any other push
+# error ends the save at once. The 240 s are per save. test-logs (10 minutes) makes up to four
+# saves, the run's and one per planted tier, and stops at the first that fails. qa-log (15 minutes)
+# makes one per review not yet kept, then qa-log.md and the trend page, and goes on after a failed
+# review save: against a remote that refuses every push, three such reviews and qa-log.md take
+# more than 960 s and run into its time limit.
 # QA_LOGS_RACE_MS="<deadline> <first window> <largest window>" in milliseconds overrides
 # "240000 2000 8000" (the self-test shortens them).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
