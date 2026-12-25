@@ -1,0 +1,15 @@
+$ node scripts/guards/plan-scope.mjs --pr 103
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs --title <title>
+PR title ok: test(evals): planted cases for seven breaks the reviews of the deploy script made
+exit 0
+$ node scripts/guards/doc-links.mjs --list | tail -1
+doc-links: 40 Markdown files, 242 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ gitleaks git . --log-opts="origin/main..HEAD"
+1:00PM INF no leaks found
+$ git diff 5deb2376 12107195 | grep -E "^\+.*(//|/\*|#)"
+(end)
+$ git ls-files | grep -E "(^|/)\.env"
+.env.example

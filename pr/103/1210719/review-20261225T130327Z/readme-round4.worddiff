@@ -1,0 +1,15 @@
+diff --git a/evals/planted/README.md b/evals/planted/README.md
+index c152919d9..a101051bc 100644
+--- a/evals/planted/README.md
++++ b/evals/planted/README.md
+@@ -102,8 +102,10 @@ another test failed: its tagged test was skipped, excluded or passed.
+
+A case whose check is a test of the deploy script is of tier `pr`, job `deploy-script`, and runs
+`node --test --test-reporter=spec --test-name-pattern="<title>" infra/test/deploy.test.mjs`, with
+`catches` `^\s*✖ <title> \(`: the pattern holds the test's title as it is, {+any regular-expression+}
+{+character in it other than `.` escaped (the seven's titles have none; `local-*` at+}
+{+`infra/test/deploy.test.mjs:294` would need `local-\*`),+} and `catches` holds it with its
+regular-expression characters escaped. Node reads the pattern as a regular expression and
+matches it anywhere in a title, so a title that begins another test's title, as those at
+`infra/test/deploy.test.mjs:408` and `:444` begin their twins' (each without its "also when…"
+ending), would run both tests; a case for such a test anchors its pattern, `^<title>$`. Each of
