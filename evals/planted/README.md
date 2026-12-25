@@ -33,9 +33,14 @@ node evals/planted/run.test.mjs                 # the runner's own test
 node evals/planted/run.mjs --help
 ```
 
-How many cases a tier has is the runner's to say, not this file's: a run ends on
-`planted defects (<tier>): <caught>/<cases> caught, <problems> problems, <seconds> s`, and each
-planted job puts that line at the top of its job summary (`results.md`).
+How many cases a tier has is the runner's to say, not this file's. The last line a run prints on
+standard output is `planted defects (<tier>): <caught>/<cases> caught, <problems> problems, <seconds> s`;
+any `problem:` lines follow it on standard error. `results.md` opens with the same line, and the job
+that ran a tier appends it to its job summary. `planted-defects` and `planted-defects-v1` run their
+tier on every pull request. `planted-defects-db` and `planted-defects-e2e` run theirs only when
+their scope step says so, which it always does nightly and by hand; on a pull request whose scope
+step skipped them, their summary holds no count (the `e2e` job's starts with its scope decision in
+any case), so the `db` and `e2e` counts are in the last nightly run or a run of the runner by hand.
 
 The runner never edits your checkout. Each run makes one directory with `mktemp` (`planted-run-*`
 under `$TMPDIR`), puts a `git worktree` of your working tree in it (uncommitted changes to tracked
@@ -98,8 +103,14 @@ another test failed: its tagged test was skipped, excluded or passed.
 A case whose check is a test of the deploy script is of tier `pr`, job `deploy-script`, and runs
 that one test:
 `node --test --test-reporter=spec --test-name-pattern="<test>" infra/test/deploy.test.mjs`, with
-`catches` `^\s*✖ <test> \(`. The test needs bash, git, `setsid`, `flock`, `script` and the Docker
-CLI with Compose (`compose config`), as the runners of `planted-defects` and `deploy-script` have.
+`catches` `^\s*✖ <test> \(`. The test needs bash, git, `setsid`, `flock` and the Docker CLI with
+Compose (`compose config`), as the runners of `planted-defects` and `deploy-script` have; only the
+file's hang-up test, which no case runs, also needs `script`. A limit: the tests of
+`p88-deploy-restore-second-signal` and `p88-deploy-signal-after-ready` must send their signal
+while the stand-in pauses (2,500 ms, `infra/test/deploy.test.mjs:390`, and the stand-in's default
+1,500 ms, `:43`); a signal later than that fails the clean run with `kill ESRCH`, and the case reads
+`BASELINE_FAILS`. #103's review ran them 420 times at loads up to 12.5 on two cores and never came
+near it.
 
 The runner knows four tiers (`TIERS` in `lib.mjs`). A case of any other tier stops every run,
 whatever its `--tier` or `--only`, with exit 2 and the path of its `case.json`, and `run.test.mjs`
@@ -142,7 +153,8 @@ failed test once: the case is `CAUGHT` only when the test fails twice, and a tes
 retry exits 0, so the case is `SURVIVED`. Run the tier after `npm run db:reset`, with no dev server
 on this checkout's ports.
 
-Job `planted-defects-e2e` runs the tier on every pull request, nightly and by hand. The required
+Job `planted-defects-e2e` runs on every pull request, nightly and by hand, and runs the tier when
+its scope step says so (below). The required
 `planted-defects` job runs tier `pr` only, so no `e2e` case adds to its time. Whether the new job is
 required is a repository setting.
 
@@ -173,8 +185,10 @@ required is a repository setting.
   SIGKILL 30 s later if it is still there; it is `TIMED_OUT` and its case is named. The runner
   refuses to start, and stops after an `e2e` check, while this checkout's `PORT` or `POKE_WEB_PORT`
   is taken (`PORT_HELD`), so a server a check left behind is never blamed on the next case. The job
-  has 30 minutes: its setup, and every check at its budget plus the 30 s. Raise it when the tier
-  grows.
+  has 30 minutes (`timeout-minutes`): enough for its setup and the checks as they usually run (the
+  runner took 103 to 151 s, the job 156 to 744 s, on the heads of #100 and #101), but not for every
+  check, one per case and one baseline per command, at its budget plus the 30 s. Raise it when the
+  tier grows.
 - **A limit of `p100-lang-set-after-first-paint`**
   ([#100's review, N1](https://github.com/KaneNguyen03/poke-life/pull/100#pullrequestreview-6502817214)):
   its test sees the bug only while React runs the page's passive effects in a task after the first
