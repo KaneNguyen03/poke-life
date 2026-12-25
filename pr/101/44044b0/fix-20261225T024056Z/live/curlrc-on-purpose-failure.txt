@@ -1,0 +1,16 @@
+--- runbook 2.9's on-purpose failure, from the checkout's root, with a scratch HOME whose .curlrc follows redirects and writes a trace
+$ POKE_BACKUP_DIR="$PWD/infra" infra/systemd/poke-life-job.sh backup
+exit=1
+printed:
+  backup: <clone>/infra is inside the checkout; set POKE_BACKUP_DIR to a folder outside it
+  poke-life-job: Sentry did not take the report of this failure (HTTP 307)
+requests at the DSN's listener: 1
+requests at the redirect's target: 0
+trace file written: no
+infra/ after: 
+the listener's log, key masked:
+  2026-12-25T02:29:45.793Z POST /api/42/envelope/ x-sentry-auth: Sentry sentry_version=7, sentry_key=<public key>, sentry_client=poke-life-job/2.0.0
+  {"event_id":"<id>","sent_at":"2026-12-25T02:29:45Z"}
+  {"type":"event"}
+  {"event_id":"<id>","timestamp":"2026-12-25T02:29:45Z","platform":"other","level":"error","logger":"poke-life-job","message":{"formatted":"backup failed with exit status 1"},"tags":{"job":"backup","exit_status":"1","project":"poke-life-rehearsal"},"extra":{"last_line":"backup: infra is inside the checkout; set POKE_BACKUP_DIR to a folder outside it"}}
+  

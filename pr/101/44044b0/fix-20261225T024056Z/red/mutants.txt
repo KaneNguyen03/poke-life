@@ -1,0 +1,38 @@
+M1 job: the wait is 2 tries: KILLED (pass 32 fail 1)
+    red: tries the database 36 times, 5 s apart, before it gives up
+M7 backup: the wait is 2 tries: KILLED (pass 15 fail 1)
+    red: tries the database 36 times, 5 s apart, before it gives up, and dumps nothing
+M2 job: the report limit is 8 s: KILLED (pass 32 fail 1)
+    red: gives up on a report that gets no answer after 5 s
+M3 job: the body file is never removed: KILLED (pass 32 fail 1)
+    red: leaves no file in the temporary folder after a report
+M4 job: control bytes and non-ASCII kept: KILLED (pass 32 fail 1)
+    red: keeps control bytes, a tab and non-ASCII out of last_line, and the event stays valid JSON
+M5 job: the first SENTRY_DSN line wins: KILLED (pass 32 fail 1)
+    red: sends to the last SENTRY_DSN line, as compose keeps the last of a repeated key
+M6 restore: no session check before the swap: KILLED (pass 23 fail 1)
+    red: refuses at the second session check, just before the swap, a session opened during the load
+S1a restore: a failed count read as 0: KILLED (pass 21 fail 3)
+    red: stops before it writes, says the database did not answer, and never says the dump is in, when the first existence query fails once
+    red: stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once
+    red: stops before it writes, says the database did not answer, and never says the dump is in, when the table count fails once
+S1b restore: now holds with the scratch database left: KILLED (pass 23 fail 1)
+    red: never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database
+S1c restore: the report does not ask about the scratch database: KILLED (pass 23 fail 1)
+    red: never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database
+S3a job: curl reads user configuration: KILLED (pass 30 fail 3)
+    red: reads no curl configuration of CURL_HOME: the report follows no redirect and writes no trace
+    red: reads no curl configuration of HOME: the report follows no redirect and writes no trace
+    red: reads no curl configuration of XDG_CONFIG_HOME: the report follows no redirect and writes no trace
+S3b backup: curl reads user configuration: KILLED (pass 12 fail 4)
+    red: puts no credential, bucket or endpoint on a command line while it copies
+    red: reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written
+    red: reads no curl configuration of HOME: a redirect is not followed and no trace is written
+    red: reads no curl configuration of XDG_CONFIG_HOME: a redirect is not followed and no trace is written
+N4a job: the log file is required: KILLED (pass 32 fail 1)
+    red: runs the job, with its own status, when no temporary file can be made, and says the report was not sent
+N4b job: the body file is required: KILLED (pass 32 fail 1)
+    red: runs the job, with its own status, when no temporary file can be made, and says the report was not sent
+N9 job: the backup gets the API message: KILLED (pass 32 fail 1)
+    red: refuses with no ADMIN_EMAIL, no deployed tag, or no job named
+tree after: clean

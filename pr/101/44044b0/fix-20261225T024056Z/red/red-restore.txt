@@ -1,0 +1,127 @@
+$ node --test infra/test/restore.test.mjs   (the tests of 4e5bd123; the scripts as at ce1b8597)
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (25.787514ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (294.699018ms)
+  ✔ says which database of which project it is about to write, before it writes (147.049329ms)
+  ✔ writes a scratch database by default, never the production one (202.957317ms)
+  ✔ refuses the production database while the API runs on it, even with --force (27.853354ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (62.195307ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (56.047228ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (70.118865ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (186.08892ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (101.735859ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (122.949134ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (21.199356ms)
+  ✔ refuses, before it writes, while a session is open on the database it would replace (26.406194ms)
+  ✔ refuses a scratch database left from an earlier run unless --force is passed (107.472697ms)
+  ✔ says so when it cannot drop its scratch database after a failed load (92.680181ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2189.211976ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (2199.593373ms)
+  ✔ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (108.475817ms)
+  ✔ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (7.381158ms)
+  ✖ stops before it writes, says the database did not answer, and never says the dump is in, when the first existence query fails once (83.189222ms)
+  ✖ stops before it writes, says the database did not answer, and never says the dump is in, when the table count fails once (27.627914ms)
+  ✖ stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once (48.62139ms)
+  ✖ never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database (67.335746ms)
+  ✔ refuses at the second session check, just before the swap, a session opened during the load (116.804015ms)
+✖ infra/restore.sh (6400.083162ms)
+ℹ tests 24
+ℹ suites 1
+ℹ pass 20
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6577.258524
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:428:5
+✖ stops before it writes, says the database did not answer, and never says the dump is in, when the first existence query fails once (83.189222ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/restore.test.mjs:433:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:428:5
+✖ stops before it writes, says the database did not answer, and never says the dump is in, when the table count fails once (27.627914ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'ERROR:  stand-in refused this statement'
+  - 'restore: the database server did not answer, so nothing was written and database poke of compose project poke-life is unchanged; run this again once it answers'
+  
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/restore.test.mjs:437:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ERROR:  stand-in refused this statement',
+    expected: 'restore: the database server did not answer, so nothing was written and database poke of compose project poke-life is unchanged; run this again once it answers',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:428:5
+✖ stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once (48.62139ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'ERROR:  stand-in refused this statement'
+  - 'restore: the database server did not answer, so nothing was written and database poke of compose project poke-life is unchanged; run this again once it answers'
+  
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/restore.test.mjs:437:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ERROR:  stand-in refused this statement',
+    expected: 'restore: the database server did not answer, so nothing was written and database poke of compose project poke-life is unchanged; run this again once it answers',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:440:3
+✖ never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database (67.335746ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 0
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/restore.test.mjs:444:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+exit 1

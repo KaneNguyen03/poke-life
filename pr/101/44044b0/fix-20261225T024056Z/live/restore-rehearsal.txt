@@ -1,0 +1,55 @@
+(scratch clone at 44044b0c; throwaway infra/.env; infra/.current local-qa101r3; Docker 29.10.1)
+$ scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml up -d --wait db
+ Container poke-life-rehearsal-db-1 Healthy 
+dump: 33171289 bytes, orders as dumped: orders=373 md5=0c7bef879cd7
+poke now differs from the dump: orders=373 md5=10b22d672622
+
+--- S1: the first existence query fails once (as after a restart)
+before: orders=373 md5=10b22d672622; databases: poke
+$ infra/restore.sh --force --database poke <scratch>/rehearsal.dump
+exit=1; last line: restore: the database server did not answer, so nothing was written and database poke of compose project poke-life-rehearsal is unchanged; run this again once it answers
+printed:
+  restore: about to write <scratch>/rehearsal.dump into database poke of compose project poke-life-rehearsal
+  psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: FATAL:  the database system is in recovery mode
+  restore: the database server did not answer, so nothing was written and database poke of compose project poke-life-rehearsal is unchanged; run this again once it answers
+after: orders=373 md5=10b22d672622; databases: poke
+
+--- one interrupt during the load
+before: orders=373 md5=10b22d672622; databases: poke
+t=02:28:58 pg_restore runs: INT to the script's group
+exit=130; last line: restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+printed:
+  restore: about to write <scratch>/rehearsal.dump into database poke of compose project poke-life-rehearsal
+  restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+after: orders=373 md5=10b22d672622; databases: poke
+
+--- a leftover, without --force
+before: orders=373 md5=10b22d672622; databases: poke poke_scratch_incoming
+$ infra/restore.sh --database poke_scratch <scratch>/rehearsal.dump
+exit=1; last line: restore: database poke_scratch_incoming is left from an earlier run; pass --force to replace it, or drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_scratch_incoming" WITH (FORCE)'
+printed:
+  restore: about to write <scratch>/rehearsal.dump into database poke_scratch of compose project poke-life-rehearsal
+  restore: database poke_scratch_incoming is left from an earlier run; pass --force to replace it, or drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_scratch_incoming" WITH (FORCE)'
+after: orders=373 md5=10b22d672622; databases: poke poke_scratch_incoming
+
+--- a leftover, with step 5's --force
+before: orders=373 md5=10b22d672622; databases: poke poke_incoming
+$ infra/restore.sh --force --database poke <scratch>/rehearsal.dump
+exit=0; last line: restore: database poke of compose project poke-life-rehearsal now holds <scratch>/rehearsal.dump
+printed:
+  restore: about to write <scratch>/rehearsal.dump into database poke of compose project poke-life-rehearsal
+  restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+  restore: database poke of compose project poke-life-rehearsal now holds <scratch>/rehearsal.dump
+after: orders=373 md5=0c7bef879cd7; databases: poke poke_before_<stamp>
+
+--- the whole dump
+before: orders=373 md5=10b22d672622; databases: poke
+$ infra/restore.sh --force --database poke <scratch>/rehearsal.dump
+exit=0; last line: restore: database poke of compose project poke-life-rehearsal now holds <scratch>/rehearsal.dump
+printed:
+  restore: about to write <scratch>/rehearsal.dump into database poke of compose project poke-life-rehearsal
+  restore: the data poke held before is kept as poke_before_<stamp>; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_before_<stamp>"'
+  restore: database poke of compose project poke-life-rehearsal now holds <scratch>/rehearsal.dump
+after: orders=373 md5=0c7bef879cd7; databases: poke poke_before_<stamp>
+
+databases at the end: poke
