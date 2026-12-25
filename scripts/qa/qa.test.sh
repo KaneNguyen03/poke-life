@@ -171,8 +171,8 @@ done
 ok "$thirty" "$(printf '0%.0s' $(seq 30))" "thirty saves started at once against one remote all exit 0"
 ok "$(git -C "$t/thirty.git" ls-tree -r qa-logs evals/thirty)"$'\n' "$thirty_tree" "and the branch holds the thirty folders, each byte for byte what was saved"
 ok "$(git -C "$t/thirty.git" rev-list --count qa-logs) $(git -C "$t/thirty.git" rev-list --count --min-parents=2 qa-logs) $(git -C "$t/thirty.git" rev-list --count --max-parents=0 qa-logs)" "30 0 1" "and its history is linear: thirty commits, no merge, one root"
-git init -q --bare "$t/racing.git" && git init -q --bare "$t/refetch.git"
-ok "$(QA_LOGS_REMOTE="$t/racing.git" save "$t/logs" "evals/racing/20261223T000000Z") $(QA_LOGS_REMOTE="$t/refetch.git" save "$t/logs" "evals/refetch/20261223T000000Z")" "0 0" "two more remotes get a qa-logs branch"
+git init -q --bare "$t/racing.git" && git init -q --bare "$t/refetch.git" && git init -q --bare "$t/longerr.git"
+ok "$(QA_LOGS_REMOTE="$t/racing.git" save "$t/logs" "evals/racing/20261223T000000Z") $(QA_LOGS_REMOTE="$t/refetch.git" save "$t/logs" "evals/refetch/20261223T000000Z") $(QA_LOGS_REMOTE="$t/longerr.git" save "$t/logs" "evals/longerr/20261223T000000Z")" "0 0 0" "three more remotes get a qa-logs branch"
 cat > "$t/refetch.git/hooks/pre-receive" <<HOOK
 #!/bin/sh
 [ -e "$t/refetch.refused" ] && exit 0
@@ -183,6 +183,16 @@ HOOK
 mkdir -p "$t/git-refetch" && printf '#!/bin/sh\ncase " $* " in *" fetch -q --depth 1 "*) echo x >> "%s"; [ "$(grep -c "" "%s")" = 2 ] && exit 128 ;; esac\nexec "%s" "$@"\n' "$t/refetch.n" "$t/refetch.n" "$(command -v git)" > "$t/git-refetch/git"
 chmod 700 "$t/refetch.git/hooks/pre-receive" "$t/git-refetch/git"
 ok "$(PATH="$t/git-refetch:$PATH" QA_LOGS_REMOTE="$t/refetch.git" QA_LOGS_RACE_MS="20000 100 400" save "$t/logs" "evals/refetch/20261224T000000Z") $(grep -c '^save-log: qa-logs could not be fetched for attempt 2, after a race with another push; trying again$' "$t/out") $(git -C "$t/refetch.git" cat-file -e qa-logs:evals/refetch/20261224T000000Z/a.txt && echo landed)" "0 1 landed" "a retry whose fetch fails, as when the ref moves under it, waits and tries again, and the save lands"
+cat > "$t/longerr.git/hooks/pre-receive" <<HOOK
+#!/bin/sh
+[ -e "$t/longerr.refused" ] && exit 0
+: > "$t/longerr.refused"
+echo "error: cannot lock ref 'refs/heads/qa-logs': is at 1111111111111111111111111111111111111111 but expected 0000000000000000000000000000000000000000" >&2
+seq 4000 | sed 's/^/a long refusal, line /' >&2
+exit 1
+HOOK
+chmod 700 "$t/longerr.git/hooks/pre-receive"
+ok "$(QA_LOGS_REMOTE="$t/longerr.git" QA_LOGS_RACE_MS="20000 100 400" save "$t/logs" "evals/longerr/20261224T000000Z") $(grep -c 'not a race' "$t/out") $(git -C "$t/longerr.git" cat-file -e qa-logs:evals/longerr/20261224T000000Z/a.txt && echo landed)" "0 0 landed" "a race refusal followed by 130 KB of text is still read as a race (pipefail with grep -q once took it for another error), and the save lands"
 cat > "$t/racing.git/hooks/pre-receive" <<HOOK
 #!/bin/sh
 date +%s%3N >> "$t/racing.tries"

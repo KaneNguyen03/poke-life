@@ -280,7 +280,7 @@ for ((attempt = 1; ; attempt++)); do
     saved "$sha"
   fi
   echo "save-log: push rejected (attempt $attempt): $(printf '%s' "$err" | tr '\n' ' ' | cut -c1-300)" >&2
-  if ! printf '%s' "$err" | grep -qiE 'fetch first|non-fast-forward|cannot lock ref'; then
+  if ! grep -qiE 'fetch first|non-fast-forward|cannot lock ref' <<<"$err"; then
     echo "save-log: not a race with another push; giving up" >&2
     exit 1
   fi
