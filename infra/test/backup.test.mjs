@@ -104,6 +104,15 @@ function standInR2() {
       const chunks = [];
       request.on('data', (chunk) => chunks.push(chunk));
       request.on('end', () => {
+        if (answers.mode === 'answer') {
+          uploads.push({ url: request.url, answered: answers.status });
+          response.writeHead(
+            answers.status,
+            answers.status < 300 ? {} : { location: answers.location },
+          );
+          response.end(answers.status === 204 ? undefined : answers.body);
+          return;
+        }
         if (answers.mode === 'redirect') {
           uploads.push({ url: request.url, redirected: true });
           response.writeHead(307, { location: answers.location });
@@ -540,5 +549,63 @@ describe('infra/backup.sh', () => {
       assert.ok(r2.uploads.at(-1)?.redirected);
       assert.deepEqual(elsewhere, []);
       assert.ok(!existsSync(trace));
+    });
+  for (const [status, copied] of [
+    [301, false],
+    [307, false],
+    [200, true],
+    [204, true],
+  ])
+    it(`counts the copy as made only when the endpoint takes it with a 2xx answer: ${status}`, async () => {
+      const elsewhere = [];
+      const second = createServer(
+        { key: readFileSync(r2.key), cert: readFileSync(r2.cert) },
+        (request, response) => {
+          elsewhere.push(request.url);
+          response.end();
+        },
+      );
+      const port = await new Promise((done) =>
+        second.listen(0, '127.0.0.1', () => done(second.address().port)),
+      );
+      const answerBody = `answer-body-${randomBytes(8).toString('hex')}`;
+      Object.assign(r2.answers, {
+        mode: 'answer',
+        status,
+        body: answerBody,
+        location: `https://127.0.0.1:${port}/elsewhere`,
+      });
+      const backups = join(temp('backups-'), 'poke-life');
+      let run;
+      try {
+        run = await backup(checkout(), {
+          POKE_BACKUP_DIR: backups,
+          POKE_R2_CREDENTIALS: good(),
+          CURL_CA_BUNDLE: r2.cert,
+        });
+      } finally {
+        r2.answers.mode = 'ok';
+        second.closeAllConnections();
+        second.close();
+      }
+      const [name] = dumpsIn(backups);
+      assert.match(name, /^poke-life-\d{4}-\d{2}-\d{2}T\d{6}Z\.dump$/);
+      assert.equal(r2.uploads.at(-1)?.answered, status);
+      if (copied) {
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(
+          run.stdout.trimEnd().split('\n').at(-1),
+          `backup: copied ${name} off the host`,
+        );
+      } else {
+        assert.equal(run.status, 1);
+        assert.ok(!run.stdout.includes('copied'));
+        assert.equal(
+          run.stderr.trimEnd().split('\n').at(-1),
+          `backup: wrote ${join(backups, name)}, but made no off-host copy: the endpoint answered HTTP ${status}`,
+        );
+      }
+      assert.deepEqual(elsewhere, []);
+      assert.ok(!`${run.stdout}${run.stderr}`.includes(answerBody));
     });
 });

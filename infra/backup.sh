@@ -54,7 +54,7 @@ wait_for_db() {
 }
 
 copy_off_host() {
-  local file=$1 key value endpoint='' bucket='' access_key='' secret_key='' deadline=$COPY_DEADLINE_SECONDS
+  local file=$1 key value endpoint='' bucket='' access_key='' secret_key='' deadline=$COPY_DEADLINE_SECONDS code
   [[ -r $credentials ]] || fail "wrote $file, but made no off-host copy: $credentials is missing"
   while IFS='=' read -r key value; do
     case $key in
@@ -71,7 +71,8 @@ copy_off_host() {
     fail "wrote $file, but made no off-host copy: R2_BUCKET, R2_ACCESS_KEY_ID or R2_SECRET_ACCESS_KEY in $credentials is missing or malformed"
   [[ $deadline =~ ^[1-9][0-9]*$ ]] ||
     fail "wrote $file, but made no off-host copy: R2_COPY_DEADLINE_SECONDS in $credentials is not a number of seconds"
-  curl -q --silent --show-error --fail --config - <<EOF ||
+  code=$(
+    curl -q --silent --show-error --fail --config - <<EOF
 url = "$endpoint/$bucket/$project/${file##*/}"
 upload-file = "$file"
 user = "$access_key:$secret_key"
@@ -80,8 +81,11 @@ header = "x-amz-content-sha256: $(sha256sum "$file" | cut -d ' ' -f 1)"
 proto = "=https"
 connect-timeout = 30
 max-time = $deadline
+output = "/dev/null"
+write-out = "%{http_code}"
 EOF
-    fail "wrote $file, but the off-host copy failed or passed its deadline of $deadline s"
+  ) || fail "wrote $file, but the off-host copy failed or passed its deadline of $deadline s"
+  [[ $code == 2?? ]] || fail "wrote $file, but made no off-host copy: the endpoint answered HTTP $code"
   echo "backup: copied ${file##*/} off the host"
 }
 
