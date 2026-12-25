@@ -215,12 +215,12 @@ saved() {
   exit 0
 }
 
-deadline=$(($(date +%s%3N) + race_limit))
+deadline=$(($(date +%s%3N) + race_limit)) lost=0
 for ((attempt = 1; ; attempt++)); do
   if [ "$attempt" -gt 1 ]; then
     left=$((deadline - $(date +%s%3N)))
     if [ "$left" -le 0 ]; then
-      echo "save-log: could not push in $((race_limit / 1000)) s ($((attempt - 1)) attempts, each lost to another push); nothing was saved, run the same save again" >&2
+      echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
       exit 1
     fi
     pause=$((RANDOM * window / 32768))
@@ -284,5 +284,6 @@ for ((attempt = 1; ; attempt++)); do
     echo "save-log: not a race with another push; giving up" >&2
     exit 1
   fi
+  lost=$((lost + 1))
   rm -rf "${tmp:?}/$dest"
 done
