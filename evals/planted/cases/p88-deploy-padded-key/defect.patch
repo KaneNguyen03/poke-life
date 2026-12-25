@@ -1,0 +1,13 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a6fa8629bf6ab1b554550c74b554da36..7ea4f13a8980c91ecf685e1c6c8cb420da47f082 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -39,7 +39,7 @@ refuse_published_secrets() {
+       trimmed=${value#"${value%%[![:space:]]*}"}
+       trimmed=${trimmed%"${trimmed##*[![:space:]]}"}
+       status=0
+-      { printf '%s\n' "$value"; [[ -z $trimmed || $trimmed == "$value" ]] || printf '%s\n' "$trimmed"; } |
++      printf '%s\n' "$value" |
+         git -C "$repo" grep -q -F -f - || status=$?
+       case $status in
+         0) fail "$name is a value published in a tracked file of this repository; generate a new one" ;;

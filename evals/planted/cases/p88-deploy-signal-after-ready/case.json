@@ -1,0 +1,14 @@
+{
+  "id": "p88-deploy-signal-after-ready",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6487336208",
+    "finding": "N16: mutant T5 (no trap '' after readiness) survives: no test signals after readiness"
+  },
+  "defect": "the signals are not ignored once the API is ready, so a SIGINT during the tunnel start restores the previous tag after infra/.current names the new one, and the script exits 1",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"neither restores nor stops the tunnel start on a signal that lands after readiness\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ neither restores nor stops the tunnel start on a signal that lands after readiness \\("
+  }
+}

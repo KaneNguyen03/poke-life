@@ -1,0 +1,23 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a6fa8629bf6ab1b554550c74b554da36..b3d34b448b65a8748696ab006ccee5b5a05bf4ed 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -75,14 +75,14 @@ refuse_published_secrets
+ previous=
+ [[ -f $current_file ]] && previous=$(<"$current_file")
+ 
+-trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP
+-trap 'restore_previous "$tag was interrupted by SIGINT"' INT
+-trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
+-
+ [[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
+ compose up -d --pull "$pull" --wait db || stopped_by $?
+ API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy || stopped_by $?
+ 
++trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP
++trap 'restore_previous "$tag was interrupted by SIGINT"' INT
++trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
++
+ status=0
+ API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api || status=$?
+ if ((status == 0)); then
