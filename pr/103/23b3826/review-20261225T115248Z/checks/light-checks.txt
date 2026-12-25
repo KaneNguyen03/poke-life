@@ -1,0 +1,18 @@
+$ node scripts/guards/plan-scope.mjs --pr 103
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs --title <title>
+PR title ok: test(evals): planted cases for seven breaks the reviews of the deploy script made
+exit 0
+$ node scripts/guards/doc-links.mjs --list | tail -1
+doc-links: 40 Markdown files, 242 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ gitleaks git . --log-opts="origin/main..HEAD"
+11:50AM INF scanned ~26565 bytes (26.57 KB) in 490ms
+11:50AM INF no leaks found
+$ git diff ff4a0627 23b38265 | grep -E "^\+.*(//|/\*|#)"
++`BASELINE_FAILS`. #103's review ran them 420 times at loads up to 12.5 on two cores and never came
++  runner took 103 to 151 s, the job 156 to 744 s, on the heads of #100 and #101), but not for every
+(end)
+$ git ls-files | grep -E "(^|/)\.env"
+.env.example

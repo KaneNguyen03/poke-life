@@ -1,0 +1,30 @@
+== planted-defects-v1 (160071818875) 66 s
+  ##[group]Run eval "$EXTRACT_PLANTED"
+  planted: runner and case definitions from 0a62b9f024b6625a230645db89b32db6e3fecb0d, product paths from 0a62b9f024b6625a230645db89b32db6e3fecb0d
+  ##[group]Run node $RUNNER --tier v1 --out reports/planted-v1
+  planted defects (v1): 19/19 caught, 0 problems, 40 s
+  ##[group]Run cat reports/planted-v1/results.md >> "$GITHUB_STEP_SUMMARY"
+  cat reports/planted-v1/results.md >> "$GITHUB_STEP_SUMMARY"
+== planted-defects-e2e (160071819139) 8 s
+  ##[group]Run eval "$EXTRACT_PLANTED"
+  planted: runner and case definitions from 0a62b9f024b6625a230645db89b32db6e3fecb0d, product paths from 0a62b9f024b6625a230645db89b32db6e3fecb0d
+  e2e-scope: skipped, no build: nothing an e2e case rests on changed (15 paths: documentation; evals/ outside the e2e cases: the base commit’s runner and cases judge)
+== planted-defects (160071819213) 458 s
+  ##[group]Run eval "$EXTRACT_PLANTED"
+  planted: runner and case definitions from 0a62b9f024b6625a230645db89b32db6e3fecb0d, product paths from 0a62b9f024b6625a230645db89b32db6e3fecb0d
+  ##[group]Run node $RUNNER --tier pr --out reports/planted
+  CAUGHT   p88-compose-no-ip-range (deploy-script, exit 1, 0.1 s) ✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (76.025395m
+  CAUGHT   p88-deploy-no-lock (deploy-script, exit 1, 0.5 s) ✖ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (421.053703ms)
+  CAUGHT   p88-deploy-padded-key (deploy-script, exit 1, 0.2 s) ✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (137.579905ms)
+  CAUGHT   p88-deploy-restore-second-signal (deploy-script, exit 1, 0.2 s) ✖ finishes the restore when a second SIGINT reaches its process group during it (115.083683ms)
+  CAUGHT   p88-deploy-signal-after-ready (deploy-script, exit 1, 1.6 s) ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (1570.420116ms)
+  CAUGHT   p88-deploy-signal-status (deploy-script, exit 1, 0.1 s) ✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, a
+  CAUGHT   p88-deploy-traps-after-migration (deploy-script, exit 1, 0.1 s) ✖ restores the previous tag, and says so, on SIGTERM during the migration (66.388112ms)
+  planted defects (pr): 82/82 caught, 0 problems, 438 s
+  ##[group]Run cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"
+  cat reports/planted/results.md >> "$GITHUB_STEP_SUMMARY"
+== planted-defects-db (160071819265) 20 s
+  ##[group]Run eval "$EXTRACT_PLANTED"
+  planted: runner and case definitions from 0a62b9f024b6625a230645db89b32db6e3fecb0d, product paths from 0a62b9f024b6625a230645db89b32db6e3fecb0d
+  ##[group]Run scope=evals/planted/db-scope.mjs
+  db-scope: skipped: only documentation and evals/planted/ outside the db-tier cases changed
