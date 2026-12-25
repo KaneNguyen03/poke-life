@@ -29,6 +29,13 @@ saves: CodeRabbit's links carry one shaped like a token, which the secret scan d
 of `gh pr checks` carries the same value in CodeRabbit's check link, so redact it before you save
 the log.
 
+`archive-review.sh` first reads `review.md` in the review's folder at the tip of `qa-logs`. When its
+first line is `# Review <id> on #<n>` for this review, the review is archived already: it saves
+nothing and prints one line, `url: <permanent link> (review <id> on #<n> is archived already)`, with
+exit 0. When `review.md` is there with any other first line, the folder holds another review: it
+saves nothing and exits 1. When the tip or `review.md` cannot be read (no such file, an error, a
+rate limit), it builds and saves the review as before, and `save-log.sh` decides.
+
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
 name, size and sha256 (below). Its exit codes:
@@ -36,7 +43,7 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived |
-| 1 | Try again later or fix the call: the folder exists already with other content, gitleaks, `iconv`, `node` or `timeout` is not installed, a file cannot be read or copied for the scan, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, the push failed for a reason other than a race, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
+| 1 | Try again later or fix the call: `QA_LOGS_RACE_MS` is not three whole numbers of at most nine digits without leading zeros, one space apart, gitleaks, `iconv`, `node` or `timeout` is not installed, `not-text-exit` cannot be read, a file cannot be read or copied for the scan, a file cannot be checked for text, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, a scan copy of a file cannot be made, the folder exists already with other content, the push failed for a reason other than a race, a push lost a race and no retry landed within 240 s, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
 | 2 | A path outside the layout, a folder given as `evals/review/trend.md`, or `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
