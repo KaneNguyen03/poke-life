@@ -1,0 +1,241 @@
+=== temporary folder: writable
+cleanup-ok      head writable     exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-ok      main writable     exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-fail3   head writable     exit=3 requests=1 body-bytes=[366] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+      err| poke-life-job: sent a report of this failure to Sentry
+cleanup-fail3   main writable     exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+reset-ok        head writable     exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-ok        main writable     exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-fail3     head writable     exit=3 requests=1 body-bytes=[362] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+      err| poke-life-job: sent a report of this failure to Sentry
+reset-fail3     main writable     exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+reset-noemail   head writable     exit=1 requests=1 body-bytes=[432 (last_line)] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+      err| poke-life-job: sent a report of this failure to Sentry
+reset-noemail   main writable     exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+backup-ok       head writable     exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| backup: copied poke-life-<time>.dump off the host
+backup-ok       main writable     exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| answer-body-200backup: copied poke-life-<time>.dump off the host
+backup-nocreds  head writable     exit=1 requests=1 body-bytes=[482 (last_line)] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+      err| poke-life-job: sent a report of this failure to Sentry
+backup-nocreds  main writable     exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== temporary folder: ulimit
+cleanup-ok      head ulimit       exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+cleanup-ok      main ulimit       exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+cleanup-fail3   head ulimit       exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+cleanup-fail3   main ulimit       exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+reset-ok        head ulimit       exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+reset-ok        main ulimit       exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+reset-fail3     head ulimit       exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+reset-fail3     main ulimit       exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+reset-noemail   head ulimit       exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+reset-noemail   main ulimit       exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+backup-ok       head ulimit       exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| backup: copied poke-life-<time>.dump off the host
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| <run>/co/scripts/docker.sh: line 20: printf: write error: File too large
+backup-ok       main ulimit       exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| answer-body-200backup: copied poke-life-<time>.dump off the host
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| <run>/co/scripts/docker.sh: line 20: printf: write error: File too large
+backup-nocreds  head ulimit       exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| <run>/co/scripts/docker.sh: line 20: printf: write error: File too large
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+backup-nocreds  main ulimit       exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| <run>/co/scripts/docker.sh: line 4: printf: write error: File too large
+      err| <run>/co/scripts/docker.sh: line 20: printf: write error: File too large
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== temporary folder: devfull-log
+cleanup-ok      head devfull-log  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-ok      main devfull-log  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-fail3   head devfull-log  exit=3 requests=1 body-bytes=[366] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+      err| poke-life-job: sent a report of this failure to Sentry
+cleanup-fail3   main devfull-log  exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+reset-ok        head devfull-log  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-ok        main devfull-log  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-fail3     head devfull-log  exit=3 requests=1 body-bytes=[362] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+      err| poke-life-job: sent a report of this failure to Sentry
+reset-fail3     main devfull-log  exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+reset-noemail   head devfull-log  exit=1 requests=1 body-bytes=[362] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+      err| poke-life-job: sent a report of this failure to Sentry
+reset-noemail   main devfull-log  exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+backup-ok       head devfull-log  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| backup: copied poke-life-<time>.dump off the host
+backup-ok       main devfull-log  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| answer-body-200backup: copied poke-life-<time>.dump off the host
+backup-nocreds  head devfull-log  exit=1 requests=1 body-bytes=[364] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+      err| poke-life-job: sent a report of this failure to Sentry
+backup-nocreds  main devfull-log  exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== temporary folder: devfull-all
+cleanup-ok      head devfull-all  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-ok      main devfull-all  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-fail3   head devfull-all  exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+cleanup-fail3   main devfull-all  exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+reset-ok        head devfull-all  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-ok        main devfull-all  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-fail3     head devfull-all  exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+reset-fail3     main devfull-all  exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+reset-noemail   head devfull-all  exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+reset-noemail   main devfull-all  exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+backup-ok       head devfull-all  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| backup: copied poke-life-<time>.dump off the host
+backup-ok       main devfull-all  exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| answer-body-200backup: copied poke-life-<time>.dump off the host
+backup-nocreds  head devfull-all  exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+      err| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+backup-nocreds  main devfull-all  exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== temporary folder: notmp
+cleanup-ok      head notmp        exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-ok      main notmp        exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| {"event":"sandbox_cleanup","deleted":0}
+      err| Container x-api-run-1 Creating
+cleanup-fail3   head notmp        exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+      err| poke-life-job: the report of this failure was not sent, as no temporary file could be made
+cleanup-fail3   main notmp        exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| {"event":"sandbox_cleanup_failed"}
+reset-ok        head notmp        exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-ok        main notmp        exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| Seeded profile prod
+      err| Container x-api-run-1 Creating
+reset-fail3     head notmp        exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+      err| poke-life-job: the report of this failure was not sent, as no temporary file could be made
+reset-fail3     main notmp        exit=3 requests=0 body-bytes=[] left-in-tmp=0
+      err| Container x-api-run-1 Creating
+      err| Error: seed failed
+reset-noemail   head notmp        exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+      err| poke-life-job: the report of this failure was not sent, as no temporary file could be made
+reset-noemail   main notmp        exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      err| poke-life-job: infra/.env sets no ADMIN_EMAIL
+backup-ok       head notmp        exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| backup: copied poke-life-<time>.dump off the host
+backup-ok       main notmp        exit=0 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      out| answer-body-200backup: copied poke-life-<time>.dump off the host
+backup-nocreds  head notmp        exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+      err| poke-life-job: the report of this failure was not sent, as no temporary file could be made
+backup-nocreds  main notmp        exit=1 requests=0 body-bytes=[] left-in-tmp=0
+      out| backup: wrote <run>/b/poke-life-<time>.dump (<n> bytes)
+      err| backup: wrote <run>/b/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing

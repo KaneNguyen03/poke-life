@@ -1,0 +1,22 @@
+st-1: exit=1 secs=0.1 load=6.93
+st-3: exit=3 secs=0.1 load=6.93
+st-129: exit=129 secs=0.1 load=6.93
+st-130: exit=130 secs=0.1 load=6.93
+st-143: exit=143 secs=0.1 load=6.93
+--- reset with no ADMIN_EMAIL: compose calls made after the refusal
+3
+      1 args=config --environment
+      1 args=exec -T
+      1 args=run --rm
+--- reset whose seed fails (3): the job stops there
+seedfail: exit=3 secs=0.1 load=6.93
+      2 args=config
+      1 args=exec
+      1 args=run
+--- cleanup whose wait fails (db down, 36 tries) is covered by the 36-tries test; fail inside run:
+notag: exit=1 secs=0.1 load=6.93
+  stderr| poke-life-job: infra/.current names no deployed tag, so there is no API to run the job with
+  stderr| poke-life-job: sent a report of this failure to Sentry
+head:       2 args=config --environment       1 args=exec -T  | last stderr: poke-life-job: infra/.env sets no ADMIN_EMAIL
+main:       1 args=config --environment  | last stderr: poke-life-job: infra/.env sets no ADMIN_EMAIL
+cleanup-fail3 head calls:       1 args=config       1 args=exec       1 args=run 
