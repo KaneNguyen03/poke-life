@@ -136,7 +136,7 @@ its id from the commit object itself (`git cat-file`), which a graft does not ch
 refs off, and its parent must be the tip of `qa-logs` it was made on. Any difference, whatever made
 it (a `.gitattributes` or `.gitignore` in the saved folder), refuses the push (exit 3) and names
 what differs, printing none of it. The push names that commit by its id; the script then fetches
-`qa-logs`, up to five times with the push's back-off, and prints `saved:` only when the remote holds
+`qa-logs`, up to five times, 2, 4, 6 and 8 s apart, and prints `saved:` only when the remote holds
 the commit, at its tip or under a save that landed after it. When the remote cannot be asked, or does
 not hold the commit, it exits 1 and says which. A folder that is in `qa-logs` already, byte for byte
 as scanned, is reported as saved, so a save whose outcome was unknown can be run again; other
