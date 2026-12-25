@@ -37,7 +37,7 @@ interface Received {
   body: string;
 }
 
-function standIn(answer: 'ok' | 'fail' | 'hang') {
+function standIn(answer: 'ok' | 'fail' | 'hang' | { redirectTo: () => string }) {
   const received: Received[] = [];
   const server: Server = createServer((request, response) => {
     let body = '';
@@ -51,6 +51,8 @@ function standIn(answer: 'ok' | 'fail' | 'hang') {
       });
       if (answer === 'ok') response.end('{}');
       if (answer === 'fail') response.writeHead(500).end();
+      if (typeof answer === 'object')
+        response.writeHead(307, { location: answer.redirectTo() }).end();
     });
   });
   return {
@@ -239,6 +241,34 @@ describe('a slow or failing Sentry', () => {
       sentry.close();
     }
   }, 20_000);
+
+  it('sends nothing to the address a redirect names, and logs the failure', async () => {
+    const elsewhere = standIn('ok');
+    const elsewherePort = await elsewhere.listen();
+    const sentry = standIn({
+      redirectTo: () => `http://127.0.0.1:${String(elsewherePort)}/api/1/envelope/`,
+    });
+    const { app, baseUrl } = await bootWith(`http://k@127.0.0.1:${await sentry.listen()}/1`);
+    const warn = vi.spyOn(SentryLogger.prototype, 'warn');
+    try {
+      expect((await throwOnce(baseUrl)).status).toBe(500);
+      await until(
+        () =>
+          sentry.received.length === 1 &&
+          warn.mock.calls.some(
+            ([line, context]) =>
+              line === 'error_report_failed error=TypeError' && context === 'OpsModule',
+          ),
+      );
+      await sleep(300);
+      expect(sentry.received).toHaveLength(1);
+      expect(elsewhere.received).toHaveLength(0);
+    } finally {
+      await app.close();
+      sentry.close();
+      elsewhere.close();
+    }
+  });
 
   it('answers the request when Sentry answers 500', async () => {
     const sentry = standIn('fail');

@@ -37,8 +37,11 @@ repo=$(dirname "$infra")
 tag=$(<"$infra/.current")
 if [[ $tag == local-* ]]; then project=poke-life-rehearsal; else project=poke-life; fi
 
+detached=
 compose() {
-  "$repo/scripts/docker.sh" compose -p "$project" -f "$infra/compose.prod.yml" "$@"
+  local run=()
+  [[ -z $detached ]] || run=(setsid --wait)
+  "${run[@]}" "$repo/scripts/docker.sh" compose -p "$project" -f "$infra/compose.prod.yml" "$@"
 }
 
 sql() {
@@ -47,12 +50,29 @@ sql() {
   compose exec -T -e PGOPTIONS="-c client_min_messages=warning" db psql -U poke -d "$in" -v ON_ERROR_STOP=1 -qtA -c "$@"
 }
 
+writing=
+answer=
+count_in() {
+  if ! answer=$(sql "$1" "$2") || ! [[ $answer =~ ^[0-9]+$ ]]; then
+    [[ -n $writing ]] ||
+      fail "the database server did not answer, so nothing was written and $where is unchanged; run this again once it answers"
+    fail "the database server did not answer"
+  fi
+}
+
 exists() {
-  [[ $(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$1'") == 1 ]]
+  count_in postgres "SELECT count(*) FROM pg_database WHERE datname = '$1'"
+  ((answer == 1))
 }
 
 tables_in() {
-  sql "$1" "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+  count_in "$1" "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+}
+
+refuse_open_sessions() {
+  count_in postgres "SELECT count(*) FROM pg_stat_activity WHERE datname = '$database' AND backend_type = 'client backend'"
+  ((answer == 0)) ||
+    fail "$answer session(s) are open on $database, and a rename with a session open is refused; end them first: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c \"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$database'\""
 }
 
 incoming=${database}_incoming
@@ -69,24 +89,41 @@ fi
 had_database=
 if exists "$database"; then
   had_database=1
-  tables=$(tables_in "$database")
-  ((tables == 0)) || [[ -n $force ]] || fail "database $database holds $tables tables; pass --force to replace it"
+  tables_in "$database"
+  ((answer == 0)) || [[ -n $force ]] || fail "database $database holds $answer tables; pass --force to replace it"
+  refuse_open_sessions
+fi
+if exists "$incoming"; then
+  [[ -n $force ]] ||
+    fail "database $incoming is left from an earlier run; pass --force to replace it, or drop it: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE \"$incoming\" WITH (FORCE)'"
 fi
 
 report() {
-  local status=$?
+  local status=$? probe=$database count left
+  trap '' HUP INT TERM
   trap - EXIT
-  if { [[ -n $had_database ]] && exists "$before"; } || { [[ -z $had_database ]] && exists "$database"; }; then
+  detached=1
+  [[ -z $had_database ]] || probe=$before
+  if ! count=$(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$probe'" 2>/dev/null) ||
+    ! left=$(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$incoming'" 2>/dev/null) ||
+    ! [[ $count =~ ^[01]$ && $left =~ ^[01]$ ]] || [[ $count == 1 && $left == 1 && -n $had_database ]]; then
+    echo "restore: cannot tell whether $where changed; list the databases: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c '\\l'" >&2
+    exit 1
+  fi
+  if [[ $count == 1 && $left == 0 ]]; then
     [[ -z $had_database ]] ||
       echo "restore: the data $database held before is kept as $before; once the site checks out, drop it: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE \"$before\"'"
     echo "restore: $where now holds $dump"
-  else
-    sql postgres "DROP DATABASE IF EXISTS \"$incoming\" WITH (FORCE)" >/dev/null 2>&1 || true
-    echo "restore: $where is unchanged: it holds what it held before" >&2
+    exit 0
   fi
+  sql postgres "DROP DATABASE IF EXISTS \"$incoming\" WITH (FORCE)" >/dev/null 2>&1 ||
+    echo "restore: the scratch database $incoming could not be dropped; drop it: scripts/docker.sh compose -p $project -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE \"$incoming\" WITH (FORCE)'" >&2
+  echo "restore: $where is unchanged: it holds what it held before" >&2
+  ((status != 0)) || status=1
   exit "$status"
 }
 
+writing=1
 trap report EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
@@ -95,9 +132,10 @@ trap 'exit 143' TERM
 sql postgres "DROP DATABASE IF EXISTS \"$incoming\" WITH (FORCE)"
 sql postgres "CREATE DATABASE \"$incoming\""
 compose exec -T db pg_restore -U poke -d "$incoming" --no-owner --exit-on-error <"$dump"
-loaded=$(tables_in "$incoming")
-((loaded > 0)) || fail "$dump holds no tables"
+tables_in "$incoming"
+((answer > 0)) || fail "$dump holds no tables"
 if [[ -n $had_database ]]; then
+  refuse_open_sessions
   sql postgres "BEGIN; ALTER DATABASE \"$database\" RENAME TO \"$before\"; ALTER DATABASE \"$incoming\" RENAME TO \"$database\"; COMMIT;"
 else
   sql postgres "ALTER DATABASE \"$incoming\" RENAME TO \"$database\""

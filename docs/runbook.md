@@ -255,8 +255,9 @@ The cleanup prints `{"event":"sandbox_cleanup","cutoff":"…","deleted":<n>}`; t
 `Seeded profile prod: …`; the backup prints `backup: wrote …` and `backup: copied … off the host`
 once step 2.11 is done, and fails until then.
 
-Each job has a time limit: 5 minutes for the cleanup, 15 for the reset, 35 for the backup, whose copy
-gives up after 30 (step 2.11). Past it, systemd stops the job and marks it failed. To see a job that
+Each job first waits up to 3 minutes for the database to answer, as after a boot, when the timers
+catch up before Docker has started `db`. Each job has a time limit: 5 minutes for the cleanup, 15
+for the reset, 35 for the backup, whose copy gives up after 30 (step 2.11). Past it, systemd stops the job and marks it failed. To see a job that
 failed or is still running:
 
 ```sh
@@ -264,8 +265,56 @@ systemctl --user list-units 'poke-life-*'
 journalctl --user -u poke-life-backup.service -n 20 --no-pager
 ```
 
-A failed job's line reads `failed`, a running one `activating`, and its log says why. Nothing tells
-you otherwise, so look after a night you care about.
+A failed job's line reads `failed`, a running one `activating`, and its log says why. With
+`SENTRY_DSN` set (step 2.10), Sentry tells you too; without it nothing does, so look after a night
+you care about.
+
+**A failed job in Sentry.** Each unit runs `infra/systemd/poke-life-job.sh`, which, when its job
+fails or systemd stops it at its time limit, sends one event to the address `SENTRY_DSN` names. In
+Sentry it is an issue named `<job> failed with exit status <n>`, such as `backup failed with exit
+status 1`, from the logger `poke-life-job`, with the tags `job`, `exit_status` and `project`, and,
+under **Additional Data**, `last_line`: the job's last error line, when the job's own code wrote it
+(it starts with `backup:` or `poke-life-job:`), each path cut to its file name. Two things can come
+with that line: the copy's deadline in seconds, a value of the credentials file (`… passed its
+deadline of 1800 s`), and, when `POKE_BACKUP_DIR`, `POKE_R2_CREDENTIALS` or `XDG_CONFIG_HOME` holds
+a space or is relative, parts of that path, which can name a user: keep those paths absolute and
+free of spaces, as this page's are. It holds nothing else: no value of `infra/.env`, nothing of the
+database. The journal keeps the whole log; after a failure it ends with
+`poke-life-job: sent a report of this failure to Sentry`, or with a line that says why it was not
+sent, unless the job was stopped while it reported. The job fails the same either way, the report gives up after 5 seconds,
+and nothing retries the job. Without `SENTRY_DSN`, nothing is sent and the log is as before.
+
+To see one arrive, after the first deploy, make one backup fail on purpose. It stops before it
+dumps or copies anything:
+
+```sh
+POKE_BACKUP_DIR="$PWD/infra" infra/systemd/poke-life-job.sh backup
+```
+
+You see `backup: …/infra is inside the checkout; set POKE_BACKUP_DIR to a folder outside it`, then
+`poke-life-job: sent a report of this failure to Sentry`, and in Sentry an issue
+`backup failed with exit status 1` whose `last_line` reads `backup: infra is inside the checkout;
+set POKE_BACKUP_DIR to a folder outside it`. When none arrives, the script's last line says why:
+
+- `poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported`: fix the
+  value as in step 2.10.
+- `poke-life-job: the report of this failure did not reach Sentry (curl exit <n>)`: the host could
+  not reach Sentry within 5 seconds (`6`: the name did not resolve, `7`: the connection was refused,
+  `28`: no answer in time). Check the host's network and run it again.
+- `poke-life-job: Sentry did not take the report of this failure (HTTP <code>)`: `401` or `403`, the
+  key was revoked, so take a new DSN (step 2.10); `429`, the plan's quota is spent for now.
+- `poke-life-job: the report of this failure was not sent, as no temporary file could be made`: the
+  temporary folder (`/tmp`, or `TMPDIR`) is missing, cannot be written, or has no room for a new
+  file; the job itself ran, with its own status.
+- `poke-life-job: the report of this failure was not sent, as its temporary file could not be written`:
+  the temporary folder is full; the job itself ran, with its own status, and every line it printed
+  reached the journal.
+- No such line: `infra/.env` sets no `SENTRY_DSN`, or Compose cannot read the file. Run
+  `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml config --quiet` in your own
+  terminal, as its message can quote a value.
+
+Not rehearsed: no agent reaches Sentry. The tests send the reports to a stand-in on `127.0.0.1`,
+and the command above was run there against the real `infra/backup.sh`.
 
 Not rehearsed: no unit was installed, enabled or started on this host. `systemd-analyze --user
 verify` passes on the six files once the checkout exists, and the rehearsal ran each command they
@@ -288,7 +337,8 @@ type and its stack frames: no request body, cookie, header, email, client addres
 environment value. Find the full error in the host's log by its trace id:
 `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml logs api | grep <trace id>`. A slow
 or failing Sentry never slows or fails a request. A `SENTRY_DSN` that is not a DSN makes the API log
-`error_reports_off reason=SENTRY_DSN_not_a_dsn` once at start, and send nothing.
+`error_reports_off reason=SENTRY_DSN_not_a_dsn` once at start, and send nothing. The nightly jobs
+send their failures to the same project (step 2.9).
 
 Rehearsed against a stand-in on `127.0.0.1` (the API running on the host); not against Sentry.
 
@@ -329,7 +379,8 @@ command line holds them. A copy that has not finished after 30 minutes is stoppe
 minutes, it runs into the backup service's own limit of 35 minutes, which stops the job first). A
 seed-only dump is about 180 KB; one with about 400,000 order events, a reviewer's synthetic rows and
 not demo use, was about 20 MB. Without the credentials file, or when the copy
-fails or passes its deadline, it keeps the dump, fails, and says so.
+fails or passes its deadline, it keeps the dump, fails, and says so. A file in the folder whose name
+holds an impossible date is left alone.
 
 Each compose project has its own folder, file names, credentials file and key prefix, named after
 it: production's are `~/.local/state/poke-life/backups`, `poke-life-<date>.dump`,
@@ -523,9 +574,10 @@ says which: `restore: database poke of compose project poke-life now holds <dump
 
 3. `scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml stop api`. While the API runs,
    `restore.sh` refuses the database `poke`.
-4. Check the disk and the sessions:
+4. Check the disk and the sessions. In a new shell, set `$P` first, as under "Check a backup":
 
    ```sh
+   P="scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T db psql -U poke -qtA"
    $P -d postgres -c "SELECT pg_size_pretty(pg_database_size('poke'))"
    df -h "$(scripts/docker.sh info --format '{{.DockerRootDir}}')"
    $P -d postgres -c "SELECT pid, application_name, state FROM pg_stat_activity WHERE datname = 'poke'"
@@ -537,26 +589,38 @@ says which: `restore: database poke of compose project poke-life now holds <dump
    answers 500) until space is freed. The third lists nothing. A line there is a session still open
    on `poke`, such as a timer's job you did not wait for or a `psql` of your own: end it, or end every
    one with `$P -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'poke'"`,
-   and run the third command again.
+   and run the third command again. `restore.sh` checks this too, and refuses with
+   `restore: 1 session(s) are open on poke, …` and the command that ends them.
 
-5. `infra/restore.sh --force --database poke <dump>`. You see `restore: about to write …`, then the
-   name the old data is kept under with the command that drops it, and last `… now holds <dump>`.
-   Then list the databases, also after a last line that says `is unchanged`, and when the script
-   ends with no last line, as an interrupt in its last second can leave it:
+5. `infra/restore.sh --force --database poke <dump>`. Open no session on `poke` while it runs, a
+   `psql` of your own included: one that connects in the last second before the swap still makes
+   Postgres restart, and the script then ends on `cannot tell whether …`. You see
+   `restore: about to write …`, then the name the old data is kept under with the command that drops
+   it, and last `… now holds <dump>`. It exits 0 only when `poke` holds the dump. Then list the
+   databases, also after a last line that says `is unchanged` or `cannot tell whether …`, and when
+   the script ends on `restore: about to write …` with nothing after it, as an interrupt during its
+   first checks leaves it (nothing was written then):
 
    ```sh
    $P -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) FROM pg_database WHERE datname LIKE 'poke%' ORDER BY 1"
    ```
 
    A `poke_before_<UTC time>` of this run means `poke` holds the dump; none means `poke` is as it
-   was. A `poke_incoming` is a load that did not finish; drop it:
-   `$P -d postgres -c 'DROP DATABASE "poke_incoming" WITH (FORCE)'`. If `poke` is as it was, go on
-   with step 8, and look at the dump.
+   was. A `poke_incoming` is a load that did not finish. This step's `--force` replaces one left from
+   an earlier run without asking, so before you run this step again, list the databases: if
+   `poke_incoming` is there and the disk is full, free space first, as dropping it on a full disk can
+   crash Postgres. A run without `--force` refuses it with
+   `database poke_incoming is left from an earlier run; …`, which names the command that drops it;
+   with `$P` it reads `$P -d postgres -c 'DROP DATABASE "poke_incoming" WITH (FORCE)'`. When the
+   script could not drop its own, it says so, with that command. When it says
+   `restore: the database server did not answer, so nothing was written …`, nothing was written;
+   after that line, and after `cannot tell whether …`, wait until Postgres answers (step 4's first
+   command prints a size again) before you run this step again. If `poke` is as it was, go on with
+   step 8, and look at the dump.
 
 6. Optional: sign everyone out. The dump holds the refresh tokens of its day, so a session that
    signed out or was revoked after the dump works again until it expires (30 days).
-   `$P -d poke -c 'DELETE FROM refresh_tokens'` ends every session, the admin's included (`$P` is
-   the `psql` prefix set under "Check a backup").
+   `$P -d poke -c 'DELETE FROM refresh_tokens'` ends every session, the admin's included.
 7. If you replaced the admin password (section 6) after the day of the dump, run section 6's admin
    step again now, before step 8 starts the API: the dump brought back the old password's hash, so
    until then the old password is the one that works. Step 6 and that step end sessions by their
@@ -581,12 +645,18 @@ step 2 the usual folder still held that dump, and step 5 restored it. Step 4 lis
 open on purpose, which the `pg_terminate_backend` command ended. A `poke_incoming` left on purpose was
 listed and dropped. With the admin password replaced after the dump, the restore brought back the old
 one, step 7 set the new one again, and after step 8 the old password was refused (401) and the new
-one accepted (200). Steps 1 and 9 were not rehearsed: no timer is installed on this host. A restore
-run with a session still open on `poke`, skipping step 4, made Postgres restart, and ended on
-`is unchanged`.
+one accepted (200). Steps 1 and 9 were not rehearsed: no timer is installed on this host. With the
+script before this one, a restore run with a session still open on `poke`, skipping step 4, made
+Postgres restart. The script now refuses before it writes: rehearsed, with `poke`'s order checksum
+unchanged. Also rehearsed on the script now: a `poke_incoming` left on purpose, refused without
+`--force` and replaced with it; an interrupt during the load, alone, then followed by a second one
+or by a termination, each ended on `is unchanged` with `poke` as it was; the whole dump ended on
+`now holds`, exit 0.
 
 **A dump from R2**, when the host's copies are gone: download the object from the bucket in the
-Cloudflare dashboard, then restore it as above. **A new host**: steps 2.1 to 2.6, then "Restore the
+Cloudflare dashboard, then restore it as above. Step 2's copy lands in R2 beside the nightly ones,
+with the same name pattern, so after a restore the newest object may be the state just before it:
+pick by the time in the name (a nightly dump is named about 19:30 UTC). **A new host**: steps 2.1 to 2.6, then "Restore the
 live database". Not rehearsed.
 
 ## 6. Replace a secret that may have been read
