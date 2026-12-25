@@ -1,0 +1,17 @@
+ok   three more remotes get a qa-logs branch
+ok   a retry whose fetch fails, as when the ref moves under it, waits and tries again, and the save lands
+ok   a race refusal followed by 130 KB of text is still read as a race (pipefail with grep -q once took it for another error), and the save lands
+ok   a remote that refuses every push as a race ends the save with exit 1
+FAIL at its 4 s deadline, not sooner and not much later, after more than two tries, and says so (got 0 1 0 1, want 1 1 1 1)
+ok   a second save draws other waits, each within its window: 0.1 s, then 0.2 s, then 0.4 s
+ok   the real race times: a window of 2 s doubling up to 8 s and a deadline of 240 s, as the header states
+FAIL a save whose one push lost a race and whose retries could not fetch qa-logs says so at its deadline (got 1 0 1, want 1 1 1)
+ok   the window starts at 0.1 s and doubles up to its 0.4 s cap: 0.1, 0.2, 0.4, then 0.4, in both 4 s saves
+ok   a QA_LOGS_RACE_MS that is not three whole numbers stops the save (exit 1) before any of it is evaluated
+ok   archive-review.sh saves a review whose comments carry a scope= link
+ok   the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log
+ok   and no part of the saved archive holds it
+ok   archive-review.sh saves a review that qa-logs does not hold, as before
+ok   a review whose folder holds its review.md already, with run logs read at another moment, is archived already: exit 0, one line with the link, nothing pushed
+ok   a review whose folder name is taken by another review's id is an error (exit 1), and nothing is pushed
+focused self-test: 14/16 passed
