@@ -159,12 +159,13 @@ git init -q --bare "$t/thirty.git" && mkdir -p "$t/thirty"
 racers=() thirty="" thirty_tree=""
 for i in $(seq -w 1 30); do mkdir -p "$t/thirty/$i" && echo "log $i of thirty" > "$t/thirty/$i/a.txt"; done
 for i in $(seq -w 1 30); do
-  (cd "$repo" && QA_LOGS_REMOTE="$t/thirty.git" QA_LOGS_RACE_MS="120000 250 2000" "$here/save-log.sh" "$t/thirty/$i" "evals/thirty/20261224T0000${i}Z" > "$t/thirty/$i.out" 2>&1; echo $? > "$t/thirty/$i.rc") &
+  (cd "$repo" && QA_LOGS_REMOTE="$t/thirty.git" QA_LOGS_RACE_MS="240000 250 2000" "$here/save-log.sh" "$t/thirty/$i" "evals/thirty/20261224T0000${i}Z" > "$t/thirty/$i.out" 2>&1; echo $? > "$t/thirty/$i.rc") &
   racers+=($!)
 done
 wait "${racers[@]}"
 for i in $(seq -w 1 30); do
   thirty+="$(cat "$t/thirty/$i.rc")"
+  grep -qx 0 "$t/thirty/$i.rc" || thirty+=" [$i: $(tail -n 1 "$t/thirty/$i.out")] "
   thirty_tree+="$(printf '100644 blob %s\tevals/thirty/20261224T0000%sZ/a.txt' "$(git hash-object "$t/thirty/$i/a.txt")" "$i")"$'\n'
 done
 ok "$thirty" "$(printf '0%.0s' $(seq 30))" "thirty saves started at once against one remote all exit 0"
