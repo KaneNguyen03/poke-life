@@ -1,0 +1,58 @@
+== restore-on-main: ℹ tests 19 ℹ pass 13 ℹ fail 6 
+✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows
+✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows
+✖ infra/restore.sh
+✖ refuses a scratch database left from an earlier run unless --force is passed
+✖ refuses, before it writes, while a session is open on the database it would replace
+✖ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap
+✖ says so when it cannot drop its scratch database after a failed load
+== backup-on-main: ℹ tests 12 ℹ pass 10 ℹ fail 2 
+✖ infra/backup.sh
+✖ leaves alone a file whose name holds an impossible date, and still backs up
+✖ waits for the database to answer before it dumps, as after a boot
+== job-on-main: ℹ tests 24 ℹ pass 6 ℹ fail 18 
+✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it
+✖ a failed cleanup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it
+✖ a failed reset sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it
+✖ cleanup waits for the database to answer before it runs, as after a boot
+✖ infra/systemd units
+✖ infra/systemd/poke-life-job.sh
+✖ infra/systemd/poke-life-job.sh reports a failed job to Sentry
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver never answers
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver refuses the connection
+✖ refuses with no ADMIN_EMAIL, no deployed tag, or no job named
+✖ reports a job that systemd stops at its time limit, with exit status 143
+✖ reset waits for the database to answer before it runs, as after a boot
+✖ run each job through poke-life-job.sh, which reports a failure
+✖ sends nothing with SENTRY_DSN empty, and the failed job ends with its own status and output
+✖ sends nothing with SENTRY_DSN unset, and the failed job ends with its own status and output
+✖ sends nothing, and says so, for a SENTRY_DSN with a query, as the API refuses it
+✖ sends nothing, and says so, for a SENTRY_DSN with a secret part, as the API refuses it
+✖ sends nothing, and says so, for a SENTRY_DSN with no project id, as the API refuses it
+✖ sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it
+✖ shows the DSN in no command line while the report is on its way
+== job-before-alert: ℹ tests 24 ℹ pass 8 ℹ fail 16 
+✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it
+✖ a failed cleanup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it
+✖ a failed reset sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it
+✖ infra/systemd units
+✖ infra/systemd/poke-life-job.sh
+✖ infra/systemd/poke-life-job.sh reports a failed job to Sentry
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver never answers
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver refuses the connection
+✖ refuses with no ADMIN_EMAIL, no deployed tag, or no job named
+✖ reports a job that systemd stops at its time limit, with exit status 143
+✖ run each job through poke-life-job.sh, which reports a failure
+✖ sends nothing with SENTRY_DSN empty, and the failed job ends with its own status and output
+✖ sends nothing with SENTRY_DSN unset, and the failed job ends with its own status and output
+✖ sends nothing, and says so, for a SENTRY_DSN with a query, as the API refuses it
+✖ sends nothing, and says so, for a SENTRY_DSN with a secret part, as the API refuses it
+✖ sends nothing, and says so, for a SENTRY_DSN with no project id, as the API refuses it
+✖ sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it
+✖ shows the DSN in no command line while the report is on its way
+     × sends nothing to the address a redirect names, and logs the failure 394ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+      Tests  1 failed | 15 passed (16)

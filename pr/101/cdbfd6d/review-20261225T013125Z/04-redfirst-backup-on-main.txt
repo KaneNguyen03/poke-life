@@ -1,0 +1,58 @@
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (790.245637ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (724.119664ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (1371.167959ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (244.97854ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (931.993459ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2109.243337ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (2039.621406ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (57.718297ms)
+  ✔ uploads a rehearsal dump under the rehearsal project, never under poke-life/ (685.883879ms)
+  ✔ refuses a copy deadline that is not a number of seconds, and keeps the dump (66.522732ms)
+  ✖ leaves alone a file whose name holds an impossible date, and still backs up (60.715215ms)
+  ✖ waits for the database to answer before it dumps, as after a boot (659.846611ms)
+✖ infra/backup.sh (9777.94444ms)
+ℹ tests 12
+ℹ suites 1
+ℹ pass 10
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11273.900708
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:440:3
+✖ leaves alone a file whose name holds an impossible date, and still backs up (60.715215ms)
+  AssertionError [ERR_ASSERTION]: date: invalid date '2026-02-30'
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file://<S>/clone/infra/test/backup.test.mjs:449:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:454:3
+✖ waits for the database to answer before it dumps, as after a boot (659.846611ms)
+  AssertionError [ERR_ASSERTION]: it ran 0.656 s
+      at TestContext.<anonymous> (file://<S>/clone/infra/test/backup.test.mjs:463:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

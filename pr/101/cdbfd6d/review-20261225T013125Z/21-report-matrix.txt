@@ -1,0 +1,59 @@
+== head: backup without SENTRY_DSN
+m-head-nodsn: exit=1 secs=0.2 load=11.83
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000836Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000836Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+== main: backup without SENTRY_DSN
+m-main-nodsn: exit=1 secs=0.0 load=11.83
+  stderr| poke-life-job: usage: infra/systemd/poke-life-job.sh cleanup|reset
+  temp files left in TMPDIR: 0
+== counts before: accept=3 hang=0 slow10=0 second=0 s500=0 s429=0 redir=0 
+m-refuse: exit=1 secs=0.6 load=11.83
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000837Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| poke-life-job: the report of this failure did not reach Sentry (curl exit 7)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000837Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-hang: exit=1 secs=5.3 load=11.76
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000838Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| poke-life-job: the report of this failure did not reach Sentry (curl exit 28)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000838Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-slow10: exit=1 secs=5.1 load=11.94
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000844Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| poke-life-job: the report of this failure did not reach Sentry (curl exit 28)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000844Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-redirect: exit=1 secs=0.3 load=11.94
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000849Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| poke-life-job: Sentry did not take the report of this failure (HTTP 301)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000849Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-500: exit=1 secs=0.2 load=11.94
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000850Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| poke-life-job: Sentry did not take the report of this failure (HTTP 500)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000850Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-429: exit=1 secs=0.4 load=11.94
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000850Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| poke-life-job: Sentry did not take the report of this failure (HTTP 429)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000850Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-nocurl: exit=1 secs=0.4 load=11.95
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000851Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| <run>/co/infra/systemd/poke-life-job.sh: line 104: curl: command not found
+  stderr| poke-life-job: the report of this failure did not reach Sentry (curl exit 127)
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000851Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+m-noopenssl: exit=1 secs=0.2 load=11.95
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000851Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stderr| <run>/co/infra/systemd/poke-life-job.sh: line 82: openssl: command not found
+  stderr| poke-life-job: sent a report of this failure to Sentry
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000851Z.dump (19 bytes)
+  temp files left in TMPDIR: 0
+== counts after: accept=4 hang=1 slow10=1 second=0 s500=1 s429=1 redir=1 
+m-tmpdir: exit=1 secs=0.0 load=11.63
+  stderr| mktemp: failed to create file via template '/nonexistent/qa/tmp.XXXXXXXXXX': No such file or directory
+  temp files left in TMPDIR: 0
+main backup.sh with TMPDIR not writable: exit=1
+  stderr| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000905Z.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+  stdout| backup: wrote <run>/.local/state/poke-life/backups/poke-life-2026-12-25T000905Z.dump (19 bytes)

@@ -1,0 +1,17 @@
+== 1. a leftover poke_scratch_incoming, restore into poke_scratch without --force
+databases: poke poke_scratch_incoming
+exit=1
+  | restore: about to write <S>/dumps/poke-life-rehearsal-2026-12-25T003024Z.dump into database poke_scratch of compose project poke-life-rehearsal
+  | restore: database poke_scratch_incoming is left from an earlier run; pass --force to replace it, or drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c 'DROP DATABASE "poke_scratch_incoming" WITH (FORCE)'
+== 2. the command the refusal printed, pasted as is into bash
+DROP DATABASE
+exit=0
+databases: poke
+== 3. a leftover poke_incoming holding a table, then step 5's command (--force --database poke)
+databases: poke poke_incoming
+exit=0
+  | restore: about to write <S>/dumps/poke-life-rehearsal-2026-12-25T003024Z.dump into database poke of compose project poke-life-rehearsal
+  | restore: the data poke held before is kept as poke_before_20261225005151; once the site checks out, drop it: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db p
+  | restore: database poke of compose project poke-life-rehearsal now holds <S>/dumps/poke-life-rehearsal-2026-12-25T003024Z.dump
+databases: poke poke_before_<stamp>; poke: dump
+after cleanup: poke

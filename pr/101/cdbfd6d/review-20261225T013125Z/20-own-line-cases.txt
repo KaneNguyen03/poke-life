@@ -1,0 +1,55 @@
+credentials missing (default)      | in : backup: wrote /home/someone/.local/state/poke-life/backups/poke-life-2026-12-24T193000Z.dump, but made no off-host copy: /home/someone/.config/poke-life/r2.env is mis
+                                   | out: backup: wrote poke-life-2026-12-24T193000Z.dump, but made no off-host copy: r2.env is missing
+                                   | json: valid, length 93
+path with a space                  | in : backup: wrote /srv/my backups/poke-life-x.dump, but made no off-host copy: /home/John Smith/r2.env is missing
+                                   | out: backup: wrote my backups/poke-life-x.dump, but made no off-host copy: John Smith/r2.env is missing
+                                   | json: valid, length 98
+relative path                      | in : backup: wrote x.dump, but made no off-host copy: creds/secret-dir/r2.env is missing
+                                   | out: backup: wrote x.dump, but made no off-host copy: creds/secret-dir/r2.env is missing
+                                   | json: valid, length 83
+tilde path                         | in : backup: wrote x.dump, but made no off-host copy: ~/my-creds/r2.env is missing
+                                   | out: backup: wrote x.dump, but made no off-host copy: ~/my-creds/r2.env is missing
+                                   | json: valid, length 79
+path in quotes                     | in : backup: wrote x.dump, but made no off-host copy: '/home/someone/r2.env' is missing
+                                   | out: backup: wrote x.dump, but made no off-host copy: '/home/someone/r2.env' is missing
+                                   | json: valid, length 79
+path in double quotes              | in : backup: wrote x.dump, but made no off-host copy: "/home/someone/r2.env" is missing
+                                   | out: backup: wrote x.dump, but made no off-host copy: \"/home/someone/r2.env\" is missing
+                                   | json: valid, length 81
+path after colon, no space         | in : backup: file:/home/someone/r2.env is missing
+                                   | out: backup: file:/home/someone/r2.env is missing
+                                   | json: valid, length 41
+path after =                       | in : backup: POKE_R2_CREDENTIALS=/home/someone/r2.env is missing
+                                   | out: backup: POKE_R2_CREDENTIALS=r2.env is missing
+                                   | json: valid, length 45
+two paths                          | in : backup: /home/someone/poke-life-prod/infra is inside the checkout; set POKE_BACKUP_DIR to /home/someone/elsewhere
+                                   | out: backup: infra is inside the checkout; set POKE_BACKUP_DIR to elsewhere
+                                   | json: valid, length 70
+URL                                | in : backup: copy to https://acct123.r2.cloudflarestorage.com/bucket-x/poke-life/x.dump failed
+                                   | out: backup: copy to https://acct123.r2.cloudflarestorage.com/bucket-x/poke-life/x.dump failed
+                                   | json: valid, length 89
+deadline from credentials file     | in : backup: wrote /home/someone/.local/state/poke-life/backups/poke-life-x.dump, but the off-host copy failed or passed its deadline of 1234 s
+                                   | out: backup: wrote poke-life-x.dump, but the off-host copy failed or passed its deadline of 1234 s
+                                   | json: valid, length 93
+quote and backslash                | in : backup: a "quoted" thing with a back\slash and \" mix
+                                   | out: backup: a \"quoted\" thing with a back\\slash and \\\" mix
+                                   | json: valid, length 58
+control bytes                      | in : backup: bell tab	 esc[31m red cr
+                                   | out: backup: bell tab esc[31m red cr
+                                   | json: valid, length 31
+non-ASCII                          | in : backup: dữ liệu đã sao lưu ✓ 日本
+                                   | out: backup: d liu  sao lu  
+                                   | json: valid, length 23
+trailing backslash                 | in : backup: ends with a backslash \
+                                   | out: backup: ends with a backslash \\
+                                   | json: valid, length 32
+other program, own prefix          | in : backup: is the name compose gave a service, not ours
+                                   | out: backup: is the name compose gave a service, not ours
+                                   | json: valid, length 52
+pg_dump line                       | in : pg_dump: error: connection to server at "db" (10.88.0.2), port <port> failed: FATAL:  password authentication failed for user "poke"
+                                   | out: 
+curl line                          | in : curl: (6) Could not resolve host: acct123.r2.cloudflarestorage.com
+                                   | out: 
+10000 chars                        | in : backup: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                                   | out: backup: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                                   | json: valid, length 10008

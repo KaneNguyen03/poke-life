@@ -1,0 +1,18 @@
+LS2-load: session load; exit=1; run=11.4s; session opened 4.8s in; load=6.75
+  before: poke=[live md5=54f8735a835a]
+  after:  poke=[live md5=54f8735a835a] dbs=[poke]; server crash lines: 0
+  | restore: about to write <S>/dumps/poke-life-rehearsal-2026-12-25T003024Z.dump into database poke of compose project poke-life-rehearsal
+  | restore: 1 session(s) are open on poke, and a rename with a session open is refused; end them first: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg
+  | restore: database poke of compose project poke-life-rehearsal is unchanged: it holds what it held before
+  late session backend pid: 
+LS2-after-check: session after-check; exit=1; run=13.4s; session opened 7.6s in; load=7.33
+  before: poke=[live md5=54f8735a835a]
+  after:  poke=[live md5=54f8735a835a] dbs=[poke poke_incoming]; server crash lines: 2
+  | restore: about to write <S>/dumps/poke-life-rehearsal-2026-12-25T003024Z.dump into database poke of compose project poke-life-rehearsal
+  | WARNING:  terminating connection because of crash of another server process
+  | restore: cannot tell whether database poke of compose project poke-life-rehearsal changed; list the databases: scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml exec -T db psql -U poke -d postgres -c '\l'
+  db| 2026-12-25 00:50:42.903 UTC [1] LOG:  server process (PID 10102) exited with exit code 2
+  db| 2026-12-25 00:50:42.903 UTC [1] LOG:  terminating any other active server processes
+  db| 2026-12-25 00:50:43.544 UTC [10114] FATAL:  the database system is not yet accepting connections
+  db| 2026-12-25 00:50:44.986 UTC [10122] FATAL:  the database system is not yet accepting connections
+  late session backend pid: 

@@ -1,0 +1,73 @@
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (1141.457137ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (848.190336ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (1684.662717ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (173.73405ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (690.50608ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2119.90726ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (1002.926833ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (103.149598ms)
+  ✔ uploads a rehearsal dump under the rehearsal project, never under poke-life/ (778.607444ms)
+  ✔ refuses a copy deadline that is not a number of seconds, and keeps the dump (95.053562ms)
+  ✔ leaves alone a file whose name holds an impossible date, and still backs up (832.437623ms)
+  ✔ waits for the database to answer before it dumps, as after a boot (5814.856ms)
+✔ infra/backup.sh (15323.690341ms)
+▶ infra/systemd/poke-life-job.sh
+  ✔ reset runs the prod seed in the deployed image, with the admin email of infra/.env and no SEED_NOW (146.71806ms)
+  ✔ reset passes SEED_NOW through to the seed when it is set (111.877235ms)
+  ✔ reset uses the admin password of the caller's environment when there is one (384.377364ms)
+  ✔ cleanup runs the cleanup command in the deployed image, and a local-* tag acts on the rehearsal (71.792691ms)
+  ✔ refuses with no ADMIN_EMAIL, no deployed tag, or no job named (142.326383ms)
+  ✔ cleanup waits for the database to answer before it runs, as after a boot (5089.640214ms)
+  ✔ reset waits for the database to answer before it runs, as after a boot (5113.697845ms)
+✔ infra/systemd/poke-life-job.sh (11064.41919ms)
+▶ infra/systemd/poke-life-job.sh reports a failed job to Sentry
+  ✔ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (453.641496ms)
+  ✔ a failed cleanup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (119.373351ms)
+  ✔ a failed reset sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (122.434671ms)
+  ✔ reports a job that systemd stops at its time limit, with exit status 143 (1143.002816ms)
+  ✔ sends nothing when the job succeeds (53.681138ms)
+  ✔ sends nothing with SENTRY_DSN unset, and the failed job ends with its own status and output (80.084767ms)
+  ✔ sends nothing with SENTRY_DSN empty, and the failed job ends with its own status and output (120.638471ms)
+  ✔ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver refuses the connection (136.737825ms)
+  ✔ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver never answers (5110.116407ms)
+  ✔ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects (280.330606ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it (136.570664ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with a secret part, as the API refuses it (67.601213ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with a query, as the API refuses it (71.373451ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with no project id, as the API refuses it (62.784494ms)
+  ✔ shows the DSN in no command line while the report is on its way (177.085528ms)
+✔ infra/systemd/poke-life-job.sh reports a failed job to Sentry (8140.322617ms)
+▶ infra/systemd units
+  ✔ run each job through poke-life-job.sh, which reports a failure (2.153959ms)
+  ✔ give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup (1.46776ms)
+✔ infra/systemd units (3.862559ms)
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (198.24072ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (259.340415ms)
+  ✔ says which database of which project it is about to write, before it writes (257.987335ms)
+  ✔ writes a scratch database by default, never the production one (224.393389ms)
+  ✔ refuses the production database while the API runs on it, even with --force (38.921304ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (77.388849ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (204.709957ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (194.065681ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (221.15419ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (163.003294ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (169.154491ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (18.311113ms)
+  ✔ refuses, before it writes, while a session is open on the database it would replace (25.07319ms)
+  ✔ refuses a scratch database left from an earlier run unless --force is passed (147.16002ms)
+  ✔ says so when it cannot drop its scratch database after a failed load (189.724483ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2241.119411ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (2215.338341ms)
+  ✔ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (131.432506ms)
+  ✔ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (10.024436ms)
+✔ infra/restore.sh (6990.385884ms)
+ℹ tests 55
+ℹ suites 5
+ℹ pass 55
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44609.075858

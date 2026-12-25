@@ -1,0 +1,29 @@
+A1 restore: no session check: KILLED (exit 1, ℹ pass 18 ℹ fail 1, 6 s, load 6.6)
+    red: refuses, before it writes, while a session is open on the database it would replace
+A2 restore: leftover replaced without --force: KILLED (exit 1, ℹ pass 18 ℹ fail 1, 6 s, load 7.5)
+    red: refuses a scratch database left from an earlier run unless --force is passed
+A3 restore: report can be interrupted: KILLED (exit 1, ℹ pass 17 ℹ fail 2, 6 s, load 7.3)
+    red: ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows
+    red: ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows
+A4 restore: probe failure reads as unchanged: KILLED (exit 1, ℹ pass 18 ℹ fail 1, 6 s, load 7.2)
+    red: says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap
+A5 backup: impossible date stops the rotation: KILLED (exit 1, ℹ pass 11 ℹ fail 1, 14 s, load 6.9)
+    red: leaves alone a file whose name holds an impossible date, and still backs up
+A6 backup: no wait for the database: KILLED (exit 1, ℹ pass 11 ℹ fail 1, 9 s, load 6.6)
+    red: waits for the database to answer before it dumps, as after a boot
+A7 job: no TERM trap: KILLED (exit 1, ℹ pass 23 ℹ fail 1, 19 s, load 7.3)
+    red: reports a job that systemd stops at its time limit, with exit status 143
+A8 job: paths not shortened: KILLED (exit 1, ℹ pass 23 ℹ fail 1, 20 s, load 8.0)
+    red: a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's ow
+A9 job: redirects followed: KILLED (exit 1, ℹ pass 23 ℹ fail 1, 19 s, load 8.0)
+    red: keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects
+A10 job: plain http to any host: KILLED (exit 1, ℹ pass 23 ℹ fail 1, 18 s, load 8.0)
+    red: sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it
+M1 job: the wait is 2 tries, not 36 (10 s, not 3 min): SURVIVED (exit 0, ℹ pass 24 ℹ fail 0, 18 s, load 7.2)
+M2 job: the report limit is 8 s, not 5: SURVIVED (exit 0, ℹ pass 24 ℹ fail 0, 21 s, load 6.7)
+M3 job: the report body file is never removed: SURVIVED (exit 0, ℹ pass 24 ℹ fail 0, 18 s, load 6.7)
+M4 job: control bytes and non-ASCII kept in last_line: SURVIVED (exit 0, ℹ pass 24 ℹ fail 0, 19 s, load 7.1)
+M5 job: the first SENTRY_DSN line wins, not the last: SURVIVED (exit 0, ℹ pass 24 ℹ fail 0, 19 s, load 6.8)
+M6 restore: no session check before the swap: SURVIVED (exit 0, ℹ pass 19 ℹ fail 0, 6 s, load 7.1)
+M7 backup: the wait is 2 tries, not 36: SURVIVED (exit 0, ℹ pass 12 ℹ fail 0, 16 s, load 7.8)
+tree after: clean
