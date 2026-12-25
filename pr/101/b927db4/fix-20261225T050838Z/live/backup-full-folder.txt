@@ -1,0 +1,61 @@
+(scratch clone at b927db42; throwaway infra/.env with SENTRY_DSN on a loopback listener; infra/.current local-qa101r5)
+(the full folder: a tee on PATH that runs /usr/bin/tee under 'ulimit -f 0' with SIGXFSZ ignored, so each write to the job's log fails with 'File too large', as on a full folder, while the dump, the copy and the rest write as usual)
+ Container poke-life-rehearsal-db-1 Healthy 
+NOTICE:  relation "orders" already exists, skipping
+
+--- the copy's endpoint answers 200; main's unit: infra/backup.sh as on main 78c379bf
+$ infra/backup-main.sh
+exit=0 (the job's stdout and stderr are pipes, as journald's are)
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+  backup: copied poke-life-rehearsal-<time>.dump off the host
+stderr:
+the copy's endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=200;
+requests at the DSN's listener: 0
+the wrapped tee's exit statuses: not run
+the report's body at the DSN's listener: 0 lines with an event id; 0 with last_line
+backup folder: -rw------- 2351 poke-life-rehearsal-<time>.dump;
+
+--- the copy's endpoint answers 200; this head's unit: infra/systemd/poke-life-job.sh backup
+$ infra/systemd/poke-life-job.sh backup
+exit=0 (the job's stdout and stderr are pipes, as journald's are)
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+  backup: copied poke-life-rehearsal-<time>.dump off the host
+stderr:
+the copy's endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=200;
+requests at the DSN's listener: 0
+the wrapped tee's exit statuses: 0 
+the report's body at the DSN's listener: 0 lines with an event id; 0 with last_line
+backup folder: -rw------- 2351 poke-life-rehearsal-<time>.dump;
+
+--- the copy's endpoint answers 500; main's unit: infra/backup.sh as on main 78c379bf
+$ infra/backup-main.sh
+exit=1 (the job's stdout and stderr are pipes, as journald's are)
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+stderr:
+  curl: (22) The requested URL returned error: 500
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump, but the off-host copy failed or passed its deadline of 1800 s
+the copy's endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=500;
+requests at the DSN's listener: 0
+the wrapped tee's exit statuses: not run
+the report's body at the DSN's listener: 0 lines with an event id; 0 with last_line
+backup folder: -rw------- 2351 poke-life-rehearsal-<time>.dump;
+
+--- the copy's endpoint answers 500; this head's unit: infra/systemd/poke-life-job.sh backup
+$ infra/systemd/poke-life-job.sh backup
+exit=1 (the job's stdout and stderr are pipes, as journald's are)
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+stderr:
+  curl: (22) The requested URL returned error: 500
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump, but the off-host copy failed or passed its deadline of 1800 s
+  poke-life-job: sent a report of this failure to Sentry
+the copy's endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=500;
+requests at the DSN's listener: 1
+the wrapped tee's exit statuses: 1 
+the report's body at the DSN's listener: 2 lines with an event id; "tags":{"job":"backup","exit_status":"1","project":"poke-life-rehearsal"} 0 with last_line
+backup folder: -rw------- 2351 poke-life-rehearsal-<time>.dump;
+
+git status of the clone after: ''

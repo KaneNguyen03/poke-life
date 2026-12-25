@@ -1,0 +1,90 @@
+log writable | cleanup succeeds | main: exit 0, requests 0 | head: exit 0, requests 0
+  main journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+  head journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+log writable | cleanup fails (3) | main: exit 3, requests 0 | head: exit 3, requests 1 (body 366 bytes)
+  main journal:
+    stderr| Error: the stand-in job failed
+    stderr|
+  head journal:
+    stderr| Error: the stand-in job failed
+    stderr| stderr| poke-life-job: sent a report of this failure to Sentry
+    stderr|
+log writable | reset succeeds | main: exit 0, requests 0 | head: exit 0, requests 0
+  main journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+  head journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+log writable | reset fails (3) | main: exit 3, requests 0 | head: exit 3, requests 1 (body 362 bytes)
+  main journal:
+    stderr| Error: the stand-in job failed
+    stderr|
+  head journal:
+    stderr| Error: the stand-in job failed
+    stderr| stderr| poke-life-job: sent a report of this failure to Sentry
+    stderr|
+log writable | backup succeeds | main: exit 0, requests 0 | head: exit 0, requests 0
+  main journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr|
+  head journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr|
+log writable | backup fails (3) | main: exit 3, requests 0 | head: exit 3, requests 1 (body 451 bytes)
+  main journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr|
+  head journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr| stderr| poke-life-job: sent a report of this failure to Sentry
+    stderr|
+log cannot be written | cleanup succeeds | main: exit 0, requests 0 | head: exit 0, requests 0
+  main journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+  head journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+log cannot be written | cleanup fails (3) | main: exit 3, requests 0 | head: exit 3, requests 0
+  main journal:
+    stderr| Error: the stand-in job failed
+    stderr|
+  head journal:
+    stderr| Error: the stand-in job failed
+    stderr| stderr| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+    stderr|
+log cannot be written | reset succeeds | main: exit 0, requests 0 | head: exit 0, requests 0
+  main journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+  head journal:
+    stderr|  Container poke-life-api-run-1 Creating
+    stderr|
+log cannot be written | reset fails (3) | main: exit 3, requests 0 | head: exit 3, requests 0
+  main journal:
+    stderr| Error: the stand-in job failed
+    stderr|
+  head journal:
+    stderr| Error: the stand-in job failed
+    stderr| stderr| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+    stderr|
+log cannot be written | backup succeeds | main: exit 0, requests 0 | head: exit 0, requests 0
+  main journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr|
+  head journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr|
+log cannot be written | backup fails (3) | main: exit 3, requests 0 | head: exit 3, requests 0
+  main journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr|
+  head journal:
+    stderr| backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+    stderr| stderr| poke-life-job: the report of this failure was not sent, as its temporary file could not be written
+    stderr|

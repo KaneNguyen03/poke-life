@@ -1,0 +1,100 @@
+$ node --test --test-name-pattern "log cannot be written|empty line" infra/test/job.test.mjs infra/test/restore.test.mjs   (the tests of b927db42; the scripts as at dfefdef6)
+▶ infra/systemd/poke-life-job.sh reports a failed job to Sentry
+  ✖ cleanup that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (85.170094ms)
+  ✖ reset that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (162.424911ms)
+  ✖ keeps a failed job's own status when its log cannot be written, and sends no empty report (56.460983ms)
+✖ infra/systemd/poke-life-job.sh reports a failed job to Sentry (307.911146ms)
+▶ infra/restore.sh
+  ✔ stops before it writes, and says the database did not answer, when a count is answered with an empty line (26.707711ms)
+✔ infra/restore.sh (29.421391ms)
+ℹ tests 4
+ℹ suites 2
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 649.667682
+
+✖ failing tests:
+
+test at infra/test/job.test.mjs:560:5
+✖ cleanup that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (85.170094ms)
+  AssertionError [ERR_ASSERTION]:  Container poke-life-api-run-1 Creating
+  tee: <scratch>: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+  poke-life-job: sent a report of this failure to Sentry
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/job.test.mjs:571:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 19)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:560:5
+✖ reset that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (162.424911ms)
+  AssertionError [ERR_ASSERTION]:  Container poke-life-api-run-1 Creating
+  tee: <scratch>: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+  poke-life-job: sent a report of this failure to Sentry
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/job.test.mjs:571:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:576:3
+✖ keeps a failed job's own status when its log cannot be written, and sends no empty report (56.460983ms)
+  AssertionError [ERR_ASSERTION]: backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)
+  tee: <scratch>: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+  <test-tmp>/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+  poke-life-job: sent a report of this failure to Sentry
+  
+  
+  1 !== 3
+  
+      at TestContext.<anonymous> (file://<old-worktree>/infra/test/job.test.mjs:584:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit 1
