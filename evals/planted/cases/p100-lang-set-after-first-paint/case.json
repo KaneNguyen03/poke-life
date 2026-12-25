@@ -1,0 +1,14 @@
+{
+  "id": "p100-lang-set-after-first-paint",
+  "source": {
+    "pr": 100,
+    "escaped": "a first-paint check of cold loads, made while tracing a reported language flash in recordings of e2e/ai-suggest.spec.ts"
+  },
+  "defect": "the I18nProvider sets the page's lang in a useEffect, which React runs in a task after the commit, so a cold load with Vietnamese chosen commits the builder's heading under lang=\"en\" from index.html, and most loads paint a frame that way",
+  "check": {
+    "job": "e2e",
+    "command": "node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/header.spec.ts -g \"a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: vi chosen in a en-US browser\"",
+    "catches": "^\\s+\\d+\\) \\[chromium\\] › e2e/header\\.spec\\.ts:\\d+:\\d+ › header › a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: vi chosen in a en-US browser"
+  },
+  "tier": "e2e"
+}

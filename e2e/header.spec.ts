@@ -141,6 +141,31 @@ async function problemsByCell(page: Page) {
   return found;
 }
 
+const BUILDER_HEADING = { en: 'Build your bowl', vi: 'Tự làm bát poke của bạn' };
+
+function recordFirstHeading() {
+  const now = () => ({
+    lang: document.documentElement.lang,
+    heading: document.querySelector('h1')?.textContent ?? '',
+  });
+  const committed: { lang: string; heading: string }[] = [];
+  const observer = new MutationObserver(() => {
+    const seen = now();
+    if (seen.heading === '') return;
+    committed.push(seen);
+    observer.disconnect();
+  });
+  observer.observe(document, { childList: true, subtree: true });
+  const painted: { lang: string; heading: string }[] = [];
+  const onFrame = () => {
+    const seen = now();
+    if (seen.heading !== '') painted.push(seen);
+    if (painted.length < 3) requestAnimationFrame(onFrame);
+  };
+  requestAnimationFrame(onFrame);
+  Object.assign(window, { committed, painted });
+}
+
 test.describe(
   'header',
   { annotation: { type: 'allure.label.feature', description: 'Web shell and i18n' } },
@@ -288,5 +313,37 @@ test.describe(
         '67c71f462b8d2a02b6bdb2e286807df52411134b501c7bf00a066c2aac1038ef',
       ]);
     });
+
+    for (const [chosen, browserLocale] of [
+      ['vi', 'en-US'],
+      ['en', 'vi-VN'],
+    ] as const)
+      test.describe(() => {
+        test.use({ locale: browserLocale });
+        test(`a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: ${chosen} chosen in a ${browserLocale} browser`, async ({
+          page,
+        }) => {
+          await page.goto('/build');
+          await page.getByRole('banner').getByRole('button', { name: chosen, exact: true }).click();
+          await expect(page.locator('html')).toHaveAttribute('lang', chosen);
+          await page.addInitScript(recordFirstHeading);
+          await page.goto('/build');
+          const recorded = () =>
+            page.evaluate(() => {
+              const { committed, painted } = window as unknown as {
+                committed: unknown[];
+                painted: unknown[];
+              };
+              return { committed, painted };
+            });
+          await expect.poll(async () => (await recorded()).painted.length).toBe(3);
+          const expected = { lang: chosen, heading: BUILDER_HEADING[chosen] };
+          const { committed, painted } = await recorded();
+          expect({ committed, painted }).toEqual({
+            committed: [expected],
+            painted: Array(3).fill(expected),
+          });
+        });
+      });
   },
 );
