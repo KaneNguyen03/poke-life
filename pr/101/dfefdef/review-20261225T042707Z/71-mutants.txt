@@ -1,0 +1,32 @@
+gate waited 0s;  04:21:21 up 28 days, 18:41,  3 users,  load average: 3.90, 7.97, 7.89
+M1 job: the wait is 2 tries, not 36: KILLED (exit 1, ℹ pass 32 ℹ fail 1, 23 s, load 3.4)
+    red: tries the database 36 times, 5 s apart, before it gives up
+M2 job: the report limit is 8 s, not 5: KILLED (exit 1, ℹ pass 32 ℹ fail 1, 29 s, load 4.2)
+    red: gives up on a report that gets no answer after 5 s
+M3 job: the report body file is never removed: KILLED (exit 1, ℹ pass 32 ℹ fail 1, 24 s, load 4.7)
+    red: leaves no file in the temporary folder after a report
+M4 job: control bytes and non-ASCII kept in last_line: KILLED (exit 1, ℹ pass 32 ℹ fail 1, 23 s, load 5.0)
+    red: keeps control bytes, a tab and non-ASCII out of last_line, and the event stays valid JSON
+M5 job: the first SENTRY_DSN line wins, not the last: KILLED (exit 1, ℹ pass 32 ℹ fail 1, 23 s, load 4.1)
+    red: sends to the last SENTRY_DSN line, as compose keeps the last of a repeated key
+M6 restore: no session check before the swap: KILLED (exit 1, ℹ pass 23 ℹ fail 1, 7 s, load 3.8)
+    red: refuses at the second session check, just before the swap, a session opened during the load
+M7 backup: the wait is 2 tries, not 36: KILLED (exit 1, ℹ pass 19 ℹ fail 1, 14 s, load 4.0)
+    red: tries the database 36 times, 5 s apart, before it gives up, and dumps nothing
+R1 restore: count_in takes any answer, not only a number: SURVIVED (exit 0, ℹ pass 24 ℹ fail 0, 6 s, load 3.8)
+R2 restore: now holds without asking whether the scratch database is gone: KILLED (exit 1, ℹ pass 23 ℹ fail 1, 6 s, load 3.9)
+    red: never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database
+R3a job: curl reads the user configuration (no -q) in the report: KILLED (exit 1, ℹ pass 30 ℹ fail 3, 23 s, load 4.0)
+    red: reads no curl configuration of CURL_HOME: the report follows no redirect and writes no trace
+    red: reads no curl configuration of HOME: the report follows no redirect and writes no trace
+    red: reads no curl configuration of XDG_CONFIG_HOME: the report follows no redirect and writes no trace
+R3b backup: curl reads the user configuration (no -q) in the copy: KILLED (exit 1, ℹ pass 16 ℹ fail 4, 14 s, load 3.9)
+    red: puts no credential, bucket or endpoint on a command line while it copies
+    red: reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written
+    red: reads no curl configuration of HOME: a redirect is not followed and no trace is written
+R4 backup: the copy counts below 400, not only 2xx: KILLED (exit 1, ℹ pass 18 ℹ fail 2, 15 s, load 3.3)
+    red: counts the copy as made only when the endpoint takes it with a 2xx answer: 301
+    red: counts the copy as made only when the endpoint takes it with a 2xx answer: 307
+R5 job: no fallback when the log file cannot be made: KILLED (exit 1, ℹ pass 32 ℹ fail 1, 23 s, load 3.3)
+    red: runs the job, with its own status, when no temporary file can be made, and says the report was not sent
+tree after: clean

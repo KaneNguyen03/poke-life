@@ -1,0 +1,112 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 719B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:26-bookworm-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [base 1/2] FROM docker.io/library/node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+#5 resolve docker.io/library/node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+#5 resolve docker.io/library/node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 0.0s done
+#5 DONE 0.3s
+
+#4 [internal] load build context
+#4 transferring context: 1.77MB 0.4s done
+#4 DONE 0.4s
+
+#6 [build 1/7] WORKDIR /app
+#6 CACHED
+
+#7 [build 2/7] COPY package.json package-lock.json ./
+#7 CACHED
+
+#8 [base 2/2] RUN apt-get update   && apt-get install -y --no-install-recommends openssl   && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [build 3/7] COPY scripts/dev-env.mjs scripts/
+#9 CACHED
+
+#10 [build 4/7] COPY packages packages
+#10 DONE 0.4s
+
+#11 [build 5/7] COPY apps/api apps/api
+#11 DONE 0.2s
+
+#12 [build 6/7] COPY apps/web/package.json apps/web/
+#12 DONE 0.1s
+
+#13 [build 7/7] RUN npm ci   && npm run build -w @poke-life/contracts -w @poke-life/domain -w @poke-life/api   && rm .env
+#13 16.68 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+#13 45.02 
+#13 45.02 > poke-life@2.0.0 postinstall
+#13 45.02 > node scripts/dev-env.mjs --sync
+#13 45.02 
+#13 45.24 
+#13 45.24 added 583 packages, and audited 595 packages in 44s
+#13 45.24 
+#13 45.24 142 packages are looking for funding
+#13 45.24   run `npm fund` for details
+#13 45.24 
+#13 45.24 1 low severity vulnerability
+#13 45.24 
+#13 45.24 To address all issues, run:
+#13 45.24   npm audit fix
+#13 45.24 
+#13 45.24 Run `npm audit` for details.
+#13 45.25 npm warn install-scripts 6 packages have install scripts not yet covered by allowScripts:
+#13 45.25 npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+#13 45.25 npm warn install-scripts   @swc/core@1.16.22 (postinstall: node postinstall.js)
+#13 45.25 npm warn install-scripts   argon2@0.45.2 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+#13 45.25 npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+#13 45.25 npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+#13 45.25 npm warn install-scripts   workerd@1.20261129.1 (postinstall: node install.js)
+#13 45.25 npm warn install-scripts
+#13 45.25 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#13 45.25 npm notice
+#13 45.25 npm notice New major version of npm available! 11.20.0 -> 12.2.3
+#13 45.25 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#13 45.25 npm notice To update run: npm install -g npm@12.2.3
+#13 45.25 npm notice
+#13 45.50 
+#13 45.50 > @poke-life/contracts@0.0.0 build
+#13 45.50 > tsc -p tsconfig.build.json
+#13 45.50 
+#13 47.42 
+#13 47.42 > @poke-life/domain@0.0.0 build
+#13 47.42 > tsc -p tsconfig.build.json
+#13 47.42 
+#13 48.63 
+#13 48.63 > @poke-life/api@0.0.0 build
+#13 48.63 > tsc -p tsconfig.build.json
+#13 48.63 
+#13 DONE 60.4s
+
+#14 [stage-2 1/2] COPY --from=build --chown=node:node /app /app
+#14 CACHED
+
+#15 [stage-2 2/2] WORKDIR /app/apps/api
+#15 CACHED
+
+#16 exporting to image
+#16 exporting layers done
+#16 exporting manifest sha256:eb836228f951347f17ebfbc3844cee7c385085a9956146f1770feb045f3ffad7 done
+#16 exporting config sha256:f22e2335983fe215d47da781b73802ac42b5b947a646f07b9145438b6fdc3b45 done
+#16 exporting attestation manifest sha256:f4f1fe4737ea618363432e78bf5d117b09c432d5513de07067529347b2357cd9 0.0s done
+#16 exporting manifest list sha256:6bd9d84f3a656b329910361be888d2b56f445e861e5a372a25b4dcf5323cb347 0.0s done
+#16 naming to ghcr.io/kanenguyen03/poke-life-api:local-qa101b done
+#16 unpacking to ghcr.io/kanenguyen03/poke-life-api:local-qa101b
+#16 unpacking to ghcr.io/kanenguyen03/poke-life-api:local-qa101b 11.0s done
+#16 DONE 11.4s
+
+real	1m21.133s
+user	0m0.226s
+sys	0m0.280s

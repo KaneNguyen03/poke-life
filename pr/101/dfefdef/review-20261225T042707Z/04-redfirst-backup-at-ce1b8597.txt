@@ -1,0 +1,335 @@
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (602.419292ms)
+  ✖ puts no credential, bucket or endpoint on a command line while it copies (579.52062ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (885.919305ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (91.019005ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (570.717224ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2045.845105ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (601.893452ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (19.627753ms)
+  ✔ uploads a rehearsal dump under the rehearsal project, never under poke-life/ (573.392742ms)
+  ✔ refuses a copy deadline that is not a number of seconds, and keeps the dump (36.394866ms)
+  ✔ leaves alone a file whose name holds an impossible date, and still backs up (575.241902ms)
+  ✔ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (241.554829ms)
+  ✔ waits for the database to answer before it dumps, as after a boot (5583.126204ms)
+  ✖ reads no curl configuration of HOME: a redirect is not followed and no trace is written (67.166335ms)
+  ✖ reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written (86.054447ms)
+  ✖ reads no curl configuration of XDG_CONFIG_HOME: a redirect is not followed and no trace is written (89.932806ms)
+  ✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 301 (84.886488ms)
+  ✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 307 (76.954811ms)
+  ✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 200 (69.638173ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 204 (71.176373ms)
+✖ infra/backup.sh (12964.739368ms)
+ℹ tests 20
+ℹ suites 1
+ℹ pass 13
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13718.340562
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:237:3
+✖ puts no credential, bucket or endpoint on a command line while it copies (579.52062ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^curl -q --silent --show-error --fail --config -$/m. Input:
+  
+  '/usr/lib/systemd/systemd --system --deserialize=77 iscsi_auto_skip_initramfs_networking\n' +
+    '[kthreadd]\n' +
+    '[pool_workqueue_release]\n' +
+    '[kworker/R-rcu_gp]\n' +
+    '[kworker/R-sync_wq]\n' +
+    '[kworker/R-kvfree_rcu_reclaim]\n' +
+    '[kworker/R-slub_flushwq]\n' +
+    '[kworker/R-netns]\n' +
+    '[kworker/0:0H-events_highpri]\n' +
+    '[kworker/R-mm_percpu_wq]\n' +
+    '[ksoftirqd/0]\n' +
+    '[rcu_sched]\n' +
+    '[rcu_exp_par_gp_kthread_worker/0]\n' +
+    '[rcu_exp_gp_kthread_worker]\n' +
+    '[migration/0]\n' +
+    '[idle_inject/0]\n' +
+    '[cpuhp/0]\n' +
+    '[cpuhp/1]\n' +
+    '[idle_inject/1]\n' +
+    '[migration/1]\n' +
+    '[ksoftirqd/1]\n' +
+    '[kworker/1:0H-events_highpri]\n' +
+    '[kdevtmpfs]\n' +
+    '[kworker/R-inet_frag_wq]\n' +
+    '[rcu_tasks_rude_kthread]\n' +
+    '[rcu_tasks_trace_kthread]\n' +
+    '[kauditd]\n' +
+    '[khungtaskd]\n' +
+    '[oom_reaper]\n' +
+    '[kworker/R-writeback]\n' +
+    '[kcompactd0]\n' +
+    '[ksmd]\n' +
+    '[khugepaged]\n' +
+    '[kworker/R-kblockd]\n' +
+    '[kworker/R-blkcg_punt_bio]\n' +
+    '[kworker/R-kintegrityd]\n' +
+    '[pr/ttyAMA-1]\n' +
+    '[kworker/R-tpm_dev_wq]\n' +
+    '[kworker/R-ata_sff]\n' +
+    '[kworker/R-md]\n' +
+    '[kworker/R-md_bitmap]\n' +
+    '[kworker/R-edac-poller]\n' +
+    '[kworker/R-devfreq_wq]\n' +
+    '[watchdogd]\n' +
+    '[kworker/R-quota_events_unbound]\n' +
+    '[kworker/0:1H-kblockd]\n' +
+    '[kswapd0]\n' +
+    '[ecryptfs-kthread]\n' +
+    '[kworker/R-kthrotld]\n' +
+    '[irq/50-aerdrv]\n' +
+    '[irq/50-pciehp]\n' +
+    '[irq/51-aerdrv]\n' +
+    '[irq/51-pciehp]\n' +
+    '[irq/52-aerdrv]\n' +
+    '[irq/52-pciehp]\n' +
+    '[irq/53-aerdrv]\n' +
+    '[irq/53-pciehp]\n' +
+    '[irq/54-aerdrv]\n' +
+    '[irq/54-pciehp]\n' +
+    '[irq/55-aerdrv]\n' +
+    '[irq/55-pciehp]\n' +
+    '[irq/56-aerdrv]\n' +
+    '[irq/56-pciehp]\n' +
+    '[irq/57-aerdrv]\n' +
+    '[irq/57-pciehp]\n' +
+    '[irq/58-aerdrv]\n' +
+    '[irq/58-pciehp]\n' +
+    '[irq/59-aerdrv]\n' +
+    '[irq/59-pciehp]\n' +
+    '[irq/60-aerdrv]\n' +
+    '[irq/60-pciehp]\n' +
+    '[irq/61-aerdrv]\n' +
+    '[irq/61-pciehp]\n' +
+    '[irq/62-aerdrv]\n' +
+    '[irq/62-pciehp]\n' +
+    '[irq/63-aerdrv]\n' +
+    '[irq/63-pciehp]\n' +
+    '[irq/64-aerdrv]\n' +
+    '[irq/64-pciehp]\n' +
+    '[irq/65-aerdrv]\n' +
+    '[irq/65-pciehp]\n' +
+    '[irq/66-aerdrv]\n' +
+    '[irq/66-pciehp]\n' +
+    '[irq/67-aerdrv]\n' +
+    '[irq/67-pciehp]\n' +
+    '[irq/68-aerdrv]\n' +
+    '[irq/68-pciehp]\n' +
+    '[irq/69-aerdrv]\n' +
+    '[irq/69-pciehp]\n' +
+    '[irq/70-aerdrv]\n' +
+    '[irq/70-pciehp]\n' +
+    '[irq/71-aerdrv]\n' +
+    '[irq/71-pciehp]\n' +
+    '[irq/72-aerdrv]\n' +
+    '[irq/72-pciehp]\n' +
+    '[irq/73-aerdrv]\n' +
+    '[irq/73-pciehp]\n' +
+    '[irq/49-ACPI:Ged]\n' +
+    '[kworker/R-acpi_thermal_pm]\n' +
+    '[scsi_eh_0]\n' +
+    '[kworker/R-scsi_tmf_0]\n' +
+    '[kworker/R-mld]\n' +
+    '[kworker/R-ipv6_addrconf]\n' +
+    '[kworker/R-kstrp]\n' +
+    '[kworker/u9:0]\n' +
+    '[kworker/R-charger_manager]\n' +
+    '[kworker/1:1H-kblockd]\n' +
+    '[hwrng]\n' +
+    '[kworker/R-raid5wq]\n' +
+    '[kworker/R-iscsi_conn_cleanup]\n' +
+    '[jbd2/sda1-8]\n' +
+    '[kworker/R-ext4-rsv-conversion]\n' +
+    '[kworker/R-nvme-wq]\n' +
+    '[kworker/R-nvme-reset-wq]\n' +
+    '[kworker/R-nvme-delete-wq]\n' +
+    '[kworker/R-nvme-auth-wq]\n' +
+    '[kworker/R-kmpathd]\n' +
+    '[kworker/R-kmpath_handlerd]\n' +
+    '[jbd2/sda16-8]\n' +
+    '[kworker/R-ext4-rsv-conversion]\n' +
+    '[kworker/R-rpciod]\n' +
+    '[kworker/R-xprtiod]\n' +
+    '[kworker/R-cfg80211]\n' +
+    '@dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\n' +
+    '/usr/lib/systemd/systemd-logind\n' +
+    '/usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal\n' +
+    '/sbin/agetty -o -p -- \\u --keep-baud 115200,57600,38400,9600 - vt220\n' +
+    '/sbin/agetty -o -p -- \\u --noclear - linux\n' +
+    '/snap/oracle-cloud-agent/125/updater/updater\n' +
+    '[kworker/R-tls-strp]\n' +
+    '/snap/oracle-cloud-agent/125/agent\n' +
+    '/snap/oracle-cloud-agent/current/plugins/gomon/gomon\n' +
+    '/snap/oracle-cloud-agent/current/plugins/oci-wlp/oci-wlp\n' +
+    '/usr/bin/sudo -u ocarun /snap/oracle-cloud-agent/current/plugins/runcommand/runcommand\n' +
+    '/snap/oracle-cloud-agent/current/plugins/runcommand/runcommand\n' +
+    '/snap/oracle-cloud-agent/current/plugins/unifiedmonitoring/unifiedmonitoring\n' +
+    '/usr/lib/systemd/systemd --user --deserialize=10\n' +
+    '(sd-pam)\n' +
+    '/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\n' +
+    '/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node --max-semi-space-size=4 /opt/orca-server/orcad/daemon-entry.js --socket <home>/.config/orca/daemon/daemon-v62.sock --token <home>/.config/orca/daemon/daemon-v62.token --pid-record <home>/.config/orca/daemon/daemon-v62.pid --launch-nonce 8acda98e-d637-40d5-b652-36361c66e6da --entry-path /opt/orca-server/orcad/daemon-entry.js --app-version 0.1.0+a9642f7354f7 --spawner-exec-path /opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node --spawn-admission enforce --log-file <home>/.config/orca/logs/daemon.log --fresh-daemon-scope\n' +
+    '/bin/sh -c  while IFS= read -r line; do :; done attempt=0 while [ -d "/proc/$1" ]; do   attempt=$((attempt + 1))   [ "$attempt" -lt 50 ] || exit 0   sleep 0.1 || exit 0 done owned= while IFS= read -r cgroup; do   case "$cgroup" in     0::*"/$2"|*:name=systemd:*"/$2") owned=1 ;;   esac done < /proc/self/cgroup [ "$owned" = 1 ] || exit 0 exec systemctl --user --no-block stop "$2"  orca-daemon-scope-watch 14304 orca-daemon-8acda98e-d637-40d5-b652-36361c66e6da.scope\n' +
+    '/usr/bin/gpg-agent --supervised\n' +
+    '/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n' +
+    '/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\n' +
+    'claude --teammate-mode auto --dangerously-skip-permissions\n' +
+    '/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n' +
+    '/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\n' +
+    'claude --teammate-mode auto --dangerously-skip-permissions\n' +
+    '/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n' +
+    '/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n' +
+    '/opt/orca-server/orcad/bin/orca-provider-exec --cli-input-fd7 1000 3000 session stdin-end-and-sigterm -- <home>/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --effort=high --model=claude-opus-5-5 --permission-prompt-tool=stdio --resume=fbb282eb-d0d6-4cfd-bc71-2359230cce26 --setting-sources=user,project,local --include-partial-messages --add-dir=<home>/.config/orca/agent-session-attachments --add-dir=<home>/.config/orca/chat-scratch/507c8d1584d5d1abef86186a31c065b8 --add-dir=<home>/.config/orca/bot-linked-skills/7f56b8a5-79d3-469e-b9f1-a2e9160cfcfa --plugin-dir=/opt/orca-server/orcad/native-chat-visuals --replay-user-messages --dangerously-skip-permissions --thinking-display summarized --settings {"fastMode":true}\n' +
+    '<home>/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --effort=high --model=claude-opus-5-5 --permission-prompt-tool=stdio --resume=fbb282eb-d0d6-4cfd-bc71-2359230cce26 --setting-sources=user,project,local --include-partial-messages --add-dir=<home>/.config/orca/agent-session-attachments --add-dir=<home>/.config/orca/chat-scratch/507c8d1584d5d1abef86186a31c065b8 --add-dir=<home>/.config/orca/bot-linked-skills/7f56b8a5-79d3-469e-b9f1-a2e9160cfcfa --plugin-dir=/opt/orca-server/orcad/native-chat-visuals --replay-user-messages --dangerously-skip-permissions --thinking-display summarized --settings {"fastMode":true}\n' +
+    '/opt/orca-server/orcad/bin/orca-provider-exec --cli-input-fd7 1000 3000 session stdin-end-and-sigterm -- <home>/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --effort=high --model=claude-opus-5-5 --permission-prompt-tool=stdio --resume=fbb282eb-d0d6-4cfd-bc71-2359230cce26 --setting-sources=user,project,local --include-partial-messages --add-dir=<home>/.config/orca/agent-session-attachments --add-dir=<home>/.config/orca/chat-scratch/507c8d1584d5d1abef86186a31c065b8 --add-dir=<home>/.config/orca/bot-linked-skills/7f56b8a5-79d3-469e-b9f1-a2e9160cfcfa --plugin-dir=/opt/orca-server/orcad/native-chat-visuals --replay-user-messages --dangerously-skip-permissions --thinking-display summarized --settings {"fastMode":true}\n' +
+    `node -e const f=require('fs'),p=require('path'),o=require('os');const h=o.homedir();const C=process.env.CLAUDE_CONFIG_DIR||p.join(h,'.claude');const E=process.env.CLAUDE_PLUGIN_ROOT||process.env.PLUGIN_ROOT||'';const S=n=>{const q=n.split('-')[0].split('.');return[parseInt(q[0],10)||0,parseInt(q[1],10)||0,parseInt(q[2],10)||0]};const W=(a,b)=>{const x=S(a),y=S(b);return(y[0]-x[0])||(y[1]-x[1])||(y[2]-x[2])||((a.indexOf('-')<0?0:1)-(b.indexOf('-')<0?0:1))||(a<b?1:a>b?-1:0)};const L=x=>{try{return f.readdirSync(x).filter(n=>/^\\d/.test(n)).map(n=>p.join(x,n)).filter(z=>{try{return f.statSync(z).isDirectory()&&!f.existsSync(p.join(z,'.orphaned_at'))}catch{return false}}).sort((a,b)=>W(p.basename(a),p.basename(b)))}catch{return[]}};const K=[E,...L(p.join(h,".codex/plugins/cache/claude-mem-local/claude-mem")),...L(p.join(h,".codex/plugins/cache/thedotmack/claude-mem")),...L(p.join(C,"plugins/cache/thedotmack/claude-mem")),p.join(C,"plugins/marketplaces/thedotmack/plugin")].filter(Boolean);let R=null;for(const k of K){const r=f.existsSync(p.join(k,'plugin','scripts'))?p.join(k,'plugin'):k;if(f.existsSync(p.join(r,'scripts',"mcp-server.cjs"))){R=r;break}}if(!R){process.stderr.write("claude-mem: mcp server not found\\n");process.exit(1)}require(p.resolve(R,'scripts',"mcp-server.cjs"))\n` +
+    '/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n' +
+    '/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\n' +
+    'claude --teammate-mode auto --dangerously-skip-permissions\n' +
+    '/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n' +
+    '/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\n' +
+    'claude --teammate-mode auto --dangerously-skip-permissions\n' +
+    'python3 -I <home>/allure-build/tools/fake-allure.py 18790\n' +
+    '<home>/.bun/bin/bun <home>/.claude/plugins/cache/thedotmack/claude-mem/17.20.1/scripts/embedding-host.cjs granite-embedding-97m-multilingual-r2 <home>/.claude-mem/runtime/vector-v1 <home>/.claude-mem/models 1\n' +
+    'sshd: <user> [priv]\n' +
+    'sshd: <user>\n' +
+    '/opt/orca-server/runtimes/node-c8c572167'... 37280 more characters
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:244:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `/usr/lib/systemd/systemd --system --deserialize=77 iscsi_auto_skip_initramfs_networking\n[kthreadd]\n[pool_workqueue_release]\n[kworker/R-rcu_gp]\n[kworker/R-sync_wq]\n[kworker/R-kvfree_rcu_reclaim]\n[kworker/R-slub_flushwq]\n[kworker/R-netns]\n[kworker/0:0H-events_highpri]\n[kworker/R-mm_percpu_wq]\n[ksoftirqd/0]\n[rcu_sched]\n[rcu_exp_par_gp_kthread_worker/0]\n[rcu_exp_gp_kthread_worker]\n[migration/0]\n[idle_inject/0]\n[cpuhp/0]\n[cpuhp/1]\n[idle_inject/1]\n[migration/1]\n[ksoftirqd/1]\n[kworker/1:0H-events_highpri]\n[kdevtmpfs]\n[kworker/R-inet_frag_wq]\n[rcu_tasks_rude_kthread]\n[rcu_tasks_trace_kthread]\n[kauditd]\n[khungtaskd]\n[oom_reaper]\n[kworker/R-writeback]\n[kcompactd0]\n[ksmd]\n[khugepaged]\n[kworker/R-kblockd]\n[kworker/R-blkcg_punt_bio]\n[kworker/R-kintegrityd]\n[pr/ttyAMA-1]\n[kworker/R-tpm_dev_wq]\n[kworker/R-ata_sff]\n[kworker/R-md]\n[kworker/R-md_bitmap]\n[kworker/R-edac-poller]\n[kworker/R-devfreq_wq]\n[watchdogd]\n[kworker/R-quota_events_unbound]\n[kworker/0:1H-kblockd]\n[kswapd0]\n[ecryptfs-kthread]\n[kworker/R-kthrotld]\n[irq/50-aerdrv]\n[irq/50-pciehp]\n[irq/51-aerdrv]\n[irq/51-pciehp]\n[irq/52-aerdrv]\n[irq/52-pciehp]\n[irq/53-aerdrv]\n[irq/53-pciehp]\n[irq/54-aerdrv]\n[irq/54-pciehp]\n[irq/55-aerdrv]\n[irq/55-pciehp]\n[irq/56-aerdrv]\n[irq/56-pciehp]\n[irq/57-aerdrv]\n[irq/57-pciehp]\n[irq/58-aerdrv]\n[irq/58-pciehp]\n[irq/59-aerdrv]\n[irq/59-pciehp]\n[irq/60-aerdrv]\n[irq/60-pciehp]\n[irq/61-aerdrv]\n[irq/61-pciehp]\n[irq/62-aerdrv]\n[irq/62-pciehp]\n[irq/63-aerdrv]\n[irq/63-pciehp]\n[irq/64-aerdrv]\n[irq/64-pciehp]\n[irq/65-aerdrv]\n[irq/65-pciehp]\n[irq/66-aerdrv]\n[irq/66-pciehp]\n[irq/67-aerdrv]\n[irq/67-pciehp]\n[irq/68-aerdrv]\n[irq/68-pciehp]\n[irq/69-aerdrv]\n[irq/69-pciehp]\n[irq/70-aerdrv]\n[irq/70-pciehp]\n[irq/71-aerdrv]\n[irq/71-pciehp]\n[irq/72-aerdrv]\n[irq/72-pciehp]\n[irq/73-aerdrv]\n[irq/73-pciehp]\n[irq/49-ACPI:Ged]\n[kworker/R-acpi_thermal_pm]\n[scsi_eh_0]\n[kworker/R-scsi_tmf_0]\n[kworker/R-mld]\n[kworker/R-ipv6_addrconf]\n[kworker/R-kstrp]\n[kworker/u9:0]\n[kworker/R-charger_manager]\n[kworker/1:1H-kblockd]\n[hwrng]\n[kworker/R-raid5wq]\n[kworker/R-iscsi_conn_cleanup]\n[jbd2/sda1-8]\n[kworker/R-ext4-rsv-conversion]\n[kworker/R-nvme-wq]\n[kworker/R-nvme-reset-wq]\n[kworker/R-nvme-delete-wq]\n[kworker/R-nvme-auth-wq]\n[kworker/R-kmpathd]\n[kworker/R-kmpath_handlerd]\n[jbd2/sda16-8]\n[kworker/R-ext4-rsv-conversion]\n[kworker/R-rpciod]\n[kworker/R-xprtiod]\n[kworker/R-cfg80211]\n@dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\n/usr/lib/systemd/systemd-logind\n/usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal\n/sbin/agetty -o -p -- \\u --keep-baud 115200,57600,38400,9600 - vt220\n/sbin/agetty -o -p -- \\u --noclear - linux\n/snap/oracle-cloud-agent/125/updater/updater\n[kworker/R-tls-strp]\n/snap/oracle-cloud-agent/125/agent\n/snap/oracle-cloud-agent/current/plugins/gomon/gomon\n/snap/oracle-cloud-agent/current/plugins/oci-wlp/oci-wlp\n/usr/bin/sudo -u ocarun /snap/oracle-cloud-agent/current/plugins/runcommand/runcommand\n/snap/oracle-cloud-agent/current/plugins/runcommand/runcommand\n/snap/oracle-cloud-agent/current/plugins/unifiedmonitoring/unifiedmonitoring\n/usr/lib/systemd/systemd --user --deserialize=10\n(sd-pam)\n/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\n/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node --max-semi-space-size=4 /opt/orca-server/orcad/daemon-entry.js --socket <home>/.config/orca/daemon/daemon-v62.sock --token <home>/.config/orca/daemon/daemon-v62.token --pid-record <home>/.config/orca/daemon/daemon-v62.pid --launch-nonce 8acda98e-d637-40d5-b652-36361c66e6da --entry-path /opt/orca-server/orcad/daemon-entry.js --app-version 0.1.0+a9642f7354f7 --spawner-exec-path /opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node --spawn-admission enforce --log-file <home>/.config/orca/logs/daemon.log --fresh-daemon-scope\n/bin/sh -c  while IFS= read -r line; do :; done attempt=0 while [ -d "/proc/$1" ]; do   attempt=$((attempt + 1))   [ "$attempt" -lt 50 ] || exit 0   sleep 0.1 || exit 0 done owned= while IFS= read -r cgroup; do   case "$cgroup" in     0::*"/$2"|*:name=systemd:*"/$2") owned=1 ;;   esac done < /proc/self/cgroup [ "$owned" = 1 ] || exit 0 exec systemctl --user --no-block stop "$2"  orca-daemon-scope-watch 14304 orca-daemon-8acda98e-d637-40d5-b652-36361c66e6da.scope\n/usr/bin/gpg-agent --supervised\n/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\nclaude --teammate-mode auto --dangerously-skip-permissions\n/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\nclaude --teammate-mode auto --dangerously-skip-permissions\n/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n/opt/orca-server/orcad/bin/orca-provider-exec --cli-input-fd7 1000 3000 session stdin-end-and-sigterm -- <home>/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --effort=high --model=claude-opus-5-5 --permission-prompt-tool=stdio --resume=fbb282eb-d0d6-4cfd-bc71-2359230cce26 --setting-sources=user,project,local --include-partial-messages --add-dir=<home>/.config/orca/agent-session-attachments --add-dir=<home>/.config/orca/chat-scratch/507c8d1584d5d1abef86186a31c065b8 --add-dir=<home>/.config/orca/bot-linked-skills/7f56b8a5-79d3-469e-b9f1-a2e9160cfcfa --plugin-dir=/opt/orca-server/orcad/native-chat-visuals --replay-user-messages --dangerously-skip-permissions --thinking-display summarized --settings {"fastMode":true}\n<home>/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --effort=high --model=claude-opus-5-5 --permission-prompt-tool=stdio --resume=fbb282eb-d0d6-4cfd-bc71-2359230cce26 --setting-sources=user,project,local --include-partial-messages --add-dir=<home>/.config/orca/agent-session-attachments --add-dir=<home>/.config/orca/chat-scratch/507c8d1584d5d1abef86186a31c065b8 --add-dir=<home>/.config/orca/bot-linked-skills/7f56b8a5-79d3-469e-b9f1-a2e9160cfcfa --plugin-dir=/opt/orca-server/orcad/native-chat-visuals --replay-user-messages --dangerously-skip-permissions --thinking-display summarized --settings {"fastMode":true}\n/opt/orca-server/orcad/bin/orca-provider-exec --cli-input-fd7 1000 3000 session stdin-end-and-sigterm -- <home>/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --effort=high --model=claude-opus-5-5 --permission-prompt-tool=stdio --resume=fbb282eb-d0d6-4cfd-bc71-2359230cce26 --setting-sources=user,project,local --include-partial-messages --add-dir=<home>/.config/orca/agent-session-attachments --add-dir=<home>/.config/orca/chat-scratch/507c8d1584d5d1abef86186a31c065b8 --add-dir=<home>/.config/orca/bot-linked-skills/7f56b8a5-79d3-469e-b9f1-a2e9160cfcfa --plugin-dir=/opt/orca-server/orcad/native-chat-visuals --replay-user-messages --dangerously-skip-permissions --thinking-display summarized --settings {"fastMode":true}\nnode -e const f=require('fs'),p=require('path'),o=require('os');const h=o.homedir();const C=process.env.CLAUDE_CONFIG_DIR||p.join(h,'.claude');const E=process.env.CLAUDE_PLUGIN_ROOT||process.env.PLUGIN_ROOT||'';const S=n=>{const q=n.split('-')[0].split('.');return[parseInt(q[0],10)||0,parseInt(q[1],10)||0,parseInt(q[2],10)||0]};const W=(a,b)=>{const x=S(a),y=S(b);return(y[0]-x[0])||(y[1]-x[1])||(y[2]-x[2])||((a.indexOf('-')<0?0:1)-(b.indexOf('-')<0?0:1))||(a<b?1:a>b?-1:0)};const L=x=>{try{return f.readdirSync(x).filter(n=>/^\\d/.test(n)).map(n=>p.join(x,n)).filter(z=>{try{return f.statSync(z).isDirectory()&&!f.existsSync(p.join(z,'.orphaned_at'))}catch{return false}}).sort((a,b)=>W(p.basename(a),p.basename(b)))}catch{return[]}};const K=[E,...L(p.join(h,".codex/plugins/cache/claude-mem-local/claude-mem")),...L(p.join(h,".codex/plugins/cache/thedotmack/claude-mem")),...L(p.join(C,"plugins/cache/thedotmack/claude-mem")),p.join(C,"plugins/marketplaces/thedotmack/plugin")].filter(Boolean);let R=null;for(const k of K){const r=f.existsSync(p.join(k,'plugin','scripts'))?p.join(k,'plugin'):k;if(f.existsSync(p.join(r,'scripts',"mcp-server.cjs"))){R=r;break}}if(!R){process.stderr.write("claude-mem: mcp server not found\\n");process.exit(1)}require(p.resolve(R,'scripts',"mcp-server.cjs"))\n/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\nclaude --teammate-mode auto --dangerously-skip-permissions\n/bin/bash --rcfile <home>/.config/orca/shell-wrappers/a7ceff7ceca78da5/shell-ready/bash/rcfile\n/opt/orca-server/runtimes/node-c8c5721679d8d1a09e9987e345d5f9a64899bb85f7a384783ba8a93e6e62348a/bin/node /opt/orca-server/orcad/out/cli/index.js claude-teams --dangerously-skip-permissions\nclaude --teammate-mode auto --dangerously-skip-permissions\npython3 -I <home>/allure-build/tools/fake-allure.py 18790\n<home>/.bun/bin/bun <home>/.claude/plugins/cache/thedotmack/claude-mem/17.20.1/scripts/embedding-host.cjs granite-embedding-97m-multilingual-r2 <home>/.claude-mem/runtime/vector-v1 <home>/.claude-mem/models 1\nsshd: <user> [priv]\nsshd: <user>\n/opt/orca-server/runtimes/node-c8c572167`... 37280 more characters,
+    expected: /^curl -q --silent --show-error --fail --config -$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:520:5
+✖ reads no curl configuration of HOME: a redirect is not followed and no trace is written (67.166335ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   '/elsewhere'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:550:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '/elsewhere' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:520:5
+✖ reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written (86.054447ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   '/elsewhere'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:550:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '/elsewhere' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:520:5
+✖ reads no curl configuration of XDG_CONFIG_HOME: a redirect is not followed and no trace is written (89.932806ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   '/elsewhere'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:550:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '/elsewhere' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:559:5
+✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 301 (84.886488ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:601:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:559:5
+✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 307 (76.954811ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:601:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:559:5
+✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 200 (69.638173ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'answer-body-da066dc9b0fd6a1bbackup: copied poke-life-2026-12-25T042038Z.dump off the host'
+  - 'backup: copied poke-life-2026-12-25T042038Z.dump off the host'
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:596:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'answer-body-da066dc9b0fd6a1bbackup: copied poke-life-2026-12-25T042038Z.dump off the host',
+    expected: 'backup: copied poke-life-2026-12-25T042038Z.dump off the host',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

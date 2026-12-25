@@ -1,0 +1,88 @@
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (604.20061ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (577.63138ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (852.893956ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (83.853928ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (571.841943ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2043.799663ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (600.677571ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (18.258873ms)
+  ✔ uploads a rehearsal dump under the rehearsal project, never under poke-life/ (610.087568ms)
+  ✔ refuses a copy deadline that is not a number of seconds, and keeps the dump (67.955174ms)
+  ✔ leaves alone a file whose name holds an impossible date, and still backs up (658.10515ms)
+  ✔ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (223.774075ms)
+  ✔ waits for the database to answer before it dumps, as after a boot (5639.879015ms)
+  ✔ reads no curl configuration of HOME: a redirect is not followed and no trace is written (52.886339ms)
+  ✔ reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written (64.567216ms)
+  ✔ reads no curl configuration of XDG_CONFIG_HOME: a redirect is not followed and no trace is written (64.149655ms)
+  ✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 301 (52.7695ms)
+  ✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 307 (52.8973ms)
+  ✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 200 (54.390539ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 204 (54.48718ms)
+✖ infra/backup.sh (12960.065872ms)
+ℹ tests 20
+ℹ suites 1
+ℹ pass 17
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13792.969715
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:559:5
+✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 301 (52.7695ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:601:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:559:5
+✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 307 (52.8973ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:601:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:559:5
+✖ counts the copy as made only when the endpoint takes it with a 2xx answer: 200 (54.390539ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'answer-body-7c339965698e3263backup: copied poke-life-2026-12-25T042115Z.dump off the host'
+  - 'backup: copied poke-life-2026-12-25T042115Z.dump off the host'
+  
+      at TestContext.<anonymous> (file://<S>/mut/infra/test/backup.test.mjs:596:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'answer-body-7c339965698e3263backup: copied poke-life-2026-12-25T042115Z.dump off the host',
+    expected: 'backup: copied poke-life-2026-12-25T042115Z.dump off the host',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

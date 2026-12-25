@@ -1,0 +1,114 @@
+=== temporary folder missing
+cleanup-ok-missing                 head exit=0 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup","deleted":0}
+    | Container x-api-run-1 Creating
+cleanup-ok-missing                 main exit=0 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup","deleted":0}
+    | Container x-api-run-1 Creating
+cleanup-fails-missing              head exit=1 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup_failed"}
+    | poke-life-job: the report of this failure was not sent, as no temporary file could be made
+reset-ok-missing                   head exit=0 requests=0 last_line=none left-in-tmp=0
+    | Seeded profile prod
+    | Container x-api-run-1 Creating
+reset-ok-missing                   main exit=0 requests=0 last_line=none left-in-tmp=0
+    | Seeded profile prod
+    | Container x-api-run-1 Creating
+backup-nocreds-missing             head exit=1 requests=0 last_line=none left-in-tmp=0
+    | backup: wrote <run>/poke-life-<time>.dump (19 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+    | poke-life-job: the report of this failure was not sent, as no temporary file could be made
+backup-nocreds-missing             main exit=1 requests=0 last_line=none left-in-tmp=0
+    | backup: wrote <run>/poke-life-<time>.dump (19 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== temporary folder readonly
+cleanup-ok-readonly                head exit=0 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup","deleted":0}
+    | Container x-api-run-1 Creating
+cleanup-ok-readonly                main exit=0 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup","deleted":0}
+    | Container x-api-run-1 Creating
+cleanup-fails-readonly             head exit=1 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup_failed"}
+    | poke-life-job: the report of this failure was not sent, as no temporary file could be made
+reset-ok-readonly                  head exit=0 requests=0 last_line=none left-in-tmp=0
+    | Seeded profile prod
+    | Container x-api-run-1 Creating
+reset-ok-readonly                  main exit=0 requests=0 last_line=none left-in-tmp=0
+    | Seeded profile prod
+    | Container x-api-run-1 Creating
+backup-nocreds-readonly            head exit=1 requests=0 last_line=none left-in-tmp=0
+    | backup: wrote <run>/poke-life-<time>.dump (19 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+    | poke-life-job: the report of this failure was not sent, as no temporary file could be made
+backup-nocreds-readonly            main exit=1 requests=0 last_line=none left-in-tmp=0
+    | backup: wrote <run>/poke-life-<time>.dump (19 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== temporary folder full
+cleanup-ok-full                    head exit=1 requests=1 last_line=(no last_line) left-in-tmp=0
+    | {"event":"sandbox_cleanup","deleted":0}
+    | Container x-api-run-1 Creating
+    | tee: <run>/tmp.C0mffa8a9F: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+    | poke-life-job: sent a report of this failure to Sentry
+cleanup-ok-full                    main exit=0 requests=0 last_line=none left-in-tmp=0
+    | {"event":"sandbox_cleanup","deleted":0}
+    | Container x-api-run-1 Creating
+cleanup-fails-full                 head exit=1 requests=1 last_line=(no last_line) left-in-tmp=0
+    | {"event":"sandbox_cleanup_failed"}
+    | tee: <run>/tmp.0HhUzKr2gb: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+    | poke-life-job: sent a report of this failure to Sentry
+reset-ok-full                      head exit=1 requests=1 last_line=(no last_line) left-in-tmp=0
+    | Seeded profile prod
+    | Container x-api-run-1 Creating
+    | tee: <run>/tmp.Mr75pBXUm1: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+    | poke-life-job: sent a report of this failure to Sentry
+reset-ok-full                      main exit=0 requests=0 last_line=none left-in-tmp=0
+    | Seeded profile prod
+    | Container x-api-run-1 Creating
+backup-nocreds-full                head exit=1 requests=1 last_line=(no last_line) left-in-tmp=0
+    | <run>/co/scripts/docker.sh: line 20: printf: write error: File too large
+    | tee: <run>/tmp.QZaeyOYDkr: File too large
+    | backup: wrote <run>/poke-life-<time>.dump (0 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+    | <run>/co/infra/systemd/poke-life-job.sh: line 89: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 90: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 91: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 92: printf: write error: File too large
+    | <run>/co/infra/systemd/poke-life-job.sh: line 94: printf: write error: File too large
+    | poke-life-job: sent a report of this failure to Sentry
+backup-nocreds-full                main exit=1 requests=0 last_line=none left-in-tmp=0
+    | <run>/co/scripts/docker.sh: line 20: printf: write error: File too large
+    | backup: wrote <run>/poke-life-<time>.dump (0 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: <run>/.config/poke-life/r2.env is missing
+=== empty infra/.current
+empty-current-backup               head exit=1 requests=1 last_line="last_line":"backup: infra/.current names no deployed tag, so there is no database to back left-in-tmp=0
+    | backup: infra/.current names no deployed tag, so there is no database to back up
+    | poke-life-job: sent a report of this failure to Sentry
+empty-current-cleanup              head exit=1 requests=1 last_line="last_line":"poke-life-job: infra/.current names no deployed tag, so there is no API to ru left-in-tmp=0
+    | poke-life-job: infra/.current names no deployed tag, so there is no API to run the job with
+    | poke-life-job: sent a report of this failure to Sentry
+empty-current-reset                head exit=1 requests=1 last_line="last_line":"poke-life-job: infra/.current names no deployed tag, so there is no API to ru left-in-tmp=0
+    | poke-life-job: infra/.current names no deployed tag, so there is no API to run the job with
+    | poke-life-job: sent a report of this failure to Sentry
+empty-current-backup               main exit=1 requests=0 last_line=none left-in-tmp=0
+    | backup: infra/.current names no deployed tag, so there is no database to back up
+=== the copy's 3xx through the job: what the report carries
+copy-301                           head exit=1 requests=1 last_line="last_line":"backup: wrote poke-life-2026-12-25T032536Z.dump, but made no off-host copy: t left-in-tmp=0
+    | backup: wrote <run>/poke-life-<time>.dump (19 bytes)
+    | backup: wrote <run>/poke-life-<time>.dump, but made no off-host copy: the endpoint answered HTTP 301
+    | poke-life-job: sent a report of this failure to Sentry
