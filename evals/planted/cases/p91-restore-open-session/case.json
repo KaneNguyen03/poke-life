@@ -1,0 +1,14 @@
+{
+  "id": "p91-restore-open-session",
+  "source": {
+    "pr": 91,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6493003148",
+    "finding": "SF3: a restore that stops on a session left on poke leaves poke_incoming; a session open at the swap made Postgres restart"
+  },
+  "defect": "restore.sh no longer checks for open sessions before it writes, so with a session open on the database it loads the dump into a scratch database before it refuses at the swap",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"refuses, before it writes, while a session is open on the database it would replace\" infra/test/restore.test.mjs",
+    "catches": "^\\s*✖ refuses, before it writes, while a session is open on the database it would replace \\("
+  }
+}
