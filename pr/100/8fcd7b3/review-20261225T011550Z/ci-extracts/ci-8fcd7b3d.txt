@@ -1,0 +1,38 @@
+planted-defects-e2e job 159788987026 (run 51690954790): 2026-12-25T00:04:28Z to 2026-12-25T00:16:52Z success
+  step: Set up job 0 s
+  step: Run actions/checkout@v5 3 s
+  step: Run actions/setup-node@v5 4 s
+  step: Only on a PR that changes an e2e case or a path the e2e cases rest on 0 s
+  step: Run npm ci 16 s
+  step: Install Chromium and its system libraries for Playwright 568 s
+  step: Reset this checkout's database; each case builds the apps in its own worktree 14 s
+  step: Run node $RUNNER --tier e2e --timeout 180 --out reports/planted-e2e 134 s
+  step: Run cat reports/planted-e2e/results.md >> "$GITHUB_STEP_SUMMARY" 0 s
+  step: Run actions/upload-artifact@v4 1 s
+  step: Post Run actions/setup-node@v5 0 s
+  step: Post Run actions/checkout@v5 0 s
+  step: Complete job 0 s
+planted: runner and case definitions from 1ef51ea5f938a4095621e32dd149ac04c6d38e3f, product paths from 1ef51ea5f938a4095621e32dd149ac04c6d38e3f
+e2e-scope: runs: apps/web/src/shared/i18n/i18n.tsx is read by the build, the database or the e2e tests
+note: p100-lang-set-after-first-paint: new in this change
+baseline pass (12.4 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loaded reads the ingredients once, during which a press sends nothing, offers that card whole and loads what it shows, and offers no card that is still unknown; a reload of the builder reads the ingredients once"
+baseline pass (10.3 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/ai-suggest.spec.ts -g "a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with no card, then how many it found with every card whole, each once, and the builder shows every row"
+baseline pass (10.2 s): node scripts/dev-env.mjs --sync && npm run build && npx --no-install playwright test e2e/header.spec.ts -g "a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: vi chosen in a en-US browser"
+CAUGHT   p87-suggest-guard-released-before-reread (e2e, exit 1, 13.2 s) 1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loa
+CAUGHT   p87-suggest-ingredients-reread-on-mount (e2e, exit 1, 15.8 s) 1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loa
+CAUGHT   p87-suggest-reread-removed (e2e, exit 1, 33.8 s) 1) [chromium] › e2e/ai-suggest.spec.ts:294:5 › AI bowl suggestions in the builder › an answer whose ingredients the page knows reads nothing more; one that names an ingredient added after the page loa
+CAUGHT   p87-suggest-reread-skipped-before-first-read (e2e, exit 1, 12.7 s) 1) [chromium] › e2e/ai-suggest.spec.ts:389:5 › AI bowl suggestions in the builder › a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with
+CAUGHT   p89-suggest-count-before-first-read (e2e, exit 1, 12.7 s) 1) [chromium] › e2e/ai-suggest.spec.ts:389:5 › AI bowl suggestions in the builder › a press while the builder still waits for its first read of the ingredients: the panel says it is finding bowls with
+CAUGHT   p100-lang-set-after-first-paint (e2e, exit 1, 11.8 s) 1) [chromium] › e2e/header.spec.ts:323:9 › header › a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: vi chose
+planted defects (e2e): 6/6 caught, 0 problems, 134 s
+
+plan-scope job 159788986948
+Route: fix between plan PRs. 4 changed.
+  new planted case (added and named): evals/planted/cases/p100-lang-set-after-first-paint/case.json
+  new planted case (added and named): evals/planted/cases/p100-lang-set-after-first-paint/defect.patch
+
+e2e job 159788987605
+Running 34 tests using 1 worker
+  ✓  20 [chromium] › e2e/header.spec.ts:323:9 › header › a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: vi chosen in a en-US browser (556ms)
+  ✓  21 [chromium] › e2e/header.spec.ts:323:9 › header › a cold load of the builder commits its heading, and paints its first three frames, in the language chosen, the heading and the page's lang: en chosen in a vi-VN browser (541ms)
+  34 passed (47.1s)
