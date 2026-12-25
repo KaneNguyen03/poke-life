@@ -1,0 +1,99 @@
+load 3.59
+▶ infra/systemd/poke-life-job.sh
+  ✔ reset runs the prod seed in the deployed image, with the admin email of infra/.env and no SEED_NOW (39.143982ms)
+  ✔ reset passes SEED_NOW through to the seed when it is set (32.178785ms)
+  ✔ reset uses the admin password of the caller's environment when there is one (30.300306ms)
+  ✔ cleanup runs the cleanup command in the deployed image, and a local-* tag acts on the rehearsal (17.405552ms)
+  ✔ refuses with no ADMIN_EMAIL, no deployed tag, or no job named (88.330999ms)
+  ✖ tries the database 36 times, 5 s apart, before it gives up (20.91999ms)
+  ✖ cleanup waits for the database to answer before it runs, as after a boot (27.023268ms)
+  ✔ reset waits for the database to answer before it runs, as after a boot (5050.227014ms)
+✖ infra/systemd/poke-life-job.sh (5308.169895ms)
+▶ infra/systemd/poke-life-job.sh reports a failed job to Sentry
+  ✔ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (140.707935ms)
+  ✔ a failed cleanup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (83.564281ms)
+  ✔ a failed reset sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (85.57556ms)
+  ✔ reports a job that systemd stops at its time limit, with exit status 143 (1067.428545ms)
+  ✔ sends nothing when the job succeeds (18.420471ms)
+  ✔ sends nothing with SENTRY_DSN unset, and the failed job ends with its own status and output (38.903302ms)
+  ✔ sends nothing with SENTRY_DSN empty, and the failed job ends with its own status and output (60.033292ms)
+  ✔ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver refuses the connection (88.361879ms)
+  ✔ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver never answers (5067.911131ms)
+  ✔ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects (63.81185ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it (38.626382ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with a secret part, as the API refuses it (37.556623ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with a query, as the API refuses it (43.6169ms)
+  ✔ sends nothing, and says so, for a SENTRY_DSN with no project id, as the API refuses it (45.780418ms)
+  ✔ reads no curl configuration of HOME: the report follows no redirect and writes no trace (118.999105ms)
+  ✔ reads no curl configuration of CURL_HOME: the report follows no redirect and writes no trace (166.159403ms)
+  ✔ reads no curl configuration of XDG_CONFIG_HOME: the report follows no redirect and writes no trace (130.647939ms)
+  ✔ gives up on a report that gets no answer after 5 s (5139.590782ms)
+  ✔ runs the job, with its own status, when no temporary file can be made, and says the report was not sent (44.645459ms)
+  ✔ cleanup that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (33.002665ms)
+  ✔ reset that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (43.40714ms)
+  ✔ keeps a failed job's own status when its log cannot be written, and sends no empty report (53.888455ms)
+  ✔ leaves no file in the temporary folder after a report (66.921929ms)
+  ✔ keeps control bytes, a tab and non-ASCII out of last_line, and the event stays valid JSON (66.18509ms)
+  ✔ sends to the last SENTRY_DSN line, as compose keeps the last of a repeated key (64.63393ms)
+  ✔ shows the DSN in no command line while the report is on its way (135.697938ms)
+✔ infra/systemd/poke-life-job.sh reports a failed job to Sentry (12951.43248ms)
+▶ infra/systemd units
+  ✔ run each job through poke-life-job.sh, which reports a failure (1.74336ms)
+  ✔ give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup (0.38412ms)
+✔ infra/systemd units (2.306839ms)
+ℹ tests 36
+ℹ suites 3
+ℹ pass 34
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18413.978824
+
+✖ failing tests:
+
+test at infra/test/job.test.mjs:270:3
+✖ tries the database 36 times, 5 s apart, before it gives up (20.91999ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:283:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:296:5
+✖ cleanup waits for the database to answer before it runs, as after a boot (27.023268ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Date.now() - started >= 5000)
+  
+      at TestContext.<anonymous> (file://<path>:300:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+real	0m18.473s
+user	0m0.803s
+sys	0m1.035s

@@ -1,0 +1,90 @@
+load 3.18
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (2.230799ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (220.818094ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (184.560912ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (252.416759ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (409.072844ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (178.538435ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (180.210234ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (180.876113ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (191.531989ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (190.30207ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (191.033149ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (184.185352ms)
+  ✔ refuses when it cannot search the tracked files (183.053393ms)
+  ✔ refuses when compose cannot resolve the values (23.096789ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (203.590743ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (24.181829ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (278.893626ms)
+  ✔ matches a value as text, not as a pattern (293.99094ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (3376.863187ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (1362.133229ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (275.856188ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (358.033989ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (427.021077ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (2424.097562ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (53.257615ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (42.38262ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (57.268932ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (50.392616ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (46.035018ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (39.129981ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (45.576219ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (334.838841ms)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ finishes the restore when a second SIGINT reaches its process group during it (2611.644475ms)
+  ✔ finishes the restore when a second SIGTERM reaches its process group during it (2612.797075ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (72.327166ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (124.123701ms)
+  ✔ neither restores nor stops the tunnel start on a signal that lands after readiness (1582.049606ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration (123.885581ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (122.430182ms)
+  ✔ restores the previous tag, and says so, on SIGTERM during the migration (72.373926ms)
+  ✔ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (73.480566ms)
+  ✔ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (123.034382ms)
+✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (7519.433217ms)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✔ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (323.013206ms)
+✔ infra/deploy.sh runs one at a time in a checkout (323.479086ms)
+▶ the production stack keeps the tunnel address its own
+  ✔ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (165.197481ms)
+  ✖ keeps infra/.current out of git (5.256078ms)
+✖ the production stack keeps the tunnel address its own (170.940318ms)
+ℹ tests 42
+ℹ suites 6
+ℹ pass 41
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14327.852565
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:558:3
+✖ keeps infra/.current out of git (5.256078ms)
+  Error: Command failed: git check-ignore -q infra/.current
+      at genericNodeError (node:internal/errors:999:15)
+      at wrappedFn (node:internal/errors:544:14)
+      at checkExecSyncError (node:child_process:990:11)
+      at execFileSync (node:child_process:1026:15)
+      at TestContext.<anonymous> (file://<path>:559:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 3690285,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+
+real	0m14.392s
+user	0m2.992s
+sys	0m2.720s

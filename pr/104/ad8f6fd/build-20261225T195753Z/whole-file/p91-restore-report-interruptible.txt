@@ -1,0 +1,78 @@
+load 2.87
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (26.024187ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (66.155369ms)
+  ✔ says which database of which project it is about to write, before it writes (51.266056ms)
+  ✔ writes a scratch database by default, never the production one (51.758575ms)
+  ✔ refuses the production database while the API runs on it, even with --force (14.476873ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (63.24417ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (58.910812ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (61.318691ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (244.241805ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (152.973127ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (45.905219ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (14.483034ms)
+  ✔ refuses, before it writes, while a session is open on the database it would replace (26.274747ms)
+  ✔ refuses a scratch database left from an earlier run unless --force is passed (72.716086ms)
+  ✔ says so when it cannot drop its scratch database after a failed load (62.26301ms)
+  ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2133.404193ms)
+  ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (2222.863071ms)
+  ✔ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (105.65219ms)
+  ✔ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (8.005157ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the first existence query fails once (26.585388ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the table count fails once (37.498422ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once (34.099824ms)
+  ✔ stops before it writes, and says the database did not answer, when a count is answered with an empty line (48.558897ms)
+  ✔ never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database (393.529894ms)
+  ✔ refuses at the second session check, just before the swap, a session opened during the load (138.581455ms)
+✖ infra/restore.sh (6165.933449ms)
+ℹ tests 25
+ℹ suites 1
+ℹ pass 23
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6310.80602
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:375:5
+✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2133.404193ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 0
+  
+      at TestContext.<anonymous> (file://<path>:399:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:375:5
+✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (2222.863071ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 0
+  
+      at TestContext.<anonymous> (file://<path>:399:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+real	0m6.364s
+user	0m0.579s
+sys	0m0.968s

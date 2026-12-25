@@ -1,0 +1,47 @@
+import sys, pathlib
+root = pathlib.Path(sys.argv[2])
+D = 'infra/deploy.sh'
+B = {
+  'p88-deploy-restore-signals-not-ignored': (D,
+    'restore_previous() {\n  trap \'\' HUP INT TERM\n', 'restore_previous() {\n'),
+  'p88-deploy-tunnel-start-in-terminal-group': (D,
+    '[[ $tag == local-* ]] || compose_detached up -d cloudflared\n', '[[ $tag == local-* ]] || compose up -d cloudflared\n'),
+  'p88-deploy-migration-status-unmapped': (D,
+    'prisma migrate deploy || stopped_by $?\n', 'prisma migrate deploy\n'),
+  'p88-deploy-cannot-resolve-names-no-command': (D,
+    '    fail "compose cannot resolve the values of infra/.env, so nothing is deployed; to see why, run scripts/docker.sh compose -p $project -f infra/compose.prod.yml config --quiet in your own terminal, as its message can quote a value"\n',
+    '    fail "compose cannot resolve the values of infra/.env, so nothing is deployed"\n'),
+  'p99-deploy-db-start-status-unmapped': (D,
+    'compose up -d --pull "$pull" --wait db || stopped_by $?\n', 'compose up -d --pull "$pull" --wait db\n'),
+  'p99-deploy-pull-status-unmapped': (D,
+    '[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?\n', '[[ $pull == never ]] || API_TAG=$tag compose pull api\n'),
+  'p88-current-not-ignored': ('.gitignore', 'infra/.current\n', ''),
+  'p91-restore-open-session': ('infra/restore.sh',
+    '  ((answer == 0)) || [[ -n $force ]] || fail "database $database holds $answer tables; pass --force to replace it"\n  refuse_open_sessions\nfi\n',
+    '  ((answer == 0)) || [[ -n $force ]] || fail "database $database holds $answer tables; pass --force to replace it"\nfi\n'),
+  'p91-restore-incoming-without-force': ('infra/restore.sh', None, None),
+  'p91-restore-report-interruptible': ('infra/restore.sh',
+    '  local status=$? probe=$database count left\n  trap \'\' HUP INT TERM\n', '  local status=$? probe=$database count left\n'),
+  'p91-backup-no-db-wait': ('infra/backup.sh', 'wait_for_db\ncompose exec -T db pg_dump', 'compose exec -T db pg_dump'),
+  'p91-backup-impossible-date': ('infra/backup.sh',
+    'week=$(date -u -d "$day" +%G-W%V 2>/dev/null) || continue\n', 'week=$(date -u -d "$day" +%G-W%V 2>/dev/null)\n'),
+  'p91-job-no-db-wait': ('infra/systemd/poke-life-job.sh',
+    '    cleanup)\n      wait_for_db\n', '    cleanup)\n'),
+  'p91-job-failure-not-reported': ('infra/systemd/poke-life-job.sh',
+    '  ((status == 0)) || report "$status" "$([[ -z $log || -n $log_lost ]] || own_line "$log")"\n', ''),
+  'p91-sentry-follows-redirect': ('apps/api/src/modules/ops/sentry-logger.ts', "        redirect: 'error',\n", ''),
+}
+case = sys.argv[1]
+f, old, new = B[case]
+p = root / f
+t = p.read_text()
+if case == 'p91-restore-incoming-without-force':
+    start = t.index('if exists "$incoming"; then\n')
+    end = t.index('fi\n', start) + 3
+    block = t[start:end]
+    assert block.count('\n') == 4, block
+    t = t[:start] + t[end:]
+else:
+    assert t.count(old) == 1, (case, t.count(old))
+    t = t.replace(old, new)
+p.write_text(t)

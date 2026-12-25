@@ -1,0 +1,89 @@
+load 1.07
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (1.83756ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (295.052091ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (191.086504ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (188.970584ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (193.136823ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (180.581629ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (194.422902ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (200.539379ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (223.731127ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (204.815217ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (261.776668ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (194.185542ms)
+  ✔ refuses when it cannot search the tracked files (175.438711ms)
+  ✔ refuses when compose cannot resolve the values (23.854868ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (203.646977ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (24.005108ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (216.497731ms)
+  ✔ matches a value as text, not as a pattern (221.410288ms)
+✔ infra/deploy.sh refuses a secret the repository publishes (3199.353866ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (223.323608ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (270.687744ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (557.289679ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (584.202866ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1636.664176ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (49.346096ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (41.719459ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (49.720215ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (54.662213ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (51.328214ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (60.427289ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (61.426049ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (369.357614ms)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ finishes the restore when a second SIGINT reaches its process group during it (5161.029484ms)
+  ✖ finishes the restore when a second SIGTERM reaches its process group during it (5151.125494ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (124.019338ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (124.243138ms)
+  ✔ neither restores nor stops the tunnel start on a signal that lands after readiness (1612.419712ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration (305.560687ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (122.855338ms)
+  ✔ restores the previous tag, and says so, on SIGTERM during the migration (73.611683ms)
+  ✔ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (71.539684ms)
+  ✔ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (125.809177ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (12873.750294ms)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✔ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (322.601518ms)
+✔ infra/deploy.sh runs one at a time in a checkout (323.011118ms)
+▶ the production stack keeps the tunnel address its own
+  ✔ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (159.90884ms)
+  ✔ keeps infra/.current out of git (4.897277ms)
+✔ the production stack keeps the tunnel address its own (165.132117ms)
+ℹ tests 42
+ℹ suites 6
+ℹ pass 41
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18709.130433
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGTERM reaches its process group during it (5151.125494ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: local-bad was interrupted by SIGINT; local-good is restored and infra\/\.current still reads local-good$/m. Input:
+  
+  'deploy: local-bad was interrupted by SIGINT; restoring local-good\n' +
+    'deploy: local-bad was interrupted by SIGTERM; restoring local-good\n' +
+    'deploy: local-bad was interrupted by SIGTERM; local-good is restored and infra/.current still reads local-good\n'
+  
+      at TestContext.<anonymous> (file://<path>:399:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: local-bad was interrupted by SIGINT; restoring local-good\ndeploy: local-bad was interrupted by SIGTERM; restoring local-good\ndeploy: local-bad was interrupted by SIGTERM; local-good is restored and infra/.current still reads local-good\n',
+    expected: /^deploy: local-bad was interrupted by SIGINT; local-good is restored and infra\/\.current still reads local-good$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+real	0m18.760s
+user	0m2.989s
+sys	0m2.618s

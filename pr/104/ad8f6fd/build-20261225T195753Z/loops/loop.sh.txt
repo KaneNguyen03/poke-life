@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# usage: loop.sh <case> <runs>   one batch: <runs> patched then <runs> clean, alternating
+set -u
+W=<tmp>
+c=$1; runs=$2
+source $W/breaks/cases.sh "$c"
+mkdir -p $W/loops/out
+bl=$($W/gate.sh)
+echo "batch $c runs=$runs load_at_batch_start=$bl" >> $W/loops/batches.txt
+for ((i = 1; i <= runs; i++)); do
+  for st in patched clean; do
+    [[ $st == patched ]] && dir=$W/wt/$c || dir=$W/wt/clean
+    l=$(cut -d' ' -f1 /proc/loadavg)
+    out=$W/loops/out/$c-$st-$i.txt
+    t0=$(date +%s.%N)
+    (cd "$dir" && env CI=1 FORCE_COLOR=0 NO_COLOR=1 nice -n 10 bash -c "$CHECK") > "$out" 2>&1 </dev/null; code=$?
+    t1=$(date +%s.%N)
+    named=$(grep -cE "^\s*[✔✖] $(printf '%s' "$TEST" | sed -E 's/[][\\.^$*+?(){}|/]/\\&/g') \(" "$out")
+    others=$(grep -E "^\s+[✔✖] " "$out" | grep -vcE "^\s*[✔✖] $(printf '%s' "$TEST" | sed -E 's/[][\\.^$*+?(){}|/]/\\&/g') \(")
+    if node -e 'process.exit(new RegExp(process.argv[1],"im").test(require("fs").readFileSync(process.argv[2],"utf8"))?0:1)' "$CATCHES" "$out"; then m=1; else m=0; fi
+    if [[ $st == patched ]]; then
+      if ((code != 0 && m == 1)); then v=FAILED_NAMED; elif ((code == 0)); then v=PASSED; else v=FAILED_OTHER; fi
+    else
+      if ((code == 0)) && grep -qE "^\s*✔ " "$out" && ((named == 1)); then v=PASSED; elif ((code == 0)); then v=PASSED_NOTEST; else v=FAILED; fi
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%.1f\n' "$c" "$st" "$i" "$l" "$code" "$v" "named=$named,others=$others" "$(echo "$t1 - $t0" | bc)" >> $W/loops/runs.tsv
+  done
+done

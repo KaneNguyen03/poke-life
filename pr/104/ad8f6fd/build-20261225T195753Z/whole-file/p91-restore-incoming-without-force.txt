@@ -1,0 +1,64 @@
+load 2.94
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (25.342748ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (86.226639ms)
+  ✔ says which database of which project it is about to write, before it writes (62.626371ms)
+  ✔ writes a scratch database by default, never the production one (45.909379ms)
+  ✔ refuses the production database while the API runs on it, even with --force (14.898033ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (50.246216ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (49.302536ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (54.866414ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (70.947727ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (44.567979ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (45.936619ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (13.912594ms)
+  ✔ refuses, before it writes, while a session is open on the database it would replace (24.855068ms)
+  ✖ refuses a scratch database left from an earlier run unless --force is passed (45.130539ms)
+  ✔ says so when it cannot drop its scratch database after a failed load (47.523257ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2102.428445ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (2128.687793ms)
+  ✔ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (59.283212ms)
+  ✔ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (5.198638ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the first existence query fails once (17.266072ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the table count fails once (21.12467ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once (25.060188ms)
+  ✔ stops before it writes, and says the database did not answer, when a count is answered with an empty line (18.495711ms)
+  ✔ never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database (101.340112ms)
+  ✔ refuses at the second session check, just before the swap, a session opened during the load (82.142281ms)
+✖ infra/restore.sh (5248.877916ms)
+ℹ tests 25
+ℹ suites 1
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5356.054346
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:340:3
+✖ refuses a scratch database left from an earlier run unless --force is passed (45.130539ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:344:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+real	0m5.413s
+user	0m0.520s
+sys	0m0.923s

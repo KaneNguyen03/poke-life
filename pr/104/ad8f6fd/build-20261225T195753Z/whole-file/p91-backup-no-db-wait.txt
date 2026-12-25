@@ -1,0 +1,76 @@
+load 3.20
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (585.618885ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (573.781211ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (823.624453ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (88.055399ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (576.793209ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2043.427721ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (630.866144ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (25.866348ms)
+  ✔ uploads a rehearsal dump under the rehearsal project, never under poke-life/ (1014.162644ms)
+  ✔ refuses a copy deadline that is not a number of seconds, and keeps the dump (146.575491ms)
+  ✔ leaves alone a file whose name holds an impossible date, and still backs up (587.241445ms)
+  ✖ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (79.096483ms)
+  ✖ waits for the database to answer before it dumps, as after a boot (572.854451ms)
+  ✔ reads no curl configuration of HOME: a redirect is not followed and no trace is written (47.968778ms)
+  ✔ reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written (44.099979ms)
+  ✔ reads no curl configuration of XDG_CONFIG_HOME: a redirect is not followed and no trace is written (44.387899ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 301 (48.823737ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 307 (45.885739ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 200 (46.086578ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 204 (44.515179ms)
+✖ infra/backup.sh (8079.19585ms)
+ℹ tests 20
+ℹ suites 1
+ℹ pass 18
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8639.593667
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:471:3
+✖ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (79.096483ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^backup: the database did not answer for 3 minutes, so nothing is dumped$/m. Input:
+  
+  'curl: (60) SSL certificate problem: self-signed certificate\n' +
+    'More details here: https://curl.se/docs/sslcerts.html\n' +
+    '\n' +
+    'curl failed to verify the legitimacy of the server and therefore could not\n' +
+    'establish a secure connection to it. To learn more about this situation and\n' +
+    'how to fix it, please visit the web page mentioned above.\n' +
+    'backup: wrote <tmp>, but the off-host copy failed or passed its deadline of 1800 s\n'
+  
+      at TestContext.<anonymous> (file://<path>:489:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'curl: (60) SSL certificate problem: self-signed certificate\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above.\nbackup: wrote <tmp>, but the off-host copy failed or passed its deadline of 1800 s\n',
+    expected: /^backup: the database did not answer for 3 minutes, so nothing is dumped$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/backup.test.mjs:503:3
+✖ waits for the database to answer before it dumps, as after a boot (572.854451ms)
+  AssertionError [ERR_ASSERTION]: it ran 0.571 s
+      at TestContext.<anonymous> (file://<path>:512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+real	0m8.699s
+user	0m1.259s
+sys	0m0.899s

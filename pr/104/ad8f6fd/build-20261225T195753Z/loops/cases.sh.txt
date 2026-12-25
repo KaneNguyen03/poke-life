@@ -1,0 +1,80 @@
+R88_1=https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6484480026
+R88_2=https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6487336208
+R88_3=https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6488111421
+R99_QA=https://github.com/KaneNguyen03/poke-life/pull/99#pullrequestreview-6501174549
+R91_1=https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6491080138
+R91_2=https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6493003148
+ID=$1; FILE=infra/test/deploy.test.mjs; JOB=deploy-script; KIND=node
+case $1 in
+  p88-deploy-restore-signals-not-ignored) PR=88; REVIEW=$R88_2
+    FINDING="mutation run: T4 (no trap '' in the restore) survives; S6: a second Ctrl-C or SIGTERM during the restore kills it"
+    DEFECT="see case.json"
+    TEST="finishes the restore when a second SIGTERM reaches its process group during it" ;;
+  p88-deploy-tunnel-start-in-terminal-group) PR=88; REVIEW=$R88_3
+    FINDING="N19: S6, a second interrupt or termination during the restore stops it (the steps that must finish run in the terminal's process group)"
+    DEFECT="the tunnel start after readiness runs its compose in the terminal's process group, not under setsid --wait, so a SIGINT that lands then stops it and the script exits 130 after infra/.current names the new tag"
+    TEST="neither restores nor stops the tunnel start on a signal that lands after readiness" ;;
+  p88-deploy-migration-status-unmapped) PR=88; REVIEW=$R88_2
+    FINDING="N12: on a single SIGINT the script restores but says did not become ready, not interrupted by SIGINT, as compose exits on its own and bash runs no INT trap"
+    DEFECT="the migration's exit status is not mapped to the signal that stopped compose, so a SIGINT during the migration, with the script started with SIGINT ignored, ends it with exit 130, no restore and no line"
+    TEST="restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored" ;;
+  p88-deploy-cannot-resolve-names-no-command) PR=88; REVIEW=$R88_3
+    FINDING="N20: a malformed infra/.env and no access to Docker print the same line, with no way to see why"
+    DEFECT="the refusal when compose cannot resolve the values of infra/.env names no command that shows why"
+    TEST="refuses when compose cannot resolve the values" ;;
+  p99-deploy-db-start-status-unmapped) PR=99; REVIEW=$R99_QA
+    FINDING="S1: the pull's and the database start's signal mapping have no test that fails without them (mutants Q6, Q7 survive)"
+    DEFECT="the database start's exit status is not mapped to the signal that stopped compose, so a SIGINT during it, with the script started with SIGINT ignored, ends the script with exit 130 and no restore"
+    TEST="names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored" ;;
+  p99-deploy-pull-status-unmapped) PR=99; REVIEW=$R99_QA
+    FINDING="S1: the pull's and the database start's signal mapping have no test that fails without them (mutants Q6, Q7 survive)"
+    DEFECT="the pull's exit status is not mapped to the signal that stopped compose, so a SIGINT during the pull, with the script started with SIGINT ignored, ends the script with exit 130 and no restore"
+    TEST="names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored" ;;
+  p88-current-not-ignored) PR=88; REVIEW=$R88_1
+    FINDING="N4: infra/.current is not in .gitignore: git status shows ?? infra/.current after a deploy"
+    DEFECT=".gitignore no longer ignores infra/.current, so the deployed tag shows as an untracked file and can be committed"
+    TEST="keeps infra/.current out of git" ;;
+  p91-restore-open-session) PR=91; REVIEW=$R91_2; FILE=infra/test/restore.test.mjs
+    FINDING="SF3: a restore that stops on a session left on poke leaves poke_incoming; a session open at the swap made Postgres restart"
+    DEFECT="restore.sh no longer checks for open sessions before it writes, so with a session open on the database it loads the dump into a scratch database before it refuses at the swap"
+    TEST="refuses, before it writes, while a session is open on the database it would replace" ;;
+  p91-restore-incoming-without-force) PR=91; REVIEW=$R91_2; FILE=infra/test/restore.test.mjs
+    FINDING="N5: restore.sh drops a pre-existing <db>_incoming without --force"
+    DEFECT="restore.sh no longer refuses a scratch database left from an earlier run without --force, and drops it"
+    TEST="refuses a scratch database left from an earlier run unless --force is passed" ;;
+  p91-restore-report-interruptible) PR=91; REVIEW=$R91_2; FILE=infra/test/restore.test.mjs
+    FINDING="N3: an interrupt in the last second, after the swap committed, ends with no last line and exit 0, or can print unchanged after the swap committed"
+    DEFECT="the restore's last report no longer ignores HUP, INT and TERM, so an interrupt that lands while it asks Postgres after the swap ends the script with exit 130 and no line saying the dump is in"
+    TEST="ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows" ;;
+  p91-backup-no-db-wait) PR=91; REVIEW=$R91_1; FILE=infra/test/backup.test.mjs
+    FINDING="N5: Persistent=true catches up at boot, possibly before Docker and db are up; such a run fails, and nothing retries it until the next night"
+    DEFECT="backup.sh dumps without waiting for the database to answer"
+    TEST="tries the database 36 times, 5 s apart, before it gives up, and dumps nothing" ;;
+  p91-backup-impossible-date) PR=91; REVIEW=$R91_1; FILE=infra/test/backup.test.mjs
+    FINDING="N6: a file named like a backup with an impossible date makes date -d fail, and every backup fails before the copy"
+    DEFECT="the rotation no longer skips a file whose name holds an impossible date, so date -d fails under set -e and the backup stops before its copy"
+    TEST="leaves alone a file whose name holds an impossible date, and still backs up" ;;
+  p91-job-no-db-wait) PR=91; REVIEW=$R91_1; FILE=infra/test/job.test.mjs
+    FINDING="N5: Persistent=true catches up at boot, possibly before Docker and db are up; such a run fails, and nothing retries it until the next night"
+    DEFECT="the nightly cleanup job runs without waiting for the database to answer"
+    TEST="tries the database 36 times, 5 s apart, before it gives up" ;;
+  p91-job-failure-not-reported) PR=91; REVIEW=$R91_1; FILE=infra/test/job.test.mjs
+    FINDING="N5: nothing tells Kane when a job fails; there is no OnFailure=, and the uptime check watches the site only"
+    DEFECT="a failed nightly job sends no report to the address SENTRY_DSN names"
+    TEST="a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it" ;;
+  p91-sentry-follows-redirect) PR=91; REVIEW=$R91_1; KIND=vitest; JOB=unit; FILE=apps/api/src/modules/ops/ops.test.ts
+    FINDING="N3: fetch follows redirects (CodeRabbit)"
+    DEFECT="the API's error reports follow a redirect, so a Sentry address that answers 307 sends the report to whatever address it names"
+    TEST="sends nothing to the address a redirect names, and logs the failure" ;;
+  *) echo "no case $1" >&2; return 2 ;;
+esac
+esc() { printf '%s' "$1" | sed -E 's/[][\\.^$*+?(){}|]/\\&/g'; }
+if [[ $KIND == node ]]; then
+  CHECK="node --test --test-reporter=spec --test-name-pattern=\"$TEST\" $FILE"
+  CATCHES="^\\s*✖ $(esc "$TEST") \\("
+  WHOLE="node --test --test-reporter=spec $FILE"
+else
+  CHECK="npm test -w @poke-life/api -- src/modules/ops -t \"$TEST\""
+  CATCHES="FAIL .*ops\\.test\\.ts > a slow or failing Sentry > $(esc "$TEST")"
+  WHOLE="npm test -w @poke-life/api -- src/modules/ops"
+fi

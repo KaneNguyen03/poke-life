@@ -1,0 +1,447 @@
+load 4.05
+▶ infra/systemd/poke-life-job.sh
+  ✔ reset runs the prod seed in the deployed image, with the admin email of infra/.env and no SEED_NOW (39.872341ms)
+  ✔ reset passes SEED_NOW through to the seed when it is set (37.529543ms)
+  ✔ reset uses the admin password of the caller's environment when there is one (42.714381ms)
+  ✔ cleanup runs the cleanup command in the deployed image, and a local-* tag acts on the rehearsal (30.198506ms)
+  ✔ refuses with no ADMIN_EMAIL, no deployed tag, or no job named (92.979197ms)
+  ✔ tries the database 36 times, 5 s apart, before it gives up (505.359127ms)
+  ✔ cleanup waits for the database to answer before it runs, as after a boot (5045.37199ms)
+  ✔ reset waits for the database to answer before it runs, as after a boot (5044.819473ms)
+✔ infra/systemd/poke-life-job.sh (10843.297996ms)
+▶ infra/systemd/poke-life-job.sh reports a failed job to Sentry
+  ✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (56.666694ms)
+  ✖ a failed cleanup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (37.506783ms)
+  ✖ a failed reset sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (33.876104ms)
+  ✖ reports a job that systemd stops at its time limit, with exit status 143 (1016.618692ms)
+  ✔ sends nothing when the job succeeds (24.351708ms)
+  ✔ sends nothing with SENTRY_DSN unset, and the failed job ends with its own status and output (18.477392ms)
+  ✔ sends nothing with SENTRY_DSN empty, and the failed job ends with its own status and output (17.253272ms)
+  ✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver refuses the connection (23.847869ms)
+  ✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver never answers (29.366586ms)
+  ✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects (26.166228ms)
+  ✖ sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it (21.76147ms)
+  ✖ sends nothing, and says so, for a SENTRY_DSN with a secret part, as the API refuses it (18.356991ms)
+  ✖ sends nothing, and says so, for a SENTRY_DSN with a query, as the API refuses it (28.381787ms)
+  ✖ sends nothing, and says so, for a SENTRY_DSN with no project id, as the API refuses it (22.94983ms)
+  ✖ reads no curl configuration of HOME: the report follows no redirect and writes no trace (26.796187ms)
+  ✖ reads no curl configuration of CURL_HOME: the report follows no redirect and writes no trace (27.493547ms)
+  ✖ reads no curl configuration of XDG_CONFIG_HOME: the report follows no redirect and writes no trace (24.462349ms)
+  ✖ gives up on a report that gets no answer after 5 s (21.00495ms)
+  ✖ runs the job, with its own status, when no temporary file can be made, and says the report was not sent (18.285272ms)
+  ✔ cleanup that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (33.756624ms)
+  ✔ reset that succeeds exits 0 and sends nothing when its log cannot be written, and the journal gets each line once (41.501301ms)
+  ✖ keeps a failed job's own status when its log cannot be written, and sends no empty report (19.494351ms)
+  ✖ leaves no file in the temporary folder after a report (27.768547ms)
+  ✖ keeps control bytes, a tab and non-ASCII out of last_line, and the event stays valid JSON (22.97835ms)
+  ✖ sends to the last SENTRY_DSN line, as compose keeps the last of a repeated key (30.307706ms)
+  ✖ shows the DSN in no command line while the report is on its way (10159.552966ms)
+✖ infra/systemd/poke-life-job.sh reports a failed job to Sentry (11832.957716ms)
+▶ infra/systemd units
+  ✔ run each job through poke-life-job.sh, which reports a failure (1.658879ms)
+  ✔ give each job the time limit the runbook names: 5 minutes for the cleanup, 15 for the reset, 35 for the backup (0.42352ms)
+✔ infra/systemd units (3.584918ms)
+ℹ tests 36
+ℹ suites 3
+ℹ pass 15
+ℹ fail 21
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22848.112632
+
+✖ failing tests:
+
+test at infra/test/job.test.mjs:343:5
+✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (56.666694ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:357:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:343:5
+✖ a failed cleanup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (37.506783ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:357:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:343:5
+✖ a failed reset sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (33.876104ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:357:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:400:3
+✖ reports a job that systemd stops at its time limit, with exit status 143 (1016.618692ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:410:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:450:5
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver refuses the connection (23.847869ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^poke-life-job: the report of this failure did not reach Sentry \(curl exit \d+\)$/. Input:
+  
+  'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)'
+  
+      at TestContext.<anonymous> (file://<path>:467:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)',
+    expected: /^poke-life-job: the report of this failure did not reach Sentry \(curl exit \d+\)$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:450:5
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver never answers (29.366586ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:466:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:450:5
+✖ keeps the failed job's status, and ends within the report's 5 s limit, when the receiver redirects (26.166228ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:466:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:484:5
+✖ sends nothing, and says so, for a SENTRY_DSN with plain http to a host other than this one, as the API refuses it (21.76147ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)'
+  - 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported'
+  
+      at TestContext.<anonymous> (file://<path>:493:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)',
+    expected: 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:484:5
+✖ sends nothing, and says so, for a SENTRY_DSN with a secret part, as the API refuses it (18.356991ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)'
+  - 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported'
+  
+      at TestContext.<anonymous> (file://<path>:493:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)',
+    expected: 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:484:5
+✖ sends nothing, and says so, for a SENTRY_DSN with a query, as the API refuses it (28.381787ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)'
+  - 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported'
+  
+      at TestContext.<anonymous> (file://<path>:493:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)',
+    expected: 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:484:5
+✖ sends nothing, and says so, for a SENTRY_DSN with no project id, as the API refuses it (22.94983ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)'
+  - 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported'
+  
+      at TestContext.<anonymous> (file://<path>:493:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)',
+    expected: 'poke-life-job: SENTRY_DSN in infra/.env is not a DSN, so this failure was not reported',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:500:5
+✖ reads no curl configuration of HOME: the report follows no redirect and writes no trace (26.796187ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:517:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:500:5
+✖ reads no curl configuration of CURL_HOME: the report follows no redirect and writes no trace (27.493547ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:517:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:500:5
+✖ reads no curl configuration of XDG_CONFIG_HOME: the report follows no redirect and writes no trace (24.462349ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:517:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:526:3
+✖ gives up on a report that gets no answer after 5 s (21.00495ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:534:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:539:3
+✖ runs the job, with its own status, when no temporary file can be made, and says the report was not sent (18.285272ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\n'
+  - 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\n' +
+  -   'poke-life-job: the report of this failure was not sent, as no temporary file could be made\n'
+  
+      at TestContext.<anonymous> (file://<path>:551:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\n',
+    expected: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\npoke-life-job: the report of this failure was not sent, as no temporary file could be made\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:576:3
+✖ keeps a failed job's own status when its log cannot be written, and sends no empty report (19.494351ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\n'
+  - 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\n' +
+  -   'poke-life-job: the report of this failure was not sent, as its temporary file could not be written\n'
+  
+      at TestContext.<anonymous> (file://<path>:586:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\n',
+    expected: 'backup: wrote poke-life-2026-12-24T193000Z.dump (180000 bytes)\npoke-life-job: the report of this failure was not sent, as its temporary file could not be written\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:592:3
+✖ leaves no file in the temporary folder after a report (27.768547ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:602:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:606:3
+✖ keeps control bytes, a tab and non-ASCII out of last_line, and the event stays valid JSON (22.97835ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:617:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:622:3
+✖ sends to the last SENTRY_DSN line, as compose keeps the last of a repeated key (30.307706ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:631:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/job.test.mjs:634:3
+✖ shows the DSN in no command line while the report is on its way (10159.552966ms)
+  AssertionError [ERR_ASSERTION]: no report arrived
+      at TestContext.<anonymous> (file://<path>:642:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+real	0m22.920s
+user	0m0.600s
+sys	0m0.739s

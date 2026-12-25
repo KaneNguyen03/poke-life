@@ -1,0 +1,84 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/ops -t sends nothing to the address a redirect names, and logs the failure
+
+✔ values are stable for one checkout and differ between checkouts (268.051412ms)
+✔ the project name is a valid compose name for any directory name (326.911828ms)
+✔ DATABASE_URL follows the database port and name (130.532027ms)
+✔ WEB_ORIGINS follows the web port (160.371895ms)
+✔ an exported variable wins over each derived value (91.690603ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (315.545392ms)
+✔ a port in use stops the command and names the variable (248.895579ms)
+✔ a database port held by another checkout stops every command, not only db:up (264.925533ms)
+✔ this checkout's own database on the port is not a conflict (312.955273ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (1860.559927ms)
+✔ scripts/docker.sh gets values for the development compose file only (163.644174ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (333.040505ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (225.352669ms)
+✔ the database port counts as own only with both this project and this checkout (314.170313ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (3064.7636ms)
+✔ the wrapper forwards SIGTERM to its command (123.42219ms)
+✔ a port held on IPv6 loopback only is still in use (75.86789ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (1142.681298ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9619.535508
+
+ RUN  v5.1.2 <tmp>
+
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] RootTestModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] OpsModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] ConfigModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] AnonymousActorsModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] 48500  - 12/25/2026, 5:22:12 PM     LOG [NestApplication] Nest application successfully started
+[Nest] 48500  - 12/25/2026, 5:22:13 PM   ERROR [ProblemFilter] traceId=2d0c98e6-9da1-4a1d-a9c4-4a297295e78c
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<tmp>:26:11)
+    at file://<path>@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<path>@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<path>@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<path>@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |unit| src/modules/ops/ops.test.ts (16 tests | 1 failed | 15 skipped) 3527ms
+   ❯ a slow or failing Sentry (3)
+     × sends nothing to the address a redirect names, and logs the failure 3522ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+Error: timed out
+ ❯ until src/modules/ops/ops.test.ts:94:40
+     92|   const start = Date.now();
+     93|   while (!check()) {
+     94|     if (Date.now() - start > ms) throw new Error('timed out');
+       |                                        ^
+     95|     await sleep(20);
+     96|   }
+ ❯ src/modules/ops/ops.test.ts:255:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 skipped (16)
+   Start at  17:22:09
+   Duration  6.85s (tests 53%, import 36%, transform 11%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <tmp>
+npm error workspace @poke-life/api@0.0.0
+npm error location <tmp>
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/ops -t 'sends nothing to the address a redirect names, and logs the failure'

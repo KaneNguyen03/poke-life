@@ -1,0 +1,55 @@
+load 3.48
+▶ infra/backup.sh
+  ✔ dumps the whole database to a file only its owner can read, outside the checkout, and copies it off the host over TLS (588.020045ms)
+  ✔ puts no credential, bucket or endpoint on a command line while it copies (582.509528ms)
+  ✔ keeps the newest copy of each of 7 days and of each of 4 weeks, by the dates in the file names (874.160151ms)
+  ✔ keeps the dump but fails when it cannot copy it off the host (99.976353ms)
+  ✔ fails, and keeps the dump, when the copy itself fails (575.138171ms)
+  ✔ gives up on a copy that never answers by the deadline its credentials file sets, and keeps the dump (2047.197603ms)
+  ✔ leaves production's folder, credentials and key prefix alone on a rehearsal run with every default (707.452109ms)
+  ✔ refuses a folder inside the checkout, and a checkout with no deployed tag (21.915989ms)
+  ✔ uploads a rehearsal dump under the rehearsal project, never under poke-life/ (569.075094ms)
+  ✔ refuses a copy deadline that is not a number of seconds, and keeps the dump (29.216267ms)
+  ✖ leaves alone a file whose name holds an impossible date, and still backs up (28.569906ms)
+  ✔ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (250.567203ms)
+  ✔ waits for the database to answer before it dumps, as after a boot (5728.875206ms)
+  ✔ reads no curl configuration of HOME: a redirect is not followed and no trace is written (530.477112ms)
+  ✔ reads no curl configuration of CURL_HOME: a redirect is not followed and no trace is written (450.49811ms)
+  ✔ reads no curl configuration of XDG_CONFIG_HOME: a redirect is not followed and no trace is written (255.511681ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 301 (125.290062ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 307 (55.556335ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 200 (55.171174ms)
+  ✔ counts the copy as made only when the endpoint takes it with a 2xx answer: 204 (151.597689ms)
+✖ infra/backup.sh (13739.210222ms)
+ℹ tests 20
+ℹ suites 1
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14196.546208
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:457:3
+✖ leaves alone a file whose name holds an impossible date, and still backs up (28.569906ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file://<path>:466:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+real	0m14.271s
+user	0m1.089s
+sys	0m1.166s

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+end=$((SECONDS+360))
+while :; do l=$(cut -d' ' -f1 /proc/loadavg); if awk -v l="$l" 'BEGIN{exit !(l<=7)}' || ((SECONDS>=end)); then echo "$l"; exit 0; fi; sleep 10; done

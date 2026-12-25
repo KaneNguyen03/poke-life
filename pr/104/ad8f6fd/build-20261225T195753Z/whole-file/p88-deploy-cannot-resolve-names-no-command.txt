@@ -1,0 +1,90 @@
+load 2.33
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (1.347199ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (181.908151ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (204.305981ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (516.026549ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (235.488045ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (275.887426ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (252.039917ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (240.064123ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (189.616628ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (215.188015ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (185.928189ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (257.672955ms)
+  ✔ refuses when it cannot search the tracked files (351.304069ms)
+  ✖ refuses when compose cannot resolve the values (25.867867ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (221.527812ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (23.989789ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (212.310896ms)
+  ✔ matches a value as text, not as a pattern (230.680608ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (3825.840818ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (336.046156ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (274.684467ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (270.161628ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (322.594563ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1205.221614ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (58.690291ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (53.623454ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (65.950608ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (45.954697ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (41.29086ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (41.53746ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (45.119178ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (352.858708ms)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ finishes the restore when a second SIGINT reaches its process group during it (2611.714931ms)
+  ✔ finishes the restore when a second SIGTERM reaches its process group during it (2609.909893ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (71.375925ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (122.9449ms)
+  ✔ neither restores nor stops the tunnel start on a signal that lands after readiness (1816.469599ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration (521.963507ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (174.082836ms)
+  ✔ restores the previous tag, and says so, on SIGTERM during the migration (183.118871ms)
+  ✔ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (125.042299ms)
+  ✔ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (194.164666ms)
+✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (8432.312467ms)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✔ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (426.424073ms)
+✔ infra/deploy.sh runs one at a time in a checkout (426.788273ms)
+▶ the production stack keeps the tunnel address its own
+  ✔ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (175.072675ms)
+  ✔ keeps infra/.current out of git (5.069637ms)
+✔ the production stack keeps the tunnel address its own (185.07191ms)
+ℹ tests 42
+ℹ suites 6
+ℹ pass 41
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14568.556602
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:158:3
+✖ refuses when compose cannot resolve the values (25.867867ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m. Input:
+  
+  'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed\n'
+  
+      at TestContext.<anonymous> (file://<path>:161:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed\n',
+    expected: /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+real	0m14.628s
+user	0m2.855s
+sys	0m2.663s

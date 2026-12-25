@@ -1,0 +1,119 @@
+load 2.42
+▶ infra/restore.sh
+  ✔ refuses a database that holds data unless --force is passed, and writes nothing (25.595428ms)
+  ✔ with --force, loads the dump into a scratch database first, then swaps it in and keeps the old one (61.66609ms)
+  ✔ says which database of which project it is about to write, before it writes (49.958856ms)
+  ✔ writes a scratch database by default, never the production one (67.224049ms)
+  ✔ refuses the production database while the API runs on it, even with --force (16.242433ms)
+  ✔ leaves the live database as it was on a file that is not a dump, and says so last (47.732937ms)
+  ✔ leaves the live database as it was on a truncated dump, and says so last (51.818015ms)
+  ✔ leaves the live database as it was on a dump that holds no tables, and says so last (63.86001ms)
+  ✔ leaves the live database as it was when it is interrupted during the load, and says so last (128.228339ms)
+  ✔ restores into a database that does not exist yet, keeping nothing aside (53.963934ms)
+  ✔ acts on the rehearsal project when infra/.current names a local-* tag (50.992336ms)
+  ✔ refuses with no deployed tag, a bad database name or a dump it cannot read (15.819232ms)
+  ✖ refuses, before it writes, while a session is open on the database it would replace (75.470565ms)
+  ✔ refuses a scratch database left from an earlier run unless --force is passed (72.118645ms)
+  ✔ says so when it cannot drop its scratch database after a failed load (52.032096ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2114.488077ms)
+  ✔ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGTERM follows (2097.483966ms)
+  ✔ says it cannot tell, and drops nothing, when it cannot ask Postgres after the swap (60.122212ms)
+  ✔ refuses a database name longer than 41 characters, which its scratch and kept names would outgrow (6.769397ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the first existence query fails once (15.983593ms)
+  ✔ stops before it writes, says the database did not answer, and never says the dump is in, when the table count fails once (20.63431ms)
+  ✖ stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once (60.772971ms)
+  ✔ stops before it writes, and says the database did not answer, when a count is answered with an empty line (17.103352ms)
+  ✔ never says the dump is in, nor exits 0, when the rename fails and the scratch database is left beside the database (50.786536ms)
+  ✖ refuses at the second session check, just before the swap, a session opened during the load (58.546772ms)
+✖ infra/restore.sh (5340.980108ms)
+ℹ tests 25
+ℹ suites 1
+ℹ pass 22
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5437.743182
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:326:3
+✖ refuses, before it writes, while a session is open on the database it would replace (75.470565ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)',
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE "poke_incoming"',
+  +   'exec -T db pg_restore -U poke -d poke_incoming --no-owner --exit-on-error',
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<path>:336:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)', 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE "poke_incoming"', 'exec -T db pg_restore -U poke -d poke_incoming --no-owner --exit-on-error', 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:436:5
+✖ stops before it writes, says the database did not answer, and never says the dump is in, when the session count fails once (60.772971ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)',
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE "poke_incoming"',
+  +   'exec -T db pg_restore -U poke -d poke_incoming --no-owner --exit-on-error',
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<path>:442:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)', 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE "poke_incoming"', 'exec -T db pg_restore -U poke -d poke_incoming --no-owner --exit-on-error', 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at infra/test/restore.test.mjs:473:3
+✖ refuses at the second session check, just before the swap, a session opened during the load (58.546772ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<path>:478:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+real	0m5.491s
+user	0m0.535s
+sys	0m0.907s
