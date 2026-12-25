@@ -101,16 +101,20 @@ overrides the config's `testNamePattern` and would run a test CI skips. It passe
 another test failed: its tagged test was skipped, excluded or passed.
 
 A case whose check is a test of the deploy script is of tier `pr`, job `deploy-script`, and runs
-that one test:
-`node --test --test-reporter=spec --test-name-pattern="<test>" infra/test/deploy.test.mjs`, with
-`catches` `^\s*✖ <test> \(`. The test needs bash, git, `setsid`, `flock` and the Docker CLI with
+`node --test --test-reporter=spec --test-name-pattern="<title>" infra/test/deploy.test.mjs`, with
+`catches` `^\s*✖ <title> \(`: the pattern holds the test's title as it is, and `catches` holds it
+with its regular-expression characters escaped. Node reads the pattern as a regular expression and
+matches it anywhere in a title, so a title that begins another test's title, as those at
+`infra/test/deploy.test.mjs:408` and `:444` begin their twins' (each without its "also when…"
+ending), would run both tests; a case for such a test anchors its pattern, `^<title>$`. Each of
+the seven cases here runs one test. The test needs bash, git, `setsid`, `flock` and the Docker CLI with
 Compose (`compose config`), as the runners of `planted-defects` and `deploy-script` have; only the
 file's hang-up test, which no case runs, also needs `script`. A limit: the tests of
 `p88-deploy-restore-second-signal` and `p88-deploy-signal-after-ready` must send their signal
 while the stand-in pauses (2,500 ms, `infra/test/deploy.test.mjs:390`, and the stand-in's default
 1,500 ms, `:43`); a signal later than that fails the clean run with `kill ESRCH`, and the case reads
-`BASELINE_FAILS`. #103's review ran them 420 times at loads up to 12.5 on two cores and never came
-near it.
+`BASELINE_FAILS`. #103's review ran each 60 times (30 with its break, 30 without; 420 runs of the
+seven cases), at loads up to 12.5 on two cores, and never came near it.
 
 The runner knows four tiers (`TIERS` in `lib.mjs`). A case of any other tier stops every run,
 whatever its `--tier` or `--only`, with exit 2 and the path of its `case.json`, and `run.test.mjs`
@@ -186,7 +190,7 @@ required is a repository setting.
   refuses to start, and stops after an `e2e` check, while this checkout's `PORT` or `POKE_WEB_PORT`
   is taken (`PORT_HELD`), so a server a check left behind is never blamed on the next case. The job
   has 30 minutes (`timeout-minutes`): enough for its setup and the checks as they usually run (the
-  runner took 103 to 151 s, the job 156 to 744 s, on the heads of #100 and #101), but not for every
+  runner took 96 to 151 s, the job 156 to 744 s, on the heads of #100 and #101), but not for every
   check, one per case and one baseline per command, at its budget plus the 30 s. Raise it when the
   tier grows.
 - **A limit of `p100-lang-set-after-first-paint`**
