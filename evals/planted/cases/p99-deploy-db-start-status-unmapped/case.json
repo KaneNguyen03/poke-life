@@ -1,0 +1,14 @@
+{
+  "id": "p99-deploy-db-start-status-unmapped",
+  "source": {
+    "pr": 99,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/99#pullrequestreview-6501174549",
+    "finding": "S1: the pull's and the database start's signal mapping have no test that fails without them (mutants Q6, Q7 survive)"
+  },
+  "defect": "the database start's exit status is not mapped to the signal that stopped compose, so a SIGINT during it, with the script started with SIGINT ignored, ends the script with exit 130 and no restore",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored \\("
+  }
+}

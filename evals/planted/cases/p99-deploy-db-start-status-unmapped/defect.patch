@@ -1,0 +1,13 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a6fa8629bf6ab1b554550c74b554da36..6add2c197f36b16e0c5afc064d84e4cf249dff75 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -80,7 +80,7 @@ trap 'restore_previous "$tag was interrupted by SIGINT"' INT
+ trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
+ 
+ [[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
+-compose up -d --pull "$pull" --wait db || stopped_by $?
++compose up -d --pull "$pull" --wait db
+ API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy || stopped_by $?
+ 
+ status=0
