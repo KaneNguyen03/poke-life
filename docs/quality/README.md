@@ -34,9 +34,10 @@ folder at the tip of `qa-logs`. When its first line is `# Review <id> on #<n>` f
 review is archived already: it saves nothing and prints one line, `url: <permanent link> (review
 <id> on #<n> is archived already)`, with exit 0. When `review.md` is there with any other first
 line, the folder holds another review: it saves nothing and exits 1. When the tip or `review.md`
-cannot be read (no such file, an error, a rate limit), it goes on as before: it reads the rest from
-GitHub, and ends with exit 1, saving nothing, when that read fails too; otherwise `save-log.sh`
-decides.
+cannot be read (no such file, an error, a rate limit), it goes on as before and reads the rest from
+GitHub. When the reviews, the comments or a run's details cannot be read, it ends with exit 1 and
+saves nothing. A run list it cannot read leaves the run logs out, and a run log it cannot read is
+kept as `log expired`. Then `save-log.sh` decides.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
