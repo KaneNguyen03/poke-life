@@ -1,0 +1,54 @@
+### A11-N20-old-cannot-resolve-line
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32..955a1dbb 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -32,7 +32,7 @@ fail() {
+ refuse_published_secrets() {
+   local environment name value trimmed status
+   environment=$(compose config --environment 2>/dev/null) ||
+-    fail "compose cannot resolve the values of infra/.env, so nothing is deployed; to see why, run scripts/docker.sh compose -p $project -f infra/compose.prod.yml config --quiet in your own terminal, as its message can quote a value"
++    fail "compose cannot resolve the values of infra/.env, so nothing is deployed"
+   for name in "${SECRETS[@]}"; do
+     while IFS= read -r value; do
+       [[ -n $value ]] || continue
+load at start 5.60 (waited 0 s)
+$ (mutant) node --test --test-reporter=spec --test-name-pattern="refuses when compose cannot resolve the values" infra/test/deploy.test.mjs
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✖ refuses when compose cannot resolve the values (90.433807ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (93.871085ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 372.483704
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:158:3
+✖ refuses when compose cannot resolve the values (90.433807ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m. Input:
+  
+  'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed\n'
+  
+      at TestContext.<anonymous> (file://<scratch>/trees/x-mutants/infra/test/deploy.test.mjs:161:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed\n',
+    expected: /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit 1 (mutant)

@@ -1,0 +1,26 @@
+### t5-delay-1000-clean: p88-deploy-signal-after-ready's command in a worktree with:  1 file changed, 1 insertion(+)
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..6c4593ef 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -431,6 +431,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach
+     const run = interruptible(dir, 'v9.9.9', { STAND_IN_SLOW: 'up:cloudflared@-' });
+     assert.ok(await until(() => callsOf(dir).includes('ready up:cloudflared@-')));
+     assert.ok(callsOf(dir).includes(tunnel));
++    await sleep(Number(process.env.PROBE_DELAY_MS));
+     process.kill(run.group, 'SIGINT');
+     const { code, stdout } = await run.exited;
+     assert.equal(code, 0);
+load at start 5.68 (waited 85 s)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ neither restores nor stops the tunnel start on a signal that lands after readiness (1606.697213ms)
+✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (1610.053571ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1722.71897
+exit 0

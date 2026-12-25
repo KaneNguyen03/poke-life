@@ -1,0 +1,55 @@
+### s6-delay-3000-patched: p88-deploy-restore-second-signal's command in a worktree with:  2 files changed, 2 insertions(+), 1 deletion(-)
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32..03687589 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -54,7 +54,7 @@ restore_previous() {
+   trap '' HUP INT TERM
+   [[ -n $previous ]] || fail "$1, and infra/.current names no tag to restore"
+   echo "deploy: $1; restoring $previous" >&2 || exec >/dev/null 2>&1
+-  API_TAG=$previous compose_detached up -d --pull "$pull" --wait --wait-timeout 120 api
++  API_TAG=$previous compose up -d --pull "$pull" --wait --wait-timeout 120 api
+   fail "$1; $previous is restored and infra/.current still reads $previous"
+ }
+ 
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..f6c97177 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -392,6 +392,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach
+       assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+       process.kill(run.group, 'SIGINT');
+       assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
++      await sleep(Number(process.env.PROBE_DELAY_MS));
+       process.kill(run.group, second);
+       const { code, stderr } = await run.exited;
+       assert.equal(code, 1);
+load at start 5.35 (waited 0 s)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGINT reaches its process group during it (3309.132471ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (3318.045588ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3670.797419
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGINT reaches its process group during it (3309.132471ms)
+  Error: kill ESRCH
+      at process.kill (node:internal/process/per_thread:277:13)
+      at TestContext.<anonymous> (file://<scratch>/trees/x-s6-slow/infra/test/deploy.test.mjs:396:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -3,
+    code: 'ESRCH',
+    syscall: 'kill'
+  }
+exit 1

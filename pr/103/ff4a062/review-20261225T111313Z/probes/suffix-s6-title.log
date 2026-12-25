@@ -1,0 +1,57 @@
+### suffix-s6-title: node evals/planted/run.mjs --only p88-deploy-restore-second-signal (in a worktree with:  1 file changed, 1 insertion(+), 1 deletion(-))
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..59f43c39 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -380,7 +380,7 @@ const REAL_CALL = (tag, args) =>
+ 
+ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals', () => {
+   for (const second of ['SIGINT', 'SIGTERM']) {
+-    it(`finishes the restore when a second ${second} reaches its process group during it`, async () => {
++    it(`finishes the restore when a second ${second} reaches its process group during it, and exits 1`, async () => {
+       const dir = checkout();
+       writeFileSync(join(dir, 'infra/.env'), envWith({}));
+       writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+load at start 5.81 (waited 130 s)
+baseline pass (3.1 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGINT reaches its process group during it" infra/test/deploy.test.mjs
+FAILED_OTHERWISE p88-deploy-restore-second-signal (deploy-script, exit 1, 0.4 s) 
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGINT reaches its process group during it, and exits 1 (194.053368ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (199.004886ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 325.327279
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGINT reaches its process group during it, and exits 1 (194.053368ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 1
+  
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:397:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+planted defects (pr): 0/1 caught, 1 problems, 4 s
+problem: p88-deploy-restore-second-signal FAILED_OTHERWISE 
+FAILED_OTHERWISE: the defect applied but its check failed for another reason (its log is above).
+If the guarding test was renamed, change the case's `catches` first, in a change that touches only
+evals/planted/ and documentation (evals/planted/README.md).
+exit 1

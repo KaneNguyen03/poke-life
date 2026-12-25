@@ -1,0 +1,44 @@
+▶ the production stack keeps the tunnel address its own
+  ✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (438.726453ms)
+✖ the production stack keeps the tunnel address its own (440.646411ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 586.975776
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:541:3
+✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (438.726453ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        gateway: '10.88.0.1',
+  -     ip_range: '10.88.0.128/25',
+        subnet: '10.88.0.0/24'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file://<scratch>/trees/p88-compose-no-ip-range/infra/test/deploy.test.mjs:552:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { subnet: '10.88.0.0/24', gateway: '10.88.0.1' } ],
+    expected: [ { subnet: '10.88.0.0/24', ip_range: '10.88.0.128/25', gateway: '10.88.0.1' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

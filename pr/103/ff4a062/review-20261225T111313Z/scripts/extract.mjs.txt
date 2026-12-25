@@ -1,0 +1,20 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const dir = process.argv[2];
+const rows = [];
+for (const f of readdirSync(dir).filter((f) => f.endsWith('-patched.log')).sort()) {
+  const out = readFileSync(join(dir, f), 'utf8');
+  const failing = out.split('✖ failing tests:')[1] ?? '';
+  const line = /deploy\.test\.mjs:(\d+):\d+\)/.exec(failing)?.[1] ?? '-';
+  const values = /^\s*(\S.* !== .*|\S.*did not match.*)$/m.exec(failing)?.[1]?.slice(0, 70) ?? '-';
+  rows.push(`${f.replace(/-patched\.log$/, '')}\t${line}\t${values}`);
+}
+const tally = new Map();
+for (const r of rows) {
+  const [name, line, values] = r.split('\t');
+  const id = name.replace(/^(quiet|loaded)-\d+-/, '');
+  const key = `${id}\tline ${line}\t${values.replace(/local-\S+|\/[^ ]*/g, '…').slice(0, 60)}`;
+  tally.set(key, (tally.get(key) ?? 0) + 1);
+}
+for (const [k, n] of [...tally].sort()) console.log(`${n}\t${k}`);

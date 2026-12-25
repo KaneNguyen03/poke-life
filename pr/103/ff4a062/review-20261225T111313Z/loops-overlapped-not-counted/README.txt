@@ -1,0 +1,1 @@
+Two drivers ran at once from 07:39:36Z to 07:47:30Z: the first, started with setsid nohup, was alive although its recorded pid (the setsid parent) had exited. Rows here overlap in time and logs of the same name overwrote each other. Not counted.

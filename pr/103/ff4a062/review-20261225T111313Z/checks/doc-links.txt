@@ -1,0 +1,19 @@
+$ node scripts/guards/doc-links.test.mjs
+ok   run from a path with a space and through a symlink, the script still checks (and fails a broken link)
+ok   S3: a bare $1 or $ARGUMENTS in a skill fails; ${1} and $n pass
+ok   S4: a path a skill or AGENTS.md names must exist, in code or prose; build output is skipped
+ok   S4: an npm script a skill names must exist, at the root or in the named workspace
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs --list
+exit 0
+417
+35:  ok docs/README.md -> ../evals/planted/README.md
+311:  ok docs/quality/README.md -> ../../evals/planted/README.md
+410:  external evals/planted/README.md -> https://github.com/KaneNguyen03/poke-life/pull/100#pullrequestreview-6502817214
+  ok evals/review/README.md -> ../../docs/quality/README.md#scored-eval-results
+  external evals/review/README.md -> https://github.com/KaneNguyen03/poke-life/tree/qa-logs/evals/review/20261223T072950Z
+doc-links: 40 Markdown files, 242 relative links checked, 174 external links not fetched, 35 reachable from the hub

@@ -1,0 +1,20 @@
+### rename-s6-test: node evals/planted/run.mjs --only p88-deploy-restore-second-signal (in a worktree with:  1 file changed, 1 insertion(+), 1 deletion(-))
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..95aa023a 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -380,7 +380,7 @@ const REAL_CALL = (tag, args) =>
+ 
+ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals', () => {
+   for (const second of ['SIGINT', 'SIGTERM']) {
+-    it(`finishes the restore when a second ${second} reaches its process group during it`, async () => {
++    it(`completes the restore when a second ${second} reaches its process group during it`, async () => {
+       const dir = checkout();
+       writeFileSync(join(dir, 'infra/.env'), envWith({}));
+       writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+load at start 7.52 (waited 240 s)
+baseline pass (0.4 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGINT reaches its process group during it" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-restore-second-signal (deploy-script, exit 0, 0.4 s) 
+planted defects (pr): 0/1 caught, 1 problems, 2 s
+problem: p88-deploy-restore-second-signal SURVIVED 
+exit 1

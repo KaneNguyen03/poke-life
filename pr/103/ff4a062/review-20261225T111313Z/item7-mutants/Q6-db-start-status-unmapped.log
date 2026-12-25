@@ -1,0 +1,50 @@
+### Q6-db-start-status-unmapped
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32..6add2c19 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -80,7 +80,7 @@ trap 'restore_previous "$tag was interrupted by SIGINT"' INT
+ trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
+ 
+ [[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
+-compose up -d --pull "$pull" --wait db || stopped_by $?
++compose up -d --pull "$pull" --wait db
+ API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install prisma migrate deploy || stopped_by $?
+ 
+ status=0
+load at start 5.60 (waited 0 s)
+$ (mutant) node --test --test-reporter=spec --test-name-pattern="names SIGINT during the database start" infra/test/deploy.test.mjs
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (250.932148ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (273.56166ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 562.400194
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:495:5
+✖ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (250.932148ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  130 !== 1
+  
+      at TestContext.<anonymous> (file://<scratch>/trees/x-mutants/infra/test/deploy.test.mjs:508:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 9)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 130,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit 1 (mutant)

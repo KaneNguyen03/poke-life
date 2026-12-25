@@ -1,0 +1,50 @@
+### Q10-N11-current-not-ignored
+diff --git a/.gitignore b/.gitignore
+index 2b4c8f47..d8f261b6 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -8,7 +8,6 @@ reports/
+ .env
+ .env.*
+ !.env.example
+-infra/.current
+ 
+ .DS_Store
+ .idea/
+load at start 5.60 (waited 0 s)
+$ (mutant) node --test --test-reporter=spec --test-name-pattern="keeps infra/.current out of git" infra/test/deploy.test.mjs
+▶ the production stack keeps the tunnel address its own
+  ✖ keeps infra/.current out of git (17.647273ms)
+✖ the production stack keeps the tunnel address its own (20.765113ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 309.737727
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:558:3
+✖ keeps infra/.current out of git (17.647273ms)
+  Error: Command failed: git check-ignore -q infra/.current
+      at genericNodeError (node:internal/errors:999:15)
+      at wrappedFn (node:internal/errors:544:14)
+      at checkExecSyncError (node:child_process:990:11)
+      at execFileSync (node:child_process:1026:15)
+      at TestContext.<anonymous> (file://<scratch>/trees/x-mutants/infra/test/deploy.test.mjs:559:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82 {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer > ],
+    pid: 1438742,
+    stdout: <Buffer >,
+    stderr: <Buffer >
+  }
+exit 1 (mutant)

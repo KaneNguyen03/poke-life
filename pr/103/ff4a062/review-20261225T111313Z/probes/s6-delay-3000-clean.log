@@ -1,0 +1,42 @@
+### s6-delay-3000-clean: p88-deploy-restore-second-signal's command in a worktree with:  1 file changed, 1 insertion(+)
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..f6c97177 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -392,6 +392,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach
+       assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+       process.kill(run.group, 'SIGINT');
+       assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
++      await sleep(Number(process.env.PROBE_DELAY_MS));
+       process.kill(run.group, second);
+       const { code, stderr } = await run.exited;
+       assert.equal(code, 1);
+load at start 5.38 (waited 0 s)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGINT reaches its process group during it (3307.429272ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (3313.219429ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3690.452091
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGINT reaches its process group during it (3307.429272ms)
+  Error: kill ESRCH
+      at process.kill (node:internal/process/per_thread:277:13)
+      at TestContext.<anonymous> (file://<scratch>/trees/x-s6-slow/infra/test/deploy.test.mjs:396:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -3,
+    code: 'ESRCH',
+    syscall: 'kill'
+  }
+exit 1

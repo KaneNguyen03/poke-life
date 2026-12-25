@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -u
+S=<scratch>
+C=$S/clone
+P=$S/logs/item7-mutants
+mkdir -p "$P"
+W=$S/trees/x-mutants
+[[ -d $W ]] || git -C "$C" worktree add -q --detach "$W" HEAD
+NOENV=(env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_DEFAULT_FABLE_MODEL -u ANTHROPIC_DEFAULT_OPUS_MODEL -u CLAUDE_CODE_MESSAGING_TOKEN -u ORCA_AGENT_SESSION_SPAWN_TOKEN)
+
+gate() {
+  local w=0 l
+  while :; do
+    l=$(cut -d' ' -f1 /proc/loadavg)
+    awk -v l="$l" 'BEGIN { exit !(l <= 6) }' && break
+    ((w >= 240)) && break
+    sleep 5
+    w=$((w + 5))
+  done
+  echo "load at start $(cut -d' ' -f1 /proc/loadavg) (waited ${w} s)"
+}
+
+mutant() {
+  local id=$1 file=$2 from=$3 to=$4 pattern=$5
+  git -C "$W" checkout -q -- .
+  FROM=$from TO=$to python3 -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); f=os.environ["FROM"]; assert s.count(f)==1, ("not once", f); open(p,"w").write(s.replace(f, os.environ["TO"]))' "$W/$file"
+  {
+    echo "### $id"
+    git -C "$W" diff
+    for state in mutant; do
+      [[ $state == clean ]] && git -C "$W" checkout -q -- .
+      gate
+      echo "\$ ($state) node --test --test-reporter=spec --test-name-pattern=\"$pattern\" infra/test/deploy.test.mjs"
+      (cd "$W" && "${NOENV[@]}" FORCE_COLOR=0 NO_COLOR=1 CI=1 nice -n 10 node --test --test-reporter=spec --test-name-pattern="$pattern" infra/test/deploy.test.mjs 2>&1)
+      echo "exit $? ($state)"
+    done
+  } >"$P/$id.log" 2>&1
+  echo "$id: $(grep -E '^exit ' "$P/$id.log" | tr '\n' ' ') $(grep -E '^\s*✖ ' "$P/$id.log" | grep -v 'infra/deploy.sh' | sort -u | head -2 | tr -s ' ' | tr '\n' ';')"
+}
+
+mutant A4-N19-tunnel-in-terminal-group infra/deploy.sh '[[ $tag == local-* ]] || compose_detached up -d cloudflared' '[[ $tag == local-* ]] || compose up -d cloudflared' 'neither restores nor stops the tunnel start on a signal that lands after readiness'
+mutant A6-N12-migration-status-unmapped infra/deploy.sh 'prisma migrate deploy || stopped_by $?' 'prisma migrate deploy' 'on a signal during the migration, also when it started with SIGINT ignored'
+mutant Q7-pull-status-unmapped infra/deploy.sh 'compose pull api || stopped_by $?' 'compose pull api' 'names SIGINT during the pull'
+mutant Q6-db-start-status-unmapped infra/deploy.sh 'compose up -d --pull "$pull" --wait db || stopped_by $?' 'compose up -d --pull "$pull" --wait db' 'names SIGINT during the database start'
+mutant A11-N20-old-cannot-resolve-line infra/deploy.sh 'fail "compose cannot resolve the values of infra/.env, so nothing is deployed; to see why, run scripts/docker.sh compose -p $project -f infra/compose.prod.yml config --quiet in your own terminal, as its message can quote a value"' 'fail "compose cannot resolve the values of infra/.env, so nothing is deployed"' 'refuses when compose cannot resolve the values'
+mutant Q10-N11-current-not-ignored .gitignore 'infra/.current
+' '' 'keeps infra/.current out of git'
+mutant A2-T4-restore-without-trap infra/deploy.sh 'restore_previous() {
+  trap '"''"' HUP INT TERM
+' 'restore_previous() {
+' 'finishes the restore when a second SIGTERM reaches its process group during it'
+git -C "$W" checkout -q -- .

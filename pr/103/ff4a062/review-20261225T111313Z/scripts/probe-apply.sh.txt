@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+S=<scratch>
+C=$S/clone
+W=$S/trees/edit-probe
+out=$S/logs/patch-robustness.txt
+[[ -d $W ]] || git -C "$C" worktree add -q --detach "$W" HEAD
+ids=(p88-deploy-restore-second-signal p88-deploy-signal-status p88-deploy-traps-after-migration p88-deploy-signal-after-ready p88-deploy-no-lock p88-deploy-padded-key p88-compose-no-ip-range)
+
+edit() {
+  local name=$1 file=$2 from=$3 to=$4
+  git -C "$W" checkout -q --detach ff4a06276e9f185965c0f79ebde5571b3363dad4
+  grep -qF -- "$from" "$W/$file" || { echo "edit $name: line not found" >>"$out"; return; }
+  FROM=$from TO=$to python3 -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); f=os.environ["FROM"]; assert s.count(f)==1, f; open(p,"w").write(s.replace(f, os.environ["TO"]))' "$W/$file"
+  git -C "$W" -c user.name=probe -c user.email=probe@invalid commit -q -am "probe: $name"
+  echo "== edit $name: $file: '$from' -> '$to'" >>"$out"
+  node "$S/bin/probe-apply.mjs" "$C/evals/planted/lib.mjs" "$W" "$C/evals/planted/cases" "${ids[@]}" >>"$out"
+}
+
+: >"$out"
+echo "== no edit (this head)" >>"$out"
+node "$S/bin/probe-apply.mjs" "$C/evals/planted/lib.mjs" "$W" "$C/evals/planted/cases" "${ids[@]}" >>"$out"
+edit s6-line-above infra/deploy.sh 'echo "deploy: $1; restoring $previous" >&2' 'echo "deploy: $1; restoring the previous tag, $previous" >&2'
+edit s6-line-below infra/deploy.sh 'fail "$1; $previous is restored and infra/.current still reads $previous"' 'fail "$1; $previous is restored, and infra/.current still reads $previous"'
+edit n12-line-below infra/deploy.sh 'restore_previous "$tag did not become ready"' 'restore_previous "$tag did not become ready within 120 s"'
+edit t5-line-above infra/deploy.sh 'if ((status == 0)); then' 'if [[ $status == 0 ]]; then'
+edit t5-line-below infra/deploy.sh 'printf '"'"'%s\n'"'"' "$tag" >"$current_file"' 'printf '"'"'%s\n'"'"' "$tag" >"$current_file.new" && mv "$current_file.new" "$current_file"'
+edit t7-migrate-line infra/deploy.sh 'api npx --no-install prisma migrate deploy || stopped_by $?' 'api npx --no-install prisma migrate deploy --schema prisma/schema.prisma || stopped_by $?'
+edit t7-pull-line infra/deploy.sh '[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?' '[[ $pull == never ]] || API_TAG=$tag compose pull --quiet api || stopped_by $?'
+edit n4-line-below infra/deploy.sh 'refuse_published_secrets
+
+previous=' 'refuse_published_secrets
+echo "deploy: $tag" >&2
+
+previous='
+edit n4-lock-message infra/deploy.sh 'flock -n 9 || fail "another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again"' 'flock -n 9 || fail "another infra/deploy.sh runs in this checkout; wait until it ends"'
+edit n21-grep-line infra/deploy.sh 'git -C "$repo" grep -q -F -f - || status=$?' 'git -C "$repo" grep -q -I -F -f - || status=$?'
+edit n9-subnet-line infra/compose.prod.yml '- subnet: 10.88.0.0/24' '- subnet: "10.88.0.0/24"'
+edit n9-gateway-line infra/compose.prod.yml 'gateway: 10.88.0.1' 'gateway: "10.88.0.1"'
+git -C "$W" checkout -q --detach ff4a06276e9f185965c0f79ebde5571b3363dad4
+cat "$out"

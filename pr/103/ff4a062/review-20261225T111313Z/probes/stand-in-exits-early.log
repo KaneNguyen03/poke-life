@@ -1,0 +1,166 @@
+### stand-in-exits-early: node evals/planted/run.mjs --only p88-deploy-restore-second-signal,p88-deploy-signal-status,p88-deploy-traps-after-migration,p88-deploy-signal-after-ready,p88-deploy-no-lock,p88-deploy-padded-key,p88-compose-no-ip-range (in a worktree with:  1 file changed, 1 insertion(+))
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..50718146 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -37,6 +37,7 @@ if [[ $* == *" config --environment" ]]; then
+   [[ -n \${REAL_DOCKER-} ]] && exec "$REAL_DOCKER" "$@"
+   exit 0
+ fi
++exit 7
+ call="$6:\${*: -1}@\${API_TAG:--}"
+ [[ " \${STAND_IN_HANG-} " == *" $call "* ]] && exec sleep 60
+ if [[ " \${STAND_IN_SLOW-} " == *" $call "* ]]; then
+load at start 5.76 (waited 65 s)
+baseline pass (0.8 s): node --test --test-reporter=spec --test-name-pattern="gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1" infra/test/deploy.test.mjs
+baseline pass (0.7 s): node --test --test-reporter=spec --test-name-pattern="refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout" infra/test/deploy.test.mjs
+baseline pass (0.9 s): node --test --test-reporter=spec --test-name-pattern="refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims" infra/test/deploy.test.mjs
+baseline FAIL (20.2 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGINT reaches its process group during it" infra/test/deploy.test.mjs
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGINT reaches its process group during it (20029.230757ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (20035.326076ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20151.056633
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:384:5
+✖ finishes the restore when a second SIGINT reaches its process group during it (20029.230757ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))))
+  
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:393:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+baseline FAIL (20.9 s): node --test --test-reporter=spec --test-name-pattern="neither restores nor stops the tunnel start on a signal that lands after readiness" infra/test/deploy.test.mjs
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (20230.313889ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (<port>.913322ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20662.87441
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:427:3
+✖ neither restores nor stops the tunnel start on a signal that lands after readiness (20230.313889ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(await until(() => callsOf(dir).includes('ready up:cloudflared@-')))
+  
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:433:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 4)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+baseline FAIL (24.3 s): node --test --test-reporter=spec --test-name-pattern="says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does" infra/test/deploy.test.mjs
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (21078.495622ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (21133.845003ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23394.153368
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:409:5
+✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (21078.495622ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-bad')))
+  
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:419:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 3)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+baseline FAIL (20.2 s): node --test --test-reporter=spec --test-name-pattern="restores the previous tag, and says so, on SIGTERM during the migration" infra/test/deploy.test.mjs
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ restores the previous tag, and says so, on SIGTERM during the migration (20070.60316ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (20074.385118ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20168.270004
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:472:3
+✖ restores the previous tag, and says so, on SIGTERM during the migration (20070.60316ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(await until(() => callsOf(dir).includes('ready run:deploy@v9.9.9')))
+  
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:480:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 7)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+CAUGHT   p88-compose-no-ip-range (deploy-script, exit 1, 0.4 s) ✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (236.428952ms)
+CAUGHT   p88-deploy-no-lock (deploy-script, exit 1, 0.7 s) ✖ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (508.704973ms)
+CAUGHT   p88-deploy-padded-key (deploy-script, exit 1, 0.4 s) ✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (205.655964ms)
+BASELINE_FAILS p88-deploy-restore-second-signal: its check fails on the clean tree (output above)
+BASELINE_FAILS p88-deploy-signal-after-ready: its check fails on the clean tree (output above)
+BASELINE_FAILS p88-deploy-signal-status: its check fails on the clean tree (output above)
+BASELINE_FAILS p88-deploy-traps-after-migration: its check fails on the clean tree (output above)
+planted defects (pr): 3/7 caught, 4 problems, 90 s
+problem: p88-deploy-restore-second-signal BASELINE_FAILS its check fails on the clean tree
+problem: p88-deploy-signal-after-ready BASELINE_FAILS its check fails on the clean tree
+problem: p88-deploy-signal-status BASELINE_FAILS its check fails on the clean tree
+problem: p88-deploy-traps-after-migration BASELINE_FAILS its check fails on the clean tree
+exit 1

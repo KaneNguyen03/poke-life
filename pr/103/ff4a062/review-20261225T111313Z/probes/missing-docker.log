@@ -1,0 +1,93 @@
+### missing-docker: node evals/planted/run.mjs --only p88-deploy-restore-second-signal,p88-deploy-signal-status,p88-deploy-traps-after-migration,p88-deploy-signal-after-ready,p88-deploy-no-lock,p88-deploy-padded-key,p88-compose-no-ip-range (in a worktree with: )
+load at start 5.66 (waited 25 s)
+baseline FAIL (0.3 s): node --test --test-reporter=spec --test-name-pattern="gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1" infra/test/deploy.test.mjs
+▶ the production stack keeps the tunnel address its own
+  ✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (115.003198ms)
+✖ the production stack keeps the tunnel address its own (117.784357ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.217348
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:541:3
+✖ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (115.003198ms)
+  Error: Command failed: <tmp>/planted-run-<id>/tree/scripts/docker.sh compose -f <tmp>/planted-run-<id>/tree/infra/compose.prod.yml config --format json
+      at genericNodeError (node:internal/errors:999:15)
+      at wrappedFn (node:internal/errors:544:14)
+      at checkExecSyncError (node:child_process:990:11)
+      at execFileSync (node:child_process:1026:15)
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:543:7)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82 {
+    status: 127,
+    signal: null,
+    output: [ null, '', null ],
+    pid: 1413608,
+    stdout: '',
+    stderr: null
+  }
+
+baseline pass (1.0 s): node --test --test-reporter=spec --test-name-pattern="refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout" infra/test/deploy.test.mjs
+baseline FAIL (0.3 s): node --test --test-reporter=spec --test-name-pattern="refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims" infra/test/deploy.test.mjs
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (106.580401ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (109.931959ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.318828
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:168:3
+✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (106.580401ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: ANTHROPIC_API_KEY is a value published/m. Input:
+  
+  'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed; to see why, run scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml config --quiet in your own terminal, as its message can quote a value\n'
+  
+      at assertRefused (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:114:10)
+      at TestContext.<anonymous> (file://<tmp>/planted-run-<id>/tree/infra/test/deploy.test.mjs:169:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: compose cannot resolve the values of infra/.env, so nothing is deployed; to see why, run scripts/docker.sh compose -p poke-life-rehearsal -f infra/compose.prod.yml config --quiet in your own terminal, as its message can quote a value\n',
+    expected: /^deploy: ANTHROPIC_API_KEY is a value published/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+baseline pass (3.8 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGINT reaches its process group during it" infra/test/deploy.test.mjs
+baseline pass (6.9 s): node --test --test-reporter=spec --test-name-pattern="neither restores nor stops the tunnel start on a signal that lands after readiness" infra/test/deploy.test.mjs
+baseline pass (5.6 s): node --test --test-reporter=spec --test-name-pattern="says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does" infra/test/deploy.test.mjs
+baseline pass (6.1 s): node --test --test-reporter=spec --test-name-pattern="restores the previous tag, and says so, on SIGTERM during the migration" infra/test/deploy.test.mjs
+BASELINE_FAILS p88-compose-no-ip-range: its check fails on the clean tree (output above)
+CAUGHT   p88-deploy-no-lock (deploy-script, exit 1, 4.8 s) ✖ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (2125.339102ms)
+BASELINE_FAILS p88-deploy-padded-key: its check fails on the clean tree (output above)
+CAUGHT   p88-deploy-restore-second-signal (deploy-script, exit 1, 2.8 s) ✖ finishes the restore when a second SIGINT reaches its process group during it (900.488911ms)
+CAUGHT   p88-deploy-signal-after-ready (deploy-script, exit 1, 2.8 s) ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (2124.774702ms)
+CAUGHT   p88-deploy-signal-status (deploy-script, exit 1, 1.1 s) ✖ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (383.41202ms)
+CAUGHT   p88-deploy-traps-after-migration (deploy-script, exit 1, 0.6 s) ✖ restores the previous tag, and says so, on SIGTERM during the migration (199.467647ms)
+planted defects (pr): 5/7 caught, 2 problems, 40 s
+problem: p88-compose-no-ip-range BASELINE_FAILS its check fails on the clean tree
+problem: p88-deploy-padded-key BASELINE_FAILS its check fails on the clean tree
+exit 1

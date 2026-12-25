@@ -1,0 +1,26 @@
+### s6-delay-2000-clean: p88-deploy-restore-second-signal's command in a worktree with:  1 file changed, 1 insertion(+)
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..f6c97177 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -392,6 +392,7 @@ describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach
+       assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+       process.kill(run.group, 'SIGINT');
+       assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
++      await sleep(Number(process.env.PROBE_DELAY_MS));
+       process.kill(run.group, second);
+       const { code, stderr } = await run.exited;
+       assert.equal(code, 1);
+load at start 5.41 (waited 0 s)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ finishes the restore when a second SIGINT reaches its process group during it (2728.640083ms)
+✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (2739.024399ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3100.036427
+exit 0

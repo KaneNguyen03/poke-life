@@ -1,0 +1,14 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const [lib, wt, casesDir, ...ids] = process.argv.slice(2);
+const { applyDefect, resetTree, git } = await import(lib);
+for (const id of ids) {
+  const scratch = mkdtempSync(join(tmpdir(), 'probe-apply-'));
+  const r = applyDefect(wt, readFileSync(join(casesDir, id, 'defect.patch'), 'utf8'), scratch);
+  const diff = r.error ? '' : git(wt, 'diff', '--stat').trim();
+  console.log(`${id}\t${r.method ?? 'STALE'}\t${r.error ?? diff}`);
+  resetTree(wt);
+  rmSync(scratch, { recursive: true, force: true });
+}

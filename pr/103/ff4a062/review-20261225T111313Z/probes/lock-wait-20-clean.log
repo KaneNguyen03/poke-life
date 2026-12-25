@@ -1,0 +1,27 @@
+### lock-wait-20-clean: p88-deploy-no-lock's command in a worktree with:  1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/infra/test/deploy.test.mjs b/infra/test/deploy.test.mjs
+index 3314063f..41d719ac 100644
+--- a/infra/test/deploy.test.mjs
++++ b/infra/test/deploy.test.mjs
+@@ -523,7 +523,7 @@ describe('infra/deploy.sh runs one at a time in a checkout', () => {
+       stdio: 'ignore',
+     });
+     try {
+-      await sleep(300);
++      await sleep(Number(process.env.PROBE_DELAY_MS));
+       const run = deploy(dir, envWith({}));
+       assert.equal(run.status, 1);
+       assert.match(
+load at start 5.08 (waited 0 s)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✔ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (89.058728ms)
+✔ infra/deploy.sh runs one at a time in a checkout (91.430126ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 304.852489
+exit 0

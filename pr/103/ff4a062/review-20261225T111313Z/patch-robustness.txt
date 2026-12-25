@@ -1,0 +1,118 @@
+== no edit (this head)
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit s6-line-above: infra/deploy.sh: 'echo "deploy: $1; restoring $previous" >&2' -> 'echo "deploy: $1; restoring the previous tag, $previous" >&2'
+p88-deploy-restore-second-signal	by its lines, 3 context lines	infra/deploy.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit s6-line-below: infra/deploy.sh: 'fail "$1; $previous is restored and infra/.current still reads $previous"' -> 'fail "$1; $previous is restored, and infra/.current still reads $previous"'
+p88-deploy-restore-second-signal	by its lines, 3 context lines	infra/deploy.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit n12-line-below: infra/deploy.sh: 'restore_previous "$tag did not become ready"' -> 'restore_previous "$tag did not become ready within 120 s"'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	by its lines, 3 context lines	infra/deploy.sh | 3 ---
+ 1 file changed, 3 deletions(-)
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit t5-line-above: infra/deploy.sh: 'if ((status == 0)); then' -> 'if [[ $status == 0 ]]; then'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	by its lines, 3 context lines	infra/deploy.sh | 1 -
+ 1 file changed, 1 deletion(-)
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit t5-line-below: infra/deploy.sh: 'printf '%s\n' "$tag" >"$current_file"' -> 'printf '%s\n' "$tag" >"$current_file.new" && mv "$current_file.new" "$current_file"'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	by its lines, 3 context lines	infra/deploy.sh | 1 -
+ 1 file changed, 1 deletion(-)
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit t7-migrate-line: infra/deploy.sh: 'api npx --no-install prisma migrate deploy || stopped_by $?' -> 'api npx --no-install prisma migrate deploy --schema prisma/schema.prisma || stopped_by $?'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit t7-pull-line: infra/deploy.sh: '[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?' -> '[[ $pull == never ]] || API_TAG=$tag compose pull --quiet api || stopped_by $?'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	STALE	3-way: Applied patch to 'infra/deploy.sh' with conflicts. U infra/deploy.sh; by its lines: infra/deploy.sh: hunk 1 (its lines are gone, or not unique)
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit n4-line-below: infra/deploy.sh: 'refuse_published_secrets
+
+previous=' -> 'refuse_published_secrets
+echo "deploy: $tag" >&2
+
+previous='
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit n4-lock-message: infra/deploy.sh: 'flock -n 9 || fail "another infra/deploy.sh runs in this checkout; wait until it ends, then run this one again"' -> 'flock -n 9 || fail "another infra/deploy.sh runs in this checkout; wait until it ends"'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	STALE	3-way: Applied patch to 'infra/deploy.sh' with conflicts. U infra/deploy.sh; by its lines: infra/deploy.sh: hunk 1 (its lines are gone, or not unique)
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	3-way	
+== edit n21-grep-line: infra/deploy.sh: 'git -C "$repo" grep -q -F -f - || status=$?' -> 'git -C "$repo" grep -q -I -F -f - || status=$?'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	by its lines, 3 context lines	infra/deploy.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+p88-compose-no-ip-range	3-way	
+== edit n9-subnet-line: infra/compose.prod.yml: '- subnet: 10.88.0.0/24' -> '- subnet: "10.88.0.0/24"'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	by its lines, 3 context lines	infra/compose.prod.yml | 1 -
+ 1 file changed, 1 deletion(-)
+== edit n9-gateway-line: infra/compose.prod.yml: 'gateway: 10.88.0.1' -> 'gateway: "10.88.0.1"'
+p88-deploy-restore-second-signal	3-way	
+p88-deploy-signal-status	3-way	
+p88-deploy-traps-after-migration	3-way	
+p88-deploy-signal-after-ready	3-way	
+p88-deploy-no-lock	3-way	
+p88-deploy-padded-key	3-way	
+p88-compose-no-ip-range	by its lines, 3 context lines	infra/compose.prod.yml | 1 -
+ 1 file changed, 1 deletion(-)
+p88-deploy-traps-after-migration	3-way	

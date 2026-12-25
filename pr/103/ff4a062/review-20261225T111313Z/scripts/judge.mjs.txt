@@ -1,0 +1,20 @@
+import { readFileSync } from 'node:fs';
+
+const [caseFile, outFile, exitCode, variant] = process.argv.slice(2);
+const c = JSON.parse(readFileSync(caseFile, 'utf8'));
+const out = readFileSync(outFile, 'utf8');
+const matched = new RegExp(c.check.catches, 'im').test(out);
+const title = /--test-name-pattern="([^"]+)"/.exec(c.check.command)[1];
+const passedLine = out.split('\n').some((l) => l.trim().startsWith(`✔ ${title} (`));
+const ran = /^\S*\s*ℹ tests (\d+)/m.exec(out)?.[1] ?? '?';
+const code = Number(exitCode);
+let verdict;
+if (variant === 'patched')
+  verdict = code === 0 ? 'PASSED_SURVIVED' : matched ? 'FAILED_NAMED' : 'FAILED_OTHERWISE';
+else verdict = code === 0 ? (passedLine ? 'PASS' : 'PASS_NO_TEST') : 'FAIL';
+const reason =
+  out
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => /!==|!=|Error \[|Error:|ESRCH|did not match|The input|AssertionError|false ==/.test(l)) ?? '';
+console.log([verdict, `tests=${ran}`, reason.replace(/\t/g, ' ').slice(0, 160)].join('\t'));

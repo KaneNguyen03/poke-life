@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+set -u
+S=<scratch>
+C=$S/clone
+P=$S/logs/probes
+mkdir -p "$P"
+ALL=p88-deploy-restore-second-signal,p88-deploy-signal-status,p88-deploy-traps-after-migration,p88-deploy-signal-after-ready,p88-deploy-no-lock,p88-deploy-padded-key,p88-compose-no-ip-range
+NOENV=(env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_DEFAULT_FABLE_MODEL -u ANTHROPIC_DEFAULT_OPUS_MODEL -u CLAUDE_CODE_MESSAGING_TOKEN -u ORCA_AGENT_SESSION_SPAWN_TOKEN)
+
+gate() {
+  local w=0 l
+  while :; do
+    l=$(cut -d' ' -f1 /proc/loadavg)
+    awk -v l="$l" 'BEGIN { exit !(l <= 6) }' && break
+    ((w >= 240)) && break
+    sleep 5
+    w=$((w + 5))
+  done
+  echo "load at start $(cut -d' ' -f1 /proc/loadavg) (waited ${w} s)"
+}
+
+tree() {
+  local name=$1
+  [[ -d $S/trees/$name ]] || git -C "$C" worktree add -q --detach "$S/trees/$name" HEAD
+  git -C "$S/trees/$name" checkout -q -- .
+  echo "$S/trees/$name"
+}
+
+edit() {
+  FROM=$2 TO=$3 python3 -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); f=os.environ["FROM"]; assert s.count(f)==1, ("not once", f); open(p,"w").write(s.replace(f, os.environ["TO"]))' "$1"
+}
+
+runner() {
+  local name=$1 dir=$2 only=$3 path=${4:-$PATH}
+  {
+    echo "### $name: node evals/planted/run.mjs --only $only (in a worktree with: $(git -C "$dir" diff --stat | tail -1))"
+    git -C "$dir" diff
+    gate
+    (cd "$dir" && "${NOENV[@]}" PATH="$path" nice -n 10 node evals/planted/run.mjs --only "$only" 2>&1)
+    echo "exit $?"
+  } >"$P/$name.log" 2>&1
+  grep -E '^(CAUGHT|SURVIVED|FAILED_OTHERWISE|STALE|BASELINE_FAILS|TIMED_OUT)|^baseline |^planted defects|^load at start|^exit ' "$P/$name.log" | cut -c1-230
+}
+
+direct() {
+  local name=$1 dir=$2 id=$3
+  local cmd
+  cmd=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).check.command)' "$C/evals/planted/cases/$id/case.json")
+  {
+    echo "### $name: $id's command in a worktree with: $(git -C "$dir" diff --stat | tail -1)"
+    git -C "$dir" diff
+    gate
+    (cd "$dir" && "${NOENV[@]}" FORCE_COLOR=0 NO_COLOR=1 CI=1 nice -n 10 bash -c "$cmd" 2>&1)
+    echo "exit $?"
+  } >"$P/$name.log" 2>&1
+  echo "## $name: $(grep -E '^exit ' "$P/$name.log") $(grep -E '^load at start' "$P/$name.log")"
+  grep -E '✔|✖|!==|ESRCH|Error|did not match|^\+ |^- |^\s+(actual|expected)' "$P/$name.log" | grep -v '^###' | head -12 | cut -c1-200
+}
+
+nopath() {
+  local tool=$1 d=$S/nopath/$tool
+  if [[ ! -d $d ]]; then
+    mkdir -p "$d"
+    for dir in /usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin; do
+      for f in "$dir"/*; do
+        local b=${f##*/}
+        [[ -x $f && ! -d $f && $b != "$tool" && ! -e $d/$b ]] && ln -s "$f" "$d/$b"
+      done
+    done
+  fi
+  echo "$d"
+}
+
+T=$S/clone/infra/test/deploy.test.mjs
+S6='finishes the restore when a second ${second} reaches its process group during it'
+
+case ${1:-all} in
+all | catches)
+  d=$(tree x-rename)
+  edit "$d/infra/test/deploy.test.mjs" "$S6" 'completes the restore when a second ${second} reaches its process group during it'
+  runner rename-s6-test "$d" p88-deploy-restore-second-signal
+
+  d=$(tree x-suffix)
+  edit "$d/infra/test/deploy.test.mjs" "$S6" "$S6, and exits 1"
+  runner suffix-s6-title "$d" p88-deploy-restore-second-signal
+
+  d=$(tree x-syntax)
+  edit "$d/infra/test/deploy.test.mjs" "describe('infra/deploy.sh runs one at a time in a checkout', () => {" "describe('infra/deploy.sh runs one at a time in a checkout', () => {{"
+  runner syntax-error "$d" "$ALL"
+
+  d=$(tree x-otherfail)
+  edit "$d/infra/test/deploy.test.mjs" "  it('keeps infra/.current out of git', () => {" "  it('a test that fails for its own reason', () => {
+    assert.fail('unrelated');
+  });
+
+  it('keeps infra/.current out of git', () => {"
+  runner other-test-fails "$d" "$ALL"
+
+  d=$(tree x-standin)
+  edit "$d/infra/test/deploy.test.mjs" 'call="$6:\${*: -1}@\${API_TAG:--}"' 'exit 7
+call="$6:\${*: -1}@\${API_TAG:--}"'
+  runner stand-in-exits-early "$d" "$ALL"
+  ;;&
+all | tools)
+  for tool in setsid flock script docker; do
+    p=$(nopath "$tool")
+    command -v "$tool" >/dev/null && PATH=$p command -v "$tool" && echo "still found: $tool"
+    runner "missing-$tool" "$S/trees/clean" "$ALL" "$p"
+  done
+  ;;&
+all | timing)
+  d=$(tree x-t5-slow)
+  edit "$d/infra/test/deploy.test.mjs" "    assert.ok(callsOf(dir).includes(tunnel));
+    process.kill(run.group, 'SIGINT');" "    assert.ok(callsOf(dir).includes(tunnel));
+    await sleep(Number(process.env.PROBE_DELAY_MS));
+    process.kill(run.group, 'SIGINT');"
+  cp "$d/infra/test/deploy.test.mjs" "$S/trees/x-t5-slow.test.mjs"
+  for delay in 1000 2500; do
+    git -C "$d" checkout -q -- infra/deploy.sh
+    export PROBE_DELAY_MS=$delay; direct "t5-delay-$delay-clean" "$d" p88-deploy-signal-after-ready
+    git -C "$d" apply "$C/evals/planted/cases/p88-deploy-signal-after-ready/defect.patch"
+    export PROBE_DELAY_MS=$delay; direct "t5-delay-$delay-patched" "$d" p88-deploy-signal-after-ready
+  done
+  git -C "$d" checkout -q -- infra/deploy.sh
+
+  d=$(tree x-s6-slow)
+  edit "$d/infra/test/deploy.test.mjs" "      assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
+      process.kill(run.group, second);" "      assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
+      await sleep(Number(process.env.PROBE_DELAY_MS));
+      process.kill(run.group, second);"
+  for delay in 2000 3000; do
+    git -C "$d" checkout -q -- infra/deploy.sh
+    export PROBE_DELAY_MS=$delay; direct "s6-delay-$delay-clean" "$d" p88-deploy-restore-second-signal
+    git -C "$d" apply "$C/evals/planted/cases/p88-deploy-restore-second-signal/defect.patch"
+    export PROBE_DELAY_MS=$delay; direct "s6-delay-$delay-patched" "$d" p88-deploy-restore-second-signal
+  done
+  git -C "$d" checkout -q -- infra/deploy.sh
+
+  d=$(tree x-lock-early)
+  edit "$d/infra/test/deploy.test.mjs" "      await sleep(300);
+      const run = deploy(dir, envWith({}));" "      await sleep(Number(process.env.PROBE_DELAY_MS));
+      const run = deploy(dir, envWith({}));"
+  for delay in 0 20; do
+    export PROBE_DELAY_MS=$delay; direct "lock-wait-$delay-clean" "$d" p88-deploy-no-lock
+  done
+  ;;
+esac

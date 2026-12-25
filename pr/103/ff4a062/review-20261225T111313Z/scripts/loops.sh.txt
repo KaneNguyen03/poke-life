@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -u
+S=<scratch>
+C=$S/clone
+L=$S/logs/loops
+mkdir -p "$L/runs"
+cases=(p88-deploy-restore-second-signal p88-deploy-signal-status p88-deploy-traps-after-migration p88-deploy-signal-after-ready p88-deploy-no-lock p88-deploy-padded-key p88-compose-no-ip-range)
+N=${N:-15}
+spin=()
+
+stop_spinners() {
+  for p in "${spin[@]}"; do kill -CONT "$p" 2>/dev/null; kill "$p" 2>/dev/null; done
+  for p in "${spin[@]}"; do while kill -0 "$p" 2>/dev/null; do sleep 0.2; done; echo "spinner $p stopped" >>"$L/spinners.log"; done
+  spin=()
+}
+trap stop_spinners EXIT
+
+load1() { cut -d' ' -f1 /proc/loadavg; }
+
+gate() {
+  local w=0 l
+  for p in "${spin[@]}"; do kill -STOP "$p"; done
+  while :; do
+    l=$(load1)
+    awk -v l="$l" 'BEGIN { exit !(l <= 6) }' && break
+    ((w >= 240)) && break
+    sleep 5
+    w=$((w + 5))
+  done
+  gate_load=$l gate_wait=$w
+  if ((${#spin[@]})); then
+    for p in "${spin[@]}"; do kill -CONT "$p"; done
+    sleep 1
+  fi
+}
+
+run_one() {
+  local block=$1 i=$2 id=$3 variant=$4 tree cmd out start t0 t1 code
+  if [[ $variant == patched ]]; then tree=$S/trees/$id; else tree=$S/trees/clean; fi
+  cmd=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).check.command)' "$C/evals/planted/cases/$id/case.json")
+  out=$L/runs/$block-$i-$id-$variant.log
+  grep -qP "^$block\t$i\t$id\t$variant\t" "$L/runs.tsv" && return 0
+  gate
+  start=$(load1)
+  t0=$(date +%s.%N)
+  (cd "$tree" && env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_DEFAULT_FABLE_MODEL -u ANTHROPIC_DEFAULT_OPUS_MODEL -u CLAUDE_CODE_MESSAGING_TOKEN -u ORCA_AGENT_SESSION_SPAWN_TOKEN \
+    FORCE_COLOR=0 NO_COLOR=1 CI=1 nice -n 10 bash -c "$cmd") >"$out" 2>&1
+  code=$?
+  t1=$(date +%s.%N)
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%.1f\t%s\n' "$block" "$i" "$id" "$variant" "$gate_wait" "$gate_load" "$start" "$code" \
+    "$(echo "$t1 - $t0" | bc)" "$(node "$S/bin/judge.mjs" "$C/evals/planted/cases/$id/case.json" "$out" "$code" "$variant")" >>"$L/runs.tsv"
+}
+
+block() {
+  local name=$1 i id
+  for ((i = 1; i <= N; i++)); do
+    for id in "${cases[@]}"; do
+      run_one "$name" "$i" "$id" patched
+      run_one "$name" "$i" "$id" clean
+    done
+  done
+}
+
+[[ -f $L/runs.tsv ]] || printf 'block\ti\tcase\tvariant\tgate_wait_s\tgate_load\tstart_load\texit\tseconds\tverdict\ttests\treason\n' >"$L/runs.tsv"
+if [[ ${BLOCK:-quiet} == quiet ]]; then
+echo "quiet block start $(date -u +%FT%TZ)" >>"$L/blocks.log"
+block quiet
+echo "quiet block end $(date -u +%FT%TZ)" >>"$L/blocks.log"
+exit 0
+fi
+for k in 1 2; do
+  nice -n 10 bash -c 'while :; do :; done' &
+  spin+=($!)
+done
+echo "spinners ${spin[*]} started $(date -u +%FT%TZ)" | tee -a "$L/spinners.log" >>"$L/blocks.log"
+echo "loaded block start $(date -u +%FT%TZ)" >>"$L/blocks.log"
+block loaded
+echo "loaded block end $(date -u +%FT%TZ)" >>"$L/blocks.log"
+stop_spinners
+echo "done $(date -u +%FT%TZ)" >>"$L/blocks.log"

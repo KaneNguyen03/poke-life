@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -u
+S=<scratch>
+C=$S/clone
+L=$S/logs/runner-only
+mkdir -p "$L/runs"
+cases=(p88-deploy-restore-second-signal p88-deploy-signal-status p88-deploy-traps-after-migration p88-deploy-signal-after-ready p88-deploy-no-lock p88-deploy-padded-key p88-compose-no-ip-range)
+[[ -f $L/runs.tsv ]] || printf 'i\tcase\tgate_wait_s\tstart_load\texit\tresult_line\tsummary\n' >"$L/runs.tsv"
+for ((i = 1; i <= 5; i++)); do
+  for id in "${cases[@]}"; do
+    grep -qP "^$i\t$id\t" "$L/runs.tsv" && continue
+    w=0
+    while :; do
+      l=$(cut -d' ' -f1 /proc/loadavg)
+      awk -v l="$l" 'BEGIN { exit !(l <= 6) }' && break
+      ((w >= 240)) && break
+      sleep 5
+      w=$((w + 5))
+    done
+    start=$(cut -d' ' -f1 /proc/loadavg)
+    out=$L/runs/$i-$id.log
+    (cd "$C" && env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_DEFAULT_FABLE_MODEL -u ANTHROPIC_DEFAULT_OPUS_MODEL -u CLAUDE_CODE_MESSAGING_TOKEN -u ORCA_AGENT_SESSION_SPAWN_TOKEN \
+      nice -n 10 node evals/planted/run.mjs --only "$id") >"$out" 2>&1
+    code=$?
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$i" "$id" "$w" "$start" "$code" \
+      "$(grep -E "^(CAUGHT|SURVIVED|FAILED_OTHERWISE|STALE|BASELINE_FAILS|TIMED_OUT) +$id" "$out" | cut -c1-90)" \
+      "$(grep -E '^planted defects' "$out")" >>"$L/runs.tsv"
+  done
+done
+echo done >>"$L/runs.tsv.done"
