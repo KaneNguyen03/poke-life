@@ -1,0 +1,49 @@
+=== A1-fixed-wait
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/A1-fixed-wait/scripts/qa/save-log.sh
+<     pause=$((RANDOM * window / 32768))
+>     pause=$window
+=== A2-no-deadline
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/A2-no-deadline/scripts/qa/save-log.sh
+<     if [ "$left" -le 0 ]; then
+>     if false; then
+=== A3-archived-by-folder-name
+diff -r <scratch>/head-qa/scripts/qa/archive-review.sh <scratch>/mut/A3-archived-by-folder-name/scripts/qa/archive-review.sh
+<   if [ "${kept%%$'\n'*}" != "# Review $id on #$pr" ]; then
+>   if false; then
+=== K1-no-fetch-retry
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/K1-no-fetch-retry/scripts/qa/save-log.sh
+<   elif [ "$attempt" -gt 1 ]; then
+<     echo "save-log: qa-logs could not be fetched for attempt $attempt, after a race with another push; trying again" >&2
+<     continue
+=== K2-window-never-doubles
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/K2-window-never-doubles/scripts/qa/save-log.sh
+<     window=$((window * 2 < window_max ? window * 2 : window_max))
+>     window=$window
+=== K3-race-pattern-narrowed
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/K3-race-pattern-narrowed/scripts/qa/save-log.sh
+<   if ! grep -qiE 'fetch first|non-fast-forward|cannot lock ref' <<<"$err"; then
+>   if ! grep -qiE 'fetch first|non-fast-forward' <<<"$err"; then
+=== K4-first-line-id-dropped
+diff -r <scratch>/head-qa/scripts/qa/archive-review.sh <scratch>/mut/K4-first-line-id-dropped/scripts/qa/archive-review.sh
+<   if [ "${kept%%$'\n'*}" != "# Review $id on #$pr" ]; then
+>   if [[ "${kept%%$'\n'*}" != "# Review "* ]]; then
+=== X1-no-cap-at-deadline
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/X1-no-cap-at-deadline/scripts/qa/save-log.sh
+<     [ "$pause" -le "$left" ] || pause=$left
+> 
+=== X2-race-pattern-no-nonff
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/X2-race-pattern-no-nonff/scripts/qa/save-log.sh
+<   if ! grep -qiE 'fetch first|non-fast-forward|cannot lock ref' <<<"$err"; then
+>   if ! grep -qiE 'fetch first|cannot lock ref' <<<"$err"; then
+=== X3-tip-not-used
+diff -r <scratch>/head-qa/scripts/qa/archive-review.sh <scratch>/mut/X3-tip-not-used/scripts/qa/archive-review.sh
+<   kept="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$dest/review.md?ref=$tip" 2>/dev/null)"; then
+>   kept="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$dest/review.md" 2>/dev/null)"; then
+=== X4-race-ms-unchecked
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/X4-race-ms-unchecked/scripts/qa/save-log.sh
+< [[ "$race" =~ ^(0|[1-9][0-9]{0,8})( (0|[1-9][0-9]{0,8})){2}$ ]] || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of milliseconds; nothing was saved" >&2; exit 1; }
+> true || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of milliseconds; nothing was saved" >&2; exit 1; }
+=== X5-window-quadruples
+diff -r <scratch>/head-qa/scripts/qa/save-log.sh <scratch>/mut/X5-window-quadruples/scripts/qa/save-log.sh
+<     window=$((window * 2 < window_max ? window * 2 : window_max))
+>     window=$((window * 4 < window_max ? window * 4 : window_max))

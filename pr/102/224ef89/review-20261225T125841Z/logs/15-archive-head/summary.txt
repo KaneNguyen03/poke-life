@@ -1,0 +1,34 @@
+A1-not-archived-saves: exit 0; qa-logs moved; gh calls 8 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;api repos/o/r/pulls/11/reviews;api --paginate repos/o/r/issues/11/comments;run list --repo o/r --commit <sha> --json databaseId;run view 41 --repo o/r --js)
+    | saved: pr/11/1234567/review-20261129T020000Z
+    | commit: <sha>
+    | url: https://github.com/o/r/tree/<sha>/pr/11/1234567/review-20261129T020000Z
+A2-archived-already: exit 0; qa-logs unchanged; gh calls 3 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;)
+    | url: https://github.com/o/r/tree/<sha>/pr/11/1234567/review-20261129T020000Z (review 21 on #11 is archived already)
+A3-folder-holds-another-review: exit 1; qa-logs unchanged; gh calls 3 (api repos/o/r/pulls/11/reviews/22;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;)
+    | archive-review: pr/11/1234567/review-20261129T020000Z in qa-logs holds another review, not review 22 on #11; nothing was saved
+A4-branch-404-other-bytes: exit 1; qa-logs unchanged; gh calls 7 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/pulls/11/reviews;api --paginate repos/o/r/issues/11/comments;run list --repo o/r --commit <sha> --json databaseId;run view 41 --repo o/r --json databaseId,name,conclusion,url,jobs;run view 41 --repo o/r --log;)
+    | save-log: pr/11/1234567/review-20261129T020000Z already exists in qa-logs with other content; logs are never overwritten
+A4b-branch-404-same-bytes: exit 0; qa-logs unchanged; gh calls 7 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/pulls/11/reviews;api --paginate repos/o/r/issues/11/comments;run list --repo o/r --commit <sha> --json databaseId;run view 41 --repo o/r --json databaseId,name,conclusion,url,jobs;run view 41 --repo o/r --log;)
+    | save-log: pr/11/1234567/review-20261129T020000Z is in qa-logs already, byte for byte as scanned
+    | saved: pr/11/1234567/review-20261129T020000Z
+    | commit: <sha>
+    | url: https://github.com/o/r/tree/<sha>/pr/11/1234567/review-20261129T020000Z
+A5-contents-500: exit 1; qa-logs unchanged; gh calls 8 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;api repos/o/r/pulls/11/reviews;api --paginate repos/o/r/issues/11/comments;run list --repo o/r --commit <sha> --json databaseId;run view 41 --repo o/r --js)
+    | save-log: pr/11/1234567/review-20261129T020000Z already exists in qa-logs with other content; logs are never overwritten
+A6-contents-rate-limit: exit 1; qa-logs unchanged; gh calls 8 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;api repos/o/r/pulls/11/reviews;api --paginate repos/o/r/issues/11/comments;run list --repo o/r --commit <sha> --json databaseId;run view 41 --repo o/r --js)
+    | save-log: pr/11/1234567/review-20261129T020000Z already exists in qa-logs with other content; logs are never overwritten
+A7-contents-answers-nothing: exit 1; qa-logs unchanged; gh calls 3 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;)
+    | archive-review: pr/11/1234567/review-20261129T020000Z in qa-logs holds another review, not review 21 on #11; nothing was saved
+A8-github-down-after-review-read: exit 1; qa-logs unchanged; gh calls 3 (api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/pulls/11/reviews;)
+    | gh: Server Error (HTTP 500)
+A9-archive-pr-tree-unreadable: exit 0; qa-logs unchanged; gh calls 5 (api repos/o/r/git/trees/qa-logs?recursive=1;api --paginate repos/o/r/pulls/11/reviews;api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;)
+    | url: https://github.com/o/r/tree/<sha>/pr/11/1234567/review-20261129T020000Z (review 21 on #11 is archived already)
+    | archive-pr: 1 saved, 0 kept already, 0 withheld, 0 skipped
+A10-archive-pr-two-reviews-same-second-tree-unreadable: exit 0; qa-logs unchanged; gh calls 8 (api repos/o/r/git/trees/qa-logs?recursive=1;api --paginate repos/o/r/pulls/11/reviews;api repos/o/r/pulls/11/reviews/21;api repos/o/r/commits/qa-logs;api repos/o/r/contents/pr/11/1234567/review-20261129T020000Z/review.md?ref=<sha>;api repos/o/r/pulls/11/reviews/22;api repos/o/r/commits/qa-logs;api r)
+    | url: https://github.com/o/r/tree/<sha>/pr/11/1234567/review-20261129T020000Z (review 21 on #11 is archived already)
+    | ::warning::archive-pr: review 22 on #11 skipped (exit 1), tried again on the next run: archive-review: pr/11/1234567/review-20261129T020000Z in qa-logs holds another review, not review 22 on #11; nothing was saved 
+    | archive-pr: 1 saved, 0 kept already, 0 withheld, 1 skipped
+A11-archive-pr-two-reviews-same-second-tree-read: exit 0; qa-logs unchanged; gh calls 2 (api repos/o/r/git/trees/qa-logs?recursive=1;api --paginate repos/o/r/pulls/11/reviews;)
+    | kept already: pr/11/1234567/review-20261129T020000Z
+    | kept already: pr/11/1234567/review-20261129T020000Z
+    | archive-pr: 0 saved, 2 kept already, 0 withheld, 0 skipped

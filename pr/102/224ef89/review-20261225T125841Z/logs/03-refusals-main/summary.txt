@@ -1,0 +1,108 @@
+c01-layout exit 2
+    save-log: 'random/place' does not follow the layout (see the header of this script)
+c02-dotdot exit 2
+    save-log: 'pr/1/abcdef0/review-20261129T000000Z/../../x' does not follow the layout (see the header of this script)
+c03-replace-other exit 2
+    save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten
+c04-replace-log exit 2
+    save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten
+c05-nosrc exit 2
+    save-log: <W>/nope does not exist
+c06-trend-folder exit 2
+    save-log: evals/review/trend.md is one file; a folder is never saved there
+c07-envtoken exit 3
+    save-log: <W>/envtok contains the value of $GH_TOKEN; redact it first
+c08-no-gitleaks exit 1
+    save-log: gitleaks is not installed, so nothing can be checked and scanned for secrets; nothing was saved.
+              Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv, node and coreutils, and run again.
+c09-no-node exit 1
+    save-log: node is not installed, so nothing can be checked and scanned for secrets; nothing was saved.
+              Install gitleaks 8.30.1 (https://github.com/gitleaks/gitleaks/releases), iconv, node and coreutils, and run again.
+c10-unreadable exit 1
+    save-log: a file or folder in the source could not be read, so it cannot be scanned; nothing was saved
+c11-secret-file exit 3
+    RuleID:      github-pat
+    File:        out.txt
+    Line:        1
+    Fingerprint: out.txt:github-pat:1
+    
+    save-log: gitleaks found a secret in <W>/secret; nothing was saved
+c12-secret-name exit 3
+    RuleID:      github-pat
+    File:        (file names)
+    Line:        1
+    Fingerprint: (file names):github-pat:1
+    
+    save-log: gitleaks found a secret in <W>/secname; nothing was saved
+c13-secret-message exit 3
+    RuleID:      github-pat
+    File:        (commit message and author)
+    Line:        1
+    Fingerprint: (commit message and author):github-pat:1
+    
+    save-log: gitleaks found a secret in <W>/logs; nothing was saved
+c14-file-not-text exit 3
+    save-log: the file given is not text (NUL bytes); nothing was saved
+c15-gitleaks-abnormal exit 1
+    save-log: gitleaks did not end normally (exit 2); nothing was saved
+c16-attrs-in-folder exit 3
+    warning: in the working copy of 'pr/1/abcdef0/review-20261129T000010Z/a.txt', CRLF will be replaced by LF the next time Git touches it
+    save-log: the commit to be pushed is not what the scan read (its files); nothing was saved
+c17-ignore-in-folder exit 3
+    save-log: the commit to be pushed is not what the scan read (its files); nothing was saved
+c18-first-save exit 0
+    saved: pr/1/abcdef0/review-20261129T000012Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/1/abcdef0/review-20261129T000012Z
+c19-other-content exit 1
+    save-log: pr/1/abcdef0/review-20261129T000012Z already exists in qa-logs with other content; logs are never overwritten
+c20-same-bytes exit 0
+    save-log: pr/1/abcdef0/review-20261129T000012Z is in qa-logs already, byte for byte as scanned
+    saved: pr/1/abcdef0/review-20261129T000012Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/1/abcdef0/review-20261129T000012Z
+c21-race-ms-letters exit 0
+    saved: pr/1/abcdef0/review-20261129T000013Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/1/abcdef0/review-20261129T000013Z
+c22-race-ms-with-bad-path exit 2
+    save-log: 'random/place' does not follow the layout (see the header of this script)
+p01-push-not-a-race exit 1
+    save-log: push rejected (attempt 1): remote: error: denied by a policy of this remote         To <W>/b2.git  ! [remote rejected] <sha> -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<W>/b2.git'
+    save-log: not a race with another push; giving up
+p02-not-asked-after-push exit 1
+    save-log: pushed <sha>, but the remote could not be asked whether qa-logs holds it; run the same save again to find out
+p03-not-held-after-push exit 1
+    save-log: the remote's qa-logs does not hold the commit that was pushed; it may not be saved
+r01-race-unrelated exit 0
+    save-log: push rejected (attempt 1): To <W>/r1.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r1.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    saved: pr/1/abcdef0/review-20261129T000030Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/1/abcdef0/review-20261129T000030Z
+r02-race-same-dest-same-bytes exit 0
+    save-log: push rejected (attempt 1): To <W>/r2.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r2.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    save-log: nothing changed in pr/1/abcdef0/review-20261129T000031Z
+r03-race-same-dest-other-bytes exit 1
+    save-log: push rejected (attempt 1): To <W>/r3.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r3.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    save-log: pr/1/abcdef0/review-20261129T000032Z already exists in qa-logs with other content; logs are never overwritten
+r04-race-same-dest-subset exit 0
+    save-log: push rejected (attempt 1): To <W>/r4.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r4.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    saved: pr/1/abcdef0/review-20261129T000033Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/1/abcdef0/review-20261129T000033Z
+r05-race-root-gitattributes exit 3
+    save-log: push rejected (attempt 1): To <W>/r5.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r5.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    warning: in the working copy of 'pr/1/abcdef0/review-20261129T000034Z/a.txt', CRLF will be replaced by LF the next time Git touches it
+    save-log: the commit to be pushed is not what the scan read (its files); nothing was saved
+r06-race-root-gitignore exit 3
+    save-log: push rejected (attempt 1): To <W>/r6.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r6.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    save-log: the commit to be pushed is not what the scan read (its files); nothing was saved
+r07-race-then-not-a-race exit 1
+    save-log: push rejected (attempt 1): To <W>/r7.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r7.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    save-log: push rejected (attempt 2): remote: error: denied by a policy of this remote         To <W>/r7.git  ! [remote rejected] <sha> -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<W>/r7.git'
+    save-log: not a race with another push; giving up
+r08-race-then-secret-env exit 0
+    save-log: push rejected (attempt 1): To <W>/r8.git  ! [rejected]        <sha> -> qa-logs (fetch first) error: failed to push some refs to '<W>/r8.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused
+    saved: pr/1/abcdef0/review-20261129T000037Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/1/abcdef0/review-20261129T000037Z
