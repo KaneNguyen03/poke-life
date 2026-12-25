@@ -225,7 +225,9 @@ for ((attempt = 1; ; attempt++)); do
     fi
     pause=$((RANDOM * window / 32768))
     [ "$pause" -le "$left" ] || pause=$left
-    sleep "$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+    pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+    echo "save-log: trying again in $pause s" >&2
+    sleep "$pause"
     window=$((window * 2 < window_max ? window * 2 : window_max))
   fi
   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
