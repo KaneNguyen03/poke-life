@@ -1,0 +1,37 @@
+(scratch clone at dfefdef6; throwaway infra/.env without SENTRY_DSN; infra/.current local-qa101r4)
+ Container poke-life-rehearsal-db-1 Healthy 
+
+--- infra/backup.sh as at 44044b0c (before this commit): the endpoint answers 200
+$ infra/backup-before.sh   (POKE_BACKUP_DIR, POKE_R2_CREDENTIALS and CURL_CA_BUNDLE set to the scratch folder's)
+exit=0
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+  backup: copied poke-life-rehearsal-<time>.dump off the host
+stderr:
+endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=200;
+redirect target: 0 requests
+backup folder: -rw------- poke-life-rehearsal-<time>.dump;
+
+--- infra/backup.sh of this commit: the endpoint answers 200
+$ infra/backup.sh   (POKE_BACKUP_DIR, POKE_R2_CREDENTIALS and CURL_CA_BUNDLE set to the scratch folder's)
+exit=0
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+  backup: copied poke-life-rehearsal-<time>.dump off the host
+stderr:
+endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=200;
+redirect target: 0 requests
+backup folder: -rw------- poke-life-rehearsal-<time>.dump;
+
+--- infra/backup.sh of this commit: the endpoint answers 307
+$ infra/backup.sh   (POKE_BACKUP_DIR, POKE_R2_CREDENTIALS and CURL_CA_BUNDLE set to the scratch folder's)
+exit=1
+stdout:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump (2351 bytes)
+stderr:
+  backup: wrote <scratch>/backups/poke-life-rehearsal-<time>.dump, but made no off-host copy: the endpoint answered HTTP 307
+endpoint: PUT /poke-backup-rehearsal/poke-life-rehearsal/poke-life-rehearsal-<time>.dump bytes=2351 authorization=present answered=307;
+redirect target: 0 requests
+backup folder: -rw------- poke-life-rehearsal-<time>.dump;
+
+git status of the clone after: ''
