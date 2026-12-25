@@ -1,0 +1,80 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const [clone] = process.argv.slice(2);
+const PUBLISHED_FILE = 'apps/api/src/modules/config/config.test.ts';
+const t = [`reads the published JWT_SECRET from ${PUBLISHED_FILE}`];
+for (const name of ['JWT_SECRET', 'POSTGRES_PASSWORD', 'TUNNEL_TOKEN', 'ANTHROPIC_API_KEY'])
+  t.push(`refuses ${name} set to a published value, names it, never prints it, starts nothing`);
+for (const form of ['double quotes', 'single quotes', 'export and an inline comment', 'a colon, as YAML writes it', 'double quotes and an inline comment', 'two variables put together'])
+  t.push(`refuses the published value written with ${form}, as compose reads it`);
+t.push(
+  'refuses the published value exported in the environment over a random one in .env',
+  'refuses when it cannot search the tracked files',
+  'refuses when compose cannot resolve the values',
+  'refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims',
+  'keeps the error of compose, which can quote a value, off the output',
+  'accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker',
+  'matches a value as text, not as a pattern',
+);
+for (const signal of ['SIGHUP', 'SIGTERM', 'SIGINT'])
+  t.push(`restores the previous tag on ${signal} to its process group, and says so`);
+t.push(
+  'restores the previous tag when the terminal of the shell that runs it hangs up',
+  'refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel',
+  'rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off',
+  'restores the previous tag when the new one never becomes ready, and exits 1',
+  'exits non-zero, and infra/.current keeps the previous tag, when the restore fails too',
+  'restores nothing and writes nothing when the first deploy never becomes ready',
+);
+for (const step of ['the pull', 'the migration'])
+  t.push(`stops at a failed ${step}, before the API restarts, and keeps infra/.current`);
+for (const second of ['SIGINT', 'SIGTERM'])
+  t.push(`finishes the restore when a second ${second} reaches its process group during it`);
+for (const i of [false, true])
+  t.push(`says a single SIGINT interrupted it when compose answers the signal itself and exits 130${i ? ', also when it started with SIGINT ignored, as a background job of a script does' : ''}`);
+t.push('neither restores nor stops the tunnel start on a signal that lands after readiness');
+for (const i of [false, true])
+  t.push(`restores the previous tag, and says so, on a signal during the migration${i ? ', also when it started with SIGINT ignored' : ''}`);
+t.push('restores the previous tag, and says so, on SIGTERM during the migration');
+for (const step of ['the pull', 'the database start'])
+  t.push(`names SIGINT during ${step}, and restores the previous tag, also when it started with SIGINT ignored`);
+t.push(
+  'refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout',
+  'gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1',
+  'keeps infra/.current out of git',
+);
+
+const src = readFileSync(join(clone, 'infra/test/deploy.test.mjs'), 'utf8');
+const itCount = [...src.matchAll(/^\s*it\(/gm)].length;
+console.log(`titles listed: ${t.length} (it( calls in the file: ${itCount}, some in loops)`);
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+console.log('\nEach title used as its own pattern, as it is (Node matches anywhere):');
+for (const title of t) {
+  let re;
+  try {
+    re = new RegExp(title);
+  } catch (e) {
+    console.log(`  INVALID  ${title}`);
+    continue;
+  }
+  const hits = t.filter((x) => re.test(x));
+  if (hits.length !== 1 || hits[0] !== title)
+    console.log(`  selects ${hits.length}${hits.includes(title) ? '' : ' (not itself)'}: ${title}\n           -> ${hits.join(' | ') || '(none)'}`);
+}
+for (const title of t) {
+  const hits = t.filter((x) => new RegExp(`^${esc(title)}$`).test(x));
+  if (hits.length !== 1) console.log(`  anchored+escaped selects ${hits.length}: ${title}`);
+}
+
+console.log('\nThe seven cases:');
+const dir = join(clone, 'evals/planted/cases');
+for (const id of readdirSync(dir).filter((d) => d.startsWith('p88-')).sort()) {
+  const c = JSON.parse(readFileSync(join(dir, id, 'case.json'), 'utf8'));
+  const pattern = /--test-name-pattern="([^"]+)"/.exec(c.check.command)[1];
+  const asIs = t.includes(pattern);
+  const catchesEscaped = c.check.catches === `^\\s*✖ ${esc(pattern)} \\(`;
+  const hits = t.filter((x) => new RegExp(pattern).test(x)).length;
+  console.log(`  ${id}: pattern is a title as it is: ${asIs}; catches = ^\\s*✖ <escaped title> \\(: ${catchesEscaped}; pattern selects ${hits} of ${t.length}`);
+}

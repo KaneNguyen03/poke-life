@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -u
+S=<scratch>
+out=$S/out/checks/item2-pattern-runs.txt
+: >"$out"
+probe() {
+  local name=$1 pattern=$2 w=0 l
+  while :; do
+    l=$(cut -d' ' -f1 /proc/loadavg)
+    awk -v l="$l" 'BEGIN { exit !(l <= 7) }' && break
+    ((w >= 300)) && break
+    sleep 5
+    w=$((w + 5))
+  done
+  {
+    echo "## $name (load at start $(cut -d' ' -f1 /proc/loadavg), waited ${w} s)"
+    echo "\$ node --test --test-reporter=spec --test-name-pattern=\"$pattern\" infra/test/deploy.test.mjs"
+    (cd "$S/clone" && env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_DEFAULT_FABLE_MODEL -u ANTHROPIC_DEFAULT_OPUS_MODEL -u CLAUDE_CODE_MESSAGING_TOKEN -u ORCA_AGENT_SESSION_SPAWN_TOKEN \
+      FORCE_COLOR=0 NO_COLOR=1 CI=1 nice -n 10 node --test --test-reporter=spec --test-name-pattern="$pattern" infra/test/deploy.test.mjs >"$S/probe.out" 2>&1)
+    echo "exit $?"
+    grep -E '^\s*[✔✖] |ℹ tests' "$S/probe.out" | grep -v 'infra/deploy.sh\|the production stack' | sed 's/([0-9.]*ms)//'
+    echo
+  } >>"$out"
+}
+probe "short title of :408, as it is" 'says a single SIGINT interrupted it when compose answers the signal itself and exits 130'
+probe "short title of :408, anchored" '^says a single SIGINT interrupted it when compose answers the signal itself and exits 130$'
+probe ":294's title, as it is" 'rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off'
+probe ":294's title, anchored as the README says" '^rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off$'
+probe ":294's title, its * escaped" 'rehearses a local-\* tag under its own project, pulling nothing and leaving the tunnel off'
+cat "$out"
