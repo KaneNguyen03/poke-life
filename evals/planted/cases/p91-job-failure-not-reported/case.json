@@ -1,0 +1,14 @@
+{
+  "id": "p91-job-failure-not-reported",
+  "source": {
+    "pr": 91,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6491080138",
+    "finding": "N5: nothing tells Kane when a job fails; there is no OnFailure=, and the uptime check watches the site only"
+  },
+  "defect": "a failed nightly job sends no report to the address SENTRY_DSN names",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it\" infra/test/job.test.mjs",
+    "catches": "^\\s*✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it \\("
+  }
+}
