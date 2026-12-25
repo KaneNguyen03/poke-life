@@ -22,7 +22,18 @@
 # changed. Exit 2: a path outside the layout. Exit 1: try again later or fix the call (the folder
 # exists already with other content, a tool is missing, a file cannot be read or copied for the
 # scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the push
-# failed, the remote could not be asked after the push, or its qa-logs does not hold the commit).
+# failed, or lost a race and no retry landed in 240 s, the remote could not be asked after the push,
+# its qa-logs does not hold the commit, or QA_LOGS_RACE_MS is not three whole numbers).
+# A push that loses a race with another push is made again on the new tip after a random wait drawn
+# from a window that starts at 2 s and doubles up to 8 s, until 240 s after the first try; then
+# exit 1. A retry whose fetch of qa-logs fails waits and tries again the same way. Any other push
+# error ends the save at once. The 240 s are per save. test-logs (10 minutes) makes up to four
+# saves, the run's and one per planted tier, and stops at the first that fails. qa-log (15 minutes)
+# makes one per review not yet kept, then qa-log.md and the trend page, and goes on after a failed
+# review save: against a remote that refuses every push as a race, three such reviews and qa-log.md take
+# more than 960 s and run into its time limit.
+# QA_LOGS_RACE_MS="<deadline> <first window> <largest window>" in milliseconds overrides
+# "240000 2000 8000" (the self-test shortens them).
 # Exit 3, "this content may not be kept": gitleaks flags a kept file, the file names, or the commit
 # message and its author, or does not report one of them as read to its end; the commit read back
 # before the push is not what the scan read; a file holds the value of a token from the environment;
@@ -37,6 +48,9 @@ src="${1:?source directory}"
 dest="${2:?path in qa-logs}"
 msg="${3:-qa-logs: add $dest}"
 replace="${QA_LOGS_REPLACE:-}"
+race="${QA_LOGS_RACE_MS:-240000 2000 8000}"
+[[ "$race" =~ ^(0|[1-9][0-9]{0,8})( (0|[1-9][0-9]{0,8})){2}$ ]] || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of milliseconds; nothing was saved" >&2; exit 1; }
+read -r race_limit window window_max <<<"$race"
 if [ -n "$replace" ] && { [ "$replace" != "$dest" ] || ! [[ "$dest" =~ ^(qa-log\.md|evals/review/trend\.md)$ ]]; }; then
   echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten" >&2
   exit 2
@@ -205,9 +219,26 @@ saved() {
   exit 0
 }
 
-for attempt in 1 2 3 4 5; do
+deadline=$(($(date +%s%3N) + race_limit)) lost=0
+for ((attempt = 1; ; attempt++)); do
+  if [ "$attempt" -gt 1 ]; then
+    left=$((deadline - $(date +%s%3N)))
+    if [ "$left" -le 0 ]; then
+      echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+      exit 1
+    fi
+    pause=$((RANDOM * window / 32768))
+    [ "$pause" -le "$left" ] || pause=$left
+    pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+    echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
+    sleep "$pause"
+    window=$((window * 2 < window_max ? window * 2 : window_max))
+  fi
   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
     tgit checkout -q -B qa-logs FETCH_HEAD
+  elif [ "$attempt" -gt 1 ]; then
+    echo "save-log: qa-logs could not be fetched for attempt $attempt, after a race with another push; trying again" >&2
+    continue
   else
     tgit checkout -q --orphan qa-logs
     printf '%s' "$readme" > "$tmp/README.md"
@@ -253,12 +284,10 @@ for attempt in 1 2 3 4 5; do
     saved "$sha"
   fi
   echo "save-log: push rejected (attempt $attempt): $(printf '%s' "$err" | tr '\n' ' ' | cut -c1-300)" >&2
-  if ! printf '%s' "$err" | grep -qiE 'fetch first|non-fast-forward|cannot lock ref'; then
+  if ! grep -qiE 'fetch first|non-fast-forward|cannot lock ref' <<<"$err"; then
     echo "save-log: not a race with another push; giving up" >&2
     exit 1
   fi
+  lost=$((lost + 1))
   rm -rf "${tmp:?}/$dest"
-  sleep $((attempt * 2))
 done
-echo "save-log: could not push after 5 attempts" >&2
-exit 1
