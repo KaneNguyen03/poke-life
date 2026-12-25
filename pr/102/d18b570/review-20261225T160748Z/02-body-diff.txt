@@ -1,0 +1,14 @@
+10c10
+< - `docs/quality/README.md`: the post-push fetch's own waits; an exit-1 row that names every way `save-log.sh` ends with 1; what `archive-review.sh` answers.
+---
+> - `docs/quality/README.md`: the post-push fetch's own waits; an exit-1 row that names every check that ends `save-log.sh` with 1; what `archive-review.sh` answers.
+18,19c18,19
+< - **The 240 s are per save, and two jobs make several.** `test-logs` (10 min) makes up to four, the run's and one per planted tier, and stops at the first that fails: a remote that refuses every push ends it after one save, in about 4 min. `qa-log` (15 min) makes one per review not yet kept, then `qa-log.md` and the trend page, and goes on after a failed review save. Against a remote that refuses every push, three such reviews and `qa-log.md` take more than 960 s, and the job runs into its limit; `main`'s saves end in about 2 min. This pull request adds no budget shared across saves.
+< - What such a `qa-log` run leaves unsaved, the next merge's run saves: it archives every review not yet kept and rebuilds both pages. That is not true of `test-logs`: an attempt whose archive failed stays out of `qa-logs` until its `test-logs` run is re-run or `archive-ci-run.sh` is run by hand.
+---
+> - **The 240 s are per save, and two jobs make several.** `test-logs` (10 min) makes up to four, the run's and one per planted tier, and stops at the first that fails: a remote that refuses every push as a race ends it after one save, in about 4 min. `qa-log` (15 min) makes one per review not yet kept, then `qa-log.md` and the trend page, and goes on after a failed review save. Against a remote that refuses every push as a race, three such reviews and `qa-log.md` take more than 960 s, and the job runs into its limit; `main`'s saves end in about 2 min. This pull request adds no budget shared across saves.
+> - What such a `qa-log` run leaves unsaved, the next merge's run saves: it archives every review not yet kept and rebuilds both pages. That is not true of `test-logs`: what a failed archive did not save stays out of `qa-logs` (the whole attempt when the run's own save failed, a planted tier's scored results when a later save failed) until its `test-logs` run is re-run or `archive-ci-run.sh` is run by hand.
+29a30
+> - Closing round at `d18b570`, wording only: [verification comment](https://github.com/KaneNguyen03/poke-life/pull/102#issuecomment-8070333049).
+36a38
+> 

@@ -1,0 +1,28 @@
+## Review comments
+#### Inline Comments
+<ol>
+<li><a href="<coderabbit-link>">Check the run-list read before saving the archive.</a><!-- actionable-inline:dc042251c94c6c126858481e7cb823020310e5dbb1992238560c513def7e79f3 --></li>
+</ol>
+- **Source mode**: Auto
+- **Repository**: [KaneNguyen03/poke-life](<https://github.com/KaneNguyen03/poke-life>)
+- **Branch**: [KaneNguyen03/harness-qa-log-race](<https://github.com/KaneNguyen03/poke-life/tree/KaneNguyen03%2Fharness-qa-log-race>)
+- **File**: [.coderabbit.yaml](<https://github.com/KaneNguyen03/poke-life/blob/d18b570b590c7fd16808e4c3317c1cc263cc6e69/.coderabbit.yaml>)
+- **Commit**: [d18b570](<https://github.com/KaneNguyen03/poke-life/commit/d18b570b590c7fd16808e4c3317c1cc263cc6e69>)
+- **Layers**: Repository YAML
+- **Review profile**: CHILL
+- **Plan**: Advanced
+- **Run ID**: `424fd010-4df8-4faa-8bc4-af7d6592f7a4`
+Reviewing files that changed from the base of the PR and between 388ed050e457c8b845765e04c5241ee4759b7fc7 and d18b570b590c7fd16808e4c3317c1cc263cc6e69.
+* `docs/quality/README.md`
+* `scripts/qa/save-log.sh`
+* scripts/qa/save-log.sh
+**Included review availability:** This review used your included allowance. Your plan provides up to 1 included review per hour; 0 remain after this review.
+=== docs/quality/README.md:38
+** Minor** · **Functional Correctness** · **Quick win**
+**Check the run-list read before saving the archive.**
+In `archive-review.sh:48`, `gh run list` runs inside `for run in $(...)`. If it fails without output, the loop is skipped without triggering `set -e`, and the script proceeds to `save-log.sh`. This can save an archive without `ci-runs.txt` or run logs, contrary to the guarantee here.
+The first archive of every review takes this fallback path. Subsequent `archive-pr.sh` runs skip the existing folder, so a transient failure leaves missing evidence that is not automatically recovered.
+Capture the run list in a separate assignment and check its exit status before entering the loop; exit 1 without saving if that read fails.
+[typographical] ~37-~37: Do not use a colon (:) before a series that is introduced by a preposition (‘before’). Remove the colon or add a noun or a noun phrase after the preposition.
+Context: ... an error, a rate limit), it goes on as before: it reads the rest from GitHub, and ends...
+(RP_COLON)
