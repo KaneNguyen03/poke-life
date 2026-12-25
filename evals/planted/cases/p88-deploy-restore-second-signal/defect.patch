@@ -1,0 +1,13 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a6fa8629bf6ab1b554550c74b554da36..03687589947f8deb545d5d196def3ece8a041bd6 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -54,7 +54,7 @@ restore_previous() {
+   trap '' HUP INT TERM
+   [[ -n $previous ]] || fail "$1, and infra/.current names no tag to restore"
+   echo "deploy: $1; restoring $previous" >&2 || exec >/dev/null 2>&1
+-  API_TAG=$previous compose_detached up -d --pull "$pull" --wait --wait-timeout 120 api
++  API_TAG=$previous compose up -d --pull "$pull" --wait --wait-timeout 120 api
+   fail "$1; $previous is restored and infra/.current still reads $previous"
+ }
+ 

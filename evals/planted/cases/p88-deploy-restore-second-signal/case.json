@@ -1,0 +1,14 @@
+{
+  "id": "p88-deploy-restore-second-signal",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6487336208",
+    "finding": "S6: a second Ctrl-C or SIGTERM during the restore kills the restore's compose, so the unready tag keeps running"
+  },
+  "defect": "the restore of the previous tag runs its compose in the terminal's process group, not under setsid --wait, so a second SIGINT during the restore stops it: the script exits 130 and the unready tag keeps running",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"finishes the restore when a second SIGINT reaches its process group during it\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ finishes the restore when a second SIGINT reaches its process group during it \\("
+  }
+}
