@@ -1,0 +1,91 @@
+load 2.62
+▶ infra/deploy.sh refuses a secret the repository publishes
+  ✔ reads the published JWT_SECRET from apps/api/src/modules/config/config.test.ts (1.44876ms)
+  ✔ refuses JWT_SECRET set to a published value, names it, never prints it, starts nothing (193.127043ms)
+  ✔ refuses POSTGRES_PASSWORD set to a published value, names it, never prints it, starts nothing (243.422623ms)
+  ✔ refuses TUNNEL_TOKEN set to a published value, names it, never prints it, starts nothing (278.623169ms)
+  ✔ refuses ANTHROPIC_API_KEY set to a published value, names it, never prints it, starts nothing (305.754518ms)
+  ✔ refuses the published value written with double quotes, as compose reads it (234.795466ms)
+  ✔ refuses the published value written with single quotes, as compose reads it (607.463318ms)
+  ✔ refuses the published value written with export and an inline comment, as compose reads it (206.373878ms)
+  ✔ refuses the published value written with a colon, as YAML writes it, as compose reads it (236.193506ms)
+  ✔ refuses the published value written with double quotes and an inline comment, as compose reads it (271.297572ms)
+  ✔ refuses the published value written with two variables put together, as compose reads it (237.030905ms)
+  ✔ refuses the published value exported in the environment over a random one in .env (224.977311ms)
+  ✔ refuses when it cannot search the tracked files (331.213548ms)
+  ✔ refuses when compose cannot resolve the values (41.443264ms)
+  ✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (365.871734ms)
+  ✔ keeps the error of compose, which can quote a value, off the output (44.019903ms)
+  ✔ accepts random secrets and an empty ANTHROPIC_API_KEY, and goes on to Docker (266.287853ms)
+  ✔ matches a value as text, not as a pattern (245.678783ms)
+✖ infra/deploy.sh refuses a secret the repository publishes (4340.336431ms)
+▶ infra/deploy.sh rolls back when it is interrupted during the wait
+  ✔ restores the previous tag on SIGHUP to its process group, and says so (329.883269ms)
+  ✔ restores the previous tag on SIGTERM to its process group, and says so (279.282529ms)
+  ✔ restores the previous tag on SIGINT to its process group, and says so (273.656932ms)
+  ✔ restores the previous tag when the terminal of the shell that runs it hangs up (318.763754ms)
+✔ infra/deploy.sh rolls back when it is interrupted during the wait (1202.374081ms)
+▶ infra/deploy.sh runs a deploy and a rollback in order
+  ✔ refuses first, then pulls, starts the database, migrates, starts the API and waits, then the tunnel (50.2273ms)
+  ✔ rehearses a local-* tag under its own project, pulling nothing and leaving the tunnel off (48.641221ms)
+  ✔ restores the previous tag when the new one never becomes ready, and exits 1 (45.652382ms)
+  ✔ exits non-zero, and infra/.current keeps the previous tag, when the restore fails too (46.639341ms)
+  ✔ restores nothing and writes nothing when the first deploy never becomes ready (46.311262ms)
+  ✔ stops at a failed the pull, before the API restarts, and keeps infra/.current (39.561264ms)
+  ✔ stops at a failed the migration, before the API restarts, and keeps infra/.current (46.512021ms)
+✔ infra/deploy.sh runs a deploy and a rollback in order (324.468911ms)
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✔ finishes the restore when a second SIGINT reaches its process group during it (2614.993319ms)
+  ✔ finishes the restore when a second SIGTERM reaches its process group during it (2616.698118ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130 (125.15099ms)
+  ✔ says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does (126.45783ms)
+  ✔ neither restores nor stops the tunnel start on a signal that lands after readiness (1592.062926ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration (197.545761ms)
+  ✔ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (206.789958ms)
+  ✔ restores the previous tag, and says so, on SIGTERM during the migration (195.717762ms)
+  ✔ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (192.045443ms)
+  ✔ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (123.699911ms)
+✔ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (7992.884498ms)
+▶ infra/deploy.sh runs one at a time in a checkout
+  ✔ refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout (373.338091ms)
+✔ infra/deploy.sh runs one at a time in a checkout (373.699651ms)
+▶ the production stack keeps the tunnel address its own
+  ✔ gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1 (212.390996ms)
+  ✔ keeps infra/.current out of git (8.578357ms)
+✔ the production stack keeps the tunnel address its own (222.693191ms)
+ℹ tests 42
+ℹ suites 6
+ℹ pass 41
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14673.022877
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:168:3
+✖ refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims (365.871734ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at assertRefused (file://<path>:113:10)
+      at TestContext.<anonymous> (file://<path>:169:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+real	0m14.730s
+user	0m2.914s
+sys	0m2.714s

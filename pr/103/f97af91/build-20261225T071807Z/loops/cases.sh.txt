@@ -1,0 +1,45 @@
+# sourced: sets ID REVIEW FINDING DEFECT TEST for case $1
+R1=https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6484480026
+R2=https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6487336208
+R3=https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6488111421
+ID=$1
+case $1 in
+  p88-deploy-restore-second-signal)
+    REVIEW=$R2
+    FINDING="S6: a second Ctrl-C or SIGTERM during the restore kills the restore's compose, so the unready tag keeps running"
+    DEFECT="the restore of the previous tag runs its compose in the terminal's process group, not under setsid --wait, so a second SIGINT during the restore stops it: the script exits 130 and the unready tag keeps running"
+    TEST="finishes the restore when a second SIGINT reaches its process group during it" ;;
+  p88-deploy-signal-status)
+    REVIEW=$R2
+    FINDING="N12: on a single SIGINT the script restores but says did not become ready, not interrupted by SIGINT, as compose exits on its own and bash runs no INT trap"
+    DEFECT="the exit status of the API's wait is not mapped to the signal that stopped compose (129, 130, 143), so a SIGINT that compose answers itself, with the script started with SIGINT ignored, restores but says the tag did not become ready"
+    TEST="says a single SIGINT interrupted it when compose answers the signal itself and exits 130, also when it started with SIGINT ignored, as a background job of a script does" ;;
+  p88-deploy-traps-after-migration)
+    REVIEW=$R2
+    FINDING="N16: mutant T7 (traps set only after the migration) survives: no test signals during the migration"
+    DEFECT="the HUP, INT and TERM traps are set after the migration, not before the pull, so a SIGTERM during the migration kills the script with no restore and no line"
+    TEST="restores the previous tag, and says so, on SIGTERM during the migration" ;;
+  p88-deploy-signal-after-ready)
+    REVIEW=$R2
+    FINDING="N16: mutant T5 (no trap '' after readiness) survives: no test signals after readiness"
+    DEFECT="the signals are not ignored once the API is ready, so a SIGINT during the tunnel start restores the previous tag after infra/.current names the new one, and the script exits 1"
+    TEST="neither restores nor stops the tunnel start on a signal that lands after readiness" ;;
+  p88-deploy-no-lock)
+    REVIEW=$R1
+    FINDING="N4: no lock, so two runs race on the containers and on infra/.current"
+    DEFECT="infra/deploy.sh takes no lock on the infra folder, so a second run in the same checkout goes on while another one runs"
+    TEST="refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout" ;;
+  p88-deploy-padded-key)
+    REVIEW=$R3
+    FINDING="N21: ANTHROPIC_API_KEY is trimmed by the API but searched untrimmed, so ANTHROPIC_API_KEY=\"  <published key>  \" passes the refusal"
+    DEFECT="the refusal searches each secret only as compose reads it, not trimmed too, so ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims, deploys"
+    TEST="refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims" ;;
+  p88-compose-no-ip-range)
+    REVIEW=$R1
+    FINDING="N9: the subnet has no ip_range, so while cloudflared is stopped a dynamically addressed container can be given 10.88.0.10"
+    DEFECT="the production network has no ip_range, so a container started while cloudflared is stopped can be given 10.88.0.10, the address the API trusts"
+    TEST="gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1" ;;
+  *) echo "no case $1" >&2; return 2 ;;
+esac
+CHECK="node --test --test-reporter=spec --test-name-pattern=\"$TEST\" infra/test/deploy.test.mjs"
+CATCHES="^\\s*✖ $(printf '%s' "$TEST" | sed -E 's/[][\\.^$*+?(){}|]/\\&/g') \\("

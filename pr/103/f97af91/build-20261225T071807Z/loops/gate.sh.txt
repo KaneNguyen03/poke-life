@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# waits for 1-min load <= 6, at most 240 s; prints the load at start
+end=$((SECONDS+240))
+while :; do
+  l=$(cut -d' ' -f1 /proc/loadavg)
+  if awk -v l="$l" 'BEGIN{exit !(l<=6)}' || ((SECONDS>=end)); then echo "$l"; exit 0; fi
+  sleep 10
+done

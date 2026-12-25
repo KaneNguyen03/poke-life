@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# usage: loop.sh <phase quiet|busy> <runs> <case>...   needs $W/wt/<case> and $W/wt/clean
+set -u
+W=<tmp>
+phase=$1; runs=$2; shift 2
+log=$W/loops/$phase.tsv
+mkdir -p $W/loops/out
+busy=()
+if [[ $phase == busy ]]; then
+  for k in 1 2; do nice -n 10 bash -c 'while :; do :; done' & busy+=($!); done
+  echo "busy pids ${busy[*]}" >> $W/loops/busy-pids.txt
+  kill -STOP "${busy[@]}"
+fi
+stop_busy() { ((${#busy[@]})) && { kill -CONT "${busy[@]}" 2>/dev/null; kill "${busy[@]}" 2>/dev/null; wait "${busy[@]}" 2>/dev/null; echo "busy stopped ${busy[*]}" >> $W/loops/busy-pids.txt; }; busy=(); }
+trap 'stop_busy; exit 130' INT TERM
+one() { # case state(patched|clean) run tag
+  local c=$1 st=$2 i=$3 tag=$4 dir load t0 t1 code out m
+  source $W/breaks/cases.sh "$c"
+  [[ $st == patched ]] && dir=$W/wt/$c || dir=$W/wt/clean
+  load=$($W/gate.sh)
+  ((${#busy[@]})) && { kill -CONT "${busy[@]}"; sleep 1; }
+  out=$W/loops/out/$phase-$c-$st-$i$tag.txt
+  t0=$(date +%s.%N)
+  (cd "$dir" && env CI=1 FORCE_COLOR=0 NO_COLOR=1 nice -n 10 bash -c "$CHECK") > "$out" 2>&1; code=$?
+  t1=$(date +%s.%N)
+  ((${#busy[@]})) && kill -STOP "${busy[@]}"
+  node -e 'const fs=require("fs");process.exit(new RegExp(process.argv[1],"im").test(fs.readFileSync(process.argv[2],"utf8"))?0:1)' "$CATCHES" "$out" && m=match || m=nomatch
+  local verdict
+  if [[ $st == patched ]]; then
+    if ((code != 0)) && [[ $m == match ]]; then verdict=FAILED_NAMED; elif ((code == 0)); then verdict=PASSED; else verdict=FAILED_OTHER; fi
+  else
+    ((code == 0)) && verdict=PASSED || verdict=FAILED
+  fi
+  printf '%s\t%s\t%s\t%s%s\t%s\t%s\t%s\t%.1f\t%s\n' "$phase" "$c" "$st" "$i" "$tag" "$load" "$code" "$verdict" "$(echo "$t1 - $t0" | bc)" "$(date -u +%T)" >> $log
+  echo "$verdict $load"
+}
+for ((i = 1; i <= runs; i++)); do
+  for c in "$@"; do
+    one "$c" patched "$i" ""
+    r=$(one "$c" clean "$i" "")
+    if [[ $r == FAILED* ]] && awk -v l="${r#* }" 'BEGIN{exit !(l>10)}'; then one "$c" clean "$i" "-rerun" >/dev/null; fi
+  done
+done
+stop_busy
