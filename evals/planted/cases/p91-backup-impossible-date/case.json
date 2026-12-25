@@ -1,0 +1,14 @@
+{
+  "id": "p91-backup-impossible-date",
+  "source": {
+    "pr": 91,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6491080138",
+    "finding": "N6: a file named like a backup with an impossible date makes date -d fail, and every backup fails before the copy"
+  },
+  "defect": "the rotation no longer skips a file whose name holds an impossible date, so date -d fails under set -e and the backup stops before its copy",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"leaves alone a file whose name holds an impossible date, and still backs up\" infra/test/backup.test.mjs",
+    "catches": "^\\s*✖ leaves alone a file whose name holds an impossible date, and still backs up \\("
+  }
+}
