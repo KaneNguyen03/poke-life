@@ -39,6 +39,9 @@ if [[ $* == *" config --environment" ]]; then
 fi
 call="$6:\${*: -1}@\${API_TAG:--}"
 [[ " \${STAND_IN_HANG-} " == *" $call "* ]] && exec sleep 60
+if [[ " \${STAND_IN_SLOW-} " == *" $call "* ]]; then
+  exec node -e "process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143)); require('node:fs').appendFileSync(process.argv[1], 'ready ' + process.argv[2] + '\\n'); setTimeout(() => { require('node:fs').appendFileSync(process.argv[1], 'done ' + process.argv[2] + '\\n'); process.exit(0); }, Number(process.env.STAND_IN_SLOW_MS || 1500));" "$0.calls" "$call"
+fi
 if [[ " \${STAND_IN_FAIL-} " == *" $call "* ]]; then
   cat >/dev/null
   exit 1
@@ -155,8 +158,21 @@ describe('infra/deploy.sh refuses a secret the repository publishes', () => {
   it('refuses when compose cannot resolve the values', () => {
     const run = deploy(checkout(), envWith({}), { REAL_DOCKER: 'false' });
     assert.equal(run.status, 1);
-    assert.match(run.stderr, /^deploy: compose cannot resolve/m);
+    assert.match(
+      run.stderr,
+      /^deploy: compose cannot resolve the values of infra\/\.env, so nothing is deployed; to see why, run scripts\/docker\.sh compose -p poke-life-rehearsal -f infra\/compose\.prod\.yml config --quiet in your own terminal, as its message can quote a value$/m,
+    );
     assert.equal(run.startedSomething, false);
+  });
+
+  it('refuses ANTHROPIC_API_KEY set to a published value padded with spaces inside quotes, which the API trims', () => {
+    assertRefused(
+      deploy(
+        checkout(),
+        `${envWith({ ANTHROPIC_API_KEY: '' })}ANTHROPIC_API_KEY="  ${published}  "\n`,
+      ),
+      'ANTHROPIC_API_KEY',
+    );
   });
 
   it('keeps the error of compose, which can quote a value, off the output', () => {
@@ -340,4 +356,206 @@ describe('infra/deploy.sh runs a deploy and a rollback in order', () => {
       assert.ok(!run.calls.some((c) => c.endsWith(' api') && c.includes(' up ')));
       assert.equal(run.current, 'v1.2.2\n');
     });
+});
+
+function interruptible(dir, tag, extraEnv, { intIgnored = false } = {}) {
+  const command = intIgnored
+    ? ['-c', `trap '' INT; exec bash ${join(dir, 'infra/deploy.sh')} ${tag}`]
+    : [join(dir, 'infra/deploy.sh'), tag];
+  const child = spawn('bash', command, {
+    detached: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: environment({ REAL_DOCKER: '', ...extraEnv }),
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => (stdout += chunk));
+  child.stderr.on('data', (chunk) => (stderr += chunk));
+  const exited = new Promise((done) => child.on('exit', (code) => done({ code, stdout, stderr })));
+  return { group: -child.pid, exited };
+}
+
+const REAL_CALL = (tag, args) =>
+  `${tag} compose -p poke-life -f <checkout>/infra/compose.prod.yml ${args}`;
+
+describe('infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals', () => {
+  for (const second of ['SIGINT', 'SIGTERM']) {
+    it(`finishes the restore when a second ${second} reaches its process group during it`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+      const run = interruptible(dir, 'local-bad', {
+        STAND_IN_HANG: 'up:api@local-bad',
+        STAND_IN_SLOW: 'up:api@local-good',
+        STAND_IN_SLOW_MS: '2500',
+      });
+      assert.ok(await until(() => callsOf(dir).includes(LOCAL_API_WAIT('local-bad'))));
+      process.kill(run.group, 'SIGINT');
+      assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')));
+      process.kill(run.group, second);
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.ok(callsOf(dir).includes('done up:api@local-good'), callsOf(dir).join('\n'));
+      assert.match(
+        stderr,
+        /^deploy: local-bad was interrupted by SIGINT; local-good is restored and infra\/\.current still reads local-good$/m,
+      );
+      assert.equal(currentOf(dir), 'local-good\n');
+    });
+  }
+
+  for (const intIgnored of [false, true])
+    it(`says a single SIGINT interrupted it when compose answers the signal itself and exits 130${intIgnored ? ', also when it started with SIGINT ignored, as a background job of a script does' : ''}`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'local-good\n');
+      const run = interruptible(
+        dir,
+        'local-bad',
+        { STAND_IN_SLOW: 'up:api@local-bad', STAND_IN_SLOW_MS: '60000' },
+        { intIgnored },
+      );
+      assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-bad')));
+      process.kill(run.group, 'SIGINT');
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.match(stderr, /^deploy: local-bad was interrupted by SIGINT; restoring local-good$/m);
+      assert.equal(callsOf(dir).at(-1), LOCAL_API_WAIT('local-good'));
+    });
+
+  it('neither restores nor stops the tunnel start on a signal that lands after readiness', async () => {
+    const dir = checkout();
+    writeFileSync(join(dir, 'infra/.env'), envWith({}));
+    writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+    const tunnel = REAL_CALL('-', 'up -d cloudflared');
+    const run = interruptible(dir, 'v9.9.9', { STAND_IN_SLOW: 'up:cloudflared@-' });
+    assert.ok(await until(() => callsOf(dir).includes('ready up:cloudflared@-')));
+    assert.ok(callsOf(dir).includes(tunnel));
+    process.kill(run.group, 'SIGINT');
+    const { code, stdout } = await run.exited;
+    assert.equal(code, 0);
+    assert.match(stdout, /^deploy: v9\.9\.9 is ready$/m);
+    assert.ok(callsOf(dir).includes('done up:cloudflared@-'));
+    assert.ok(!callsOf(dir).some((call) => call.startsWith('v9.9.8 ')));
+    assert.equal(currentOf(dir), 'v9.9.9\n');
+  });
+
+  for (const intIgnored of [false, true])
+    it(`restores the previous tag, and says so, on a signal during the migration${intIgnored ? ', also when it started with SIGINT ignored' : ''}`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+      const migrate = REAL_CALL(
+        'v9.9.9',
+        'run --rm --no-deps --pull missing api npx --no-install prisma migrate deploy',
+      );
+      const run = interruptible(
+        dir,
+        'v9.9.9',
+        { STAND_IN_SLOW: 'run:deploy@v9.9.9', STAND_IN_SLOW_MS: '60000' },
+        { intIgnored },
+      );
+      assert.ok(await until(() => callsOf(dir).includes('ready run:deploy@v9.9.9')));
+      assert.ok(callsOf(dir).includes(migrate));
+      process.kill(run.group, 'SIGINT');
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGINT; restoring v9\.9\.8$/m);
+      assert.equal(
+        callsOf(dir).at(-1),
+        REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
+      );
+      assert.equal(currentOf(dir), 'v9.9.8\n');
+    });
+
+  it('restores the previous tag, and says so, on SIGTERM during the migration', async () => {
+    const dir = checkout();
+    writeFileSync(join(dir, 'infra/.env'), envWith({}));
+    writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+    const run = interruptible(dir, 'v9.9.9', {
+      STAND_IN_SLOW: 'run:deploy@v9.9.9',
+      STAND_IN_SLOW_MS: '60000',
+    });
+    assert.ok(await until(() => callsOf(dir).includes('ready run:deploy@v9.9.9')));
+    process.kill(run.group, 'SIGTERM');
+    const { code, stderr } = await run.exited;
+    assert.equal(code, 1);
+    assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGTERM; restoring v9\.9\.8$/m);
+    assert.equal(
+      callsOf(dir).at(-1),
+      REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
+    );
+    assert.equal(currentOf(dir), 'v9.9.8\n');
+  });
+
+  for (const [step, call] of [
+    ['the pull', 'pull:api@v9.9.9'],
+    ['the database start', 'up:db@-'],
+  ])
+    it(`names SIGINT during ${step}, and restores the previous tag, also when it started with SIGINT ignored`, async () => {
+      const dir = checkout();
+      writeFileSync(join(dir, 'infra/.env'), envWith({}));
+      writeFileSync(join(dir, 'infra/.current'), 'v9.9.8\n');
+      const run = interruptible(
+        dir,
+        'v9.9.9',
+        { STAND_IN_SLOW: call, STAND_IN_SLOW_MS: '60000' },
+        { intIgnored: true },
+      );
+      assert.ok(await until(() => callsOf(dir).includes(`ready ${call}`)));
+      process.kill(run.group, 'SIGINT');
+      const { code, stderr } = await run.exited;
+      assert.equal(code, 1);
+      assert.match(stderr, /^deploy: v9\.9\.9 was interrupted by SIGINT; restoring v9\.9\.8$/m);
+      assert.ok(!callsOf(dir).some((c) => c.includes('prisma migrate deploy')));
+      assert.equal(
+        callsOf(dir).at(-1),
+        REAL_CALL('v9.9.8', 'up -d --pull missing --wait --wait-timeout 120 api'),
+      );
+      assert.equal(currentOf(dir), 'v9.9.8\n');
+    });
+});
+
+describe('infra/deploy.sh runs one at a time in a checkout', () => {
+  it('refuses to start, and touches nothing, while another infra/deploy.sh runs in the same checkout', async () => {
+    const dir = checkout();
+    const holder = spawn('flock', [join(dir, 'infra'), 'sleep', '10'], {
+      stdio: 'ignore',
+    });
+    try {
+      await sleep(300);
+      const run = deploy(dir, envWith({}));
+      assert.equal(run.status, 1);
+      assert.match(
+        run.stderr,
+        /^deploy: another infra\/deploy\.sh runs in this checkout; wait until it ends, then run this one again$/m,
+      );
+      assert.deepEqual(run.calls, []);
+    } finally {
+      holder.kill();
+    }
+  });
+});
+
+describe('the production stack keeps the tunnel address its own', () => {
+  it('gives other containers addresses from 10.88.0.128/25 only, so none can take 10.88.0.10, and keeps the gateway at 10.88.0.1', () => {
+    const config = JSON.parse(
+      execFileSync(
+        REAL_DOCKER,
+        ['compose', '-f', join(repo, 'infra/compose.prod.yml'), 'config', '--format', 'json'],
+        {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        },
+      ),
+    );
+    assert.deepEqual(config.networks.default.ipam.config, [
+      { subnet: '10.88.0.0/24', ip_range: '10.88.0.128/25', gateway: '10.88.0.1' },
+    ]);
+    assert.equal(config.services.cloudflared.networks.default.ipv4_address, '10.88.0.10');
+  });
+
+  it('keeps infra/.current out of git', () => {
+    execFileSync('git', ['check-ignore', '-q', 'infra/.current'], { cwd: repo });
+  });
 });
