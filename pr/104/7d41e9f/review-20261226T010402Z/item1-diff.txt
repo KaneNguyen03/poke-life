@@ -1,0 +1,50 @@
+diff --git a/evals/planted/README.md b/evals/planted/README.md
+index 16d316a9d..1db36d114 100644
+--- a/evals/planted/README.md
++++ b/evals/planted/README.md
+@@ -103,26 +103,30 @@ another test failed: its tagged test was skipped, excluded or passed.
+ A case whose check is a test of the deploy, restore, backup or nightly-job script
+ (`infra/test/deploy.test.mjs`, `restore.test.mjs`, `backup.test.mjs` or `job.test.mjs`) is of tier
+ `pr`, job `deploy-script`, and runs
+-`node --test --test-reporter=spec --test-name-pattern="<title>" infra/test/<file>`, with
+-`catches` `^\s*✖ <title> \(`: the pattern holds the test's title as it is, any regular-expression
+-character in it other than `.` escaped (the titles of these cases have none; `local-*` at
++`node --test --test-reporter=spec --test-name-pattern="<title>" infra/test/<file>`, with `catches`
++`^\s*✖ <title> \(`: the pattern holds the test's title as it is, any regular-expression character in
++it other than `.` escaped (the titles of the 21 cases of #103 and #104 have none; `local-*` at
+ `infra/test/deploy.test.mjs:294` would need `local-\*`), and `catches` holds it with its
+-regular-expression characters escaped. Node reads the pattern as a regular expression and
+-matches it anywhere in a title, so a title that begins another test's title, as those at
++regular-expression characters escaped. Node reads the pattern as a regular expression and matches it
++anywhere in a title, so a title that begins another test's title, as those at
+ `infra/test/deploy.test.mjs:408` and `:444` begin their twins' (each without its "also when…"
+ ending), would run both tests; a case for such a test anchors its pattern, `^<title>$`. Each of
+ these cases runs one test. Their tests need bash, and among them git, `setsid`, `flock`, `curl`,
+-`openssl` and the Docker CLI with Compose (`compose config`), as the runners of `planted-defects`
+-and `deploy-script` have; only the deploy file's hang-up test, which no case runs, also needs
+-`script`. A limit: the tests of `p88-deploy-restore-second-signal` and
+-`p88-deploy-restore-signals-not-ignored` (2,500 ms, `infra/test/deploy.test.mjs:390`), of
+-`p88-deploy-signal-after-ready` and `p88-deploy-tunnel-start-in-terminal-group` (the stand-in's
+-default 1,500 ms, `:43`) and of `p91-restore-report-interruptible` (2,000 ms,
+-`infra/test/restore.test.mjs:39`, less the 200 ms between its two signals, `:395`) must send their
+-signal while the stand-in pauses; a signal later than that fails the clean run with `kill ESRCH`,
+-and the case reads `BASELINE_FAILS`. #103's review ran the tests of
++`openssl`, `ps` (`infra/test/backup.test.mjs:133`) and the Docker CLI with Compose
++(`compose config`), as the runners of `planted-defects` and `deploy-script` have; only the deploy
++file's hang-up test, which no case runs, also needs `script`. A limit: the tests of
++`p88-deploy-restore-second-signal` and `p88-deploy-restore-signals-not-ignored` (2,500 ms,
++`infra/test/deploy.test.mjs:390`), of `p88-deploy-signal-after-ready` and
++`p88-deploy-tunnel-start-in-terminal-group` (the stand-in's default 1,500 ms, `:43`) and of
++`p91-restore-report-interruptible` (2,000 ms, `infra/test/restore.test.mjs:39`, less the 200 ms
++between its two signals, `:395`) must send their signal while the stand-in pauses; a signal later
++than that, once the script has ended, fails the clean run with `kill ESRCH`, and the case reads
++`BASELINE_FAILS`. The check of `p91-sentry-follows-redirect` boots the API and must see the warning
++within Vitest's 5,000 ms per-test timeout, which the API's `unit` project does not raise, and within
++the test's 3,000 ms wait (`apps/api/src/modules/ops/ops.test.ts:91`); a machine slow enough to miss
++them fails its clean run, and the case reads `BASELINE_FAILS`. #103's review ran the tests of
+ `p88-deploy-restore-second-signal` and `p88-deploy-signal-after-ready` 60 times each (30 with its
+-break, 30 without; 420 runs of the seven cases), at loads up to 12.5 on two cores, and never came
++break, 30 without; 420 runs of #103's seven cases), at loads up to 12.5 on two cores, and never came
+ near it.
+ 
+ The runner knows four tiers (`TIERS` in `lib.mjs`). A case of any other tier stops every run,

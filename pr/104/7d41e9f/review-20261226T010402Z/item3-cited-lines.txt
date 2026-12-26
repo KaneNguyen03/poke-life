@@ -1,0 +1,42 @@
+$ git show 7d41e9f0809f7f2a9bacbc7fb1002c7aeb1662e3:infra/test/backup.test.mjs | sed -n 128,135p
+1+127	            method: request.method,
+2+127	            url: request.url,
+3+127	            headers: request.headers,
+4+127	            body: Buffer.concat(chunks).toString(),
+5+127	            signed: signatureMatches(request, SECRET_KEY),
+6+127	            commandLines: execFileSync('ps', ['-eo', 'args='], { encoding: 'utf8' }),
+7+127	          });
+8+127	          if (answers.mode === 'fail') response.writeHead(500);
+$ git show 7d41e9f0809f7f2a9bacbc7fb1002c7aeb1662e3:apps/api/src/modules/ops/ops.test.ts | sed -n 91,97p
+async function until(check: () => boolean, ms = 3_000) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > ms) throw new Error('timed out');
+    await sleep(20);
+  }
+}
+$ git show 7d41e9f0809f7f2a9bacbc7fb1002c7aeb1662e3:apps/api/vitest.config.ts | sed -n 29,50p
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts', 'prisma/**/*.test.ts'],
+          exclude: ['**/*.int.test.ts'],
+          env: {
+            // Port 1 is closed, so no unit test can reach a database by accident.
+            DATABASE_URL: 'postgresql://poke:poke@127.0.0.1:1/poke',
+            JWT_SECRET: 'unit-test-secret-that-is-long-enough',
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'int',
+          include: ['src/**/*.int.test.ts', 'prisma/**/*.int.test.ts', 'test/**/*.int.test.ts'],
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
+        },
+      },
+$ unchanged since ad8f6fd4:
+0
