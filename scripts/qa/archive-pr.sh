@@ -11,8 +11,9 @@
 #
 # One bad item costs that item only, never the run: a review that save-log.sh refuses as content
 # that may not be kept (exit 3: gitleaks flags it, its comments or its run logs) is recorded as
-# withheld.txt in its folder, so it is not tried again; any other failure is reported as skipped
-# and tried again on the next run. Exit 0 unless the list of reviews itself cannot be read.
+# withheld.txt in its folder, so it is not tried again; any other failure, an exit 0 without a
+# `saved:` or `url:` line included, is reported as skipped and tried again on the next run. Exit 0
+# unless the list of reviews itself cannot be read.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="${GITHUB_REPOSITORY:-KaneNguyen03/poke-life}"
@@ -31,7 +32,7 @@ for pr in "$@"; do
     dest="pr/$pr/${sha:0:7}/review-$stamp"
     if grep -qx "$dest" <<<"$tree"; then echo "kept already: $dest"; kept=$((kept + 1)); continue; fi
     code=0; "$here/archive-review.sh" "$pr" "$id" >"$log" 2>&1 || code=$?
-    if [ "$code" -eq 0 ]; then grep -E '^(saved|url):' "$log"; saved=$((saved + 1)); continue; fi
+    if [ "$code" -eq 0 ] && grep -E '^(saved|url):' "$log"; then saved=$((saved + 1)); continue; fi
     if [ "$code" -eq 3 ]; then
       note="$(mktemp -d)"
       {

@@ -35,9 +35,11 @@ review is archived already: it saves nothing and prints one line, `url: <permane
 <id> on #<n> is archived already)`, with exit 0. When `review.md` is there with any other first
 line, the folder holds another review: it saves nothing and exits 1. When the tip or `review.md`
 cannot be read (no such file, an error, a rate limit), it goes on as before and reads the rest from
-GitHub. When the reviews, the comments or a run's details cannot be read, it ends with exit 1 and
-saves nothing. A run list it cannot read leaves the run logs out, and a run log it cannot read is
-kept as `log expired`. Then `save-log.sh` decides.
+GitHub. When the reviews, the comments, the list of runs, or a run's details or log cannot be read,
+or the commit has 1000 runs or more, it ends with exit 1 and saves nothing; a log GitHub no longer
+has (HTTP 410) is saved as `log expired`. Then it runs `save-log.sh`. When that ends with exit 1, or
+with exit 0 and no `saved:` line, `archive-review.sh` reads `review.md` at the tip again: a folder
+that now holds this review prints the `url:` line, exit 0; otherwise it exits 1.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
@@ -45,8 +47,8 @@ name, size and sha256 (below). Its exit codes:
 
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
-| 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived |
-| 1 | Try again later or fix the call: `QA_LOGS_RACE_MS` is not three whole numbers of at most nine digits without leading zeros, one space apart, gitleaks, `iconv`, `node` or `timeout` is not installed, `not-text-exit` cannot be read, a file cannot be read or copied for the scan, a file cannot be checked for text, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, a scan copy of a file cannot be made, the folder exists already with other content, the push failed for a reason other than a race, a push lost a race and no retry landed within 240 s, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge |
+| 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived; after `nothing changed`, skipped unless `qa-logs` holds this review |
+| 1 | Try again later or fix the call: `QA_LOGS_RACE_MS` is not three whole numbers of at most nine digits without leading zeros, one space apart, gitleaks, `iconv`, `node` or `timeout` is not installed, `not-text-exit` cannot be read, a file cannot be read or copied for the scan, a file cannot be checked for text, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, a scan copy of a file cannot be made, the folder exists already with other content, the push failed for a reason other than a race, a push lost a race and no retry landed within 240 s, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge, unless `qa-logs` then holds this review (archived) |
 | 2 | A path outside the layout, a folder given as `evals/review/trend.md`, or `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
