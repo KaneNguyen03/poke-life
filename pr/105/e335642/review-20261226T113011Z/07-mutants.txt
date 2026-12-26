@@ -1,0 +1,87 @@
+# Item 7: the tests bite
+Focused runner: head's qa.test.sh lines 1-7, here/repo from QA_HERE/QA_REPO, lines 10-103 (preamble, save, fake_token, logs), 565-585 (stub gh), 646-647 (QA, sha), 700-763 (the new checks): 11 checks (10 new + the remote setup).
+Each version: git archive of head's scripts/qa, one change (mutate.py; the author's eight copied from their undone/versions.py), run with nice -n 10, paced (load <= 10 or 6 min).
+
+columns: version, start UTC, waited, load at start, seconds, exit, result; FAIL lines below each
+head	08:39:24	waited 46s	load 9.82	53s	exit 0	slice: 11/11 passed
+main	08:40:47	waited 30s	load 9.37	25s	exit 1	slice: 2/11 passed
+    main: FAIL a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review (got 1 0 qa-logs: another archive of this review 0 1, want 0
+    main: FAIL a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on (got 0 0 qa-logs: another archive of this r
+    main: FAIL a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on (got 1 0 0 , want 0 1 1 review-20261203T020000Z )
+    main: FAIL archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on (got 1 0, want 0 1)
+    main: FAIL a run list that cannot be read stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20261204T010000Z held
+    main: FAIL a commit with 25 runs, more than gh run list gives by default, is saved with all 25 run logs (got 0 20 20, want 0 25 25)
+    main: FAIL a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20
+    main: FAIL a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567
+    main: FAIL a run still in progress stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20261204T060000Z held, want 
+M1-pr-guard	08:41:12	waited 0s	load 7.32	18s	exit 1	slice: 10/11 passed
+    M1-pr-guard: FAIL archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on (got 1 0, want 0 1)
+M2a-no-recheck	08:41:30	waited 0s	load 7.82	20s	exit 1	slice: 9/11 passed
+    M2a-no-recheck: FAIL a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review (got 0 0 qa-logs: another archive of this review 0 2, want 0
+    M2a-no-recheck: FAIL a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on (got 0 0 qa-logs: another archive of this r
+M2b-trust-exit0	08:41:50	waited 0s	load 7.14	15s	exit 1	slice: 9/11 passed
+    M2b-trust-exit0: FAIL a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review (got 0 0 qa-logs: another archive of this review 0 2, want 0
+    M2b-trust-exit0: FAIL a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on (got 0 1 0 review-20261203T020000Z , want 0 1 1 review-20261203T020000Z )
+M3-list-failure-ignored	08:42:05	waited 0s	load 5.86	40s	exit 1	slice: 10/11 passed
+    M3-list-failure-ignored: FAIL a run list that cannot be read stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20261204T010000Z held
+M4-no-limit	08:42:45	waited 0s	load 6.69	68s	exit 1	slice: 9/11 passed
+    M4-no-limit: FAIL a commit with 25 runs, more than gh run list gives by default, is saved with all 25 run logs (got 0 20 20, want 0 25 25)
+    M4-no-limit: FAIL a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20
+M5-no-1000-guard	08:44:08	waited 15s	load 9.63	386s	exit 1	slice: 10/11 passed
+    M5-no-1000-guard: FAIL a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20
+M6a-410-not-expired	08:52:05	waited 91s	load 9.88	86s	exit 1	slice: 10/11 passed
+    M6a-410-not-expired: FAIL a log GitHub no longer has (HTTP 410) is saved as log expired (got 1 , want 0 log expired)
+M6b-every-failure-expired	08:57:32	waited 240s	load 9.27	56s	exit 1	slice: 9/11 passed
+    M6b-every-failure-expired: FAIL a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567
+    M6b-every-failure-expired: FAIL a run still in progress stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20261204T060000Z held, want 
+M9-second-look-before-save	08:58:28	waited 0s	load 8.19	71s	exit 1	slice: 9/11 passed
+    M9-second-look-before-save: FAIL a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review (got 0 0 qa-logs: another archive of this review 0 2, want 0
+    M9-second-look-before-save: FAIL a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on (got 0 0 qa-logs: another archive of this r
+M10-410-anywhere	08:59:39	waited 0s	load 9.57	76s	exit 0	slice: 11/11 passed
+M11-stale-tip	09:02:55	waited 120s	load 9.59	54s	exit 0	slice: 11/11 passed
+
+## M9 (second look before the save): diff
+@@ -66,11 +66,11 @@
+   fi
+   tr -d '\000' < "$scratch/log" | { iconv -c -f UTF-8 -t UTF-8 || true; } | mask_scope > "$out/run-$run.log"
+ done
++rc=0; archived || rc=$?
++[ "$rc" != 0 ] || exit 0
+ code=0; "$here/save-log.sh" "$out" "$dest" "qa-logs: review $id on #$pr at ${sha:0:7}" | tee "$scratch/said" || code=$?
+ if [ "$code" = 0 ] && grep -q '^saved:' "$scratch/said"; then exit 0; fi
+ if [ "$code" = 0 ] || [ "$code" = 1 ]; then
+-  rc=0; archived || rc=$?
+-  [ "$rc" != 0 ] || exit 0
+   [ "$code" = 1 ] || echo "archive-review: save-log.sh ended without saving $dest, and qa-logs does not show it holding this review" >&2
+   exit 1
+ fi
+## M10 (410 anywhere): diff
+@@ -60,7 +60,7 @@
+   gh run view "$run" --repo "$repo" --json databaseId,name,conclusion,url,jobs \
+     --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' | mask_scope >> "$out/ci-runs.txt"
+   if ! gh run view "$run" --repo "$repo" --log > "$scratch/log" 2> "$scratch/err"; then
+-    grep -q '^failed to get run log: HTTP 410' "$scratch/err" ||
++    grep -q 'HTTP 410' "$scratch/err" ||
+       { echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2; exit 1; }
+     echo "log expired" > "$scratch/log"
+   fi
+## M11 (second look reuses the first look's tip): diff
+@@ -23,8 +23,8 @@
+ trap 'rm -rf "$out" "$scratch"' EXIT
+ mask_scope() { sed -E 's/([?&;]scope=)[^&#[:space:]"<>()]+/\1masked/g'; }
+ archived() {
+-  local tip kept
+-  tip="$(gh api "repos/$repo/commits/qa-logs" --jq .sha 2>/dev/null)" &&
++  local kept
++  tip="${tip0:-$(gh api "repos/$repo/commits/qa-logs" --jq .sha 2>/dev/null)}" && tip0="$tip" &&
+     kept="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$dest/review.md?ref=$tip" 2>/dev/null)" || return 2
+   if [ "${kept%%$'\n'*}" != "# Review $id on #$pr" ]; then
+     echo "archive-review: $dest in qa-logs holds another review, not review $id on #$pr; nothing was saved" >&2
+
+## M11 against a stub that serves contents only at the ref asked (p2 harness), 12 pairs, same bytes, seeded qa-logs
+      4 0|saved + 0|saved => held
+      1 0|saved + 0|saved,byte-for-byte => held
+      4 0|saved,byte-for-byte + 0|saved => held
+      3 1|nothing-changed,push-rejected(1),ended-without-saving,git-error + 0|saved => held
+Head in the same harness (02-races.txt): every one of 15 'nothing changed' losers printed url: and exited 0.
+qa.test.sh's stub gh drops the query (${path%%\?*}), so ?ref=<tip> is never checked: no check pins that the second look reads the new tip.

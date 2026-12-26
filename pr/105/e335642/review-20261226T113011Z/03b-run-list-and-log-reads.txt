@@ -1,0 +1,107 @@
+# Item 3: run list and log read failures, head's archive-review.sh, stub gh, scratch bare repository
+start 08:30:45 load 11.28
+rc 0 end 08:36:44 load 12.48
+
+### run list: HTTP 403 rate limit, exit 1
+exit 1, 0 s; last lines:
+    HTTP 403: API rate limit exceeded for installation ID 1 (https://api.github.com/repos/o/r/actions/runs?head_sha=x)
+    archive-review: the runs on 1234567 could not be listed; nothing was saved
+nothing saved
+### run list: HTTP 502, exit 1
+exit 1, 1 s; last lines:
+    HTTP 502: Bad Gateway (https://api.github.com/repos/o/r/actions/runs)
+    archive-review: the runs on 1234567 could not be listed; nothing was saved
+nothing saved
+### run list: not logged in, exit 4
+exit 1, 0 s; last lines:
+    To get started with GitHub CLI, please run:  gh auth login
+    archive-review: the runs on 1234567 could not be listed; nothing was saved
+nothing saved
+### run list: network error, exit 1
+exit 1, 0 s; last lines:
+    error connecting to api.github.com
+    archive-review: the runs on 1234567 could not be listed; nothing was saved
+nothing saved
+### run list: killed by a signal (143)
+exit 1, 1 s; last lines:
+    archive-review: the runs on 1234567 could not be listed; nothing was saved
+nothing saved
+### run list: some ids printed, then exit 1
+exit 1, 0 s; last lines:
+    HTTP 502: Bad Gateway
+    archive-review: the runs on 1234567 could not be listed; nothing was saved
+nothing saved
+### run list: exit 0, nothing printed (no runs)
+exit 0, 2 s; last lines:
+    saved: pr/60/1234567/review-20261206T012327Z
+    commit: 93ea41009646744162b01891d558f891333a638e
+    url: https://github.com/o/r/tree/93ea41009646744162b01891d558f891333a638e/pr/60/1234567/review-20261206T012327Z
+saved: 0 run logs, ci-runs.txt lines 0, expired 0
+### 21 runs
+exit 0, 13 s; last lines:
+    saved: pr/60/1234567/review-20261206T012328Z
+    commit: 1ad226b02e61e190f80316cf33dbfcfb59670508
+    url: https://github.com/o/r/tree/1ad226b02e61e190f80316cf33dbfcfb59670508/pr/60/1234567/review-20261206T012328Z
+saved: 21 run logs, ci-runs.txt lines 21, expired 0
+### 999 runs
+exit 0, 305 s; last lines:
+    saved: pr/60/1234567/review-20261206T012329Z
+    commit: 7699bb5b80cf747641f17d6be11af98728ce302b
+    url: https://github.com/o/r/tree/7699bb5b80cf747641f17d6be11af98728ce302b/pr/60/1234567/review-20261206T012329Z
+saved: 999 run logs, ci-runs.txt lines 999, expired 0
+### 1000 runs
+exit 1, 3 s; last lines:
+    archive-review: 1234567 has 1000 runs or more, more than one list holds; nothing was saved
+nothing saved
+### run view --json fails for run 502 of 3
+exit 1, 2 s; last lines:
+    HTTP 502: Bad Gateway (https://api.github.com/repos/o/r/actions/runs/502)
+nothing saved
+### log read: HTTP 410 (expired)
+exit 0, 4 s; last lines:
+    saved: pr/60/1234567/review-20261206T012332Z
+    commit: c3b892d8c7880c1a58ae13543b37c6ac48d31b1c
+    url: https://github.com/o/r/tree/c3b892d8c7880c1a58ae13543b37c6ac48d31b1c/pr/60/1234567/review-20261206T012332Z
+saved: 1 run logs, ci-runs.txt lines 1, expired 1
+### log read: HTTP 410 with no message (gh 2.107 form)
+exit 0, 7 s; last lines:
+    saved: pr/60/1234567/review-20261206T012333Z
+    commit: 8037866ad809a755c1c353afe62df7167fdc172b
+    url: https://github.com/o/r/tree/8037866ad809a755c1c353afe62df7167fdc172b/pr/60/1234567/review-20261206T012333Z
+saved: 1 run logs, ci-runs.txt lines 1, expired 1
+### log read: 410 on the second line of stderr
+exit 0, 6 s; last lines:
+    saved: pr/60/1234567/review-20261206T012334Z
+    commit: cd097befa4ba13bf060f675e5f418c554c990eeb
+    url: https://github.com/o/r/tree/cd097befa4ba13bf060f675e5f418c554c990eeb/pr/60/1234567/review-20261206T012334Z
+saved: 1 run logs, ci-runs.txt lines 1, expired 1
+### log read: log not found (404, deleted?)
+exit 1, 0 s; last lines:
+    archive-review: the log of run 604 could not be read (failed to get run log: log not found); nothing was saved
+nothing saved
+### log read: gh 2.107, a cancelled job that never started
+exit 1, 2 s; last lines:
+    archive-review: the log of run 605 could not be read (log not found: 159692814938); nothing was saved
+nothing saved
+### log read: HTTP 403 rate limit
+exit 1, 1 s; last lines:
+    archive-review: the log of run 606 could not be read (failed to get run log: HTTP 403: API rate limit exceeded (https://api.github.com/repos/o/r/actions/runs/606/logs)); nothing was saved
+nothing saved
+### log read: run still in progress
+exit 1, 0 s; last lines:
+    archive-review: the log of run 607 could not be read (run 607 is still in progress; logs will be available when it is complete); nothing was saved
+nothing saved
+### log read: exit 0, nothing printed (gh 2.45 on a job-level zip)
+exit 0, 7 s; last lines:
+    saved: pr/60/1234567/review-20261206T012339Z
+    commit: 1750afaa116e0d49431afa5071d2916e91afa4d1
+    url: https://github.com/o/r/tree/1750afaa116e0d49431afa5071d2916e91afa4d1/pr/60/1234567/review-20261206T012339Z
+saved: 1 run logs, ci-runs.txt lines 1, expired 0
+### log read: exit 1, nothing on stderr
+exit 1, 0 s; last lines:
+    archive-review: the log of run 609 could not be read (); nothing was saved
+nothing saved
+### log read: text with HTTP 410 not at the start of a line
+exit 1, 1 s; last lines:
+    archive-review: the log of run 610 could not be read (too many API requests; HTTP 410 seen); nothing was saved
+nothing saved

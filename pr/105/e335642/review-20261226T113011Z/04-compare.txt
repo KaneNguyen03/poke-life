@@ -1,0 +1,39 @@
+pr/102/224ef89/review-20261225T130043Z | runs now 10 | scratch: 10 runs, 10 empty, files ci-runs.txt,review.md, | real (Kanenguyen03): 10 runs, 9 empty, 0 'log expired', files ci-runs.txt,review.md, | identical blobs 11 of 12
+pr/102/388ed05/review-20261225T153440Z | runs now 10 | scratch: 10 runs, 10 empty, files ci-runs.txt,review.md, | real (Kanenguyen03): 10 runs, 9 empty, 0 'log expired', files ci-runs.txt,review.md, | identical blobs 11 of 12
+pr/102/bbad8f5/review-20261225T163430Z | runs now 10 | scratch: 10 runs, 10 empty, files ci-runs.txt,comments.md,review.md, | real (Kanenguyen03): 10 runs, 0 empty, 0 'log expired', files ci-runs.txt,comments.md,review.md, | identical blobs 3 of 13
+pr/102/d18b570/review-20261225T160850Z | runs now 12 | scratch: 12 runs, 12 empty, files ci-runs.txt,review.md, | real (Kanenguyen03): 12 runs, 1 empty, 0 'log expired', files ci-runs.txt,review.md, | identical blobs 3 of 14
+pr/104/7d41e9f/review-20261226T010440Z | runs now 11 | scratch: 11 runs, 11 empty, files ci-runs.txt,comments.md,review.md, | real (Kanenguyen03): 11 runs, 0 empty, 0 'log expired', files ci-runs.txt,comments.md,review.md, | identical blobs 3 of 14
+pr/104/ad8f6fd/review-20261226T002800Z | runs now 10 | scratch: 10 runs, 10 empty, files ci-runs.txt,comments.md,review.md, | real (Kanenguyen03): 10 runs, 9 empty, 0 'log expired', files ci-runs.txt,comments.md,review.md, | identical blobs 11 of 13
+pr/99/4863aa3/review-20261224T225951Z | runs now 9 | scratch: 9 runs, 9 empty, files ci-runs.txt,comments.md,review.md, | real (Kanenguyen03): 9 runs, 0 empty, 0 'log expired', files ci-runs.txt,comments.md,review.md, | identical blobs 3 of 12
+pr/99/c3e9aba/review-20261224T211957Z | runs now 9 | scratch: 9 runs, 9 empty, files ci-runs.txt,comments.md,review.md, | real (Kanenguyen03): 9 runs, 8 empty, 0 'log expired', files ci-runs.txt,comments.md,review.md, | identical blobs 9 of 12
+pr/99/ddee2aa/review-20261224T223152Z | runs now 11 | scratch: 11 runs, 11 empty, files ci-runs.txt,review.md, | real (Kanenguyen03): 11 runs, 1 empty, 0 'log expired', files ci-runs.txt,review.md, | identical blobs 2 of 13
+
+# Item 4: head's archive-pr.sh on #99, #102 and #104, read only, into a scratch bare repository
+Setup: QA_LOGS_REMOTE = scratch bare repository; TMPDIR, XDG_CACHE_HOME, XDG_STATE_HOME in scratch (gh 2.45 keeps
+run log zips in $TMPDIR/gh-cli-cache, not under XDG_CACHE_HOME); a gh wrapper refuses `git/trees/qa-logs`,
+`commits/qa-logs` and `contents/` reads so that every review is built; every other call goes to gh 2.45.
+Runs: #104 07:51:42-07:55:15 (213 s, load 19.81 at start, 54 gh calls); #99 07:55:15-07:59:20 (245 s, load 18.22,
+75 calls); #102 07:59:27-08:04:43 (316 s, load 12.34, 106 calls). Printed: `2 saved`, `3 saved`, `4 saved`,
+`0 kept already, 0 withheld, 0 skipped`, exit 0 each.
+
+Each line above: the scratch folder against the real qa-logs folder of the same review (sizes from the tree API,
+blob ids compared). Every real folder was saved by the owner's account (by hand, on codebox).
+
+Result: the head saved all 9 reviews with every run log empty: 91 of 91, every one `saved:`.
+The real archives hold the same files and the same runs; 4 of 9 are short of logs: 224ef89 (9 empty of 10),
+388ed05 (9 of 10), ad8f6fd (9 of 10), c3e9aba (8 of 9). In d18b570 and ddee2aa the one empty log is a skipped
+review-verdict run (51811748918, 51677398946), which has no log. In 224ef89 the empty ones are the 8 successful
+pull_request runs of 10:40 UTC and the skipped review-verdict run; the review was posted at 13:00.
+
+First try (before TMPDIR was set, so gh 2.45 read the shared temp folder's gh-cli-cache): #104 saved 2, review 6511234232
+with 9 of 10 run logs empty (blob for blob the real archive), review 6511445073 with 11 of 11 logs present
+(from zips another session had cached at 01:15, in the step layout). The same run zips fetched fresh today are
+in the job layout and gh 2.45 prints nothing for them (03-gh-logs.md).
+
+# The whole of qa-logs (tree read 2026-12-26 ~07:50 UTC)
+- 1,632 run-<id>.log files under pr/<n>/<sha7>/review-<UTC>/; 719 are empty (0 bytes), 34 hold "log expired".
+- Each empty one classed by its own folder's ci-runs.txt line: 629 are runs that ended success or failure
+  (pr-guards 150, docs 82, defect-register 82, CI 81, qa-scripts 77, planted-defects 75, agent-guard 34,
+  review-verdict 30, Release 18), in 89 review folders; 79 skipped review-verdict runs and 11 cancelled
+  pr-guards runs are empty because they have little or no log.
+- Every one of the nine folders compared above was saved by the owner's account, from codebox.

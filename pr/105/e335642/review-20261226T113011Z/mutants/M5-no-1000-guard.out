@@ -1,0 +1,12 @@
+ok   the archive remote gets a qa-logs branch
+ok   a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review
+ok   a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on
+ok   a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on
+ok   archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on
+ok   a run list that cannot be read stops the archive: exit 1, nothing saved
+ok   a commit with 25 runs, more than gh run list gives by default, is saved with all 25 run logs
+FAIL a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/1e5fd169ea06410c8f47971d253f57679d064c39/pr/15/1234567/review-20261204T030000Z held, want 1 archive-review: 1234567 has 1000 runs or more, more than one list holds; nothing was saved none)
+ok   a log GitHub no longer has (HTTP 410) is saved as log expired
+ok   a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved
+ok   a run still in progress stops the archive: exit 1, nothing saved
+slice: 10/11 passed
