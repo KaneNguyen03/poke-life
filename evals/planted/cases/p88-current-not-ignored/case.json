@@ -1,0 +1,14 @@
+{
+  "id": "p88-current-not-ignored",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6484480026",
+    "finding": "N4: infra/.current is not in .gitignore: git status shows ?? infra/.current after a deploy"
+  },
+  "defect": ".gitignore no longer ignores infra/.current, so the deployed tag shows as an untracked file and can be committed",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"keeps infra/.current out of git\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ keeps infra/\\.current out of git \\("
+  }
+}

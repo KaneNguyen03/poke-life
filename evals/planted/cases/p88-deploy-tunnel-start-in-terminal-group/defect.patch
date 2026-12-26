@@ -1,0 +1,13 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a6fa8629bf6ab1b554550c74b554da36..b5ce4139d3c2bda87ac08d9b14372e975757e3a5 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -88,7 +88,7 @@ API_TAG=$tag compose up -d --pull "$pull" --wait --wait-timeout 120 api || statu
+ if ((status == 0)); then
+   trap '' HUP INT TERM
+   printf '%s\n' "$tag" >"$current_file"
+-  [[ $tag == local-* ]] || compose_detached up -d cloudflared
++  [[ $tag == local-* ]] || compose up -d cloudflared
+   echo "deploy: $tag is ready"
+   exit 0
+ fi

@@ -1,0 +1,13 @@
+diff --git a/infra/backup.sh b/infra/backup.sh
+index e2b66bdaff9fe3fce4728318c3c64269ffa6718a..9473a956d987bfd5e5b18cfcc0038103e7a87ec1 100755
+--- a/infra/backup.sh
++++ b/infra/backup.sh
+@@ -30,7 +30,7 @@ rotate() {
+   for ((i = ${#files[@]} - 1; i >= 0; i--)); do
+     name=${files[i]##*/}
+     day=${name:${#project}+1:10}
+-    week=$(date -u -d "$day" +%G-W%V 2>/dev/null) || continue
++    week=$(date -u -d "$day" +%G-W%V 2>/dev/null)
+     keep=
+     if ((${#days[@]} < DAILY)) && [[ " ${days[*]} " != *" $day "* ]]; then
+       days+=("$day")

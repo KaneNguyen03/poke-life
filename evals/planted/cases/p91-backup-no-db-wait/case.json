@@ -1,0 +1,14 @@
+{
+  "id": "p91-backup-no-db-wait",
+  "source": {
+    "pr": 91,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6491080138",
+    "finding": "N5: Persistent=true catches up at boot, possibly before Docker and db are up; such a run fails, and nothing retries it until the next night"
+  },
+  "defect": "backup.sh dumps without waiting for the database to answer",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"tries the database 36 times, 5 s apart, before it gives up, and dumps nothing\" infra/test/backup.test.mjs",
+    "catches": "^\\s*✖ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing \\("
+  }
+}

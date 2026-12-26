@@ -1,0 +1,14 @@
+{
+  "id": "p88-deploy-tunnel-start-in-terminal-group",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6488111421",
+    "finding": "N19: S6, a second interrupt or termination during the restore stops it (the steps that must finish run in the terminal's process group)"
+  },
+  "defect": "the tunnel start after readiness runs its compose in the terminal's process group, not under setsid --wait, so a SIGINT that lands then stops it and the script exits 130 after infra/.current names the new tag",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"neither restores nor stops the tunnel start on a signal that lands after readiness\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ neither restores nor stops the tunnel start on a signal that lands after readiness \\("
+  }
+}

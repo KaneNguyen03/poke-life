@@ -1,0 +1,12 @@
+diff --git a/infra/backup.sh b/infra/backup.sh
+index e2b66bdaff9fe3fce4728318c3c64269ffa6718a..98d433db8f577802467749a84bc678ccb57f3903 100755
+--- a/infra/backup.sh
++++ b/infra/backup.sh
+@@ -98,7 +98,6 @@ chmod 700 "$backups"
+ 
+ file=$backups/$project-$(date -u +%Y-%m-%dT%H%M%SZ).dump
+ trap 'rm -f -- "$file.partial"' EXIT
+-wait_for_db
+ compose exec -T db pg_dump -U poke -d poke --format=custom >"$file.partial"
+ mv -- "$file.partial" "$file"
+ echo "backup: wrote $file ($(stat -c %s "$file") bytes)"

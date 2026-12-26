@@ -1,0 +1,14 @@
+{
+  "id": "p88-deploy-migration-status-unmapped",
+  "source": {
+    "pr": 88,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/88#pullrequestreview-6487336208",
+    "finding": "N12: on a single SIGINT the script restores but says did not become ready, not interrupted by SIGINT, as compose exits on its own and bash runs no INT trap"
+  },
+  "defect": "the migration's exit status is not mapped to the signal that stopped compose, so a SIGINT during the migration, with the script started with SIGINT ignored, ends it with exit 130, no restore and no line",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored\" infra/test/deploy.test.mjs",
+    "catches": "^\\s*✖ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored \\("
+  }
+}

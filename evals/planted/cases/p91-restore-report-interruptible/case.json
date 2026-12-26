@@ -1,0 +1,14 @@
+{
+  "id": "p91-restore-report-interruptible",
+  "source": {
+    "pr": 91,
+    "review": "https://github.com/KaneNguyen03/poke-life/pull/91#pullrequestreview-6493003148",
+    "finding": "N3: an interrupt in the last second, after the swap committed, ends with no last line and exit 0, or can print unchanged after the swap committed"
+  },
+  "defect": "the restore's last report no longer ignores HUP, INT and TERM, so an interrupt that lands while it asks Postgres after the swap ends the script with exit 130 and no line saying the dump is in",
+  "check": {
+    "job": "deploy-script",
+    "command": "node --test --test-reporter=spec --test-name-pattern=\"ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows\" infra/test/restore.test.mjs",
+    "catches": "^\\s*✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows \\("
+  }
+}

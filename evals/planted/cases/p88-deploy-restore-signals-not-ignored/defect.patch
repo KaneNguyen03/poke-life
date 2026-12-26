@@ -1,0 +1,12 @@
+diff --git a/infra/deploy.sh b/infra/deploy.sh
+index a19f2e32a6fa8629bf6ab1b554550c74b554da36..fa6cdf4cae44b1bdf2bfd2cbebf1da25125819d9 100755
+--- a/infra/deploy.sh
++++ b/infra/deploy.sh
+@@ -51,7 +51,6 @@ refuse_published_secrets() {
+ }
+ 
+ restore_previous() {
+-  trap '' HUP INT TERM
+   [[ -n $previous ]] || fail "$1, and infra/.current names no tag to restore"
+   echo "deploy: $1; restoring $previous" >&2 || exec >/dev/null 2>&1
+   API_TAG=$previous compose_detached up -d --pull "$pull" --wait --wait-timeout 120 api

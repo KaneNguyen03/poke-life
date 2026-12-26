@@ -1,0 +1,12 @@
+diff --git a/apps/api/src/modules/ops/sentry-logger.ts b/apps/api/src/modules/ops/sentry-logger.ts
+index 9eb61f07caaaeaef458adab8c512f641e5dbca7e..3f2f69243d0532e067ee24ee48a44aaa06bb13bf 100644
+--- a/apps/api/src/modules/ops/sentry-logger.ts
++++ b/apps/api/src/modules/ops/sentry-logger.ts
+@@ -145,7 +145,6 @@ export class SentryLogger extends ConsoleLogger {
+         },
+         body: `${envelope.map((part) => JSON.stringify(part)).join('\n')}\n`,
+         signal: AbortSignal.timeout(REPORT_TIMEOUT_MS),
+-        redirect: 'error',
+       });
+       await response.body?.cancel();
+       if (!response.ok) this.warn(`error_report_failed status=${response.status}`, OPS_CONTEXT);
