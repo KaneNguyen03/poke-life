@@ -1,0 +1,44 @@
+▶ infra/restore.sh
+  ✖ refuses, before it writes, while a session is open on the database it would replace (88.391647ms)
+✖ infra/restore.sh (91.935165ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 217.592038
+
+✖ failing tests:
+
+test at infra/test/restore.test.mjs:326:3
+✖ refuses, before it writes, while a session is open on the database it would replace (88.391647ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)',
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE "poke_incoming"',
+  +   'exec -T db pg_restore -U poke -d poke_incoming --no-owner --exit-on-error',
+  +   'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<scratch>/clone/infra/test/restore.test.mjs:336:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)', 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c CREATE DATABASE "poke_incoming"', 'exec -T db pg_restore -U poke -d poke_incoming --no-owner --exit-on-error', 'exec -T -e PGOPTIONS=-c client_min_messages=warning db psql -U poke -d postgres -v ON_ERROR_STOP=1 -qtA -c DROP DATABASE IF EXISTS "poke_incoming" WITH (FORCE)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

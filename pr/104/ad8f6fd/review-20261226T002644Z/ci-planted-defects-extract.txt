@@ -1,0 +1,32 @@
+baseline pass (1.7 s): node --test --test-reporter=spec --test-name-pattern="neither restores nor stops the tunnel start on a signal that lands after readiness" infra/test/deploy.test.mjs
+baseline pass (0.1 s): node --test --test-reporter=spec --test-name-pattern="keeps infra/.current out of git" infra/test/deploy.test.mjs
+baseline pass (0.1 s): node --test --test-reporter=spec --test-name-pattern="refuses when compose cannot resolve the values" infra/test/deploy.test.mjs
+baseline pass (0.2 s): node --test --test-reporter=spec --test-name-pattern="restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored" infra/test/deploy.test.mjs
+baseline pass (2.7 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+baseline pass (0.7 s): node --test --test-reporter=spec --test-name-pattern="leaves alone a file whose name holds an impossible date, and still backs up" infra/test/backup.test.mjs
+baseline pass (0.5 s): node --test --test-reporter=spec --test-name-pattern="tries the database 36 times, 5 s apart, before it gives up, and dumps nothing" infra/test/backup.test.mjs
+baseline pass (0.2 s): node --test --test-reporter=spec --test-name-pattern="a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it" infra/test/job.test.mjs
+baseline pass (0.4 s): node --test --test-reporter=spec --test-name-pattern="tries the database 36 times, 5 s apart, before it gives up" infra/test/job.test.mjs
+baseline pass (0.2 s): node --test --test-reporter=spec --test-name-pattern="refuses a scratch database left from an earlier run unless --force is passed" infra/test/restore.test.mjs
+baseline pass (0.1 s): node --test --test-reporter=spec --test-name-pattern="refuses, before it writes, while a session is open on the database it would replace" infra/test/restore.test.mjs
+baseline pass (2.2 s): node --test --test-reporter=spec --test-name-pattern="ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows" infra/test/restore.test.mjs
+baseline pass (5.4 s): npm test -w @poke-life/api -- src/modules/ops -t "sends nothing to the address a redirect names, and logs the failure"
+baseline pass (0.2 s): node --test --test-reporter=spec --test-name-pattern="names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored" infra/test/deploy.test.mjs
+baseline pass (0.2 s): node --test --test-reporter=spec --test-name-pattern="names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored" infra/test/deploy.test.mjs
+CAUGHT   p88-deploy-signal-after-ready (deploy-script, exit 1, 1.7 s) ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (1576.624588ms)
+CAUGHT   p88-current-not-ignored (deploy-script, exit 1, 0.1 s) ✖ keeps infra/.current out of git (3.955999ms)
+CAUGHT   p88-deploy-cannot-resolve-names-no-command (deploy-script, exit 1, 0.1 s) ✖ refuses when compose cannot resolve the values (25.949835ms)
+CAUGHT   p88-deploy-migration-status-unmapped (deploy-script, exit 1, 0.2 s) ✖ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (66.864069ms)
+CAUGHT   p88-deploy-restore-signals-not-ignored (deploy-script, exit 1, 5.2 s) ✖ finishes the restore when a second SIGTERM reaches its process group during it (5125.566815ms)
+CAUGHT   p88-deploy-tunnel-start-in-terminal-group (deploy-script, exit 1, 0.2 s) ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (116.40506ms)
+CAUGHT   p91-backup-impossible-date (deploy-script, exit 1, 0.2 s) ✖ leaves alone a file whose name holds an impossible date, and still backs up (35.578781ms)
+CAUGHT   p91-backup-no-db-wait (deploy-script, exit 1, 0.2 s) ✖ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (43.619272ms)
+CAUGHT   p91-job-failure-not-reported (deploy-script, exit 1, 0.1 s) ✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (21.562629ms)
+CAUGHT   p91-job-no-db-wait (deploy-script, exit 1, 0.1 s) ✖ tries the database 36 times, 5 s apart, before it gives up (18.233347ms)
+CAUGHT   p91-restore-incoming-without-force (deploy-script, exit 1, 0.1 s) ✖ refuses a scratch database left from an earlier run unless --force is passed (53.547575ms)
+CAUGHT   p91-restore-open-session (deploy-script, exit 1, 0.2 s) ✖ refuses, before it writes, while a session is open on the database it would replace (66.828159ms)
+CAUGHT   p91-restore-report-interruptible (deploy-script, exit 1, 2.2 s) ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (2097.208052ms)
+CAUGHT   p91-sentry-follows-redirect (unit, exit 1, 8.0 s) FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+CAUGHT   p99-deploy-db-start-status-unmapped (deploy-script, exit 1, 0.2 s) ✖ names SIGINT during the database start, and restores the previous tag, also when it started with SIGINT ignored (66.312894ms)
+CAUGHT   p99-deploy-pull-status-unmapped (deploy-script, exit 1, 0.2 s) ✖ names SIGINT during the pull, and restores the previous tag, also when it started with SIGINT ignored (65.466284ms)
+planted defects (pr): 97/97 caught, 0 problems, 547 s

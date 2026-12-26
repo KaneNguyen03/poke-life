@@ -1,0 +1,65 @@
+baseline FAIL (6.6 s): node --test --test-reporter=spec --test-name-pattern="tries the database 36 times, 5 s apart, before it gives up" infra/test/job.test.mjs
+▶ infra/systemd/poke-life-job.sh
+  ✖ tries the database 36 times, 5 s apart, before it gives up (3469.571019ms)
+✖ infra/systemd/poke-life-job.sh (3481.976894ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5355.31398
+
+✖ failing tests:
+
+test at infra/test/job.test.mjs:270:3
+✖ tries the database 36 times, 5 s apart, before it gives up (3469.571019ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      '5',
+      '5',
+      '5',
+      '5',
+  ...
+      '5',
+  +   '5'
+    ]
+  
+      at TestContext.<anonymous> (file://<tmp>/…/tree/infra/test/job.test.mjs:288:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5'
+    ],
+    expected: [
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5',
+      '5', '5', '5', '5', '5', '5', '5'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+BASELINE_FAILS p91-job-no-db-wait: its check fails on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 10 s
+problem: p91-job-no-db-wait BASELINE_FAILS its check fails on the clean tree

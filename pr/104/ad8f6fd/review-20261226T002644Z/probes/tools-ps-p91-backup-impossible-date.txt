@@ -1,0 +1,37 @@
+load 7.95
+ps: command not found (probe stub)
+▶ infra/backup.sh
+  ✖ leaves alone a file whose name holds an impossible date, and still backs up (60136.580362ms)
+✖ infra/backup.sh (60295.706568ms)
+ℹ Error: Test hook "before" at infra/test/backup.test.mjs:192:3 generated asynchronous activity after the test ended. This activity created the error "Error: Command failed: ps -eo args=
+ps: command not found (probe stub)
+" and would have caused the test to fail, but instead triggered an uncaughtException event.
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65104.108024
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:457:3
+✖ leaves alone a file whose name holds an impossible date, and still backs up (60136.580362ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 0
+  
+      at TestContext.<anonymous> (file://<scratch>/clone/infra/test/backup.test.mjs:466:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 10)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

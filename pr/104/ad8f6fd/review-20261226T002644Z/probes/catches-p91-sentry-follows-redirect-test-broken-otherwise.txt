@@ -1,0 +1,60 @@
+baseline FAIL (12.8 s): npm test -w @poke-life/api -- src/modules/ops -t "sends nothing to the address a redirect names, and logs the failure"
+pendencies initialized
+[Nest] <pid>  - 12/25/2026, 11:04:23 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] <pid>  - 12/25/2026, 11:04:23 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] <pid>  - 12/25/2026, 11:04:23 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] <pid>  - 12/25/2026, 11:04:24 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] <pid>  - 12/25/2026, 11:04:24 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] <pid>  - 12/25/2026, 11:04:24 PM     LOG [NestApplication] Nest application successfully started
+[Nest] <pid>  - 12/25/2026, 11:04:24 PM   ERROR [ProblemFilter] traceId=0491df0f-ef31-4882-b86a-c71e7c806699
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<tmp>/…/tree/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/25/2026, 11:04:24 PM    WARN [OpsModule] error_report_failed error=TypeError
+ ❯ |unit| src/modules/ops/ops.test.ts (16 tests | 1 failed | 15 skipped) 656ms
+   ❯ a slow or failing Sentry (3)
+     × sends nothing to the address a redirect names, and logs the failure 654ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+AssertionError: expected [ { method: 'POST', …(3) } ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ src/modules/ops/ops.test.ts:264:31
+    262|       );
+    263|       await sleep(300);
+    264|       expect(sentry.received).toHaveLength(2);
+       |                               ^
+    265|       expect(elsewhere.received).toHaveLength(0);
+    266|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 skipped (16)
+   Start at  23:04:21
+   Duration  2.72s (transform 39%, import 35%, tests 26%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <tmp>/…/tree/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <tmp>/…/tree/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/ops -t 'sends nothing to the address a redirect names, and logs the failure'
+
+BASELINE_FAILS p91-sentry-follows-redirect: its check fails on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 13 s
+problem: p91-sentry-follows-redirect BASELINE_FAILS its check fails on the clean tree

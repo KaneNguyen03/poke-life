@@ -1,0 +1,33 @@
+load 8.77
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGTERM reaches its process group during it (21292.098323ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (21371.169166ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22889.251781
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGTERM reaches its process group during it (21292.098323ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(await until(() => callsOf(dir).includes('ready up:api@local-good')))
+  
+      at TestContext.<anonymous> (file://<scratch>/clone/infra/test/deploy.test.mjs:394:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 1)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

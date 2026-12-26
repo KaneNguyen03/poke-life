@@ -1,0 +1,35 @@
+▶ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals
+  ✖ finishes the restore when a second SIGTERM reaches its process group during it (6148.017603ms)
+✖ infra/deploy.sh keeps a restore and the tunnel start out of the reach of further signals (6153.472961ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6628.568819
+
+✖ failing tests:
+
+test at infra/test/deploy.test.mjs:383:5
+✖ finishes the restore when a second SIGTERM reaches its process group during it (6148.017603ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^deploy: local-bad was interrupted by SIGINT; local-good is restored and infra\/\.current still reads local-good$/m. Input:
+  
+  'deploy: local-bad was interrupted by SIGINT; restoring local-good\n' +
+    'deploy: local-bad was interrupted by SIGTERM; restoring local-good\n' +
+    'deploy: local-bad was interrupted by SIGTERM; local-good is restored and infra/.current still reads local-good\n'
+  
+      at TestContext.<anonymous> (file://<scratch>/clone/infra/test/deploy.test.mjs:399:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 1)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'deploy: local-bad was interrupted by SIGINT; restoring local-good\ndeploy: local-bad was interrupted by SIGTERM; restoring local-good\ndeploy: local-bad was interrupted by SIGTERM; local-good is restored and infra/.current still reads local-good\n',
+    expected: /^deploy: local-bad was interrupted by SIGINT; local-good is restored and infra\/\.current still reads local-good$/m,
+    operator: 'match',
+    diff: 'simple'
+  }

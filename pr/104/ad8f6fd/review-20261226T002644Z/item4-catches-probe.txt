@@ -1,0 +1,48 @@
+### p91-job-no-db-wait: test-broken-otherwise (infra/test/job.test.mjs:290)
+-      Array(36).fill('5'),
++      Array(35).fill('5'),
+load 9.11
+runner exit 1
+baseline FAIL (6.6 s): node --test --test-reporter=spec --test-name-pattern="tries the database 36 times, 5 s apart, before it gives up" infra/test/job.test.mjs
+BASELINE_FAILS p91-job-no-db-wait: its check fails on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 10 s
+
+### p91-restore-open-session: named-test-skipped (infra/test/restore.test.mjs:326)
+-  it('refuses, before it writes, while a session is open on the database it would replace', () => {
++  it.skip('refuses, before it writes, while a session is open on the database it would replace', () => {
+load 9.34
+runner exit 1
+baseline pass (2.0 s): node --test --test-reporter=spec --test-name-pattern="refuses, before it writes, while a session is open on the database it would replace" infra/test/restore.test.mjs
+SURVIVED p91-restore-open-session (deploy-script, exit 0, 2.2 s) 
+planted defects (pr): 0/1 caught, 1 problems, 7 s
+
+### p91-sentry-follows-redirect: named-test-skipped (apps/api/src/modules/ops/ops.test.ts:245)
+-  it('sends nothing to the address a redirect names, and logs the failure', async () => {
++  it.skip('sends nothing to the address a redirect names, and logs the failure', async () => {
+load 9.66
+runner exit 1
+baseline pass (26.5 s): npm test -w @poke-life/api -- src/modules/ops -t "sends nothing to the address a redirect names, and logs the failure"
+SURVIVED p91-sentry-follows-redirect (unit, exit 0, 16.3 s) 
+planted defects (pr): 0/1 caught, 1 problems, 43 s
+
+### p91-sentry-follows-redirect: test-broken-otherwise (apps/api/src/modules/ops/ops.test.ts:264)
+-      expect(sentry.received).toHaveLength(1);
++      expect(sentry.received).toHaveLength(2);
+load 9.15
+runner exit 1
+baseline FAIL (12.8 s): npm test -w @poke-life/api -- src/modules/ops -t "sends nothing to the address a redirect names, and logs the failure"
+BASELINE_FAILS p91-sentry-follows-redirect: its check fails on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 13 s
+
+### vitest -t matching no test (clean tree)
+load 8.08
+exit 0
+ Test Files  1 skipped (1)
+      Tests  16 skipped (16)
+### node pattern matching no test (clean tree)
+exit 0
+✔ infra/test/restore.test.mjs (74.739285ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ skipped 0

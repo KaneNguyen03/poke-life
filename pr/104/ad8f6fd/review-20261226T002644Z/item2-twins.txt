@@ -1,0 +1,18 @@
+p88-current-not-ignored	.gitignore	exact@11	loose@11	infra/.current
+p88-deploy-cannot-resolve-names-no-command	infra/deploy.sh	exact@35	loose@35	fail "compose cannot resolve the values of infra/.env, so nothing is d
+p88-deploy-migration-status-unmapped	infra/deploy.sh	exact@84	loose@84	API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-in
+p88-deploy-restore-signals-not-ignored	infra/deploy.sh	exact@54,89	loose@54,89	trap '' HUP INT TERM
+p88-deploy-tunnel-start-in-terminal-group	infra/deploy.sh	exact@91	loose@91	[[ $tag == local-* ]] || compose_detached up -d cloudflared
+p91-backup-impossible-date	infra/backup.sh	exact@33	loose@33	week=$(date -u -d "$day" +%G-W%V 2>/dev/null) || continue
+p91-backup-no-db-wait	infra/backup.sh	exact@101	loose@101	wait_for_db
+p91-job-failure-not-reported	infra/systemd/poke-life-job.sh	exact@127	loose@127	((status == 0)) || report "$status" "$([[ -z $log || -n $log_lost ]] |
+p91-job-no-db-wait	infra/systemd/poke-life-job.sh	exact@42,46	loose@42,46	wait_for_db
+p91-restore-incoming-without-force	infra/restore.sh	exact@96	loose@96	if exists "$incoming"; then
+p91-restore-incoming-without-force	infra/restore.sh	exact@97	loose@97	[[ -n $force ]] ||
+p91-restore-incoming-without-force	infra/restore.sh	exact@98	loose@98	fail "database $incoming is left from an earlier run; pass --force to 
+p91-restore-incoming-without-force	infra/restore.sh	exact@87,95,99,142	loose@60,87,95,99,112,118,142	fi
+p91-restore-open-session	infra/restore.sh	exact@94,138	loose@94,138	refuse_open_sessions
+p91-restore-report-interruptible	infra/restore.sh	exact@103	loose@103	trap '' HUP INT TERM
+p91-sentry-follows-redirect	apps/api/src/modules/ops/sentry-logger.ts	exact@148	loose@148	redirect: 'error',
+p99-deploy-db-start-status-unmapped	infra/deploy.sh	exact@83	loose@83	compose up -d --pull "$pull" --wait db || stopped_by $?
+p99-deploy-pull-status-unmapped	infra/deploy.sh	exact@82	loose@82	[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?

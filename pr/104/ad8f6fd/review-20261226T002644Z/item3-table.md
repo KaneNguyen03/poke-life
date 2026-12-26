@@ -1,0 +1,17 @@
+| `p88-current-not-ignored` | 20/20 | 20/20 | 20 | 12.37 |
+| `p88-deploy-cannot-resolve-names-no-command` | 20/20 | 20/20 | 20 | 12.81 |
+| `p88-deploy-migration-status-unmapped` | 30/30 | 30/30 | 30 | 9.10 |
+| `p88-deploy-restore-second-signal` | 30/30 | 30/30 | 30 | 11.60 |
+| `p88-deploy-restore-signals-not-ignored` | 30/30 | 30/30 | 30 | 14.42 |
+| `p88-deploy-signal-after-ready` | 30/30 | 30/30 | 30 | 11.04 |
+| `p88-deploy-tunnel-start-in-terminal-group` | 30/30 | 30/30 | 30 | 10.02 |
+| `p91-backup-impossible-date` | 20/20 | 20/20 | 20 | 14.07 |
+| `p91-backup-no-db-wait` | 20/20 | 20/20 | 20 | 17.75 |
+| `p91-job-failure-not-reported` | 30/30 | 30/30 | 30 | 11.40 |
+| `p91-job-no-db-wait` | 20/20 | 20/20 | 20 | 14.80 |
+| `p91-restore-incoming-without-force` | 20/20 | 20/20 | 20 | 10.39 |
+| `p91-restore-open-session` | 20/20 | 20/20 | 20 | 11.29 |
+| `p91-restore-report-interruptible` | 30/30 | 30/30 | 30 | 9.16 |
+| `p91-sentry-follows-redirect` | 20/20 | 19/20 | 20 | 18.56 |
+| `p99-deploy-db-start-status-unmapped` | 30/30 | 30/30 | 30 | 9.76 |
+| `p99-deploy-pull-status-unmapped` | 30/30 | 30/30 | 30 | 10.39 |

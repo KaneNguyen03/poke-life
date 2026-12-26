@@ -1,0 +1,41 @@
+baseline FAIL (71.2 s): node --test --test-reporter=spec --test-name-pattern="leaves alone a file whose name holds an impossible date, and still backs up" infra/test/backup.test.mjs
+ps: command not found (probe stub)
+▶ infra/backup.sh
+  ✖ leaves alone a file whose name holds an impossible date, and still backs up (60161.399421ms)
+✖ infra/backup.sh (60250.958139ms)
+ℹ Error: Test hook "before" at infra/test/backup.test.mjs:192:3 generated asynchronous activity after the test ended. This activity created the error "Error: Command failed: ps -eo args=
+ps: command not found (probe stub)
+" and would have caused the test to fail, but instead triggered an uncaughtException event.
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69888.999339
+
+✖ failing tests:
+
+test at infra/test/backup.test.mjs:457:3
+✖ leaves alone a file whose name holds an impossible date, and still backs up (60161.399421ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 0
+  
+      at TestContext.<anonymous> (file://<tmp>/…/tree/infra/test/backup.test.mjs:466:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 10)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+BASELINE_FAILS p91-backup-impossible-date: its check fails on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 76 s
+problem: p91-backup-impossible-date BASELINE_FAILS its check fails on the clean tree

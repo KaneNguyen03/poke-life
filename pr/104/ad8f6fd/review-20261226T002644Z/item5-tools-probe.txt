@@ -1,0 +1,30 @@
+ps missing, p91-backup-impossible-date clean check: exit 1; ✖ leaves alone a file whose name holds an impossible date, and still backs up (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+curl missing, p91-backup-impossible-date clean check: exit 1; ✖ leaves alone a file whose name holds an impossible date, and still backs up (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: curl: command not found (probe stub)
+openssl missing, p91-backup-impossible-date clean check: exit 1; (no line names the test)	tests=0 pass=0 fail=0 other_test_lines=2
+    first error:   Error: Command failed: openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout <tmp>/…/key.pem -out <tmp>/…
+curl missing, p91-job-failure-not-reported clean check: exit 1; ✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+openssl missing, p91-job-failure-not-reported clean check: exit 1; ✖ a failed backup sends one report to the address SENTRY_DSN names: the job, its exit status, the time, the project, and its last line when the job's own code wrote it (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^[0-9a-f]{32}$/. Input:
+setsid missing, p91-restore-report-interruptible clean check: exit 1; ✖ ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: the report never asked
+setsid missing, p88-deploy-restore-signals-not-ignored clean check: exit 1; ✖ finishes the restore when a second SIGTERM reaches its process group during it (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+setsid missing, p88-deploy-tunnel-start-in-terminal-group clean check: exit 1; ✖ neither restores nor stops the tunnel start on a signal that lands after readiness (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+flock missing, p88-deploy-migration-status-unmapped clean check: exit 1; ✖ restores the previous tag, and says so, on a signal during the migration, also when it started with SIGINT ignored (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+git missing, p88-current-not-ignored clean check: exit 1; ✖ keeps infra/.current out of git (<ms>)	tests=1 pass=0 fail=1 other_test_lines=1
+    first error:   Error: Command failed: git check-ignore -q infra/.current
+ps missing, p91-backup-no-db-wait clean check: exit 0; ✔ tries the database 36 times, 5 s apart, before it gives up, and dumps nothing (<ms>)	tests=1 pass=1 fail=0 other_test_lines=1
+### runner with ps missing
+load 13.98
+runner exit 1
+baseline FAIL (71.2 s): node --test --test-reporter=spec --test-name-pattern="leaves alone a file whose name holds an impossible date, and still backs up" infra/test/backup.test.mjs
+BASELINE_FAILS p91-backup-impossible-date: its check fails on the clean tree (output above)
+planted defects (pr): 0/1 caught, 1 problems, 76 s
+ps: command not found (probe stub)
+ℹ Error: Test hook "before" at infra/test/backup.test.mjs:192:3 generated asynchronous activity after the test ended. This activity created the error "Error: Command failed: ps -eo args=
+ps: command not found (probe stub)

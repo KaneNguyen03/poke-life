@@ -1,0 +1,84 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/ops -t sends nothing to the address a redirect names, and logs the failure
+
+✔ values are stable for one checkout and differ between checkouts (285.906332ms)
+✔ the project name is a valid compose name for any directory name (629.426162ms)
+✔ DATABASE_URL follows the database port and name (437.503874ms)
+✔ WEB_ORIGINS follows the web port (388.330733ms)
+✔ an exported variable wins over each derived value (186.12273ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (469.350062ms)
+✔ a port in use stops the command and names the variable (329.315195ms)
+✔ a database port held by another checkout stops every command, not only db:up (544.536754ms)
+✔ this checkout's own database on the port is not a conflict (739.51396ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (4555.274354ms)
+✔ scripts/docker.sh gets values for the development compose file only (634.75072ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (900.926939ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (678.296623ms)
+✔ the database port counts as own only with both this project and this checkout (798.342297ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (12221.030452ms)
+✔ the wrapper forwards SIGTERM to its command (467.840342ms)
+✔ a port held on IPv6 loopback only is still in use (276.455176ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (2647.727877ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27466.823198
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mRootTestModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mOpsModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAnonymousActorsModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBrokenModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDiscoveryModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:08 PM [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mHttpModule dependencies initialized[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:09 PM [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mBrokenController {/api/v1/broken}:[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:09 PM [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/v1/broken/throws, POST} route[39m
+[32m[Nest] <pid>  - [39m12/25/2026, 10:00:09 PM [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m
+[31m[Nest] <pid>  - [39m12/25/2026, 10:00:10 PM [31m  ERROR[39m [38;5;3m[ProblemFilter] [39m[31mtraceId=addc8777-0545-4a99-98e3-be680983d74c[39m
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ❯ |unit| src/modules/ops/ops.test.ts (16 tests | 1 failed | 15 skipped) 4486ms
+   ❯ a slow or failing Sentry (3)
+     × sends nothing to the address a redirect names, and logs the failure 4474ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+Error: timed out
+ ❯ until src/modules/ops/ops.test.ts:94:40
+     92|   const start = Date.now();
+     93|   while (!check()) {
+     94|     if (Date.now() - start > ms) throw new Error('timed out');
+       |                                        ^
+     95|     await sleep(20);
+     96|   }
+ ❯ src/modules/ops/ops.test.ts:255:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 skipped (16)
+   Start at  21:59:59
+   Duration  13.25s (import 52%, tests 36%, transform 12%, worker 1%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/ops -t 'sends nothing to the address a redirect names, and logs the failure'

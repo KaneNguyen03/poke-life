@@ -1,0 +1,54 @@
+### p88-deploy-restore-signals-not-ignored: add-QUIT (infra/deploy.sh:54)
+-  trap '' HUP INT TERM
++  trap '' HUP INT TERM QUIT
+load 10.33
+runner exit 1
+baseline pass (3.3 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-restore-signals-not-ignored (deploy-script, exit 0, 3.4 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p88-deploy-restore-signals-not-ignored refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 8 s
+
+### p88-deploy-restore-signals-not-ignored: reindent (infra/deploy.sh:54)
+-  trap '' HUP INT TERM
++    trap '' HUP INT TERM
+load 10.34
+runner exit 1
+baseline pass (3.5 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-restore-signals-not-ignored (deploy-script, exit 0, 4.5 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p88-deploy-restore-signals-not-ignored refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 11 s
+
+### p91-restore-open-session: add-arg (infra/restore.sh:94)
+-  refuse_open_sessions
++  refuse_open_sessions "$database"
+load 11.16
+runner exit 1
+baseline pass (0.4 s): node --test --test-reporter=spec --test-name-pattern="refuses, before it writes, while a session is open on the database it would replace" infra/test/restore.test.mjs
+SURVIVED p91-restore-open-session (deploy-script, exit 0, 0.4 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p91-restore-open-session refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 1 s
+
+### p91-job-no-db-wait: add-arg (infra/systemd/poke-life-job.sh:42)
+-      wait_for_db
++      wait_for_db cleanup
+load 10.59
+runner exit 1
+baseline pass (1.1 s): node --test --test-reporter=spec --test-name-pattern="tries the database 36 times, 5 s apart, before it gives up" infra/test/job.test.mjs
+SURVIVED p91-job-no-db-wait (deploy-script, exit 0, 2.2 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p91-job-no-db-wait refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 4 s
+
+### p91-restore-report-interruptible: add-QUIT-unique (infra/restore.sh:103)
+-  trap '' HUP INT TERM
++  trap '' HUP INT TERM QUIT
+load 10.78
+runner exit 1
+baseline pass (2.9 s): node --test --test-reporter=spec --test-name-pattern="ends on the line that says the dump is in, and exits 0, when an interrupt lands after the swap and a SIGINT follows" infra/test/restore.test.mjs
+STALE    p91-restore-report-interruptible: the defect no longer applies (3-way: Applied patch to 'infra/restore.sh' with conflicts. U infra/restore.sh; by its lines: infra/restore.sh: hunk 1 (its lines are gone, or not unique))
+planted defects (pr): 0/1 caught, 1 problems, 4 s
+
+### p88-deploy-restore-signals-not-ignored: twin-edited (infra/deploy.sh:89)
+-  trap '' HUP INT TERM
++  trap '' HUP INT TERM QUIT
+load 10.80
+runner exit 0
+baseline pass (4.8 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+CAUGHT   p88-deploy-restore-signals-not-ignored (deploy-script, exit 1, 6.7 s) ✖ finishes the restore when a second SIGTERM reaches its process group during it (5921.630727ms)
+planted defects (pr): 1/1 caught, 0 problems, 13 s
+
