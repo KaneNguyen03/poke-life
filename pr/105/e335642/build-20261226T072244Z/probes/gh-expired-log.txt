@@ -1,0 +1,13 @@
+gh 2.45.0, run 30862477539 of cli/cli (created 2026-08-03, past the 90-day log retention), read only:
+  gh run view 30862477539 --repo cli/cli --log  -> exit 1, stdout empty, stderr:
+    failed to get run log: HTTP 410: Server Error (https://api.github.com/repos/cli/cli/actions/runs/30862477539/logs)
+  gh api -i repos/cli/cli/actions/runs/30862477539/logs -> HTTP/2.0 410 Gone
+gh 2.108.0 source (read through the API): pkg/cmd/run/view/view.go:344 wraps the error as
+  "failed to get run log: %w"; getLog (:497-505) returns go-gh v2.17.1's HTTPError, whose Error()
+  is "HTTP %d: %s (%s)" (pkg/api/errors.go:31-38). gh 2.45.0 view.go:285 and :418-421 the same.
+GitHub's OpenAPI description (github/rest-api-description, api.github.com.yaml): the logs endpoint
+  documents only 302; list-workflow-runs-for-repo "will return up to 1,000 results for each search
+  when using the following parameters: actor, branch, check_suite_id, created, event, head_sha, status".
+  gh run list --commit sends head_sha (2.45.0 shared.go:363, 2.108.0 shared.go:401).
+Real commits: gh run list --commit <sha> --limit 1000 gave 73 runs on 78c379bf and 78 on 0a62b9f0;
+  gh's default (20) gave 20 and 20.
