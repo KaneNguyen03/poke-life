@@ -1,0 +1,22 @@
+# Item 6: who reads run-<id>.log
+docs/quality/README.md:120:scanned like any other. `gitleaks:allow` comments are ignored. A run log (`run-<id>.log`,
+scripts/qa/archive-review.sh:79:  tr -d '\000' < "$scratch/log" | { iconv -c -f UTF-8 -t UTF-8 || true; } | mask_scope > "$out/run-$run.log"
+scripts/qa/gitleaks-logs.toml:3:# GitHub Actions run logs (run-*.log, failed-jobs.log), where GitHub masks registered secrets as ***
+scripts/qa/gitleaks-logs.toml:46:paths = ['''(^|/)(run-\d+|failed-jobs)\.log$''']
+scripts/qa/qa.test.sh:134:mkdir -p "$t/runlog" && echo "api_key = '$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 32)'" > "$t/runlog/run-123.log"
+scripts/qa/qa.test.sh:135:ok "$(save "$t/runlog" "ci/2026-11-29/ci-124-1-abcdef0")" 0 "M8 an entropy match in run-123.log is kept (masked test data)"
+scripts/qa/qa.test.sh:136:mkdir -p "$t/runlog2" && echo "token $(fake_token)" > "$t/runlog2/run-125.log"
+scripts/qa/qa.test.sh:137:ok "$(save "$t/runlog2" "ci/2026-11-29/ci-125-1-abcdef0")" 3 "M8 a GitHub token in run-125.log is refused"
+scripts/qa/qa.test.sh:516:git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into t
+scripts/qa/qa.test.sh:695:saved="$(for f in review.md comments.md ci-runs.txt run-41.log; do git -C "$t/remote.git" show "qa-logs:pr/11/1234567/review-20261129T020000Z/$f
+scripts/qa/qa.test.sh:731:        "$real" -C "$2" update-index --add --cacheinfo "100644,$blob,$dest/run-1.log"
+scripts/qa/qa.test.sh:751:ok "$(PATH="$t/race-other:$PATH" stub2 "$here/archive-pr.sh" 13) $(grep -c '^archive-pr: 2 saved, 0 kept already, 0 withheld, 0 skipped$' "$t/ou
+scripts/qa/qa.test.sh:770:ok "$(stub2 "$here/archive-review.sh" 15 74) $(git -C "$t/arch.git" show qa-logs:pr/15/1234567/review-20261204T040000Z/run-201.log) $(git -C "$t
+scripts/qa/qa.test.sh:778:flat15() { git -C "$t/arch.git" show "qa-logs:pr/15/1234567/review-20261204T0$1/run-$2.log" | paste -sd '|'; }
+scripts/qa/qa.test.sh:786:ok "$(stub2 "$here/archive-review.sh" 15 78) $(flat15 80000Z 302) $(git -C "$t/arch.git" cat-file -s qa-logs:pr/15/1234567/review-20261204T08000
+scripts/qa/qa.test.sh:789:ok "$(stub2 "$here/archive-review.sh" 15 79) $(git -C "$t/arch.git" show qa-logs:pr/15/1234567/review-20261204T090000Z/run-304.log > "$t/z/got";
+scripts/qa/qa.test.sh:798:ok "$(stub2 "$here/archive-pr.sh" 16) $(grep -c '^archive-pr: 1 saved, 0 kept already, 0 withheld, 0 skipped$' "$t/out") $(git -C "$t/arch.git" 
+
+save-log.sh:150 keeps a run log's name for the scan so gitleaks-logs.toml's allowlist (paths (^|/)(run-\d+|failed-jobs)\.log$) applies; no rule reads columns.
+qa.test.sh reads saved logs in the checks this round changed (:695-:697, :770, :778-:798). docs/quality/README.md:21, :120 describe them.
+qa-log.mjs, eval-trend.mjs, evals/, .github/: no reader of run logs.

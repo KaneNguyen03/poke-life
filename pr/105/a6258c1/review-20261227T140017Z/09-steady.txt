@@ -1,0 +1,25 @@
+# Ten whole runs of qa.test.sh at a6258c19, nice -n 10, one at a time, each started at a 1-minute load of 10 or less or after 6 minutes
+columns: run, start UTC, waited, load at start, time, load at end, exit, result, FAIL lines
+1	09:20:05	0s	7.95	925.0s	5.51	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+2	09:35:30	0s	5.51	791.7s	9.30	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+3	10:30:35	75s	9.12	1233.0s	12.48	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+4	10:57:09	361s	13.51	1491.3s	9.95	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+5	11:22:00	0s	9.95	2084.0s	11.57	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+6	12:03:00	361s	12.43	1705.7s	12.36	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+7	12:33:41	136s	9.89	1244.4s	8.74	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+8	12:54:38	0s	8.32	1133.3s	9.60	exit 1	qa scripts self-test: 398/399 passed	FAIL lines 1
+9	13:13:31	0s	9.60	1619.2s	12.03	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+10	13:42:03	75s	9.90	1048.9s	10.62	exit 0	qa scripts self-test: 399/399 passed	FAIL lines 0
+
+Overlap: run 1 (09:20-09:35) ran while my item-2 read-only run and the S1 zip fetches ran; run 3 started while the X2/X3 harness probe ran (one save each); the rest overlapped only gh reads and file edits.
+
+Run 8's failing check:
+258:FAIL run-case.sh tests with a stub session (run-case: 5/6 passed) (got 1, want 0)
+259-     | ok   a clean session: one case folder, every value and resolved address replaced, none printed
+260-     | ok   S1: a step that fails after the session leaves nothing unredacted in the store
+261-     | FAIL S1: a signal during the session leaves nothing unredacted in the store
+262-     |      the stub session never ended
+263-     | ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+264-     | ok   a case folder that exists, or a case that does not, exits 2
+265-     | ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+266-     | run-case: 5/6 passed
