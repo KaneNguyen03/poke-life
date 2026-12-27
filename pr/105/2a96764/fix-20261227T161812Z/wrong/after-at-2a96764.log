@@ -1,0 +1,27 @@
+== X2-cut-zip-saved-empty | start load 9.79 after 81 s wait, 14:14:10Z | 94 s | slice: 22/23 passed
+FAIL a log zip that gh api returns with exit 0 but cut short cannot be read: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/6155eda0f55461ed4fba5b7e05c0b9b1c314f9ba/pr/15/1234567/review-20261204T094500Z held, want 1 archive-review: the log zip o
+== X3-sorted-by-name | start load 9.62 after 10 s wait, 14:15:55Z | 187 s | slice: 22/23 passed
+FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order (got 0 ==> 0_qa-scripts.txt <==|qa-scripts output|==> 1_api.txt <==|api output|==> qa-
+== U1-fix-undone | start load 9.84 after 131 s wait, 14:21:13Z | 100 s | slice: 15/23 passed
+FAIL a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved (got 1 archive-review: the log of run 201 could not be read (failed to get run log: HTTP 403: API rate limit exceeded (https://api.github.com/repos/o/r/ac
+FAIL a run still in progress stops the archive: exit 1, nothing saved (got 1 archive-review: the log of run 201 could not be read (run 201 is still in progress; logs will be available when it is complete); nothing was saved none, want 1 archive-review: the log
+FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order (got 0 , want 0 ==> 0_qa-scripts.txt <==|qa-scripts output|==> qa-scripts/system.txt <
+FAIL a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log (got 0  0, want 0 ==> build/1_Set up job.txt <==|set up|==> build/2_Run tests.txt <==|tests ran 0)
+FAIL a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8 (got 0 0 0 0 utf8, want 0 0 1 0 utf8)
+FAIL N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log (got 1 archive-review: the log of run 305 could not be read (failed to get run log: HTTP 502: Bad Gateway, upstream said HTT
+FAIL a log zip that gh api returns with exit 0 but cut short cannot be read: exit 1, nothing saved (got 1 archive-review: the log of run 306 could not be read (failed to get run log: HTTP 502: Bad Gateway, upstream said HTTP 410 (https://api.github.com/repos/o
+FAIL S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped (got 0 0 , want 0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/system.txt <==|system)
+== M11-first-tip | start load 9.59 after 20 s wait, 14:23:13Z | 125 s | slice: 22/23 passed
+FAIL a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on (got 0 0 qa-logs: another archive of this review 0 read at another moment, want 0 1 qa-logs: another ar
+== M10-410-anywhere | start load 9.85 after 100 s wait, 14:26:58Z | 95 s | slice: 22/23 passed
+FAIL N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log (got 0 url: https://github.com/o/r/tree/40f82d5695eba504405a00008829534b36985935/pr/15/1234567/review-20261204T093000Z held,
+== M10b-no-bare-410 | start load 9.81 after 10 s wait, 14:28:43Z | 70 s | slice: 22/23 passed
+FAIL a log GitHub no longer has (HTTP 410, with or without a message) is saved as log expired (got 1  , want 0 log expired log expired)
+== X1-first-file-only | start load 9.89 after 0 s wait, 14:29:53Z | 103 s | slice: 20/23 passed
+FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order (got 0 ==> 0_qa-scripts.txt <==|qa-scripts output, want 0 ==> 0_qa-scripts.txt <==|qa-
+FAIL a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log (got 0 ==> build/1_Set up job.txt <==|set up 0, want 0 ==> build/1_Set up job.txt <==|set up|==> build/2_Run tests.t
+FAIL S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped (got 0 1 ==> 2_pr-title.txt <==|qa-scripts output, want 0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/syst
+== X5-no-strip-iconv-mask | start load 9.46 after 140 s wait, 14:33:56Z | 75 s | slice: 20/23 passed
+FAIL the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log (got 4, want 5)
+FAIL and no part of the saved archive holds it (got 1, want 0)
+FAIL a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8 (got 0 0 0 0 utf8, want 0 0 1 0 utf8)
