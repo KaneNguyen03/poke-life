@@ -192,13 +192,17 @@ your verdict. You never set a commit status or a check run (`AGENTS.md`, Rules).
 
 ## 7. Keep the evidence
 
+Wait until every workflow run on the reviewed commit has ended (`gh run list --commit <sha>`
+shows none `in_progress` or `queued`): until then `archive-review.sh` saves nothing and exits 1.
+
 ```sh
 id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
 scripts/qa/archive-review.sh $n $id
 scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-`archive-review.sh` keeps the review, the PR comments and the full CI logs on `qa-logs`.
+`archive-review.sh` keeps the review, the PR comments and the log of every CI run on the reviewed
+commit, each read from the run's log zip, on `qa-logs`.
 
 The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
 line; never write a row in it.

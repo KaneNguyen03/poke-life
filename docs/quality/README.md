@@ -35,11 +35,13 @@ review is archived already: it saves nothing and prints one line, `url: <permane
 <id> on #<n> is archived already)`, with exit 0. When `review.md` is there with any other first
 line, the folder holds another review: it saves nothing and exits 1. When the tip or `review.md`
 cannot be read (no such file, an error, a rate limit), it goes on as before and reads the rest from
-GitHub. When the reviews, the comments, the list of runs, or a run's details or log cannot be read,
-or the commit has 1000 runs or more, it ends with exit 1 and saves nothing; a log GitHub no longer
-has (HTTP 410) is saved as `log expired`. Then it runs `save-log.sh`. When that ends with exit 1, or
-with exit 0 and no `saved:` line, `archive-review.sh` reads `review.md` at the tip again: a folder
-that now holds this review prints the `url:` line, exit 0; otherwise it exits 1.
+GitHub. A run's log is the text of each file of the run's log zip, in the zip's order. When the
+reviews, the comments, the list of runs, or a run's details or log zip cannot be read, or the commit
+has 1000 runs or more, it saves nothing and ends with exit 1, or with gh's own status when a run's
+details cannot be read; a run whose zip GitHub no longer has (HTTP 410) is saved as `log expired`.
+Then it runs `save-log.sh`. When that ends with exit 1, or with exit 0 and no `saved:` line,
+`archive-review.sh` reads `review.md` at the tip again: a folder that now holds this review prints
+the `url:` line, exit 0; otherwise it exits 1.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
