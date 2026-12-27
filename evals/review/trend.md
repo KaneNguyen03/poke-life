@@ -4,7 +4,7 @@ Blocker recall and false Blockers of each review-eval run in `evals/review/<UTC>
 branch, newest first, built by `scripts/qa/eval-trend.mjs` on `main`. The pass/fail trend of
 test runs is in Allure, not here.
 
-Current: the review skill, the prompt, the cases and the runner on `main` are the ones the newest run used.
+**STALE**: the review skill changed on `main` since the newest run. Its figures are below; run the review eval again (`evals/review/README.md`).
 
 | Started | Folder | Commit | Model | Passed | Blocker recall | False Blockers | Allure | Drop |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
