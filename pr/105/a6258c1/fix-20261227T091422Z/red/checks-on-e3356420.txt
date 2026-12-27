@@ -1,0 +1,24 @@
+ok   archive-review.sh saves a review whose comments carry a scope= link
+ok   the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log
+ok   and no part of the saved archive holds it
+ok   archive-review.sh saves a review that qa-logs does not hold, as before
+ok   a review whose folder holds its review.md already, with run logs read at another moment, is archived already: exit 0, one line with the link, nothing pushed
+ok   a review whose folder name is taken by another review's id is an error (exit 1), and nothing is pushed
+ok   the archive remote gets a qa-logs branch
+ok   a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review
+ok   a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on
+ok   a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on
+ok   archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on
+ok   a run list that cannot be read stops the archive: exit 1, nothing saved
+ok   a commit with 25 runs, more than gh run list gives by default, is saved with all 25 run logs
+ok   a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved
+ok   a log GitHub no longer has (HTTP 410, with or without a message) is saved as log expired
+FAIL a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved (got 1 archive-review: the log of run 201 could not be read (failed to get run log: HTTP 403: API rate limit exceeded (https://api.github.com/repos/o/r/actions/runs/201/logs)); nothing was saved none, want 1 archive-review: the log of run 201 could not be read (gh: API rate limit exceeded for user ID 1. (HTTP 403)); nothing was saved none)
+FAIL a run still in progress stops the archive: exit 1, nothing saved (got 1 archive-review: the log of run 201 could not be read (run 201 is still in progress; logs will be available when it is complete); nothing was saved none, want 1 archive-review: the log of run 201 could not be read (gh: Not Found (HTTP 404)); nothing was saved none)
+FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text (got 0 , want 0 ==> 0_qa-scripts.txt <==|qa-scripts output|==> qa-scripts/system.txt <==|system)
+FAIL a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log (got 0  0, want 0 ==> build/1_Set up job.txt <==|set up|==> build/2_Run tests.txt <==|tests ran 0)
+FAIL a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8 (got 0 0 0 0 utf8, want 0 0 1 0 utf8)
+FAIL N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log (got 1 archive-review: the log of run 305 could not be read (failed to get run log: HTTP 502: Bad Gateway, upstream said HTTP 410 (https://api.github.com/repos/o/r/actions/runs/305/logs)); nothing was saved none, want 1 archive-review: the log of run 305 could not be read (gh: Bad Gateway, upstream said HTTP 410 (HTTP 502)); nothing was saved none)
+fatal: path 'pr/16/1234567/review-20261205T010000Z/run-401.log' does not exist in 'qa-logs'
+FAIL S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped (got 0 0 , want 0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/system.txt <==|system)
+slice: 15/22 passed

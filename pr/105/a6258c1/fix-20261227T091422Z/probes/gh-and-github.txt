@@ -1,0 +1,20 @@
+Read only, gh 2.45.0 on this host, with TMPDIR and XDG_CACHE_HOME in a scratch folder.
+B1 reproduced:
+  gh run view 51884568879 --log -> exit 0, 0 lines, 0 bytes
+  gh run view 51661854609 --log -> exit 0, 0 lines, 0 bytes
+S1 reproduced:
+  gh api repos/KaneNguyen03/poke-life/actions/jobs/159692814938/logs -> exit 1, "gh: HTTP 404", body BlobNotFound
+  run 51661854609 jobs: harness-change cancelled steps=0; secret-scan cancelled 8; plan-scope cancelled 0;
+  pr-title cancelled 7; guards-selftest cancelled 1
+The logs endpoint with gh api (the route this head takes):
+  51884568879 (qa-scripts): exit 0, 16,853 bytes; zip entries 0_qa-scripts.txt (55,626), qa-scripts/system.txt (588)
+  51661854609 (cancelled pr-guards): exit 0, 7,693 bytes; 6 entries (guards-selftest, pr-title, secret-scan)
+  52040933408 (a skipped run): exit 0, 22 bytes, 0 entries
+  cli/cli 30862477539 (past retention): exit 1, stderr "gh: Server Error (HTTP 410)"
+  this head's own runs while queued (3) and in_progress (5): exit 1, stderr "gh: Not Found (HTTP 404)"
+gh source, read through the API:
+  api.go v2.45.0: errors print "gh: %s" (:447-451), message "%s (HTTP %d)" (:579), else "HTTP %d"; a
+    non-JSON body is written with io.Copy (:441); --cache defaults to 0 (:241).
+  api.go v2.107.0: the same error lines (:564-568, :696); a non-JSON body goes through
+    iostreams.CopyGuardedContent (:549-557), which sniffs 512 bytes; content not text/* is binary and,
+    with stdout not a terminal, streamed unchanged (pkg/iostreams/content.go); --cache defaults to 0 (:311).
