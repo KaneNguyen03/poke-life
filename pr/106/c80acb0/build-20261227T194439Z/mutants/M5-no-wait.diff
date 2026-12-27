@@ -1,0 +1,9 @@
+@@ -67,7 +67,7 @@
+   "$IMAGE" timeout --kill-after=30 "$secs" claude -p "$prompt" --model "$model" \
+   --max-turns "$turns" --output-format stream-json --verbose --dangerously-skip-permissions \
+   --setting-sources user,project --no-session-persistence \
+-  > "$stage/transcript.jsonl" 2> "$stage/stderr.txt" < /dev/null || echo "exit $?" > "$stage/exit.txt"
++  > "$stage/transcript.jsonl" 2> "$stage/stderr.txt" < /dev/null & wait $! || echo "exit $?" > "$stage/exit.txt"
+ echo "$(( $(date +%s) - start ))" > "$stage/seconds.txt"
+ result() { jq -rR --arg k "$1" 'fromjson? | select(.type == "result") | .[$k] // ""' "$stage/transcript.jsonl" | tail -1; }
+ ended="$(result subtype)"
