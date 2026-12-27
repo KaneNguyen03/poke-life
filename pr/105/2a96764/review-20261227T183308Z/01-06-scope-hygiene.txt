@@ -1,0 +1,52 @@
+# Items 1 and 6
+2a96764c953cc9b18ba0c0cc40263a2973f330d5 a6258c197027c5301714a024f1c8d22bfa1916f6 test(qa): a log zip cut short saves nothing, and a zip's files keep GitHub's order (QA S1, S2)
+ scripts/qa/qa.test.sh | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+merge-tree 937b299d6e167c866b917a1aeae47bba90fb363d head-tree 937b299d6e167c866b917a1aeae47bba90fb363d
+gitleaks git --log-opts=a6258c19..HEAD: no leaks found
+
+## gh pr checks 105
+CodeRabbit | pass | 2m8s
+agent-guard | pass | 11s
+api | pass | 1m5s
+audit | pass | 11s
+build | pass | 35s
+defect-register | pass | 9s
+deploy-script | pass | 31s
+docs-links | pass | 11s
+e2e | pass | 1m53s
+guards-selftest | pass | 11s
+harness-change | pass | 9s
+image | pass | 50s
+lint | pass | 1m13s
+migrate-diff | pass | 38s
+plan-scope | pass | 12s
+planted-defects | pass | 9m26s
+planted-defects-db | pass | 1m27s
+planted-defects-e2e | pass | 8s
+planted-defects-v1 | pass | 1m23s
+planted-runner-selftest | pass | 1m8s
+pr-title | pass | 6s
+publish | skipping | 0
+qa-scripts | pass | 4m30s
+review-scorer-selftest | pass | 16s
+secret-scan | pass | 10s
+typecheck | pass | 33s
+unit | pass | 53s
+qa-scripts run 52120967010 (head 2a96764c): qa scripts self-test: 400/400 passed
+
+## The body's Tradeoffs
+## Tradeoffs
+
+- `archive-review.sh` now runs `python3` (its `zipfile`) to read the zip. `python3` is on this host and on the runner.
+- A queued or running run answers 404 for its zip, so the save ends with exit 1 and is tried again.
+- Left: a folder is taken as kept by its `review.md` alone (N1); a failing `tee` turns status 3 into 1 (N2); the error line can carry a short-lived signed address of a public log (N3); nothing bounds one review's time in the job (N5).
+- Left: logs deleted by hand (not tried; a 404 would skip that review on every run); a remote that hangs; two reviews of one commit in the same second; a racing retry that adds files to a folder of the same bytes; archives already on `qa-logs` with empty or missing logs.
+- Left (review 6521702723): a review whose run log is over 100 MB is never kept, since GitHub refuses a pushed file over 100 MB (the largest of the nine reviews' logs is 772,397 bytes) (N1); step 7 does not say to wait for the review's own review-verdict run to appear, about 3 s after the post (N2); for a large member, Python holds it twice, 648 MB at peak for 256 MiB (N3); X4 survives: a whole `gh: … (HTTP 410)` line and any line holding `(HTTP 410)` agree on every line gh 2.45 and 2.107 build, so the whole-line anchor is not pinned (N4).
+
+## Blast Radius
+body: 43 lines with the attribution line; 22 non-empty lines under the six headings
+
+## CodeRabbit
+review 6520587551 on a6258c19 (10:05 UTC): two architecture findings, inline SKILL.md:195-196 (20-run default), minor qa.test.sh:565-567 (stub comment)
+summary comment 8082548517 now covers a6258c19..2a96764c: 'No actionable comments were generated in the recent review.'; pre-merge checks passed; check CodeRabbit pass

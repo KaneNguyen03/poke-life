@@ -1,0 +1,119 @@
+# Items 2-4: mutants at 2a96764c, focused runner (head's qa.test.sh: preamble, stub gh block, PR 7 block through the S1 check: 33 checks), paced, nice -n 10
+columns: version, start UTC, waited, load at start, seconds, exit, result; FAIL lines below
+head	16:29:23	waited 362s	load 12.74	123s	exit 0	slice: 33/33 passed
+X2-python-failure-is-empty-log	16:32:56	waited 90s	load 9.86	247s	exit 1	slice: 32/33 passed
+    X2-python-failure-is-empty-log: FAIL a log zip that gh api returns with exit 0 but cut short cannot be read: exit 1, nothing saved (got 0 url: https://github.com/o/r/tree/<tip>/pr/15/1234567/review-20261204T094500Z he
+X3-sorted-not-zip-order	16:41:49	waited 286s	load 9.63	142s	exit 1	slice: 32/33 passed
+    X3-sorted-not-zip-order: FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order (got 0 ==> 0_qa-scripts.txt <==|qa-scripts out
+U1-zip-route-undone	16:45:11	waited 60s	load 9.97	102s	exit 1	slice: 25/33 passed
+    U1-zip-route-undone: FAIL a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved (got 1 archive-review: the log of run 201 could not be read (failed to get run log: HTTP 403: API rate limit excee
+    U1-zip-route-undone: FAIL a run still in progress stops the archive: exit 1, nothing saved (got 1 archive-review: the log of run 201 could not be read (run 201 is still in progress; logs will be available when it is complete); nothing was sa
+    U1-zip-route-undone: FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order (got 0 , want 0 ==> 0_qa-scripts.txt <==|qa-sc
+    U1-zip-route-undone: FAIL a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log (got 0  0, want 0 ==> build/1_Set up job.txt <==|set up|==> build/2_Run test
+    U1-zip-route-undone: FAIL a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8 (got 0 0 0 0 utf8, want 0 0 1 0 utf8)
+    U1-zip-route-undone: FAIL N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log (got 1 archive-review: the log of run 305 could not be read (failed to get run log: 
+    U1-zip-route-undone: FAIL a log zip that gh api returns with exit 0 but cut short cannot be read: exit 1, nothing saved (got 1 archive-review: the log of run 306 could not be read (failed to get run log: HTTP 502: Bad Gateway, upstream said 
+    U1-zip-route-undone: FAIL S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped (got 0 0 , want 0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/syst
+M11-stale-tip	16:47:08	waited 15s	load 9.35	116s	exit 1	slice: 32/33 passed
+    M11-stale-tip: FAIL a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on (got 0 0 qa-logs: another archive of this review 0 read at anot
+M10-410-anywhere	16:49:49	waited 45s	load 9.80	95s	exit 1	slice: 32/33 passed
+    M10-410-anywhere: FAIL N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log (got 0 url: https://github.com/o/r/tree/<tip>/pr/
+M10b-no-bare-410	16:51:24	waited 0s	load 9.87	93s	exit 1	slice: 32/33 passed
+    M10b-no-bare-410: FAIL a log GitHub no longer has (HTTP 410, with or without a message) is saved as log expired (got 1  , want 0 log expired log expired)
+X1-first-file-only	16:52:57	waited 0s	load 9.38	141s	exit 1	slice: 30/33 passed
+    X1-first-file-only: FAIL B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order (got 0 ==> 0_qa-scripts.txt <==|qa-scripts out
+    X1-first-file-only: FAIL a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log (got 0 ==> build/1_Set up job.txt <==|set up 0, want 0 ==> build/1_Set up jo
+    X1-first-file-only: FAIL S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped (got 0 1 ==> 2_pr-title.txt <==|qa-scripts output, want 0 1 ==> 2_pr-title.txt
+X5-zip-log-not-cleaned	16:55:33	waited 15s	load 9.82	94s	exit 1	slice: 30/33 passed
+    X5-zip-log-not-cleaned: FAIL the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log (got 4, want 5)
+    X5-zip-log-not-cleaned: FAIL and no part of the saved archive holds it (got 1, want 0)
+    X5-zip-log-not-cleaned: FAIL a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8 (got 0 0 0 0 utf8, want 0 0 1 0 utf8)
+X4-410-paren-anywhere	16:58:38	waited 90s	load 9.78	127s	exit 0	slice: 33/33 passed
+
+check lines at the head: :783 B1 (job files, zip order), :786 step files, :797 the new cut-zip check, :802 S1 (cancelled run)
+
+## X2-python-failure-is-empty-log
+@@ -69,7 +69,7 @@
+         if not i.is_dir():
+             data = z.read(i)
+             sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
+-' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
++' "$scratch/zip" > "$scratch/log" || : > "$scratch/log"
+   elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
+     echo "log expired" > "$scratch/log"
+   else
+## X3-sorted-not-zip-order
+@@ -65,7 +65,7 @@
+     python3 -I -c '
+ import sys, zipfile
+ with zipfile.ZipFile(sys.argv[1]) as z:
+-    for i in z.infolist():
++    for i in sorted(z.infolist(), key=lambda i: i.filename):
+         if not i.is_dir():
+             data = z.read(i)
+             sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
+## M11-stale-tip
+@@ -25,8 +25,8 @@
+ trap 'rm -rf "$out" "$scratch"' EXIT
+ mask_scope() { sed -E 's/([?&;]scope=)[^&#[:space:]"<>()]+/\1masked/g'; }
+ archived() {
+-  local tip kept
+-  tip="$(gh api "repos/$repo/commits/qa-logs" --jq .sha 2>/dev/null)" &&
++  local kept
++  tip="${tip0:-$(gh api "repos/$repo/commits/qa-logs" --jq .sha 2>/dev/null)}" && tip0="$tip" &&
+     kept="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$dest/review.md?ref=$tip" 2>/dev/null)" || return 2
+   if [ "${kept%%$'\n'*}" != "# Review $id on #$pr" ]; then
+     echo "archive-review: $dest in qa-logs holds another review, not review $id on #$pr; nothing was saved" >&2
+## M10-410-anywhere
+@@ -70,7 +70,7 @@
+             data = z.read(i)
+             sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
+ ' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
+-  elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
++  elif grep -q 'HTTP 410' "$scratch/err"; then
+     echo "log expired" > "$scratch/log"
+   else
+     echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2
+## M10b-no-bare-410
+@@ -70,7 +70,7 @@
+             data = z.read(i)
+             sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
+ ' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
+-  elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
++  elif grep -qxE 'gh: .* \(HTTP 410\)' "$scratch/err"; then
+     echo "log expired" > "$scratch/log"
+   else
+     echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2
+## X1-first-file-only
+@@ -69,6 +69,7 @@
+         if not i.is_dir():
+             data = z.read(i)
+             sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
++            break
+ ' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
+   elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
+     echo "log expired" > "$scratch/log"
+## X4-410-paren-anywhere
+@@ -70,7 +70,7 @@
+             data = z.read(i)
+             sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
+ ' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
+-  elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
++  elif grep -qE '\(HTTP 410\)|^gh: HTTP 410$' "$scratch/err"; then
+     echo "log expired" > "$scratch/log"
+   else
+     echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2
+## X5-zip-log-not-cleaned
+@@ -76,7 +76,7 @@
+     echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2
+     exit 1
+   fi
+-  tr -d '\000' < "$scratch/log" | { iconv -c -f UTF-8 -t UTF-8 || true; } | mask_scope > "$out/run-$run.log"
++  cp "$scratch/log" "$out/run-$run.log"
+ done
+ code=0; "$here/save-log.sh" "$out" "$dest" "qa-logs: review $id on #$pr at ${sha:0:7}" | tee "$scratch/said" || code=$?
+ if [ "$code" = 0 ] && grep -q '^saved:' "$scratch/said"; then exit 0; fi
+## U1-zip-route-undone: archive-review.sh as at e3356420
+
+## The new check's zip: the first 60 bytes of a one-file zip, served by the stand-in gh api with exit 0 (qa.test.sh:796)
+gh 2.45 api.go:441-445 returns io.Copy's error: a body cut in transit makes gh exit 1, which takes archive-review.sh's other refusal (could not be read (<gh's line>)). An exit-0 body that is not a readable zip has to arrive whole; any such body takes the Python refusal the check now holds.
