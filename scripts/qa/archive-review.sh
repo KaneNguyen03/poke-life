@@ -8,8 +8,10 @@
 # value after ?, & or ; is masked in each of them. When qa-logs holds that folder already and its
 # review.md is this review's, it saves nothing and prints one `url:` line saying so (exit 0); when
 # the folder holds another review, exit 1.
-# When the runs cannot be listed, when there are 1000 or more, or when a run's log cannot be read,
-# it saves nothing and exits 1; a log GitHub no longer has (HTTP 410) is saved as "log expired".
+# A run's log is the text of each file of its log zip (gh api .../actions/runs/<id>/logs), in the
+# zip's order, each under a "==> <name> <==" line. When the runs cannot be listed, when there are
+# 1000 or more, or when a run's log zip cannot be read, it saves nothing and exits 1; a run whose
+# zip GitHub no longer has (HTTP 410) is saved as "log expired".
 # When save-log.sh ends with exit 1, or with exit 0 and no `saved:` line, it asks qa-logs again as
 # above: a folder that now holds this review prints the `url:` line (exit 0); otherwise exit 1.
 # Used to backfill #11-#14, and by the review-pr skill after posting a review.
@@ -59,10 +61,20 @@ runs="$(gh run list --repo "$repo" --commit "$sha" --limit 1000 --json databaseI
 for run in $runs; do
   gh run view "$run" --repo "$repo" --json databaseId,name,conclusion,url,jobs \
     --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' | mask_scope >> "$out/ci-runs.txt"
-  if ! gh run view "$run" --repo "$repo" --log > "$scratch/log" 2> "$scratch/err"; then
-    grep -q '^failed to get run log: HTTP 410' "$scratch/err" ||
-      { echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2; exit 1; }
+  if gh api "repos/$repo/actions/runs/$run/logs" > "$scratch/zip" 2> "$scratch/err"; then
+    python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    for i in z.infolist():
+        if not i.is_dir():
+            data = z.read(i)
+            sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
+' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
+  elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
     echo "log expired" > "$scratch/log"
+  else
+    echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2
+    exit 1
   fi
   tr -d '\000' < "$scratch/log" | { iconv -c -f UTF-8 -t UTF-8 || true; } | mask_scope > "$out/run-$run.log"
 done
