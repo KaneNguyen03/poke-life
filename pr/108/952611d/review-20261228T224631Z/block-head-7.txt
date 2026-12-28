@@ -1,0 +1,45 @@
+ok   rebuild: --dry-run asks GitHub and reports each folder, and writes nothing to qa-logs
+ok   rebuild E1: a run with failures in it exits 1, and qa-logs only grows
+ok   rebuild E1: only the empty run logs that GitHub still has change, and one record is added beside each folder; nothing else is changed, removed or renamed
+ok   rebuild E2: each empty log is filled with its own run's log, read from the zip as archive-review.sh reads it
+ok   rebuild E3: a filled log has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8, as a log saved today
+ok   rebuild kinds: the record names each run asked: filled, expired (HTTP 410), never had a log (an empty zip), failed
+ok   rebuild: the record says the size filled, the reviewed commit, and where the bytes came from
+ok   rebuild E2: an expired log, a log never had, a zip cut short, a re-run and a run GitHub does not list each stay empty
+ok   rebuild E2: a zip cut short, a run re-run after the folder was saved, and a run not on the reviewed commit are failures, with why
+ok   rebuild E2 E6: no log is asked for a run re-run after the folder was saved or not on the reviewed commit
+ok   rebuild: --all takes review folders only
+ok   rebuild E6: requests go one at a time with a 1 s pause before each but the first, and the allowance is read before the first and at the end
+ok   rebuild: the summary counts each kind
+ok   rebuild E6: the summary gives the requests and the allowance at the start, lowest and end
+ok   rebuild E5: a second run changes nothing: it never asks again a log recorded as expired or never had, says so, and saves no folder whose runs all failed again
+ok   rebuild E5: a folder rebuilt already is left as it is and said so, without a request
+ok   rebuild E2: a failed run is asked again by the next rebuild and filled once; a log filled already is never asked or filled again
+ok   fill E1: a run log that is not empty is never overwritten: exit 1, nothing pushed
+ok   fill E1: and it says why
+ok   fill E2: a log filled already is never filled again with other bytes
+ok   fill E1: a file other than a run log or a record is refused (exit 2)
+ok   fill E1: a run log the folder does not hold is not added
+ok   fill E1: a record that exists is never overwritten
+ok   fill E1: a record goes only beside a review folder that exists
+ok   fill E3: a fill that is not text is refused (exit 3) and nothing, not even not-kept.txt, is written
+ok   fill: QA_LOGS_FILL names the path given, a pr/<n>/<sha7> folder, or nothing is saved (exit 2)
+ok   rebuild E3: a log the secret scan flags is never kept: it stays empty, and the folder's other logs are saved
+ok   rebuild E3: the record names the rule, and the refusal prints the rule, not the line
+ok   rebuild E3: a withheld log is never asked again
+<scratch>/block-run.sh: line 48: 3801307 Killed                  PATH="$R/bin:$PATH" RB="$R" TMPDIR="$t/rbtmp" GITHUB_REPOSITORY=o/r QA_LOGS_REMOTE="$remote" "$here/rebuild-run-logs.sh" "$@" > "$t/out" 2>&1
+ok   rebuild E5: a run killed half-way leaves the folders saved before it whole and the folder it was reading untouched
+ok   rebuild E5: run again, it finishes the folder it was killed in and neither asks nor changes the folder done before
+ok   rebuild E6: a refusal with retry-after waits that many seconds once and asks that request once more
+ok   rebuild E6: a refusal with x-ratelimit-remaining 0 waits until x-ratelimit-reset once and asks once more
+ok   rebuild E6: a 429 with neither header waits one minute once and asks once more
+ok   rebuild E5 E6: a second refusal stops the run: one wait, one more try, no other request, and the folder it was reading is not saved
+ok   rebuild E6: three failed requests in a row stop the run, with no wait and no retry
+ok   rebuild E6: with 2000 or fewer requests left, by the rate-limit endpoint or by a response's headers, the run pauses until the reset before it asks
+ok   rebuild: a folder that is not a review folder, no folder, or --all with folders is a wrong call (exit 2)
+ok   rebuild S1: a run GitHub lists on another commit is never asked for its log: it stays empty, the record says failed with that commit, and the folder's other runs are saved
+ok   rebuild S1: a run that is not completed is never asked for its log: it stays empty, and the record says failed with its status
+ok   rebuild S1: a commit with more than 100 runs (total_count 101) fails its folder after one list: no log is asked, the folder stays as it was, and no record is added
+ok   rebuild N1: a 403 that names no rate limit fails its run at once: one request, no wait, no retry, and the record says why
+ok   fill N1: a run log that is a link, even to an empty file, is never filled: exit 1, nothing pushed
+block: 43/43 passed

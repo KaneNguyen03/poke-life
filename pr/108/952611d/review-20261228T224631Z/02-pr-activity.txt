@@ -1,0 +1,54 @@
+=== review 6532204540
+=== review 6532204807
+=== review 6532213595
+=== inline since 14:30
+--- 5075354662 KaneNguyen03 scripts/qa/rebuild-run-logs.sh:81 reply_to=5073299523
+Right, and left as it is in this pull request. With 2,001 left and no request since the last reading, the loop lets one more request go, which can leave exactly 2,000. The header says the run pauses rather than take the allowance to 2,000 or fewer, so the boundary is off by one request out of a reserve of 2,000. The independent review classed it as a nit (review 6531603075, N10), and the follow-up for this pull request changes no script but `qa.test.sh`. For scale: in the scratch rebuild of all 124 folders the lowest reading was 4,490.
+--- 5075354890 KaneNguyen03 scripts/qa/rebuild-run-logs.sh:229 reply_to=5073299529
+Right, and recorded as a limit rather than fixed here. `save-log.sh` refuses with exit 3 before any push and names the variable, not the file, so `rebuild-run-logs.sh` cannot tell which log to mark withheld: the whole folder stays unsaved, and every later run asks it again. Nothing is published. The follow-up for this pull request changes no script but `qa.test.sh`; the limit is now named in `docs/quality/README.md`, under "Its limits" (952611d4). It is the review's N8 (review 6531603075). In the scratch rebuild of all 124 folders no save was refused this way.
+--- 5075361234 coderabbitai[bot] scripts/qa/rebuild-run-logs.sh:229 reply_to=5073299529
+<!-- coderabbit-ai-generated:v1 -->
+<details>
+<summary>Analysis chain</summary>
+<dl>
+<dd>
+<br>
+Script executed:
+```shell
+#!/bin/bash
+set -euo pipefail
+printf '%s\n' '--- Repository instructions ---'
+for f in AGENTS.md scripts/AGENTS.md scripts/qa/AGENTS.md docs/AGENTS.md docs/quality/AGENTS.md; do if [ -f "$f" ]; then printf '\n--- %s ---\n' "$f"; cat "$f"; fi; done
+printf '\n%s\n' '--- Locate relevant files ---'
+rg --files -g 'rebuild-run-logs.sh' -g 'save-log.sh' -g 'README.md' | grep -E '^(scripts/qa/(rebuild-run-logs|save-log)\.sh|docs/quality/README\.md)$'
+printf '\n%s\n' '--- README limit locations ---'
+rg -n -i 'its limits|token.value|refus|withheld|rebuild' docs/quality/README.md | head -80
+printf '\n%s\n' '--- README lines ---'
+cat -n docs/quality/README.md | sed -n '35,125p'
+printf '\n%s\n' '--- Save token refusal locations ---'
+rg -n 'GH_TOKEN|GITHUB_TOKEN|ANTHROPIC_AUTH_TOKEN|ANTHROPIC_API_KEY|RuleID:|File:|exit 3|git push' scripts/qa/save-log.sh
+printf '\n%s\n' '--- Save surrounding code ---'
+cat -n scripts/qa/save-log.sh | sed -n '50,150p'
+printf '\n%s\n' '--- Rebuild save handling ---'
+cat -n scripts/qa/rebuild-run-logs.sh | sed -n '205,270p'
+printf '\n%s\n' '--- Revision ---'
+git rev-parse --short HEAD
+```
+Length of output: 33450
+---
+</dd>
+</dl>
+</details>
+`@KaneNguyen03` Thanks for documenting the limit.
+<!-- coderabbit-skip-review-comment-follow-up -->
+---
+<details>
+<summary>Learnings added</summary>
+<dl>
+<dd>
+<br>
+```
+Learnt from: KaneNguyen03
+Re
+=== comment 8161737529
+@coderabbitai review

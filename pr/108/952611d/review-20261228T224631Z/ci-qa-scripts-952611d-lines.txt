@@ -1,0 +1,443 @@
+M1 a path outside the layout exits 2
+M1 .. in a path exits 2
+layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved
+the old layout ci/<date>/<run>-<sha7> is still accepted
+M2 saving other content to an existing folder exits 1: it is never overwritten
+saving the same files to a folder that holds them byte for byte reports saved (exit 0) and commits nothing
+a review folder is saved
+M4 history only grows (first commit is an ancestor of the tip)
+M4 three saves, three commits
+M3 a folder holding a GitHub token exits 3 (may not be kept)
+P4 a refusal, printed in public Actions logs, holds each finding's rule, file and line, and nothing of its line
+P4 and never hold the token
+the finding names the file as it is in the folder, not the scan copy
+a folder holding the value of $GH_TOKEN exits 3
+S1 without gitleaks nothing is saved (exit 1)
+S1 and the message says why
+S1 and the folder is not on the branch
+M8 an entropy match in run-123.log is kept (masked test data)
+M8 a GitHub token in run-125.log is refused
+the JWT_SECRET fixture is read from config.test.ts, with the two lines of the repository that hold it
+a log holding the JWT_SECRET fixture of config.test.ts is saved
+a log holding another value of the fixture's shape, in the same two lines, is refused
+a log holding the fixture with any one character changed, or one added at either end, is refused, each file of it
+in KEY: '...', one, two or three = before the fixture are saved, as gitleaks reads them into the assignment, and four are refused
+a log holding the fixture in upper case is refused: the allowance matches its case
+three saves at once all exit 0
+M4 and all three folders are on the branch (a force push would drop one)
+M4 save-log.sh never force-pushes (the branch protection refuses it too)
+thirty saves started at once against one remote all exit 0
+and the branch holds the thirty folders, each byte for byte what was saved
+and its history is linear: thirty commits, no merge, one root
+three more remotes get a qa-logs branch
+a retry whose fetch fails, as when the ref moves under it, waits and tries again, and the save lands
+a race refusal followed by 130 KB of text is still read as a race (pipefail with grep -q once took it for another error), and the save lands
+a remote that refuses every push as a race ends the save with exit 1
+at its 4 s deadline, not sooner and not much later, after more than two tries, and says so
+a second save draws other waits, each within its window: 0.1 s, then 0.2 s, then 0.4 s
+the real race times: a window of 2 s doubling up to 8 s and a deadline of 240 s, as the header states
+a save whose one push lost a race and whose retries could not fetch qa-logs says so at its deadline
+the window starts at 0.1 s and doubles up to its 0.4 s cap: 0.1, 0.2, 0.4, then 0.4, in both 4 s saves
+a QA_LOGS_RACE_MS that is not three whole numbers stops the save (exit 1) before any of it is evaluated
+M5 S4 both JUnit reports kept, from test-reports and test-reports-api
+S4 a .js file and a 3 MB file are dropped and recorded
+M6 summary.md shows failures=1
+B1 M7 test-logs has no concurrency group (a group cancels pending archives)
+M9 the unit job writes JUnit reports
+M9 the api job writes JUnit reports
+S3 test-logs passes the run attempt to the archive
+proof 11 qa-log rebuilds the review trend page in a step after the QA log is saved
+S4 the trend step pushes with GH_TOKEN and the QA log step's author variables
+S1 a fixture fx cannot build fails the suite by name, without waiting
+S3 a fixture search that can never succeed stops at its bound and fails the suite by name, within seconds
+S3 a fixture build that hangs is stopped at fx's time limit and fails the suite by name
+S3 the fixture never depends on the token it is given: one that no deflate can carry without a NUL still builds
+SF1 a shot.png that is really text (holding a token) is scanned and refused
+SF-A plain text named notes.gif holding a token is scanned and refused
+SF-A and the finding names notes.gif
+SF-A plain text named diagram.svg holding a token is scanned and refused
+SF-A plain text named shot.PNG holding a token is scanned and refused
+SF-A text in node_modules/ named package-lock.json is scanned and refused
+a gitleaks:allow comment in the folder does not hide a token
+SF2 a folder with binaries saves its text and exits 0
+SF2 and says how many files were left out
+SF-A B1 only text is committed: Markdown that file calls application/javascript, text named .zip, and the record
+SF2 each of the 12 files left out is recorded
+SF2 a PNG is recorded with its reason, size and sha256
+SF-A a PNG with a zip appended, a zTXt PNG, a JPEG, zips 1, 4 and 5 deep, a NUL tail, UTF-16: recorded, not kept
+SF-A the 5-deep trace.zip is recorded, not kept
+Q3 a NUL-free compressed token after the first MiB is not valid UTF-8, so not kept
+Latin-1 text is not valid UTF-8, so not kept
+Q4 Q11 a symlink is recorded, not followed
+SF2 a single-file source that is not text is refused
+SF2 a binary named with a token is refused: its record is scanned
+a text file named with a token is refused: file names are scanned
+the value of $GH_TOKEN is refused even inside a binary that would not be kept
+SF-A harmless text is saved whatever its name (.svg, .PNG)
+SF2 a folder of text only gets no not-kept.txt
+a text file holding a token behind a tar signature at byte 257 is refused: gitleaks skips it
+and the refusal names the file and the reason, and prints none of its content
+and nothing is on the branch
+so is one behind a PDF, an EXE or a zip signature at byte 0
+a file named %PDF-<token>.txt is refused: the list of file names starts with a signature
+and the refusal names no file, not even the unread file whose name the list holds
+a commit message holding a token is refused: the message is scanned
+and the finding names the commit message
+and no read mark is printed
+a token is refused when the temporary folder is a path gitleaks ignores (node_modules/)
+a gitleaks that fails without a report stops save-log.sh (exit 1): try again
+a scan check that exits 1, as node does on a crash, stops save-log.sh (exit 1), never 'found a secret'
+a read mark found before a copy's last line does not count as read
+a clean log whose read mark would fall across gitleaks' 125,000-byte chunk cut is saved
+a file named %PDF-<token>.txt holding a token is refused, and the printout holds no part of the name the scan did not read
+a file named with a token and holding one is refused, and the printout holds no part of the flagged name
+a read-only clean log is saved
+S1 a line holding two tokens, a tailnet IPv4 and a tailnet IPv6 address is refused, and the printout holds no piece of any of them
+a report entry without a file cannot be checked (exit 1), and is not called a found secret
+S2 a scan copy that cannot be made stops the save (exit 1), naming its file
+S2 and nothing is on the branch
+S2 scan-check counts a copy that was never made as unread
+S3 a .gitattributes that makes git decode a UTF-7 file holding a token is refused: the commit's blob differs from the file scanned
+N3 a folder whose own .gitignore hides every file is refused, not reported as nothing changed: what git would commit is compared with what the scan read
+S1 a pre-commit hook set through the caller's environment to rewrite a file after the scan never runs: the save is clean
+S1 a commit-msg hook set through the caller's environment to append to the message never runs
+S1 a pre-commit hook set through the caller's environment to add an entry the scan never saw never runs
+N2 an honest CRLF log under a global core.autocrlf=true is saved byte for byte: the temporary repository reads no global configuration
+N2 an honest .log file under a global ignore rule is saved
+N3 a value in a git date variable is never printed: the temporary repository's commit ignores those variables
+S3 a token in the author's name or the committer's email is refused: the identity is scanned with the message
+S1 a pre-push hook set through the caller's environment never runs: it cannot push a commit of its own, and the remote holds no token
+S1 a post-commit hook set through the caller's environment never runs: it cannot hide a commit behind a replace ref, and the remote holds no token
+S1 GIT_EXEC_PATH from the caller's environment never reaches git: a git-receive-pack of its own does not run, and the remote holds no token
+N1 an honest CRLF log is saved byte for byte when the caller's environment carries core.autocrlf=true
+N1 an honest .log file is saved when the caller's environment carries an ignore rule
+a save that another save lands on right after the push is still a save (exit 0): the remote holds the pushed commit under the new one
+a push the remote accepts while its qa-logs does not end up holding the commit is not a save (exit 1): the remote is asked
+K4 a push that lands while the remote then cannot be read exits 1 and says the remote could not be asked, not that it does not hold the commit
+K4 and the same save run again reports saved (exit 0): the folder is there byte for byte
+L7 a fetch that the server answers with 503 twice after a landed push is tried again with the push's back-off, and the save is a save
+L7 a fetch that the server answers with 503 every time after a landed push exits 1 and says the remote could not be asked
+L7 and once the server answers again, the same save reports saved (exit 0)
+a commit with a parent besides the tip it was made on is refused: a git that adds one holding a token stands in for any route to it
+a commit whose message is not the scanned one is refused: a git that appends to it stands in for any route to it
+S2 a commit whose author is not the scanned identity is refused: a git that changes the author stands in for any route to it
+S4 a commit whose file is not the one scanned is refused: a git that changes a staged file stands in for any route to it
+S4 a commit that gains an entry the scan never saw is refused: a git that stages one holding a token stands in for any route to it
+S4 a commit that lacks a file the scan read is refused: a git that unstages one stands in for any route to it
+S3 a proxy variable and GIT_SSL_CAINFO from the caller reach git
+S3 outside GitHub Actions git gets the gh login from the caller's own gh folder, through the GH_CONFIG_DIR the script passes (stopped before any push)
+N6 a gitleaks that never returns ends the save at the time limit (exit 1), and says so
+N6 and nothing is on the branch
+N6 a gitleaks that writes a whole report, then ignores TERM, is killed and stops the save (exit 1)
+S2 a copy that cannot be made beside a found secret still ends with exit 1 (try again), not 3
+S3 a copy that cannot be made, of a file named with a token, is named by its scan copy, and the printout holds no part of the name
+N5 ran does not hold back a line only because it holds an old read mark
+N5 and beside a token that is held back, the line holding the old mark still prints
+N3 a failing output that quotes the read-mark rule prints whole: the rule matches neither its id nor its own regex
+N4 an unreadable file stops the save (exit 1), and the printout holds no part of its name
+N4 a single file that is not text is refused, and the printout holds no part of its name
+N4 a single file named %PDF-<token>.txt holding a token, or the value of $GH_TOKEN, is refused, and the printout holds no part of its name
+N5 a read-only sub-folder saves its text (exit 0), and leaves nothing in the temporary folder
+a refusal for a secret in one file also names another file the scan did not read
+N5 QA_LOGS_REPLACE on a log folder is refused
+N5 and nothing was merged into the folder
+qa-log.md is saved
+and QA_LOGS_REPLACE=qa-log.md regenerates it
+the regenerated copy is the one on the branch
+proof 8 QA_LOGS_REPLACE=evals/review/trend.md on a run folder is refused
+proof 8 QA_LOGS_REPLACE on a review run folder is refused
+proof 8 QA_LOGS_REPLACE names the one file it replaces
+proof 8 the layout gains evals/review/trend.md and nothing beside it
+proof 8 a folder is never saved as evals/review/trend.md
+the review trend page is saved
+and without QA_LOGS_REPLACE it is never overwritten
+QA_LOGS_REPLACE=evals/review/trend.md replaces it
+N4 a push refused by a hook exits 1
+N4 after one attempt, not five
+N4 and says it was not a race
+N1 twelve 2 MB reports fit in 25 MB, the thirteenth does not
+N1 and the thirteenth is recorded as over the total
+SF-A only the text JUnit report is kept; images, traces and other names are not
+SF-A each of the 9 other files is recorded
+SF-A the PNG with a zip appended is recorded with its size, sha256 and its artifact's link
+SF-A the 5-deep trace zip is recorded, not kept
+SF-A results.json with a binary tail is recorded; with no artifact of that name, the link is the run
+SF-A text named .gif is not a report name: recorded, not kept
+SF1 a .png that is text is recorded, not kept
+SF-A the archive folder saves: it holds only text, and no token
+N2 a report over 2 MB is recorded as over the limit
+archive-ci-run.sh archives a run through the stub
+N11 the folder is the attempt asked for (ci-500-2-abcdef0)
+meta.json holds the attempt, the PR and the job conclusions
+N7 failed-jobs.log is cut at 5 MB, less the half character the cut split and a NUL byte (it stays text)
+Q9 a job log with a NUL byte is kept as text, not left out
+a run with no artifacts says so
+N6 a download error exits 1 instead of recording no artifacts
+N6 and nothing is saved, so a later run can archive it
+eval a planted pull_request run is archived through the stub
+eval evals/planted-pr/<stamp>/results.json is saved, its commit is meta.json's sha
+eval while the artifact's commit, kept under ci/, differs
+eval evidence holding | is saved
+eval source is the ci/ path of the raw file
+eval a tier with no file gives no folder
+eval an id holding | makes the archive exit 1
+eval and says which id was refused
+eval the ci/ folder of the refused run is saved
+eval and its evals/ folder is not
+N4 a clean run is saved
+N4 and its summary is printed once the save has accepted it
+N4 the save refuses a run whose summary names a token-named artifact
+N4 and the summary is not printed before the save has read it
+N4 a run whose summary is not text is saved without it
+N4 and the summary the save left out is not printed
+SF2 archive-pr.sh exits 0 although one review is refused and one fails
+SF2 N9 one saved, one kept already, one withheld, one skipped
+N9 the new review is archived
+SF2 the refused review is recorded as withheld, naming the rule
+SF2 and the record holds no token
+P9 below its header the record holds only RuleID, File, Line, Fingerprint and save-log lines
+P9 and all four fields
+the record names review.md, not the scan copy
+SF3 the stranger's review and the one without the QA line are not archived
+SF2 the review that failed to fetch is reported as skipped
+archive-review.sh saves a review whose comments carry a scope= link
+the scope= value is masked in the review, the comment (also as &amp;), the run list and the run log
+and no part of the saved archive holds it
+archive-review.sh saves a review that qa-logs does not hold, as before
+a review whose folder holds its review.md already, with run logs read at another moment, is archived already: exit 0, one line with the link, nothing pushed
+a review whose folder name is taken by another review's id is an error (exit 1), and nothing is pushed
+the archive remote gets a qa-logs branch
+a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review
+a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on
+a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on
+archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on
+a run list that cannot be read stops the archive: exit 1, nothing saved
+a commit with 25 runs, more than gh run list gives by default, is saved with all 25 run logs
+a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved
+a log GitHub no longer has (HTTP 410, with or without a message) is saved as log expired
+a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved
+a run still in progress stops the archive: exit 1, nothing saved
+B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order
+a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log
+a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8
+N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log
+a log zip that gh api returns with exit 0 but cut short cannot be read: exit 1, nothing saved
+S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped
+rebuild: --dry-run asks GitHub and reports each folder, and writes nothing to qa-logs
+rebuild E1: a run with failures in it exits 1, and qa-logs only grows
+rebuild E1: only the empty run logs that GitHub still has change, and one record is added beside each folder; nothing else is changed, removed or renamed
+rebuild E2: each empty log is filled with its own run's log, read from the zip as archive-review.sh reads it
+rebuild E3: a filled log has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8, as a log saved today
+rebuild kinds: the record names each run asked: filled, expired (HTTP 410), never had a log (an empty zip), failed
+rebuild: the record says the size filled, the reviewed commit, and where the bytes came from
+rebuild E2: an expired log, a log never had, a zip cut short, a re-run and a run GitHub does not list each stay empty
+rebuild E2: a zip cut short, a run re-run after the folder was saved, and a run not on the reviewed commit are failures, with why
+rebuild E2 E6: no log is asked for a run re-run after the folder was saved or not on the reviewed commit
+rebuild: --all takes review folders only
+rebuild E6: requests go one at a time with a 1 s pause before each but the first, and the allowance is read before the first and at the end
+rebuild: the summary counts each kind
+rebuild E6: the summary gives the requests and the allowance at the start, lowest and end
+rebuild E5: a second run changes nothing: it never asks again a log recorded as expired or never had, says so, and saves no folder whose runs all failed again
+rebuild E5: a folder rebuilt already is left as it is and said so, without a request
+rebuild E2: a failed run is asked again by the next rebuild and filled once; a log filled already is never asked or filled again
+fill E1: a run log that is not empty is never overwritten: exit 1, nothing pushed
+fill E1: and it says why
+fill E2: a log filled already is never filled again with other bytes
+fill E1: a file other than a run log or a record is refused (exit 2)
+fill E1: a run log the folder does not hold is not added
+fill E1: a record that exists is never overwritten
+fill E1: a record goes only beside a review folder that exists
+fill E3: a fill that is not text is refused (exit 3) and nothing, not even not-kept.txt, is written
+fill: QA_LOGS_FILL names the path given, a pr/<n>/<sha7> folder, or nothing is saved (exit 2)
+rebuild E3: a log the secret scan flags is never kept: it stays empty, and the folder's other logs are saved
+rebuild E3: the record names the rule, and the refusal prints the rule, not the line
+rebuild E3: a withheld log is never asked again
+rebuild E5: a run killed half-way leaves the folders saved before it whole and the folder it was reading untouched
+rebuild E5: run again, it finishes the folder it was killed in and neither asks nor changes the folder done before
+rebuild E6: a refusal with retry-after waits that many seconds once and asks that request once more
+rebuild E6: a refusal with x-ratelimit-remaining 0 waits until x-ratelimit-reset once and asks once more
+rebuild E6: a 429 with neither header waits one minute once and asks once more
+rebuild E5 E6: a second refusal stops the run: one wait, one more try, no other request, and the folder it was reading is not saved
+rebuild E6: three failed requests in a row stop the run, with no wait and no retry
+rebuild E6: with 2000 or fewer requests left, by the rate-limit endpoint or by a response's headers, the run pauses until the reset before it asks
+rebuild: a folder that is not a review folder, no folder, or --all with folders is a wrong call (exit 2)
+rebuild S1: a run GitHub lists on another commit is never asked for its log: it stays empty, the record says failed with that commit, and the folder's other runs are saved
+rebuild S1: a run that is not completed is never asked for its log: it stays empty, and the record says failed with its status
+rebuild S1: a commit with more than 100 runs (total_count 101) fails its folder after one list: no log is asked, the folder stays as it was, and no record is added
+rebuild N1: a 403 that names no rate limit fails its run at once: one request, no wait, no retry, and the record says why
+fill N1: a run log that is a link, even to an empty file, is never filled: exit 1, nothing pushed
+qa-log.mjs builds the table through the stub
+SF3 N8 the row has 8 cells, whatever the title, run name and status say
+SF3 no text from GitHub is outside a code span (no forged link)
+SF3 SF4 the verdict is the exact last line of QA review 6, not the stranger's later fail
+N10 every workflow run on pull requests or a schedule is in test-logs.yml
+qa-log.mjs unit tests (qa-log unit tests: 8/8 passed)
+review-verdict.mjs unit tests (review-verdict unit tests: 57/57 passed)
+review-verdict runs only on a review from the owner's account (anyone can review a public repository)
+review-verdict runs on pull_request_review, never pull_request_target
+review-verdict reads contents and pull requests, and writes nothing
+review-verdict passes the review that started the run
+review-verdict's own command, with the base commit's validator, fails a QA review with no record
+review-verdict finds the validator in the base commit (it does not say the base has none)
+review-verdict judges with the base commit's validator, not the head's
+review-verdict names the review and the missing record
+B1 a reply after a QA review with a bad record still fails the run
+B1 and prints the QA review's problem
+B1 a reply after a valid QA review passes
+B1 and prints the QA review's ok line
+B1 a reply on a head with no QA review passes
+B1 and says there is nothing to judge
+B1 an owner review opening Independent QA re-review fails
+B1 and names the words it must open with
+a QA review on a commit that is no longer the head is judged on its own commit and passes
+and its ok line names both commits
+a QA review on an older commit with a bad record fails
+and prints its problem
+N1 a base commit missing from the clone fails the run
+N1 and says the base commit is missing, not that it has no validator
+review-verdict passes, judging no review, when the base commit has no validator
+review-verdict says the base commit has no validator
+eval-results.mjs unit tests (eval-results unit tests: 65/65 passed)
+eval-trend.mjs unit tests (eval-trend: 15/15 passed)
+run-case.sh tests with a stub session (run-case: 6/6 passed)
+the not-text exit is 65 (EX_DATAERR), which Node never uses for its own exits
+UTF-8 f4-out-of-range
+UTF-8 f5-lead
+UTF-8 overlong
+UTF-8 three-byte-overlong
+UTF-8 lone-surrogate
+UTF-8 cesu8-pair
+UTF-8 truncated
+UTF-8 stray-continuation
+UTF-8 empty
+UTF-8 bom-only
+UTF-8 v10-f0-overlong
+UTF-8 v11-fourth-byte
+UTF-8 mutant not-fatal is caught by its fixture
+UTF-8 mutant no-final-flush is caught by its fixture
+an unreadable file cannot be checked (exit 2), not 'not text'
+UTF-8 mutant open-error-as-not-text is caught by its fixture
+SF-1 without node, is-text.sh cannot check (exit 2), never 'not text'
+SF-1 without node, save-log.sh exits 1
+SF-1 and says node is not installed
+SF-1 and nothing is saved
+SF-1 without node, keep-reports.sh exits 1
+SF-1 and says node is not installed
+SF-1 and keeps nothing
+with a working node, BOM-only text is text
+SF-1 a failing validator is 'cannot check' (exit 2)
+SF-1 a failing validator stops save-log.sh (exit 1)
+SF-1 and nothing is saved
+SF-1 a failing validator stops keep-reports.sh (exit 1)
+SF nomodule: is-text.sh cannot check (exit 2), never 'not text'
+SF nomodule: save-log.sh stops (exit 1)
+SF nomodule: and saves nothing, not even not-kept.txt
+SF nomodule: keep-reports.sh stops (exit 1)
+SF nomodule: and keeps no report
+SF exit1: is-text.sh cannot check (exit 2), never 'not text'
+SF exit1: save-log.sh stops (exit 1)
+SF exit1: and saves nothing, not even not-kept.txt
+SF exit1: keep-reports.sh stops (exit 1)
+SF exit1: and keeps no report
+SF exit2: is-text.sh cannot check (exit 2), never 'not text'
+SF exit2: save-log.sh stops (exit 1)
+SF exit2: and saves nothing, not even not-kept.txt
+SF exit2: keep-reports.sh stops (exit 1)
+SF exit2: and keeps no report
+SF exit10: is-text.sh cannot check (exit 2), never 'not text'
+SF exit10: save-log.sh stops (exit 1)
+SF exit10: and saves nothing, not even not-kept.txt
+SF exit10: keep-reports.sh stops (exit 1)
+SF exit10: and keeps no report
+SF a real invalid file is left out and the run exits 0
+SF and it is recorded in not-kept.txt
+SF and the text beside it is kept
+SF keep-reports.sh with a real invalid report exits 0
+SF and records it in dropped.txt
+SF-A every file ever pushed to the remote is text
+SF-A no fake token made by this test is in any of them
+scratch.sh self-test (scratch.sh self-test: 72/72 passed)
+Allure B1 .gitleaks.toml refuses tailnet sample 1
+Allure B2 save-log.sh refuses tailnet sample 1 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 2
+Allure B2 save-log.sh refuses tailnet sample 2 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 3
+Allure B2 save-log.sh refuses tailnet sample 3 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 4
+Allure B2 save-log.sh refuses tailnet sample 4 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 5
+Allure B2 save-log.sh refuses tailnet sample 5 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 6
+Allure B2 save-log.sh refuses tailnet sample 6 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 7
+Allure B2 save-log.sh refuses tailnet sample 7 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 8
+Allure B2 save-log.sh refuses tailnet sample 8 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 9
+Allure B2 save-log.sh refuses tailnet sample 9 (gitleaks-logs.toml)
+Allure B1 .gitleaks.toml refuses tailnet sample 10
+Allure B2 save-log.sh refuses tailnet sample 10 (gitleaks-logs.toml)
+Allure B1 the addresses just outside the tailnet range, near misses and the upstream project's public path pass .gitleaks.toml
+Allure B2 and save-log.sh keeps them
+a failing test file run through a temp file gets its FAIL line
+and its output, which names the failing case
+and the failing line
+a passing test file prints its one ok line, and nothing else
+a failing link check's printed output names each of its 12 failing cases
+and shows each case's mismatch
+and masks every raw address, host and link in place, so no line is held back
+and holds no tailnet address, tailnet host or report-server link
+and save-log.sh keeps it
+and a placeholder replaces only the server, so the rest of the line stays
+and an escaped newline before a link is kept
+and before a link with no scheme
+and two different servers get two different placeholders
+and ends with a whole line, so the next line of the log starts on its own
+and ends with a newline
+a failing check on encoded and case-folded links still names each of its 7 cases
+and holds back each line the guard refuses, naming the rule
+and what it prints passes the log guard
+and save-log.sh keeps it
+a label holding the run's last line goes through the guard too
+a NUL byte in the output is not printed
+and shows as <NUL>
+and save-log.sh keeps the printed output as text
+when gitleaks exits 2 without a report, ran prints neither the label nor the output
+and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2
+when gitleaks exits 1 without a report, ran prints neither the label nor the output
+and on a passing run it prints FAIL and counts a failure, when gitleaks exits 1
+an empty output prints that it is empty, and a CR gets no second prefix
+save-log.sh refuses a tailnet-range IPv6 address
+and keeps documentation, NAT64 and near-miss IPv6 addresses
+and ran masks it in place
+and save-log.sh keeps what ran prints
+save-log.sh refuses tailnet IPv6 form 1 of 2 (ending in ::, then its expanded twin)
+and ran masks that form whole
+save-log.sh refuses tailnet IPv6 form 2 of 2 (ending in ::, then its expanded twin)
+and ran masks that form whole
+save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 1 of 3 (compressed, full, ending in ::) with a five-digit port
+and ran masks the address with its port
+and save-log.sh keeps what ran prints
+save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 2 of 3 (compressed, full, ending in ::) with a five-digit port
+and ran masks the address with its port
+and save-log.sh keeps what ran prints
+save-log.sh refuses Node's refused-connection line for tailnet IPv6 form 3 of 3 (compressed, full, ending in ::) with a five-digit port
+and ran masks the address with its port
+and save-log.sh keeps what ran prints
+save-log.sh refuses a full tailnet IPv6 address followed by a four-digit port
+and ran masks the full address with its port
+save-log.sh refuses a full and a compressed tailnet IPv6 address, and its printout holds no group of either
+the IPv6 rule refuses every tailnet form (full, compressed, ending in ::; alone, then : and text, : at the end, a port, a port then text, six digits, a hex word, brackets, upper case, a zone id) and none of the near misses
+and ran masks exactly the same forms, leaving no tailnet prefix in what it prints
+and the rule and the mask agree on every form
+and ran prints each refused form as its line with the whole run (the prefix and every hex digit and colon after it) replaced by one placeholder
+a failing output with two full addresses followed by : and text prints no tailnet prefix, and save-log.sh keeps it
+distinct report servers are numbered 1, 2, 3 in order, and a repeated one keeps its number
+without gitleaks, ran says it is not installed, and prints nothing else
+a gitleaks that does not finish is stopped at the limit, and ran says so
+when ran cannot make its scan folder, it says so and writes nothing
+ran's gitleaks call adds only the report format and path to guard_flags
+an output the guard still flags after its last round is held back, and ran says so
+ran scans with the same gitleaks flags as save-log.sh, apart from the output format
+every node --test or unit file run through a temp file goes through ran
+Allure guard and video self-test
