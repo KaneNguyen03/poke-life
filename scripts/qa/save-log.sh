@@ -11,6 +11,7 @@
 #   pr/<n>/<sha7>/review-<UTC>/                              one review
 #   pr/<n>/<sha7>/live-<UTC>/                                one live-scenario run
 #   pr/<n>/<sha7>/fix-<UTC>/, build-<UTC>/                   the author's evidence
+#   pr/<n>/<sha7>/review-<UTC>.rebuild-<UTC>.md              the record of one rebuild of a review's run logs
 #   evals/<name>/<UTC>/                                      one evaluation run
 #   qa-log.md                                                the generated QA log (scripts/qa/qa-log.mjs)
 #   evals/review/trend.md                                    the review eval's trend page (scripts/qa/eval-trend.mjs)
@@ -40,6 +41,12 @@
 # or a single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
 # QA_LOGS_REPLACE=<path> lets qa-log.md or evals/review/trend.md, regenerated, replace itself; nothing else is replaced.
+# QA_LOGS_FILL=pr/<n>/<sha7>, with the same <path-in-qa-logs>, fills run logs that are empty in that
+# folder's reviews and adds rebuild records beside them (rebuild-run-logs.sh): the source holds only
+# review-<UTC>/run-<id>.log files, each of them a file of 0 bytes in qa-logs (or the same bytes
+# already), and review-<UTC>.rebuild-<UTC>.md files beside a review folder that exists, each new (or
+# the same bytes already). Anything else, or a file that is not text, saves nothing (exit 2, 1 or 3);
+# every other file of qa-logs stays as it is, and the commit is checked for that before the push.
 # Self-test: scripts/qa/qa.test.sh
 # Example: scripts/qa/save-log.sh /tmp/qa14 "pr/14/$(git rev-parse --short=7 HEAD)/review-$(date -u +%Y%m%dT%H%M%SZ)"
 set -euo pipefail
@@ -48,6 +55,7 @@ src="${1:?source directory}"
 dest="${2:?path in qa-logs}"
 msg="${3:-qa-logs: add $dest}"
 replace="${QA_LOGS_REPLACE:-}"
+fill="${QA_LOGS_FILL:-}"
 race="${QA_LOGS_RACE_MS:-240000 2000 8000}"
 [[ "$race" =~ ^(0|[1-9][0-9]{0,8})( (0|[1-9][0-9]{0,8})){2}$ ]] || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of milliseconds; nothing was saved" >&2; exit 1; }
 read -r race_limit window window_max <<<"$race"
@@ -55,9 +63,13 @@ if [ -n "$replace" ] && { [ "$replace" != "$dest" ] || ! [[ "$dest" =~ ^(qa-log\
   echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten" >&2
   exit 2
 fi
+if [ -n "$fill" ] && { [ "$fill" != "$dest" ] || ! [[ "$dest" =~ ^pr/[0-9]+/[0-9a-f]{7}$ ]] || [ ! -d "$src" ] || [ -n "$replace" ]; }; then
+  echo "save-log: QA_LOGS_FILL fills one pr/<n>/<sha7> folder given as the path, from a source folder; nothing else" >&2
+  exit 2
+fi
 [ -e "$src" ] || { echo "save-log: $src does not exist" >&2; exit 2; }
 shown="$src"; [ -d "$src" ] || shown="the file given"
-if ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md|evals/review/trend\.md)$ ]] || [[ "$dest" == *..* ]]; then
+if [ -z "$fill" ] && { ! [[ "$dest" =~ ^(ci/[0-9]{4}-[0-9]{2}-[0-9]{2}/([a-z0-9-]+-)?[0-9]+(-[0-9]+)?-[0-9a-f]{7}|pr/[0-9]+/[0-9a-f]{7}/(review|live|fix|build)-[0-9TZ]+|evals/[a-z0-9-]+/[0-9TZ]+[a-z0-9-]*|qa-log\.md|evals/review/trend\.md)$ ]] || [[ "$dest" == *..* ]]; }; then
   echo "save-log: '$dest' does not follow the layout (see the header of this script)" >&2
   exit 2
 fi
@@ -96,6 +108,7 @@ while IFS= read -r -d '' f; do
   [ "$rc" = 0 ] && continue
   if [ "$rc" != "$not_text" ]; then echo "save-log: a file could not be checked for text ($why); nothing was saved" >&2; exit 1; fi
   if [ ! -d "$src" ]; then echo "save-log: the file given is not text ($why); nothing was saved" >&2; exit 3; fi
+  if [ -n "$fill" ]; then echo "save-log: a fill keeps text only, and $rel is not text ($why); nothing was saved" >&2; exit 3; fi
   sum="(not a regular file)"
   if [ -f "$f" ] && [ ! -L "$f" ]; then sum="$(sha256sum < "$f" | cut -d' ' -f1)"; fi
   printf 'not text (%s): %s (%s bytes, sha256 %s)\n' "$why" "$rel" "$(stat -c %s -- "$f")" "$sum" >> "$tmp/not-kept"
@@ -105,6 +118,11 @@ skipped=$(grep -c '' "$tmp/not-kept" || true)
 if [ "$skipped" -gt 0 ]; then
   cat "$tmp/not-kept" >> "$stage/not-kept.txt"
   echo "save-log: $skipped file(s) not text, left out and recorded in not-kept.txt" >&2
+fi
+filled="$(cd "$stage" && find . ! -type d -printf '%P\n')"
+if [ -n "$fill" ] && { [ -z "$filled" ] || grep -qvxE 'review-[0-9TZ]+/run-[0-9]+\.log|review-[0-9TZ]+\.rebuild-[0-9TZ]+\.md' <<<"$filled"; }; then
+  echo "save-log: a fill holds only review-<UTC>/run-<id>.log and review-<UTC>.rebuild-<UTC>.md files; nothing was saved" >&2
+  exit 2
 fi
 repo="$(git rev-parse --show-toplevel)"
 slug="${GITHUB_REPOSITORY:-$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}"
@@ -196,10 +214,12 @@ scanned_blobs() {
 }
 readme=$'# qa-logs\n\nTest, review and live-scenario logs for poke-life. Append-only. Layout and index: docs/quality/README.md on main.\n'
 dest_re="$(sed 's/[.]/\\./g' <<<"$dest")"
+drop_re="$dest_re(/|$)"
+[ -z "$fill" ] || drop_re="$dest_re/($(sed 's/[.]/\\./g' <<<"$filled" | paste -sd '|'))$"
 tree_of() { tgit ls-tree -r -z "$1" | sed -zE 's/^[0-7]+ [a-z]+ ([0-9a-f]+)\t/\1 /' | LC_ALL=C sort -z; }
 expected_tree() {
   {
-    if [ -n "$parent" ]; then tree_of "$parent" | { grep -zvE "^[0-9a-f]+ $dest_re(/|$)" || true; }
+    if [ -n "$parent" ]; then tree_of "$parent" | { grep -zvE "^[0-9a-f]+ $drop_re" || true; }
     else printf '%s README.md\0' "$(printf '%s' "$readme" | tgit hash-object --stdin)"; fi
     scanned_blobs
   } | LC_ALL=C sort -z
@@ -244,7 +264,18 @@ for ((attempt = 1; ; attempt++)); do
     printf '%s' "$readme" > "$tmp/README.md"
   fi
   parent="$(tgit rev-parse -q --verify HEAD || true)"
-  if [ -e "$tmp/$dest" ] && [ "$replace" != "$dest" ]; then
+  if [ -n "$fill" ]; then
+    while IFS= read -r rel; do
+      at="$tmp/$dest/$rel"
+      if [[ "$rel" == *.md ]]; then
+        [ -d "$tmp/$dest/${rel%%.rebuild-*}" ] || { echo "save-log: $dest/${rel%%.rebuild-*} is not in qa-logs; a rebuild record goes only beside a review folder; nothing was saved" >&2; exit 1; }
+        { [ ! -e "$at" ] && [ ! -L "$at" ]; } || cmp -s "$at" "$stage/$rel" || { echo "save-log: $dest/$rel already exists in qa-logs with other content; logs are never overwritten" >&2; exit 1; }
+      elif ! { [ -f "$at" ] && [ ! -L "$at" ] && { [ ! -s "$at" ] || cmp -s "$at" "$stage/$rel"; }; }; then
+        echo "save-log: $dest/$rel in qa-logs is not an empty run log; logs are never overwritten, nothing was saved" >&2
+        exit 1
+      fi
+    done <<<"$filled"
+  elif [ -e "$tmp/$dest" ] && [ "$replace" != "$dest" ]; then
     if cmp -s <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs); then
       echo "save-log: $dest is in qa-logs already, byte for byte as scanned" >&2
       saved "$parent"
@@ -289,5 +320,5 @@ for ((attempt = 1; ; attempt++)); do
     exit 1
   fi
   lost=$((lost + 1))
-  rm -rf "${tmp:?}/$dest"
+  if [ -n "$fill" ]; then tgit reset -q --hard; else rm -rf "${tmp:?}/$dest"; fi
 done
