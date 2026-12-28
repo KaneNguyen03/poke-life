@@ -800,6 +800,155 @@ printf '#!/bin/sh\necho 401\n' > "$t/stub2/run-list"
 printf '#!/bin/sh\ncase "$*" in *--log*) echo "log not found: 159692814938" >&2; exit 1 ;; *) printf "pr-guards run %%s: cancelled\\n  harness-change: cancelled\\n  pr-title: cancelled\\n" "$1" ;; esac\n' > "$t/stub2/run-view"
 logzip "${B}_actions_runs_401_logs" 2_pr-title.txt "$t/z/job" pr-title/system.txt "$t/z/sys"
 ok "$(stub2 "$here/archive-pr.sh" 16) $(grep -c '^archive-pr: 1 saved, 0 kept already, 0 withheld, 0 skipped$' "$t/out") $(git -C "$t/arch.git" show qa-logs:pr/16/1234567/review-20261205T010000Z/run-401.log | paste -sd '|')" "0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/system.txt <==|system" "S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped"
+R="$t/rb"; mkdir -p "$R/bin" "$R/api" "$t/rbtmp"
+cat > "$R/bin/gh" <<'GH'
+#!/usr/bin/env bash
+echo "$*" >> "$RB/calls"
+[ "$1" = api ] || { echo "stand-in gh: only api" >&2; exit 1; }
+shift; inc=; filter=; path=
+while [ $# -gt 0 ]; do case "$1" in -i) inc=1; shift ;; --jq) filter="$2"; shift 2 ;; -*) shift ;; *) path="$1"; shift ;; esac; done
+f="$RB/api/$(printf '%s' "$path" | tr '/?&=' '____')"
+n=$(($(cat "$f.n" 2>/dev/null || echo 0) + 1)); echo "$n" > "$f.n"
+pick() { if [ -e "$f.$n.$1" ]; then cat "$f.$n.$1"; elif [ -e "$f.$1" ]; then cat "$f.$1"; fi; }
+[ -z "$(pick kill)" ] || kill -KILL "$PPID"
+status="$(pick status)"; status="${status:-200}"
+if [ -n "$inc" ]; then printf 'HTTP/2.0 %s Stand-in\n' "$status"; pick head | sed 's/$/\r/'; printf 'Server: stand-in\r\n\r\n'; fi
+if [ "$status" = 200 ]; then
+  body="$f"; [ ! -e "$f.$n" ] || body="$f.$n"
+  [ -e "$body" ] || { echo "stand-in gh: no answer for $path" >&2; exit 1; }
+  if [ -n "$filter" ]; then jq -r "$filter" "$body"; else cat "$body"; fi
+  exit 0
+fi
+printf '{"message":"%s"}' "$(pick msg)"
+echo "gh: $(pick msg) (HTTP $status)" >&2
+exit 1
+GH
+printf '#!/bin/sh\necho "$1" >> "$RB/sleeps"\n' > "$R/bin/sleep"
+chmod 700 "$R/bin/gh" "$R/bin/sleep"
+rb() { local remote="$1"; shift; : > "$R/calls"; : > "$R/sleeps"; rm -f "$R"/api/*.n; (cd "$repo" && PATH="$R/bin:$PATH" RB="$R" TMPDIR="$t/rbtmp" GITHUB_REPOSITORY=o/r QA_LOGS_REMOTE="$remote" "$here/rebuild-run-logs.sh" "$@" >"$t/out" 2>&1); echo $?; }
+rl() { printf '{"resources":{"core":{"limit":5000,"remaining":%s,"reset":%s}}}\n' "$1" "$(($(date +%s) + ${2:-3600}))" > "$R/api/rate_limit${3:+.$3}"; }
+runs() { local s="$1"; shift; printf '%s\n' "$@" | jq -R --arg s "$s" 'split(" ") | {id: (.[0] | tonumber), run_attempt: (.[1] | tonumber), run_started_at: .[2], status: "completed", conclusion: .[3], head_sha: $s}' | jq -s '{total_count: length, workflow_runs: .}' > "$R/api/repos_o_r_actions_runs_head_sha_${s}_per_page_100"; }
+zipof() { printf '%b' "$2" > "$R/z$1" && logzip "$R/api/repos_o_r_actions_runs_$1_logs" 0_job.txt "$R/z$1"; }
+seed() {
+  local remote="$1" w="$t/rbw"; shift
+  rm -rf "$w" && git init -q -b qa-logs "$w" && git init -q --bare "$remote"
+  while [ $# -gt 0 ]; do mkdir -p "$w/$(dirname "$1")" && printf '%b' "$2" > "$w/$1"; shift 2; done
+  git -C "$w" add -A && git -C "$w" -c user.name=qa -c user.email=qa@invalid commit -qm seed && git -C "$w" push -q "$remote" qa-logs
+}
+review() { printf '%s/review.md\n# Review on #%s\\n\\n- Reviewed commit: `%s`\\n\n%s/comments.md\n## Comment 1\\n\\nkept\\n\n%s/ci-runs.txt\nCI run 1: success\\n\n' "$1" "$2" "$3" "$1" "$1"; }
+sa="$(printf 'a%.0s' {1..40})" sb="$(printf 'b%.0s' {1..40})" sc="$(printf 'c%.0s' {1..40})"
+F1=pr/1/aaaaaaa/review-20261201T000000Z F2=pr/2/bbbbbbb/review-20261202T000000Z F3=pr/3/ccccccc/review-20261203T000000Z
+mapfile -t seedargs < <(review "$F1" 1 "$sa"; review "$F2" 2 "$sb"; review "$F3" 3 "$sc")
+seed "$t/rb.git" "${seedargs[@]}" "$F1/run-11.log" "" "$F1/run-12.log" "" "$F1/run-13.log" "" "$F1/run-14.log" "kept 14\n" "$F1/run-15.log" "" "$F1/run-16.log" "" "$F1/run-17.log" "" "$F1/run-18.log" "" \
+  "$F2/run-21.log" "" "$F2/run-22.log" "kept 22\n" "$F3/run-31.log" "" "$F3/run-32.log" "" "pr/1/aaaaaaa/build-20261201T000000Z/run-99.log" ""
+before="$(git -C "$t/rb.git" rev-parse qa-logs)"
+rl 4000
+runs "$sa" "11 1 2026-12-01T00:00:00Z success" "12 1 2026-12-01T00:00:00Z success" "13 1 2026-12-01T00:00:00Z skipped" "14 1 2026-12-01T00:00:00Z success" "15 1 2026-12-01T00:00:00Z success" "16 2 2099-01-01T00:00:00Z success" "18 2 2020-01-01T00:00:00Z failure"
+runs "$sb" "21 1 2026-12-02T00:00:00Z success" "22 1 2026-12-02T00:00:00Z success"
+runs "$sc" "31 1 2026-12-03T00:00:00Z success" "32 1 2026-12-03T00:00:00Z success"
+zipof 11 "log of run 11\n" && zipof 21 "log of run 21\n" && zipof 31 "log of run 31\n"
+echo 410 > "$R/api/repos_o_r_actions_runs_12_logs.status" && echo "Server Error" > "$R/api/repos_o_r_actions_runs_12_logs.msg"
+echo 410 > "$R/api/repos_o_r_actions_runs_32_logs.status" && echo "Server Error" > "$R/api/repos_o_r_actions_runs_32_logs.msg"
+logzip "$R/api/repos_o_r_actions_runs_13_logs"
+logzip "$R/whole.zip" 0_job.txt "$R/z11" && head -c 60 "$R/whole.zip" > "$R/api/repos_o_r_actions_runs_15_logs"
+zipof 18 "a\000b see https://x/?scope=$scopeval end \377\376 tail\n"
+ok "$(rb "$t/rb.git" --dry-run --all) $(git -C "$t/rb.git" rev-parse qa-logs) $(grep -c '^  - run 11: filled, 32 bytes$' "$t/out") $(grep -c 'dry run: nothing saved' "$t/out")" "1 $before 1 3" "rebuild: --dry-run asks GitHub and reports each folder, and writes nothing to qa-logs"
+ok "$(rb "$t/rb.git" --all) $(git -C "$t/rb.git" merge-base --is-ancestor "$before" qa-logs && echo grew)" "1 grew" "rebuild E1: a run with failures in it exits 1, and qa-logs only grows"
+stamp="$(git -C "$t/rb.git" ls-tree --name-only qa-logs pr/1/aaaaaaa/ | sed -n 's#.*review-20261201T000000Z\.rebuild-\(.*\)\.md$#\1#p')"
+ok "$(git -C "$t/rb.git" diff --name-status "$before" qa-logs | tr '\t' ' ' | paste -sd '|')" "A $F1.rebuild-$stamp.md|M $F1/run-11.log|M $F1/run-18.log|A $F2.rebuild-$stamp.md|M $F2/run-21.log|A $F3.rebuild-$stamp.md|M $F3/run-31.log" "rebuild E1: only the empty run logs that GitHub still has change, and one record is added beside each folder; nothing else is changed, removed or renamed"
+ok "$(git -C "$t/rb.git" show "qa-logs:$F1/run-11.log" | paste -sd '|') $(git -C "$t/rb.git" show "qa-logs:$F2/run-21.log" | paste -sd '|')" "==> 0_job.txt <==|log of run 11 ==> 0_job.txt <==|log of run 21" "rebuild E2: each empty log is filled with its own run's log, read from the zip as archive-review.sh reads it"
+git -C "$t/rb.git" show "qa-logs:$F1/run-18.log" > "$R/got18"
+ok "$(tr -cd '\000' < "$R/got18" | wc -c) $(grep -c 'scope=masked' "$R/got18") $(grep -cF "${scopeval:4}" "$R/got18") $(iconv -f UTF-8 -t UTF-8 "$R/got18" > /dev/null 2>&1 && echo utf8)" "0 1 0 utf8" "rebuild E3: a filled log has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8, as a log saved today"
+rec1="$(git -C "$t/rb.git" show "qa-logs:$F1.rebuild-$stamp.md")"
+ok "$(grep -oE '^- run [0-9]+: [a-z ]+' <<<"$rec1" | paste -sd '|')" "- run 11: filled|- run 12: expired|- run 13: never had a log|- run 15: failed|- run 16: failed|- run 17: failed|- run 18: filled" "rebuild kinds: the record names each run asked: filled, expired (HTTP 410), never had a log (an empty zip), failed"
+ok "$(grep -c '^- run 11: filled, 32 bytes$' <<<"$rec1") $(grep -c "^- Reviewed commit: \`$sa\`$" <<<"$rec1") $(grep -c 'GET repos/o/r/actions/runs/<id>/logs' <<<"$rec1")" "1 1 1" "rebuild: the record says the size filled, the reviewed commit, and where the bytes came from"
+ok "$(for r in 12 13 15 16 17; do git -C "$t/rb.git" cat-file -s "qa-logs:$F1/run-$r.log"; done | paste -sd ' ')" "0 0 0 0 0" "rebuild E2: an expired log, a log never had, a zip cut short, a re-run and a run GitHub does not list each stay empty"
+ok "$(grep -c '^- run 15: failed: its log zip could not be read' <<<"$rec1") $(grep -c '^- run 16: failed: its attempt 2 started at 2099-01-01T00:00:00Z, after the folder was saved' <<<"$rec1") $(grep -c '^- run 17: failed: GitHub lists no such run on aaaaaaa' <<<"$rec1")" "1 1 1" "rebuild E2: a zip cut short, a run re-run after the folder was saved, and a run not on the reviewed commit are failures, with why"
+ok "$(grep -cE 'actions/runs/(16|17)/logs' "$R/calls")" 0 "rebuild E2 E6: no log is asked for a run re-run after the folder was saved or not on the reviewed commit"
+ok "$(grep -c 'build-20261201T000000Z' "$t/out") $(git -C "$t/rb.git" cat-file -s qa-logs:pr/1/aaaaaaa/build-20261201T000000Z/run-99.log)" "0 0" "rebuild: --all takes review folders only"
+ok "$(grep -c . "$R/calls") $(grep -cx 1 "$R/sleeps") $(grep -c '^api rate_limit' "$R/calls")" "13 12 2" "rebuild E6: requests go one at a time with a 1 s pause before each but the first, and the allowance is read before the first and at the end"
+grep -q '^rebuild-run-logs: run logs: 4 filled (.* bytes), 2 expired, 1 never had a log, 0 withheld, 3 failed, 0 recorded already$' "$t/out"; ok $? 0 "rebuild: the summary counts each kind"
+grep -qE '^rebuild-run-logs: 13 requests to GitHub in [0-9]+ s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000$' "$t/out"; ok $? 0 "rebuild E6: the summary gives the requests and the allowance at the start, lowest and end"
+tip="$(git -C "$t/rb.git" rev-parse qa-logs)"
+ok "$(rb "$t/rb.git" --all) $(git -C "$t/rb.git" rev-parse qa-logs) $(grep -cE 'actions/runs/(12|13|32)/logs' "$R/calls") $(grep -c "^$F3: nothing to rebuild (1 empty run log, recorded already as expired, never had a log or withheld)$" "$t/out") $(grep -c "^  not saved: every run asked failed$" "$t/out")" "1 $tip 0 1 1" "rebuild E5: a second run changes nothing: it never asks again a log recorded as expired or never had, says so, and saves no folder whose runs all failed again"
+ok "$(rb "$t/rb.git" "$F2") $(grep -c "^$F2: nothing to rebuild (no run log is empty)$" "$t/out") $(grep -c . "$R/calls")" "0 1 0" "rebuild E5: a folder rebuilt already is left as it is and said so, without a request"
+logzip "$R/api/repos_o_r_actions_runs_15_logs" 0_job.txt "$R/z11"
+ok "$(rb "$t/rb.git" "$F1") $(git -C "$t/rb.git" diff --name-status "$tip" qa-logs | tr '\t' ' ' | grep -c '^M ') $(git -C "$t/rb.git" diff --name-only "$tip" qa-logs | grep -c "^$F1/run-15.log$") $(grep -cE 'actions/runs/(11|12|13|18)/logs' "$R/calls")" "1 1 1 0" "rebuild E2: a failed run is asked again by the next rebuild and filled once; a log filled already is never asked or filled again"
+
+tip="$(git -C "$t/rb.git" rev-parse qa-logs)"
+fillsave() { local src="$t/fs"; rm -rf "$src"; mkdir -p "$src/review-20261201T000000Z"; while [ $# -gt 1 ]; do mkdir -p "$src/$(dirname "$1")" && printf '%b' "$2" > "$src/$1"; shift 2; done; (cd "$repo" && QA_LOGS_FILL="${FILLAS:-pr/1/aaaaaaa}" QA_LOGS_REMOTE="$t/rb.git" "$here/save-log.sh" "$src" "pr/1/aaaaaaa" "qa-logs: fill" >"$t/out" 2>&1); echo "$? $(git -C "$t/rb.git" rev-parse qa-logs)"; }
+ok "$(fillsave review-20261201T000000Z/run-14.log "other bytes\n")" "1 $tip" "fill E1: a run log that is not empty is never overwritten: exit 1, nothing pushed"
+grep -q 'is not an empty run log; logs are never overwritten' "$t/out"; ok $? 0 "fill E1: and it says why"
+ok "$(fillsave review-20261201T000000Z/run-11.log "other bytes\n")" "1 $tip" "fill E2: a log filled already is never filled again with other bytes"
+ok "$(fillsave review-20261201T000000Z/review.md "x\n")" "2 $tip" "fill E1: a file other than a run log or a record is refused (exit 2)"
+ok "$(fillsave review-20261201T000000Z/run-19.log "x\n")" "1 $tip" "fill E1: a run log the folder does not hold is not added"
+ok "$(fillsave "review-20261201T000000Z.rebuild-$stamp.md" "other record\n")" "1 $tip" "fill E1: a record that exists is never overwritten"
+ok "$(fillsave review-20261209T000000Z.rebuild-20261228T000000Z.md "x\n")" "1 $tip" "fill E1: a record goes only beside a review folder that exists"
+ok "$(fillsave review-20261201T000000Z/run-12.log "a\000b\n")" "3 $tip" "fill E3: a fill that is not text is refused (exit 3) and nothing, not even not-kept.txt, is written"
+ok "$(FILLAS=pr/1/aaaaaaa/review-20261201T000000Z fillsave review-20261201T000000Z/run-12.log "x\n")" "2 $tip" "fill: QA_LOGS_FILL names the path given, a pr/<n>/<sha7> folder, or nothing is saved (exit 2)"
+tok="$(fake_token)"
+G=pr/6/ddddddd/review-20261206T000000Z sd="$(printf 'd%.0s' {1..40})"
+mapfile -t seedargs < <(review "$G" 6 "$sd")
+seed "$t/rb3.git" "${seedargs[@]}" "$G/run-61.log" "" "$G/run-62.log" ""
+runs "$sd" "61 1 2026-12-06T00:00:00Z success" "62 1 2026-12-06T00:00:00Z success"
+zipof 61 "deploy with $tok\n" && zipof 62 "log of run 62\n"
+ok "$(rb "$t/rb3.git" "$G") $(git -C "$t/rb3.git" log -p qa-logs | grep -cF "$tok") $(git -C "$t/rb3.git" cat-file -s "qa-logs:$G/run-61.log") $(git -C "$t/rb3.git" show "qa-logs:$G/run-62.log" | tail -n 1)" "0 0 0 log of run 62" "rebuild E3: a log the secret scan flags is never kept: it stays empty, and the folder's other logs are saved"
+ok "$(git -C "$t/rb3.git" show "qa-logs:$G.rebuild-$(git -C "$t/rb3.git" ls-tree --name-only qa-logs pr/6/ddddddd/ | sed -n 's#.*\.rebuild-\(.*\)\.md$#\1#p').md" | grep -c '^- run 61: withheld: the secret scan flagged it (rule github-pat); left empty, not asked again$') $(grep -c '^  RuleID: *github-pat$' "$t/out")" "1 1" "rebuild E3: the record names the rule, and the refusal prints the rule, not the line"
+ok "$(rb "$t/rb3.git" "$G") $(grep -c 'actions/runs/61/logs' "$R/calls") $(grep -c "^$G: nothing to rebuild (1 empty run log, recorded already" "$t/out")" "0 0 1" "rebuild E3: a withheld log is never asked again"
+H1=pr/7/eeeeeee/review-20261207T000000Z H2=pr/8/fffffff/review-20261208T000000Z se="$(printf 'e%.0s' {1..40})" sf="$(printf 'f%.0s' {1..40})"
+mapfile -t seedargs < <(review "$H1" 7 "$se"; review "$H2" 8 "$sf")
+seed "$t/rb4.git" "${seedargs[@]}" "$H1/run-71.log" "" "$H2/run-81.log" "" "$H2/run-82.log" ""
+runs "$se" "71 1 2026-12-07T00:00:00Z success" && runs "$sf" "81 1 2026-12-08T00:00:00Z success" "82 1 2026-12-08T00:00:00Z success"
+zipof 71 "log of run 71\n" && zipof 81 "log of run 81\n" && zipof 82 "log of run 82\n"
+echo kill > "$R/api/repos_o_r_actions_runs_82_logs.1.kill"
+before4="$(git -C "$t/rb4.git" rev-parse qa-logs)"
+ok "$(rb "$t/rb4.git" --all) $(git -C "$t/rb4.git" diff --name-only "$before4" qa-logs | sed 's#\.rebuild-.*#.rebuild#' | paste -sd '|')" "137 $H1.rebuild|$H1/run-71.log" "rebuild E5: a run killed half-way leaves the folders saved before it whole and the folder it was reading untouched"
+h1tree="$(git -C "$t/rb4.git" rev-parse "qa-logs:$H1")"
+rm "$R/api/repos_o_r_actions_runs_82_logs.1.kill"
+ok "$(rb "$t/rb4.git" --all) $(git -C "$t/rb4.git" rev-parse "qa-logs:$H1") $(grep -c 'actions/runs/71/logs' "$R/calls") $(git -C "$t/rb4.git" show "qa-logs:$H2/run-81.log" | tail -n 1)|$(git -C "$t/rb4.git" show "qa-logs:$H2/run-82.log" | tail -n 1)" "0 $h1tree 0 log of run 81|log of run 82" "rebuild E5: run again, it finishes the folder it was killed in and neither asks nor changes the folder done before"
+J=pr/9/9999999/review-20261209T000000Z s9="$(printf '9%.0s' {1..40})"
+mapfile -t seedargs < <(review "$J" 9 "$s9")
+seed "$t/rb5.git" "${seedargs[@]}" "$J/run-91.log" "" "$J/run-92.log" "" "$J/run-93.log" "" "$J/run-94.log" ""
+runs "$s9" "91 1 2026-12-09T00:00:00Z success" "92 1 2026-12-09T00:00:00Z success" "93 1 2026-12-09T00:00:00Z success" "94 1 2026-12-09T00:00:00Z success"
+for r in 91 92 93 94; do zipof "$r" "log of run $r\n"; done
+L="$R/api/repos_o_r_actions_runs_91_logs"
+echo 403 > "$L.1.status" && echo "You have exceeded a secondary rate limit" > "$L.1.msg" && echo "Retry-After: 7" > "$L.1.head"
+ok "$(rb "$t/rb5.git" --dry-run "$J") $(grep -c 'actions/runs/91/logs' "$R/calls") $(grep -vx 1 "$R/sleeps" | paste -sd ' ') $(grep -c '^  - run 91: filled' "$t/out")" "0 2 7 1" "rebuild E6: a refusal with retry-after waits that many seconds once and asks that request once more"
+rm -f "$L".1.*; echo 403 > "$L.1.status" && echo "API rate limit exceeded for user ID 1." > "$L.1.msg" && printf 'X-Ratelimit-Remaining: 0\nX-Ratelimit-Reset: %s\n' "$(($(date +%s) + 100))" > "$L.1.head"
+ok "$(rb "$t/rb5.git" --dry-run "$J") $(grep -c 'actions/runs/91/logs' "$R/calls") $(w="$(grep -vx 1 "$R/sleeps")"; [ "$w" -ge 95 ] && [ "$w" -le 102 ] && echo until-reset || echo "$w") $(grep -c '^  - run 91: filled' "$t/out")" "0 2 until-reset 1" "rebuild E6: a refusal with x-ratelimit-remaining 0 waits until x-ratelimit-reset once and asks once more"
+rm -f "$L".1.*; echo 429 > "$L.1.status" && echo "Too Many Requests" > "$L.1.msg"
+ok "$(rb "$t/rb5.git" --dry-run "$J") $(grep -c 'actions/runs/91/logs' "$R/calls") $(grep -vx 1 "$R/sleeps" | paste -sd ' ') $(grep -c '^  - run 91: filled' "$t/out")" "0 2 60 1" "rebuild E6: a 429 with neither header waits one minute once and asks once more"
+rm -f "$L".1.*; for c in 1 2; do echo 403 > "$L.$c.status" && echo "You have exceeded a secondary rate limit" > "$L.$c.msg" && echo "Retry-After: 7" > "$L.$c.head"; done
+tip5="$(git -C "$t/rb5.git" rev-parse qa-logs)"
+ok "$(rb "$t/rb5.git" "$J") $(grep -c 'actions/runs/91/logs' "$R/calls") $(grep -cE 'actions/runs/9[234]/logs' "$R/calls") $(grep -vx 1 "$R/sleeps" | paste -sd ' ') $(grep -c '^rebuild-run-logs: GitHub refused again after the wait it asked for (gh: You have exceeded a secondary rate limit (HTTP 403)); stopping$' "$t/out") $(grep -c ', stopped$' "$t/out") $(git -C "$t/rb5.git" rev-parse qa-logs)" "1 2 0 7 1 1 $tip5" "rebuild E5 E6: a second refusal stops the run: one wait, one more try, no other request, and the folder it was reading is not saved"
+rm -f "$L".1.* "$L".2.*; for r in 91 92 93; do echo 502 > "$R/api/repos_o_r_actions_runs_${r}_logs.status" && echo "Bad Gateway" > "$R/api/repos_o_r_actions_runs_${r}_logs.msg"; done
+ok "$(rb "$t/rb5.git" --dry-run "$J") $(grep -c 'actions/runs/94/logs' "$R/calls") $(grep -c '^rebuild-run-logs: three requests in a row failed; stopping$' "$t/out") $(grep -c "^$J: not saved, the run stopped$" "$t/out") $(grep -vxc 1 "$R/sleeps")" "1 0 1 1 0" "rebuild E6: three failed requests in a row stop the run, with no wait and no retry"
+rm -f "$R"/api/repos_o_r_actions_runs_9[123]_logs.*
+rl 2000 300 1
+printf 'X-Ratelimit-Remaining: 2000\nX-Ratelimit-Reset: %s\n' "$(($(date +%s) + 200))" > "$R/api/repos_o_r_actions_runs_head_sha_${s9}_per_page_100.head"
+ok "$(rb "$t/rb5.git" --dry-run "$J") $(grep -vx 1 "$R/sleeps" | while read -r w; do if [ "$w" -ge 295 ] && [ "$w" -le 302 ]; then echo reset300; elif [ "$w" -ge 195 ] && [ "$w" -le 202 ]; then echo reset200; else echo "$w"; fi; done | paste -sd ' ') $(sed -n 2p "$R/calls" | cut -c1-14) $(grep -c '^  - run 9[1-4]: filled' "$t/out")" "0 reset300 reset200 api rate_limit 4" "rebuild E6: with 2000 or fewer requests left, by the rate-limit endpoint or by a response's headers, the run pauses until the reset before it asks"
+rm -f "$R/api/rate_limit.1" "$R/api/repos_o_r_actions_runs_head_sha_${s9}_per_page_100.head"
+ok "$(rb "$t/rb5.git" "pr/9/9999999/review-x") $(rb "$t/rb5.git") $(rb "$t/rb5.git" --all "$J")" "2 2 2" "rebuild: a folder that is not a review folder, no folder, or --all with folders is a wrong call (exit 2)"
+K1=pr/11/1111111/review-20261211T000000Z K2=pr/12/1212121/review-20261212T000000Z K3=pr/13/1313131/review-20261213T000000Z
+s1="$(printf '1%.0s' {1..40})" s2="$(printf '2%.0s' {1..40})" s12="$(printf '12%.0s' {1..20})" s13="$(printf '13%.0s' {1..20})"
+mapfile -t seedargs < <(review "$K1" 11 "$s1"; review "$K2" 12 "$s12"; review "$K3" 13 "$s13")
+seed "$t/rb6.git" "${seedargs[@]}" "$K1/run-111.log" "" "$K1/run-112.log" "" "$K1/run-113.log" "" "$K1/run-114.log" "" "$K2/run-121.log" "" "$K3/run-132.log" ""
+ln -s run-132.log "$t/rbw/$K3/run-131.log" && git -C "$t/rbw" add -A && git -C "$t/rbw" -c user.name=qa -c user.email=qa@invalid commit -qm link && git -C "$t/rbw" push -q "$t/rb6.git" qa-logs
+L1="$R/api/repos_o_r_actions_runs_head_sha_${s1}_per_page_100" L2="$R/api/repos_o_r_actions_runs_head_sha_${s12}_per_page_100"
+runs "$s1" "111 1 2026-12-11T00:00:00Z success" "112 1 2026-12-11T00:00:00Z success" "113 1 2026-12-11T00:00:00Z success" "114 1 2026-12-11T00:00:00Z success"
+jq --arg b "$s2" '.workflow_runs |= map(if .id == 112 then .head_sha = $b elif .id == 113 then .status = "in_progress" | .conclusion = null else . end)' "$L1" > "$L1.new" && mv "$L1.new" "$L1"
+runs "$s12" "121 1 2026-12-12T00:00:00Z success" && jq '.total_count = 101' "$L2" > "$L2.new" && mv "$L2.new" "$L2"
+for r in 111 112 113 114 121; do zipof "$r" "log of run $r\n"; done
+echo 403 > "$R/api/repos_o_r_actions_runs_114_logs.status" && echo "Resource not accessible by integration" > "$R/api/repos_o_r_actions_runs_114_logs.msg"
+rc6="$(rb "$t/rb6.git" "$K1" "$K2")" && cp "$t/out" "$R/out6" && cp "$R/calls" "$R/calls6" && cp "$R/sleeps" "$R/sleeps6"
+rec6="$(git -C "$t/rb6.git" show "qa-logs:$(git -C "$t/rb6.git" ls-tree --name-only qa-logs pr/11/1111111/ | grep -m1 '\.rebuild-')" 2>/dev/null)"
+ok "$rc6 $(grep -c 'actions/runs/112/logs' "$R/calls6") $(git -C "$t/rb6.git" cat-file -s "qa-logs:$K1/run-112.log") $(grep -c '^- run 112: failed: the run is completed on 2222222; left empty, asked again by the next rebuild$' <<<"$rec6") $(git -C "$t/rb6.git" show "qa-logs:$K1/run-111.log" | tail -n 1)" "1 0 0 1 log of run 111" "rebuild S1: a run GitHub lists on another commit is never asked for its log: it stays empty, the record says failed with that commit, and the folder's other runs are saved"
+ok "$(grep -c 'actions/runs/113/logs' "$R/calls6") $(git -C "$t/rb6.git" cat-file -s "qa-logs:$K1/run-113.log") $(grep -c '^- run 113: failed: the run is in_progress on 1111111; left empty, asked again by the next rebuild$' <<<"$rec6")" "0 0 1" "rebuild S1: a run that is not completed is never asked for its log: it stays empty, and the record says failed with its status"
+ok "$(grep -c 'actions/runs/121/logs' "$R/calls6") $(git -C "$t/rb6.git" cat-file -s "qa-logs:$K2/run-121.log") $(git -C "$t/rb6.git" ls-tree --name-only qa-logs pr/12/1212121/ | grep -c '\.rebuild-') $(grep -c "^$K2: failed, GitHub's list of runs on 1212121 is not one page of at most 100 runs$" "$R/out6")" "0 0 0 1" "rebuild S1: a commit with more than 100 runs (total_count 101) fails its folder after one list: no log is asked, the folder stays as it was, and no record is added"
+ok "$(grep -c 'actions/runs/114/logs' "$R/calls6") $(grep -vxc 1 "$R/sleeps6") $(git -C "$t/rb6.git" cat-file -s "qa-logs:$K1/run-114.log") $(grep -c '^- run 114: failed: gh: Resource not accessible by integration (HTTP 403); left empty, asked again by the next rebuild$' <<<"$rec6")" "1 0 0 1" "rebuild N1: a 403 that names no rate limit fails its run at once: one request, no wait, no retry, and the record says why"
+tip6="$(git -C "$t/rb6.git" rev-parse qa-logs)"
+mkdir -p "$t/fs7/review-20261213T000000Z" && echo "x" > "$t/fs7/review-20261213T000000Z/run-131.log"
+ok "$(cd "$repo" && QA_LOGS_FILL=pr/13/1313131 QA_LOGS_REMOTE="$t/rb6.git" "$here/save-log.sh" "$t/fs7" pr/13/1313131 "qa-logs: fill" >"$t/out" 2>&1; echo $?) $(git -C "$t/rb6.git" rev-parse qa-logs) $(grep -c 'run-131.log in qa-logs is not an empty run log' "$t/out")" "1 $tip6 1" "fill N1: a run log that is a link, even to an empty file, is never filled: exit 1, nothing pushed"
 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
 evil='evil | name ](https://evil.example) [l](https://evil.example)'
 jq -n --arg t "$evil" --arg sha "$sha" '[{number:7, title:$t, state:"open", merged_at:null, head:{sha:$sha}}]' > "${A}_pulls"

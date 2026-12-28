@@ -23,7 +23,7 @@ repo="${GITHUB_REPOSITORY:-KaneNguyen03/poke-life}"
 out="$(mktemp -d)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$out" "$scratch"' EXIT
-mask_scope() { sed -E 's/([?&;]scope=)[^&#[:space:]"<>()]+/\1masked/g'; }
+. "$here/run-log.sh"
 archived() {
   local tip kept
   tip="$(gh api "repos/$repo/commits/qa-logs" --jq .sha 2>/dev/null)" &&
@@ -61,22 +61,14 @@ runs="$(gh run list --repo "$repo" --commit "$sha" --limit 1000 --json databaseI
 for run in $runs; do
   gh run view "$run" --repo "$repo" --json databaseId,name,conclusion,url,jobs \
     --jq '"\(.name) run \(.databaseId): \(.conclusion) \(.url)\n" + ([.jobs[] | "  \(.name): \(.conclusion)"] | join("\n"))' | mask_scope >> "$out/ci-runs.txt"
-  if gh api "repos/$repo/actions/runs/$run/logs" > "$scratch/zip" 2> "$scratch/err"; then
-    python3 -I -c '
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1]) as z:
-    for i in z.infolist():
-        if not i.is_dir():
-            data = z.read(i)
-            sys.stdout.buffer.write(b"==> " + i.filename.encode() + b" <==\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
-' "$scratch/zip" > "$scratch/log" || { echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1; }
-  elif grep -qxE 'gh: (.* \(HTTP 410\)|HTTP 410)' "$scratch/err"; then
-    echo "log expired" > "$scratch/log"
-  else
-    echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2
-    exit 1
-  fi
-  tr -d '\000' < "$scratch/log" | { iconv -c -f UTF-8 -t UTF-8 || true; } | mask_scope > "$out/run-$run.log"
+  rc=0; run_log "$repo" "$run" "$scratch" || rc=$?
+  case "$rc" in
+    0) ;;
+    4) echo "log expired" > "$scratch/log" ;;
+    5) echo "archive-review: the log zip of run $run could not be read; nothing was saved" >&2; exit 1 ;;
+    *) echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2; exit 1 ;;
+  esac
+  keep_log < "$scratch/log" > "$out/run-$run.log"
 done
 code=0; "$here/save-log.sh" "$out" "$dest" "qa-logs: review $id on #$pr at ${sha:0:7}" | tee "$scratch/said" || code=$?
 if [ "$code" = 0 ] && grep -q '^saved:' "$scratch/said"; then exit 0; fi
