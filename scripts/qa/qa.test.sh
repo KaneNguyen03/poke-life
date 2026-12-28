@@ -194,16 +194,25 @@ chmod 700 "$t/longerr.git/hooks/pre-receive"
 ok "$(QA_LOGS_REMOTE="$t/longerr.git" QA_LOGS_RACE_MS="20000 100 400" save "$t/logs" "evals/longerr/20261224T000000Z") $(grep -c 'not a race' "$t/out") $(git -C "$t/longerr.git" cat-file -e qa-logs:evals/longerr/20261224T000000Z/a.txt && echo landed)" "0 0 landed" "a race refusal followed by 130 KB of text is still read as a race (pipefail with grep -q once took it for another error), and the save lands"
 cat > "$t/racing.git/hooks/pre-receive" <<HOOK
 #!/bin/sh
-date +%s%3N >> "$t/racing.tries"
+echo x >> "$t/racing.tries"
 echo "error: cannot lock ref 'refs/heads/qa-logs': is at 1111111111111111111111111111111111111111 but expected 0000000000000000000000000000000000000000" >&2
 exit 1
 HOOK
-chmod 700 "$t/racing.git/hooks/pre-receive"
-before="$(date +%s%3N)"
-racing() { (cd "$repo" && QA_LOGS_REMOTE="$t/racing.git" QA_LOGS_RACE_MS="4000 100 400" timeout -k 5 60 "$here/save-log.sh" "$t/logs" "evals/racing/20261224T000000Z" > "$t/racing.out$1" 2>&1); echo $?; }
+mkdir -p "$t/clock"
+cat > "$t/clock/date" <<CLOCK
+#!/bin/sh
+[ "\$*" = +%s%3N ] && [ "\$(grep -c '' "$t/clock.log")" -lt 100 ] || exit 1
+tee -a "$t/clock.log" < "$t/clock.now"
+CLOCK
+cat > "$t/clock/sleep" <<CLOCK
+#!/bin/sh
+case "\$1" in "" | *[!0-9.]* | *.*.*) exit 1 ;; esac
+echo "\$((\$(cat "$t/clock.now") + \$(awk -v s="\$1" 'BEGIN { printf "%d", s * 1000 + 0.5 }')))" > "$t/clock.now"
+CLOCK
+chmod 700 "$t/racing.git/hooks/pre-receive" "$t/clock/date" "$t/clock/sleep"
+racing() { date +%s%3N > "$t/clock.now" && : > "$t/clock.log" && (cd "$repo" && PATH="$t/clock:$PATH" QA_LOGS_REMOTE="$t/racing.git" QA_LOGS_RACE_MS="4000 100 400" "$here/save-log.sh" "$t/logs" "evals/racing/20261224T000000Z" > "$t/racing.out$1" 2>&1); echo $?; mv "$t/clock.log" "$t/clock.log$1"; }
 ok "$(racing 1)" 1 "a remote that refuses every push as a race ends the save with exit 1"
-after="$(date +%s%3N)"
-ok "$(grep -cE '^save-log: could not push in 4 s \(pushes lost to a race: '"$(grep -c '' "$t/racing.tries")"'; retries that could not fetch qa-logs: 0\); nothing was saved, run the same save again$' "$t/racing.out1") $((after - before >= 4000)) $((after - $(head -n 1 "$t/racing.tries") < 7000)) $(($(grep -c '' "$t/racing.tries") > 2))" "1 1 1 1" "at its 4 s deadline, not sooner and not much later, after more than two tries, and says so"
+ok "$(grep -cE '^save-log: could not push in 4 s \(pushes lost to a race: '"$(grep -c '' "$t/racing.tries")"'; retries that could not fetch qa-logs: 0\); nothing was saved, run the same save again$' "$t/racing.out1") $(awk 'NR == 1 {d = $1 + 4000} NR > 1 && last >= d {late = 1} {last = $1} END {print (NR > 1 && last >= d), (NR > 1 && !late && last <= d)}' "$t/clock.log1") $(($(grep -c '' "$t/racing.tries") > 2))" "1 1 1 1" "at its 4 s deadline, not sooner and not much later, after more than two tries, and says so"
 ok "$(racing 2) $(for o in 1 2; do sed -n 's/^save-log: trying again in \([0-9.]*\) s (window [0-9.]* s)$/\1/p' "$t/racing.out$o" | head -n 3 | tr '\n' ' '; echo; done | awk 'NR == 1 {a = $0} NR == 2 {b = $0} {for (i = 1; i <= NF; i++) if ($i > 0.1 * 2 ^ (i - 1)) over++} END {print (a != b ? "differ" : "same"), over + 0}')" "1 differ 0" "a second save draws other waits, each within its window: 0.1 s, then 0.2 s, then 0.4 s"
 ok "$(grep -cxF 'race="${QA_LOGS_RACE_MS:-240000 2000 8000}"' "$here/save-log.sh") $(grep -cF 'window that starts at 2 s and doubles up to 8 s, until 240 s after the first try' "$here/save-log.sh")" "1 1" "the real race times: a window of 2 s doubling up to 8 s and a deadline of 240 s, as the header states"
 mkdir -p "$t/git-nofetch" && printf '#!/bin/sh\ncase " $* " in *" fetch -q --depth 1 "*) echo x >> "%s"; [ "$(grep -c "" "%s")" -gt 1 ] && exit 128 ;; esac\nexec "%s" "$@"\n' "$t/nofetch.n" "$t/nofetch.n" "$(command -v git)" > "$t/git-nofetch/git" && chmod 700 "$t/git-nofetch/git"
