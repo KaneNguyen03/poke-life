@@ -194,6 +194,7 @@ chmod 700 "$t/longerr.git/hooks/pre-receive"
 ok "$(QA_LOGS_REMOTE="$t/longerr.git" QA_LOGS_RACE_MS="20000 100 400" save "$t/logs" "evals/longerr/20261224T000000Z") $(grep -c 'not a race' "$t/out") $(git -C "$t/longerr.git" cat-file -e qa-logs:evals/longerr/20261224T000000Z/a.txt && echo landed)" "0 0 landed" "a race refusal followed by 130 KB of text is still read as a race (pipefail with grep -q once took it for another error), and the save lands"
 cat > "$t/racing.git/hooks/pre-receive" <<HOOK
 #!/bin/sh
+[ "\$(cat "$t/racing.tries" 2>/dev/null | wc -l)" -lt 300 ] || exit 1
 echo x >> "$t/racing.tries"
 echo "error: cannot lock ref 'refs/heads/qa-logs': is at 1111111111111111111111111111111111111111 but expected 0000000000000000000000000000000000000000" >&2
 exit 1
