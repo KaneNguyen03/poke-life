@@ -1,0 +1,29 @@
+Whole runs of scripts/qa/qa.test.sh, nice -n 10, one at a time, each started at a 1-minute load of 10 or less or after 6 minutes.
+
+== full1 (at 06b6c78, before bb64272 removed two comment lines from qa.test.sh)
+start 2026-12-28T06:03:36Z load 1.59 0.60 0.80 waited 0s: bash scripts/qa/qa.test.sh
+end 2026-12-28T06:24:39Z rc=0 took 1263s load 4.13 8.25 9.45
+qa scripts self-test: 438/438 passed
+
+== full2-cut (at bb64272)
+start 2026-12-28T07:41:36Z load 16.60 16.54 9.34 waited 361s: bash scripts/qa/qa.test.sh
+(cut at 31 checks when the session ended at 07:46 UTC)
+
+== full2 (at bb64272)
+start 2026-12-28T08:16:27Z load 5.50 2.81 4.29 waited 0s: bash scripts/qa/qa.test.sh
+end 2026-12-28T08:30:30Z rc=0 took 843s load 10.63 9.88 8.02
+qa scripts self-test: 438/438 passed
+
+== full3 (at bb64272)
+start 2026-12-28T08:31:00Z load 9.53 9.68 8.02 waited 30s: bash scripts/qa/qa.test.sh
+end 2026-12-28T08:59:00Z rc=1 took 1680s load 27.80 23.48 18.24
+FAIL run-case.sh tests with a stub session (run-case: 5/6 passed) (got 1, want 0)
+qa scripts self-test: 437/438 passed
+     | ok   a clean session: one case folder, every value and resolved address replaced, none printed
+     | ok   S1: a step that fails after the session leaves nothing unredacted in the store
+     | FAIL S1: a signal during the session leaves nothing unredacted in the store
+     |      the stub session never ended
+     | ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+     | ok   a case folder that exists, or a case that does not, exits 2
+     | ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+     | run-case: 5/6 passed
