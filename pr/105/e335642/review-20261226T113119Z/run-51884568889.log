@@ -1,0 +1,1917 @@
+==> 0_guards-selftest.txt <==
+﻿2026-12-26T02:33:26.4060538Z Current runner version: '2.338.2'
+2026-12-26T02:33:26.4079613Z ##[group]Runner Image Provisioner
+2026-12-26T02:33:26.4080252Z Hosted Compute Agent
+2026-12-26T02:33:26.4080660Z Version: 20261207.648
+2026-12-26T02:33:26.4081201Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:33:26.4081799Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:33:26.4082293Z Worker ID: {fd818558-aaba-40b4-9ed0-9e35c11a03f0}
+2026-12-26T02:33:26.4082818Z Region: us-east-1
+2026-12-26T02:33:26.4083219Z Cloud: AWS
+2026-12-26T02:33:26.4083618Z ##[endgroup]
+2026-12-26T02:33:26.4084542Z ##[group]Operating System
+2026-12-26T02:33:26.4084982Z Ubuntu
+2026-12-26T02:33:26.4085364Z 26.04.1
+2026-12-26T02:33:26.4085733Z LTS
+2026-12-26T02:33:26.4086415Z ##[endgroup]
+2026-12-26T02:33:26.4086862Z ##[group]Runner Image
+2026-12-26T02:33:26.4087307Z Image: ubuntu-26.04
+2026-12-26T02:33:26.4087736Z Version: 20261214.36.1
+2026-12-26T02:33:26.4088681Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:33:26.4089767Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:33:26.4090451Z ##[endgroup]
+2026-12-26T02:33:26.4091262Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:33:26.4093158Z Contents: read
+2026-12-26T02:33:26.4093603Z Metadata: read
+2026-12-26T02:33:26.4094008Z ##[endgroup]
+2026-12-26T02:33:26.4095584Z Secret source: Actions
+2026-12-26T02:33:26.4096446Z Cache mode: write
+2026-12-26T02:33:26.4097014Z Prepare workflow directory
+2026-12-26T02:33:26.4459585Z Prepare all required actions
+2026-12-26T02:33:26.4514374Z Getting action download info
+2026-12-26T02:33:26.5641882Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2026-12-26T02:33:27.5120510Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+2026-12-26T02:33:27.7526284Z Complete job name: guards-selftest
+2026-12-26T02:33:27.8213840Z ##[group]Run actions/checkout@v5
+2026-12-26T02:33:27.8215394Z with:
+2026-12-26T02:33:27.8216400Z   fetch-depth: 0
+2026-12-26T02:33:27.8217280Z   repository: KaneNguyen03/poke-life
+2026-12-26T02:33:27.8224417Z   token: ***
+2026-12-26T02:33:27.8225155Z   ssh-strict: true
+2026-12-26T02:33:27.8226257Z   ssh-user: git
+2026-12-26T02:33:27.8227099Z   persist-credentials: true
+2026-12-26T02:33:27.8227979Z   clean: true
+2026-12-26T02:33:27.8228765Z   sparse-checkout-cone-mode: true
+2026-12-26T02:33:27.8229679Z   fetch-tags: false
+2026-12-26T02:33:27.8230518Z   show-progress: true
+2026-12-26T02:33:27.8231325Z   lfs: false
+2026-12-26T02:33:27.8232242Z   submodules: false
+2026-12-26T02:33:27.8233059Z   set-safe-directory: true
+2026-12-26T02:33:27.8233948Z   allow-unsafe-pr-checkout: false
+2026-12-26T02:33:27.8235187Z env:
+2026-12-26T02:33:27.8238693Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:27.8242689Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:27.8244053Z ##[endgroup]
+2026-12-26T02:33:27.9065437Z Syncing repository: KaneNguyen03/poke-life
+2026-12-26T02:33:27.9069195Z ##[group]Getting Git version info
+2026-12-26T02:33:27.9071013Z Working directory is '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:27.9073619Z [command]/usr/bin/git version
+2026-12-26T02:33:27.9074937Z git version 2.56.1
+2026-12-26T02:33:27.9078981Z ##[endgroup]
+2026-12-26T02:33:27.9086406Z Temporarily overriding HOME='/home/runner/work/_temp/00820454-89f1-4dfa-b6bd-ad6da41b3fdd' before making global git config changes
+2026-12-26T02:33:27.9089644Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:27.9092434Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:27.9117073Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:27.9119885Z ##[group]Initializing the repository
+2026-12-26T02:33:27.9122128Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:27.9608891Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T02:33:27.9611180Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T02:33:27.9613436Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T02:33:27.9615158Z hint: call:
+2026-12-26T02:33:27.9616456Z hint:
+2026-12-26T02:33:27.9617683Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T02:33:27.9619073Z hint:
+2026-12-26T02:33:27.9620498Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T02:33:27.9622612Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T02:33:27.9624395Z hint:
+2026-12-26T02:33:27.9625506Z hint: 	git branch -m <name>
+2026-12-26T02:33:27.9626839Z hint:
+2026-12-26T02:33:27.9628333Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T02:33:27.9649160Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+2026-12-26T02:33:27.9655363Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:27.9710526Z ##[endgroup]
+2026-12-26T02:33:27.9712352Z ##[group]Disabling automatic garbage collection
+2026-12-26T02:33:27.9713789Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T02:33:27.9731980Z ##[endgroup]
+2026-12-26T02:33:27.9733676Z ##[group]Setting up auth
+2026-12-26T02:33:27.9735819Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:27.9760862Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:28.1245499Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:28.1261848Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:28.1439827Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:28.1461432Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:28.1633004Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T02:33:28.1657933Z ##[endgroup]
+2026-12-26T02:33:28.1658588Z ##[group]Fetching the repository
+2026-12-26T02:33:28.1664069Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71:refs/remotes/pull/105/merge
+2026-12-26T02:33:30.2068229Z From https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:30.2091047Z  * [new branch]          KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+2026-12-26T02:33:30.2091753Z  * [new branch]          KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+2026-12-26T02:33:30.2092336Z  * [new branch]          KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+2026-12-26T02:33:30.2092897Z  * [new branch]          KaneNguyen03/allure-ai-rows              -> origin/KaneNguyen03/allure-ai-rows
+2026-12-26T02:33:30.2093617Z  * [new branch]          KaneNguyen03/allure-chat-rows            -> origin/KaneNguyen03/allure-chat-rows
+2026-12-26T02:33:30.2094288Z  * [new branch]          KaneNguyen03/allure-codebox-reports      -> origin/KaneNguyen03/allure-codebox-reports
+2026-12-26T02:33:30.2094993Z  * [new branch]          KaneNguyen03/allure-feature-map          -> origin/KaneNguyen03/allure-feature-map
+2026-12-26T02:33:30.2095784Z  * [new branch]          KaneNguyen03/allure-reports              -> origin/KaneNguyen03/allure-reports
+2026-12-26T02:33:30.2096510Z  * [new branch]          KaneNguyen03/allure-steady               -> origin/KaneNguyen03/allure-steady
+2026-12-26T02:33:30.2097160Z  * [new branch]          KaneNguyen03/allure-vitest-reporter      -> origin/KaneNguyen03/allure-vitest-reporter
+2026-12-26T02:33:30.2097772Z  * [new branch]          KaneNguyen03/arch-coderabbit             -> origin/KaneNguyen03/arch-coderabbit
+2026-12-26T02:33:30.2098348Z  * [new branch]          KaneNguyen03/deps-audit-dec23            -> origin/KaneNguyen03/deps-audit-dec23
+2026-12-26T02:33:30.2098922Z  * [new branch]          KaneNguyen03/docs-before-14              -> origin/KaneNguyen03/docs-before-14
+2026-12-26T02:33:30.2099545Z  * [new branch]          KaneNguyen03/docs-before-16              -> origin/KaneNguyen03/docs-before-16
+2026-12-26T02:33:30.2100175Z  * [new branch]          KaneNguyen03/docs-cloudflare-pages       -> origin/KaneNguyen03/docs-cloudflare-pages
+2026-12-26T02:33:30.2100802Z  * [new branch]          KaneNguyen03/docs-design-track           -> origin/KaneNguyen03/docs-design-track
+2026-12-26T02:33:30.2101395Z  * [new branch]          KaneNguyen03/eval-results                -> origin/KaneNguyen03/eval-results
+2026-12-26T02:33:30.2102299Z  * [new branch]          KaneNguyen03/fix-api-order-read-races    -> origin/KaneNguyen03/fix-api-order-read-races
+2026-12-26T02:33:30.2102896Z  * [new branch]          KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+2026-12-26T02:33:30.2103480Z  * [new branch]          KaneNguyen03/fix-deploy-findings         -> origin/KaneNguyen03/fix-deploy-findings
+2026-12-26T02:33:30.2104398Z  * [new branch]          KaneNguyen03/fix-lang-flash              -> origin/KaneNguyen03/fix-lang-flash
+2026-12-26T02:33:30.2105083Z  * [new branch]          KaneNguyen03/fix-ops-findings            -> origin/KaneNguyen03/fix-ops-findings
+2026-12-26T02:33:30.2105687Z  * [new branch]          KaneNguyen03/fix-repair-flake            -> origin/KaneNguyen03/fix-repair-flake
+2026-12-26T02:33:30.2106428Z  * [new branch]          KaneNguyen03/fix-shadows-probe           -> origin/KaneNguyen03/fix-shadows-probe
+2026-12-26T02:33:30.2107028Z  * [new branch]          KaneNguyen03/fix-suggest-followups       -> origin/KaneNguyen03/fix-suggest-followups
+2026-12-26T02:33:30.2107645Z  * [new branch]          KaneNguyen03/guard-exists-only-tests     -> origin/KaneNguyen03/guard-exists-only-tests
+2026-12-26T02:33:30.2108242Z  * [new branch]          KaneNguyen03/guard-notes                 -> origin/KaneNguyen03/guard-notes
+2026-12-26T02:33:30.2108809Z  * [new branch]          KaneNguyen03/harness-agent-guard         -> origin/KaneNguyen03/harness-agent-guard
+2026-12-26T02:33:30.2109457Z  * [new branch]          KaneNguyen03/harness-archive-faults      -> origin/KaneNguyen03/harness-archive-faults
+2026-12-26T02:33:30.2110162Z  * [new branch]          KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+2026-12-26T02:33:30.2110719Z  * [new branch]          KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+2026-12-26T02:33:30.2111278Z  * [new branch]          KaneNguyen03/harness-escaped-case        -> origin/KaneNguyen03/harness-escaped-case
+2026-12-26T02:33:30.2111947Z  * [new branch]          KaneNguyen03/harness-eval-pr5            -> origin/KaneNguyen03/harness-eval-pr5
+2026-12-26T02:33:30.2112525Z  * [new branch]          KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+2026-12-26T02:33:30.2113053Z  * [new branch]          KaneNguyen03/harness-guard-env           -> origin/KaneNguyen03/harness-guard-env
+2026-12-26T02:33:30.2113686Z  * [new branch]          KaneNguyen03/harness-guards-config       -> origin/KaneNguyen03/harness-guards-config
+2026-12-26T02:33:30.2114292Z  * [new branch]          KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+2026-12-26T02:33:30.2115033Z  * [new branch]          KaneNguyen03/harness-logguard-fixture    -> origin/KaneNguyen03/harness-logguard-fixture
+2026-12-26T02:33:30.2115779Z  * [new branch]          KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+2026-12-26T02:33:30.2116575Z  * [new branch]          KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+2026-12-26T02:33:30.2117291Z  * [new branch]          KaneNguyen03/harness-module-folders      -> origin/KaneNguyen03/harness-module-folders
+2026-12-26T02:33:30.2117888Z  * [new branch]          KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+2026-12-26T02:33:30.2118534Z  * [new branch]          KaneNguyen03/harness-planted-authoring   -> origin/KaneNguyen03/harness-planted-authoring
+2026-12-26T02:33:30.2119192Z  * [new branch]          KaneNguyen03/harness-planted-deploy      -> origin/KaneNguyen03/harness-planted-deploy
+2026-12-26T02:33:30.2119798Z  * [new branch]          KaneNguyen03/harness-planted-e2e         -> origin/KaneNguyen03/harness-planted-e2e
+2026-12-26T02:33:30.2120414Z  * [new branch]          KaneNguyen03/harness-planted-lint        -> origin/KaneNguyen03/harness-planted-lint
+2026-12-26T02:33:30.2121010Z  * [new branch]          KaneNguyen03/harness-planted-ops         -> origin/KaneNguyen03/harness-planted-ops
+2026-12-26T02:33:30.2121669Z  * [new branch]          KaneNguyen03/harness-planted-suggest     -> origin/KaneNguyen03/harness-planted-suggest
+2026-12-26T02:33:30.2122288Z  * [new branch]          KaneNguyen03/harness-qa-log-race         -> origin/KaneNguyen03/harness-qa-log-race
+2026-12-26T02:33:30.2122857Z  * [new branch]          KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+2026-12-26T02:33:30.2123523Z  * [new branch]          KaneNguyen03/harness-review-cases        -> origin/KaneNguyen03/harness-review-cases
+2026-12-26T02:33:30.2124409Z  * [new branch]          KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+2026-12-26T02:33:30.2125182Z  * [new branch]          KaneNguyen03/harness-savelog-closed      -> origin/KaneNguyen03/harness-savelog-closed
+2026-12-26T02:33:30.2126181Z  * [new branch]          KaneNguyen03/harness-savelog-nocaller    -> origin/KaneNguyen03/harness-savelog-nocaller
+2026-12-26T02:33:30.2126962Z  * [new branch]          KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+2026-12-26T02:33:30.2127698Z  * [new branch]          KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+2026-12-26T02:33:30.2128452Z  * [new branch]          KaneNguyen03/module-boundaries           -> origin/KaneNguyen03/module-boundaries
+2026-12-26T02:33:30.2129238Z  * [new branch]          KaneNguyen03/plan-poke-life-mark         -> origin/KaneNguyen03/plan-poke-life-mark
+2026-12-26T02:33:30.2130060Z  * [new branch]          KaneNguyen03/plan-share-image            -> origin/KaneNguyen03/plan-share-image
+2026-12-26T02:33:30.2130837Z  * [new branch]          KaneNguyen03/planted-db-every-pr         -> origin/KaneNguyen03/planted-db-every-pr
+2026-12-26T02:33:30.2131667Z  * [new branch]          KaneNguyen03/planted-redefine-gate       -> origin/KaneNguyen03/planted-redefine-gate
+2026-12-26T02:33:30.2132421Z  * [new branch]          KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+2026-12-26T02:33:30.2133258Z  * [new branch]          KaneNguyen03/pr10-bowl-builder-cart      -> origin/KaneNguyen03/pr10-bowl-builder-cart
+2026-12-26T02:33:30.2134101Z  * [new branch]          KaneNguyen03/pr11-checkout-pay-e2e       -> origin/KaneNguyen03/pr11-checkout-pay-e2e
+2026-12-26T02:33:30.2134956Z  * [new branch]          KaneNguyen03/pr12-orders                 -> origin/KaneNguyen03/pr12-orders
+2026-12-26T02:33:30.2135803Z  * [new branch]          KaneNguyen03/pr13-realtime               -> origin/KaneNguyen03/pr13-realtime
+2026-12-26T02:33:30.2136754Z  * [new branch]          KaneNguyen03/pr13a-design-system         -> origin/KaneNguyen03/pr13a-design-system
+2026-12-26T02:33:30.2137709Z  * [new branch]          KaneNguyen03/pr13b-photos                -> origin/KaneNguyen03/pr13b-photos
+2026-12-26T02:33:30.2138476Z  * [new branch]          KaneNguyen03/pr13c-menu-builder-cart     -> origin/KaneNguyen03/pr13c-menu-builder-cart
+2026-12-26T02:33:30.2139316Z  * [new branch]          KaneNguyen03/pr13d-checkout-orders       -> origin/KaneNguyen03/pr13d-checkout-orders
+2026-12-26T02:33:30.2140158Z  * [new branch]          KaneNguyen03/pr14-admin-orders           -> origin/KaneNguyen03/pr14-admin-orders
+2026-12-26T02:33:30.2140847Z  * [new branch]          KaneNguyen03/pr15-admin-catalog          -> origin/KaneNguyen03/pr15-admin-catalog
+2026-12-26T02:33:30.2141428Z  * [new branch]          KaneNguyen03/pr16-admin-stats            -> origin/KaneNguyen03/pr16-admin-stats
+2026-12-26T02:33:30.2141996Z  * [new branch]          KaneNguyen03/pr17-chat-api               -> origin/KaneNguyen03/pr17-chat-api
+2026-12-26T02:33:30.2142552Z  * [new branch]          KaneNguyen03/pr18-chat-ui                -> origin/KaneNguyen03/pr18-chat-ui
+2026-12-26T02:33:30.2143093Z  * [new branch]          KaneNguyen03/pr19-ai-api                 -> origin/KaneNguyen03/pr19-ai-api
+2026-12-26T02:33:30.2143668Z  * [new branch]          KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+2026-12-26T02:33:30.2144222Z  * [new branch]          KaneNguyen03/pr20-ai-panel               -> origin/KaneNguyen03/pr20-ai-panel
+2026-12-26T02:33:30.2144767Z  * [new branch]          KaneNguyen03/pr21a-deploy                -> origin/KaneNguyen03/pr21a-deploy
+2026-12-26T02:33:30.2145313Z  * [new branch]          KaneNguyen03/pr21b-ops                   -> origin/KaneNguyen03/pr21b-ops
+2026-12-26T02:33:30.2145882Z  * [new branch]          KaneNguyen03/pr21c-poke-life-mark        -> origin/KaneNguyen03/pr21c-poke-life-mark
+2026-12-26T02:33:30.2146754Z  * [new branch]          KaneNguyen03/pr21d-share-image           -> origin/KaneNguyen03/pr21d-share-image
+2026-12-26T02:33:30.2147616Z  * [new branch]          KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+2026-12-26T02:33:30.2148297Z  * [new branch]          KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+2026-12-26T02:33:30.2148845Z  * [new branch]          KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+2026-12-26T02:33:30.2149390Z  * [new branch]          KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+2026-12-26T02:33:30.2149956Z  * [new branch]          KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+2026-12-26T02:33:30.2150482Z  * [new branch]          KaneNguyen03/pr7-orders                  -> origin/KaneNguyen03/pr7-orders
+2026-12-26T02:33:30.2151111Z  * [new branch]          KaneNguyen03/pr8-simulated-payments-expiry -> origin/KaneNguyen03/pr8-simulated-payments-expiry
+2026-12-26T02:33:30.2151825Z  * [new branch]          KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+2026-12-26T02:33:30.2152394Z  * [new branch]          KaneNguyen03/pr9b-menu                   -> origin/KaneNguyen03/pr9b-menu
+2026-12-26T02:33:30.2153079Z  * [new branch]          KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+2026-12-26T02:33:30.2153625Z  * [new branch]          KaneNguyen03/qa-print-filter             -> origin/KaneNguyen03/qa-print-filter
+2026-12-26T02:33:30.2154192Z  * [new branch]          KaneNguyen03/review-verdict              -> origin/KaneNguyen03/review-verdict
+2026-12-26T02:33:30.2154762Z  * [new branch]          KaneNguyen03/suggest-early-press         -> origin/KaneNguyen03/suggest-early-press
+2026-12-26T02:33:30.2155352Z  * [new branch]          KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+2026-12-26T02:33:30.2155909Z  * [new branch]          KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+2026-12-26T02:33:30.2156705Z  * [new branch]          main                                     -> origin/main
+2026-12-26T02:33:30.2157166Z  * [new branch]          qa-logs                                  -> origin/qa-logs
+2026-12-26T02:33:30.2157594Z  * [new branch]          quan                                     -> origin/quan
+2026-12-26T02:33:30.2157998Z  * [new tag]             v1-2024                                  -> v1-2024
+2026-12-26T02:33:30.2158471Z  * [new ref]             e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71 -> pull/105/merge
+2026-12-26T02:33:30.2159901Z ##[endgroup]
+2026-12-26T02:33:30.2160522Z ##[group]Determining the checkout info
+2026-12-26T02:33:30.2161133Z ##[endgroup]
+2026-12-26T02:33:30.2161507Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T02:33:30.2174595Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T02:33:30.2197015Z ##[group]Checking out the ref
+2026-12-26T02:33:30.2199762Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/105/merge
+2026-12-26T02:33:30.2814950Z Note: switching to 'refs/remotes/pull/105/merge'.
+2026-12-26T02:33:30.2815306Z 
+2026-12-26T02:33:30.2815541Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-26T02:33:30.2816347Z changes and commit them, and you can discard any commits you make in this
+2026-12-26T02:33:30.2816897Z state without impacting any branches by switching back to a branch.
+2026-12-26T02:33:30.2817213Z 
+2026-12-26T02:33:30.2817947Z If you want to create a new branch to retain commits you create, you may
+2026-12-26T02:33:30.2818399Z do so (now or later) by using -c with the switch command. Example:
+2026-12-26T02:33:30.2818648Z 
+2026-12-26T02:33:30.2818801Z   git switch -c <new-branch-name>
+2026-12-26T02:33:30.2818994Z 
+2026-12-26T02:33:30.2819165Z Or undo this operation with:
+2026-12-26T02:33:30.2819324Z 
+2026-12-26T02:33:30.2819462Z   git switch -
+2026-12-26T02:33:30.2819595Z 
+2026-12-26T02:33:30.2820110Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-26T02:33:30.2820413Z 
+2026-12-26T02:33:30.2820716Z HEAD is now at e8a14c2ea Merge e33564202c36f9f32a1a628282c2a1fc6c442d44 into d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:30.2827867Z ##[endgroup]
+2026-12-26T02:33:30.2875585Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T02:33:30.2893074Z e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71
+2026-12-26T02:33:30.3106592Z ##[group]Run actions/setup-node@v5
+2026-12-26T02:33:30.3106972Z with:
+2026-12-26T02:33:30.3107231Z   node-version-file: .nvmrc
+2026-12-26T02:33:30.3107516Z   always-auth: false
+2026-12-26T02:33:30.3107809Z   check-latest: false
+2026-12-26T02:33:30.3109904Z   token: ***
+2026-12-26T02:33:30.3110193Z   package-manager-cache: true
+2026-12-26T02:33:30.3110505Z env:
+2026-12-26T02:33:30.3111257Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:30.3112206Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:30.3112519Z ##[endgroup]
+2026-12-26T02:33:30.4168847Z Resolved .nvmrc as 26
+2026-12-26T02:33:30.5407142Z Found in cache @ /opt/hostedtoolcache/node/26.15.0/x64
+2026-12-26T02:33:30.5408431Z (node:2296) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:30.5409021Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:30.5409733Z ##[group]Environment details
+2026-12-26T02:33:32.6345525Z node: v26.15.0
+2026-12-26T02:33:32.6345917Z npm: 11.21.3
+2026-12-26T02:33:32.6346257Z yarn: 1.22.22
+2026-12-26T02:33:32.6346969Z ##[endgroup]
+2026-12-26T02:33:32.6362452Z [command]/opt/hostedtoolcache/node/26.15.0/x64/bin/npm config get cache
+2026-12-26T02:33:32.8401672Z /home/runner/.npm
+2026-12-26T02:33:32.8980147Z Cache hit for: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:32.9075700Z (node:2296) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T02:33:32.9456338Z Received 673 of 673 (100.0%), 0.1 MBs/sec
+2026-12-26T02:33:32.9456802Z Cache Size: ~0 MB (673 B)
+2026-12-26T02:33:32.9471228Z [command]/usr/bin/tar -xf /home/runner/work/_temp/38ed4085-0542-4d5e-b478-32055bf4ea59/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+2026-12-26T02:33:32.9505452Z Cache restored successfully
+2026-12-26T02:33:32.9508429Z Cache restored from key: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:32.9627806Z ##[group]Run node scripts/guards/guards.test.mjs
+2026-12-26T02:33:32.9628209Z [36;1mnode scripts/guards/guards.test.mjs[0m
+2026-12-26T02:33:33.2649893Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:33.2650336Z env:
+2026-12-26T02:33:33.2651260Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:33.2652060Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:33.2652376Z ##[endgroup]
+2026-12-26T02:33:33.3055464Z ok   every PR in the plan table has a section with the same title, and no extra ones
+2026-12-26T02:33:33.3058319Z ok   #54 N7: every ## PR heading of the plan names its row of the table, and every row but 0 has one
+2026-12-26T02:33:33.3059552Z ok   every alias used by a section exists
+2026-12-26T02:33:33.3100678Z ok   globs are anchored at the end, and * does not cross directories
+2026-12-26T02:33:33.3105704Z ok   #62 third review S1: a wildcard inside braces reads as it does in the rest of the glob
+2026-12-26T02:33:33.3110191Z ok   #62 third review S1, #65 N4 and N6: a nested, unbalanced or comma-less brace is refused
+2026-12-26T02:33:33.3142802Z ok   #62 third review S1: every glob the guards use compiles and takes a path written from it
+2026-12-26T02:33:33.3217795Z ok   #65 N5: a bad glob in any list the guards read fails the test above
+2026-12-26T02:33:33.3222743Z ok   every plan title, a breaking-change title and a revert pass
+2026-12-26T02:33:33.3223824Z ok   v1's titles, a capital type or subject, a full stop, WIP and 101 characters fail
+2026-12-26T02:33:33.3242767Z ok   #13 passes on the plan route
+2026-12-26T02:33:33.3277089Z ok   #14 passes: its two outside paths are named in ## Scope
+2026-12-26T02:33:33.3327923Z ok   #14 without its Scope section, or with it hidden in a comment, fails on exactly those two
+2026-12-26T02:33:33.3329930Z ok   ## Scope runs to the next ## heading, through ### subheadings; any case and a colon work
+2026-12-26T02:33:33.3356726Z ok   a one-level directory or a non-directory prefix explains nothing
+2026-12-26T02:33:33.3369957Z ok   a path with a space or non-ASCII letters can be named and explained
+2026-12-26T02:33:33.3378646Z ok   tests count beside a listed file only: PR 19 may add solver.test.ts, not edit bowl.test.ts; PR 6 not auth tests
+2026-12-26T02:33:33.3383362Z ok   the lockfile counts only with a listed package.json
+2026-12-26T02:33:33.3387762Z ok   aliases expand: a 9b PR may touch routes and locales, not checkout
+2026-12-26T02:33:33.3397770Z ok   B1: `Plan: PR 1` in the body (plain or in a comment) maps nothing
+2026-12-26T02:33:33.3404956Z ok   B1: the title of a merged plan PR is refused; while open it maps
+2026-12-26T02:33:33.3408003Z ok   B1: a near-miss title (case, prefix) does not map
+2026-12-26T02:33:33.3421470Z ok   deps route: Renovate updates of workspace package.json files pass; anything else fails
+2026-12-26T02:33:33.3445945Z ok   #21: a plan PR closing a v1 defect adds its case and the register with no ## Scope line
+2026-12-26T02:33:33.3448191Z ok   #21 B3: a fix PR that renames a tagged test touches only that test file
+2026-12-26T02:33:33.3476563Z ok   fix route: every file named exactly passes; an unnamed file, a harness file or 11 files fail
+2026-12-26T02:33:33.3496647Z ok   a plan or fix PR may re-anchor a planted case (defect.patch only), and it is still a harness file
+2026-12-26T02:33:33.3517451Z ok   a fix adds the case for its bug: both files of a new case folder added and named pass
+2026-12-26T02:33:33.3529486Z ok   a fix that changes an existing case's case.json is refused; its changed defect.patch alone still passes unnamed
+2026-12-26T02:33:33.3558945Z ok   a fix may add no other harness file: a review case, the runner, a file beside a new case, a nested or misplaced case
+2026-12-26T02:33:33.4484936Z ok   the CLI reads the files a fix adds from git
+2026-12-26T02:33:33.4489054Z ok   a docs or harness PR with no product path needs no route; the root package.json is product
+2026-12-26T02:33:33.4489810Z ok   an exempt PR number passes
+2026-12-26T02:33:33.4803034Z ok   changedFiles: three dots, renames as both paths, non-ASCII and spaced names unquoted
+2026-12-26T02:33:33.4806868Z ok   harness files are recognised, product files are not
+2026-12-26T02:33:33.4820434Z ok   gap 4: the lint config and CodeRabbit's instructions are harness files; the fix route refuses them, the deps route still takes packages/config/package.json
+2026-12-26T02:33:33.4836788Z ok   harness, not product: the deps route still judges every field and entry of packages/config/package.json
+2026-12-26T02:33:33.4840556Z ok   harness, not product: packages/config/package.json stays a product path, so its scripts pass no route
+2026-12-26T02:33:33.4845928Z ok   harness, not product: a plan PR judges packages/config like any path outside its section
+2026-12-26T02:33:33.4847536Z ok   harness, not product: a lint rule and its guard, and no other file, need no route
+2026-12-26T02:33:33.4864621Z ok   #62 S1 and N4: an eslint.config file under each of the six names ESLint loads, in any workspace, is a harness file
+2026-12-26T02:33:33.4890688Z ok   #62 S2: a lint dependency has a way in, and the guard names it
+2026-12-26T02:33:33.4894724Z ok   #62 S3: the lint job parses .coderabbit.yaml with nothing that lets the step pass
+2026-12-26T02:33:33.4897804Z ok   #62 N6: a package.json deeper than the deps route reads stays harness, so it needs no route
+2026-12-26T02:33:33.4898738Z ok   #62 N9: scripts/dev-env.mjs, which npm ci runs before lint, and .prettierignore are harness files
+2026-12-26T02:33:33.6517515Z ok   the CLI exits 1 on a violation and 0 on a clean change, also through a symlink and a spaced path
+2026-12-26T02:33:33.6528984Z ok   S1: a test beside a file named in full under ## Scope counts; an unrelated test does not
+2026-12-26T02:33:33.6541069Z ok   S1: a path named by basename only fails with a hint to write the full path
+2026-12-26T02:33:33.6549071Z ok   S2: the deps route refuses a change to scripts or any non-dependency field
+2026-12-26T02:33:33.6758538Z ok   S2: changedPackageFields reads the fields that differ from the merge base
+2026-12-26T02:33:33.6762104Z ok   mutants: own PR number excluded from merged titles; deps title needs chore/fix/build
+2026-12-26T02:33:33.6766282Z ok   mutants: the lockfile counts only with a package.json the section lists
+2026-12-26T02:33:33.6769998Z ok   mutants: the deps route takes workspace package.json files only, not any depth
+2026-12-26T02:33:33.6773163Z ok   mutants: only TypeScript and .mjs tests travel with their file
+2026-12-26T02:33:33.6790368Z ok   mutants: .nvmrc is a product path; the lockfile is not counted toward the fix cap
+2026-12-26T02:33:33.7205119Z ok   extract-base: the base copy judges a PR that weakens the guards, or deletes them
+2026-12-26T02:33:33.7483528Z ok   extract-base: with no guards on the base, the head copy runs with a warning
+2026-12-26T02:33:33.8207545Z ok   no-env-files: .env, .env.local, prod.env and .envrc fail at any depth; .env.example passes
+2026-12-26T02:33:33.8242775Z ok   SF1: the deps route refuses URL, git, file, alias and new dependencies, and a non-npm packageManager
+2026-12-26T02:33:33.8409046Z ok   SF1: on any route, a lockfile entry from another host or without integrity fails
+2026-12-26T02:33:33.8412190Z ok   D2: the field check covers workspace package.json files, not only the root
+2026-12-26T02:33:33.8623077Z ok   D3: a removed field counts as changed
+2026-12-26T02:33:33.8928783Z ok   D4: fields are compared with the merge base, not with a main that moved on
+2026-12-26T02:33:33.8940520Z ok   S1a: a test is explained only by the full path of the file it sits beside
+2026-12-26T02:33:33.9320117Z ok   X3, X4: extract-base fails with no guards anywhere, and copies the base file list even when the PR deletes a file
+2026-12-26T02:33:33.9423250Z ok   V3: only an exact .env.example is exempt; .env.example.bak fails
+2026-12-26T02:33:33.9424364Z ok   .gitleaksignore is a harness file
+2026-12-26T02:33:33.9427171Z ok   S1: inBundle and link exempt only what they cannot have, never where an entry resolves
+2026-12-26T02:33:33.9428009Z ok   S2: a lockfile the rule cannot read is refused, and says which format it expects
+2026-12-26T02:33:33.9429117Z ok   S5: a resolved URL must be the tarball of its own package and version
+2026-12-26T02:33:33.9430902Z ok   S5b: every alias is refused, wherever the lockfile declares it
+2026-12-26T02:33:33.9431506Z ok   H5, H6: integrity is exactly one full sha512 hash
+2026-12-26T02:33:33.9441467Z ok   H7: an .npmrc below the root is refused too
+2026-12-26T02:33:33.9442433Z ok   a non-sha512 integrity fails (as lockfile-lint --validate-integrity does)
+2026-12-26T02:33:33.9443200Z ok   T1: a nested inBundle entry that has a resolved is judged like any other
+2026-12-26T02:33:33.9454970Z ok   S4b: no route accepts an .npmrc, the plan route with it named under ## Scope included
+2026-12-26T02:33:33.9455699Z ok   I1: the alias check runs before the inBundle exemption
+2026-12-26T02:33:33.9456582Z ok   T1: the alias and name checks hold for nested entries too
+2026-12-26T02:33:33.9458953Z ok   B1: every exemption kind crossed with every bad identity is refused
+2026-12-26T02:33:33.9459780Z ok   V1: the version is strict semver and the key an npm name, before either goes into the URL
+2026-12-26T02:33:33.9460344Z ok   J7: the URL comparison is exact, not case-insensitive
+2026-12-26T02:33:33.9460761Z ok   F2, F3: nested and dev entries are judged like any other
+2026-12-26T02:33:33.9461383Z ok   F2: a package under a workspace node_modules is an installed package, not a workspace folder
+2026-12-26T02:33:33.9463415Z ok   S4: a nested .npmrc is a product path too, so a PR that only adds one takes no route and fails
+2026-12-26T02:33:33.9464143Z ok   F6, F9, F14: only registry ranges pass; objects, file names and tags do not; a new override is new
+2026-12-26T02:33:33.9464860Z ok   F7, F10: packageManager must stay an exact npm version, in any change
+2026-12-26T02:33:33.9469117Z ok   S4: .npmrc, at any depth, is a harness file, so the deps and fix routes refuse it
+2026-12-26T02:33:34.3102813Z ok   S3: through the CLI, an honest bump passes; an aliased override, yarn and an off-registry lockfile entry fail
+2026-12-26T02:33:34.3110717Z ok   M1: a v1-style file whose only check is toBeDefined is refused, and says why
+2026-12-26T02:33:34.3111593Z ok   M1: an honest file with toEqual passes
+2026-12-26T02:33:34.3115345Z ok   M1: a file is refused only when it calls expect and every expect is an "exists" check
+2026-12-26T02:33:34.3119089Z ok   M1: honest files pass, the review of #37 included
+2026-12-26T02:33:34.3273344Z ok   M1: every test file in this repository passes
+2026-12-26T02:33:34.4253924Z ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+2026-12-26T02:33:34.4254552Z guards self-test: 94/94 passed
+2026-12-26T02:33:34.4311285Z ##[group]Run eval "$EXTRACT_GUARDS"
+2026-12-26T02:33:34.4311642Z [36;1meval "$EXTRACT_GUARDS"[0m
+2026-12-26T02:33:34.4339021Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:34.4339364Z env:
+2026-12-26T02:33:34.4340076Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:34.4341019Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:34.4341301Z ##[endgroup]
+2026-12-26T02:33:34.4514731Z guards: from the base commit d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:34.4543547Z ##[group]Run node /tmp/guards/scripts/guards/no-exists-only-tests.mjs
+2026-12-26T02:33:34.4543982Z [36;1mnode /tmp/guards/scripts/guards/no-exists-only-tests.mjs[0m
+2026-12-26T02:33:34.4567021Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:34.4567325Z env:
+2026-12-26T02:33:34.4568018Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:34.4568817Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:34.4569185Z   GUARDS_REPO: /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:34.4569481Z ##[endgroup]
+2026-12-26T02:33:34.5025312Z no-exists-only-tests: 123 test files under apps/, packages/, e2e/ in /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:34.5026962Z ok   apps/api/prisma/seed/orders.int.test.ts (11 assertions beyond "exists")
+2026-12-26T02:33:34.5038700Z ok   apps/api/prisma/seed/seed.int.test.ts (14 assertions beyond "exists")
+2026-12-26T02:33:34.5039623Z ok   apps/api/prisma/seed.int.test.ts (9 assertions beyond "exists")
+2026-12-26T02:33:34.5040231Z ok   apps/api/src/app.setup.int.test.ts (11 assertions beyond "exists")
+2026-12-26T02:33:34.5040896Z ok   apps/api/src/health/health.controller.test.ts (5 assertions beyond "exists")
+2026-12-26T02:33:34.5041583Z ok   apps/api/src/health/readyz.int.test.ts (2 assertions beyond "exists")
+2026-12-26T02:33:34.5042116Z ok   apps/api/src/modules/ai/ai-client.test.ts (13 assertions beyond "exists")
+2026-12-26T02:33:34.5042609Z ok   apps/api/src/modules/ai/ai-pricing.test.ts (9 assertions beyond "exists")
+2026-12-26T02:33:34.5043133Z ok   apps/api/src/modules/ai/ai-prompt.test.ts (18 assertions beyond "exists")
+2026-12-26T02:33:34.5043648Z ok   apps/api/src/modules/auth/access-tokens.test.ts (14 assertions beyond "exists")
+2026-12-26T02:33:34.5044199Z ok   apps/api/src/modules/auth/auth-races.int.test.ts (7 assertions beyond "exists")
+2026-12-26T02:33:34.5044681Z ok   apps/api/src/modules/auth/auth.int.test.ts (61 assertions beyond "exists")
+2026-12-26T02:33:34.5045146Z ok   apps/api/src/modules/auth/auth.service.test.ts (6 assertions beyond "exists")
+2026-12-26T02:33:34.5045678Z ok   apps/api/src/modules/chat/chat.int.test.ts (75 assertions beyond "exists")
+2026-12-26T02:33:34.5046347Z ok   apps/api/src/modules/chat/chat.service.test.ts (3 assertions beyond "exists")
+2026-12-26T02:33:34.5046832Z ok   apps/api/src/modules/config/config.test.ts (12 assertions beyond "exists")
+2026-12-26T02:33:34.5047315Z ok   apps/api/src/modules/demo/ip-hash.test.ts (6 assertions beyond "exists")
+2026-12-26T02:33:34.5047768Z ok   apps/api/src/modules/demo/scope.test.ts (5 assertions beyond "exists")
+2026-12-26T02:33:34.5048263Z ok   apps/api/src/modules/http/client-ip.test.ts (14 assertions beyond "exists")
+2026-12-26T02:33:34.5048786Z ok   apps/api/src/modules/http/http-foundation.test.ts (27 assertions beyond "exists")
+2026-12-26T02:33:34.5049327Z ok   apps/api/src/modules/http/problem.filter.test.ts (4 assertions beyond "exists")
+2026-12-26T02:33:34.5049828Z ok   apps/api/src/modules/http/rate-limiter.test.ts (17 assertions beyond "exists")
+2026-12-26T02:33:34.5050358Z ok   apps/api/src/modules/ops/ops.test.ts (37 assertions beyond "exists")
+2026-12-26T02:33:34.5050910Z ok   apps/api/src/modules/orders/order-pricing.test.ts (11 assertions beyond "exists")
+2026-12-26T02:33:34.5051554Z ok   apps/api/src/modules/orders/order-status.test.ts (2 assertions beyond "exists")
+2026-12-26T02:33:34.5052413Z ok   apps/api/src/modules/orders/payment-step.test.ts (2 assertions beyond "exists")
+2026-12-26T02:33:34.5053159Z ok   apps/api/src/modules/orders/request-hash.test.ts (4 assertions beyond "exists")
+2026-12-26T02:33:34.5053980Z ok   apps/api/src/modules/payments/payment-expiry.scheduler.test.ts (16 assertions beyond "exists")
+2026-12-26T02:33:34.5054660Z ok   apps/api/src/modules/prisma/schema.int.test.ts (5 assertions beyond "exists")
+2026-12-26T02:33:34.5055205Z ok   apps/api/src/modules/realtime/realtime.gateway.int.test.ts (31 assertions beyond "exists")
+2026-12-26T02:33:34.5055797Z ok   apps/api/src/openapi/openapi.test.ts (16 assertions beyond "exists")
+2026-12-26T02:33:34.5056501Z ok   apps/api/test/ai/bowl-suggestions.int.test.ts (61 assertions beyond "exists")
+2026-12-26T02:33:34.5056965Z ok   apps/api/test/ai/smoke.int.test.ts (9 assertions beyond "exists")
+2026-12-26T02:33:34.5057465Z ok   apps/api/test/authz/authz-matrix.int.test.ts (3 assertions beyond "exists")
+2026-12-26T02:33:34.5057970Z ok   apps/api/test/catalog/catalog-admin.int.test.ts (74 assertions beyond "exists")
+2026-12-26T02:33:34.5058468Z ok   apps/api/test/catalog/catalog-empty.int.test.ts (2 assertions beyond "exists")
+2026-12-26T02:33:34.5059021Z ok   apps/api/test/catalog/catalog-quote.int.test.ts (8 assertions beyond "exists")
+2026-12-26T02:33:34.5059509Z ok   apps/api/test/catalog/catalog-read.int.test.ts (23 assertions beyond "exists")
+2026-12-26T02:33:34.5059992Z ok   apps/api/test/demo/demo.int.test.ts (54 assertions beyond "exists")
+2026-12-26T02:33:34.5060481Z ok   apps/api/test/demo/sandbox-cleanup.int.test.ts (24 assertions beyond "exists")
+2026-12-26T02:33:34.5060987Z ok   apps/api/test/demo/session-timing.int.test.ts (2 assertions beyond "exists")
+2026-12-26T02:33:34.5061490Z ok   apps/api/test/demo/web-session-contract.int.test.ts (9 assertions beyond "exists")
+2026-12-26T02:33:34.5062019Z ok   apps/api/test/orders/order-events.int.test.ts (31 assertions beyond "exists")
+2026-12-26T02:33:34.5062511Z ok   apps/api/test/orders/orders.atomic.int.test.ts (7 assertions beyond "exists")
+2026-12-26T02:33:34.5063016Z ok   apps/api/test/orders/orders.custom-bowl.int.test.ts (11 assertions beyond "exists")
+2026-12-26T02:33:34.5063602Z ok   apps/api/test/orders/orders.idempotency.int.test.ts (30 assertions beyond "exists")
+2026-12-26T02:33:34.5064116Z ok   apps/api/test/orders/orders.totals.int.test.ts (13 assertions beyond "exists")
+2026-12-26T02:33:34.5064661Z ok   apps/api/test/orders/orders.transitions.int.test.ts (32 assertions beyond "exists")
+2026-12-26T02:33:34.5065166Z ok   apps/api/test/orders/sandbox.scope.int.test.ts (42 assertions beyond "exists")
+2026-12-26T02:33:34.5065687Z ok   apps/api/test/payments/payments.consistency.int.test.ts (9 assertions beyond "exists")
+2026-12-26T02:33:34.5066450Z ok   apps/api/test/payments/payments.expiry.int.test.ts (19 assertions beyond "exists")
+2026-12-26T02:33:34.5066985Z ok   apps/api/test/payments/payments.simulate.int.test.ts (27 assertions beyond "exists")
+2026-12-26T02:33:34.5067511Z ok   apps/api/test/setup/test-schema.int.test.ts (6 assertions beyond "exists")
+2026-12-26T02:33:34.5067999Z ok   apps/api/test/stats/stats.int.test.ts (17 assertions beyond "exists")
+2026-12-26T02:33:34.5068447Z ok   apps/web/src/app/Header.test.tsx (10 assertions beyond "exists")
+2026-12-26T02:33:34.5068880Z ok   apps/web/src/app/Shell.test.tsx (4 assertions beyond "exists")
+2026-12-26T02:33:34.5069313Z ok   apps/web/src/app/routes.test.tsx (9 assertions beyond "exists")
+2026-12-26T02:33:34.5069744Z ok   apps/web/src/app/theme.test.ts (15 assertions beyond "exists")
+2026-12-26T02:33:34.5070157Z ok   apps/web/src/contracts.test.ts (1 assertions beyond "exists")
+2026-12-26T02:33:34.5070705Z ok   apps/web/src/features/admin/catalog/CatalogPage.test.tsx (21 assertions beyond "exists")
+2026-12-26T02:33:34.5071269Z ok   apps/web/src/features/admin/catalog/catalog-admin.test.ts (15 assertions beyond "exists")
+2026-12-26T02:33:34.5071997Z ok   apps/web/src/features/admin/chat/ChatInbox.test.tsx (15 assertions beyond "exists")
+2026-12-26T02:33:34.5072680Z ok   apps/web/src/features/admin/layout/AdminLayout.test.tsx (9 assertions beyond "exists")
+2026-12-26T02:33:34.5073251Z ok   apps/web/src/features/admin/orders/OrdersBoard.test.tsx (27 assertions beyond "exists")
+2026-12-26T02:33:34.5073838Z ok   apps/web/src/features/admin/orders/board-live.test.ts (18 assertions beyond "exists")
+2026-12-26T02:33:34.5074425Z ok   apps/web/src/features/admin/stats/StatsPage.test.tsx (20 assertions beyond "exists")
+2026-12-26T02:33:34.5074939Z ok   apps/web/src/features/admin/stats/stats.test.ts (7 assertions beyond "exists")
+2026-12-26T02:33:34.5075510Z ok   apps/web/src/features/ai-suggest/SuggestPanel.test.tsx (58 assertions beyond "exists")
+2026-12-26T02:33:34.5076171Z ok   apps/web/src/features/auth/SessionCheck.test.tsx (1 assertions beyond "exists")
+2026-12-26T02:33:34.5076748Z ok   apps/web/src/features/auth/SignInPage.test.tsx (2 assertions beyond "exists")
+2026-12-26T02:33:34.5077262Z ok   apps/web/src/features/auth/session.test.tsx (1 assertions beyond "exists")
+2026-12-26T02:33:34.5077798Z ok   apps/web/src/features/bowl-builder/BowlBuilderPage.test.tsx (27 assertions beyond "exists")
+2026-12-26T02:33:34.5078351Z ok   apps/web/src/features/bowl-builder/draft.test.ts (7 assertions beyond "exists")
+2026-12-26T02:33:34.5078867Z ok   apps/web/src/features/cart/CartPage.test.tsx (19 assertions beyond "exists")
+2026-12-26T02:33:34.5079370Z ok   apps/web/src/features/cart/add-to-cart.test.tsx (6 assertions beyond "exists")
+2026-12-26T02:33:34.5079864Z ok   apps/web/src/features/cart/cart-store.test.ts (27 assertions beyond "exists")
+2026-12-26T02:33:34.5080404Z ok   apps/web/src/features/chat/ChatDrawer.test.tsx (20 assertions beyond "exists")
+2026-12-26T02:33:34.5080889Z ok   apps/web/src/features/chat/chat-live.test.ts (64 assertions beyond "exists")
+2026-12-26T02:33:34.5081393Z ok   apps/web/src/features/checkout/CheckoutPage.test.tsx (32 assertions beyond "exists")
+2026-12-26T02:33:34.5081941Z ok   apps/web/src/features/checkout/PayPage.test.tsx (12 assertions beyond "exists")
+2026-12-26T02:33:34.5082430Z ok   apps/web/src/features/checkout/attempts.test.ts (29 assertions beyond "exists")
+2026-12-26T02:33:34.5082963Z ok   apps/web/src/features/checkout/order-body.test.ts (7 assertions beyond "exists")
+2026-12-26T02:33:34.5083476Z ok   apps/web/src/features/checkout/phone.test.ts (4 assertions beyond "exists")
+2026-12-26T02:33:34.5083967Z ok   apps/web/src/features/demo/DemoPanel.test.tsx (16 assertions beyond "exists")
+2026-12-26T02:33:34.5084472Z ok   apps/web/src/features/menu/MenuPage.test.tsx (13 assertions beyond "exists")
+2026-12-26T02:33:34.5084963Z ok   apps/web/src/features/menu/ProductCard.test.tsx (11 assertions beyond "exists")
+2026-12-26T02:33:34.5085505Z ok   apps/web/src/features/orders/OrderPage.test.tsx (31 assertions beyond "exists")
+2026-12-26T02:33:34.5086189Z ok   apps/web/src/features/orders/OrderPlacedPage.test.tsx (14 assertions beyond "exists")
+2026-12-26T02:33:34.5086752Z ok   apps/web/src/features/orders/OrdersPage.test.tsx (25 assertions beyond "exists")
+2026-12-26T02:33:34.5087267Z ok   apps/web/src/features/orders/SignInFirst.test.tsx (2 assertions beyond "exists")
+2026-12-26T02:33:34.5087818Z ok   apps/web/src/features/orders/order-live.test.ts (15 assertions beyond "exists")
+2026-12-26T02:33:34.5088295Z ok   apps/web/src/shared/api/client.test.ts (43 assertions beyond "exists")
+2026-12-26T02:33:34.5088728Z ok   apps/web/src/shared/api/slot.test.ts (1 assertions beyond "exists")
+2026-12-26T02:33:34.5089218Z ok   apps/web/src/shared/i18n/format.test.ts (6 assertions beyond "exists")
+2026-12-26T02:33:34.5089676Z ok   apps/web/src/shared/i18n/messages.test.ts (6 assertions beyond "exists")
+2026-12-26T02:33:34.5090173Z ok   apps/web/src/shared/realtime/realtime.test.ts (31 assertions beyond "exists")
+2026-12-26T02:33:34.5090656Z ok   apps/web/src/shared/ui/Field.test.tsx (2 assertions beyond "exists")
+2026-12-26T02:33:34.5091094Z ok   apps/web/src/shared/ui/Icon.test.tsx (3 assertions beyond "exists")
+2026-12-26T02:33:34.5091646Z ok   apps/web/src/shared/ui/IngredientDrawing.test.tsx (9 assertions beyond "exists")
+2026-12-26T02:33:34.5092174Z ok   apps/web/src/shared/ui/ProductPhoto.test.tsx (20 assertions beyond "exists")
+2026-12-26T02:33:34.5092688Z ok   apps/web/src/shared/ui/StatusTimeline.test.tsx (9 assertions beyond "exists")
+2026-12-26T02:33:34.5093193Z ok   apps/web/src/shared/ui/Stepper.test.tsx (2 assertions beyond "exists")
+2026-12-26T02:33:34.5093683Z ok   apps/web/src/shared/ui/classes.test.ts (4 assertions beyond "exists")
+2026-12-26T02:33:34.5094117Z ok   packages/config/allure/index.test.js (no expect(...) call)
+2026-12-26T02:33:34.5094561Z ok   packages/config/eslint/module-boundaries.test.js (no expect(...) call)
+2026-12-26T02:33:34.5095061Z ok   packages/config/eslint/pure-packages.test.js (no expect(...) call)
+2026-12-26T02:33:34.5095504Z ok   packages/contracts/src/auth.test.ts (4 assertions beyond "exists")
+2026-12-26T02:33:34.5096103Z ok   packages/contracts/src/health.test.ts (3 assertions beyond "exists")
+2026-12-26T02:33:34.5096596Z ok   packages/domain/src/assert-never.test.ts (1 assertions beyond "exists")
+2026-12-26T02:33:34.5097041Z ok   packages/domain/src/bowl.test.ts (16 assertions beyond "exists")
+2026-12-26T02:33:34.5097546Z ok   packages/domain/src/order-status.test.ts (6 assertions beyond "exists")
+2026-12-26T02:33:34.5098012Z ok   packages/domain/src/payment-status.test.ts (3 assertions beyond "exists")
+2026-12-26T02:33:34.5098513Z ok   packages/domain/src/repair.test.ts (16 assertions beyond "exists")
+2026-12-26T02:33:34.5098962Z ok   packages/domain/src/solver.test.ts (17 assertions beyond "exists")
+2026-12-26T02:33:34.5099386Z ok   e2e/admin-orders.spec.ts (14 assertions beyond "exists")
+2026-12-26T02:33:34.5099806Z ok   e2e/ai-suggest.spec.ts (155 assertions beyond "exists")
+2026-12-26T02:33:34.5100179Z ok   e2e/catalog.spec.ts (48 assertions beyond "exists")
+2026-12-26T02:33:34.5100544Z ok   e2e/chat.spec.ts (57 assertions beyond "exists")
+2026-12-26T02:33:34.5100925Z ok   e2e/header.spec.ts (26 assertions beyond "exists")
+2026-12-26T02:33:34.5101309Z ok   e2e/ordering.spec.ts (118 assertions beyond "exists")
+2026-12-26T02:33:34.5101665Z ok   e2e/orders.spec.ts (70 assertions beyond "exists")
+2026-12-26T02:33:34.5102054Z ok   e2e/stats.spec.ts (16 assertions beyond "exists")
+2026-12-26T02:33:34.5102429Z ok   e2e/tracking.spec.ts (42 assertions beyond "exists")
+2026-12-26T02:33:34.5102771Z no-exists-only-tests: 123 checked, 0 refused
+2026-12-26T02:33:34.5183036Z Post job cleanup.
+2026-12-26T02:33:34.6084918Z (node:2883) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:34.6085697Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:34.6087387Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2, not saving cache.
+2026-12-26T02:33:34.6200990Z Post job cleanup.
+2026-12-26T02:33:34.6828227Z [command]/usr/bin/git version
+2026-12-26T02:33:34.6856521Z git version 2.56.1
+2026-12-26T02:33:34.6881286Z Temporarily overriding HOME='/home/runner/work/_temp/5383357b-9519-4db5-a1df-e637db595630' before making global git config changes
+2026-12-26T02:33:34.6882455Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:34.6884868Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:34.6914125Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:34.6937753Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:34.7164522Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:34.7165589Z http.https://github.com/.extraheader
+2026-12-26T02:33:34.7167235Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T02:33:34.7189470Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:34.7394600Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:34.7423106Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:34.7750380Z Cleaning up orphan processes
+==> guards-selftest/system.txt <==
+2026-12-26T02:33:17.2190000Z Requested labels: ubuntu-latest
+2026-12-26T02:33:17.2190000Z Job defined at: KaneNguyen03/poke-life/.github/workflows/pr-guards.yml@refs/pull/105/merge
+2026-12-26T02:33:17.2190000Z Waiting for a runner to pick up this job...
+2026-12-26T02:33:17.2170000Z Evaluating guards-selftest.if
+2026-12-26T02:33:17.2170000Z Evaluating: success()
+2026-12-26T02:33:17.2170000Z Result: true
+2026-12-26T02:33:17.2240000Z Job is waiting for a hosted runner to come online.
+2026-12-26T02:33:17.2250000Z Job is about to start running on the hosted runner: GitHub Actions 1000018246
+==> 1_harness-change.txt <==
+﻿2026-12-26T02:33:31.7406290Z Current runner version: '2.338.2'
+2026-12-26T02:33:31.7422857Z ##[group]Runner Image Provisioner
+2026-12-26T02:33:31.7423639Z Hosted Compute Agent
+2026-12-26T02:33:31.7424051Z Version: 20261207.648
+2026-12-26T02:33:31.7424507Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:33:31.7425024Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:33:31.7425506Z Worker ID: {b330ee10-1a32-4276-a06b-ba3f3c24a085}
+2026-12-26T02:33:31.7426262Z Region: us-west-2
+2026-12-26T02:33:31.7426675Z Cloud: AWS
+2026-12-26T02:33:31.7427055Z ##[endgroup]
+2026-12-26T02:33:31.7428015Z ##[group]Operating System
+2026-12-26T02:33:31.7428464Z Ubuntu
+2026-12-26T02:33:31.7428873Z 26.04.1
+2026-12-26T02:33:31.7429229Z LTS
+2026-12-26T02:33:31.7429589Z ##[endgroup]
+2026-12-26T02:33:31.7429979Z ##[group]Runner Image
+2026-12-26T02:33:31.7430410Z Image: ubuntu-26.04
+2026-12-26T02:33:31.7430816Z Version: 20261214.36.1
+2026-12-26T02:33:31.7431708Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:33:31.7432769Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:33:31.7433495Z ##[endgroup]
+2026-12-26T02:33:31.7434426Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:33:31.7436252Z Contents: read
+2026-12-26T02:33:31.7436707Z Issues: write
+2026-12-26T02:33:31.7437091Z Metadata: read
+2026-12-26T02:33:31.7437500Z PullRequests: write
+2026-12-26T02:33:31.7437995Z ##[endgroup]
+2026-12-26T02:33:31.7439492Z Secret source: Actions
+2026-12-26T02:33:31.7440121Z Cache mode: write
+2026-12-26T02:33:31.7440757Z Prepare workflow directory
+2026-12-26T02:33:31.7804900Z Prepare all required actions
+2026-12-26T02:33:31.7877626Z Getting action download info
+2026-12-26T02:33:32.2073096Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2026-12-26T02:33:32.9609487Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+2026-12-26T02:33:33.1526538Z Complete job name: harness-change
+2026-12-26T02:33:33.2193405Z ##[group]Run actions/checkout@v5
+2026-12-26T02:33:33.2194540Z with:
+2026-12-26T02:33:33.2195252Z   fetch-depth: 0
+2026-12-26T02:33:33.2196358Z   repository: KaneNguyen03/poke-life
+2026-12-26T02:33:33.2204031Z   token: ***
+2026-12-26T02:33:33.2204781Z   ssh-strict: true
+2026-12-26T02:33:33.2205673Z   ssh-user: git
+2026-12-26T02:33:33.2206605Z   persist-credentials: true
+2026-12-26T02:33:33.2207486Z   clean: true
+2026-12-26T02:33:33.2208263Z   sparse-checkout-cone-mode: true
+2026-12-26T02:33:33.2209199Z   fetch-tags: false
+2026-12-26T02:33:33.2209977Z   show-progress: true
+2026-12-26T02:33:33.2210757Z   lfs: false
+2026-12-26T02:33:33.2211486Z   submodules: false
+2026-12-26T02:33:33.2212258Z   set-safe-directory: true
+2026-12-26T02:33:33.2213278Z   allow-unsafe-pr-checkout: false
+2026-12-26T02:33:33.2214436Z env:
+2026-12-26T02:33:33.2217536Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:33.2221135Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:33.2222207Z ##[endgroup]
+2026-12-26T02:33:33.2982363Z Syncing repository: KaneNguyen03/poke-life
+2026-12-26T02:33:33.2984709Z ##[group]Getting Git version info
+2026-12-26T02:33:33.2985897Z Working directory is '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:33.3005320Z [command]/usr/bin/git version
+2026-12-26T02:33:33.3038300Z git version 2.56.1
+2026-12-26T02:33:33.3053482Z ##[endgroup]
+2026-12-26T02:33:33.3063837Z Temporarily overriding HOME='/home/runner/work/_temp/49576ced-afdd-4d15-a28a-83ea5fc9c011' before making global git config changes
+2026-12-26T02:33:33.3066372Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:33.3068546Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:33.3148207Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:33.3150488Z ##[group]Initializing the repository
+2026-12-26T02:33:33.3154232Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:33.3296133Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T02:33:33.3298190Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T02:33:33.3299848Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T02:33:33.3301616Z hint: call:
+2026-12-26T02:33:33.3302469Z hint:
+2026-12-26T02:33:33.3303479Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T02:33:33.3304633Z hint:
+2026-12-26T02:33:33.3305709Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T02:33:33.3307823Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T02:33:33.3309485Z hint:
+2026-12-26T02:33:33.3310777Z hint: 	git branch -m <name>
+2026-12-26T02:33:33.3312148Z hint:
+2026-12-26T02:33:33.3313740Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T02:33:33.3322043Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+2026-12-26T02:33:33.3329205Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:33.3393163Z ##[endgroup]
+2026-12-26T02:33:33.3394586Z ##[group]Disabling automatic garbage collection
+2026-12-26T02:33:33.3396218Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T02:33:33.3423140Z ##[endgroup]
+2026-12-26T02:33:33.3424991Z ##[group]Setting up auth
+2026-12-26T02:33:33.3438453Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:33.3465122Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:33.4933308Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:33.4955176Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:33.5127301Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:33.5150290Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:33.5322114Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T02:33:33.5345049Z ##[endgroup]
+2026-12-26T02:33:33.5347715Z ##[group]Fetching the repository
+2026-12-26T02:33:33.5353987Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71:refs/remotes/pull/105/merge
+2026-12-26T02:33:35.8927859Z From https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:35.8937880Z  * [new branch]          KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+2026-12-26T02:33:35.8938876Z  * [new branch]          KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+2026-12-26T02:33:35.8939735Z  * [new branch]          KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+2026-12-26T02:33:35.8940565Z  * [new branch]          KaneNguyen03/allure-ai-rows              -> origin/KaneNguyen03/allure-ai-rows
+2026-12-26T02:33:35.8941335Z  * [new branch]          KaneNguyen03/allure-chat-rows            -> origin/KaneNguyen03/allure-chat-rows
+2026-12-26T02:33:35.8942126Z  * [new branch]          KaneNguyen03/allure-codebox-reports      -> origin/KaneNguyen03/allure-codebox-reports
+2026-12-26T02:33:35.8943418Z  * [new branch]          KaneNguyen03/allure-feature-map          -> origin/KaneNguyen03/allure-feature-map
+2026-12-26T02:33:35.8944242Z  * [new branch]          KaneNguyen03/allure-reports              -> origin/KaneNguyen03/allure-reports
+2026-12-26T02:33:35.8945043Z  * [new branch]          KaneNguyen03/allure-steady               -> origin/KaneNguyen03/allure-steady
+2026-12-26T02:33:35.8945949Z  * [new branch]          KaneNguyen03/allure-vitest-reporter      -> origin/KaneNguyen03/allure-vitest-reporter
+2026-12-26T02:33:35.8946907Z  * [new branch]          KaneNguyen03/arch-coderabbit             -> origin/KaneNguyen03/arch-coderabbit
+2026-12-26T02:33:35.8947680Z  * [new branch]          KaneNguyen03/deps-audit-dec23            -> origin/KaneNguyen03/deps-audit-dec23
+2026-12-26T02:33:35.8948421Z  * [new branch]          KaneNguyen03/docs-before-14              -> origin/KaneNguyen03/docs-before-14
+2026-12-26T02:33:35.8949120Z  * [new branch]          KaneNguyen03/docs-before-16              -> origin/KaneNguyen03/docs-before-16
+2026-12-26T02:33:35.8949736Z  * [new branch]          KaneNguyen03/docs-cloudflare-pages       -> origin/KaneNguyen03/docs-cloudflare-pages
+2026-12-26T02:33:35.8950351Z  * [new branch]          KaneNguyen03/docs-design-track           -> origin/KaneNguyen03/docs-design-track
+2026-12-26T02:33:35.8950875Z  * [new branch]          KaneNguyen03/eval-results                -> origin/KaneNguyen03/eval-results
+2026-12-26T02:33:35.8951485Z  * [new branch]          KaneNguyen03/fix-api-order-read-races    -> origin/KaneNguyen03/fix-api-order-read-races
+2026-12-26T02:33:35.8952075Z  * [new branch]          KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+2026-12-26T02:33:35.8952632Z  * [new branch]          KaneNguyen03/fix-deploy-findings         -> origin/KaneNguyen03/fix-deploy-findings
+2026-12-26T02:33:35.8953242Z  * [new branch]          KaneNguyen03/fix-lang-flash              -> origin/KaneNguyen03/fix-lang-flash
+2026-12-26T02:33:35.8953965Z  * [new branch]          KaneNguyen03/fix-ops-findings            -> origin/KaneNguyen03/fix-ops-findings
+2026-12-26T02:33:35.8954558Z  * [new branch]          KaneNguyen03/fix-repair-flake            -> origin/KaneNguyen03/fix-repair-flake
+2026-12-26T02:33:35.8955102Z  * [new branch]          KaneNguyen03/fix-shadows-probe           -> origin/KaneNguyen03/fix-shadows-probe
+2026-12-26T02:33:35.8955663Z  * [new branch]          KaneNguyen03/fix-suggest-followups       -> origin/KaneNguyen03/fix-suggest-followups
+2026-12-26T02:33:35.8956477Z  * [new branch]          KaneNguyen03/guard-exists-only-tests     -> origin/KaneNguyen03/guard-exists-only-tests
+2026-12-26T02:33:35.8957095Z  * [new branch]          KaneNguyen03/guard-notes                 -> origin/KaneNguyen03/guard-notes
+2026-12-26T02:33:35.8957703Z  * [new branch]          KaneNguyen03/harness-agent-guard         -> origin/KaneNguyen03/harness-agent-guard
+2026-12-26T02:33:35.8958386Z  * [new branch]          KaneNguyen03/harness-archive-faults      -> origin/KaneNguyen03/harness-archive-faults
+2026-12-26T02:33:35.8959021Z  * [new branch]          KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+2026-12-26T02:33:35.8959570Z  * [new branch]          KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+2026-12-26T02:33:35.8960113Z  * [new branch]          KaneNguyen03/harness-escaped-case        -> origin/KaneNguyen03/harness-escaped-case
+2026-12-26T02:33:35.8960693Z  * [new branch]          KaneNguyen03/harness-eval-pr5            -> origin/KaneNguyen03/harness-eval-pr5
+2026-12-26T02:33:35.8961245Z  * [new branch]          KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+2026-12-26T02:33:35.8961779Z  * [new branch]          KaneNguyen03/harness-guard-env           -> origin/KaneNguyen03/harness-guard-env
+2026-12-26T02:33:35.8962346Z  * [new branch]          KaneNguyen03/harness-guards-config       -> origin/KaneNguyen03/harness-guards-config
+2026-12-26T02:33:35.8963052Z  * [new branch]          KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+2026-12-26T02:33:35.8963680Z  * [new branch]          KaneNguyen03/harness-logguard-fixture    -> origin/KaneNguyen03/harness-logguard-fixture
+2026-12-26T02:33:35.8964239Z  * [new branch]          KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+2026-12-26T02:33:35.8964840Z  * [new branch]          KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+2026-12-26T02:33:35.8965447Z  * [new branch]          KaneNguyen03/harness-module-folders      -> origin/KaneNguyen03/harness-module-folders
+2026-12-26T02:33:35.8966191Z  * [new branch]          KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+2026-12-26T02:33:35.8966841Z  * [new branch]          KaneNguyen03/harness-planted-authoring   -> origin/KaneNguyen03/harness-planted-authoring
+2026-12-26T02:33:35.8967465Z  * [new branch]          KaneNguyen03/harness-planted-deploy      -> origin/KaneNguyen03/harness-planted-deploy
+2026-12-26T02:33:35.8968050Z  * [new branch]          KaneNguyen03/harness-planted-e2e         -> origin/KaneNguyen03/harness-planted-e2e
+2026-12-26T02:33:35.8968666Z  * [new branch]          KaneNguyen03/harness-planted-lint        -> origin/KaneNguyen03/harness-planted-lint
+2026-12-26T02:33:35.8969297Z  * [new branch]          KaneNguyen03/harness-planted-ops         -> origin/KaneNguyen03/harness-planted-ops
+2026-12-26T02:33:35.8969908Z  * [new branch]          KaneNguyen03/harness-planted-suggest     -> origin/KaneNguyen03/harness-planted-suggest
+2026-12-26T02:33:35.8970497Z  * [new branch]          KaneNguyen03/harness-qa-log-race         -> origin/KaneNguyen03/harness-qa-log-race
+2026-12-26T02:33:35.8971052Z  * [new branch]          KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+2026-12-26T02:33:35.8971646Z  * [new branch]          KaneNguyen03/harness-review-cases        -> origin/KaneNguyen03/harness-review-cases
+2026-12-26T02:33:35.8972300Z  * [new branch]          KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+2026-12-26T02:33:35.8973036Z  * [new branch]          KaneNguyen03/harness-savelog-closed      -> origin/KaneNguyen03/harness-savelog-closed
+2026-12-26T02:33:35.8973648Z  * [new branch]          KaneNguyen03/harness-savelog-nocaller    -> origin/KaneNguyen03/harness-savelog-nocaller
+2026-12-26T02:33:35.8974223Z  * [new branch]          KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+2026-12-26T02:33:35.8974822Z  * [new branch]          KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+2026-12-26T02:33:35.8975420Z  * [new branch]          KaneNguyen03/module-boundaries           -> origin/KaneNguyen03/module-boundaries
+2026-12-26T02:33:35.8976148Z  * [new branch]          KaneNguyen03/plan-poke-life-mark         -> origin/KaneNguyen03/plan-poke-life-mark
+2026-12-26T02:33:35.8976800Z  * [new branch]          KaneNguyen03/plan-share-image            -> origin/KaneNguyen03/plan-share-image
+2026-12-26T02:33:35.8977360Z  * [new branch]          KaneNguyen03/planted-db-every-pr         -> origin/KaneNguyen03/planted-db-every-pr
+2026-12-26T02:33:35.8977976Z  * [new branch]          KaneNguyen03/planted-redefine-gate       -> origin/KaneNguyen03/planted-redefine-gate
+2026-12-26T02:33:35.8978571Z  * [new branch]          KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+2026-12-26T02:33:35.8979141Z  * [new branch]          KaneNguyen03/pr10-bowl-builder-cart      -> origin/KaneNguyen03/pr10-bowl-builder-cart
+2026-12-26T02:33:35.8979749Z  * [new branch]          KaneNguyen03/pr11-checkout-pay-e2e       -> origin/KaneNguyen03/pr11-checkout-pay-e2e
+2026-12-26T02:33:35.8980344Z  * [new branch]          KaneNguyen03/pr12-orders                 -> origin/KaneNguyen03/pr12-orders
+2026-12-26T02:33:35.8980965Z  * [new branch]          KaneNguyen03/pr13-realtime               -> origin/KaneNguyen03/pr13-realtime
+2026-12-26T02:33:35.8981606Z  * [new branch]          KaneNguyen03/pr13a-design-system         -> origin/KaneNguyen03/pr13a-design-system
+2026-12-26T02:33:35.8982165Z  * [new branch]          KaneNguyen03/pr13b-photos                -> origin/KaneNguyen03/pr13b-photos
+2026-12-26T02:33:35.8982774Z  * [new branch]          KaneNguyen03/pr13c-menu-builder-cart     -> origin/KaneNguyen03/pr13c-menu-builder-cart
+2026-12-26T02:33:35.8983363Z  * [new branch]          KaneNguyen03/pr13d-checkout-orders       -> origin/KaneNguyen03/pr13d-checkout-orders
+2026-12-26T02:33:35.8983979Z  * [new branch]          KaneNguyen03/pr14-admin-orders           -> origin/KaneNguyen03/pr14-admin-orders
+2026-12-26T02:33:35.8984540Z  * [new branch]          KaneNguyen03/pr15-admin-catalog          -> origin/KaneNguyen03/pr15-admin-catalog
+2026-12-26T02:33:35.8985095Z  * [new branch]          KaneNguyen03/pr16-admin-stats            -> origin/KaneNguyen03/pr16-admin-stats
+2026-12-26T02:33:35.8985645Z  * [new branch]          KaneNguyen03/pr17-chat-api               -> origin/KaneNguyen03/pr17-chat-api
+2026-12-26T02:33:35.8986322Z  * [new branch]          KaneNguyen03/pr18-chat-ui                -> origin/KaneNguyen03/pr18-chat-ui
+2026-12-26T02:33:35.8986906Z  * [new branch]          KaneNguyen03/pr19-ai-api                 -> origin/KaneNguyen03/pr19-ai-api
+2026-12-26T02:33:35.8987428Z  * [new branch]          KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+2026-12-26T02:33:35.8987962Z  * [new branch]          KaneNguyen03/pr20-ai-panel               -> origin/KaneNguyen03/pr20-ai-panel
+2026-12-26T02:33:35.8988491Z  * [new branch]          KaneNguyen03/pr21a-deploy                -> origin/KaneNguyen03/pr21a-deploy
+2026-12-26T02:33:35.8989008Z  * [new branch]          KaneNguyen03/pr21b-ops                   -> origin/KaneNguyen03/pr21b-ops
+2026-12-26T02:33:35.8989591Z  * [new branch]          KaneNguyen03/pr21c-poke-life-mark        -> origin/KaneNguyen03/pr21c-poke-life-mark
+2026-12-26T02:33:35.8990249Z  * [new branch]          KaneNguyen03/pr21d-share-image           -> origin/KaneNguyen03/pr21d-share-image
+2026-12-26T02:33:35.8990786Z  * [new branch]          KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+2026-12-26T02:33:35.8991347Z  * [new branch]          KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+2026-12-26T02:33:35.8991881Z  * [new branch]          KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+2026-12-26T02:33:35.8992423Z  * [new branch]          KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+2026-12-26T02:33:35.8992960Z  * [new branch]          KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+2026-12-26T02:33:35.8993518Z  * [new branch]          KaneNguyen03/pr7-orders                  -> origin/KaneNguyen03/pr7-orders
+2026-12-26T02:33:35.8994119Z  * [new branch]          KaneNguyen03/pr8-simulated-payments-expiry -> origin/KaneNguyen03/pr8-simulated-payments-expiry
+2026-12-26T02:33:35.8994746Z  * [new branch]          KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+2026-12-26T02:33:35.8995272Z  * [new branch]          KaneNguyen03/pr9b-menu                   -> origin/KaneNguyen03/pr9b-menu
+2026-12-26T02:33:35.8995803Z  * [new branch]          KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+2026-12-26T02:33:35.8996512Z  * [new branch]          KaneNguyen03/qa-print-filter             -> origin/KaneNguyen03/qa-print-filter
+2026-12-26T02:33:35.8997246Z  * [new branch]          KaneNguyen03/review-verdict              -> origin/KaneNguyen03/review-verdict
+2026-12-26T02:33:35.8997823Z  * [new branch]          KaneNguyen03/suggest-early-press         -> origin/KaneNguyen03/suggest-early-press
+2026-12-26T02:33:35.8998373Z  * [new branch]          KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+2026-12-26T02:33:35.8998885Z  * [new branch]          KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+2026-12-26T02:33:35.8999385Z  * [new branch]          main                                     -> origin/main
+2026-12-26T02:33:35.8999826Z  * [new branch]          qa-logs                                  -> origin/qa-logs
+2026-12-26T02:33:35.9000355Z  * [new branch]          quan                                     -> origin/quan
+2026-12-26T02:33:35.9000829Z  * [new tag]             v1-2024                                  -> v1-2024
+2026-12-26T02:33:35.9001253Z  * [new ref]             e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71 -> pull/105/merge
+2026-12-26T02:33:35.9002445Z ##[endgroup]
+2026-12-26T02:33:35.9002862Z ##[group]Determining the checkout info
+2026-12-26T02:33:35.9003319Z ##[endgroup]
+2026-12-26T02:33:35.9003640Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T02:33:35.9004383Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T02:33:35.9021418Z ##[group]Checking out the ref
+2026-12-26T02:33:35.9024362Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/105/merge
+2026-12-26T02:33:35.9641185Z Note: switching to 'refs/remotes/pull/105/merge'.
+2026-12-26T02:33:35.9641453Z 
+2026-12-26T02:33:35.9641847Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-26T02:33:35.9642365Z changes and commit them, and you can discard any commits you make in this
+2026-12-26T02:33:35.9642848Z state without impacting any branches by switching back to a branch.
+2026-12-26T02:33:35.9643129Z 
+2026-12-26T02:33:35.9643381Z If you want to create a new branch to retain commits you create, you may
+2026-12-26T02:33:35.9643817Z do so (now or later) by using -c with the switch command. Example:
+2026-12-26T02:33:35.9644055Z 
+2026-12-26T02:33:35.9644240Z   git switch -c <new-branch-name>
+2026-12-26T02:33:35.9644421Z 
+2026-12-26T02:33:35.9644576Z Or undo this operation with:
+2026-12-26T02:33:35.9644781Z 
+2026-12-26T02:33:35.9644887Z   git switch -
+2026-12-26T02:33:35.9645111Z 
+2026-12-26T02:33:35.9645502Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-26T02:33:35.9645802Z 
+2026-12-26T02:33:35.9646273Z HEAD is now at e8a14c2ea Merge e33564202c36f9f32a1a628282c2a1fc6c442d44 into d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:35.9657102Z ##[endgroup]
+2026-12-26T02:33:35.9702003Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T02:33:35.9719649Z e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71
+2026-12-26T02:33:35.9919271Z ##[group]Run actions/setup-node@v5
+2026-12-26T02:33:35.9919581Z with:
+2026-12-26T02:33:35.9919834Z   node-version-file: .nvmrc
+2026-12-26T02:33:35.9920100Z   always-auth: false
+2026-12-26T02:33:35.9920396Z   check-latest: false
+2026-12-26T02:33:35.9922471Z   token: ***
+2026-12-26T02:33:35.9922746Z   package-manager-cache: true
+2026-12-26T02:33:35.9923014Z env:
+2026-12-26T02:33:35.9923756Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:35.9924642Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:35.9924945Z ##[endgroup]
+2026-12-26T02:33:36.0977188Z Resolved .nvmrc as 26
+2026-12-26T02:33:36.1802708Z Found in cache @ /opt/hostedtoolcache/node/26.15.0/x64
+2026-12-26T02:33:36.1805230Z (node:2322) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:36.1805801Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:36.1807336Z ##[group]Environment details
+2026-12-26T02:33:39.1837339Z node: v26.15.0
+2026-12-26T02:33:39.1837746Z npm: 11.21.3
+2026-12-26T02:33:39.1838095Z yarn: 1.22.22
+2026-12-26T02:33:39.1839087Z ##[endgroup]
+2026-12-26T02:33:39.1851097Z [command]/opt/hostedtoolcache/node/26.15.0/x64/bin/npm config get cache
+2026-12-26T02:33:39.4668612Z /home/runner/.npm
+2026-12-26T02:33:39.7093235Z Cache hit for: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:39.7163459Z (node:2322) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T02:33:40.1234324Z Received 673 of 673 (100.0%), 0.0 MBs/sec
+2026-12-26T02:33:40.1234885Z Cache Size: ~0 MB (673 B)
+2026-12-26T02:33:40.1249702Z [command]/usr/bin/tar -xf /home/runner/work/_temp/bed431d8-8d80-4cb7-8d28-3cb4e5c1f6d3/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+2026-12-26T02:33:40.1286936Z Cache restored successfully
+2026-12-26T02:33:40.1289718Z Cache restored from key: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:40.1386924Z ##[group]Run eval "$EXTRACT_GUARDS"
+2026-12-26T02:33:40.1387361Z [36;1meval "$EXTRACT_GUARDS"[0m
+2026-12-26T02:33:40.4804742Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:40.4805077Z env:
+2026-12-26T02:33:40.4805844Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:40.4806883Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:40.4807191Z ##[endgroup]
+2026-12-26T02:33:40.5012867Z guards: from the base commit d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:40.5045538Z ##[group]Run list="$(node /tmp/guards/scripts/guards/harness-change.mjs)"
+2026-12-26T02:33:40.5046211Z [36;1mlist="$(node /tmp/guards/scripts/guards/harness-change.mjs)"[0m
+2026-12-26T02:33:40.5046595Z [36;1mecho "$list" | tee -a "$GITHUB_STEP_SUMMARY"[0m
+2026-12-26T02:33:40.5046916Z [36;1mif grep -q '^- ' <<<"$list"; then[0m
+2026-12-26T02:33:40.5047388Z [36;1m  echo "::warning::This PR changes the harness. The reviewer re-runs each changed check (see the job summary)."[0m
+2026-12-26T02:33:40.5047920Z [36;1m  gh label list --search harness --json name --jq '.[].name' | grep -qx harness ||[0m
+2026-12-26T02:33:40.5048437Z [36;1m    gh label create harness --color B60205 --description "Changes a guardrail, skill, CI or dataset" ||[0m
+2026-12-26T02:33:40.5048992Z [36;1m    echo "::warning::Could not create the label (read-only token)."[0m
+2026-12-26T02:33:40.5049564Z [36;1m  gh pr edit "$PR_NUMBER" --add-label harness || echo "::warning::Could not label the PR (read-only token)."[0m
+2026-12-26T02:33:40.5049946Z [36;1melse[0m
+2026-12-26T02:33:40.5050254Z [36;1m  gh pr edit "$PR_NUMBER" --remove-label harness 2>/dev/null || true[0m
+2026-12-26T02:33:40.5050620Z [36;1mfi[0m
+2026-12-26T02:33:40.5077238Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:40.5077560Z env:
+2026-12-26T02:33:40.5078319Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:40.5079122Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:40.5079474Z   GUARDS_REPO: /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:40.5081544Z   GH_TOKEN: ***
+2026-12-26T02:33:40.5081819Z   HEAD_SHA: e33564202c36f9f32a1a628282c2a1fc6c442d44
+2026-12-26T02:33:40.5082116Z   PR_NUMBER: 105
+2026-12-26T02:33:40.5082373Z ##[endgroup]
+2026-12-26T02:33:40.5476126Z This PR changes the harness (3 files). The reviewer re-runs each changed check:
+2026-12-26T02:33:40.5476610Z - `scripts/qa/archive-pr.sh`
+2026-12-26T02:33:40.5476998Z - `scripts/qa/archive-review.sh`
+2026-12-26T02:33:40.5477324Z - `scripts/qa/qa.test.sh`
+2026-12-26T02:33:40.5502890Z ##[warning]This PR changes the harness. The reviewer re-runs each changed check (see the job summary).
+2026-12-26T02:33:43.4489984Z https://github.com/KaneNguyen03/poke-life/pull/105
+2026-12-26T02:33:43.4606465Z Post job cleanup.
+2026-12-26T02:33:43.5506494Z (node:2415) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:43.5507281Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:43.5508922Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2, not saving cache.
+2026-12-26T02:33:43.5617460Z Post job cleanup.
+2026-12-26T02:33:43.6269582Z [command]/usr/bin/git version
+2026-12-26T02:33:43.6301570Z git version 2.56.1
+2026-12-26T02:33:43.6331819Z Temporarily overriding HOME='/home/runner/work/_temp/852343f6-0a01-4516-9d74-87809a68acab' before making global git config changes
+2026-12-26T02:33:43.6332640Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:43.6336845Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:43.6365869Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:43.6390004Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:43.6600641Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:43.6619250Z http.https://github.com/.extraheader
+2026-12-26T02:33:43.6627699Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T02:33:43.6655214Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:43.6864671Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:43.6892072Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:43.7174461Z Cleaning up orphan processes
+==> harness-change/system.txt <==
+2026-12-26T02:33:17.2150000Z Evaluating harness-change.if
+2026-12-26T02:33:17.2150000Z Evaluating: (success() && ((github.event_name == 'pull_request')))
+2026-12-26T02:33:17.2150000Z Expanded: (true && ('pull_request' == 'pull_request'))
+2026-12-26T02:33:17.2150000Z Result: true
+2026-12-26T02:33:17.2250000Z Job is about to start running on the hosted runner: GitHub Actions 1000018245
+2026-12-26T02:33:17.2190000Z Requested labels: ubuntu-latest
+2026-12-26T02:33:17.2190000Z Job defined at: KaneNguyen03/poke-life/.github/workflows/pr-guards.yml@refs/pull/105/merge
+2026-12-26T02:33:17.2190000Z Waiting for a runner to pick up this job...
+2026-12-26T02:33:17.2230000Z Job is waiting for a hosted runner to come online.
+==> 2_pr-title.txt <==
+﻿2026-12-26T02:33:25.0968095Z Current runner version: '2.338.2'
+2026-12-26T02:33:25.0987771Z ##[group]Runner Image Provisioner
+2026-12-26T02:33:25.0988396Z Hosted Compute Agent
+2026-12-26T02:33:25.0988761Z Version: 20261207.648
+2026-12-26T02:33:25.0989175Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:33:25.0989661Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:33:25.0990067Z Worker ID: {d91f9a0b-65a3-462d-8b74-e65145c28ac9}
+2026-12-26T02:33:25.0990676Z Region: southcentralus
+2026-12-26T02:33:25.0991131Z Cloud: Azure
+2026-12-26T02:33:25.0991493Z ##[endgroup]
+2026-12-26T02:33:25.0992485Z ##[group]Operating System
+2026-12-26T02:33:25.0992850Z Ubuntu
+2026-12-26T02:33:25.0993154Z 26.04.1
+2026-12-26T02:33:25.0993518Z LTS
+2026-12-26T02:33:25.0993864Z ##[endgroup]
+2026-12-26T02:33:25.0994270Z ##[group]Runner Image
+2026-12-26T02:33:25.0994789Z Image: ubuntu-26.04
+2026-12-26T02:33:25.0995132Z Version: 20261214.36.1
+2026-12-26T02:33:25.0995964Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:33:25.0996839Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:33:25.0997405Z ##[endgroup]
+2026-12-26T02:33:25.0998113Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:33:25.0999571Z Contents: read
+2026-12-26T02:33:25.0999916Z Metadata: read
+2026-12-26T02:33:25.1000597Z ##[endgroup]
+2026-12-26T02:33:25.1002099Z Secret source: Actions
+2026-12-26T02:33:25.1002702Z Cache mode: write
+2026-12-26T02:33:25.1003413Z Prepare workflow directory
+2026-12-26T02:33:25.1351887Z Prepare all required actions
+2026-12-26T02:33:25.1398654Z Getting action download info
+2026-12-26T02:33:25.4725099Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2026-12-26T02:33:25.8087633Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+2026-12-26T02:33:25.9827240Z Complete job name: pr-title
+2026-12-26T02:33:26.0317536Z ##[group]Run actions/checkout@v5
+2026-12-26T02:33:26.0317988Z with:
+2026-12-26T02:33:26.0318229Z   fetch-depth: 0
+2026-12-26T02:33:26.0318500Z   repository: KaneNguyen03/poke-life
+2026-12-26T02:33:26.0320796Z   token: ***
+2026-12-26T02:33:26.0321041Z   ssh-strict: true
+2026-12-26T02:33:26.0321295Z   ssh-user: git
+2026-12-26T02:33:26.0321547Z   persist-credentials: true
+2026-12-26T02:33:26.0321832Z   clean: true
+2026-12-26T02:33:26.0322089Z   sparse-checkout-cone-mode: true
+2026-12-26T02:33:26.0322383Z   fetch-tags: false
+2026-12-26T02:33:26.0322639Z   show-progress: true
+2026-12-26T02:33:26.0322891Z   lfs: false
+2026-12-26T02:33:26.0323127Z   submodules: false
+2026-12-26T02:33:26.0323382Z   set-safe-directory: true
+2026-12-26T02:33:26.0323665Z   allow-unsafe-pr-checkout: false
+2026-12-26T02:33:26.0324039Z env:
+2026-12-26T02:33:26.0324971Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:26.0325964Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:26.0326296Z ##[endgroup]
+2026-12-26T02:33:26.1009938Z Syncing repository: KaneNguyen03/poke-life
+2026-12-26T02:33:26.1011795Z ##[group]Getting Git version info
+2026-12-26T02:33:26.1012466Z Working directory is '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:26.1013331Z [command]/usr/bin/git version
+2026-12-26T02:33:26.1044496Z git version 2.56.1
+2026-12-26T02:33:26.1056932Z ##[endgroup]
+2026-12-26T02:33:26.1068834Z Temporarily overriding HOME='/home/runner/work/_temp/555549c5-2531-45a0-a456-d66683bad997' before making global git config changes
+2026-12-26T02:33:26.1070131Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:26.1072280Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:26.1461443Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:26.1462540Z ##[group]Initializing the repository
+2026-12-26T02:33:26.1462938Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:26.1775147Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T02:33:26.1775799Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T02:33:26.1776314Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T02:33:26.1776722Z hint: call:
+2026-12-26T02:33:26.1776951Z hint:
+2026-12-26T02:33:26.1777255Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T02:33:26.1777596Z hint:
+2026-12-26T02:33:26.1777911Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T02:33:26.1778416Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T02:33:26.1778883Z hint:
+2026-12-26T02:33:26.1779163Z hint: 	git branch -m <name>
+2026-12-26T02:33:26.1779438Z hint:
+2026-12-26T02:33:26.1779781Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T02:33:26.1867900Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+2026-12-26T02:33:26.1878390Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:26.2051709Z ##[endgroup]
+2026-12-26T02:33:26.2052169Z ##[group]Disabling automatic garbage collection
+2026-12-26T02:33:26.2054611Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T02:33:26.2084497Z ##[endgroup]
+2026-12-26T02:33:26.2084986Z ##[group]Setting up auth
+2026-12-26T02:33:26.2089996Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:26.2119529Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:26.3569472Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:26.3598634Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:26.3820263Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:26.3849629Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:26.4066516Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T02:33:26.4099757Z ##[endgroup]
+2026-12-26T02:33:26.4100499Z ##[group]Fetching the repository
+2026-12-26T02:33:26.4106962Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71:refs/remotes/pull/105/merge
+2026-12-26T02:33:28.7562398Z From https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:28.7567395Z  * [new branch]          KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+2026-12-26T02:33:28.7569270Z  * [new branch]          KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+2026-12-26T02:33:28.7571257Z  * [new branch]          KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+2026-12-26T02:33:28.7573190Z  * [new branch]          KaneNguyen03/allure-ai-rows              -> origin/KaneNguyen03/allure-ai-rows
+2026-12-26T02:33:28.7575186Z  * [new branch]          KaneNguyen03/allure-chat-rows            -> origin/KaneNguyen03/allure-chat-rows
+2026-12-26T02:33:28.7577272Z  * [new branch]          KaneNguyen03/allure-codebox-reports      -> origin/KaneNguyen03/allure-codebox-reports
+2026-12-26T02:33:28.7579646Z  * [new branch]          KaneNguyen03/allure-feature-map          -> origin/KaneNguyen03/allure-feature-map
+2026-12-26T02:33:28.7582152Z  * [new branch]          KaneNguyen03/allure-reports              -> origin/KaneNguyen03/allure-reports
+2026-12-26T02:33:28.7583663Z  * [new branch]          KaneNguyen03/allure-steady               -> origin/KaneNguyen03/allure-steady
+2026-12-26T02:33:28.7585317Z  * [new branch]          KaneNguyen03/allure-vitest-reporter      -> origin/KaneNguyen03/allure-vitest-reporter
+2026-12-26T02:33:28.7587016Z  * [new branch]          KaneNguyen03/arch-coderabbit             -> origin/KaneNguyen03/arch-coderabbit
+2026-12-26T02:33:28.7588796Z  * [new branch]          KaneNguyen03/deps-audit-dec23            -> origin/KaneNguyen03/deps-audit-dec23
+2026-12-26T02:33:28.7591029Z  * [new branch]          KaneNguyen03/docs-before-14              -> origin/KaneNguyen03/docs-before-14
+2026-12-26T02:33:28.7593285Z  * [new branch]          KaneNguyen03/docs-before-16              -> origin/KaneNguyen03/docs-before-16
+2026-12-26T02:33:28.7595164Z  * [new branch]          KaneNguyen03/docs-cloudflare-pages       -> origin/KaneNguyen03/docs-cloudflare-pages
+2026-12-26T02:33:28.7597089Z  * [new branch]          KaneNguyen03/docs-design-track           -> origin/KaneNguyen03/docs-design-track
+2026-12-26T02:33:28.7598803Z  * [new branch]          KaneNguyen03/eval-results                -> origin/KaneNguyen03/eval-results
+2026-12-26T02:33:28.7600759Z  * [new branch]          KaneNguyen03/fix-api-order-read-races    -> origin/KaneNguyen03/fix-api-order-read-races
+2026-12-26T02:33:28.7602595Z  * [new branch]          KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+2026-12-26T02:33:28.7604326Z  * [new branch]          KaneNguyen03/fix-deploy-findings         -> origin/KaneNguyen03/fix-deploy-findings
+2026-12-26T02:33:28.7606024Z  * [new branch]          KaneNguyen03/fix-lang-flash              -> origin/KaneNguyen03/fix-lang-flash
+2026-12-26T02:33:28.7607934Z  * [new branch]          KaneNguyen03/fix-ops-findings            -> origin/KaneNguyen03/fix-ops-findings
+2026-12-26T02:33:28.7610144Z  * [new branch]          KaneNguyen03/fix-repair-flake            -> origin/KaneNguyen03/fix-repair-flake
+2026-12-26T02:33:28.7612336Z  * [new branch]          KaneNguyen03/fix-shadows-probe           -> origin/KaneNguyen03/fix-shadows-probe
+2026-12-26T02:33:28.7614202Z  * [new branch]          KaneNguyen03/fix-suggest-followups       -> origin/KaneNguyen03/fix-suggest-followups
+2026-12-26T02:33:28.7616132Z  * [new branch]          KaneNguyen03/guard-exists-only-tests     -> origin/KaneNguyen03/guard-exists-only-tests
+2026-12-26T02:33:28.7617934Z  * [new branch]          KaneNguyen03/guard-notes                 -> origin/KaneNguyen03/guard-notes
+2026-12-26T02:33:28.7619714Z  * [new branch]          KaneNguyen03/harness-agent-guard         -> origin/KaneNguyen03/harness-agent-guard
+2026-12-26T02:33:28.7622002Z  * [new branch]          KaneNguyen03/harness-archive-faults      -> origin/KaneNguyen03/harness-archive-faults
+2026-12-26T02:33:28.7623981Z  * [new branch]          KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+2026-12-26T02:33:28.7625702Z  * [new branch]          KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+2026-12-26T02:33:28.7627557Z  * [new branch]          KaneNguyen03/harness-escaped-case        -> origin/KaneNguyen03/harness-escaped-case
+2026-12-26T02:33:28.7629458Z  * [new branch]          KaneNguyen03/harness-eval-pr5            -> origin/KaneNguyen03/harness-eval-pr5
+2026-12-26T02:33:28.7631389Z  * [new branch]          KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+2026-12-26T02:33:28.7633177Z  * [new branch]          KaneNguyen03/harness-guard-env           -> origin/KaneNguyen03/harness-guard-env
+2026-12-26T02:33:28.7635058Z  * [new branch]          KaneNguyen03/harness-guards-config       -> origin/KaneNguyen03/harness-guards-config
+2026-12-26T02:33:28.7637101Z  * [new branch]          KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+2026-12-26T02:33:28.7639374Z  * [new branch]          KaneNguyen03/harness-logguard-fixture    -> origin/KaneNguyen03/harness-logguard-fixture
+2026-12-26T02:33:28.7641399Z  * [new branch]          KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+2026-12-26T02:33:28.7643229Z  * [new branch]          KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+2026-12-26T02:33:28.7645208Z  * [new branch]          KaneNguyen03/harness-module-folders      -> origin/KaneNguyen03/harness-module-folders
+2026-12-26T02:33:28.7647105Z  * [new branch]          KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+2026-12-26T02:33:28.7649050Z  * [new branch]          KaneNguyen03/harness-planted-authoring   -> origin/KaneNguyen03/harness-planted-authoring
+2026-12-26T02:33:28.7651153Z  * [new branch]          KaneNguyen03/harness-planted-deploy      -> origin/KaneNguyen03/harness-planted-deploy
+2026-12-26T02:33:28.7653021Z  * [new branch]          KaneNguyen03/harness-planted-e2e         -> origin/KaneNguyen03/harness-planted-e2e
+2026-12-26T02:33:28.7654841Z  * [new branch]          KaneNguyen03/harness-planted-lint        -> origin/KaneNguyen03/harness-planted-lint
+2026-12-26T02:33:28.7656666Z  * [new branch]          KaneNguyen03/harness-planted-ops         -> origin/KaneNguyen03/harness-planted-ops
+2026-12-26T02:33:28.7658544Z  * [new branch]          KaneNguyen03/harness-planted-suggest     -> origin/KaneNguyen03/harness-planted-suggest
+2026-12-26T02:33:28.7660509Z  * [new branch]          KaneNguyen03/harness-qa-log-race         -> origin/KaneNguyen03/harness-qa-log-race
+2026-12-26T02:33:28.7662249Z  * [new branch]          KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+2026-12-26T02:33:28.7663999Z  * [new branch]          KaneNguyen03/harness-review-cases        -> origin/KaneNguyen03/harness-review-cases
+2026-12-26T02:33:28.7665919Z  * [new branch]          KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+2026-12-26T02:33:28.7667811Z  * [new branch]          KaneNguyen03/harness-savelog-closed      -> origin/KaneNguyen03/harness-savelog-closed
+2026-12-26T02:33:28.7669696Z  * [new branch]          KaneNguyen03/harness-savelog-nocaller    -> origin/KaneNguyen03/harness-savelog-nocaller
+2026-12-26T02:33:28.7671577Z  * [new branch]          KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+2026-12-26T02:33:28.7673258Z  * [new branch]          KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+2026-12-26T02:33:28.7674980Z  * [new branch]          KaneNguyen03/module-boundaries           -> origin/KaneNguyen03/module-boundaries
+2026-12-26T02:33:28.7676742Z  * [new branch]          KaneNguyen03/plan-poke-life-mark         -> origin/KaneNguyen03/plan-poke-life-mark
+2026-12-26T02:33:28.7678505Z  * [new branch]          KaneNguyen03/plan-share-image            -> origin/KaneNguyen03/plan-share-image
+2026-12-26T02:33:28.7680237Z  * [new branch]          KaneNguyen03/planted-db-every-pr         -> origin/KaneNguyen03/planted-db-every-pr
+2026-12-26T02:33:28.7682127Z  * [new branch]          KaneNguyen03/planted-redefine-gate       -> origin/KaneNguyen03/planted-redefine-gate
+2026-12-26T02:33:28.7683845Z  * [new branch]          KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+2026-12-26T02:33:28.7685576Z  * [new branch]          KaneNguyen03/pr10-bowl-builder-cart      -> origin/KaneNguyen03/pr10-bowl-builder-cart
+2026-12-26T02:33:28.7687389Z  * [new branch]          KaneNguyen03/pr11-checkout-pay-e2e       -> origin/KaneNguyen03/pr11-checkout-pay-e2e
+2026-12-26T02:33:28.7689083Z  * [new branch]          KaneNguyen03/pr12-orders                 -> origin/KaneNguyen03/pr12-orders
+2026-12-26T02:33:28.7690771Z  * [new branch]          KaneNguyen03/pr13-realtime               -> origin/KaneNguyen03/pr13-realtime
+2026-12-26T02:33:28.7692448Z  * [new branch]          KaneNguyen03/pr13a-design-system         -> origin/KaneNguyen03/pr13a-design-system
+2026-12-26T02:33:28.7694172Z  * [new branch]          KaneNguyen03/pr13b-photos                -> origin/KaneNguyen03/pr13b-photos
+2026-12-26T02:33:28.7695837Z  * [new branch]          KaneNguyen03/pr13c-menu-builder-cart     -> origin/KaneNguyen03/pr13c-menu-builder-cart
+2026-12-26T02:33:28.7697614Z  * [new branch]          KaneNguyen03/pr13d-checkout-orders       -> origin/KaneNguyen03/pr13d-checkout-orders
+2026-12-26T02:33:28.7699314Z  * [new branch]          KaneNguyen03/pr14-admin-orders           -> origin/KaneNguyen03/pr14-admin-orders
+2026-12-26T02:33:28.7701109Z  * [new branch]          KaneNguyen03/pr15-admin-catalog          -> origin/KaneNguyen03/pr15-admin-catalog
+2026-12-26T02:33:28.7702737Z  * [new branch]          KaneNguyen03/pr16-admin-stats            -> origin/KaneNguyen03/pr16-admin-stats
+2026-12-26T02:33:28.7704303Z  * [new branch]          KaneNguyen03/pr17-chat-api               -> origin/KaneNguyen03/pr17-chat-api
+2026-12-26T02:33:28.7705834Z  * [new branch]          KaneNguyen03/pr18-chat-ui                -> origin/KaneNguyen03/pr18-chat-ui
+2026-12-26T02:33:28.7707332Z  * [new branch]          KaneNguyen03/pr19-ai-api                 -> origin/KaneNguyen03/pr19-ai-api
+2026-12-26T02:33:28.7708829Z  * [new branch]          KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+2026-12-26T02:33:28.7710482Z  * [new branch]          KaneNguyen03/pr20-ai-panel               -> origin/KaneNguyen03/pr20-ai-panel
+2026-12-26T02:33:28.7712034Z  * [new branch]          KaneNguyen03/pr21a-deploy                -> origin/KaneNguyen03/pr21a-deploy
+2026-12-26T02:33:28.7713540Z  * [new branch]          KaneNguyen03/pr21b-ops                   -> origin/KaneNguyen03/pr21b-ops
+2026-12-26T02:33:28.7715132Z  * [new branch]          KaneNguyen03/pr21c-poke-life-mark        -> origin/KaneNguyen03/pr21c-poke-life-mark
+2026-12-26T02:33:28.7716936Z  * [new branch]          KaneNguyen03/pr21d-share-image           -> origin/KaneNguyen03/pr21d-share-image
+2026-12-26T02:33:28.7718579Z  * [new branch]          KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+2026-12-26T02:33:28.7720253Z  * [new branch]          KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+2026-12-26T02:33:28.7721988Z  * [new branch]          KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+2026-12-26T02:33:28.7723466Z  * [new branch]          KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+2026-12-26T02:33:28.7725034Z  * [new branch]          KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+2026-12-26T02:33:28.7726559Z  * [new branch]          KaneNguyen03/pr7-orders                  -> origin/KaneNguyen03/pr7-orders
+2026-12-26T02:33:28.7728279Z  * [new branch]          KaneNguyen03/pr8-simulated-payments-expiry -> origin/KaneNguyen03/pr8-simulated-payments-expiry
+2026-12-26T02:33:28.7730003Z  * [new branch]          KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+2026-12-26T02:33:28.7731560Z  * [new branch]          KaneNguyen03/pr9b-menu                   -> origin/KaneNguyen03/pr9b-menu
+2026-12-26T02:33:28.7733052Z  * [new branch]          KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+2026-12-26T02:33:28.7734623Z  * [new branch]          KaneNguyen03/qa-print-filter             -> origin/KaneNguyen03/qa-print-filter
+2026-12-26T02:33:28.7736148Z  * [new branch]          KaneNguyen03/review-verdict              -> origin/KaneNguyen03/review-verdict
+2026-12-26T02:33:28.7737723Z  * [new branch]          KaneNguyen03/suggest-early-press         -> origin/KaneNguyen03/suggest-early-press
+2026-12-26T02:33:28.7739280Z  * [new branch]          KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+2026-12-26T02:33:28.7740785Z  * [new branch]          KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+2026-12-26T02:33:28.7742119Z  * [new branch]          main                                     -> origin/main
+2026-12-26T02:33:28.7743180Z  * [new branch]          qa-logs                                  -> origin/qa-logs
+2026-12-26T02:33:28.7744265Z  * [new branch]          quan                                     -> origin/quan
+2026-12-26T02:33:28.7745268Z  * [new tag]             v1-2024                                  -> v1-2024
+2026-12-26T02:33:28.7746364Z  * [new ref]             e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71 -> pull/105/merge
+2026-12-26T02:33:28.7748810Z ##[endgroup]
+2026-12-26T02:33:28.7749701Z ##[group]Determining the checkout info
+2026-12-26T02:33:28.7750776Z ##[endgroup]
+2026-12-26T02:33:28.7751346Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T02:33:28.7779203Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T02:33:28.7812780Z ##[group]Checking out the ref
+2026-12-26T02:33:28.7815931Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/105/merge
+2026-12-26T02:33:28.8535877Z Note: switching to 'refs/remotes/pull/105/merge'.
+2026-12-26T02:33:28.8536766Z 
+2026-12-26T02:33:28.8537239Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-26T02:33:28.8538376Z changes and commit them, and you can discard any commits you make in this
+2026-12-26T02:33:28.8539491Z state without impacting any branches by switching back to a branch.
+2026-12-26T02:33:28.8540151Z 
+2026-12-26T02:33:28.8540802Z If you want to create a new branch to retain commits you create, you may
+2026-12-26T02:33:28.8541855Z do so (now or later) by using -c with the switch command. Example:
+2026-12-26T02:33:28.8542445Z 
+2026-12-26T02:33:28.8542703Z   git switch -c <new-branch-name>
+2026-12-26T02:33:28.8543107Z 
+2026-12-26T02:33:28.8543340Z Or undo this operation with:
+2026-12-26T02:33:28.8543713Z 
+2026-12-26T02:33:28.8543921Z   git switch -
+2026-12-26T02:33:28.8544204Z 
+2026-12-26T02:33:28.8544890Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-26T02:33:28.8545622Z 
+2026-12-26T02:33:28.8546411Z HEAD is now at e8a14c2ea Merge e33564202c36f9f32a1a628282c2a1fc6c442d44 into d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:28.8623375Z ##[endgroup]
+2026-12-26T02:33:28.8646939Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T02:33:28.8675848Z e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71
+2026-12-26T02:33:28.8936202Z ##[group]Run actions/setup-node@v5
+2026-12-26T02:33:28.8936856Z with:
+2026-12-26T02:33:28.8937324Z   node-version-file: .nvmrc
+2026-12-26T02:33:28.8937873Z   always-auth: false
+2026-12-26T02:33:28.8938380Z   check-latest: false
+2026-12-26T02:33:28.8943427Z   token: ***
+2026-12-26T02:33:28.8943927Z   package-manager-cache: true
+2026-12-26T02:33:28.8944486Z env:
+2026-12-26T02:33:28.8946498Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:28.8948783Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:28.8949478Z ##[endgroup]
+2026-12-26T02:33:29.0036778Z Resolved .nvmrc as 26
+2026-12-26T02:33:29.0338155Z Found in cache @ /opt/hostedtoolcache/node/26.15.0/x64
+2026-12-26T02:33:29.0341702Z (node:2123) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:29.0343469Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:29.0344772Z ##[group]Environment details
+2026-12-26T02:33:31.1380250Z node: v26.15.0
+2026-12-26T02:33:31.1380821Z npm: 11.21.3
+2026-12-26T02:33:31.1381032Z yarn: 1.22.22
+2026-12-26T02:33:31.1382510Z ##[endgroup]
+2026-12-26T02:33:31.1397188Z [command]/opt/hostedtoolcache/node/26.15.0/x64/bin/npm config get cache
+2026-12-26T02:33:31.3144534Z /home/runner/.npm
+2026-12-26T02:33:31.4760511Z Cache hit for: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:31.4823903Z (node:2123) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T02:33:31.6934615Z Received 673 of 673 (100.0%), 0.0 MBs/sec
+2026-12-26T02:33:31.6935113Z Cache Size: ~0 MB (673 B)
+2026-12-26T02:33:31.6949944Z [command]/usr/bin/tar -xf /home/runner/work/_temp/108f50e7-6028-4846-aa75-44429f79f006/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+2026-12-26T02:33:31.6997467Z Cache restored successfully
+2026-12-26T02:33:31.7001381Z Cache restored from key: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:31.7136756Z ##[group]Run eval "$EXTRACT_GUARDS"
+2026-12-26T02:33:31.7137041Z [36;1meval "$EXTRACT_GUARDS"[0m
+2026-12-26T02:33:31.7172667Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:31.7172869Z env:
+2026-12-26T02:33:31.7173452Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:31.7174057Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:31.7174259Z ##[endgroup]
+2026-12-26T02:33:31.7407804Z guards: from the base commit d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:31.7442130Z ##[group]Run node /tmp/guards/scripts/guards/pr-title.mjs
+2026-12-26T02:33:31.7442443Z [36;1mnode /tmp/guards/scripts/guards/pr-title.mjs[0m
+2026-12-26T02:33:31.7474100Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:31.7474252Z env:
+2026-12-26T02:33:31.7474813Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:31.7475406Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:31.7475700Z   PR_TITLE: fix(qa): a save that saved nothing never stops archive-pr, and runs or logs not read are never saved
+2026-12-26T02:33:31.7475976Z ##[endgroup]
+2026-12-26T02:33:31.7732400Z PR title ok: fix(qa): a save that saved nothing never stops archive-pr, and runs or logs not read are never saved
+2026-12-26T02:33:31.7937570Z Post job cleanup.
+2026-12-26T02:33:31.8820043Z (node:2190) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:31.8820771Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:31.8822318Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2, not saving cache.
+2026-12-26T02:33:31.8992453Z Post job cleanup.
+2026-12-26T02:33:31.9611554Z [command]/usr/bin/git version
+2026-12-26T02:33:31.9648494Z git version 2.56.1
+2026-12-26T02:33:31.9687837Z Temporarily overriding HOME='/home/runner/work/_temp/c3adec7e-4562-4f43-9573-34c16f2076a3' before making global git config changes
+2026-12-26T02:33:31.9689808Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:31.9691326Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:31.9726808Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:31.9763526Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:32.0093594Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:32.0140187Z http.https://github.com/.extraheader
+2026-12-26T02:33:32.0153653Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T02:33:32.0205368Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:32.0504285Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:32.0539639Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:32.0909877Z Cleaning up orphan processes
+==> pr-title/system.txt <==
+2026-12-26T02:33:17.2140000Z Evaluating pr-title.if
+2026-12-26T02:33:17.2140000Z Evaluating: (success() && ((github.event_name == 'pull_request')))
+2026-12-26T02:33:17.2140000Z Expanded: (true && ('pull_request' == 'pull_request'))
+2026-12-26T02:33:17.2140000Z Result: true
+2026-12-26T02:33:17.2210000Z Job is about to start running on the hosted runner: GitHub Actions 1000018240
+2026-12-26T02:33:17.2200000Z Job is waiting for a hosted runner to come online.
+2026-12-26T02:33:17.2170000Z Requested labels: ubuntu-latest
+2026-12-26T02:33:17.2170000Z Job defined at: KaneNguyen03/poke-life/.github/workflows/pr-guards.yml@refs/pull/105/merge
+2026-12-26T02:33:17.2170000Z Waiting for a runner to pick up this job...
+==> 3_plan-scope.txt <==
+﻿2026-12-26T02:33:22.5914587Z Current runner version: '2.338.2'
+2026-12-26T02:33:22.5935131Z ##[group]Runner Image Provisioner
+2026-12-26T02:33:22.5935713Z Hosted Compute Agent
+2026-12-26T02:33:22.5936195Z Version: 20261207.648
+2026-12-26T02:33:22.5936637Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:33:22.5937076Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:33:22.5937574Z Worker ID: {6090d94b-9edc-4a54-807c-6a75b08f2785}
+2026-12-26T02:33:22.5938021Z Region: northcentralus
+2026-12-26T02:33:22.5938655Z Cloud: Azure
+2026-12-26T02:33:22.5939062Z ##[endgroup]
+2026-12-26T02:33:22.5939968Z ##[group]Operating System
+2026-12-26T02:33:22.5940406Z Ubuntu
+2026-12-26T02:33:22.5940746Z 26.04.1
+2026-12-26T02:33:22.5941101Z LTS
+2026-12-26T02:33:22.5941508Z ##[endgroup]
+2026-12-26T02:33:22.5941859Z ##[group]Runner Image
+2026-12-26T02:33:22.5942283Z Image: ubuntu-26.04
+2026-12-26T02:33:22.5942648Z Version: 20261214.36.1
+2026-12-26T02:33:22.5943529Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:33:22.5944438Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:33:22.5945075Z ##[endgroup]
+2026-12-26T02:33:22.5945841Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:33:22.5947254Z Contents: read
+2026-12-26T02:33:22.5947623Z Metadata: read
+2026-12-26T02:33:22.5947980Z ##[endgroup]
+2026-12-26T02:33:22.5949777Z Secret source: Actions
+2026-12-26T02:33:22.5950387Z Cache mode: write
+2026-12-26T02:33:22.5950925Z Prepare workflow directory
+2026-12-26T02:33:22.6325598Z Prepare all required actions
+2026-12-26T02:33:22.6378245Z Getting action download info
+2026-12-26T02:33:22.9170931Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2026-12-26T02:33:23.0166075Z Download action repository 'actions/setup-node@v5' (SHA:a0853c24544627f65ddf259abe73b1d18a591444)
+2026-12-26T02:33:23.1738775Z Complete job name: plan-scope
+2026-12-26T02:33:23.2291571Z ##[group]Run actions/checkout@v5
+2026-12-26T02:33:23.2292042Z with:
+2026-12-26T02:33:23.2292292Z   fetch-depth: 0
+2026-12-26T02:33:23.2292576Z   repository: KaneNguyen03/poke-life
+2026-12-26T02:33:23.2294753Z   token: ***
+2026-12-26T02:33:23.2295007Z   ssh-strict: true
+2026-12-26T02:33:23.2295270Z   ssh-user: git
+2026-12-26T02:33:23.2295538Z   persist-credentials: true
+2026-12-26T02:33:23.2295831Z   clean: true
+2026-12-26T02:33:23.2296098Z   sparse-checkout-cone-mode: true
+2026-12-26T02:33:23.2296403Z   fetch-tags: false
+2026-12-26T02:33:23.2296676Z   show-progress: true
+2026-12-26T02:33:23.2296941Z   lfs: false
+2026-12-26T02:33:23.2297185Z   submodules: false
+2026-12-26T02:33:23.2297455Z   set-safe-directory: true
+2026-12-26T02:33:23.2297753Z   allow-unsafe-pr-checkout: false
+2026-12-26T02:33:23.2298118Z env:
+2026-12-26T02:33:23.2299223Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:23.2300265Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:23.2300606Z ##[endgroup]
+2026-12-26T02:33:23.3045135Z Syncing repository: KaneNguyen03/poke-life
+2026-12-26T02:33:23.3047012Z ##[group]Getting Git version info
+2026-12-26T02:33:23.3047686Z Working directory is '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:23.3048811Z [command]/usr/bin/git version
+2026-12-26T02:33:23.3053029Z git version 2.56.1
+2026-12-26T02:33:23.3068222Z ##[endgroup]
+2026-12-26T02:33:23.3080568Z Temporarily overriding HOME='/home/runner/work/_temp/17c11b77-b886-46f7-9f24-1618c411c528' before making global git config changes
+2026-12-26T02:33:23.3085120Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:23.3086256Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:23.3145603Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:23.3153765Z ##[group]Initializing the repository
+2026-12-26T02:33:23.3159375Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:23.3266378Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T02:33:23.3268066Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T02:33:23.3269513Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T02:33:23.3270367Z hint: call:
+2026-12-26T02:33:23.3270666Z hint:
+2026-12-26T02:33:23.3271306Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T02:33:23.3271898Z hint:
+2026-12-26T02:33:23.3272470Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T02:33:23.3273346Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T02:33:23.3274073Z hint:
+2026-12-26T02:33:23.3274534Z hint: 	git branch -m <name>
+2026-12-26T02:33:23.3275117Z hint:
+2026-12-26T02:33:23.3275883Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T02:33:23.3285492Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+2026-12-26T02:33:23.3295732Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:23.3362036Z ##[endgroup]
+2026-12-26T02:33:23.3362808Z ##[group]Disabling automatic garbage collection
+2026-12-26T02:33:23.3366185Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T02:33:23.3413681Z ##[endgroup]
+2026-12-26T02:33:23.3414381Z ##[group]Setting up auth
+2026-12-26T02:33:23.3426231Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:23.3470654Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:23.3849120Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:23.3880446Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:23.4123167Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:23.4157246Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:23.4403081Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T02:33:23.4443124Z ##[endgroup]
+2026-12-26T02:33:23.4443685Z ##[group]Fetching the repository
+2026-12-26T02:33:23.4451238Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71:refs/remotes/pull/105/merge
+2026-12-26T02:33:25.5312539Z From https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:25.5314571Z  * [new branch]          KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+2026-12-26T02:33:25.5316533Z  * [new branch]          KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+2026-12-26T02:33:25.5318623Z  * [new branch]          KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+2026-12-26T02:33:25.5320756Z  * [new branch]          KaneNguyen03/allure-ai-rows              -> origin/KaneNguyen03/allure-ai-rows
+2026-12-26T02:33:25.5322608Z  * [new branch]          KaneNguyen03/allure-chat-rows            -> origin/KaneNguyen03/allure-chat-rows
+2026-12-26T02:33:25.5324789Z  * [new branch]          KaneNguyen03/allure-codebox-reports      -> origin/KaneNguyen03/allure-codebox-reports
+2026-12-26T02:33:25.5327150Z  * [new branch]          KaneNguyen03/allure-feature-map          -> origin/KaneNguyen03/allure-feature-map
+2026-12-26T02:33:25.5330235Z  * [new branch]          KaneNguyen03/allure-reports              -> origin/KaneNguyen03/allure-reports
+2026-12-26T02:33:25.5332372Z  * [new branch]          KaneNguyen03/allure-steady               -> origin/KaneNguyen03/allure-steady
+2026-12-26T02:33:25.5334405Z  * [new branch]          KaneNguyen03/allure-vitest-reporter      -> origin/KaneNguyen03/allure-vitest-reporter
+2026-12-26T02:33:25.5336310Z  * [new branch]          KaneNguyen03/arch-coderabbit             -> origin/KaneNguyen03/arch-coderabbit
+2026-12-26T02:33:25.5338163Z  * [new branch]          KaneNguyen03/deps-audit-dec23            -> origin/KaneNguyen03/deps-audit-dec23
+2026-12-26T02:33:25.5340359Z  * [new branch]          KaneNguyen03/docs-before-14              -> origin/KaneNguyen03/docs-before-14
+2026-12-26T02:33:25.5342524Z  * [new branch]          KaneNguyen03/docs-before-16              -> origin/KaneNguyen03/docs-before-16
+2026-12-26T02:33:25.5344533Z  * [new branch]          KaneNguyen03/docs-cloudflare-pages       -> origin/KaneNguyen03/docs-cloudflare-pages
+2026-12-26T02:33:25.5346604Z  * [new branch]          KaneNguyen03/docs-design-track           -> origin/KaneNguyen03/docs-design-track
+2026-12-26T02:33:25.5348576Z  * [new branch]          KaneNguyen03/eval-results                -> origin/KaneNguyen03/eval-results
+2026-12-26T02:33:25.5350634Z  * [new branch]          KaneNguyen03/fix-api-order-read-races    -> origin/KaneNguyen03/fix-api-order-read-races
+2026-12-26T02:33:25.5352629Z  * [new branch]          KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+2026-12-26T02:33:25.5354512Z  * [new branch]          KaneNguyen03/fix-deploy-findings         -> origin/KaneNguyen03/fix-deploy-findings
+2026-12-26T02:33:25.5356383Z  * [new branch]          KaneNguyen03/fix-lang-flash              -> origin/KaneNguyen03/fix-lang-flash
+2026-12-26T02:33:25.5358851Z  * [new branch]          KaneNguyen03/fix-ops-findings            -> origin/KaneNguyen03/fix-ops-findings
+2026-12-26T02:33:25.5360829Z  * [new branch]          KaneNguyen03/fix-repair-flake            -> origin/KaneNguyen03/fix-repair-flake
+2026-12-26T02:33:25.5362771Z  * [new branch]          KaneNguyen03/fix-shadows-probe           -> origin/KaneNguyen03/fix-shadows-probe
+2026-12-26T02:33:25.5364789Z  * [new branch]          KaneNguyen03/fix-suggest-followups       -> origin/KaneNguyen03/fix-suggest-followups
+2026-12-26T02:33:25.5366926Z  * [new branch]          KaneNguyen03/guard-exists-only-tests     -> origin/KaneNguyen03/guard-exists-only-tests
+2026-12-26T02:33:25.5369085Z  * [new branch]          KaneNguyen03/guard-notes                 -> origin/KaneNguyen03/guard-notes
+2026-12-26T02:33:25.5371013Z  * [new branch]          KaneNguyen03/harness-agent-guard         -> origin/KaneNguyen03/harness-agent-guard
+2026-12-26T02:33:25.5373266Z  * [new branch]          KaneNguyen03/harness-archive-faults      -> origin/KaneNguyen03/harness-archive-faults
+2026-12-26T02:33:25.5375377Z  * [new branch]          KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+2026-12-26T02:33:25.5377311Z  * [new branch]          KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+2026-12-26T02:33:25.5379601Z  * [new branch]          KaneNguyen03/harness-escaped-case        -> origin/KaneNguyen03/harness-escaped-case
+2026-12-26T02:33:25.5381647Z  * [new branch]          KaneNguyen03/harness-eval-pr5            -> origin/KaneNguyen03/harness-eval-pr5
+2026-12-26T02:33:25.5383632Z  * [new branch]          KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+2026-12-26T02:33:25.5385630Z  * [new branch]          KaneNguyen03/harness-guard-env           -> origin/KaneNguyen03/harness-guard-env
+2026-12-26T02:33:25.5388337Z  * [new branch]          KaneNguyen03/harness-guards-config       -> origin/KaneNguyen03/harness-guards-config
+2026-12-26T02:33:25.5390904Z  * [new branch]          KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+2026-12-26T02:33:25.5394436Z  * [new branch]          KaneNguyen03/harness-logguard-fixture    -> origin/KaneNguyen03/harness-logguard-fixture
+2026-12-26T02:33:25.5397463Z  * [new branch]          KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+2026-12-26T02:33:25.5400740Z  * [new branch]          KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+2026-12-26T02:33:25.5403011Z  * [new branch]          KaneNguyen03/harness-module-folders      -> origin/KaneNguyen03/harness-module-folders
+2026-12-26T02:33:25.5405136Z  * [new branch]          KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+2026-12-26T02:33:25.5407232Z  * [new branch]          KaneNguyen03/harness-planted-authoring   -> origin/KaneNguyen03/harness-planted-authoring
+2026-12-26T02:33:25.5410310Z  * [new branch]          KaneNguyen03/harness-planted-deploy      -> origin/KaneNguyen03/harness-planted-deploy
+2026-12-26T02:33:25.5412352Z  * [new branch]          KaneNguyen03/harness-planted-e2e         -> origin/KaneNguyen03/harness-planted-e2e
+2026-12-26T02:33:25.5414351Z  * [new branch]          KaneNguyen03/harness-planted-lint        -> origin/KaneNguyen03/harness-planted-lint
+2026-12-26T02:33:25.5416342Z  * [new branch]          KaneNguyen03/harness-planted-ops         -> origin/KaneNguyen03/harness-planted-ops
+2026-12-26T02:33:25.5418383Z  * [new branch]          KaneNguyen03/harness-planted-suggest     -> origin/KaneNguyen03/harness-planted-suggest
+2026-12-26T02:33:25.5420667Z  * [new branch]          KaneNguyen03/harness-qa-log-race         -> origin/KaneNguyen03/harness-qa-log-race
+2026-12-26T02:33:25.5423299Z  * [new branch]          KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+2026-12-26T02:33:25.5426105Z  * [new branch]          KaneNguyen03/harness-review-cases        -> origin/KaneNguyen03/harness-review-cases
+2026-12-26T02:33:25.5429473Z  * [new branch]          KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+2026-12-26T02:33:25.5432574Z  * [new branch]          KaneNguyen03/harness-savelog-closed      -> origin/KaneNguyen03/harness-savelog-closed
+2026-12-26T02:33:25.5436084Z  * [new branch]          KaneNguyen03/harness-savelog-nocaller    -> origin/KaneNguyen03/harness-savelog-nocaller
+2026-12-26T02:33:25.5439132Z  * [new branch]          KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+2026-12-26T02:33:25.5440957Z  * [new branch]          KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+2026-12-26T02:33:25.5442812Z  * [new branch]          KaneNguyen03/module-boundaries           -> origin/KaneNguyen03/module-boundaries
+2026-12-26T02:33:25.5444960Z  * [new branch]          KaneNguyen03/plan-poke-life-mark         -> origin/KaneNguyen03/plan-poke-life-mark
+2026-12-26T02:33:25.5447506Z  * [new branch]          KaneNguyen03/plan-share-image            -> origin/KaneNguyen03/plan-share-image
+2026-12-26T02:33:25.5449599Z  * [new branch]          KaneNguyen03/planted-db-every-pr         -> origin/KaneNguyen03/planted-db-every-pr
+2026-12-26T02:33:25.5451554Z  * [new branch]          KaneNguyen03/planted-redefine-gate       -> origin/KaneNguyen03/planted-redefine-gate
+2026-12-26T02:33:25.5453427Z  * [new branch]          KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+2026-12-26T02:33:25.5455307Z  * [new branch]          KaneNguyen03/pr10-bowl-builder-cart      -> origin/KaneNguyen03/pr10-bowl-builder-cart
+2026-12-26T02:33:25.5457244Z  * [new branch]          KaneNguyen03/pr11-checkout-pay-e2e       -> origin/KaneNguyen03/pr11-checkout-pay-e2e
+2026-12-26T02:33:25.5459504Z  * [new branch]          KaneNguyen03/pr12-orders                 -> origin/KaneNguyen03/pr12-orders
+2026-12-26T02:33:25.5461257Z  * [new branch]          KaneNguyen03/pr13-realtime               -> origin/KaneNguyen03/pr13-realtime
+2026-12-26T02:33:25.5463234Z  * [new branch]          KaneNguyen03/pr13a-design-system         -> origin/KaneNguyen03/pr13a-design-system
+2026-12-26T02:33:25.5465366Z  * [new branch]          KaneNguyen03/pr13b-photos                -> origin/KaneNguyen03/pr13b-photos
+2026-12-26T02:33:25.5467440Z  * [new branch]          KaneNguyen03/pr13c-menu-builder-cart     -> origin/KaneNguyen03/pr13c-menu-builder-cart
+2026-12-26T02:33:25.5470512Z  * [new branch]          KaneNguyen03/pr13d-checkout-orders       -> origin/KaneNguyen03/pr13d-checkout-orders
+2026-12-26T02:33:25.5473323Z  * [new branch]          KaneNguyen03/pr14-admin-orders           -> origin/KaneNguyen03/pr14-admin-orders
+2026-12-26T02:33:25.5476043Z  * [new branch]          KaneNguyen03/pr15-admin-catalog          -> origin/KaneNguyen03/pr15-admin-catalog
+2026-12-26T02:33:25.5478948Z  * [new branch]          KaneNguyen03/pr16-admin-stats            -> origin/KaneNguyen03/pr16-admin-stats
+2026-12-26T02:33:25.5480855Z  * [new branch]          KaneNguyen03/pr17-chat-api               -> origin/KaneNguyen03/pr17-chat-api
+2026-12-26T02:33:25.5483225Z  * [new branch]          KaneNguyen03/pr18-chat-ui                -> origin/KaneNguyen03/pr18-chat-ui
+2026-12-26T02:33:25.5485706Z  * [new branch]          KaneNguyen03/pr19-ai-api                 -> origin/KaneNguyen03/pr19-ai-api
+2026-12-26T02:33:25.5488186Z  * [new branch]          KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+2026-12-26T02:33:25.5490834Z  * [new branch]          KaneNguyen03/pr20-ai-panel               -> origin/KaneNguyen03/pr20-ai-panel
+2026-12-26T02:33:25.5493384Z  * [new branch]          KaneNguyen03/pr21a-deploy                -> origin/KaneNguyen03/pr21a-deploy
+2026-12-26T02:33:25.5495855Z  * [new branch]          KaneNguyen03/pr21b-ops                   -> origin/KaneNguyen03/pr21b-ops
+2026-12-26T02:33:25.5498606Z  * [new branch]          KaneNguyen03/pr21c-poke-life-mark        -> origin/KaneNguyen03/pr21c-poke-life-mark
+2026-12-26T02:33:25.5501541Z  * [new branch]          KaneNguyen03/pr21d-share-image           -> origin/KaneNguyen03/pr21d-share-image
+2026-12-26T02:33:25.5504212Z  * [new branch]          KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+2026-12-26T02:33:25.5506938Z  * [new branch]          KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+2026-12-26T02:33:25.5509663Z  * [new branch]          KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+2026-12-26T02:33:25.5512101Z  * [new branch]          KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+2026-12-26T02:33:25.5514681Z  * [new branch]          KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+2026-12-26T02:33:25.5517162Z  * [new branch]          KaneNguyen03/pr7-orders                  -> origin/KaneNguyen03/pr7-orders
+2026-12-26T02:33:25.5520095Z  * [new branch]          KaneNguyen03/pr8-simulated-payments-expiry -> origin/KaneNguyen03/pr8-simulated-payments-expiry
+2026-12-26T02:33:25.5522941Z  * [new branch]          KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+2026-12-26T02:33:25.5525377Z  * [new branch]          KaneNguyen03/pr9b-menu                   -> origin/KaneNguyen03/pr9b-menu
+2026-12-26T02:33:25.5527850Z  * [new branch]          KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+2026-12-26T02:33:25.5530544Z  * [new branch]          KaneNguyen03/qa-print-filter             -> origin/KaneNguyen03/qa-print-filter
+2026-12-26T02:33:25.5533052Z  * [new branch]          KaneNguyen03/review-verdict              -> origin/KaneNguyen03/review-verdict
+2026-12-26T02:33:25.5535696Z  * [new branch]          KaneNguyen03/suggest-early-press         -> origin/KaneNguyen03/suggest-early-press
+2026-12-26T02:33:25.5538249Z  * [new branch]          KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+2026-12-26T02:33:25.5540756Z  * [new branch]          KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+2026-12-26T02:33:25.5542938Z  * [new branch]          main                                     -> origin/main
+2026-12-26T02:33:25.5544700Z  * [new branch]          qa-logs                                  -> origin/qa-logs
+2026-12-26T02:33:25.5546466Z  * [new branch]          quan                                     -> origin/quan
+2026-12-26T02:33:25.5548127Z  * [new tag]             v1-2024                                  -> v1-2024
+2026-12-26T02:33:25.5550019Z  * [new ref]             e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71 -> pull/105/merge
+2026-12-26T02:33:25.5554258Z ##[endgroup]
+2026-12-26T02:33:25.5555774Z ##[group]Determining the checkout info
+2026-12-26T02:33:25.5557456Z ##[endgroup]
+2026-12-26T02:33:25.5558565Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T02:33:25.5561580Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T02:33:25.5564937Z ##[group]Checking out the ref
+2026-12-26T02:33:25.5566438Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/105/merge
+2026-12-26T02:33:25.6141320Z Note: switching to 'refs/remotes/pull/105/merge'.
+2026-12-26T02:33:25.6142335Z 
+2026-12-26T02:33:25.6143083Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-26T02:33:25.6144900Z changes and commit them, and you can discard any commits you make in this
+2026-12-26T02:33:25.6146678Z state without impacting any branches by switching back to a branch.
+2026-12-26T02:33:25.6147731Z 
+2026-12-26T02:33:25.6148568Z If you want to create a new branch to retain commits you create, you may
+2026-12-26T02:33:25.6222137Z do so (now or later) by using -c with the switch command. Example:
+2026-12-26T02:33:25.6223090Z 
+2026-12-26T02:33:25.6223386Z   git switch -c <new-branch-name>
+2026-12-26T02:33:25.6223858Z 
+2026-12-26T02:33:25.6224137Z Or undo this operation with:
+2026-12-26T02:33:25.6224549Z 
+2026-12-26T02:33:25.6224798Z   git switch -
+2026-12-26T02:33:25.6225109Z 
+2026-12-26T02:33:25.6226014Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-26T02:33:25.6226791Z 
+2026-12-26T02:33:25.6227642Z HEAD is now at e8a14c2ea Merge e33564202c36f9f32a1a628282c2a1fc6c442d44 into d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:25.6231672Z ##[endgroup]
+2026-12-26T02:33:25.6233717Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T02:33:25.6234869Z e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71
+2026-12-26T02:33:25.6511126Z ##[group]Run actions/setup-node@v5
+2026-12-26T02:33:25.6511860Z with:
+2026-12-26T02:33:25.6512411Z   node-version-file: .nvmrc
+2026-12-26T02:33:25.6513037Z   always-auth: false
+2026-12-26T02:33:25.6513612Z   check-latest: false
+2026-12-26T02:33:25.6518842Z   token: ***
+2026-12-26T02:33:25.6519403Z   package-manager-cache: true
+2026-12-26T02:33:25.6520038Z env:
+2026-12-26T02:33:25.6522111Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:25.6524476Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:25.6525231Z ##[endgroup]
+2026-12-26T02:33:25.7538658Z Resolved .nvmrc as 26
+2026-12-26T02:33:25.7579962Z Found in cache @ /opt/hostedtoolcache/node/26.15.0/x64
+2026-12-26T02:33:25.7583007Z (node:1971) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:25.7584974Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:25.7586473Z ##[group]Environment details
+2026-12-26T02:33:26.0467957Z node: v26.15.0
+2026-12-26T02:33:26.0469337Z npm: 11.21.3
+2026-12-26T02:33:26.0469911Z yarn: 1.22.22
+2026-12-26T02:33:26.0471086Z ##[endgroup]
+2026-12-26T02:33:26.0489461Z [command]/opt/hostedtoolcache/node/26.15.0/x64/bin/npm config get cache
+2026-12-26T02:33:26.1317408Z /home/runner/.npm
+2026-12-26T02:33:26.2601067Z Cache hit for: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:26.2676596Z (node:1971) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T02:33:26.4551164Z Received 673 of 673 (100.0%), 0.0 MBs/sec
+2026-12-26T02:33:26.4551861Z Cache Size: ~0 MB (673 B)
+2026-12-26T02:33:26.4576877Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f403db1c-34c6-4277-869f-0c862229e526/cache.tzst -P -C /home/runner/work/poke-life/poke-life --use-compress-program unzstd
+2026-12-26T02:33:26.4706132Z Cache restored successfully
+2026-12-26T02:33:26.4717836Z Cache restored from key: node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2
+2026-12-26T02:33:26.4976403Z ##[group]Run eval "$EXTRACT_GUARDS"
+2026-12-26T02:33:26.4976750Z [36;1meval "$EXTRACT_GUARDS"[0m
+2026-12-26T02:33:26.5014504Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:26.5014744Z env:
+2026-12-26T02:33:26.5015393Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:26.5016044Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:26.5016266Z ##[endgroup]
+2026-12-26T02:33:26.5255937Z guards: from the base commit d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:26.5294130Z ##[group]Run node /tmp/guards/scripts/guards/plan-scope.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+2026-12-26T02:33:26.5294603Z [36;1mnode /tmp/guards/scripts/guards/plan-scope.mjs | tee -a "$GITHUB_STEP_SUMMARY"[0m
+2026-12-26T02:33:26.5329208Z shell: /usr/bin/bash -o pipefail {0}
+2026-12-26T02:33:26.5329477Z env:
+2026-12-26T02:33:26.5330446Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:26.5331170Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:26.5331429Z   GUARDS_REPO: /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:26.5333597Z   GH_TOKEN: ***
+2026-12-26T02:33:26.5333946Z   PR_TITLE: fix(qa): a save that saved nothing never stops archive-pr, and runs or logs not read are never saved
+2026-12-26T02:33:26.5342637Z   PR_BODY: ## Why
+
+- **A.** `archive-pr.sh:34` runs `grep -E '^(saved|url):'` under `set -e` after `archive-review.sh` exits 0. When the output holds neither line, `archive-pr.sh` ends there: the reviews after it are not archived, no summary is printed, and `qa-log` fails. The loser of two saves of one folder prints `nothing changed` and exits 0 (review 6507856035, N4).
+- **B.** `archive-review.sh:48`-`:52`:
+  - A failed `gh run list` saved the folder without runs, and `archive-pr.sh` then counts it kept.
+  - `gh run list` gives 20 runs by default; `78c379bf` has 73 and `0a62b9f0` has 78.
+  - Every `gh run view --log` failure was kept as `log expired`.
+
+## What changed
+
+- `archive-pr.sh`: an exit 0 counts as saved only with a `saved:` or `url:` line. Otherwise the review is skipped and tried again on the next run.
+- `archive-review.sh` decides whether the review is on `qa-logs`. It already makes that check before building; `save-log.sh` knows folders, not reviews. When `save-log.sh` ends with exit 1, or with exit 0 and no `saved:`, it reads `review.md` at the tip again: this review's folder gives the `url:` line and exit 0, anything else exit 1.
+- `archive-review.sh` lists runs with `--limit 1000`. GitHub lists at most 1,000 for one commit, so a full list is treated as possibly incomplete. A list that fails or holds 1000 runs ends it with exit 1, nothing saved. So does a log that cannot be read, except `failed to get run log: HTTP 410`, which is saved as `log expired`.
+- `docs/quality/README.md`: the paragraph on `archive-review.sh`, and the third column for exits 0 and 1.
+
+## Scope
+
+`scripts/qa/archive-pr.sh`, `scripts/qa/archive-review.sh`, `scripts/qa/qa.test.sh`, `docs/quality/README.md`. `save-log.sh` and the workflows are unchanged.
+
+## Tradeoffs
+
+- A review whose commit has a run still in progress, or whose reads hit a rate limit, is not saved: exit 1, and it is tried again.
+- The second read of `review.md` costs two GitHub calls, and only when `save-log.sh` did not save.
+- Left: logs deleted by hand (if GitHub answers other than 410, that review is skipped on every run); a remote that hangs; two reviews of one commit in the same second; archives already on `qa-logs` without their run logs; a racing retry that adds its other files to a folder holding the same bytes (N4 b).
+
+## Blast Radius
+
+From the merge on, a review that saves nothing no longer ends `qa-log`'s archive step: it is skipped and tried again. A reviewer who runs `archive-review.sh` while a run on the commit is in progress, or under a rate limit, gets exit 1 with a line naming the run, and nothing is saved. Every archive now holds every run of its commit (up to 999), not the latest 20.
+
+## Verification
+
+- Red on `main`'s two scripts: 9 of the 10 new checks fail. The HTTP 410 check passes on `main`, which writes `log expired` for every failure.
+- Each new check undone alone (8 versions): each fails its own test.
+- Read only, #98, #100 and #101 (7 reviews):
+  - Plain run: 7 kept already, nothing saved.
+  - With the tree and `contents` reads hidden and saves going to a scratch bare repository: 7 saved, each with every run of its commit (9 to 12), none expired.
+- `qa.test.sh` ten times at this head: in progress, reported in the verification comment.
+- CI: in progress.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+2026-12-26T02:33:26.5350159Z   PR_NUMBER: 105
+2026-12-26T02:33:26.5350375Z   HEAD_SHA: e33564202c36f9f32a1a628282c2a1fc6c442d44
+2026-12-26T02:33:26.5350600Z ##[endgroup]
+2026-12-26T02:33:27.1618093Z Route: none needed (no product path changed).
+2026-12-26T02:33:27.1750854Z Post job cleanup.
+2026-12-26T02:33:27.2689528Z (node:2053) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:33:27.2690517Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:33:27.2691933Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-23d012f1a9c747f6fdc808d2cc2d58a3f7e6508c9d01962464940f097180c6e2, not saving cache.
+2026-12-26T02:33:27.2852801Z Post job cleanup.
+2026-12-26T02:33:27.3546699Z [command]/usr/bin/git version
+2026-12-26T02:33:27.3595138Z git version 2.56.1
+2026-12-26T02:33:27.3628270Z Temporarily overriding HOME='/home/runner/work/_temp/b4c689be-9e3e-4797-ac07-754c1c8915e6' before making global git config changes
+2026-12-26T02:33:27.3630265Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:27.3635307Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:27.3702791Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:27.3761949Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:27.4199732Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:27.4206101Z http.https://github.com/.extraheader
+2026-12-26T02:33:27.4207409Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T02:33:27.4281311Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:27.4861335Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:27.4928610Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:27.5473572Z Cleaning up orphan processes
+==> plan-scope/system.txt <==
+2026-12-26T02:33:17.2210000Z Job is waiting for a hosted runner to come online.
+2026-12-26T02:33:17.2210000Z Job is about to start running on the hosted runner: GitHub Actions 1000018241
+2026-12-26T02:33:17.2170000Z Requested labels: ubuntu-latest
+2026-12-26T02:33:17.2170000Z Job defined at: KaneNguyen03/poke-life/.github/workflows/pr-guards.yml@refs/pull/105/merge
+2026-12-26T02:33:17.2170000Z Waiting for a runner to pick up this job...
+2026-12-26T02:33:17.2120000Z Evaluating plan-scope.if
+2026-12-26T02:33:17.2120000Z Evaluating: (success() && ((github.event_name == 'pull_request')))
+2026-12-26T02:33:17.2120000Z Expanded: (true && ('pull_request' == 'pull_request'))
+2026-12-26T02:33:17.2120000Z Result: true
+==> 4_secret-scan.txt <==
+﻿2026-12-26T02:33:31.5942011Z Current runner version: '2.338.2'
+2026-12-26T02:33:31.5960622Z ##[group]Runner Image Provisioner
+2026-12-26T02:33:31.5961280Z Hosted Compute Agent
+2026-12-26T02:33:31.5961684Z Version: 20261207.648
+2026-12-26T02:33:31.5962225Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:33:31.5962742Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:33:31.5963257Z Worker ID: {42cc106d-ef6f-410d-ad50-b61c484721c3}
+2026-12-26T02:33:31.5963758Z Region: us-west-2
+2026-12-26T02:33:31.5964133Z Cloud: AWS
+2026-12-26T02:33:31.5964548Z ##[endgroup]
+2026-12-26T02:33:31.5965432Z ##[group]Operating System
+2026-12-26T02:33:31.5965866Z Ubuntu
+2026-12-26T02:33:31.5966241Z 26.04.1
+2026-12-26T02:33:31.5966605Z LTS
+2026-12-26T02:33:31.5966986Z ##[endgroup]
+2026-12-26T02:33:31.5967670Z ##[group]Runner Image
+2026-12-26T02:33:31.5968155Z Image: ubuntu-26.04
+2026-12-26T02:33:31.5968569Z Version: 20261214.36.1
+2026-12-26T02:33:31.5969530Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:33:31.5970608Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:33:31.5971281Z ##[endgroup]
+2026-12-26T02:33:31.5972052Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:33:31.5973787Z Contents: read
+2026-12-26T02:33:31.5974219Z Metadata: read
+2026-12-26T02:33:31.5974607Z ##[endgroup]
+2026-12-26T02:33:31.5976127Z Secret source: Actions
+2026-12-26T02:33:31.5976762Z Cache mode: write
+2026-12-26T02:33:31.5977637Z Prepare workflow directory
+2026-12-26T02:33:31.6346457Z Prepare all required actions
+2026-12-26T02:33:31.6400224Z Getting action download info
+2026-12-26T02:33:32.0163717Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+2026-12-26T02:33:33.0418152Z Complete job name: secret-scan
+2026-12-26T02:33:33.1191831Z ##[group]Run actions/checkout@v5
+2026-12-26T02:33:33.1193027Z with:
+2026-12-26T02:33:33.1193711Z   fetch-depth: 0
+2026-12-26T02:33:33.1194471Z   repository: KaneNguyen03/poke-life
+2026-12-26T02:33:33.1201425Z   token: ***
+2026-12-26T02:33:33.1202186Z   ssh-strict: true
+2026-12-26T02:33:33.1202947Z   ssh-user: git
+2026-12-26T02:33:33.1203699Z   persist-credentials: true
+2026-12-26T02:33:33.1204497Z   clean: true
+2026-12-26T02:33:33.1205288Z   sparse-checkout-cone-mode: true
+2026-12-26T02:33:33.1206205Z   fetch-tags: false
+2026-12-26T02:33:33.1206947Z   show-progress: true
+2026-12-26T02:33:33.1207874Z   lfs: false
+2026-12-26T02:33:33.1208585Z   submodules: false
+2026-12-26T02:33:33.1209622Z   set-safe-directory: true
+2026-12-26T02:33:33.1210488Z   allow-unsafe-pr-checkout: false
+2026-12-26T02:33:33.1211622Z env:
+2026-12-26T02:33:33.1214502Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:33.1217729Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:33.1218726Z ##[endgroup]
+2026-12-26T02:33:33.2042701Z Syncing repository: KaneNguyen03/poke-life
+2026-12-26T02:33:33.2045044Z ##[group]Getting Git version info
+2026-12-26T02:33:33.2046165Z Working directory is '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:33.2048313Z [command]/usr/bin/git version
+2026-12-26T02:33:33.2049244Z git version 2.56.1
+2026-12-26T02:33:33.2055807Z ##[endgroup]
+2026-12-26T02:33:33.2062338Z Temporarily overriding HOME='/home/runner/work/_temp/739c38f2-d78d-40ba-8688-43e7d3880f7e' before making global git config changes
+2026-12-26T02:33:33.2064934Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:33.2067599Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:33.2485815Z Deleting the contents of '/home/runner/work/poke-life/poke-life'
+2026-12-26T02:33:33.2489014Z ##[group]Initializing the repository
+2026-12-26T02:33:33.2491014Z [command]/usr/bin/git init /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:33.3046775Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T02:33:33.3049214Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T02:33:33.3050769Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T02:33:33.3052030Z hint: call:
+2026-12-26T02:33:33.3052717Z hint:
+2026-12-26T02:33:33.3053622Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T02:33:33.3054640Z hint:
+2026-12-26T02:33:33.3055811Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T02:33:33.3057454Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T02:33:33.3058810Z hint:
+2026-12-26T02:33:33.3059567Z hint: 	git branch -m <name>
+2026-12-26T02:33:33.3060354Z hint:
+2026-12-26T02:33:33.3061414Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T02:33:33.3079264Z Initialized empty Git repository in /home/runner/work/poke-life/poke-life/.git/
+2026-12-26T02:33:33.3089678Z [command]/usr/bin/git remote add origin https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:33.3156631Z ##[endgroup]
+2026-12-26T02:33:33.3158277Z ##[group]Disabling automatic garbage collection
+2026-12-26T02:33:33.3159631Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T02:33:33.3183760Z ##[endgroup]
+2026-12-26T02:33:33.3185174Z ##[group]Setting up auth
+2026-12-26T02:33:33.3188502Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:33.3211209Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:33.6488105Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:33.6511374Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:33.6693762Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:33.6719258Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:33.6893929Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T02:33:33.6915820Z ##[endgroup]
+2026-12-26T02:33:33.6916756Z ##[group]Fetching the repository
+2026-12-26T02:33:33.6923664Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71:refs/remotes/pull/105/merge
+2026-12-26T02:33:36.2162821Z From https://github.com/KaneNguyen03/poke-life
+2026-12-26T02:33:36.2163804Z  * [new branch]          KaneNguyen03-patch-1                     -> origin/KaneNguyen03-patch-1
+2026-12-26T02:33:36.2164597Z  * [new branch]          KaneNguyen03-patch-2                     -> origin/KaneNguyen03-patch-2
+2026-12-26T02:33:36.2165302Z  * [new branch]          KaneNguyen03/agents-dev-db               -> origin/KaneNguyen03/agents-dev-db
+2026-12-26T02:33:36.2165986Z  * [new branch]          KaneNguyen03/allure-ai-rows              -> origin/KaneNguyen03/allure-ai-rows
+2026-12-26T02:33:36.2166599Z  * [new branch]          KaneNguyen03/allure-chat-rows            -> origin/KaneNguyen03/allure-chat-rows
+2026-12-26T02:33:36.2167314Z  * [new branch]          KaneNguyen03/allure-codebox-reports      -> origin/KaneNguyen03/allure-codebox-reports
+2026-12-26T02:33:36.2168342Z  * [new branch]          KaneNguyen03/allure-feature-map          -> origin/KaneNguyen03/allure-feature-map
+2026-12-26T02:33:36.2169077Z  * [new branch]          KaneNguyen03/allure-reports              -> origin/KaneNguyen03/allure-reports
+2026-12-26T02:33:36.2170191Z  * [new branch]          KaneNguyen03/allure-steady               -> origin/KaneNguyen03/allure-steady
+2026-12-26T02:33:36.2171300Z  * [new branch]          KaneNguyen03/allure-vitest-reporter      -> origin/KaneNguyen03/allure-vitest-reporter
+2026-12-26T02:33:36.2172147Z  * [new branch]          KaneNguyen03/arch-coderabbit             -> origin/KaneNguyen03/arch-coderabbit
+2026-12-26T02:33:36.2173021Z  * [new branch]          KaneNguyen03/deps-audit-dec23            -> origin/KaneNguyen03/deps-audit-dec23
+2026-12-26T02:33:36.2173763Z  * [new branch]          KaneNguyen03/docs-before-14              -> origin/KaneNguyen03/docs-before-14
+2026-12-26T02:33:36.2174990Z  * [new branch]          KaneNguyen03/docs-before-16              -> origin/KaneNguyen03/docs-before-16
+2026-12-26T02:33:36.2175691Z  * [new branch]          KaneNguyen03/docs-cloudflare-pages       -> origin/KaneNguyen03/docs-cloudflare-pages
+2026-12-26T02:33:36.2176435Z  * [new branch]          KaneNguyen03/docs-design-track           -> origin/KaneNguyen03/docs-design-track
+2026-12-26T02:33:36.2177187Z  * [new branch]          KaneNguyen03/eval-results                -> origin/KaneNguyen03/eval-results
+2026-12-26T02:33:36.2178168Z  * [new branch]          KaneNguyen03/fix-api-order-read-races    -> origin/KaneNguyen03/fix-api-order-read-races
+2026-12-26T02:33:36.2178954Z  * [new branch]          KaneNguyen03/fix-db-isolation            -> origin/KaneNguyen03/fix-db-isolation
+2026-12-26T02:33:36.2179663Z  * [new branch]          KaneNguyen03/fix-deploy-findings         -> origin/KaneNguyen03/fix-deploy-findings
+2026-12-26T02:33:36.2180374Z  * [new branch]          KaneNguyen03/fix-lang-flash              -> origin/KaneNguyen03/fix-lang-flash
+2026-12-26T02:33:36.2181426Z  * [new branch]          KaneNguyen03/fix-ops-findings            -> origin/KaneNguyen03/fix-ops-findings
+2026-12-26T02:33:36.2182217Z  * [new branch]          KaneNguyen03/fix-repair-flake            -> origin/KaneNguyen03/fix-repair-flake
+2026-12-26T02:33:36.2183079Z  * [new branch]          KaneNguyen03/fix-shadows-probe           -> origin/KaneNguyen03/fix-shadows-probe
+2026-12-26T02:33:36.2183882Z  * [new branch]          KaneNguyen03/fix-suggest-followups       -> origin/KaneNguyen03/fix-suggest-followups
+2026-12-26T02:33:36.2184692Z  * [new branch]          KaneNguyen03/guard-exists-only-tests     -> origin/KaneNguyen03/guard-exists-only-tests
+2026-12-26T02:33:36.2185493Z  * [new branch]          KaneNguyen03/guard-notes                 -> origin/KaneNguyen03/guard-notes
+2026-12-26T02:33:36.2186205Z  * [new branch]          KaneNguyen03/harness-agent-guard         -> origin/KaneNguyen03/harness-agent-guard
+2026-12-26T02:33:36.2187071Z  * [new branch]          KaneNguyen03/harness-archive-faults      -> origin/KaneNguyen03/harness-archive-faults
+2026-12-26T02:33:36.2188173Z  * [new branch]          KaneNguyen03/harness-ci-guards           -> origin/KaneNguyen03/harness-ci-guards
+2026-12-26T02:33:36.2188745Z  * [new branch]          KaneNguyen03/harness-docs                -> origin/KaneNguyen03/harness-docs
+2026-12-26T02:33:36.2189322Z  * [new branch]          KaneNguyen03/harness-escaped-case        -> origin/KaneNguyen03/harness-escaped-case
+2026-12-26T02:33:36.2189853Z  * [new branch]          KaneNguyen03/harness-eval-pr5            -> origin/KaneNguyen03/harness-eval-pr5
+2026-12-26T02:33:36.2190356Z  * [new branch]          KaneNguyen03/harness-guard               -> origin/KaneNguyen03/harness-guard
+2026-12-26T02:33:36.2190867Z  * [new branch]          KaneNguyen03/harness-guard-env           -> origin/KaneNguyen03/harness-guard-env
+2026-12-26T02:33:36.2191420Z  * [new branch]          KaneNguyen03/harness-guards-config       -> origin/KaneNguyen03/harness-guards-config
+2026-12-26T02:33:36.2192000Z  * [new branch]          KaneNguyen03/harness-guards-followup     -> origin/KaneNguyen03/harness-guards-followup
+2026-12-26T02:33:36.2192572Z  * [new branch]          KaneNguyen03/harness-logguard-fixture    -> origin/KaneNguyen03/harness-logguard-fixture
+2026-12-26T02:33:36.2193223Z  * [new branch]          KaneNguyen03/harness-logs                -> origin/KaneNguyen03/harness-logs
+2026-12-26T02:33:36.2193764Z  * [new branch]          KaneNguyen03/harness-logs-followup       -> origin/KaneNguyen03/harness-logs-followup
+2026-12-26T02:33:36.2194348Z  * [new branch]          KaneNguyen03/harness-module-folders      -> origin/KaneNguyen03/harness-module-folders
+2026-12-26T02:33:36.2194929Z  * [new branch]          KaneNguyen03/harness-planted             -> origin/KaneNguyen03/harness-planted
+2026-12-26T02:33:36.2195649Z  * [new branch]          KaneNguyen03/harness-planted-authoring   -> origin/KaneNguyen03/harness-planted-authoring
+2026-12-26T02:33:36.2196357Z  * [new branch]          KaneNguyen03/harness-planted-deploy      -> origin/KaneNguyen03/harness-planted-deploy
+2026-12-26T02:33:36.2196941Z  * [new branch]          KaneNguyen03/harness-planted-e2e         -> origin/KaneNguyen03/harness-planted-e2e
+2026-12-26T02:33:36.2197844Z  * [new branch]          KaneNguyen03/harness-planted-lint        -> origin/KaneNguyen03/harness-planted-lint
+2026-12-26T02:33:36.2198519Z  * [new branch]          KaneNguyen03/harness-planted-ops         -> origin/KaneNguyen03/harness-planted-ops
+2026-12-26T02:33:36.2199123Z  * [new branch]          KaneNguyen03/harness-planted-suggest     -> origin/KaneNguyen03/harness-planted-suggest
+2026-12-26T02:33:36.2199702Z  * [new branch]          KaneNguyen03/harness-qa-log-race         -> origin/KaneNguyen03/harness-qa-log-race
+2026-12-26T02:33:36.2200280Z  * [new branch]          KaneNguyen03/harness-register            -> origin/KaneNguyen03/harness-register
+2026-12-26T02:33:36.2200830Z  * [new branch]          KaneNguyen03/harness-review-cases        -> origin/KaneNguyen03/harness-review-cases
+2026-12-26T02:33:36.2201550Z  * [new branch]          KaneNguyen03/harness-review-eval         -> origin/KaneNguyen03/harness-review-eval
+2026-12-26T02:33:36.2202125Z  * [new branch]          KaneNguyen03/harness-savelog-closed      -> origin/KaneNguyen03/harness-savelog-closed
+2026-12-26T02:33:36.2202798Z  * [new branch]          KaneNguyen03/harness-savelog-nocaller    -> origin/KaneNguyen03/harness-savelog-nocaller
+2026-12-26T02:33:36.2203368Z  * [new branch]          KaneNguyen03/harness-skills              -> origin/KaneNguyen03/harness-skills
+2026-12-26T02:33:36.2203903Z  * [new branch]          KaneNguyen03/lockfile-strict             -> origin/KaneNguyen03/lockfile-strict
+2026-12-26T02:33:36.2204450Z  * [new branch]          KaneNguyen03/module-boundaries           -> origin/KaneNguyen03/module-boundaries
+2026-12-26T02:33:36.2205007Z  * [new branch]          KaneNguyen03/plan-poke-life-mark         -> origin/KaneNguyen03/plan-poke-life-mark
+2026-12-26T02:33:36.2205565Z  * [new branch]          KaneNguyen03/plan-share-image            -> origin/KaneNguyen03/plan-share-image
+2026-12-26T02:33:36.2206169Z  * [new branch]          KaneNguyen03/planted-db-every-pr         -> origin/KaneNguyen03/planted-db-every-pr
+2026-12-26T02:33:36.2206743Z  * [new branch]          KaneNguyen03/planted-redefine-gate       -> origin/KaneNguyen03/planted-redefine-gate
+2026-12-26T02:33:36.2207307Z  * [new branch]          KaneNguyen03/pr1-skeleton-ci             -> origin/KaneNguyen03/pr1-skeleton-ci
+2026-12-26T02:33:36.2208103Z  * [new branch]          KaneNguyen03/pr10-bowl-builder-cart      -> origin/KaneNguyen03/pr10-bowl-builder-cart
+2026-12-26T02:33:36.2208688Z  * [new branch]          KaneNguyen03/pr11-checkout-pay-e2e       -> origin/KaneNguyen03/pr11-checkout-pay-e2e
+2026-12-26T02:33:36.2209505Z  * [new branch]          KaneNguyen03/pr12-orders                 -> origin/KaneNguyen03/pr12-orders
+2026-12-26T02:33:36.2210152Z  * [new branch]          KaneNguyen03/pr13-realtime               -> origin/KaneNguyen03/pr13-realtime
+2026-12-26T02:33:36.2210714Z  * [new branch]          KaneNguyen03/pr13a-design-system         -> origin/KaneNguyen03/pr13a-design-system
+2026-12-26T02:33:36.2211270Z  * [new branch]          KaneNguyen03/pr13b-photos                -> origin/KaneNguyen03/pr13b-photos
+2026-12-26T02:33:36.2211916Z  * [new branch]          KaneNguyen03/pr13c-menu-builder-cart     -> origin/KaneNguyen03/pr13c-menu-builder-cart
+2026-12-26T02:33:36.2212532Z  * [new branch]          KaneNguyen03/pr13d-checkout-orders       -> origin/KaneNguyen03/pr13d-checkout-orders
+2026-12-26T02:33:36.2213115Z  * [new branch]          KaneNguyen03/pr14-admin-orders           -> origin/KaneNguyen03/pr14-admin-orders
+2026-12-26T02:33:36.2213671Z  * [new branch]          KaneNguyen03/pr15-admin-catalog          -> origin/KaneNguyen03/pr15-admin-catalog
+2026-12-26T02:33:36.2214233Z  * [new branch]          KaneNguyen03/pr16-admin-stats            -> origin/KaneNguyen03/pr16-admin-stats
+2026-12-26T02:33:36.2214749Z  * [new branch]          KaneNguyen03/pr17-chat-api               -> origin/KaneNguyen03/pr17-chat-api
+2026-12-26T02:33:36.2215283Z  * [new branch]          KaneNguyen03/pr18-chat-ui                -> origin/KaneNguyen03/pr18-chat-ui
+2026-12-26T02:33:36.2215794Z  * [new branch]          KaneNguyen03/pr19-ai-api                 -> origin/KaneNguyen03/pr19-ai-api
+2026-12-26T02:33:36.2216334Z  * [new branch]          KaneNguyen03/pr2-domain                  -> origin/KaneNguyen03/pr2-domain
+2026-12-26T02:33:36.2216873Z  * [new branch]          KaneNguyen03/pr20-ai-panel               -> origin/KaneNguyen03/pr20-ai-panel
+2026-12-26T02:33:36.2217494Z  * [new branch]          KaneNguyen03/pr21a-deploy                -> origin/KaneNguyen03/pr21a-deploy
+2026-12-26T02:33:36.2218045Z  * [new branch]          KaneNguyen03/pr21b-ops                   -> origin/KaneNguyen03/pr21b-ops
+2026-12-26T02:33:36.2218557Z  * [new branch]          KaneNguyen03/pr21c-poke-life-mark        -> origin/KaneNguyen03/pr21c-poke-life-mark
+2026-12-26T02:33:36.2219156Z  * [new branch]          KaneNguyen03/pr21d-share-image           -> origin/KaneNguyen03/pr21d-share-image
+2026-12-26T02:33:36.2219723Z  * [new branch]          KaneNguyen03/pr3-schema-seed             -> origin/KaneNguyen03/pr3-schema-seed
+2026-12-26T02:33:36.2220238Z  * [new branch]          KaneNguyen03/pr4a-http-foundation        -> origin/KaneNguyen03/pr4a-http-foundation
+2026-12-26T02:33:36.2220780Z  * [new branch]          KaneNguyen03/pr4b-auth                   -> origin/KaneNguyen03/pr4b-auth
+2026-12-26T02:33:36.2221266Z  * [new branch]          KaneNguyen03/pr5-sandboxes               -> origin/KaneNguyen03/pr5-sandboxes
+2026-12-26T02:33:36.2221770Z  * [new branch]          KaneNguyen03/pr6-catalog-ready           -> origin/KaneNguyen03/pr6-catalog-ready
+2026-12-26T02:33:36.2222282Z  * [new branch]          KaneNguyen03/pr7-orders                  -> origin/KaneNguyen03/pr7-orders
+2026-12-26T02:33:36.2222845Z  * [new branch]          KaneNguyen03/pr8-simulated-payments-expiry -> origin/KaneNguyen03/pr8-simulated-payments-expiry
+2026-12-26T02:33:36.2223527Z  * [new branch]          KaneNguyen03/pr9a-web-shell              -> origin/KaneNguyen03/pr9a-web-shell
+2026-12-26T02:33:36.2224025Z  * [new branch]          KaneNguyen03/pr9b-menu                   -> origin/KaneNguyen03/pr9b-menu
+2026-12-26T02:33:36.2224544Z  * [new branch]          KaneNguyen03/qa-logs-text-only           -> origin/KaneNguyen03/qa-logs-text-only
+2026-12-26T02:33:36.2225107Z  * [new branch]          KaneNguyen03/qa-print-filter             -> origin/KaneNguyen03/qa-print-filter
+2026-12-26T02:33:36.2225631Z  * [new branch]          KaneNguyen03/review-verdict              -> origin/KaneNguyen03/review-verdict
+2026-12-26T02:33:36.2226200Z  * [new branch]          KaneNguyen03/suggest-early-press         -> origin/KaneNguyen03/suggest-early-press
+2026-12-26T02:33:36.2226771Z  * [new branch]          KaneNguyen03/v1-test-tags                -> origin/KaneNguyen03/v1-test-tags
+2026-12-26T02:33:36.2227268Z  * [new branch]          KaneNguyen03/v2-design                   -> origin/KaneNguyen03/v2-design
+2026-12-26T02:33:36.2236575Z  * [new branch]          main                                     -> origin/main
+2026-12-26T02:33:36.2237509Z  * [new branch]          qa-logs                                  -> origin/qa-logs
+2026-12-26T02:33:36.2238128Z  * [new branch]          quan                                     -> origin/quan
+2026-12-26T02:33:36.2238603Z  * [new tag]             v1-2024                                  -> v1-2024
+2026-12-26T02:33:36.2239145Z  * [new ref]             e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71 -> pull/105/merge
+2026-12-26T02:33:36.2240576Z ##[endgroup]
+2026-12-26T02:33:36.2241145Z ##[group]Determining the checkout info
+2026-12-26T02:33:36.2241691Z ##[endgroup]
+2026-12-26T02:33:36.2242093Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T02:33:36.2292171Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T02:33:36.2312357Z ##[group]Checking out the ref
+2026-12-26T02:33:36.2315582Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/105/merge
+2026-12-26T02:33:36.2967682Z Note: switching to 'refs/remotes/pull/105/merge'.
+2026-12-26T02:33:36.2967996Z 
+2026-12-26T02:33:36.2968315Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-26T02:33:36.2968798Z changes and commit them, and you can discard any commits you make in this
+2026-12-26T02:33:36.2969293Z state without impacting any branches by switching back to a branch.
+2026-12-26T02:33:36.2969510Z 
+2026-12-26T02:33:36.2969741Z If you want to create a new branch to retain commits you create, you may
+2026-12-26T02:33:36.2970207Z do so (now or later) by using -c with the switch command. Example:
+2026-12-26T02:33:36.2970493Z 
+2026-12-26T02:33:36.2970642Z   git switch -c <new-branch-name>
+2026-12-26T02:33:36.2970831Z 
+2026-12-26T02:33:36.2970949Z Or undo this operation with:
+2026-12-26T02:33:36.2971129Z 
+2026-12-26T02:33:36.2971240Z   git switch -
+2026-12-26T02:33:36.2971423Z 
+2026-12-26T02:33:36.2971875Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-26T02:33:36.2972142Z 
+2026-12-26T02:33:36.2972479Z HEAD is now at e8a14c2ea Merge e33564202c36f9f32a1a628282c2a1fc6c442d44 into d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:36.2981932Z ##[endgroup]
+2026-12-26T02:33:36.3031509Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T02:33:36.3049991Z e8a14c2ea87dfb0d859f6a1aaaf00fc6bb5b4e71
+2026-12-26T02:33:36.3208275Z ##[group]Run eval "$EXTRACT_GUARDS"
+2026-12-26T02:33:36.3208676Z [36;1meval "$EXTRACT_GUARDS"[0m
+2026-12-26T02:33:36.7000767Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:36.7001132Z env:
+2026-12-26T02:33:36.7001867Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:36.7002674Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:36.7002956Z ##[endgroup]
+2026-12-26T02:33:36.7209640Z guards: from the base commit d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:36.7245642Z ##[group]Run curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+2026-12-26T02:33:36.7246449Z [36;1mcurl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz[0m
+2026-12-26T02:33:36.7247108Z [36;1mecho "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -[0m
+2026-12-26T02:33:36.7247798Z [36;1mtar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks[0m
+2026-12-26T02:33:36.7275063Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:36.7275465Z env:
+2026-12-26T02:33:36.7276264Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:36.7277144Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:36.7277739Z ##[endgroup]
+2026-12-26T02:33:36.8857609Z /tmp/gitleaks.tgz: OK
+2026-12-26T02:33:36.9764362Z ##[group]Run bash /tmp/guards/scripts/guards/no-env-files.sh .
+2026-12-26T02:33:36.9764855Z [36;1mbash /tmp/guards/scripts/guards/no-env-files.sh .[0m
+2026-12-26T02:33:36.9792864Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:36.9793173Z env:
+2026-12-26T02:33:36.9793890Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:36.9794661Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:36.9794962Z ##[endgroup]
+2026-12-26T02:33:36.9873449Z no tracked env file
+2026-12-26T02:33:36.9921131Z ##[group]Run /tmp/gitleaks git . --no-banner --redact --verbose -c /tmp/guards/.gitleaks.toml --log-opts="$RANGE"
+2026-12-26T02:33:36.9921743Z [36;1m/tmp/gitleaks git . --no-banner --redact --verbose -c /tmp/guards/.gitleaks.toml --log-opts="$RANGE"[0m
+2026-12-26T02:33:36.9945077Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:33:36.9945359Z env:
+2026-12-26T02:33:36.9946094Z   EXTRACT_GUARDS: base="${BASE_SHA:-}"
+if git cat-file -e "$base:scripts/guards/extract-base.sh" 2>/dev/null; then
+  git show "$base:scripts/guards/extract-base.sh" | bash -s -- "$base" /tmp/guards HEAD
+else
+  bash scripts/guards/extract-base.sh "$base" /tmp/guards HEAD
+fi
+
+2026-12-26T02:33:36.9946913Z   BASE_SHA: d400753353e1f53827092049f161417d20893102
+2026-12-26T02:33:36.9947453Z   RANGE: d400753353e1f53827092049f161417d20893102..e33564202c36f9f32a1a628282c2a1fc6c442d44
+2026-12-26T02:33:36.9947881Z ##[endgroup]
+2026-12-26T02:33:37.3470925Z [90m2:33AM[0m [32mINF[0m [1m2 commits scanned.[0m
+2026-12-26T02:33:37.3471674Z [90m2:33AM[0m [32mINF[0m [1mscanned ~12332 bytes (12.33 KB) in 118ms[0m
+2026-12-26T02:33:37.3472060Z [90m2:33AM[0m [32mINF[0m [1mno leaks found[0m
+2026-12-26T02:33:37.3573632Z Post job cleanup.
+2026-12-26T02:33:37.4200700Z [command]/usr/bin/git version
+2026-12-26T02:33:37.4231200Z git version 2.56.1
+2026-12-26T02:33:37.4257593Z Temporarily overriding HOME='/home/runner/work/_temp/6d95d688-7de1-4079-9d05-fef582225060' before making global git config changes
+2026-12-26T02:33:37.4258647Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:33:37.4260804Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/poke-life/poke-life
+2026-12-26T02:33:37.4289979Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:33:37.4313422Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:33:37.4514218Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:33:37.4530667Z http.https://github.com/.extraheader
+2026-12-26T02:33:37.4537802Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T02:33:37.4569086Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:33:37.4781773Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:33:37.4803693Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:33:37.5096944Z Cleaning up orphan processes
+==> secret-scan/system.txt <==
+2026-12-26T02:33:16.9870000Z Evaluating secret-scan.if
+2026-12-26T02:33:16.9870000Z Evaluating: success()
+2026-12-26T02:33:16.9870000Z Result: true
+2026-12-26T02:33:16.9890000Z Requested labels: ubuntu-latest
+2026-12-26T02:33:16.9890000Z Job defined at: KaneNguyen03/poke-life/.github/workflows/pr-guards.yml@refs/pull/105/merge
+2026-12-26T02:33:16.9890000Z Waiting for a runner to pick up this job...
+2026-12-26T02:33:17.2150000Z Job is waiting for a hosted runner to come online.
+2026-12-26T02:33:17.2160000Z Job is about to start running on the hosted runner: GitHub Actions 1000018237
