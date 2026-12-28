@@ -51,8 +51,8 @@ Before `f57034a8` (#105, 27 December 2026), `archive-review.sh` read a run's log
 `gh run view --log`. The `gh` 2.45 on codebox, where reviewers archive, prints nothing with exit 0
 for a log zip of job files, and the script saved that as an empty `run-<id>.log`. On 28 December
 2026, 730 of the 1,673 run logs in review folders were empty, in 124 folders; 719 of them, in 122
-folders, were there when the first review of #105 counted them. An empty run log saved since then
-is a run whose log zip holds no file (a skipped run), and is right.
+folders, were there when the first review of #105 counted them. An empty run log saved since
+`f57034a8` is a run whose log zip holds no file (a skipped run), and is right.
 
 `scripts/qa/rebuild-run-logs.sh [--dry-run] (--all | <review folder> ...)` fills them. For each
 empty `run-<id>.log` it asks GitHub once, by what GitHub answers:
@@ -70,13 +70,32 @@ A folder's filled logs and its record, `pr/<n>/<sha7>/review-<UTC>.rebuild-<UTC>
 commit through `save-log.sh` with `QA_LOGS_FILL=pr/<n>/<sha7>`. That mode fills only a run log of 0
 bytes, adds only a new record beside a review folder that exists, and checks before the push that
 the commit changes nothing else. No other file of a review folder changes, and none is added. A
-rebuilt folder is found with `git ls-tree -r --name-only qa-logs | grep '\.rebuild-'`; its record
+rebuilt folder is found with
+`git ls-tree -r --name-only qa-logs | grep -E '^pr/[0-9]+/[0-9a-f]{7}/review-[0-9TZ]+\.rebuild-'`; its record
 says when it was rebuilt, from what, and why each log that is still empty could not be filled. A
 run recorded as expired, never had a log or withheld is never asked again; a folder with nothing
 left to ask is left as it is. A folder whose runs all failed is not saved, and a run that stops (a
 second rate-limit refusal, three failed requests in a row, a kill) leaves the folder it was reading
 untouched. Requests go one at a time, at least 1 s apart, and the run pauses until the reset rather
 than take the account's allowance to 2,000 or fewer; the header of the script has the rules.
+
+Its limits:
+
+- A run killed outright (SIGKILL) leaves its temporary folder: a bare clone of `qa-logs` (about
+  46 MB) and, when killed in a save, that save's checkout (about 440 MB). Remove it by hand.
+- A run re-run after its folder was saved stays empty: `pr/76/4153e81`, run 50539844264. Every
+  `--all` asks that folder's list again (one request) and exits 1 for it.
+- A log that holds the value of a token from the environment makes `save-log.sh` refuse the folder
+  without naming the file: the whole folder is not saved, and every run asks it again. Nothing is
+  published.
+- `--all` also takes a folder saved since #105 whose only empty log is a skipped run's, and commits
+  one `never had a log` record for it.
+- Two rebuilds at once are not safe: one can add a record that contradicts the other's fill. Run
+  one at a time.
+- A commit with more than 100 runs fails its folder: the list of runs is read as one page.
+- The rebuild reads `qa-logs` and the runs of the repository it names (`GITHUB_REPOSITORY`, else
+  `KaneNguyen03/poke-life`), while `save-log.sh` pushes to the checkout's `origin`: they must be
+  the same repository.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
