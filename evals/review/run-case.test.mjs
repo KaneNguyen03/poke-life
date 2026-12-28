@@ -107,7 +107,7 @@ echo "Error: connect ECONNREFUSED ${IPV4}:8443, then [${IPV6}]:8443, host ${HOST
 printf 'Independent QA review: %s was down\\n' "${HOST}" > "$base/out/review.md"
 case "\${STUB_MODE:-}" in
   unreadable) chmod 000 "$base/out/review.md" ;;
-  slow) : > "$STUB_MARK.started"; sleep 4 ;;
+  signal) : > "$STUB_MARK.started"; kill -TERM "$STUB_RUNNER"; sleep 4 ;;
 esac
 printf '{"type":"result","subtype":"%s","is_error":false,"total_cost_usd":0.5}\\n' "\${STUB_SUBTYPE:-success}"
 : > "\${STUB_MARK:-/dev/null}"
@@ -150,10 +150,6 @@ const leaks = (dir) =>
       return true;
     }
   });
-const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const waitFor = (file, ms) => {
-  for (let t = 0; t < ms && !existsSync(file); t += 100) pause(100);
-};
 
 test('a clean session: one case folder, every value and resolved address replaced, none printed', () => {
   const r = runCase();
@@ -203,17 +199,41 @@ test('S1: a step that fails after the session leaves nothing unredacted in the s
 });
 
 test('S1: a signal during the session leaves nothing unredacted in the store', () => {
-  const mark = join(scratch, 'slow-mark');
-  const r = runCase(
-    { STUB_MODE: 'slow', STUB_MARK: mark },
-    { timeout: 2000, killSignal: 'SIGTERM' },
+  const mark = join(scratch, 'signal-mark');
+  const store = join(scratch, `store-${++stores}`);
+  const limit = 120;
+  const r = spawnSync(
+    'sh',
+    [
+      '-c',
+      'STUB_RUNNER=$$; export STUB_RUNNER; exec "$0" "$@"',
+      join(tree, 'evals/review/run-case.sh'),
+      ID,
+      store,
+    ],
+    {
+      encoding: 'utf8',
+      env: env({ STUB_MODE: 'signal', STUB_MARK: mark }),
+      timeout: limit * 1000,
+      killSignal: 'SIGKILL',
+    },
   );
-  waitFor(mark, 15000);
-  pause(500);
-  assert.ok(existsSync(mark), 'the stub session never ended');
-  assert.notEqual(r.status, 0, r.stdout + r.stderr);
-  assert.deepEqual(leaks(r.store), []);
-  assert.deepEqual(existsSync(r.store) ? readdirSync(r.store) : [], []);
+  const out = `status ${r.status}, signal ${r.signal}\n${r.stdout}${r.stderr}`;
+  assert.ok(
+    existsSync(`${mark}.started`),
+    `the setup of run-case.sh did not start a stub session within ${limit} s: ${out}`,
+  );
+  assert.ok(
+    existsSync(mark),
+    `run-case.sh returned before the stub session ended: it did not wait for the session: ${out}`,
+  );
+  assert.equal(
+    r.status,
+    143,
+    `the signal did not end run-case.sh with 143 after the session: ${out}`,
+  );
+  assert.deepEqual(leaks(store), []);
+  assert.deepEqual(existsSync(store) ? readdirSync(store) : [], []);
 });
 
 test('a session out of turns, or one that exits non-zero, leaves exit.txt', () => {
