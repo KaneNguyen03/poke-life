@@ -800,8 +800,6 @@ printf '#!/bin/sh\necho 401\n' > "$t/stub2/run-list"
 printf '#!/bin/sh\ncase "$*" in *--log*) echo "log not found: 159692814938" >&2; exit 1 ;; *) printf "pr-guards run %%s: cancelled\\n  harness-change: cancelled\\n  pr-title: cancelled\\n" "$1" ;; esac\n' > "$t/stub2/run-view"
 logzip "${B}_actions_runs_401_logs" 2_pr-title.txt "$t/z/job" pr-title/system.txt "$t/z/sys"
 ok "$(stub2 "$here/archive-pr.sh" 16) $(grep -c '^archive-pr: 1 saved, 0 kept already, 0 withheld, 0 skipped$' "$t/out") $(git -C "$t/arch.git" show qa-logs:pr/16/1234567/review-20261205T010000Z/run-401.log | paste -sd '|')" "0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/system.txt <==|system" "S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped"
-# rebuild-run-logs.sh, against a stand-in gh that answers with headers (gh api -i) and a qa-logs of
-# review folders saved with empty run logs. A stand-in sleep records each pause instead of waiting.
 R="$t/rb"; mkdir -p "$R/bin" "$R/api" "$t/rbtmp"
 cat > "$R/bin/gh" <<'GH'
 #!/usr/bin/env bash
@@ -877,7 +875,6 @@ ok "$(rb "$t/rb.git" "$F2") $(grep -c "^$F2: nothing to rebuild (no run log is e
 logzip "$R/api/repos_o_r_actions_runs_15_logs" 0_job.txt "$R/z11"
 ok "$(rb "$t/rb.git" "$F1") $(git -C "$t/rb.git" diff --name-status "$tip" qa-logs | tr '\t' ' ' | grep -c '^M ') $(git -C "$t/rb.git" diff --name-only "$tip" qa-logs | grep -c "^$F1/run-15.log$") $(grep -cE 'actions/runs/(11|12|13|18)/logs' "$R/calls")" "1 1 1 0" "rebuild E2: a failed run is asked again by the next rebuild and filled once; a log filled already is never asked or filled again"
 
-# save-log.sh QA_LOGS_FILL: only an empty run log is filled, only a new record is added.
 tip="$(git -C "$t/rb.git" rev-parse qa-logs)"
 fillsave() { local src="$t/fs"; rm -rf "$src"; mkdir -p "$src/review-20261201T000000Z"; while [ $# -gt 1 ]; do mkdir -p "$src/$(dirname "$1")" && printf '%b' "$2" > "$src/$1"; shift 2; done; (cd "$repo" && QA_LOGS_FILL="${FILLAS:-pr/1/aaaaaaa}" QA_LOGS_REMOTE="$t/rb.git" "$here/save-log.sh" "$src" "pr/1/aaaaaaa" "qa-logs: fill" >"$t/out" 2>&1); echo "$? $(git -C "$t/rb.git" rev-parse qa-logs)"; }
 ok "$(fillsave review-20261201T000000Z/run-14.log "other bytes\n")" "1 $tip" "fill E1: a run log that is not empty is never overwritten: exit 1, nothing pushed"
