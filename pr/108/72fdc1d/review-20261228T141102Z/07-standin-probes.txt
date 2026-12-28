@@ -1,0 +1,131 @@
+---- A: one folder, every answer kind
+rc=1
+     | pr/20/2020202/review-20261210T000000Z:
+     |   - run 0201: failed: stand-in gh: no answer for repos/o/r/actions/runs/0201/logs; left empty, asked again by the next rebuild
+     |   - run 201: filled, 57 bytes
+     |   - run 202: failed: gh: Not Found (HTTP 404); left empty, asked again by the next rebuild
+     |   - run 203: expired: its log zip answered HTTP 410, GitHub no longer has it; left empty
+     |   - run 204: failed: gh: Bad Gateway (HTTP 502); left empty, asked again by the next rebuild
+     |   - run 205: filled, 40 bytes
+     |   - run 206: failed: the run is in_progress on 2020202; left empty, asked again by the next rebuild
+     |   - run 207: failed: the run is completed on 1111111; left empty, asked again by the next rebuild
+     |   - run 208: never had a log: its log zip holds no file (the run ended cancelled); left empty, as it should be
+     |   - run 209: filled, 19 bytes
+     |   - run 210: failed: GitHub lists no such run on 2020202; left empty, asked again by the next rebuild
+     |   saved: pr/20/2020202
+     |   commit: 5a3e1317ba2739e367be7d8193f13629ca1ba0ce
+     | rebuild-run-logs: 1 folders: 1 saved, 0 with nothing to rebuild, 0 failed, 0 not reached
+     | rebuild-run-logs: run logs: 3 filled (116 bytes), 1 expired, 1 never had a log, 0 withheld, 6 failed, 0 recorded already
+     | rebuild-run-logs: 11 requests to GitHub in 15 s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+     calls: api -i repos/o/r/actions/runs?head_sha=2020202000000000000000000000000000000000&per_page=100
+     calls: api -i repos/o/r/actions/runs/0201/logs
+     calls: api -i repos/o/r/actions/runs/201/logs
+     calls: api -i repos/o/r/actions/runs/202/logs
+     calls: api -i repos/o/r/actions/runs/203/logs
+     calls: api -i repos/o/r/actions/runs/204/logs
+     calls: api -i repos/o/r/actions/runs/205/logs
+     calls: api -i repos/o/r/actions/runs/208/logs
+     calls: api -i repos/o/r/actions/runs/209/logs
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+changed: A pr/20/2020202/review-20261210T000000Z.rebuild-20261228T114846Z.md|M pr/20/2020202/review-20261210T000000Z/run-201.log|M pr/20/2020202/review-20261210T000000Z/run-205.log|M pr/20/2020202/review-20261210T000000Z/run-209.log
+run-201.log: ==> 0_job.txt <==|job 201|==> job/1_step.txt <==|sys 201
+run-205.log: ==> 0_job.txt <==|latest attempt of 205
+run-209.log: ==> 0_job.txt <==|
+run-0201.log: 
+---- A2: run again
+rc=1
+     | pr/20/2020202/review-20261210T000000Z:
+     |   - run 0201: failed: stand-in gh: no answer for repos/o/r/actions/runs/0201/logs; left empty, asked again by the next rebuild
+     |   - run 202: filled, 29 bytes
+     |   - run 204: failed: gh: Bad Gateway (HTTP 502); left empty, asked again by the next rebuild
+     |   - run 206: failed: the run is in_progress on 2020202; left empty, asked again by the next rebuild
+     |   - run 207: failed: the run is completed on 1111111; left empty, asked again by the next rebuild
+     |   - run 210: failed: GitHub lists no such run on 2020202; left empty, asked again by the next rebuild
+     |   saved: pr/20/2020202
+     |   commit: aa8598c5bc6afba6ba0e7221b8433bd11a93acd4
+     | rebuild-run-logs: 1 folders: 1 saved, 0 with nothing to rebuild, 0 failed, 0 not reached
+     | rebuild-run-logs: run logs: 1 filled (29 bytes), 0 expired, 0 never had a log, 0 withheld, 5 failed, 2 recorded already
+     | rebuild-run-logs: 6 requests to GitHub in 8 s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+     calls: api -i repos/o/r/actions/runs?head_sha=2020202000000000000000000000000000000000&per_page=100
+     calls: api -i repos/o/r/actions/runs/0201/logs
+     calls: api -i repos/o/r/actions/runs/202/logs
+     calls: api -i repos/o/r/actions/runs/204/logs
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+changed since A: A pr/20/2020202/review-20261210T000000Z.rebuild-20261228T114902Z.md|M pr/20/2020202/review-20261210T000000Z/run-202.log
+---- B: 101 runs on the commit
+rc=1
+     | pr/21/2121212/review-20261211T000000Z: failed, GitHub's list of runs on 2121212 is not one page of at most 100 runs
+     | rebuild-run-logs: 1 folders: 0 saved, 0 with nothing to rebuild, 1 failed, 0 not reached
+     | rebuild-run-logs: run logs: 0 filled (0 bytes), 0 expired, 0 never had a log, 0 withheld, 0 failed, 0 recorded already
+     | rebuild-run-logs: 3 requests to GitHub in 1 s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+     calls: api -i repos/o/r/actions/runs?head_sha=2121212000000000000000000000000000000000&per_page=100
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+---- C: a 403 that is not a rate limit
+rc=1
+     | pr/22/2222222/review-20261212T000000Z:
+     |   - run 221: failed: gh: Resource not accessible by integration (HTTP 403); left empty, asked again by the next rebuild
+     |   not saved: every run asked failed
+     | rebuild-run-logs: 1 folders: 0 saved, 0 with nothing to rebuild, 1 failed, 0 not reached
+     | rebuild-run-logs: run logs: 0 filled (0 bytes), 0 expired, 0 never had a log, 0 withheld, 1 failed, 0 recorded already
+     | rebuild-run-logs: 4 requests to GitHub in 1 s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+     calls: api -i repos/o/r/actions/runs?head_sha=2222222000000000000000000000000000000000&per_page=100
+     calls: api -i repos/o/r/actions/runs/221/logs
+     calls: api rate_limit --jq "\(.resources.core.remaining) \(.resources.core.reset)"
+sleeps: 1 1 1
+---- F: odd folders
+rc=1
+     | pr/23/2323232/review-20261213T000000Z: failed, qa-logs holds no such review folder
+     | pr/24/2424242/review-20261214T000000Z: failed, its review.md does not name the reviewed commit
+     | rebuild-run-logs: 2 folders: 0 saved, 0 with nothing to rebuild, 2 failed, 0 not reached
+     | rebuild-run-logs: run logs: 0 filled (0 bytes), 0 expired, 0 never had a log, 0 withheld, 0 failed, 0 recorded already
+     | rebuild-run-logs: 0 requests to GitHub in 0 s, one at a time, at least 1 s apart; allowance at the start unread, lowest unread, at the end unread
+rc=2 rc=2 rc=2
+---- M: an empty run log with mode 100755
+rc=0
+100755 blob 397487c3ad484becd4e4e463110de0ab96f127f5	pr/26/2626262/review-20261216T000000Z/run-261.log
+---- K1: killed between the fetch and the save (in keep_log)
+run.sh: line 129: 1795206 Killed                  PATH="$R/bin:$PATH" RB="$R" TMPDIR="$t/rbtmp" GITHUB_REPOSITORY=o/r QA_LOGS_REMOTE="$remote" setsid -w "$here/rebuild-run-logs.sh" "$@" > "$t/out" 2>&1
+rc=137 tip unchanged: yes leftover tmp: 1
+rerun rc=0
+rebuild-run-logs: 5 requests to GitHub in 12 s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000
+A pr/27/2727272/review-20261217T000000Z.rebuild-20261228T114931Z.md|M pr/27/2727272/review-20261217T000000Z/run-271.log|M pr/27/2727272/review-20261217T000000Z/run-272.log
+---- K2: killed during the push, before the ref moves (pre-receive)
+run.sh: line 129: 1796708 Killed                  PATH="$R/bin:$PATH" RB="$R" TMPDIR="$t/rbtmp" GITHUB_REPOSITORY=o/r QA_LOGS_REMOTE="$remote" setsid -w "$here/rebuild-run-logs.sh" "$@" > "$t/out" 2>&1
+rc=137 tip unchanged: yes
+rerun rc=0
+rebuild-run-logs: 5 requests to GitHub in 7 s, one at a time, at least 1 s apart; allowance at the start 4000, lowest 4000, at the end 4000
+A pr/27/2727272/review-20261217T000000Z.rebuild-20261228T114952Z.md|M pr/27/2727272/review-20261217T000000Z/run-271.log|M pr/27/2727272/review-20261217T000000Z/run-272.log
+---- K3: killed during the push, after the ref moved (post-receive)
+run.sh: line 129: 1798235 Killed                  PATH="$R/bin:$PATH" RB="$R" TMPDIR="$t/rbtmp" GITHUB_REPOSITORY=o/r QA_LOGS_REMOTE="$remote" setsid -w "$here/rebuild-run-logs.sh" "$@" > "$t/out" 2>&1
+rc=137 tip moved: yes changed: A pr/27/2727272/review-20261217T000000Z.rebuild-20261228T115000Z.md|M pr/27/2727272/review-20261217T000000Z/run-271.log|M pr/27/2727272/review-20261217T000000Z/run-272.log
+rerun rc=0
+     | pr/27/2727272/review-20261217T000000Z: nothing to rebuild (no run log is empty)
+     | rebuild-run-logs: 1 folders: 0 saved, 1 with nothing to rebuild, 0 failed, 0 not reached
+     | rebuild-run-logs: run logs: 0 filled (0 bytes), 0 expired, 0 never had a log, 0 withheld, 0 failed, 0 recorded already
+     | rebuild-run-logs: 0 requests to GitHub in 0 s, one at a time, at least 1 s apart; allowance at the start unread, lowest unread, at the end unread
+unchanged by rerun: yes
+---- R1: the push loses a race to a save of another folder
+rc=0
+     |   - run 271: filled, 26 bytes
+     |   - run 272: filled, 26 bytes
+     |   save-log: push rejected (attempt 1): remote: hooks/pre-receive: 5: cannot create <tmp>/c/pr/99/9999999/fix-1.md: Directory nonexistent         remote: ! [rejected] qa-logs -> qa-logs (fetch first)         To <tmp>/R1.git  ! [remote rejected] 87c1e5345cea540ce486caf959cb3f93fc85890e -> qa-logs (pre-receive ho
+     |   save-log: trying again in 0.414 s (window 2.000 s)
+     |   saved: pr/27/2727272
+qa-logs: rebuild the empty run logs of pr/27/2727272/review-20261217T000000Z
+A pr/27/2727272/review-20261217T000000Z.rebuild-20261228T115008Z.md|M pr/27/2727272/review-20261217T000000Z/run-271.log|M pr/27/2727272/review-20261217T000000Z/run-272.log
+---- R2: the push loses a race to a save that filled the same run log with other bytes
+rc=0
+     |   - run 271: filled, 26 bytes
+     |   - run 272: filled, 26 bytes
+     |   save-log: push rejected (attempt 1): remote: fatal: not a git repository: '.'         remote: ! [rejected] qa-logs -> qa-logs (fetch first)         To <tmp>/R2.git  ! [remote rejected] 0d240a1619080a4d1637e2b17f4a75a09ca890b3 -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<tmp>/R2
+     |   save-log: trying again in 0.986 s (window 2.000 s)
+     |   saved: pr/27/2727272
+     | rebuild-run-logs: 1 folders: 1 saved, 0 with nothing to rebuild, 0 failed, 0 not reached
+run-271.log now: ==> 0_job.txt <==
+log 271
+qa-logs: rebuild the empty run logs of pr/27/2727272/review-20261217T000000Z
+probe done

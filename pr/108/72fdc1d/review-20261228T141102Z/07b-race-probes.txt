@@ -1,0 +1,21 @@
+---- R1: the push loses a race to a save of another folder
+rc=0
+     |   - run 271: filled, 26 bytes
+     |   - run 272: filled, 26 bytes
+     |   save-log: push rejected (attempt 1): remote: ! [rejected] qa-logs -> qa-logs (fetch first)         To <tmp>/R1.git  ! [remote rejected] b276e62c156c1c6ff6882defadc8ea302b769382 -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<tmp>/R1.git'
+     |   save-log: trying again in 0.094 s (window 2.000 s)
+     |   saved: pr/27/2727272
+qa-logs: rebuild the empty run logs of pr/27/2727272/review-20261217T000000Z|other
+A pr/27/2727272/review-20261217T000000Z.rebuild-20261228T115040Z.md|M pr/27/2727272/review-20261217T000000Z/run-271.log|M pr/27/2727272/review-20261217T000000Z/run-272.log|A pr/99/9999999/fix-1.md
+---- R2: the push loses a race to a save that filled the same run log with other bytes
+rc=1
+     |   - run 271: filled, 26 bytes
+     |   - run 272: filled, 26 bytes
+     |   save-log: push rejected (attempt 1): remote: ! [rejected] qa-logs -> qa-logs (fetch first)         To <tmp>/R2.git  ! [remote rejected] 46f1394b2dc7cbc714de6a1b0091af23e9ca8eee -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<tmp>/R2.git'
+     |   save-log: trying again in 1.544 s (window 2.000 s)
+     |   save-log: pr/27/2727272/review-20261217T000000Z/run-271.log in qa-logs is not an empty run log; logs are never overwritten, nothing was saved
+     |   not saved (save-log.sh exit 1); every run of this folder is asked again by the next rebuild
+     | rebuild-run-logs: 1 folders: 0 saved, 0 with nothing to rebuild, 1 failed, 0 not reached
+run-271.log now: other bytes\n
+other
+probe done

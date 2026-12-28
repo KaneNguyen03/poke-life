@@ -1,0 +1,108 @@
+{
+  "commit": "72fdc1d912c467aea4161325c968e5e00e9e8011",
+  "verdict": "pass with conditions",
+  "checklist": {
+    "scope": {
+      "result": "pass",
+      "evidence": "6 files under scripts/qa/ and docs/quality/README.md; plan-scope --pr 108: Route: none needed, exit 0; pr-title ok; harness-change lists the 5 scripts/qa files; guards self-test 14/14"
+    },
+    "tests_added": {
+      "result": "fail",
+      "evidence": "38 new checks, but the head_sha, completed and 100-run guards of rebuild-run-logs.sh:182,192 have none: mutants m03, m04, m05 leave all 438 checks green (S1)"
+    },
+    "failing_first": {
+      "result": "pass",
+      "evidence": "the author's check-mutants.md shows each of the 38 new checks red under at least one of 39 wrong changes; my m02, m06, m10, m12, m15, m18, m19 turn 1 to 22 of them red"
+    },
+    "no_comments": {
+      "result": "pass",
+      "evidence": "the only added # lines are the header comments of rebuild-run-logs.sh, run-log.sh and save-log.sh"
+    },
+    "no_secrets": {
+      "result": "pass",
+      "evidence": "gitleaks git --log-opts=origin/main..72fdc1d: 3 commits, no leaks; no .env tracked"
+    },
+    "live_scenario": {
+      "result": "pass",
+      "evidence": "15 live folders rebuilt into a scratch bare copy of qa-logs: 37 filled, 12 never had a log, 1 failed, 72 requests; only 0-byte run logs changed and 14 records added; second pass 3 requests, no commit; stand-in, kill and race probes as in the review"
+    },
+    "regression_case": {
+      "result": "n/a",
+      "evidence": "plan-scope prints Route: none needed; not the fix route"
+    }
+  },
+  "findings": [
+    {
+      "severity": "Should-fix",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 192,
+      "evidence": "mutants m03 (no head_sha check), m04 (no completed check) and m05 (.total_count <= 1000, line 182) each leave qa.test.sh green; the stand-in runs() writes every run completed on the folder's commit (qa.test.sh:830)"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/save-log.sh",
+      "line": 274,
+      "evidence": "m07, m09, m11, m13, m14, m16, m17 survive the suite; each fails safe (pre-push tree check, an extra wait, a sooner stop)"
+    },
+    {
+      "severity": "Note",
+      "file": "docs/quality/README.md",
+      "line": 54,
+      "evidence": "'An empty run log saved since then ... is right': pr/105/e335642/review-20261226T113119Z, saved after the first #105 review by the old script, held 9 logs that GitHub still had"
+    },
+    {
+      "severity": "Note",
+      "file": "docs/quality/README.md",
+      "line": 73,
+      "evidence": "git ls-tree -r --name-only qa-logs | grep '\\.rebuild-' lists 123 files under pr/108/bb64272/build-20261228T092619Z/records/"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 260,
+      "evidence": "body: about 1.5 min per folder against about 1.5 h for 123 folders; about 990 requests against about 897 for one --all pass (72 for my 15 folders)"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/run-log.sh",
+      "line": 20,
+      "evidence": "A/B on 9 stand-in answers: only the cut zip's Python traceback line differs (line 3 against line 7); same message, exit, requests and tree"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 49,
+      "evidence": "limit: SIGKILL leaves the mktemp folder (probe K1: leftover tmp 1)"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 193,
+      "evidence": "limit: pr/76/4153e81 run 50539844264, re-run after the save, stays empty and every --all exits 1"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 229,
+      "evidence": "limit: a token-value refusal (save-log exit 3, no File: line) leaves the folder unsaved and asked again on every run"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 58,
+      "evidence": "--all also takes folders saved since #105 with a skipped run (pr/105/a6258c1): one record commit each"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 34,
+      "evidence": "CodeRabbit review 6529644275: destination from origin (save-log.sh:129) against the fixed repo here; two rebuilds at once; floor boundary at line 81; debt check on the 100-run page"
+    },
+    {
+      "severity": "Note",
+      "file": "scripts/qa/rebuild-run-logs.sh",
+      "line": 103,
+      "evidence": "x-ratelimit-remaining 4973 against GET /rate_limit 4983 a second later; the lowest figure mixes them, on the safe side"
+    }
+  ]
+}
