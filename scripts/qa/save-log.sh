@@ -40,7 +40,8 @@
 # before the push is not what the scan read; a file holds the value of a token from the environment;
 # or a single-file source is not text.
 # QA_LOGS_REMOTE overrides the remote URL (the self-test pushes to a local bare repository).
-# QA_LOGS_REPLACE=<path> lets qa-log.md or evals/review/trend.md, regenerated, replace itself; nothing else is replaced.
+# QA_LOGS_REPLACE=<path> lets qa-log.md or evals/review/trend.md, regenerated, replace itself; nothing else is
+# replaced, but a run log of 0 bytes filled once by QA_LOGS_FILL.
 # QA_LOGS_FILL=pr/<n>/<sha7>, with the same <path-in-qa-logs>, fills run logs that are empty in that
 # folder's reviews and adds rebuild records beside them (rebuild-run-logs.sh): the source holds only
 # review-<UTC>/run-<id>.log files, each of them a file of 0 bytes in qa-logs (or the same bytes

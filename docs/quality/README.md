@@ -19,6 +19,7 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | `ci/<YYYY-MM-DD>/<workflow>-<run-id>-<attempt>-<sha7>/` | One attempt of one run of a workflow that runs tests (`CI`, `docs`, `agent-guard`, `pr-guards`, `planted-defects`, `defect-register`, `qa-scripts`): `meta.json` (commit, event, PRs, job conclusions), the reports its jobs uploaded (JUnit XML, `coverage-summary.json`, planted-defect `results.*`), `summary.md`, `failed-jobs.log` when a job failed, and `dropped.txt` recording each uploaded file not kept (name, size, sha256, link to its artifact). A re-run is a new attempt and gets its own folder | `.github/workflows/test-logs.yml` after every run of those workflows, through `scripts/qa/archive-ci-run.sh <run-id> <attempt>` |
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
 | `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
+| `pr/<n>/<sha7>/review-<UTC>.rebuild-<UTC>.md` | The record of one rebuild of that review's empty run logs: when, by which commit of the script, from what, and one line per run asked ([Run logs saved empty](#run-logs-saved-empty)) | `scripts/qa/rebuild-run-logs.sh`, in the same commit as the logs it fills |
 | `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
 | `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)). `evals/review/<UTC>/` holds one review-eval run: one folder per case (prompt, transcript, review, cost) and the run's scored `results.json` | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
@@ -41,7 +42,41 @@ has 1000 runs or more, it saves nothing and ends with exit 1, or with gh's own s
 details cannot be read; a run whose zip GitHub no longer has (HTTP 410) is saved as `log expired`.
 Then it runs `save-log.sh`. When that ends with exit 1, or with exit 0 and no `saved:` line,
 `archive-review.sh` reads `review.md` at the tip again: a folder that now holds this review prints
-the `url:` line, exit 0; otherwise it exits 1.
+the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads each run's log through
+`scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
+
+### Run logs saved empty
+
+Before `f57034a8` (#105, 27 December 2026), `archive-review.sh` read a run's log with
+`gh run view --log`. The `gh` 2.45 on codebox, where reviewers archive, prints nothing with exit 0
+for a log zip of job files, and the script saved that as an empty `run-<id>.log`. On 28 December
+2026, 730 of the 1,673 run logs in review folders were empty, in 124 folders; 719 of them, in 122
+folders, were there when the first review of #105 counted them. An empty run log saved since then
+is a run whose log zip holds no file (a skipped run), and is right.
+
+`scripts/qa/rebuild-run-logs.sh [--dry-run] (--all | <review folder> ...)` fills them. For each
+empty `run-<id>.log` it asks GitHub once, by what GitHub answers:
+
+- **filled**: the log zip holds files. The log is read, made text and masked by `run-log.sh` as
+  `archive-review.sh` reads one today, and scanned by `save-log.sh` as any log.
+- **expired**: the log zip answers HTTP 410; GitHub keeps a log for 90 days. It stays empty.
+- **never had a log**: the zip holds no file. It stays empty, which is right.
+- **withheld**: the secret scan flags it. It stays empty.
+- **failed**, with why: GitHub lists no such run on the reviewed commit, the run is not completed
+  or was re-run after the folder was saved (its log is not the one the folder missed), or its log
+  cannot be read. It stays empty, and the next rebuild asks again.
+
+A folder's filled logs and its record, `pr/<n>/<sha7>/review-<UTC>.rebuild-<UTC>.md`, land in one
+commit through `save-log.sh` with `QA_LOGS_FILL=pr/<n>/<sha7>`. That mode fills only a run log of 0
+bytes, adds only a new record beside a review folder that exists, and checks before the push that
+the commit changes nothing else. No other file of a review folder changes, and none is added. A
+rebuilt folder is found with `git ls-tree -r --name-only qa-logs | grep '\.rebuild-'`; its record
+says when it was rebuilt, from what, and why each log that is still empty could not be filled. A
+run recorded as expired, never had a log or withheld is never asked again; a folder with nothing
+left to ask is left as it is. A folder whose runs all failed is not saved, and a run that stops (a
+second rate-limit refusal, three failed requests in a row, a kill) leaves the folder it was reading
+untouched. Requests go one at a time, at least 1 s apart, and the run pauses until the reset rather
+than take the account's allowance to 2,000 or fewer; the header of the script has the rules.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
@@ -51,13 +86,14 @@ name, size and sha256 (below). Its exit codes:
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived; after `nothing changed`, skipped unless `qa-logs` holds this review |
 | 1 | Try again later or fix the call: `QA_LOGS_RACE_MS` is not three whole numbers of at most nine digits without leading zeros, one space apart, gitleaks, `iconv`, `node` or `timeout` is not installed, `not-text-exit` cannot be read, a file cannot be read or copied for the scan, a file cannot be checked for text, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, a scan copy of a file cannot be made, the folder exists already with other content, the push failed for a reason other than a race, a push lost a race and no retry landed within 240 s, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge, unless `qa-logs` then holds this review (archived) |
-| 2 | A path outside the layout, a folder given as `evals/review/trend.md`, or `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself | skipped |
+| 2 | A path outside the layout, a folder given as `evals/review/trend.md`, `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself, or `QA_LOGS_FILL` on anything but the `pr/<n>/<sha7>` path given, or with a file that is not a run log or a record | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
 A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
 A refusal prints each finding's rule, file and line from the scan's report, and nothing of the
 line, so a refused secret never reaches a public Actions log. Only `qa-log.md` and `evals/review/trend.md` are ever
-replaced, each by itself (`QA_LOGS_REPLACE=qa-log.md`, `QA_LOGS_REPLACE=evals/review/trend.md`). Two saves at once both land
+replaced, each by itself (`QA_LOGS_REPLACE=qa-log.md`, `QA_LOGS_REPLACE=evals/review/trend.md`), and a run log of 0 bytes
+is filled once (`QA_LOGS_FILL`, above; a fill that is not text is exit 3, and one whose run log is not empty or whose record exists is exit 1). Two saves at once both land
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
 
