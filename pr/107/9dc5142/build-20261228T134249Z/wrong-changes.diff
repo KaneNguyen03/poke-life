@@ -1,0 +1,129 @@
+== doubled
+222c222
+< deadline=$(($(date +%s%3N) + race_limit)) lost=0
+---
+> deadline=$(($(date +%s%3N) + race_limit * 2)) lost=0
+== halved
+222c222
+< deadline=$(($(date +%s%3N) + race_limit)) lost=0
+---
+> deadline=$(($(date +%s%3N) + race_limit / 2)) lost=0
+== ignored-after-first-retry
+226c226
+<     if [ "$left" -le 0 ]; then
+---
+>     if [ "$left" -le 0 ] && [ "$attempt" = 2 ]; then
+== late-1s
+226c226
+<     if [ "$left" -le 0 ]; then
+---
+>     if [ "$left" -le -1000 ]; then
+== message-count
+227c227
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+---
+>       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $attempt; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+== message-words
+227c227
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+---
+>       echo "save-log: gave up after $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+== no-message
+227d226
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+== nodeadline-uncapped
+226,229d225
+<     if [ "$left" -le 0 ]; then
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+<       exit 1
+<     fi
+231d226
+<     [ "$pause" -le "$left" ] || pause=$left
+== nodeadline
+226,229d225
+<     if [ "$left" -le 0 ]; then
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+<       exit 1
+<     fi
+== one-try
+226c226
+<     if [ "$left" -le 0 ]; then
+---
+>     if [ "$left" -le 0 ] || [ "$attempt" -ge 2 ]; then
+== reset-each-try
+225c225
+<     left=$((deadline - $(date +%s%3N)))
+---
+>     deadline=$(($(date +%s%3N) + race_limit)); left=$((deadline - $(date +%s%3N)))
+== strict-lt
+226c226
+<     if [ "$left" -le 0 ]; then
+---
+>     if [ "$left" -lt 0 ]; then
+== two-tries
+226c226
+<     if [ "$left" -le 0 ]; then
+---
+>     if [ "$left" -le 0 ] || [ "$attempt" -ge 3 ]; then
+== uncapped
+231d230
+<     [ "$pause" -le "$left" ] || pause=$left
+== w-both-never
+222c222
+< deadline=$(($(date +%s%3N) + race_limit)) lost=0
+---
+> deadline=$(($((${EPOCHREALTIME/./} / 1000)) + race_limit)) lost=0
+225,229c225
+<     left=$((deadline - $(date +%s%3N)))
+<     if [ "$left" -le 0 ]; then
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+<       exit 1
+<     fi
+---
+>     left=$((deadline - $((${EPOCHREALTIME/./} / 1000))))
+231d226
+<     [ "$pause" -le "$left" ] || pause=$left
+234c229
+<     sleep "$pause"
+---
+>     /usr/bin/sleep "$pause"
+== w-epoch-one-try
+222c222
+< deadline=$(($(date +%s%3N) + race_limit)) lost=0
+---
+> deadline=$(($((${EPOCHREALTIME/./} / 1000)) + race_limit)) lost=0
+225,226c225,226
+<     left=$((deadline - $(date +%s%3N)))
+<     if [ "$left" -le 0 ]; then
+---
+>     left=$((deadline - $((${EPOCHREALTIME/./} / 1000))))
+>     if [ "$left" -le 0 ] || [ "$attempt" -ge 2 ]; then
+== w-epoch-reset
+225c225
+<     left=$((deadline - $(date +%s%3N)))
+---
+>     deadline=$((${EPOCHREALTIME/./} / 1000 + race_limit)); left=$((deadline - ${EPOCHREALTIME/./} / 1000))
+== w-epoch
+222c222
+< deadline=$(($(date +%s%3N) + race_limit)) lost=0
+---
+> deadline=$(($((${EPOCHREALTIME/./} / 1000)) + race_limit)) lost=0
+225c225
+<     left=$((deadline - $(date +%s%3N)))
+---
+>     left=$((deadline - $((${EPOCHREALTIME/./} / 1000))))
+== w-realsleep-nodeadline
+226,229d225
+<     if [ "$left" -le 0 ]; then
+<       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+<       exit 1
+<     fi
+234c230
+<     sleep "$pause"
+---
+>     /usr/bin/sleep "$pause"
+== w-realsleep
+234c234
+<     sleep "$pause"
+---
+>     /usr/bin/sleep "$pause"
