@@ -1,0 +1,24 @@
+label=mut-T9 kind=file tree=mut mutant=T9-signal-before-start-mark standin=-
+gate load=9.10 waited=285s at 2026-12-28T00:40:33Z
+applied T9-signal-before-start-mark
+diff --git a/evals/review/run-case.test.mjs b/evals/review/run-case.test.mjs
+index b88fb003c..9958471a9 100644
+--- a/evals/review/run-case.test.mjs
++++ b/evals/review/run-case.test.mjs
+@@ -107,7 +107,7 @@ echo "Error: connect ECONNREFUSED ${IPV4}:8443, then [${IPV6}]:8443, host ${HOST
+ printf 'Independent QA review: %s was down\\n' "${HOST}" > "$base/out/review.md"
+ case "\${STUB_MODE:-}" in
+   unreadable) chmod 000 "$base/out/review.md" ;;
+-  signal) : > "$STUB_MARK.started"; kill -TERM "$STUB_RUNNER"; sleep 4 ;;
++  signal) kill -TERM "$STUB_RUNNER"; : > "$STUB_MARK.started"; sleep 4 ;;
+ esac
+ printf '{"type":"result","subtype":"%s","is_error":false,"total_cost_usd":0.5}\\n' "\${STUB_SUBTYPE:-success}"
+ : > "\${STUB_MARK:-/dev/null}"
+ok   a clean session: one case folder, every value and resolved address replaced, none printed
+ok   S1: a step that fails after the session leaves nothing unredacted in the store
+ok   S1: a signal during the session leaves nothing unredacted in the store
+ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+<scratch>/rt/mut-T9.ZdUrTA/run-case-test-bqksHT
+run-case: 6/6 passed

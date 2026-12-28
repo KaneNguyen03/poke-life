@@ -1,0 +1,30 @@
+label=mut-T10 kind=file tree=mut mutant=T10-pid-of-sh-not-runner standin=-
+gate load=8.62 waited=0s at 2026-12-28T00:40:45Z
+applied T10-pid-of-sh-not-runner
+diff --git a/evals/review/run-case.test.mjs b/evals/review/run-case.test.mjs
+index b88fb003c..24c5e9210 100644
+--- a/evals/review/run-case.test.mjs
++++ b/evals/review/run-case.test.mjs
+@@ -206,7 +206,7 @@ test('S1: a signal during the session leaves nothing unredacted in the store', (
+     'sh',
+     [
+       '-c',
+-      'STUB_RUNNER=$$; export STUB_RUNNER; exec "$0" "$@"',
++      'STUB_RUNNER=$$; export STUB_RUNNER; "$0" "$@"',
+       join(tree, 'evals/review/run-case.sh'),
+       ID,
+       store,
+ok   a clean session: one case folder, every value and resolved address replaced, none printed
+ok   S1: a step that fails after the session leaves nothing unredacted in the store
+FAIL S1: a signal during the session leaves nothing unredacted in the store
+     the signal did not end run-case.sh with 143 after the session: status null, signal SIGTERM
+     done rv-fixture in 5 s, cost 0.5, ok -> <scratch>/rt/mut-T10.JaRf2e/run-case-test-uRGzrn/store-3/rv-fixture
+     
+     
+     null !== 143
+     
+ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+<scratch>/rt/mut-T10.JaRf2e/run-case-test-uRGzrn
+run-case: 5/6 passed

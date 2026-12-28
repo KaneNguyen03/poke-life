@@ -1,0 +1,38 @@
+label=mut-A6 kind=file tree=mut mutant=A6-store-then-143 standin=-
+gate load=14.00 waited=360s at 2026-12-28T00:14:57Z
+applied A6-store-then-143
+diff --git a/evals/review/run-case.sh b/evals/review/run-case.sh
+index 0edcf9beb..649313804 100755
+--- a/evals/review/run-case.sh
++++ b/evals/review/run-case.sh
+@@ -22,7 +22,7 @@ if [ -n "${ANTHROPIC_BASE_URL:-}" ] && [ -z "${addresses// /}" ]; then
+ fi
+ base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+ trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+-trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
++trap 'exit 129' HUP; trap 'exit 130' INT; trap 'got_term=1' TERM
+ work="$base/repo"
+ mkdir -p "$base/out" "$base/home" "$base/cfg/skills/review-pr" "$base/tools"
+ git clone -q "$repo" "$work"
+@@ -125,4 +125,5 @@ part="$(mktemp -d "$store/.$id.XXXXXX")"
+ cp -R "$stage/." "$part/"
+ mv -T "$part" "$dest"
+ part=""
++[ -z "${got_term:-}" ] || exit 143
+ echo "done $id in $(cat "$dest/seconds.txt") s, cost $(cat "$dest/cost.txt"), $([ -e "$dest/exit.txt" ] && echo "failed: $(cat "$dest/exit.txt")" || echo ok) -> $dest"
+ok   a clean session: one case folder, every value and resolved address replaced, none printed
+ok   S1: a step that fails after the session leaves nothing unredacted in the store
+FAIL S1: a signal during the session leaves nothing unredacted in the store
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+     + [
+     +   'rv-fixture'
+     + ]
+     - []
+     
+ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+<scratch>/rt/mut-A6.7cQsWK/run-case-test-WAOLHh
+run-case: 5/6 passed

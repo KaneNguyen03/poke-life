@@ -1,0 +1,5 @@
+#!/bin/sh
+tag="${STUB_MODE:--}${STUB_SUBTYPE:+/$STUB_SUBTYPE}${STUB_EXIT:+/x$STUB_EXIT}"
+if [ -n "${STANDIN_LOG:-}" ]; then printf '%s %s %s %s\n' "$(date +%s.%N)" "$tag" "$1" "$2" >> "$STANDIN_LOG"; fi
+case "${STUB_MODE:-}" in signal|slow) sleep "${STANDIN_DELAY:-0}" ;; esac
+exec /usr/bin/git "$@"

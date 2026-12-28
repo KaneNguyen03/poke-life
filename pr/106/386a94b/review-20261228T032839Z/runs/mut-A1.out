@@ -1,0 +1,58 @@
+label=mut-A1 kind=file tree=mut mutant=A1-store-holds-session standin=-
+gate load=15.49 waited=360s at 2026-12-27T23:41:59Z
+applied A1-store-holds-session
+diff --git a/evals/review/run-case.sh b/evals/review/run-case.sh
+index 0edcf9beb..3e90fa180 100755
+--- a/evals/review/run-case.sh
++++ b/evals/review/run-case.sh
+@@ -59,6 +59,7 @@ jq -n --arg case "$id" --arg base "$from" --arg head "$head" --arg pr "$(git -C
+     prompt: $prompt, case_files: $case_files, model: $model, image: $image, claude: $claude, started: $started,
+     probe: ($probe != "")}' > "$stage/meta.json"
+ start=$(date +%s)
++mkdir -p "$dest"
+ "$repo/scripts/docker.sh" run --rm -i --user "$(id -u):$(id -g)" \
+   -v "$base:/eval" -v "$claude_bin:/usr/local/bin/claude:ro" -w /eval/repo \
+   -e HOME=/eval/home -e CLAUDE_CONFIG_DIR=/eval/cfg -e LANG=C.UTF-8 -e TERM=dumb \
+@@ -67,7 +68,7 @@ start=$(date +%s)
+   "$IMAGE" timeout --kill-after=30 "$secs" claude -p "$prompt" --model "$model" \
+   --max-turns "$turns" --output-format stream-json --verbose --dangerously-skip-permissions \
+   --setting-sources user,project --no-session-persistence \
+-  > "$stage/transcript.jsonl" 2> "$stage/stderr.txt" < /dev/null || echo "exit $?" > "$stage/exit.txt"
++  > "$dest/transcript.jsonl" 2> "$stage/stderr.txt" < /dev/null || echo "exit $?" > "$stage/exit.txt"
+ echo "$(( $(date +%s) - start ))" > "$stage/seconds.txt"
+ result() { jq -rR --arg k "$1" 'fromjson? | select(.type == "result") | .[$k] // ""' "$stage/transcript.jsonl" | tail -1; }
+ ended="$(result subtype)"
+FAIL a clean session: one case folder, every value and resolved address replaced, none printed
+     jq: error: Could not open file <scratch>/rt/mut-A1.96J6cK/tmp.P4kemZNu0U/transcript.jsonl: No such file or directory
+     
+     
+     2 !== 0
+     
+FAIL S1: a step that fails after the session leaves nothing unredacted in the store
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+     + [
+     +   '<scratch>/rt/mut-A1.96J6cK/run-case-test-hsDaEY/store-2/rv-fixture/transcript.jsonl'
+     + ]
+     - []
+     
+FAIL S1: a signal during the session leaves nothing unredacted in the store
+     Expected values to be strictly deep-equal:
+     + actual - expected
+     
+     + [
+     +   '<scratch>/rt/mut-A1.96J6cK/run-case-test-hsDaEY/store-3/rv-fixture/transcript.jsonl'
+     + ]
+     - []
+     
+FAIL a session out of turns, or one that exits non-zero, leaves exit.txt
+     jq: error: Could not open file <scratch>/rt/mut-A1.96J6cK/tmp.yUCOEKC4Xx/transcript.jsonl: No such file or directory
+     
+     
+     2 !== 0
+     
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+<scratch>/rt/mut-A1.96J6cK/run-case-test-hsDaEY
+run-case: 2/6 passed

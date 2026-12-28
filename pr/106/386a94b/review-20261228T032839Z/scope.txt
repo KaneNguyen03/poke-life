@@ -1,0 +1,19 @@
+ 20:15:40 up 31 days, 10:36,  3 users,  load average: 13.01, 18.05, 16.08
+$ node scripts/guards/plan-scope.mjs --pr 106
+Route: none needed (no product path changed).
+exit 0
+
+$ PR_TITLE=... node scripts/guards/pr-title.mjs
+PR title ok: test(evals): send the S1 signal once the stub session has started
+exit 0
+
+$ BASE_SHA=f57034a8 HEAD_SHA=386a94bb PR_NUMBER=106 node scripts/guards/harness-change.mjs
+This PR changes the harness (1 files). The reviewer re-runs each changed check:
+- `evals/review/run-case.test.mjs`
+exit 0
+
+$ node scripts/guards/guards.test.mjs
+ok   M1: every test file in this repository passes
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 94/94 passed
+exit 0

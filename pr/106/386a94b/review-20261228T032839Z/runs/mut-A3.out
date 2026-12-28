@@ -1,0 +1,29 @@
+label=mut-A3 kind=file tree=mut mutant=A3-term-exit-1 standin=-
+gate load=14.69 waited=360s at 2026-12-27T23:54:38Z
+applied A3-term-exit-1
+diff --git a/evals/review/run-case.sh b/evals/review/run-case.sh
+index 0edcf9beb..3d0f4b495 100755
+--- a/evals/review/run-case.sh
++++ b/evals/review/run-case.sh
+@@ -22,7 +22,7 @@ if [ -n "${ANTHROPIC_BASE_URL:-}" ] && [ -z "${addresses// /}" ]; then
+ fi
+ base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+ trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+-trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
++trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 1' TERM
+ work="$base/repo"
+ mkdir -p "$base/out" "$base/home" "$base/cfg/skills/review-pr" "$base/tools"
+ git clone -q "$repo" "$work"
+ok   a clean session: one case folder, every value and resolved address replaced, none printed
+ok   S1: a step that fails after the session leaves nothing unredacted in the store
+FAIL S1: a signal during the session leaves nothing unredacted in the store
+     the signal did not end run-case.sh with 143 after the session: status 1, signal null
+     
+     
+     1 !== 143
+     
+ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+<scratch>/rt/mut-A3.aB82Jo/run-case-test-JNxbKz
+run-case: 5/6 passed
