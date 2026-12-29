@@ -1,0 +1,9 @@
+@@ -259,7 +259,7 @@
+     pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+     echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
+     sleep "$pause"
+-    in_time
++    [ "$((attempt - 1))" != "$lost" ] || in_time
+     window=$((window * 2 < window_max ? window * 2 : window_max))
+   fi
+   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then

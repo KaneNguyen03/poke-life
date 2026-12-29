@@ -1,0 +1,16 @@
+@@ -259,7 +259,6 @@
+     pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+     echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
+     sleep "$pause"
+-    in_time
+     window=$((window * 2 < window_max ? window * 2 : window_max))
+   fi
+   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
+@@ -272,6 +271,7 @@
+     printf '%s' "$readme" > "$tmp/README.md"
+   fi
+   parent="$(tgit rev-parse -q --verify HEAD || true)"
++  [ "$attempt" = 1 ] || in_time
+   if [ -n "$fill" ]; then
+     while IFS= read -r rel; do
+       at="$tmp/$dest/$rel"
