@@ -208,10 +208,11 @@ required is a repository setting.
   SIGKILL 30 s later if it is still there; it is `TIMED_OUT` and its case is named. The runner
   refuses to start, and stops after an `e2e` check, while this checkout's `PORT` or `POKE_WEB_PORT`
   is taken (`PORT_HELD`), so a server a check left behind is never blamed on the next case. The job
-  has 30 minutes (`timeout-minutes`): enough for its setup and the checks as they usually run (the
-  runner took 96 to 151 s, the job 156 to 744 s, on the heads of #100 and #101), but not for every
-  check, one per case and one baseline per command, at its budget plus the 30 s. Raise it when the
-  tier grows.
+  has 45 minutes (`timeout-minutes`): enough for every check, one per case and one baseline per
+  command, at its budget plus the 30 s (six cases and three baselines, 31.5 minutes), with 13.5
+  minutes left for its setup (the runner took 96 to 151 s, the job 156 to 744 s, on the heads of
+  #100 and #101); a stuck job can hold a runner for all 45 minutes, 15 more than before. Raise it
+  when the tier grows.
 - **A limit of `p100-lang-set-after-first-paint`**
   ([#100's review, N1](https://github.com/KaneNguyen03/poke-life/pull/100#pullrequestreview-6502817214)):
   its test sees the bug only while React runs the page's passive effects in a task after the first
