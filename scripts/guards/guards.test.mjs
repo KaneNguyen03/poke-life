@@ -1805,7 +1805,7 @@ test('M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
   }
 });
 
-// --- the shell of a workflow step -------- -------------------------------------------------
+// --- the shell of release.yml and uptime.yml -----------------------------------------------
 function runWorkflowStep(file, step, env, standIns) {
   const lines = readFileSync(join(root, '.github/workflows', file), 'utf8').split('\n');
   const start = lines.indexOf('        run: |', lines.indexOf(`      - name: ${step}`)) + 1;
@@ -1843,6 +1843,61 @@ for (const [passes, tags] of [
       assert.equal(run.status, passes ? 0 : 1, run.stdout + run.stderr);
       assert.equal(run.stdout.includes('::error::the tag is not v<number>'), !passes, run.stdout);
     });
+
+const GH_STANDIN = `#!/usr/bin/env node
+const { spawnSync } = require('node:child_process');
+const args = process.argv.slice(2);
+const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const show = (rows) => {
+  const fields = flag('--json').split(',');
+  const input = JSON.stringify(rows.map((r) => Object.fromEntries(fields.map((f) => [f, r[f]]))));
+  const run = spawnSync('jq', ['-r', flag('--jq')], { input, encoding: 'utf8' });
+  process.stderr.write(run.stderr);
+  process.stdout.write(run.stdout);
+  process.exitCode = run.status;
+};
+const command = args.slice(0, 2).join(' ');
+const byApp = args.includes('--app') || flag('--author')?.startsWith('app/');
+if (command === 'run list') show([{ conclusion: 'failure' }]);
+else if (command === 'issue list')
+  show(
+    JSON.parse(process.env.ISSUES)
+      .filter((issue) => !byApp && issue.state === (flag('--state') ?? 'open'))
+      .sort((a, b) => b.number - a.number)
+      .slice(0, Number(flag('--limit') ?? 30)),
+  );
+else if (command === 'issue create') console.log('CREATED ' + flag('--title'));
+else process.exitCode = 1;
+`;
+const ALERT = 'Uptime: the demo failed two checks in a row';
+const by = (login, number, { state = 'open', title = ALERT } = {}) => ({
+  number,
+  title,
+  state,
+  author: { login },
+});
+const [APP, BOT] = ['app/github-actions', 'github-actions[bot]'];
+for (const [name, issues, taken] of [
+  ['no issue', [], null],
+  ["only strangers' issues", [by('stranger', 7), by('github-actions-bot', 8)], null],
+  [`only its own, by ${APP}`, [by(APP, 5)], 5],
+  [`only its own, by ${BOT}`, [by(BOT, 5)], 5],
+  ["its own and a stranger's older one", [by('stranger', 3), by(APP, 5)], 5],
+  ["its own and a stranger's newer one", [by(APP, 5), by('stranger', 7)], 5],
+  ['its own, closed', [by(APP, 5, { state: 'closed' })], null],
+  ['its own under another title', [by(APP, 5, { title: 'Other' })], null],
+])
+  test(`#91 N7: uptime.yml, second failure, ${name}: ${taken ? `takes #${taken}` : 'opens one'}`, () => {
+    const run = runWorkflowStep(
+      'uptime.yml',
+      'Request /readyz and the web root; open an issue after two failures in a row',
+      { ISSUE_TITLE: ALERT, ISSUES: JSON.stringify(issues) },
+      { gh: GH_STANDIN, curl: '#!/bin/sh\nprintf 503\n' },
+    );
+    assert.equal(run.status, 1, run.stderr);
+    assert.equal(run.stdout.includes(`CREATED ${ALERT}\n`), !taken, run.stdout + run.stderr);
+    if (taken) assert.ok(run.stdout.includes(`; issue #${taken} is still open`), run.stdout);
+  });
 
 let failed = 0;
 for (const [name, fn] of tests) {

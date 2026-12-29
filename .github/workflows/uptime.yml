@@ -37,7 +37,7 @@ jobs:
             echo "::error::the demo failed this check; an issue opens if the next one fails too"
             exit 1
           fi
-          open=$(gh issue list --state open --limit 200 --json number,title --jq '.[] | select(.title == env.ISSUE_TITLE) | .number')
+          open=$(gh issue list --state open --limit 200 --json number,title,author --jq '.[] | select(.title == env.ISSUE_TITLE and (.author.login == "app/github-actions" or .author.login == "github-actions[bot]")) | .number')
           if [[ -n $open ]]; then
             echo "::error::the demo failed two checks in a row; issue #$open is still open"
             exit 1
