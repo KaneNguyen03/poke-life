@@ -127,12 +127,18 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
   substitution inside double quotes (`echo "$(env)"`); a `bash -c` string with a line break in
   it, read as one line; `readonly -p`; the Read tool on `/proc/<pid>/environ`.
 - Print it in more ways `env-dump` does not see: `env --unset NAME` or `env --chdir DIR` with
-  nothing to run; `builtin export`, `builtin declare -p`, `builtin set`; npm's own `npm run env`; a
-  runner the hook does not skip (`setsid`, `strace -f`, `flock f`, `taskset -c 0`, `chroot /`);
-  `coproc env`; `env -S ''`; `$(env)` in the body of an unquoted here-document; another spelling of
-  the file (`/proc/self/task/<tid>/environ`, `/proc//self/environ`, `/proc/self/../self/environ`,
-  `environ*`, `cd /proc/self && cat environ`); `ps eww <pid>`; the Grep tool on
-  `/proc/<pid>/environ`.
+  nothing to run; `builtin export`, `builtin declare -p`, `builtin set`; npm's own `npm run env`,
+  and yarn's `yarn run env`; a runner the hook does not skip (`setsid`, `strace -f`, `flock f`,
+  `taskset -c 0`, `chroot /`); `coproc env`; `env -S ''`; `$(env)` in the body of an unquoted
+  here-document; another spelling of the file (`/proc/self/task/<tid>/environ`,
+  `/proc//self/environ`, `/proc/self/../self/environ`, `environ*`, `cd /proc/self && cat environ`);
+  `ps eww <pid>`; the Grep tool on `/proc/<pid>/environ`.
+- Print it behind a redirection `env-dump` misreads: a `bash -c` or `sh -c` string that begins with
+  `<` or `>` (`bash -c '>/dev/null; env'`), which the hook takes for a redirection and does not
+  read; a redirection before the command that holds `&` (`2>&1 env`, `>&2 printenv`), since the hook
+  cuts the line at `&`; a redirection to a named descriptor (`env {fd}>file`).
+- Keep every variable by running the replacement for `env | grep` in another shell than bash: under
+  `sh -c`, where `sh` is dash, `compgen` is missing and the command still gets them all.
 - Start the production stack: `scripts/docker.sh compose -f infra/compose.prod.yml up` starts the
   `cloudflared` container and is let through, because 21a's rehearsal and 21b's live steps run that
   stack with a dummy tunnel token. Likewise `infra/deploy.sh local-<tag>` is judged on its argument
@@ -146,7 +152,10 @@ export `GH_TOKEN` from `gh auth token`. This host keeps the login in a file and 
 export; on a machine that does, the guard refuses `gh auth token`, and Kane exports it. An `infra/deploy.sh` with no argument (a usage check)
 is refused too. `env-dump` refuses by mistake `command -v env`, `command -V env`,
 `command -v printenv`, `env --help`, `env --version`, `printenv --help`, `export --help`,
-`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, the
+`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, a
+quoted `<` or `>`, read as a redirection (`set '>'`, `printenv '>'`, `env '2>&1'`), a redirection
+that holds `&` between `env` and its command (`env 2>&1 npm test`, `env -u NAME 2>&1 node x.mjs`;
+at the end it passes), the
 placeholder `env -u NAME command` itself, and any command with a word `/proc/<pid>/environ`
 (`ls -l` too), among them a read of an agent's own process to find it by its port: `ss -ltnp`
 names the process that listens on each port. Each other case goes into the corpus when it is

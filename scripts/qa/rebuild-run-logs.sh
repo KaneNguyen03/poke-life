@@ -20,7 +20,7 @@
 # to ask is left as it is and said so. A folder whose runs all failed is not saved.
 # Requests go one at a time, at least 1 s apart, signed in through gh. The account's allowance is
 # read (GET /rate_limit) before the first request and after every 20, and from a response's
-# x-ratelimit-* headers; the run pauses until the reset rather than take it to 2000 or fewer. A 403
+# x-ratelimit-* headers; the run pauses until the reset once 2000 or fewer are left. A 403
 # or 429 that names a rate limit waits once (retry-after seconds; else until x-ratelimit-reset when
 # x-ratelimit-remaining is 0; else 60 s) and asks again once; a second refusal, or three failed
 # requests in a row, stops the run. The folder being read when it stops is not saved.
