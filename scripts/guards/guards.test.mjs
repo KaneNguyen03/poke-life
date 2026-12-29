@@ -1805,6 +1805,45 @@ test('M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
   }
 });
 
+// --- the shell of a workflow step -------- -------------------------------------------------
+function runWorkflowStep(file, step, env, standIns) {
+  const lines = readFileSync(join(root, '.github/workflows', file), 'utf8').split('\n');
+  const start = lines.indexOf('        run: |', lines.indexOf(`      - name: ${step}`)) + 1;
+  assert.ok(lines.includes(`      - name: ${step}`) && start, `${file} has no step "${step}"`);
+  const length = lines.slice(start).findIndex((line) => line && !line.startsWith(' '.repeat(10)));
+  const body = lines.slice(start, length < 0 ? undefined : start + length);
+  const dir = mkdtempSync(join(tmpdir(), 'workflow-step-'));
+  try {
+    for (const [name, text] of Object.entries(standIns))
+      writeFileSync(join(dir, name), text, { mode: 0o755 });
+    const script = body.map((line) => line.slice(10)).join('\n');
+    return spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], {
+      encoding: 'utf8',
+      env: { PATH: `${dir}:${process.env.PATH}`, ...env },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+for (const [passes, tags] of [
+  [true, ['v1.2.3', 'v0.0.1', 'v10.20.30', 'v0.0.0', 'v1.0.10']],
+  [false, ['v01.2.3', 'v1.02.3', 'v1.2.03', 'v00.1.2', 'v1.00.2', 'v1.2.00']],
+  [false, ['', 'vnext', 'v1', 'v1.2', 'v1.2.3.4', 'v1.2.3-rc.1', 'v1.2.3+1', 'v1.x.3', 'v1..3']],
+  [false, ['1.2.3', 'V1.2.3', 'version1.2.3', 'v-1.2.3', ' v1.2.3', 'v1.2.3 ', 'v1.2.3\nv1.2.3']],
+])
+  for (const tag of tags)
+    test(`#88 N14: release.yml ${passes ? 'passes' : 'refuses'} the tag ${JSON.stringify(tag)}`, () => {
+      const run = runWorkflowStep(
+        'release.yml',
+        'The tag is v<number>.<number>.<number> on main',
+        { GITHUB_REF_NAME: tag, GITHUB_SHA: 'head' },
+        { git: '#!/bin/sh\nexit 0\n' },
+      );
+      assert.equal(run.status, passes ? 0 : 1, run.stdout + run.stderr);
+      assert.equal(run.stdout.includes('::error::the tag is not v<number>'), !passes, run.stdout);
+    });
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try {

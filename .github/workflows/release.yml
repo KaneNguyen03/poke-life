@@ -53,8 +53,8 @@ jobs:
           fetch-depth: 0
       - name: The tag is v<number>.<number>.<number> on main
         run: |
-          if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::the tag is not v<number>.<number>.<number>, so nothing is published"
+          if [[ ! $GITHUB_REF_NAME =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::the tag is not v<number>.<number>.<number> with no leading zero, so nothing is published"
             exit 1
           fi
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
