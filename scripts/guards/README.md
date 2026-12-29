@@ -104,7 +104,8 @@ the patch (`evals/planted/README.md`).
 directories, `*` does not). `aliases` names paths the plan gives only in words ("routes", "locale
 files"); PR 9a decides where they live and updates the alias in its own PR. When a plan section
 changes, change its entry in the same PR; the self-test fails when a title differs from the
-plan's table.
+plan's table. No check holds a section's `paths` to the plan's "May touch" list: a path too many or
+too few can pass the self-test.
 
 Known looseness, kept because the plan is no more precise: `@routes` is the whole
 `apps/web/src/app/**` for every web section (the plan says "routes", and "admin routes" for 14 and
