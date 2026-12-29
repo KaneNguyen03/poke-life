@@ -1,0 +1,46 @@
+runner image and gh
+Version: 20261207.648
+Image: ubuntu-26.04
+Version: 20261214.36.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+- Bash 5.3.9(1)-release
+- jq 1.8.1
+- GitHub CLI 2.107.0
+cli/cli v2.107.0 api/queries_issue.go:283-307
+type Author struct {
+	ID    string
+	Name  string
+	Login string
+}
+
+// DisplayName returns a user-friendly name via actorDisplayName.
+func (a Author) DisplayName() string {
+	return actorDisplayName("", a.Login, a.Name)
+}
+
+func (author Author) MarshalJSON() ([]byte, error) {
+	if author.ID == "" {
+		return json.Marshal(map[string]any{
+			"is_bot": true,
+			"login":  "app/" + author.Login,
+		})
+	}
+	return json.Marshal(map[string]any{
+		"is_bot": false,
+		"login":  author.Login,
+		"id":     author.ID,
+		"name":   author.Name,
+	})
+}
+api/query_builder.go:
+func IssueGraphQL(fields []string) string {
+	var q []string
+	for _, field := range fields {
+		switch field {
+		case "author":
+			q = append(q, `author{login,...on User{id,name}}`)
+		case "mergedBy":
+			q = append(q, `mergedBy{login,...on User{id,name}}`)
+		case "headRepositoryOwner":
+			q = append(q, `headRepositoryOwner{id,login,...on User{name}}`)
+		case "headRepository":

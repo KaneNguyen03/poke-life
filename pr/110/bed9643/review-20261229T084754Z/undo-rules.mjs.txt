@@ -1,0 +1,54 @@
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const D = process.argv[2], only = process.argv.slice(3), root = D + '/clone';
+const U = root + '/.github/workflows/uptime.yml', R = root + '/.github/workflows/release.yml';
+const u0 = readFileSync(U, 'utf8'), r0 = readFileSync(R, 'utf8');
+const show = (f) => spawnSync('git', ['show', 'origin/main:.github/workflows/' + f], { cwd: root, encoding: 'utf8' }).stdout;
+const sub = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('not once: ' + a); return s.replace(a, () => b); };
+const N = '(0|[1-9][0-9]*)', P = `^v${N}\\.${N}\\.${N}$`;
+const pat = (p) => [R, sub(r0, P, p)];
+const u = (a, b) => [U, sub(u0, a, b)];
+const step = '      - name: The tag is v<number>.<number>.<number> on main\n';
+const M = {
+  U1_main_line: [U, show('uptime.yml')],
+  U2_is_bot_dropped: u(' and .author.is_bot == true', ''),
+  U3_title_dropped: u('.title == env.ISSUE_TITLE and ', ''),
+  U4_no_app_form: u('"app/github-actions", ', ''),
+  U5_no_bracket_form: u('"github-actions[bot]", ', ''),
+  U6_no_bare_form: u(', "github-actions"))', '))'),
+  U7_app_flag_added: u('gh issue list --state', 'gh issue list --app github-actions --state'),
+  U8_app_flag_instead: u(u0.split('\n')[39], show('uptime.yml').split('\n')[39].replace('gh issue list', 'gh issue list --app github-actions')),
+  U9_login_test_dropped: u(' and (.author.login | IN("app/github-actions", "github-actions[bot]", "github-actions"))', ''),
+  U10_is_bot_or_login: u('== true and (.author', '== true or (.author'),
+  U11_state_all: u('--state open', '--state all'),
+  U12_limit_dropped: u(' --limit 200', ''),
+  R1_main_pattern: [R, show('release.yml')],
+  R2_no_caret: pat(P.slice(1)),
+  R3_no_dollar: pat(P.slice(0, -1)),
+  R4a_no_zero_1st: pat(`^v([1-9][0-9]*)\\.${N}\\.${N}$`),
+  R4b_no_zero_2nd: pat(`^v${N}\\.([1-9][0-9]*)\\.${N}$`),
+  R4c_no_zero_3rd: pat(`^v${N}\\.${N}\\.([1-9][0-9]*)$`),
+  R5_first_only: pat(`^v${N}\\.[0-9]+\\.[0-9]+$`),
+  R6_first_two_only: pat(`^v${N}\\.${N}\\.[0-9]+$`),
+  X1_step_renamed: [R, sub(r0, step, step.replace('The tag', 'A tag'))],
+  X2_uptime_step_renamed: u('- name: Request /readyz', '- name: Ask /readyz'),
+  X3_named_step_one_line_run: [R, sub(r0, step + '        run: |\n', step + '        run: echo no rule\n      - name: other\n        run: |\n')],
+  X4_named_step_one_line_later_block_without_rule: [R, sub(r0, step + '        run: |\n', step + '        run: echo no rule\n      - name: later\n        run: |\n          exit 0\n      - name: other\n        run: |\n')],
+  X5_continue_on_error: [R, sub(r0, step, step + '        continue-on-error: true\n')],
+};
+for (const [id, [file, text]] of Object.entries(M)) {
+  if (only.length && !only.includes(id)) continue;
+  writeFileSync(file, text);
+  const run = spawnSync('timeout', ['-k', '5', '600', 'node', 'scripts/guards/guards.test.mjs'], { cwd: root, encoding: 'utf8' });
+  let infra = '';
+  if (/^X/.test(id)) {
+    const t = spawnSync('timeout', ['-k', '5', '600', 'node', '--test', 'infra/test/release.test.mjs', 'infra/test/uptime.test.mjs'], { cwd: root, encoding: 'utf8' });
+    infra = `; infra/test release+uptime exit ${t.status}, ${/^. fail \d+/m.exec(t.stdout)?.[0]}`;
+  }
+  writeFileSync(U, u0); writeFileSync(R, r0);
+  const out = run.stdout + run.stderr;
+  writeFileSync(`${D}/logs/mut-${id}.txt`, out);
+  const red = out.split('\n').filter((l) => /^(FAIL|not ok|✖|x )/i.test(l.trim()));
+  appendFileSync(D + '/logs/mutants.txt', `## ${id}: exit ${run.status}, ${out.trim().split('\n').at(-1)}${infra}\n${red.map((l) => '   ' + l.trim().slice(0, 170)).join('\n')}\n`);
+}
+appendFileSync(D + '/logs/mutants.txt', 'QUEUE END\n');
