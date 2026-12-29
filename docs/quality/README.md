@@ -60,7 +60,8 @@ Limits of the archive:
   signed address (a log of this public repository). Not seen live.
 - Only HTTP 410 is saved as `log expired`. If GitHub answers 404 for a log deleted by hand (not
   tried), that review is skipped on every run.
-- `run-log.sh` holds a file of the log zip in memory twice: 648 MB at peak for one of 256 MiB.
+- `run-log.sh` holds a file of the log zip in memory twice, or three times when it does not end with
+  a newline: #105's review measured 648 MB at peak for one of 256 MiB.
 - Nothing bounds the time one review may take in the `qa-log` job (15 minutes in all), and a review
   that fails for good is read again, up to the run that fails, at every merge.
 - `save-log.sh` does not bound a fetch or a push that never returns: only the limit of the job it
