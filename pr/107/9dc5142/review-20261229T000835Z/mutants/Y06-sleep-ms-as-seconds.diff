@@ -1,0 +1,11 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 13:54:56.821223833 +0000
+@@ -231,7 +231,7 @@
+     [ "$pause" -le "$left" ] || pause=$left
+     pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+     echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
+-    sleep "$pause"
++    sleep "$((${pause%%.*} * 1000 + 10#${pause#*.}))"
+     window=$((window * 2 < window_max ? window * 2 : window_max))
+   fi
+   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then

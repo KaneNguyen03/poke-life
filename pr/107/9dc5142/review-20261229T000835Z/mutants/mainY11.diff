@@ -1,0 +1,11 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 14:00:40.600043923 +0000
+@@ -225,7 +225,7 @@
+     left=$((deadline - $(date +%s%3N)))
+     if [ "$left" -le 0 ]; then
+       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+-      exit 1
++      sleep 5; exit 1
+     fi
+     pause=$((RANDOM * window / 32768))
+     [ "$pause" -le "$left" ] || pause=$left

@@ -1,0 +1,11 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 13:54:56.740783132 +0000
+@@ -223,7 +223,7 @@
+ for ((attempt = 1; ; attempt++)); do
+   if [ "$attempt" -gt 1 ]; then
+     left=$((deadline - $(date +%s%3N)))
+-    if [ "$left" -le 0 ]; then
++    if [ "$left" -le 0 ] || [ "$attempt" -gt 2 ]; then
+       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+       exit 1
+     fi

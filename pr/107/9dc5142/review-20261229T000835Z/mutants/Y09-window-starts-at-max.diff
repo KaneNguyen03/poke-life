@@ -1,0 +1,11 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 13:54:56.873997740 +0000
+@@ -50,7 +50,7 @@
+ replace="${QA_LOGS_REPLACE:-}"
+ race="${QA_LOGS_RACE_MS:-240000 2000 8000}"
+ [[ "$race" =~ ^(0|[1-9][0-9]{0,8})( (0|[1-9][0-9]{0,8})){2}$ ]] || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of milliseconds; nothing was saved" >&2; exit 1; }
+-read -r race_limit window window_max <<<"$race"
++read -r race_limit window window_max <<<"$race"; window=$window_max
+ if [ -n "$replace" ] && { [ "$replace" != "$dest" ] || ! [[ "$dest" =~ ^(qa-log\.md|evals/review/trend\.md)$ ]]; }; then
+   echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten" >&2
+   exit 2

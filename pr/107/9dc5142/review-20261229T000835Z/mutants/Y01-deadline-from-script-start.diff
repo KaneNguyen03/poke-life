@@ -1,0 +1,19 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 13:54:56.782463682 +0000
+@@ -134,6 +134,7 @@
+ [ -z "$helper" ] || tgit config credential.helper "$helper"
+ 
+ scan_limit=120
++deadline=$(($(date +%s%3N) + race_limit))
+ mark="save-log-read-mark-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+ end_with_mark() { [ -z "$(tail -c 1 "$1")" ] || echo >> "$1"; printf '\n%s\n' "$mark" >> "$1"; }
+ mkdir "$scan/0" "$scan/1"
+@@ -219,7 +220,7 @@
+   exit 0
+ }
+ 
+-deadline=$(($(date +%s%3N) + race_limit)) lost=0
++lost=0
+ for ((attempt = 1; ; attempt++)); do
+   if [ "$attempt" -gt 1 ]; then
+     left=$((deadline - $(date +%s%3N)))

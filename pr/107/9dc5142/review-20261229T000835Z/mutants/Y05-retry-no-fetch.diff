@@ -1,0 +1,13 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 13:54:56.815761554 +0000
+@@ -234,7 +234,9 @@
+     sleep "$pause"
+     window=$((window * 2 < window_max ? window * 2 : window_max))
+   fi
+-  if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
++  if [ "$attempt" -gt 1 ]; then
++    :
++  elif tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
+     tgit checkout -q -B qa-logs FETCH_HEAD
+   elif [ "$attempt" -gt 1 ]; then
+     echo "save-log: qa-logs could not be fetched for attempt $attempt, after a race with another push; trying again" >&2

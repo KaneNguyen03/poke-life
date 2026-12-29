@@ -1,0 +1,11 @@
+--- save-log.sh	2026-12-28 13:51:46.416325949 +0000
++++ save-log.sh	2026-12-28 13:54:56.876614259 +0000
+@@ -227,7 +227,7 @@
+       echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+       exit 1
+     fi
+-    pause=$((RANDOM * window / 32768))
++    pause=$((window / 2))
+     [ "$pause" -le "$left" ] || pause=$left
+     pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
+     echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
