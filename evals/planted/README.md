@@ -276,8 +276,9 @@ the defect but never change it. `harness-change` lists it for the reviewer.
 - **`STALE` because a defect line is no longer unique, or its file moved:** make the defect by hand
   in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
   patch only when the case is `CAUGHT` and your change has the case's defect lines.
-  `p88-deploy-traps-after-migration` goes `STALE` when the pull line of `infra/deploy.sh` changes:
-  its one hunk holds that line as inner context.
+  `p88-deploy-traps-after-migration` goes `STALE` when the text of the pull line of
+  `infra/deploy.sh` changes (a re-indent alone still applies): its one hunk holds that line as inner
+  context.
 - **`SURVIVED`, applied by its lines with 0 context lines:** the line the case removes has a twin
   (`infra/deploy.sh:54` and `:89`, `infra/restore.sh:94` and `:138`,
   `infra/systemd/poke-life-job.sh:42` and `:46`). Once the case's own line is edited or re-indented,
