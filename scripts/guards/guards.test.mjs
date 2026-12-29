@@ -1805,7 +1805,6 @@ test('M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
   }
 });
 
-// --- the shell of release.yml and uptime.yml -----------------------------------------------
 function runWorkflowStep(file, step, env, standIns) {
   const lines = readFileSync(join(root, '.github/workflows', file), 'utf8').split('\n');
   const start = lines.indexOf('        run: |', lines.indexOf(`      - name: ${step}`)) + 1;
