@@ -152,7 +152,10 @@ export `GH_TOKEN` from `gh auth token`. This host keeps the login in a file and 
 export; on a machine that does, the guard refuses `gh auth token`, and Kane exports it. An `infra/deploy.sh` with no argument (a usage check)
 is refused too. `env-dump` refuses by mistake `command -v env`, `command -V env`,
 `command -v printenv`, `env --help`, `env --version`, `printenv --help`, `export --help`,
-`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, the
+`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, a
+quoted `<` or `>`, read as a redirection (`set '>'`, `printenv '>'`, `env '2>&1'`), a redirection
+that holds `&` between `env` and its command (`env 2>&1 npm test`, `env -u NAME 2>&1 node x.mjs`;
+at the end it passes), the
 placeholder `env -u NAME command` itself, and any command with a word `/proc/<pid>/environ`
 (`ls -l` too), among them a read of an agent's own process to find it by its port: `ss -ltnp`
 names the process that listens on each port. Each other case goes into the corpus when it is
