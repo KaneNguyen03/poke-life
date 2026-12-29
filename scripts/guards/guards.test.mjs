@@ -1870,22 +1870,27 @@ else if (command === 'issue create') console.log('CREATED ' + flag('--title'));
 else process.exitCode = 1;
 `;
 const ALERT = 'Uptime: the demo failed two checks in a row';
-const by = (login, number, { state = 'open', title = ALERT } = {}) => ({
+const by = (login, number, { is_bot = false, state = 'open', title = ALERT } = {}) => ({
   number,
   title,
   state,
-  author: { login },
+  author: { is_bot, login },
 });
-const [APP, BOT] = ['app/github-actions', 'github-actions[bot]'];
+const own = (more) => by('app/github-actions', 5, { is_bot: true, ...more });
 for (const [name, issues, taken] of [
   ['no issue', [], null],
-  ["only strangers' issues", [by('stranger', 7), by('github-actions-bot', 8)], null],
-  [`only its own, by ${APP}`, [by(APP, 5)], 5],
-  [`only its own, by ${BOT}`, [by(BOT, 5)], 5],
-  ["its own and a stranger's older one", [by('stranger', 3), by(APP, 5)], 5],
-  ["its own and a stranger's newer one", [by(APP, 5), by('stranger', 7)], 5],
-  ['its own, closed', [by(APP, 5, { state: 'closed' })], null],
-  ['its own under another title', [by(APP, 5, { title: 'Other' })], null],
+  ["only a stranger's issue", [by('stranger', 7)], null],
+  ['only one of a person called github-actions', [by('github-actions', 7)], null],
+  ['only one of another app', [by('app/other', 7, { is_bot: true })], null],
+  ...['app/github-actions', 'github-actions[bot]', 'github-actions'].map((login) => [
+    `only its own, by ${login}`,
+    [by(login, 5, { is_bot: true })],
+    5,
+  ]),
+  ["its own and a stranger's older one", [by('stranger', 3), own()], 5],
+  ["its own and a stranger's newer one", [own(), by('stranger', 7)], 5],
+  ['its own, closed', [own({ state: 'closed' })], null],
+  ['its own under another title', [own({ title: 'Other' })], null],
 ])
   test(`#91 N7: uptime.yml, second failure, ${name}: ${taken ? `takes #${taken}` : 'opens one'}`, () => {
     const run = runWorkflowStep(
