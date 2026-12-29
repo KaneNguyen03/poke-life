@@ -1,0 +1,52 @@
+started at load 18.06
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's newer one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own, closed: opens one
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 129/129 passed
+exit 0
+$ node scripts/guards/pr-title.mjs --title ci(workflows): alert only on its own issue, no leading zero in a tag, pinned actions, 45 min e2e
+PR title ok: ci(workflows): alert only on its own issue, no leading zero in a tag, pinned actions, 45 min e2e
+exit 0
+$ node scripts/guards/plan-scope.mjs --title ci(workflows): x --body-file /dev/null
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/harness-change.mjs
+This PR changes the harness (5 files). The reviewer re-runs each changed check:
+- `.github/workflows/planted-defects.yml`
+- `.github/workflows/release.yml`
+- `.github/workflows/uptime.yml`
+- `evals/planted/README.md`
+- `scripts/guards/guards.test.mjs`
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ node scripts/guards/v1-checks.mjs
+[v1:C5] ok
+[v1:C6] ok
+[v1:D3] ok
+v1 checks: 8/8 hold (.)
+exit 0
+$ node --test infra/test/uptime.test.mjs infra/test/release.test.mjs
+✔ .github/workflows/uptime.yml, once on (642.847179ms)
+ℹ tests 18
+ℹ suites 3
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2743.189948
+exit 0
+$ npx --no-install prettier --check .github/workflows/uptime.yml .github/workflows/release.yml .github/workflows/planted-defects.yml evals/planted/README.md scripts/guards/guards.test.mjs
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+--- scratch clone at the head, each rule undone
