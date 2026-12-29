@@ -1,0 +1,94 @@
+--- baseline: p88-deploy-restore-signals-not-ignored on the tree as it is
+baseline pass (7.3 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+CAUGHT   p88-deploy-restore-signals-not-ignored (deploy-script, exit 1, 7.7 s) ✖ finishes the restore when a second SIGTERM reaches its process group during it (6596.616513ms)
+planted defects (pr): 1/1 caught, 0 problems, 24 s
+exit 0
+--- infra/deploy.sh:54 edited
+-  trap '' HUP INT TERM
++  trap '' HUP INT TERM QUIT
+baseline pass (12.3 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-restore-signals-not-ignored (deploy-script, exit 0, 6.8 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p88-deploy-restore-signals-not-ignored refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 31 s
+problem: p88-deploy-restore-signals-not-ignored SURVIVED 
+exit 1
+ M scripts/qa/save-log.sh
+--- infra/deploy.sh:54 re-indented
+-  trap '' HUP INT TERM
++    trap '' HUP INT TERM
+baseline pass (6.3 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-restore-signals-not-ignored (deploy-script, exit 0, 6.1 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p88-deploy-restore-signals-not-ignored refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 17 s
+problem: p88-deploy-restore-signals-not-ignored SURVIVED 
+exit 1
+ M scripts/qa/save-log.sh
+--- infra/deploy.sh:89 edited
+-  trap '' HUP INT TERM
++  trap '' HUP INT TERM QUIT
+baseline pass (3.4 s): node --test --test-reporter=spec --test-name-pattern="neither restores nor stops the tunnel start on a signal that lands after readiness" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-signal-after-ready (deploy-script, exit 0, 4.7 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p88-deploy-signal-after-ready refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 12 s
+problem: p88-deploy-signal-after-ready SURVIVED 
+exit 1
+ M scripts/qa/save-log.sh
+--- infra/restore.sh:94 edited
+-  refuse_open_sessions
++  refuse_open_sessions now
+baseline pass (3.1 s): node --test --test-reporter=spec --test-name-pattern="refuses, before it writes, while a session is open on the database it would replace" infra/test/restore.test.mjs
+SURVIVED p91-restore-open-session (deploy-script, exit 0, 1.9 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p91-restore-open-session refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 8 s
+problem: p91-restore-open-session SURVIVED 
+exit 1
+ M scripts/qa/save-log.sh
+--- infra/systemd/poke-life-job.sh:42 edited
+-      wait_for_db
++      wait_for_db now
+baseline pass (6.0 s): node --test --test-reporter=spec --test-name-pattern="tries the database 36 times, 5 s apart, before it gives up" infra/test/job.test.mjs
+SURVIVED p91-job-no-db-wait (deploy-script, exit 0, 4.0 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p91-job-no-db-wait refreshes it) 
+planted defects (pr): 0/1 caught, 1 problems, 14 s
+problem: p91-job-no-db-wait SURVIVED 
+exit 1
+ M scripts/qa/save-log.sh
+--- the pull line, infra/deploy.sh:82, edited
+-[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
++[[ $pull == never ]] || API_TAG=$tag compose pull --quiet api || stopped_by $?
+baseline pass (2.7 s): node --test --test-reporter=spec --test-name-pattern="restores the previous tag, and says so, on SIGTERM during the migration" infra/test/deploy.test.mjs
+STALE    p88-deploy-traps-after-migration: the defect no longer applies (3-way: Applied patch to 'infra/deploy.sh' with conflicts. U infra/deploy.sh; by its lines: infra/deploy.sh: hunk 1 (its lines are gone, or not unique))
+         Make the defect by hand in your checkout ("the HUP, INT and TERM traps are set after the migration, not before the pull, so a SIGTERM during the migration kills the script with no restore and no line"), then run:
+         node evals/planted/run.mjs --regenerate p88-deploy-traps-after-migration --from-worktree
+         It rewrites only defect.patch, when the case is CAUGHT and the lines are the case's. Never delete a case.
+planted defects (pr): 0/1 caught, 1 problems, 6 s
+problem: p88-deploy-traps-after-migration STALE 3-way: Applied patch to 'infra/deploy.sh' with conflicts. U infra/deploy.sh; by its lines: infra/deploy.sh: hunk 1 (its lines are gone, or not unique)
+exit 1
+ M scripts/qa/save-log.sh
+--- --regenerate on the twin case, infra/deploy.sh:54 edited
+-  trap '' HUP INT TERM
++  trap '' HUP INT TERM QUIT
+SURVIVED p88-deploy-restore-signals-not-ignored (deploy-script, exit 0, 4.6 s) (applied by its lines, 0 context lines; node evals/planted/run.mjs --regenerate p88-deploy-restore-signals-not-ignored refreshes it) 
+         p88-deploy-restore-signals-not-ignored: not rewritten, it is not CAUGHT as its case says
+planted defects (regenerate): 0/1 caught, 2 problems, 14 s, 0 rewritten
+problem: p88-deploy-restore-signals-not-ignored SURVIVED 
+problem: p88-deploy-restore-signals-not-ignored NOT_REWRITTEN not CAUGHT
+ M infra/deploy.sh
+ M scripts/qa/save-log.sh
+ M scripts/qa/save-log.sh
+--- a move of the first case from :54 to :89, judged by the base with a product path changed
+note: p88-deploy-restore-signals-not-ignored: re-anchored (same defect lines, new context)
+baseline pass (4.7 s): node --test --test-reporter=spec --test-name-pattern="finishes the restore when a second SIGTERM reaches its process group during it" infra/test/deploy.test.mjs
+SURVIVED p88-deploy-restore-signals-not-ignored (deploy-script, exit 0, 4.1 s) 
+planted defects (pr): 0/1 caught, 1 problems, 11 s
+problem: p88-deploy-restore-signals-not-ignored SURVIVED 
+ M scripts/qa/save-log.sh
+removed <scratch>
+--- a path added to a section of plan-scope.json, then one dropped
+top keys ['$comment', 'always', 'aliases', 'productPaths', 'exempt', 'sections']
+ 2 files changed, 106 insertions(+), 105 deletions(-)
+guards self-test: 94/94 passed
+dropped e2e/header.spec.ts from feat(web): the share image and the page head a link preview reads
+guards self-test: 94/94 passed
+ M scripts/qa/save-log.sh
+--- the pull line, infra/deploy.sh:82, re-indented only (CodeRabbit 5083382697)
+-[[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
++  [[ $pull == never ]] || API_TAG=$tag compose pull api || stopped_by $?
+baseline pass (2.0 s): node --test --test-reporter=spec --test-name-pattern="restores the previous tag, and says so, on SIGTERM during the migration" infra/test/deploy.test.mjs
+CAUGHT   p88-deploy-traps-after-migration (deploy-script, exit 1, 1.8 s) (applied by its lines, 6 context lines, whitespace ignored; node evals/planted/run.mjs --regenerate p88-deploy-traps-after-migration refreshes it) ✖ restores the previous tag, and says so, on SIGTERM during the migration (539.934498ms)
+planted defects (pr): 1/1 caught, 0 problems, 7 s

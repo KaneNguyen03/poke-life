@@ -1,0 +1,60 @@
+scripts/guards/defect-register.mjs
+scripts/guards/defect-register.test.mjs
+scripts/guards/doc-links.mjs
+scripts/guards/doc-links.test.mjs
+scripts/guards/guards.test.mjs
+scripts/guards/harness-change.mjs
+scripts/guards/lib.mjs
+scripts/guards/module-table.mjs
+scripts/guards/module-table.test.mjs
+scripts/guards/no-exists-only-tests.mjs
+scripts/guards/plan-scope.mjs
+scripts/guards/pr-title.mjs
+scripts/guards/v1-checks.mjs
+$ node scripts/guards/plan-scope.mjs --pr 109
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs --pr 109
+PR title ok: docs(qa): name the limits the reviews found, and correct what the harness documents say
+exit 0
+$ node scripts/guards/harness-change.mjs --pr 109
+This PR changes the harness (5 files). The reviewer re-runs each changed check:
+- `.claude/hooks/README.md`
+- `evals/planted/README.md`
+- `evals/review/README.md`
+- `scripts/guards/README.md`
+- `scripts/qa/rebuild-run-logs.sh`
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   M1: an honest file with toEqual passes
+ok   M1: a file is refused only when it calls expect and every expect is an "exists" check
+ok   M1: honest files pass, the review of #37 included
+ok   M1: every test file in this repository passes
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 94/94 passed
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   S4: a path a skill or AGENTS.md names must exist, in code or prose; build output is skipped
+ok   S4: an npm script a skill names must exist, at the root or in the named workspace
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ node --test .claude/hooks/guard.test.mjs
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2591.396743
+exit 0
+$ gitleaks git . --no-banner --redact --log-opts=origin/main..HEAD
+[90m8:09AM[0m [32mINF[0m [1m6 commits scanned.[0m
+[90m8:09AM[0m [32mINF[0m [1mscanned ~5753 bytes (5.75 KB) in 999ms[0m
+[90m8:09AM[0m [32mINF[0m [1mno leaks found[0m
+exit 0
+tracked env files: .env.example 

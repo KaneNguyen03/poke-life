@@ -1,0 +1,47 @@
+
+N1 shell string that begins with a redirection (README: let through)
+  let through exit 0  bash -c '>/dev/null; env'
+  let through exit 0  bash -c '> out.txt; env | grep X'
+  let through exit 0  bash -c '>log; set'
+  let through exit 0  bash -lc '>log; printenv'
+  let through exit 0  sh -c "<in.txt cat; printenv"
+  let through exit 0  bash -c '<<<x cat; export -n'
+
+N2 redirection with & before the command (README: let through)
+  let through exit 0  2>&1 env
+  let through exit 0  >&2 printenv
+
+N2 named descriptor (README: let through)
+  let through exit 0  env {fd}>file
+
+N2 yarn (README: let through)
+  let through exit 0  yarn run env
+  let through exit 0  npm run env
+
+N2 compgen replacement under sh -c (README: let through)
+  let through exit 0  sh -c 'unset $(compgen -e | grep PATTERN); node x.mjs'
+  let through exit 0  sh -c 'for n in $(compgen -e | grep ^FOO); do unset $n; done; node x.mjs'
+
+N2 quoted < or > (left out: refused)
+  REFUSED     exit 2  set '>'  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  printenv '>'  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  env '2>&1'  | agent guard refused (env-dump): It prints every variable with its value into the session's
+
+N2 & redirection between env and its command (left out: refused)
+  REFUSED     exit 2  env 2>&1 npm test  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  env -u NAME 2>&1 node x.mjs  | agent guard refused (env-dump): It prints every variable with its value into the session's
+
+controls: refused
+  REFUSED     exit 2  env  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  bash -c 'env'  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  bash -c ': > log; env'  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  env 2>&1  | agent guard refused (env-dump): It prints every variable with its value into the session's
+  REFUSED     exit 2  env > file  | agent guard refused (env-dump): It prints every variable with its value into the session's
+
+controls: let through
+  let through exit 0  env -u NAME node x.mjs
+  let through exit 0  npm test 2>&1
+
+README lines naming compgen:
+53: | `env-dump`       | Every variable printed with its value: `env` or `printenv` with nothing to run and no name (`/usr/bin/env`, `env -u NAME` alone; `env -i` alone passes); `export`, `declare`, `typeset` with no name; `set` alone; a word `/proc/<pid>/environ`. Also in a pipeline, a list, `$(…)`, a `bash -c` string (this rule alone reads it), and with a redirection (`2>&1`, `> file`). A filter does not help: the everyday `env \| grep -o '^ANTHROPIC_[A-Z_]*'`, `env \| cut -d= -f1` and `env \| grep -c` are refused. For them: `env $(compgen -e \| grep '^ANTHROPIC_' \| sed 's/^/-u /') <command>`                      | `compgen -e`; `env -u NAME command`         |
+141:   `sh -c`, where `sh` is dash, `compgen` is missing and the command still gets them all.

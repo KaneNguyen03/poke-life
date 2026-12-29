@@ -1,0 +1,207 @@
+diff --git a/.claude/hooks/README.md b/.claude/hooks/README.md
+index c34522d96..f40a43629 100644
+--- a/.claude/hooks/README.md
++++ b/.claude/hooks/README.md
+@@ -127,12 +127,18 @@ Named limits, kept on purpose (decision 22). A session can, among other ways:
+   substitution inside double quotes (`echo "$(env)"`); a `bash -c` string with a line break in
+   it, read as one line; `readonly -p`; the Read tool on `/proc/<pid>/environ`.
+ - Print it in more ways `env-dump` does not see: `env --unset NAME` or `env --chdir DIR` with
+-  nothing to run; `builtin export`, `builtin declare -p`, `builtin set`; npm's own `npm run env`; a
+-  runner the hook does not skip (`setsid`, `strace -f`, `flock f`, `taskset -c 0`, `chroot /`);
+-  `coproc env`; `env -S ''`; `$(env)` in the body of an unquoted here-document; another spelling of
+-  the file (`/proc/self/task/<tid>/environ`, `/proc//self/environ`, `/proc/self/../self/environ`,
+-  `environ*`, `cd /proc/self && cat environ`); `ps eww <pid>`; the Grep tool on
+-  `/proc/<pid>/environ`.
++  nothing to run; `builtin export`, `builtin declare -p`, `builtin set`; npm's own `npm run env`,
++  and yarn's `yarn run env`; a runner the hook does not skip (`setsid`, `strace -f`, `flock f`,
++  `taskset -c 0`, `chroot /`); `coproc env`; `env -S ''`; `$(env)` in the body of an unquoted
++  here-document; another spelling of the file (`/proc/self/task/<tid>/environ`,
++  `/proc//self/environ`, `/proc/self/../self/environ`, `environ*`, `cd /proc/self && cat environ`);
++  `ps eww <pid>`; the Grep tool on `/proc/<pid>/environ`.
++- Print it behind a redirection `env-dump` misreads: a `bash -c` or `sh -c` string that begins with
++  `<` or `>` (`bash -c '>/dev/null; env'`), which the hook takes for a redirection and does not
++  read; a redirection before the command that holds `&` (`2>&1 env`, `>&2 printenv`), since the hook
++  cuts the line at `&`; a redirection to a named descriptor (`env {fd}>file`).
++- Keep every variable by running the replacement for `env | grep` in another shell than bash: under
++  `sh -c`, where `sh` is dash, `compgen` is missing and the command still gets them all.
+ - Start the production stack: `scripts/docker.sh compose -f infra/compose.prod.yml up` starts the
+   `cloudflared` container and is let through, because 21a's rehearsal and 21b's live steps run that
+   stack with a dummy tunnel token. Likewise `infra/deploy.sh local-<tag>` is judged on its argument
+diff --git a/docs/quality/README.md b/docs/quality/README.md
+index 3c8733750..2ff05385d 100644
+--- a/docs/quality/README.md
++++ b/docs/quality/README.md
+@@ -45,6 +45,27 @@ Then it runs `save-log.sh`. When that ends with exit 1, or with exit 0 and no `s
+ the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads each run's log through
+ `scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
+ 
++Limits of the archive:
++
++- Two reviews of one commit submitted in the same second share one folder, and the second is never
++  archived: `archive-review.sh` exits 1 for it (the folder holds another review), and
++  `archive-pr.sh` counts it `kept already` when the tree of `qa-logs` it read shows the folder, else
++  skips it.
++- A folder is taken as kept by its path (`archive-pr.sh`) or by the first line of its `review.md`
++  (`archive-review.sh`), whatever else it holds. One saved short stays short:
++  `pr/69/49e8558/review-20261219T090755Z` holds 20 of its commit's 22 run logs, and
++  `rebuild-run-logs.sh` adds no missing file.
++- When a run's log cannot be read, the error line quotes the first line of gh's message. By gh's
++  source, when the download GitHub redirects to fails, that line can hold the file's short-lived
++  signed address (a log of this public repository). Not seen live.
++- Only HTTP 410 is saved as `log expired`. If GitHub answers 404 for a log deleted by hand (not
++  tried), that review is skipped on every run.
++- `run-log.sh` holds a file of the log zip in memory twice: 648 MB at peak for one of 256 MiB.
++- Nothing bounds the time one review may take in the `qa-log` job (15 minutes in all), and a review
++  that fails for good is read again, up to the run that fails, at every merge.
++- `save-log.sh` does not bound a fetch or a push that never returns: only the limit of the job it
++  runs in ends it, and by hand nothing does.
++
+ ### Run logs saved empty
+ 
+ Before `f57034a8` (#105, 27 December 2026), `archive-review.sh` read a run's log with
+@@ -76,8 +97,8 @@ says when it was rebuilt, from what, and why each log that is still empty could
+ run recorded as expired, never had a log or withheld is never asked again; a folder with nothing
+ left to ask is left as it is. A folder whose runs all failed is not saved, and a run that stops (a
+ second rate-limit refusal, three failed requests in a row, a kill) leaves the folder it was reading
+-untouched. Requests go one at a time, at least 1 s apart, and the run pauses until the reset rather
+-than take the account's allowance to 2,000 or fewer; the header of the script has the rules.
++untouched. Requests go one at a time, at least 1 s apart, and the run pauses until the reset once
++2,000 or fewer requests are left of the account's allowance; the header of the script has the rules.
+ 
+ Its limits:
+ 
+@@ -94,8 +115,8 @@ Its limits:
+   one at a time.
+ - A commit with more than 100 runs fails its folder: the list of runs is read as one page.
+ - The rebuild reads `qa-logs` and the runs of the repository it names (`GITHUB_REPOSITORY`, else
+-  `KaneNguyen03/poke-life`), while `save-log.sh` pushes to the checkout's `origin`: they must be
+-  the same repository.
++  `KaneNguyen03/poke-life`), while `save-log.sh` pushes to `GITHUB_REPOSITORY`, else the
++  checkout's `origin`: they must be the same repository.
+ 
+ `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
+ and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
+@@ -116,6 +137,12 @@ is filled once (`QA_LOGS_FILL`, above; a fill that is not text is exit 3, and on
+ (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
+ with a stub `gh` for the scripts that read GitHub.
+ 
++**What its check of a save's deadline does not see.** The racing saves run on a stand-in clock that
++moves only when the save reads `date +%s%3N` or calls `sleep`. Real time the save spends outside
++those two (a wait after its deadline message, or a wait longer than the one it prints) is seen by no
++check. A deadline taken at a wrong moment passes too: before the secret scan, so the save gives up
++early by the scan's time, or at the first retry, so late by the first push's time.
++
+ **What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
+ the raw forms of tailnet-range addresses, `.ts.net` host names and report-server links that its
+ checks pin, then runs the log
+@@ -319,6 +346,9 @@ nothing blocks a merge on it. Two callers save the page: the agent right after i
+ run, and `qa-log.yml` on every merge to `main`, which is what turns the published page `STALE`
+ after a merge changes a watched file. A run saved while that workflow rebuilds the page can be left
+ off it until the next rebuild; its folder is kept.
++The row count is checked once, against the tip `--save` read, and `save-log.sh` replaces the page on
++every retry without a second check: a retry can put an older page in place of a newer one, until a
++later rebuild.
+ 
+ **The format.** Required in every file: `schema` (1), `suite` and every outcome `id` (`[a-z0-9-]+`),
+ `commit` (40 hex characters: the commit that was tested), `event` (`[a-z_]+`), `ref` (the branch),
+diff --git a/evals/planted/README.md b/evals/planted/README.md
+index 1db36d114..ab091424a 100644
+--- a/evals/planted/README.md
++++ b/evals/planted/README.md
+@@ -129,6 +129,12 @@ them fails its clean run, and the case reads `BASELINE_FAILS`. #103's review ran
+ break, 30 without; 420 runs of #103's seven cases), at loads up to 12.5 on two cores, and never came
+ near it.
+ 
++Two more limits of these cases. An unescaped `.` in a pattern matches any character, so a title that
++holds one also selects a title that differs only there; no two titles of the four files do today. In
++`p88-deploy-tunnel-start-in-terminal-group`, a signal after the pause but before the script ends is
++ignored (`infra/deploy.sh:89`), so the patched run passes: a window of milliseconds, reasoned from
++the script and never hit.
++
+ The runner knows four tiers (`TIERS` in `lib.mjs`). A case of any other tier stops every run,
+ whatever its `--tier` or `--only`, with exit 2 and the path of its `case.json`, and `run.test.mjs`
+ fails on one in the dataset: no job would run it. CI judges with the base commit's runner, so a new
+@@ -234,6 +240,9 @@ flags). It saves the case only when its run is `CAUGHT`. Where the case goes:
+   QA review let the bug through, a review case follows in a harness PR (`docs/quality/README.md`,
+   "A fix adds the case for its bug").
+ 
++A limit: a `catches` that names a test does not name its assertion, so a failure of that test in the
++patched run alone (an `until` that ran out, a `kill ESRCH`) reads `CAUGHT`.
++
+ ## Every module folder has a lint case
+ 
+ `run.test.mjs` (job `planted-runner-selftest`) lists the folders under `apps/api/src/modules/` and
+@@ -267,6 +276,13 @@ the defect but never change it. `harness-change` lists it for the reviewer.
+ - **`STALE` because a defect line is no longer unique, or its file moved:** make the defect by hand
+   in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
+   patch only when the case is `CAUGHT` and your change has the case's defect lines.
++  `p88-deploy-traps-after-migration` goes `STALE` when the pull line of `infra/deploy.sh` changes:
++  its one hunk holds that line as inner context.
++- **`SURVIVED`, applied by its lines with 0 context lines:** the line the case removes has a twin
++  (`infra/deploy.sh:54` and `:89`, `infra/restore.sh:94` and `:138`,
++  `infra/systemd/poke-life-job.sh:42` and `:46`). Once the case's own line is edited or re-indented,
++  the runner removes the twin, the named test passes, and the case is not `STALE`. The message names
++  `--regenerate`, which does not refresh this case: it rewrites only a `CAUGHT` one.
+ - **What the case is must change** (the guarding test was renamed, so `catches` changes; or your
+   change rewrites a defect line itself, so the defect lines change): first land a PR that changes
+   nothing but `evals/planted/` and Markdown and redefines the case (below), then your product PR.
+@@ -284,7 +300,10 @@ from the tip of the base branch) and runs that runner against the PR's tree:
+   product file moved into `evals/planted/` still counts at its old path. A deleted case is
+   `MISSING`. A changed `case.json`, or a `defect.patch` with other defect lines (an empty one
+   included), is `CHANGED`, and the base's case and patch run instead. A re-anchored patch (same
+-  defect lines) is used and listed as `re-anchored`.
++  defect lines) is used and listed as `re-anchored`. A limit:
++  `p88-deploy-restore-signals-not-ignored` and `p88-deploy-signal-after-ready` have the same defect
++  lines, so a move of the first from `infra/deploy.sh:54` to `:89` is not `CHANGED`; it reads
++  `SURVIVED`.
+ - **A PR that changes nothing but `evals/planted/` and Markdown** may redefine cases: change
+   `case.json` and `defect.patch`.
+   Each changed case runs with the PR's own definition, must still be `CAUGHT`, and is listed as
+diff --git a/evals/review/README.md b/evals/review/README.md
+index c6aa9dbca..52b171ed2 100644
+--- a/evals/review/README.md
++++ b/evals/review/README.md
+@@ -106,9 +106,13 @@ resolves to only later passes the redaction; reading the store before the save i
+ those. All of this happens in a folder outside the
+ store: the case folder enters the store in one rename, only after the check found none of those
+ values. When a value is still found, a step fails or a signal stops the runner, it exits non-zero
+-and the store gets no folder for that case. A killed run (`SIGKILL`, an out-of-memory kill) leaves
+-its two `mktemp` folders under `$TMPDIR`, unredacted, and the operator removes them by their exact
+-paths.
++(143 on SIGTERM, which `run-case.test.mjs` pins) and the store gets no folder for that case. A
++killed run (`SIGKILL`, an out-of-memory kill) leaves its two `mktemp` folders under `$TMPDIR`,
++unredacted, and the operator removes them by their exact paths.
++
++A limit of `run-case.test.mjs`: its stub session sends that SIGTERM to the runner's pid whether or
++not the runner still exists, so after a runner that returned early it goes to a pid that is no
++longer the runner's.
+ 
+ `CASE_PROBE=1 evals/review/run-case.sh <case> <store>` replaces the prompt with a probe of what the
+ container can reach (a GitHub login, tokens, SSH keys, a dry-run push) and writes `probe.md`. A
+diff --git a/scripts/guards/README.md b/scripts/guards/README.md
+index f95516bda..129443395 100644
+--- a/scripts/guards/README.md
++++ b/scripts/guards/README.md
+@@ -104,7 +104,8 @@ the patch (`evals/planted/README.md`).
+ directories, `*` does not). `aliases` names paths the plan gives only in words ("routes", "locale
+ files"); PR 9a decides where they live and updates the alias in its own PR. When a plan section
+ changes, change its entry in the same PR; the self-test fails when a title differs from the
+-plan's table.
++plan's table. No check holds a section's `paths` to the plan's "May touch" list: a path too many or
++too few can pass the self-test.
+ 
+ Known looseness, kept because the plan is no more precise: `@routes` is the whole
+ `apps/web/src/app/**` for every web section (the plan says "routes", and "admin routes" for 14 and
+diff --git a/scripts/qa/rebuild-run-logs.sh b/scripts/qa/rebuild-run-logs.sh
+index 709d3ca76..c06985959 100755
+--- a/scripts/qa/rebuild-run-logs.sh
++++ b/scripts/qa/rebuild-run-logs.sh
+@@ -20,7 +20,7 @@
+ # to ask is left as it is and said so. A folder whose runs all failed is not saved.
+ # Requests go one at a time, at least 1 s apart, signed in through gh. The account's allowance is
+ # read (GET /rate_limit) before the first request and after every 20, and from a response's
+-# x-ratelimit-* headers; the run pauses until the reset rather than take it to 2000 or fewer. A 403
++# x-ratelimit-* headers; the run pauses until the reset once 2000 or fewer are left. A 403
+ # or 429 that names a rate limit waits once (retry-after seconds; else until x-ratelimit-reset when
+ # x-ratelimit-remaining is 0; else 60 s) and asks again once; a second refusal, or three failed
+ # requests in a row, stops the run. The folder being read when it stops is not saved.
