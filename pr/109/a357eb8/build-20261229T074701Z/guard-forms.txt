@@ -1,0 +1,37 @@
+## N1 shell string starting with a redirection
+exit 0 let through | bash -c '>/dev/null; env' | 
+exit 0 let through | bash -c '> out.txt; env | grep X' | 
+exit 0 let through | bash -c '>log; set' | 
+exit 0 let through | bash -lc '>log; printenv' | 
+exit 0 let through | sh -c "<in.txt cat; printenv" | 
+exit 0 let through | bash -c '<<<x cat; export -n' | 
+exit 0 let through | zsh -c '>/dev/null; env' | 
+## N1 control: later in the string
+exit 2 refused | bash -c ': > log; env' | agent guard refused (env-dump): It print
+exit 2 refused | bash -c 'cd /tmp; > log; env' | agent guard refused (env-dump): It print
+## N2a & redirection before
+exit 0 let through | 2>&1 env | 
+exit 0 let through | >&2 printenv | 
+exit 0 let through | >&2 env | 
+exit 0 let through | 1>&2 env | 
+exit 0 let through | 2>&1 printenv | 
+## N2b named descriptor
+exit 0 let through | env {fd}>file | 
+exit 0 let through | export -p {fd}>file | 
+exit 0 let through | printenv {x}>>log | 
+## N2c yarn
+exit 0 let through | yarn run env | 
+exit 0 let through | npm run env | 
+exit 0 let through | yarn env | 
+## N2d quoted operator
+exit 2 refused | set '>' | agent guard refused (env-dump): It print
+exit 2 refused | printenv '>' | agent guard refused (env-dump): It print
+exit 2 refused | env '2>&1' | agent guard refused (env-dump): It print
+exit 2 refused | export '<x' | agent guard refused (env-dump): It print
+## N2e & redirection between
+exit 2 refused | env 2>&1 npm test | agent guard refused (env-dump): It print
+exit 2 refused | env -u NAME 2>&1 node x.mjs | agent guard refused (env-dump): It print
+exit 0 let through | env npm test 2>&1 | 
+## N2f compgen under sh -c
+exit 0 let through | sh -c 'env $(compgen -e | grep "^ANTHROPIC_" | sed "s/^/-u /") npm test' | 
+exit 0 let through | env $(compgen -e | grep '^ANTHROPIC_' | sed 's/^/-u /') npm test | 

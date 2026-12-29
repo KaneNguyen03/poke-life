@@ -1,0 +1,25 @@
+twin infra/deploy.sh p88-deploy-restore-signals-not-ignored exact 54,89 loose 54,89:   trap '' HUP INT TERM
+twin infra/deploy.sh p88-deploy-signal-after-ready exact 54,89 loose 54,89:   trap '' HUP INT TERM
+twin infra/deploy.sh p88-deploy-signal-status exact 96 loose 44,96: case $status in
+twin infra/deploy.sh p88-deploy-signal-status exact 98 loose 48,66,98: esac
+twin infra/restore.sh p91-restore-incoming-without-force exact 87,95,99,142 loose 60,87,95,99,112,118,142: fi
+twin infra/restore.sh p91-restore-open-session exact 94,138 loose 94,138:   refuse_open_sessions
+twin infra/systemd/poke-life-job.sh p91-job-no-db-wait exact 42,46 loose 42,46:       wait_for_db
+clean infra/deploy.sh:54 | p88-deploy-restore-signals-not-ignored | {"method":"3-way"} | @@ -54 +53,0 @@ restore_previous() { / -  trap '' HUP INT TERM
+edited infra/deploy.sh:54 | p88-deploy-restore-signals-not-ignored | {"method":"by its lines, 0 context lines"} | @@ -89 +88,0 @@ if ((status == 0)); then / -  trap '' HUP INT TERM
+re-indented infra/deploy.sh:54 | p88-deploy-restore-signals-not-ignored | {"method":"by its lines, 0 context lines"} | @@ -89 +88,0 @@ if ((status == 0)); then / -  trap '' HUP INT TERM
+clean infra/deploy.sh:89 | p88-deploy-signal-after-ready | {"method":"3-way"} | @@ -89 +88,0 @@ if ((status == 0)); then / -  trap '' HUP INT TERM
+edited infra/deploy.sh:89 | p88-deploy-signal-after-ready | {"method":"by its lines, 0 context lines"} | @@ -54 +53,0 @@ restore_previous() { / -  trap '' HUP INT TERM
+re-indented infra/deploy.sh:89 | p88-deploy-signal-after-ready | {"method":"by its lines, 0 context lines"} | @@ -54 +53,0 @@ restore_previous() { / -  trap '' HUP INT TERM
+clean infra/restore.sh:94 | p91-restore-open-session | {"method":"3-way"} | @@ -94 +93,0 @@ if exists "$database"; then / -  refuse_open_sessions
+edited infra/restore.sh:94 | p91-restore-open-session | {"method":"by its lines, 0 context lines"} | @@ -138 +137,0 @@ if [[ -n $had_database ]]; then / -  refuse_open_sessions
+re-indented infra/restore.sh:94 | p91-restore-open-session | {"method":"by its lines, 0 context lines"} | @@ -138 +137,0 @@ if [[ -n $had_database ]]; then / -  refuse_open_sessions
+clean infra/systemd/poke-life-job.sh:42 | p91-job-no-db-wait | {"method":"3-way"} | @@ -42 +41,0 @@ run() { / -      wait_for_db
+edited infra/systemd/poke-life-job.sh:42 | p91-job-no-db-wait | {"method":"by its lines, 0 context lines"} | @@ -46 +45,0 @@ run() { / -      wait_for_db
+re-indented infra/systemd/poke-life-job.sh:42 | p91-job-no-db-wait | {"method":"by its lines, 0 context lines"} | @@ -46 +45,0 @@ run() { / -      wait_for_db
+pull line:
+pull line edited | p88-deploy-traps-after-migration | {"error":"3-way: Applied patch to 'infra/deploy.sh' with conflicts. U infra/deploy.sh; by its lines: infra/deploy.sh: hunk 1 (its lines are gone, or not unique)"} | 
+db line edited | p88-deploy-traps-after-migration | {"method":"3-way"} | @@ -78,4 +77,0 @@ previous= / -trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP / -trap 'restore_previous "$tag was interrupted by SIGINT"' INT / -trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM / @@ -85,0 +82,4 @@ API_TAG=$tag compose run --rm --no-deps --pull "$pull" api npx --no-install pris / +trap 'restore_previous "$tag was interrupted by SIGHUP"' HUP / +trap 'restore_previous "$tag was interrupted by SIGINT"' INT / +trap 'restore_previous "$tag was interrupted by SIGTERM"' TERM
+same signature: true sameDefect: true 
+  infra/deploy.sh
+    - trap''HUPINTTERM
