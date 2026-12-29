@@ -129,6 +129,12 @@ them fails its clean run, and the case reads `BASELINE_FAILS`. #103's review ran
 break, 30 without; 420 runs of #103's seven cases), at loads up to 12.5 on two cores, and never came
 near it.
 
+Two more limits of these cases. An unescaped `.` in a pattern matches any character, so a title that
+holds one also selects a title that differs only there; no two titles of the four files do today. In
+`p88-deploy-tunnel-start-in-terminal-group`, a signal after the pause but before the script ends is
+ignored (`infra/deploy.sh:89`), so the patched run passes: a window of milliseconds, reasoned from
+the script and never hit.
+
 The runner knows four tiers (`TIERS` in `lib.mjs`). A case of any other tier stops every run,
 whatever its `--tier` or `--only`, with exit 2 and the path of its `case.json`, and `run.test.mjs`
 fails on one in the dataset: no job would run it. CI judges with the base commit's runner, so a new
@@ -234,6 +240,9 @@ flags). It saves the case only when its run is `CAUGHT`. Where the case goes:
   QA review let the bug through, a review case follows in a harness PR (`docs/quality/README.md`,
   "A fix adds the case for its bug").
 
+A limit: a `catches` that names a test does not name its assertion, so a failure of that test in the
+patched run alone (an `until` that ran out, a `kill ESRCH`) reads `CAUGHT`.
+
 ## Every module folder has a lint case
 
 `run.test.mjs` (job `planted-runner-selftest`) lists the folders under `apps/api/src/modules/` and
@@ -267,6 +276,13 @@ the defect but never change it. `harness-change` lists it for the reviewer.
 - **`STALE` because a defect line is no longer unique, or its file moved:** make the defect by hand
   in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
   patch only when the case is `CAUGHT` and your change has the case's defect lines.
+  `p88-deploy-traps-after-migration` goes `STALE` when the pull line of `infra/deploy.sh` changes:
+  its one hunk holds that line as inner context.
+- **`SURVIVED`, applied by its lines with 0 context lines:** the line the case removes has a twin
+  (`infra/deploy.sh:54` and `:89`, `infra/restore.sh:94` and `:138`,
+  `infra/systemd/poke-life-job.sh:42` and `:46`). Once the case's own line is edited or re-indented,
+  the runner removes the twin, the named test passes, and the case is not `STALE`. The message names
+  `--regenerate`, which does not refresh this case: it rewrites only a `CAUGHT` one.
 - **What the case is must change** (the guarding test was renamed, so `catches` changes; or your
   change rewrites a defect line itself, so the defect lines change): first land a PR that changes
   nothing but `evals/planted/` and Markdown and redefines the case (below), then your product PR.
@@ -284,7 +300,10 @@ from the tip of the base branch) and runs that runner against the PR's tree:
   product file moved into `evals/planted/` still counts at its old path. A deleted case is
   `MISSING`. A changed `case.json`, or a `defect.patch` with other defect lines (an empty one
   included), is `CHANGED`, and the base's case and patch run instead. A re-anchored patch (same
-  defect lines) is used and listed as `re-anchored`.
+  defect lines) is used and listed as `re-anchored`. A limit:
+  `p88-deploy-restore-signals-not-ignored` and `p88-deploy-signal-after-ready` have the same defect
+  lines, so a move of the first from `infra/deploy.sh:54` to `:89` is not `CHANGED`; it reads
+  `SURVIVED`.
 - **A PR that changes nothing but `evals/planted/` and Markdown** may redefine cases: change
   `case.json` and `defect.patch`.
   Each changed case runs with the PR's own definition, must still be `CAUGHT`, and is listed as
