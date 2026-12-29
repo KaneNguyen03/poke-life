@@ -107,7 +107,7 @@ echo "Error: connect ECONNREFUSED ${IPV4}:8443, then [${IPV6}]:8443, host ${HOST
 printf 'Independent QA review: %s was down\\n' "${HOST}" > "$base/out/review.md"
 case "\${STUB_MODE:-}" in
   unreadable) chmod 000 "$base/out/review.md" ;;
-  signal) : > "$STUB_MARK.started"; kill -TERM "$STUB_RUNNER"; sleep 4 ;;
+  signal) ls -A "$STUB_TMP" > "$STUB_MARK.started"; kill -TERM "$STUB_RUNNER"; sleep 4 ;;
 esac
 printf '{"type":"result","subtype":"%s","is_error":false,"total_cost_usd":0.5}\\n' "\${STUB_SUBTYPE:-success}"
 : > "\${STUB_MARK:-/dev/null}"
@@ -200,6 +200,8 @@ test('S1: a step that fails after the session leaves nothing unredacted in the s
 
 test('S1: a signal during the session leaves nothing unredacted in the store', () => {
   const mark = join(scratch, 'signal-mark');
+  const tmp = join(scratch, 'signal-tmp');
+  mkdirSync(tmp);
   const store = join(scratch, `store-${++stores}`);
   const limit = 120;
   const r = spawnSync(
@@ -213,7 +215,7 @@ test('S1: a signal during the session leaves nothing unredacted in the store', (
     ],
     {
       encoding: 'utf8',
-      env: env({ STUB_MODE: 'signal', STUB_MARK: mark }),
+      env: env({ STUB_MODE: 'signal', STUB_MARK: mark, STUB_TMP: tmp, TMPDIR: tmp }),
       timeout: limit * 1000,
       killSignal: 'SIGKILL',
     },
@@ -234,6 +236,18 @@ test('S1: a signal during the session leaves nothing unredacted in the store', (
   );
   assert.deepEqual(leaks(store), []);
   assert.deepEqual(existsSync(store) ? readdirSync(store) : [], []);
+  const made = readFileSync(`${mark}.started`, 'utf8').split('\n').filter(Boolean);
+  assert.equal(
+    made.length,
+    2,
+    `run-case.sh did not have its two temporary folders in TMPDIR when the signal came, but [${made}]: ${out}`,
+  );
+  const left = readdirSync(tmp);
+  assert.equal(
+    left.length,
+    0,
+    `run-case.sh left [${left}] in TMPDIR after the signal; it had made [${made}]: ${out}`,
+  );
 });
 
 test('a session out of turns, or one that exits non-zero, leaves exit.txt', () => {
