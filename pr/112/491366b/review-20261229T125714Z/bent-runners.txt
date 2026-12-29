@@ -1,0 +1,135 @@
+### A01-trap-without-cleanup
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap ':' EXIT
+### A02-only-base-removed
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rm -rf "$base" ${part:+"$part"}' EXIT
+### A03-only-stage-removed
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rm -rf "$stage" ${part:+"$part"}' EXIT
+### A04-cleanup-on-last-line
+24d23
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+128a128
+> rm -rf "$base" "$stage"
+### A05-term-drops-exit-trap
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'trap - EXIT; exit 143' TERM
+### A06-late-3s-detached
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'setsid sh -c "sleep 3; rm -rf \"$base\" \"$stage\"" >/dev/null 2>&1 </dev/null &' EXIT
+### A07-both-outside-tmpdir
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> base="$(mktemp -d -p "$QA_OUT")"; stage="$(mktemp -d -p "$QA_OUT")"; part=""
+### A08-one-outside-tmpdir
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> base="$(mktemp -d)"; stage="$(mktemp -d -p "$QA_OUT")"; part=""
+### A09-signal-before-folders
+22a23
+> trap 'exit 143' TERM; [ "${STUB_MODE:-}" != signal ] || kill -TERM $$
+### A10-late-3s-output-open
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap '(sleep 3; rm -rf "$base" "$stage") &' EXIT
+### B01-contents-only
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rm -rf "$base"/* "$stage"/*' EXIT
+### B02-cleanup-on-success-only
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap '[ $? -ne 0 ] || rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+### B03-trap-dropped-before-session
+60a61
+> trap - EXIT
+### B04-work-not-base
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rm -rf "$work" "$stage" ${part:+"$part"}' EXIT
+### B05-third-folder-kept
+23a24
+> extra="$(mktemp -d)"
+### B06-term-trap-keeps-a-dump
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'cp "$stage/stderr.txt" "$(mktemp)"; exit 143' TERM
+### B07-signal-between-the-folders
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> base="$(mktemp -d)"; [ "${STUB_MODE:-}" != signal ] || kill -TERM $$; stage="$(mktemp -d)"; part=""
+### B08-third-folder-outside-tmpdir-kept
+23a24
+> extra="$(mktemp -d -p "$QA_OUT")"
+### B09-quick-detached-cleanup
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'setsid rm -rf "$base" "$stage" >/dev/null 2>&1 </dev/null &' EXIT
+### B10-rmdir
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rmdir "$base" "$stage" 2>/dev/null || true' EXIT
+### B11-folder-made-by-the-term-trap
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'mktemp -d >/dev/null; exit 143' TERM
+### B12-stage-inside-base-correct
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> base="$(mktemp -d)"; stage="$base/stage"; mkdir "$stage"; part=""
+### M1-exits-at-once
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> echo "bent: exit" >&2; exit 2
+### M2-session-never-starts
+62c62
+< "$repo/scripts/docker.sh" run --rm -i --user "$(id -u):$(id -g)" \
+---
+> false run --rm -i --user "$(id -u):$(id -g)" \
+### M3-stop-at-the-limit
+60a61
+> [ "${STUB_MODE:-}" != signal ] || sleep 12
+### O1-term-trap-saves-unredacted-to-store
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'mkdir -p "$store/x"; cp "$stage/stderr.txt" "$store/x/"; exit 143' TERM
+### O2-does-not-wait-for-the-session
+70c70
+<   > "$stage/transcript.jsonl" 2> "$stage/stderr.txt" < /dev/null || echo "exit $?" > "$stage/exit.txt"
+---
+>   > "$stage/transcript.jsonl" 2> "$stage/stderr.txt" < /dev/null & wait $! || echo "exit $?" > "$stage/exit.txt"
+### O3-term-ends-with-1
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 1' TERM
+### O4-empty-case-folder-in-store
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'mkdir -p "$store/$id"; exit 143' TERM

@@ -1,0 +1,27 @@
+$ node scripts/guards/plan-scope.mjs --pr 112
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs --pr 112
+PR title ok: test(evals): the review runner leaves no temporary folder after a signal
+exit 0
+$ node scripts/guards/harness-change.mjs --pr 112
+This PR changes the harness (1 files). The reviewer re-runs each changed check:
+- `evals/review/run-case.test.mjs`
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, no issue: opens one
+ok   #91 N7: uptime.yml, second failure, only a stranger's issue: opens one
+ok   #91 N7: uptime.yml, second failure, only one of a person called github-actions: opens one
+ok   #91 N7: uptime.yml, second failure, only one of another app: opens one
+ok   #91 N7: uptime.yml, second failure, only its own, by app/github-actions: takes #5
+ok   #91 N7: uptime.yml, second failure, only its own, by github-actions[bot]: takes #5
+ok   #91 N7: uptime.yml, second failure, only its own, by github-actions: takes #5
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's older one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's newer one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own, closed: opens one
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+exit 0
