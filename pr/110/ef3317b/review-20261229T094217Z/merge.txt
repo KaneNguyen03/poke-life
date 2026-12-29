@@ -1,0 +1,59 @@
+tree head 185785ab2e7cfb671fb0806e6e5e8c8444819d2d; merge-tree 185785ab2e7cfb671fb0806e6e5e8c8444819d2d
+ef3317bbc06313718185e5f6b3ce8e23adfa49e2 parents e46edc994462bbd7a68ff9ed62c3134f2462c43c 83040ba2f0d953dfc3af3c9539230ab15fc1d67a
+c3648ff46b843328557254e2ec0d48815cb279c5 parents bed96433a3f5109e1f487f4c26d268dc546662aa
+e46edc994462bbd7a68ff9ed62c3134f2462c43c parents c3648ff46b843328557254e2ec0d48815cb279c5
+true	valid	GitHub
+-- e46edc99..head
+16	7	.claude/hooks/README.md
+35	4	docs/quality/README.md
+21	1	evals/planted/README.md
+7	3	evals/review/README.md
+2	1	scripts/guards/README.md
+1	1	scripts/qa/rebuild-run-logs.sh
+-- 01d86b60..main
+16	7	.claude/hooks/README.md
+35	4	docs/quality/README.md
+21	1	evals/planted/README.md
+7	3	evals/review/README.md
+2	1	scripts/guards/README.md
+1	1	scripts/qa/rebuild-run-logs.sh
+other files' patches equal: yes
+.github/workflows/uptime.yml b9d351bcd0e7 b9d351bcd0e7 b9d351bcd0e7
+.github/workflows/release.yml 00382e010e3b 00382e010e3b 00382e010e3b
+.github/workflows/planted-defects.yml 87da5b7c243f 87da5b7c243f 87da5b7c243f
+scripts/guards/guards.test.mjs 77bcdab5a911 bb28c4604d45 bb28c4604d45
+-- bed96433..e46edc99
+diff --git a/evals/planted/README.md b/evals/planted/README.md
+index f93491fb8..a62cf2579 100644
+--- a/evals/planted/README.md
++++ b/evals/planted/README.md
+@@ -205,7 +205,8 @@ required is a repository setting.
+   has 45 minutes (`timeout-minutes`): enough for every check, one per case and one baseline per
+   command, at its budget plus the 30 s (six cases and three baselines, 31.5 minutes), with 13.5
+   minutes left for its setup (the runner took 96 to 151 s, the job 156 to 744 s, on the heads of
+-  #100 and #101); a stuck job holds a runner that much longer. Raise it when the tier grows.
++  #100 and #101); a stuck job can hold a runner for all 45 minutes, 15 more than before. Raise it
++  when the tier grows.
+ - **A limit of `p100-lang-set-after-first-paint`**
+   ([#100's review, N1](https://github.com/KaneNguyen03/poke-life/pull/100#pullrequestreview-6502817214)):
+   its test sees the bug only while React runs the page's passive effects in a task after the first
+diff --git a/scripts/guards/guards.test.mjs b/scripts/guards/guards.test.mjs
+index 77bcdab5a..bb28c4604 100644
+--- a/scripts/guards/guards.test.mjs
++++ b/scripts/guards/guards.test.mjs
+@@ -1805,7 +1805,6 @@ test('M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+   }
+ });
+ 
+-// --- the shell of release.yml and uptime.yml -----------------------------------------------
+ function runWorkflowStep(file, step, env, standIns) {
+   const lines = readFileSync(join(root, '.github/workflows', file), 'utf8').split('\n');
+   const start = lines.indexOf('        run: |', lines.indexOf(`      - name: ${step}`)) + 1;
+-- numstat main..head / 01d86b60..e46edc99
+1	1	.github/workflows/planted-defects.yml
+6	6	.github/workflows/release.yml
+1	1	.github/workflows/uptime.yml
+5	4	evals/planted/README.md
+98	0	scripts/guards/guards.test.mjs
+ 5 files changed, 111 insertions(+), 12 deletions(-)
+ 5 files changed, 111 insertions(+), 12 deletions(-)
