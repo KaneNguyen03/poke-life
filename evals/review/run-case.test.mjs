@@ -223,7 +223,7 @@ test('S1: a signal during the session leaves nothing unredacted in the store', (
   const out = `status ${r.status}, signal ${r.signal}\n${r.stdout}${r.stderr}`;
   assert.ok(
     existsSync(`${mark}.started`),
-    `the setup of run-case.sh did not start a stub session within ${limit} s: ${out}`,
+    `no stub session had left its start mark when the run of run-case.sh ended (this test stops a run after ${limit} s with SIGKILL): ${out}`,
   );
   assert.ok(
     existsSync(mark),
