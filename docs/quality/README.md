@@ -45,6 +45,27 @@ Then it runs `save-log.sh`. When that ends with exit 1, or with exit 0 and no `s
 the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads each run's log through
 `scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
 
+Limits of the archive:
+
+- Two reviews of one commit submitted in the same second share one folder, and the second is never
+  archived: `archive-review.sh` exits 1 for it (the folder holds another review), and
+  `archive-pr.sh` counts it `kept already` when the tree of `qa-logs` it read shows the folder, else
+  skips it.
+- A folder is taken as kept by its path (`archive-pr.sh`) or by the first line of its `review.md`
+  (`archive-review.sh`), whatever else it holds. One saved short stays short:
+  `pr/69/49e8558/review-20261219T090755Z` holds 20 of its commit's 22 run logs, and
+  `rebuild-run-logs.sh` adds no missing file.
+- When a run's log cannot be read, the error line quotes the first line of gh's message. By gh's
+  source, when the download GitHub redirects to fails, that line can hold the file's short-lived
+  signed address (a log of this public repository). Not seen live.
+- Only HTTP 410 is saved as `log expired`. If GitHub answers 404 for a log deleted by hand (not
+  tried), that review is skipped on every run.
+- `run-log.sh` holds a file of the log zip in memory twice: 648 MB at peak for one of 256 MiB.
+- Nothing bounds the time one review may take in the `qa-log` job (15 minutes in all), and a review
+  that fails for good is read again, up to the run that fails, at every merge.
+- `save-log.sh` does not bound a fetch or a push that never returns: only the limit of the job it
+  runs in ends it, and by hand nothing does.
+
 ### Run logs saved empty
 
 Before `f57034a8` (#105, 27 December 2026), `archive-review.sh` read a run's log with
@@ -76,8 +97,8 @@ says when it was rebuilt, from what, and why each log that is still empty could 
 run recorded as expired, never had a log or withheld is never asked again; a folder with nothing
 left to ask is left as it is. A folder whose runs all failed is not saved, and a run that stops (a
 second rate-limit refusal, three failed requests in a row, a kill) leaves the folder it was reading
-untouched. Requests go one at a time, at least 1 s apart, and the run pauses until the reset rather
-than take the account's allowance to 2,000 or fewer; the header of the script has the rules.
+untouched. Requests go one at a time, at least 1 s apart, and the run pauses until the reset once
+2,000 or fewer requests are left of the account's allowance; the header of the script has the rules.
 
 Its limits:
 
@@ -94,8 +115,8 @@ Its limits:
   one at a time.
 - A commit with more than 100 runs fails its folder: the list of runs is read as one page.
 - The rebuild reads `qa-logs` and the runs of the repository it names (`GITHUB_REPOSITORY`, else
-  `KaneNguyen03/poke-life`), while `save-log.sh` pushes to the checkout's `origin`: they must be
-  the same repository.
+  `KaneNguyen03/poke-life`), while `save-log.sh` pushes to `GITHUB_REPOSITORY`, else the
+  checkout's `origin`: they must be the same repository.
 
 `scripts/qa/save-log.sh <dir> <path>` is the only writer. It keeps the text files of a folder
 and leaves out every other file, recording each one in `<path>/not-kept.txt` with its reason,
@@ -115,6 +136,12 @@ replaced, each by itself (`QA_LOGS_REPLACE=qa-log.md`, `QA_LOGS_REPLACE=evals/re
 is filled once (`QA_LOGS_FILL`, above; a fill that is not text is exit 3, and one whose run log is not empty or whose record exists is exit 1). Two saves at once both land
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
+
+**What its check of a save's deadline does not see.** The racing saves run on a stand-in clock that
+moves only when the save reads `date +%s%3N` or calls `sleep`. Real time the save spends outside
+those two (a wait after its deadline message, or a wait longer than the one it prints) is seen by no
+check. A deadline taken at a wrong moment passes too: before the secret scan, so the save gives up
+early by the scan's time, or at the first retry, so late by the first push's time.
 
 **What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
 the raw forms of tailnet-range addresses, `.ts.net` host names and report-server links that its
@@ -319,6 +346,9 @@ nothing blocks a merge on it. Two callers save the page: the agent right after i
 run, and `qa-log.yml` on every merge to `main`, which is what turns the published page `STALE`
 after a merge changes a watched file. A run saved while that workflow rebuilds the page can be left
 off it until the next rebuild; its folder is kept.
+The row count is checked once, against the tip `--save` read, and `save-log.sh` replaces the page on
+every retry without a second check: a retry can put an older page in place of a newer one, until a
+later rebuild.
 
 **The format.** Required in every file: `schema` (1), `suite` and every outcome `id` (`[a-z0-9-]+`),
 `commit` (40 hex characters: the commit that was tested), `event` (`[a-z_]+`), `ref` (the branch),
