@@ -1,0 +1,28 @@
+
+README: refused by mistake
+  refused (env-dump), exit 2: set '>'
+  refused (env-dump), exit 2: printenv '>'
+  refused (env-dump), exit 2: env '2>&1'
+  refused (env-dump), exit 2: env 2>&1 npm test
+  refused (env-dump), exit 2: env -u NAME 2>&1 node x.mjs
+
+README: with the redirection at the end it passes
+  let through, exit 0: env npm test 2>&1
+  let through, exit 0: env -u NAME node x.mjs 2>&1
+
+env or printenv followed only by a redirection
+  refused (env-dump), exit 2: env 2>&1
+  refused (env-dump), exit 2: printenv 2>&1
+  refused (env-dump), exit 2: env -u NAME 2>&1
+  refused (env-dump), exit 2: env >&2
+  refused (env-dump), exit 2: printenv >&2
+  refused (env-dump), exit 2: env > file
+  refused (env-dump), exit 2: printenv > file
+  refused (env-dump), exit 2: env 2>/dev/null
+  refused (env-dump), exit 2: env 2>&1 | cat
+
+a quoted < too, and other places of a quoted sign
+  refused (env-dump), exit 2: set '<'
+  refused (env-dump), exit 2: printenv '<'
+  refused (env-dump), exit 2: env '<'
+  let through, exit 0: set 'a>b'

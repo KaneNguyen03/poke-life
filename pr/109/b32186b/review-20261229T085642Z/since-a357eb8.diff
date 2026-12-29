@@ -1,0 +1,46 @@
+diff --git a/.claude/hooks/README.md b/.claude/hooks/README.md
+index f40a43629..c61923423 100644
+--- a/.claude/hooks/README.md
++++ b/.claude/hooks/README.md
+@@ -152,7 +152,10 @@ export `GH_TOKEN` from `gh auth token`. This host keeps the login in a file and
+ export; on a machine that does, the guard refuses `gh auth token`, and Kane exports it. An `infra/deploy.sh` with no argument (a usage check)
+ is refused too. `env-dump` refuses by mistake `command -v env`, `command -V env`,
+ `command -v printenv`, `env --help`, `env --version`, `printenv --help`, `export --help`,
+-`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, the
++`declare -F`, `declare -f`, `bash -n -c 'env'`, `timeout 5 some/env`, `env > /dev/null`, a
++quoted `<` or `>`, read as a redirection (`set '>'`, `printenv '>'`, `env '2>&1'`), a redirection
++that holds `&` between `env` and its command (`env 2>&1 npm test`, `env -u NAME 2>&1 node x.mjs`;
++at the end it passes), the
+ placeholder `env -u NAME command` itself, and any command with a word `/proc/<pid>/environ`
+ (`ls -l` too), among them a read of an agent's own process to find it by its port: `ss -ltnp`
+ names the process that listens on each port. Each other case goes into the corpus when it is
+diff --git a/docs/quality/README.md b/docs/quality/README.md
+index 2ff05385d..08e1bf1da 100644
+--- a/docs/quality/README.md
++++ b/docs/quality/README.md
+@@ -60,7 +60,8 @@ Limits of the archive:
+   signed address (a log of this public repository). Not seen live.
+ - Only HTTP 410 is saved as `log expired`. If GitHub answers 404 for a log deleted by hand (not
+   tried), that review is skipped on every run.
+-- `run-log.sh` holds a file of the log zip in memory twice: 648 MB at peak for one of 256 MiB.
++- `run-log.sh` holds a file of the log zip in memory twice, or three times when it does not end with
++  a newline: #105's review measured 648 MB at peak for one of 256 MiB.
+ - Nothing bounds the time one review may take in the `qa-log` job (15 minutes in all), and a review
+   that fails for good is read again, up to the run that fails, at every merge.
+ - `save-log.sh` does not bound a fetch or a push that never returns: only the limit of the job it
+diff --git a/evals/planted/README.md b/evals/planted/README.md
+index ab091424a..eca10ff3f 100644
+--- a/evals/planted/README.md
++++ b/evals/planted/README.md
+@@ -276,8 +276,9 @@ the defect but never change it. `harness-change` lists it for the reviewer.
+ - **`STALE` because a defect line is no longer unique, or its file moved:** make the defect by hand
+   in your checkout, then `node evals/planted/run.mjs --regenerate <id> --from-worktree`. It writes the
+   patch only when the case is `CAUGHT` and your change has the case's defect lines.
+-  `p88-deploy-traps-after-migration` goes `STALE` when the pull line of `infra/deploy.sh` changes:
+-  its one hunk holds that line as inner context.
++  `p88-deploy-traps-after-migration` goes `STALE` when the text of the pull line of
++  `infra/deploy.sh` changes (a re-indent alone still applies): its one hunk holds that line as inner
++  context.
+ - **`SURVIVED`, applied by its lines with 0 context lines:** the line the case removes has a twin
+   (`infra/deploy.sh:54` and `:89`, `infra/restore.sh:94` and `:138`,
+   `infra/systemd/poke-life-job.sh:42` and `:46`). Once the case's own line is edited or re-indented,

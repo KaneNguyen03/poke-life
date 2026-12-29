@@ -1,0 +1,49 @@
+$ node scripts/guards/plan-scope.mjs --pr 109
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs --pr 109
+PR title ok: docs(qa): name the limits the reviews found, and correct what the harness documents say
+exit 0
+$ node scripts/guards/harness-change.mjs --pr 109
+This PR changes the harness (5 files). The reviewer re-runs each changed check:
+- `.claude/hooks/README.md`
+- `evals/planted/README.md`
+- `evals/review/README.md`
+- `scripts/guards/README.md`
+- `scripts/qa/rebuild-run-logs.sh`
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   M1: a v1-style file whose only check is toBeDefined is refused, and says why
+ok   M1: an honest file with toEqual passes
+ok   M1: a file is refused only when it calls expect and every expect is an "exists" check
+ok   M1: honest files pass, the review of #37 included
+ok   M1: every test file in this repository passes
+ok   M1: the script scans apps/, packages/ and e2e/, exits 1 and names the file
+guards self-test: 94/94 passed
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   S3: a bare $1 or $ARGUMENTS in a skill fails; ${1} and $n pass
+ok   S4: a path a skill or AGENTS.md names must exist, in code or prose; build output is skipped
+ok   S4: an npm script a skill names must exist, at the root or in the named workspace
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ node .claude/hooks/guard.test.mjs
+ok   the wrangler dry run is refused when Cloudflare credentials are present
+ok   the real corpus: all 912 commands let through, and none was dropped
+ok   a large or odd command is judged in time and never throws
+ok   the settings file runs this hook before Bash, Monitor, Read and Grep, and blocks when it fails
+ok   the agent-guard workflow runs the self-test on every pull request, and a failure fails it
+ok   the hook as the settings run it: exit 2 and one line naming the rule, exit 0 and silence, fail on bad input
+agent guard self-test: 19/19 passed (457 refused examples, each red with its rule taken out; 101 allowed examples; 912 real commands)
+exit 0
+$ gitleaks git . --no-banner --no-color --redact --log-opts=origin/main..HEAD
+8:56AM INF 9 commits scanned.
+8:56AM INF scanned ~6435 bytes (6.43 KB) in 752ms
+8:56AM INF no leaks found
+exit 0
