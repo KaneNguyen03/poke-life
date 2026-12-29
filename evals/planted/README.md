@@ -205,7 +205,8 @@ required is a repository setting.
   has 45 minutes (`timeout-minutes`): enough for every check, one per case and one baseline per
   command, at its budget plus the 30 s (six cases and three baselines, 31.5 minutes), with 13.5
   minutes left for its setup (the runner took 96 to 151 s, the job 156 to 744 s, on the heads of
-  #100 and #101); a stuck job holds a runner that much longer. Raise it when the tier grows.
+  #100 and #101); a stuck job can hold a runner for all 45 minutes, 15 more than before. Raise it
+  when the tier grows.
 - **A limit of `p100-lang-set-after-first-paint`**
   ([#100's review, N1](https://github.com/KaneNguyen03/poke-life/pull/100#pullrequestreview-6502817214)):
   its test sees the bug only while React runs the page's passive effects in a task after the first
