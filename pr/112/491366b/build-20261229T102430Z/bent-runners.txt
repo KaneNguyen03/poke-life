@@ -1,0 +1,66 @@
+== B1-main-test
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap ':' EXIT
+== B1-no-cleanup
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap ':' EXIT
+== B10-term-drops-exit-trap
+25c25
+< trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+---
+> trap 'exit 129' HUP; trap 'exit 130' INT; trap 'trap - EXIT; exit 143' TERM
+== B2-only-base
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rm -rf "$base" ${part:+"$part"}' EXIT
+== B3-only-stage
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap 'rm -rf "$stage" ${part:+"$part"}' EXIT
+== B4-cleanup-at-end
+24d23
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+128a128
+> rm -rf "$base" "$stage"
+== B5-both-outside
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> base="$(mktemp -d -p "$PROBE_ELSE")"; stage="$(mktemp -d -p "$PROBE_ELSE")"; part=""
+== B6-one-outside
+23c23
+< base="$(mktemp -d)"; stage="$(mktemp -d)"; part=""
+---
+> base="$(mktemp -d)"; stage="$(mktemp -d -p "$PROBE_ELSE")"; part=""
+== B7-early-signal
+22a23
+> trap 'exit 143' TERM; kill -TERM $$
+== B8-cleanup-late-detached
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap '(sleep 3; rm -rf "$base" "$stage") >/dev/null 2>&1 &' EXIT
+== B9-cleanup-late-pipes-held
+24c24
+< trap 'rm -rf "$base" "$stage" ${part:+"$part"}' EXIT
+---
+> trap '(sleep 3; rm -rf "$base" "$stage") &' EXIT
+== M1-exit2-at-once
+2a3
+> exit 2
+== M2-limit
+2a3
+> sleep 12
+== M3-killed
+2a3
+> kill -KILL $$
+== M4-session-without-mark
+2a3
+> unset STUB_MODE
+== T-true
