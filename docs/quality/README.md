@@ -126,23 +126,24 @@ name, size and sha256 (below). Its exit codes:
 | Exit | Meaning | What `archive-pr.sh` does with a review |
 | --- | --- | --- |
 | 0 | Saved (it prints `not kept: <n>` when files were left out), also when the folder is in `qa-logs` already, byte for byte as scanned; or nothing changed | archived; after `nothing changed`, skipped unless `qa-logs` holds this review |
-| 1 | Try again later or fix the call: `QA_LOGS_RACE_MS` is not three whole numbers of at most nine digits without leading zeros, one space apart, gitleaks, `iconv`, `node` or `timeout` is not installed, `not-text-exit` cannot be read, a file cannot be read or copied for the scan, a file cannot be checked for text, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, a scan copy of a file cannot be made, the folder exists already with other content, the push failed for a reason other than a race, a push lost a race and no retry landed within 240 s, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge, unless `qa-logs` then holds this review (archived) |
-| 2 | A path outside the layout, a folder given as `evals/review/trend.md`, `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself, or `QA_LOGS_FILL` on anything but the `pr/<n>/<sha7>` path given, or with a file that is not a run log or a record | skipped |
+| 1 | Try again later or fix the call: `QA_LOGS_RACE_MS` is not three whole numbers of at most nine digits without leading zeros, one space apart, gitleaks, `iconv`, `node` or `timeout` is not installed, `not-text-exit` cannot be read, a file cannot be read or copied for the scan, a file cannot be checked for text, gitleaks does not finish in 120 s or ends with an exit other than 0 or 1, the secret scan's report cannot be checked, a scan copy of a file cannot be made, the folder exists already with other content (also when another save landed it, whole or in part, while this one lost a race), the push failed for a reason other than a race, a push lost a race and no retry begun within 240 s landed, the remote could not be asked after the push, or its `qa-logs` does not hold the pushed commit afterwards | skipped, tried again on the next merge, unless `qa-logs` then holds this review (archived) |
+| 2 | A path outside the layout (refused before `QA_LOGS_RACE_MS` is judged), a folder given as `evals/review/trend.md`, `QA_LOGS_REPLACE` on anything but `qa-log.md` or `evals/review/trend.md`, each replacing itself, or `QA_LOGS_FILL` on anything but the `pr/<n>/<sha7>` path given, or with a file that is not a run log or a record | skipped |
 | 3 | Content that may not be kept: gitleaks finds a secret in a kept file, the file names, or the commit message and its author, or does not report one of them as read to its end; the commit read back before the push is not what the scan read; a file holds the value of a token from the environment; or a single-file source is not text | `withheld.txt`, for good |
 
 A binary left out is not exit 3: the text of the folder is kept and the binary is recorded.
 A refusal prints each finding's rule, file and line from the scan's report, and nothing of the
 line, so a refused secret never reaches a public Actions log. Only `qa-log.md` and `evals/review/trend.md` are ever
 replaced, each by itself (`QA_LOGS_REPLACE=qa-log.md`, `QA_LOGS_REPLACE=evals/review/trend.md`), and a run log of 0 bytes
-is filled once (`QA_LOGS_FILL`, above; a fill that is not text is exit 3, and one whose run log is not empty or whose record exists is exit 1). Two saves at once both land
+is filled once (`QA_LOGS_FILL`, above; a fill that is not text is exit 3, and one whose run log is not empty or whose record exists is exit 1). Two saves at once to two paths both land
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
 with a stub `gh` for the scripts that read GitHub.
 
 **What its check of a save's deadline does not see.** The racing saves run on a stand-in clock that
 moves only when the save reads `date +%s%3N` or calls `sleep`. Real time the save spends outside
 those two (a wait after its deadline message, or a wait longer than the one it prints) is seen by no
-check. A deadline taken at a wrong moment passes too: before the secret scan, so the save gives up
-early by the scan's time, or at the first retry, so late by the first push's time.
+check. A deadline taken before the secret scan passes too, so the save gives up early by the scan's
+time. One taken at the first retry does not: the racing remote's hook needs a reading of the clock
+from before the first push.
 
 **What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
 the raw forms of tailnet-range addresses, `.ts.net` host names and report-server links that its

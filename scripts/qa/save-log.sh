@@ -23,12 +23,16 @@
 # changed. Exit 2: a path outside the layout. Exit 1: try again later or fix the call (the folder
 # exists already with other content, a tool is missing, a file cannot be read or copied for the
 # scan, gitleaks does not finish in 120 s or ends abnormally, its report cannot be checked, the push
-# failed, or lost a race and no retry landed in 240 s, the remote could not be asked after the push,
-# its qa-logs does not hold the commit, or QA_LOGS_RACE_MS is not three whole numbers).
+# failed, or lost a race and no retry begun in 240 s landed, the remote could not be asked after the push,
+# its qa-logs does not hold the commit, or QA_LOGS_RACE_MS is not three whole numbers of at most
+# nine digits; a path outside the layout is refused first, with exit 2).
 # A push that loses a race with another push is made again on the new tip after a random wait drawn
 # from a window that starts at 2 s and doubles up to 8 s, until 240 s after the first try; then
-# exit 1. A retry whose fetch of qa-logs fails waits and tries again the same way. Any other push
-# error ends the save at once. The 240 s are per save. test-logs (10 minutes) makes up to four
+# exit 1. The clock is read again after each wait, and no retry starts at or after the deadline.
+# A retry whose fetch of qa-logs fails waits and tries again the same way. A folder that another
+# save landed meanwhile, whole or in part, is one that exists already: nothing is added to it.
+# Any other push error ends the save at once.
+# The 240 s are per save. test-logs (10 minutes) makes up to four
 # saves, the run's and one per planted tier, and stops at the first that fails. qa-log (15 minutes)
 # makes one per review not yet kept, then qa-log.md and the trend page, and goes on after a failed
 # review save: against a remote that refuses every push as a race, three such reviews and qa-log.md take
@@ -58,8 +62,6 @@ msg="${3:-qa-logs: add $dest}"
 replace="${QA_LOGS_REPLACE:-}"
 fill="${QA_LOGS_FILL:-}"
 race="${QA_LOGS_RACE_MS:-240000 2000 8000}"
-[[ "$race" =~ ^(0|[1-9][0-9]{0,8})( (0|[1-9][0-9]{0,8})){2}$ ]] || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of milliseconds; nothing was saved" >&2; exit 1; }
-read -r race_limit window window_max <<<"$race"
 if [ -n "$replace" ] && { [ "$replace" != "$dest" ] || ! [[ "$dest" =~ ^(qa-log\.md|evals/review/trend\.md)$ ]]; }; then
   echo "save-log: QA_LOGS_REPLACE replaces only qa-log.md and evals/review/trend.md; logs are never overwritten" >&2
   exit 2
@@ -78,6 +80,8 @@ if [ "$dest" = evals/review/trend.md ] && [ -d "$src" ]; then
   echo "save-log: evals/review/trend.md is one file; a folder is never saved there" >&2
   exit 2
 fi
+[[ "$race" =~ ^(0|[1-9][0-9]{0,8})( (0|[1-9][0-9]{0,8})){2}$ ]] || { echo "save-log: QA_LOGS_RACE_MS is not three whole numbers of at most nine digits (milliseconds, no leading zeros, one space apart); nothing was saved" >&2; exit 1; }
+read -r race_limit window window_max <<<"$race"
 
 for var in ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY GH_TOKEN GITHUB_TOKEN; do
   val="${!var:-}"
@@ -240,19 +244,22 @@ saved() {
   exit 0
 }
 
+in_time() {
+  left=$((deadline - $(date +%s%3N)))
+  [ "$left" -le 0 ] || return 0
+  echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+  exit 1
+}
 deadline=$(($(date +%s%3N) + race_limit)) lost=0
 for ((attempt = 1; ; attempt++)); do
   if [ "$attempt" -gt 1 ]; then
-    left=$((deadline - $(date +%s%3N)))
-    if [ "$left" -le 0 ]; then
-      echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
-      exit 1
-    fi
+    in_time
     pause=$((RANDOM * window / 32768))
     [ "$pause" -le "$left" ] || pause=$left
     pause="$((pause / 1000)).$(printf '%03d' $((pause % 1000)))"
     echo "save-log: trying again in $pause s (window $((window / 1000)).$(printf '%03d' $((window % 1000))) s)" >&2
     sleep "$pause"
+    in_time
     window=$((window * 2 < window_max ? window * 2 : window_max))
   fi
   if tgit fetch -q --depth 1 origin qa-logs 2>/dev/null; then
@@ -276,7 +283,7 @@ for ((attempt = 1; ; attempt++)); do
         exit 1
       fi
     done <<<"$filled"
-  elif [ -e "$tmp/$dest" ] && [ "$replace" != "$dest" ]; then
+  elif [ "$replace" != "$dest" ] && tgit cat-file -e "$parent:$dest" 2>/dev/null; then
     if cmp -s <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs); then
       echo "save-log: $dest is in qa-logs already, byte for byte as scanned" >&2
       saved "$parent"
