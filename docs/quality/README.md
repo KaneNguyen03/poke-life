@@ -18,7 +18,7 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | --- | --- | --- |
 | `ci/<YYYY-MM-DD>/<workflow>-<run-id>-<attempt>-<sha7>/` | One attempt of one run of a workflow that runs tests (`CI`, `docs`, `agent-guard`, `pr-guards`, `planted-defects`, `defect-register`, `qa-scripts`): `meta.json` (commit, event, PRs, job conclusions), the reports its jobs uploaded (JUnit XML, `coverage-summary.json`, planted-defect `results.*`), `summary.md`, `failed-jobs.log` when a job failed, and `dropped.txt` recording each uploaded file not kept (name, size, sha256, link to its artifact). A re-run is a new attempt and gets its own folder | `.github/workflows/test-logs.yml` after every run of those workflows, through `scripts/qa/archive-ci-run.sh <run-id> <attempt>` |
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
-| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
+| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit (a log over GitHub's limit for one file is left out, below) | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
 | `pr/<n>/<sha7>/review-<UTC>.rebuild-<UTC>.md` | The record of one rebuild of that review's empty run logs: when, by which commit of the script, from what, and one line per run asked ([Run logs saved empty](#run-logs-saved-empty)) | `scripts/qa/rebuild-run-logs.sh`, in the same commit as the logs it fills |
 | `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
 | `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)). `evals/review/<UTC>/` holds one review-eval run: one folder per case (prompt, transcript, review, cost) and the run's scored `results.json` | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
@@ -40,10 +40,15 @@ GitHub. A run's log is the text of each file of the run's log zip, in the zip's 
 reviews, the comments, the list of runs, or a run's details or log zip cannot be read, or the commit
 has 1000 runs or more, it saves nothing and ends with exit 1, or with gh's own status when a run's
 details cannot be read; a run whose zip GitHub no longer has (HTTP 410) is saved as `log expired`.
-Then it runs `save-log.sh`. When that ends with exit 1, or with exit 0 and no `saved:` line,
-`archive-review.sh` reads `review.md` at the tip again: a folder that now holds this review prints
-the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads each run's log through
-`scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
+A log that would be saved as more than 104,857,600 bytes, the 100 MiB above which
+[GitHub blocks a file](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github),
+is left out: its `run-<id>.log` holds one line instead, with the run, the size and the limit, and the
+review is saved as any other. Then it runs `save-log.sh`, whose own exit code decides the outcome:
+what `save-log.sh` prints is printed when it ends, all on stdout, and when that cannot be written, a
+line on stderr says so and the exit code stays. When `save-log.sh` ends with exit 1, or with exit 0
+and no `saved:` line, `archive-review.sh` reads `review.md` at the tip again: a folder that now
+holds this review prints the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads
+each run's log through `scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
 
 Limits of the archive:
 
@@ -64,6 +69,8 @@ Limits of the archive:
   a newline: #105's review measured 648 MB at peak for one of 256 MiB.
 - Nothing bounds the time one review may take in the `qa-log` job (15 minutes in all), and a review
   that fails for good is read again, up to the run that fails, at every merge.
+- Only `archive-review.sh` leaves out a log over GitHub's limit for one file. `save-log.sh` run by
+  hand, or by `rebuild-run-logs.sh`, still pushes one, and GitHub refuses the push.
 - `save-log.sh` does not bound a fetch or a push that never returns: only the limit of the job it
   runs in ends it, and by hand nothing does.
 

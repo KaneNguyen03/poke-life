@@ -11,7 +11,11 @@
 # A run's log is the text of each file of its log zip (gh api .../actions/runs/<id>/logs), in the
 # zip's order, each under a "==> <name> <==" line. When the runs cannot be listed, when there are
 # 1000 or more, or when a run's log zip cannot be read, it saves nothing and exits 1; a run whose
-# zip GitHub no longer has (HTTP 410) is saved as "log expired".
+# zip GitHub no longer has (HTTP 410) is saved as "log expired". A log that would be saved as
+# more than 100 MiB (104857600 bytes) is left out: its run-<id>.log holds one line instead, with the
+# run, the size and the limit.
+# The outcome is save-log.sh's own exit code. What it prints is held in memory and printed when it
+# ends, all on stdout; when that cannot be written, a line on stderr says so and the exit code stays.
 # When save-log.sh ends with exit 1, or with exit 0 and no `saved:` line, it asks qa-logs again as
 # above: a folder that now holds this review prints the `url:` line (exit 0); otherwise exit 1.
 # Used to backfill #11-#14, and by the review-pr skill after posting a review.
@@ -20,6 +24,9 @@ pr="${1:?pr number}"
 id="${2:?review id}"
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="${GITHUB_REPOSITORY:-KaneNguyen03/poke-life}"
+# GitHub blocks files larger than 100 MiB:
+# https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+limit=104857600
 out="$(mktemp -d)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$out" "$scratch"' EXIT
@@ -69,9 +76,13 @@ for run in $runs; do
     *) echo "archive-review: the log of run $run could not be read ($(head -n 1 "$scratch/err")); nothing was saved" >&2; exit 1 ;;
   esac
   keep_log < "$scratch/log" > "$out/run-$run.log"
+  size="$(stat -c %s "$out/run-$run.log")"
+  [ "$size" -le "$limit" ] || echo "log left out: the log of run $run is $size bytes, over GitHub's limit of $limit bytes for one file" > "$out/run-$run.log"
 done
-code=0; "$here/save-log.sh" "$out" "$dest" "qa-logs: review $id on #$pr at ${sha:0:7}" | tee "$scratch/said" || code=$?
-if [ "$code" = 0 ] && grep -q '^saved:' "$scratch/said"; then exit 0; fi
+code=0; said="$("$here/save-log.sh" "$out" "$dest" "qa-logs: review $id on #$pr at ${sha:0:7}" 2>&1)" || code=$?
+trap '' PIPE XFSZ
+[ -z "$said" ] || printf '%s\n' "$said" || echo "archive-review: what save-log.sh printed could not be written; it ended with exit $code" >&2 || true
+if [ "$code" = 0 ] && [[ $'\n'$said == *$'\n'saved:* ]]; then exit 0; fi
 if [ "$code" = 0 ] || [ "$code" = 1 ]; then
   rc=0; archived || rc=$?
   [ "$rc" != 0 ] || exit 0
