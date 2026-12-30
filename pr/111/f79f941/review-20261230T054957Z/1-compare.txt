@@ -1,0 +1,27 @@
+f79f941ab0a92f3b07fcbe406441add2be3371cf parents: 8ab16ec9204396beee517821d6792dbdc586ddce
+Kanenguyen03
+docs(qa): a deadline taken at the first retry no longer passes the race checks (QA S1)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ docs/quality/README.md | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+diff --git a/docs/quality/README.md b/docs/quality/README.md
+index aefb61309..5f667341b 100644
+--- a/docs/quality/README.md
++++ b/docs/quality/README.md
+@@ -141,8 +141,9 @@ with a stub `gh` for the scripts that read GitHub.
+**What its check of a save's deadline does not see.** The racing saves run on a stand-in clock that
+moves only when the save reads `date +%s%3N` or calls `sleep`. Real time the save spends outside
+those two (a wait after its deadline message, or a wait longer than the one it prints) is seen by no
+check. A deadline taken[-at a wrong moment passes too:-] before the secret [-scan,-]{+scan passes too,+} so the save gives up early by the scan's
+[-time, or-]{+time. One taken+} at the first [-retry, so late by-]{+retry does not: the racing remote's hook needs a reading of the clock+}
+{+from before+} the first [-push's time.-]{+push.+}
+
+**What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
+the raw forms of tailnet-range addresses, `.ts.net` host names and report-server links that its
+save-log.sh cb6d4f5c21bc2708277a3d5c719c6ebdb0a52851 cb6d4f5c21bc2708277a3d5c719c6ebdb0a52851
+qa.test.sh 54a45b12d2e95ed47d802e7a0a5c7ba1f49011d0 54a45b12d2e95ed47d802e7a0a5c7ba1f49011d0
+5ad6b592a02aec680e176e0e104a859613101b29	refs/heads/main
+f79f941ab0a92f3b07fcbe406441add2be3371cf	refs/pull/111/head
+behind main: 0

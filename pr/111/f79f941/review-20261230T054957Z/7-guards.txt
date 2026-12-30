@@ -1,0 +1,21 @@
+$ node scripts/guards/plan-scope.mjs --pr 111
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs
+PR title ok: fix(qa): a save stops at its deadline and adds nothing to a folder another save landed
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+17:  'scripts/dev-env.mjs',
+$ node scripts/guards/harness-change.mjs
+This PR changes the harness (2 files). The reviewer re-runs each changed check:
+- `scripts/qa/qa.test.sh`
+- `scripts/qa/save-log.sh`
+exit 0
+$ gitleaks git . --no-banner --redact --log-opts=5ad6b592..f79f941a
+[90m5:49AM[0m [32mINF[0m [1m2 commits scanned.[0m
+[90m5:49AM[0m [32mINF[0m [1mscanned ~7040 bytes (7.04 KB) in 1.03s[0m
+[90m5:49AM[0m [32mINF[0m [1mno leaks found[0m
+exit 0
+2026-12-30T05:41:23.3820794Z qa scripts self-test: 448/448 passed
