@@ -1,0 +1,76 @@
+The 20 race and variable checks at 8ab16ec9 with change.diff applied (deadline taken at the first retry). Start 05:34:28 UTC, 1-minute load 8.07, 86 s, exit 1, 16/19 passed.
+
+ok   three more remotes get a qa-logs branch
+ok   a retry whose fetch fails, as when the ref moves under it, waits and tries again, and the save lands
+ok   a race refusal followed by 130 KB of text is still read as a race (pipefail with grep -q once took it for another error), and the save lands
+ok   a remote that refuses every push as a race ends the save with exit 1
+grep: <tmp>/racing.tries: No such file or directory
+grep: <tmp>/racing.tries: No such file or directory
+<scratch>/block.sh: line 62: > 2: syntax error: operand expected (error token is "> 2")
+FAIL a second save draws other waits, each within its window: 0.1 s, then 0.2 s, then 0.4 s (got 1 same 0, want 1 differ 0)
+ok   the real race times: a window of 2 s doubling up to 8 s and a deadline of 240 s, as the header states
+FAIL a save whose one push lost a race and whose retries could not fetch qa-logs says so at its deadline (got 1 0 1, want 1 1 1)
+ok   no push and no fetch of the three saves starts after their 4 s deadline: a wait that reaches it is the last
+FAIL the window starts at 0.1 s and doubles up to its 0.4 s cap: 0.1, 0.2, 0.4, then 0.4, in both 4 s saves (got 0.100 0.200 0.400 0.400 0, want 0.100 0.200 0.400 0.400 1)
+ok   a QA_LOGS_RACE_MS that is not three whole numbers stops the save (exit 1) before any of it is evaluated
+ok   with a malformed QA_LOGS_RACE_MS a path outside the layout is still refused as one (exit 2), and ten digits in a good path are told the limit of nine (exit 1)
+-- save 1
+save-log: push rejected (attempt 1): remote: hooks/pre-receive: 3: arithmetic expression: expecting primary: "1798608895098 - "         To <tmp>/racing.git  ! [remote rejected] 85be47321fbef65a96d624937a4675dcf73416ea -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<tmp>/racing.git
+save-log: not a race with another push; giving up
+readings: 0
+-- save 2
+save-log: push rejected (attempt 1): remote: hooks/pre-receive: 3: arithmetic expression: expecting primary: "1798608899458 - "         To <tmp>/racing.git  ! [remote rejected] 6dd327eb0fa73a71542b90bcccfd27c92aa82a0a -> qa-logs (pre-receive hook declined) error: failed to push some refs to '<tmp>/racing.git
+save-log: not a race with another push; giving up
+readings: 0
+-- save 3
+save-log: push rejected (attempt 1): To <tmp>/racing.git  ! [rejected]        d606ddb008369a6bbdc16bba4afef24ac036ceba -> qa-logs (fetch first) error: failed to push some refs to '<tmp>/racing.git' hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usuall
+save-log: trying again in 0.032 s (window 0.100 s)
+save-log: push rejected (attempt 2): remote: error: cannot lock ref 'refs/heads/qa-logs': is at 1111111111111111111111111111111111111111 but expected 0000000000000000000000000000000000000000         To <tmp>/racing.git  ! [remote rejected] 9602869d36961450ce2a88624cbc11ea4be5e53f -> qa-logs (pre-receive hook declined) err
+save-log: trying again in 0.116 s (window 0.200 s)
+save-log: qa-logs could not be fetched for attempt 3, after a race with another push; trying again
+save-log: trying again in 0.381 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 4, after a race with another push; trying again
+save-log: trying again in 0.179 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 5, after a race with another push; trying again
+save-log: trying again in 0.378 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 6, after a race with another push; trying again
+save-log: trying again in 0.113 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 7, after a race with another push; trying again
+save-log: trying again in 0.005 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 8, after a race with another push; trying again
+save-log: trying again in 0.114 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 9, after a race with another push; trying again
+save-log: trying again in 0.309 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 10, after a race with another push; trying again
+save-log: trying again in 0.298 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 11, after a race with another push; trying again
+save-log: trying again in 0.367 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 12, after a race with another push; trying again
+save-log: trying again in 0.372 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 13, after a race with another push; trying again
+save-log: trying again in 0.142 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 14, after a race with another push; trying again
+save-log: trying again in 0.022 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 15, after a race with another push; trying again
+save-log: trying again in 0.061 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 16, after a race with another push; trying again
+save-log: trying again in 0.127 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 17, after a race with another push; trying again
+save-log: trying again in 0.295 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 18, after a race with another push; trying again
+save-log: trying again in 0.043 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 19, after a race with another push; trying again
+save-log: trying again in 0.362 s (window 0.400 s)
+save-log: qa-logs could not be fetched for attempt 20, after a race with another push; trying again
+save-log: trying again in 0.245 s (window 0.400 s)
+save-log: could not push in 4 s (pushes lost to a race: 2; retries that could not fetch qa-logs: 18); nothing was saved, run the same save again
+readings: 41
+ok   the archive remote gets a qa-logs branch
+ok   a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review
+ok   a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on
+ok   a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on
+ok   a save that loses a race to one that saved part of the same files is refused as for a folder there before, and adds nothing to it
+ok   a replace of the QA log that loses a race to another page still replaces it
+ok   a fill that loses a race to a save in the same folder still fills its empty run log, and keeps the other save's file
+ok   archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on
+cut: 16/19 passed

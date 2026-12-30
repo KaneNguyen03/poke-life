@@ -1,0 +1,16 @@
+diff --git a/scripts/qa/save-log.sh b/scripts/qa/save-log.sh
+index cb6d4f5c2..9ee64f58b 100755
+--- a/scripts/qa/save-log.sh
++++ b/scripts/qa/save-log.sh
+@@ -250,9 +250,10 @@ in_time() {
+   echo "save-log: could not push in $((race_limit / 1000)) s (pushes lost to a race: $lost; retries that could not fetch qa-logs: $((attempt - 1 - lost))); nothing was saved, run the same save again" >&2
+   exit 1
+ }
+-deadline=$(($(date +%s%3N) + race_limit)) lost=0
++deadline= lost=0
+ for ((attempt = 1; ; attempt++)); do
+   if [ "$attempt" -gt 1 ]; then
++    [ -n "$deadline" ] || deadline=$(($(date +%s%3N) + race_limit))
+     in_time
+     pause=$((RANDOM * window / 32768))
+     [ "$pause" -le "$left" ] || pause=$left
