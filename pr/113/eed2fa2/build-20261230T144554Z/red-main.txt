@@ -1,0 +1,8 @@
+ok   the archive remote gets a qa-logs branch
+ok   S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped
+FAIL a review the secret scan refuses ends with exit 3, its findings printed and nothing saved, also where every tee fails (got 1 0 0, want 3 1 0)
+FAIL with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost (got  141:0 1:0 153:0 153:0 153:0 153:0, want  3:1 3:1 3:1 0:1 1:1 2:1)
+fatal: path 'pr/19/1234567/review-20261208T010000Z/run-501.log' does not exist in 'qa-logs'
+fatal: Not a valid object name qa-logs:pr/19/1234567/review-20261208T010000Z
+FAIL of three run logs, the one that would be saved one byte over GitHub's 100 MiB for one file is left out, a line with its run, size and the limit in its place; the one of exactly 100 MiB is handed whole to save-log.sh, and the review is saved (got 1 run-401.log 76 run-501.log 104857601 run-502.log 104857600  , want 0 run-401.log 76 run-501.log 105 run-502.log 104857600 log left out: the log of run 501 is 104857601 bytes, over GitHub's limit of 104857600 bytes for one file ci-runs.txt review.md run-401.log run-501.log)
+cut: 2/5 passed
