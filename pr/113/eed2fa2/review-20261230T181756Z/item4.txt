@@ -1,0 +1,24 @@
+load 17.03
+== the real save loses two races, then lands (each push moves the tip first): seconds from the start
+-- m exit 0 after 42 s, holds [ci-runs.txt,review.md,run-1.log]
+   stdout +42 saved: pr/9/1234567/review-20261201T010000Z
+   stdout +42 commit: <c>
+   stdout +42 url: https://github.com/o/r/tree/<c>/pr/9/1234567/review-20261201T010000Z
+   stderr +18 save-log: push rejected (attempt 1): remote: error: cannot lock ref 'refs/heads/qa-logs': is at <c> but expected <c>         To /tmp/tmp
+   stderr +19 save-log: trying again in 1.906 s (window 2.000 s)
+   stderr +32 save-log: push rejected (attempt 2): remote: error: cannot lock ref 'refs/heads/qa-logs': is at <c> but expected <c>         To /tmp/tmp
+   stderr +32 save-log: trying again in 3.302 s (window 4.000 s)
+-- h exit 0 after 15 s, holds [ci-runs.txt,review.md,run-1.log]
+   stdout +12 save-log: push rejected (attempt 1): remote: error: cannot lock ref 'refs/heads/qa-logs': is at <c> but expected <c>         To /tmp/tmp
+   stdout +12 save-log: trying again in 0.165 s (window 2.000 s)
+   stdout +12 save-log: push rejected (attempt 2): remote: error: cannot lock ref 'refs/heads/qa-logs': is at <c> but expected <c>         To /tmp/tmp
+   stdout +12 save-log: trying again in 0.761 s (window 4.000 s)
+   stdout +12 saved: pr/9/1234567/review-20261201T010000Z
+   stdout +12 commit: <c>
+   stdout +12 url: https://github.com/o/r/tree/<c>/pr/9/1234567/review-20261201T010000Z
+== a save that hangs until timeout kills the script (stand-in)
+-- m exit 124 stdout [a line on stdout] stderr [save-log: trying again in 1.000 s] folders left 0
+-- h exit 124 stdout [] stderr [] folders left 0
+== only the script's own pid gets TERM while the save works on (stand-in lands 6 s later, saying so first)
+-- m exit 143 holds [] stdout [] stderr [save-log: trying again~fatal: could not open '<scratch>/w4<tmp>/*' for reading: No such file or directory~error: option 'cacheinfo' expects <mode>,<sha1>,<path>] folders left 0
+-- h exit 143 holds [] stdout [] stderr [] folders left 0

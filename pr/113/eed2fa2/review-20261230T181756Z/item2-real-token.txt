@@ -1,0 +1,21 @@
+load 23.45
+== real save-log.sh, a review quoting a made-up token: exit, withheld-worthy lines, remote, token in output
+tee works | m | exit 3 | stdout: RuleID: File: Line: Fingerprint: | stderr: save-log: | holds [] | token seen 0
+tee works | h | exit 3 | stdout: RuleID: File: Line: Fingerprint: save-log: | stderr:  | holds [] | token seen 0
+tee fail | m | exit 1 | stdout:  | stderr:  | holds [] | token seen 0
+tee fail | h | exit 3 | stdout: RuleID: File: Line: Fingerprint: save-log: | stderr:  | holds [] | token seen 0
+tee none | m | exit 127 | stdout:  | stderr:  | holds [] | token seen 0
+tee none | h | exit 3 | stdout: RuleID: File: Line: Fingerprint: save-log: | stderr:  | holds [] | token seen 0
+tee early | m | exit 141 | stdout:  | stderr:  | holds [] | token seen 0
+tee early | h | exit 3 | stdout: RuleID: File: Line: Fingerprint: save-log: | stderr:  | holds [] | token seen 0
+== the same refusal where stderr is lost: main, head, head without 2>&1
+m | stderr closed | exit 1 | holds []
+m | stderr full | exit 1 | holds []
+<scratch>/work/item2b.sh: line 20: 805502 File size limit exceeded(core dumped) ( ulimit -f 1024; run "$v/scripts/qa/archive-review.sh" 9 7 >> "$W/cap" 2>&1 )
+m | stderr bothfile | exit 153 | holds []
+h | stderr closed | exit 3 | holds []
+h | stderr full | exit 3 | holds []
+h | stderr bothfile | exit 3 | holds []
+s | stderr closed | exit 1 | holds []
+s | stderr full | exit 1 | holds []
+s | stderr bothfile | exit 153 | holds []

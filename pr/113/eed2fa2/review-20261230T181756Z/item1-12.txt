@@ -1,0 +1,51 @@
+body lines 41
+40
+largest run logs at the author's tip:
+1579599 pr/110/ef3317b/review-20261229T094308Z/run-52489891572.log
+1578307 pr/110/bed9643/review-20261229T085037Z/run-52476542835.log
+1477586 pr/111/f79f941/review-20261230T055216Z/run-52688032638.log
+1579599 pr/110/ef3317b/review-20261229T094308Z/run-52489891572.log
+1578307 pr/110/bed9643/review-20261229T085037Z/run-52476542835.log
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+guards exit 0
+doc-links self-test: 15/15 passed
+doc-links: 40 Markdown files, 243 relative links checked, 175 external links not fetched, 35 reachable from the hub
+links exit 0
+PR title ok: fix(qa): an archived review keeps the outcome of its save, and a log over GitHub's limit is left out
+title exit 0
+This PR changes the harness (2 files). The reviewer re-runs each changed check:
+- `scripts/qa/archive-review.sh`
+- `scripts/qa/qa.test.sh`
+harness exit 0
+no tracked env file
+env exit 0
+[90m3:47PM[0m [32mINF[0m [1mscanned ~5810 bytes (5.81 KB) in 1.15s[0m
+[90m3:47PM[0m [32mINF[0m [1mno leaks found[0m
+gitleaks exit 0
+6a96b6bd916a55d4ec5878b1593f29594e42affa
+6a96b6bd916a55d4ec5878b1593f29594e42affa
+added comments:
++| `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record 
++[GitHub blocks a file](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github),
++# zip GitHub no longer has (HTTP 410) is saved as "log expired". A log that would be saved as
++# more than 100 MiB (104857600 bytes) is left out: its run-<id>.log holds one line instead, with the
++# run, the size and the limit.
++# The outcome is save-log.sh's own exit code. What it prints is held in memory and printed when it
++# ends, all on stdout; when that cannot be written, a line on stderr says so and the exit code stays.
++# GitHub blocks files larger than 100 MiB:
++# https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
++code=0; said="$("$here/save-log.sh" "$out" "$dest" "qa-logs: review $id on #$pr at ${sha:0:7}" 2>&1)" || code=$?
++mkdir -p "$t/notee" "$t/ar" && printf '#!/bin/sh\nexit 1\n' > "$t/notee/tee" && chmod 700 "$t/notee/tee"
++cp "$here/archive-review.sh" "$here/run-log.sh" "$t/ar/" && printf '#!/bin/sh\necho "saved: $2"\nexit "$ENDS"\n' > "$t/ar/save-log.sh" && chmod 700 "$t/ar/save-log.sh"
++printf '#!/bin/sh\necho 501; echo 502; echo 401\n' > "$t/stub2/run-list"
++printf '#!/bin/sh\n(cd "$1" && stat -c "%%n %%s" run-*.log) > "%s"\nrm -f "$1/run-502.log"\nexec "%s/save-log.sh" "$@"\n' "$t/sizes" "$here" > "$t/ar/save-log.sh"
++ok "$(stub2 "$t/ar/archive-review.sh" 19 94) $(paste -sd ' ' "$t/sizes") $(git -C "$t/arch.git" show qa-logs:pr/19/1234567/review-20261208T010000Z/run-501.log) $(git -C 
+2026-12-30T09:28:30.6383246Z ok   and on a passing run it prints FAIL and counts a failure, when gitleaks exits 2
+2026-12-30T09:28:30.8467049Z ok   and on a passing run it prints FAIL and counts a failure, when gitleaks exits 1
+2026-12-30T09:30:03.9589688Z qa scripts self-test: 451/451 passed
+451
+403:2026-12-30T09:27:03.8893330Z ok   a review the secret scan refuses ends with exit 3, its findings printed and nothin
+404:2026-12-30T09:27:04.9637620Z ok   with its own output lost (reader gone, disk full, file at its size limit) archive-
+405:2026-12-30T09:27:08.6807245Z ok   of three run logs, the one that would be saved one byte over GitHub's 100 MiB for 
+publish	skipping	0	https://github.com/KaneNguyen03/poke-life/actions/runs/52720538450/job/163164911316	
