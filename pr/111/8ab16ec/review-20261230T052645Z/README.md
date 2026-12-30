@@ -1,0 +1,3 @@
+# Evidence of the independent review of #111 at 8ab16ec9
+
+`runs.txt`: every run of the checks, with start, load, time, exit and the red ones (`block-*`: the 20 race and variable checks; `mut-A*`: the author's wrong changes, `mut-M*`: the reviewer's, `mut-T*`: #109's; `whole-*`: all of qa.test.sh; `pages-*`, `m2-*`: older checks alone). `02-matrix.txt`: state of the path x mode. `04-deadline.txt`: times in ms from the first reading of the clock. `05-variable.txt`, `06-callers-*`, `07-chance.txt`, `09-driver-*` (twenty of the author's cases). `queue.txt`: order and load. `mutants/`, `bin/`: the changes and the drivers. Paths of the machine are replaced.

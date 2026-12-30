@@ -1,0 +1,65 @@
+$ node scripts/guards/plan-scope.mjs --pr 111
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's newer one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own, closed: opens one
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+exit 0
+$ node scripts/guards/pr-title.mjs
+PR title ok: fix(qa): a save stops at its deadline and adds nothing to a folder another save landed
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/doc-links.mjs --list
+  ok evals/review/README.md -> #scoring
+  ok evals/review/README.md -> ../../docs/quality/README.md#scored-eval-results
+  external evals/review/README.md -> https://github.com/KaneNguyen03/poke-life/tree/qa-logs/evals/review/20261223T072950Z
+doc-links: 40 Markdown files, 243 relative links checked, 174 external links not fetched, 35 reachable from the hub
+exit 0
+$ bash scripts/guards/no-env-files.sh .
+no tracked env file
+exit 0
+$ gitleaks git . --no-banner --redact --log-opts=5ad6b592..8ab16ec9
+[90m2:54PM[0m [32mINF[0m [1m1 commits scanned.[0m
+[90m2:54PM[0m [32mINF[0m [1mscanned ~6813 bytes (6.81 KB) in 1.22s[0m
+[90m2:54PM[0m [32mINF[0m [1mno leaks found[0m
+exit 0
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: eval "$EXTRACT_GUARDS"
+      - name: List harness files and label the PR
+        env:
+          GUARDS_REPO: ${{ github.workspace }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          list="$(node /tmp/guards/scripts/guards/harness-change.mjs)"
+          echo "$list" | tee -a "$GITHUB_STEP_SUMMARY"
+comments added:
++# failed, or lost a race and no retry begun in 240 s landed, the remote could not be asked after the push,
++# its qa-logs does not hold the commit, or QA_LOGS_RACE_MS is not three whole numbers of at most
++# nine digits; a path outside the layout is refused first, with exit 2).
++# exit 1. The clock is read again after each wait, and no retry starts at or after the deadline.
++# A retry whose fetch of qa-logs fails waits and tries again the same way. A folder that another
++# save landed meanwhile, whole or in part, is one that exists already: nothing is added to it.
++# Any other push error ends the save at once.
++# The 240 s are per save. test-logs (10 minutes) makes up to four
+shared shallow: false
+39 body lines
+## Why
+## What changed
+## Scope
+## Tradeoffs
+## Blast Radius
+## Verification

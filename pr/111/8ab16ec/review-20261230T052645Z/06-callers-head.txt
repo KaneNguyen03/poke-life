@@ -1,0 +1,66 @@
+ok   the archive remote gets a qa-logs branch
+== C1 archive-ci-run.sh, a racer landed all but summary.md
+  exit 1; holds: artifacts-none.txt failed-jobs.log meta.json
+    save-log: ci/2026-11-29/ci-500-2-abcdef0 already exists in qa-logs with other content; logs are never overwritten
+== C2 archive-ci-run.sh, a racer landed the same whole folder
+  exit 0; holds: artifacts-none.txt failed-jobs.log meta.json summary.md
+    saved: ci/2026-11-29/ci-500-3-abcdef0
+== C3 archive-review.sh, a racer landed all but comments.md (review.md is this review's)
+  exit 0; holds: review.md
+    save-log: push rejected (attempt 1): To <tmp>/arch.git  ! [rejected]        <sha> -> qa-logs (non-fast-forward) error: failed to push some refs to '<tmp>/arch.git' hint: Updates were rejected because th
+    save-log: trying again in 0.162 s (window 2.000 s)
+    save-log: pr/18/1234567/review-20261207T010000Z already exists in qa-logs with other content; logs are never overwritten
+    url: https://github.com/o/r/tree/<sha>/pr/18/1234567/review-20261207T010000Z (review 91 on #18 is archived already)
+  then archive-pr.sh: exit 0; holds: review.md
+    kept already: pr/18/1234567/review-20261207T010000Z
+    archive-pr: 0 saved, 1 kept already, 0 withheld, 0 skipped
+  then archive-review.sh again: exit 0; holds: review.md
+    url: https://github.com/o/r/tree/<sha>/pr/18/1234567/review-20261207T010000Z (review 91 on #18 is archived already)
+== C4 archive-review.sh, a racer landed the folder without review.md
+  exit 1; holds: comments.md
+    save-log: push rejected (attempt 1): fatal: path 'pr/20/1234567/review-20261207T010000Z/review.md' exists on disk, but not in '<sha>' To <tmp>/arch.git  ! [rejected]        <sha> -> qa-logs (non-fast-forward) error: 
+    save-log: trying again in 0.782 s (window 2.000 s)
+    save-log: pr/20/1234567/review-20261207T010000Z already exists in qa-logs with other content; logs are never overwritten
+    archive-review: pr/20/1234567/review-20261207T010000Z in qa-logs holds another review, not review 92 on #20; nothing was saved
+  then archive-pr.sh: exit 0; holds: comments.md
+    kept already: pr/20/1234567/review-20261207T010000Z
+    archive-pr: 0 saved, 1 kept already, 0 withheld, 0 skipped
+== C5 archive-review.sh, a racer landed the same whole folder
+  exit 0; holds: review.md; questions to qa-logs through gh: 1
+    save-log: push rejected (attempt 1): To <tmp>/arch.git  ! [rejected]        <sha> -> qa-logs (non-fast-forward) error: failed to push some refs to '<tmp>/arch.git' hint: Updates were rejected because th
+    save-log: trying again in 0.782 s (window 2.000 s)
+    save-log: pr/21/1234567/review-20261207T010000Z is in qa-logs already, byte for byte as scanned
+    saved: pr/21/1234567/review-20261207T010000Z
+    commit: <sha>
+    url: https://github.com/o/r/tree/<sha>/pr/21/1234567/review-20261207T010000Z
+== C6 archive-pr.sh, a withheld note loses to the same note
+  exit 0; holds: withheld.txt
+    saved: pr/19/1234567/review-20261208T010000Z
+    ::warning::archive-pr: review 95 on #19 withheld (see pr/19/1234567/review-20261208T010000Z/withheld.txt)
+    archive-pr: 0 saved, 0 kept already, 1 withheld, 0 skipped
+== C7 archive-pr.sh, a withheld note loses to a folder with one more file
+  exit 0; holds: run-1.log withheld.txt
+    ::warning::archive-pr: review 96 on #22 skipped (exit 3), tried again on the next run: Fingerprint: review.md:github-pat:7  save-log: gitleaks found a secret in <tmp>; nothing was saved 
+    archive-pr: 0 saved, 0 kept already, 0 withheld, 1 skipped
+== C8 archive-pr.sh, a withheld note loses to another save elsewhere
+  exit 0; holds: withheld.txt
+    saved: pr/23/1234567/review-20261208T010000Z
+    ::warning::archive-pr: review 97 on #23 withheld (see pr/23/1234567/review-20261208T010000Z/withheld.txt)
+    archive-pr: 0 saved, 0 kept already, 1 withheld, 0 skipped
+== C9 qa-log.yml's line, QA_LOGS_REPLACE=qa-log.md, a racer landed another page
+  exit 0; page: mine
+    save-log: push rejected (attempt 1): fatal: path 'qa-log.md/review.md' does not exist in '<sha>' To <tmp>/arch.git  ! [rejected]        <sha> -> qa-logs (non-fast-forward) error: failed to push some refs to '/tmp/tmp
+    save-log: trying again in 1.885 s (window 2.000 s)
+    saved: qa-log.md
+== C10 eval-trend.mjs --save, a racer landed another page
+  exit 0; page's first line: # Review eval trend; commits of the page: 2
+    save-log: push rejected (attempt 1): fatal: path 'evals/review/trend.md/review.md' does not exist in '<sha>' To <tmp>/ev.git  ! [rejected]        <sha> -> qa-logs (non-fast-forward) error: failed to push some refs to
+    save-log: trying again in 1.413 s (window 2.000 s)
+    saved: evals/review/trend.md
+== C11 rebuild-run-logs.sh (fill), a racer landed a file in the same review folder
+  exit 0; run-21: ==> 0_job.txt <==|log of run 21; racer's file: read at another moment
+      - run 21: filled, 32 bytes
+      save-log: push rejected (attempt 1): fatal: path 'pr/2/bbbbbbb/review-20261202T000000Z/run-29.log/review.md' does not exist in '<sha>' To <tmp>/rb.git  ! [rejected]        <sha> -> qa-logs (non-fast-forward) error:
+      saved: pr/2/bbbbbbb
+    rebuild-run-logs: 1 folders: 1 saved, 0 with nothing to rebuild, 0 failed, 0 not reached
+    rebuild-run-logs: run logs: 1 filled (32 bytes), 0 expired, 0 never had a log, 0 withheld, 0 failed, 0 recorded already

@@ -1,0 +1,6 @@
+--- head
++++ wrong
+@@ -286,2 +286,3 @@
+   elif [ "$replace" != "$dest" ] && tgit cat-file -e "$parent:$dest" 2>/dev/null; then
++    if [ "$attempt" -gt 1 ] && [ -z "$(LC_ALL=C comm -z -23 <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs) | tr -d "\0")" ]; then saved "$parent"; fi
+     if cmp -s <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs); then

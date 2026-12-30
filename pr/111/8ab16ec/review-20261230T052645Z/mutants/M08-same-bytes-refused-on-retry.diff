@@ -1,0 +1,7 @@
+--- head
++++ wrong
+@@ -286,3 +286,3 @@
+   elif [ "$replace" != "$dest" ] && tgit cat-file -e "$parent:$dest" 2>/dev/null; then
+-    if cmp -s <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs); then
++    if [ "$attempt" = 1 ] && cmp -s <(tree_of "$parent" | { grep -zE "^[0-9a-f]+ $dest_re(/|$)" || true; }) <(scanned_blobs); then
+       echo "save-log: $dest is in qa-logs already, byte for byte as scanned" >&2
