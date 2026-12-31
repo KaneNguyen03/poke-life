@@ -1,0 +1,47 @@
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/ops/ops.test.ts (16 tests | 1 failed | 15 skipped) 10287ms
+   ↓ error reports with SENTRY_DSN set (2)
+     ↓ sends one envelope per thrown error, with the trace id, the type and the frames only
+     ↓ holds no request body, cookie, Authorization, email, client address or environment value
+   ↓ the frames of a report (2)
+     ↓ name files inside the API folder by their path from it, and any other by its node_modules path or its name
+     ↓ send no line of an error's message shaped like a frame, which is what the review's probe threw
+   ❯ a slow or failing Sentry (3)
+     ↓ never fails or slows the request, and drops reports past four in flight until they time out
+     × sends nothing to the address a redirect names, and logs the failure 10231ms
+     ↓ answers the request when Sentry answers 500
+   ↓ error reports without a usable SENTRY_DSN (9)
+     ↓ opens no connection with SENTRY_DSN undefined
+     ↓ opens no connection with SENTRY_DSN ""
+     ↓ opens no connection with SENTRY_DSN "   "
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN not-a-dsn
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN http://key@sentry.example.com/1
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://sentry.example.com/1
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://key@sentry.example.com/project
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://key:secret@sentry.example.com/1
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://%@sentry.example.com/1
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+TestTimeoutError: Test timed out in 10000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/ops/ops.test.ts:245:3
+    243|   }, 20_000);
+    244|
+    245|   it('sends nothing to the address a redirect names, and logs the fail…
+       |   ^
+    246|     const elsewhere = standIn('ok');
+    247|     const elsewherePort = await elsewhere.listen();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 skipped (16)
+   Start at  14:25:15
+   Duration  23.04s (tests 48%, import 40%, transform 12%)
+
+JSON report written to <scratch>/logs/raw/ways-hang.json

@@ -1,0 +1,423 @@
+
+> @poke-life/api@0.0.0 test
+> node --test ../../scripts/dev-env.test.mjs && vitest run --project unit --reporter=default --reporter=json --outputFile.json=<scratch>/logs/raw/suite-main-2.json
+
+✔ values are stable for one checkout and differ between checkouts (5563.781418ms)
+✔ the project name is a valid compose name for any directory name (6706.051286ms)
+✔ DATABASE_URL follows the database port and name (3132.890119ms)
+✔ WEB_ORIGINS follows the web port (3294.427878ms)
+✔ an exported variable wins over each derived value (1825.719574ms)
+✔ .env gets this checkout values, replacing stale ones and keeping the rest (4940.482137ms)
+✔ a port in use stops the command and names the variable (3483.293191ms)
+✔ a database port held by another checkout stops every command, not only db:up (4881.135434ms)
+✔ this checkout's own database on the port is not a conflict (3404.07433ms)
+✔ npm run db:destroy removes this checkout only, and refuses what another created (6705.563368ms)
+✔ scripts/docker.sh gets values for the development compose file only (2969.371242ms)
+✔ the real scripts/docker.sh passes its arguments to dev-env, and stops when dev-env fails (7378.667877ms)
+✔ a stale or copied .env block is rewritten by --sync and by every wrapped command (3076.337775ms)
+✔ the database port counts as own only with both this project and this checkout (5271.922895ms)
+✔ db:destroy leaves a decoy alone: containers and volumes it did not create, labelled or not (61730.833265ms)
+✔ the wrapper forwards SIGTERM to its command (3513.390625ms)
+✔ a port held on IPv6 loopback only is still in use (1942.713866ms)
+✔ the root db:* scripts refuse an exported DATABASE_URL that is not this checkout database (14019.277231ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 146507.22731
+
+ RUN  v5.1.2 <scratch>/clone/apps/api
+
+ ❯ |unit| src/modules/payments/payment-expiry.scheduler.test.ts (6 tests | 1 failed) 8369ms
+   ✓ PaymentExpiryScheduler (5)
+     ✓ does not run at bootstrap, then runs once a minute 253ms
+     ✓ does not keep the process alive 44ms
+     ✓ skips a tick while a run is in flight 26ms
+     ✓ logs a failed run and runs again at the next tick 179ms
+     ✓ waits in onModuleDestroy for the run in flight, and runs nothing after it 105ms
+   ❯ PaymentExpiryScheduler in the app (1)
+     × is registered in AppModule and runs PaymentExpiry a minute after boot, not before 7727ms
+ ✓ |unit| src/modules/http/rate-limiter.test.ts (6 tests) 302ms
+ ❯ |unit| src/modules/config/config.test.ts (6 tests | 1 failed) 31096ms
+   ✓ parseEnv (5)
+     ✓ parses a valid environment and applies the non-secret defaults 17ms
+     ✓ splits TRUSTED_PROXY_IPS and rejects a value that is not an IP 20ms
+     ✓ parses REGISTRATION_ENABLED and WEB_ORIGINS, and rejects a path as an origin 4ms
+     ✓ names every missing variable 2ms
+     ✓ names an invalid variable 3ms
+   ❯ booting the API (1)
+     × exits non-zero and names JWT_SECRET when it is unset [v1:S5] 31024ms
+ ❯ |unit| src/health/health.controller.test.ts (2 tests | 2 skipped) 11743ms
+   ❯ health without a database (2)
+     ↓ GET /healthz returns 200 with status ok
+     ↓ GET /readyz returns 503 when the database does not answer
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] RootTestModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] OpsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] ConfigModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] AnonymousActorsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:37 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:39 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] <pid>  - 12/31/2026, 3:06:39 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] <pid>  - 12/31/2026, 3:06:39 PM     LOG [NestApplication] Nest application successfully started
+[Nest] <pid>  - 12/31/2026, 3:06:40 PM   ERROR [ProblemFilter] traceId=e087c23c-53ae-46ef-9db8-6a6e2b1f2664
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:40 PM   ERROR [ProblemFilter] traceId=87c71304-fe70-42d8-a41b-df97d8d82ae6
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] RootTestModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] OpsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] ConfigModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] AnonymousActorsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM     LOG [NestApplication] Nest application successfully started
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM   ERROR [ProblemFilter] traceId=f970e0b6-f731-4f4b-bda2-e63bf48deb2f
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM   ERROR [ProblemFilter] traceId=a8c619f8-e3b6-4adf-8ce4-72314c60c59f
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM   ERROR [ProblemFilter] traceId=d13916ef-4f6b-4d09-9b20-e448d55e7363
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM   ERROR [ProblemFilter] traceId=012aee07-1835-4350-a0e5-85ca7e179542
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM   ERROR [ProblemFilter] traceId=7f9b689e-4972-445a-b6cf-9df4a49a63f1
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:41 PM   ERROR [ProblemFilter] traceId=5815fcf6-0fbe-4d29-8758-5d746a90a793
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:46 PM    WARN [OpsModule] error_report_failed error=TimeoutError
+[Nest] <pid>  - 12/31/2026, 3:06:46 PM    WARN [OpsModule] error_report_failed error=TimeoutError
+[Nest] <pid>  - 12/31/2026, 3:06:46 PM    WARN [OpsModule] error_report_failed error=TimeoutError
+[Nest] <pid>  - 12/31/2026, 3:06:46 PM    WARN [OpsModule] error_report_failed error=TimeoutError
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM   ERROR [ProblemFilter] traceId=6674fa16-9cbb-4459-9849-6255f8388a5f
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] RootTestModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] OpsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] ConfigModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] AnonymousActorsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM     LOG [NestApplication] Nest application successfully started
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM    WARN [OpsModule] error_report_failed error=TypeError
+[Nest] <pid>  - 12/31/2026, 3:06:47 PM   ERROR [ProblemFilter] traceId=7d70feea-49b0-4a90-a117-1a93d51a3c30
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:48 PM    WARN [OpsModule] error_report_failed error=TypeError
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] RootTestModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] OpsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] ConfigModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] AnonymousActorsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM     LOG [NestApplication] Nest application successfully started
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM   ERROR [ProblemFilter] traceId=f9feafbe-ba68-4332-8b8b-1c24b5fa8891
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM    WARN [OpsModule] error_report_failed status=500
+[Nest] <pid>  - 12/31/2026, 3:06:49 PM   ERROR [ProblemFilter] traceId=4330d4ee-8c70-4583-9ff5-9f13c3004ca6
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:50 PM   ERROR [ProblemFilter] traceId=07ccfff8-e467-4263-b344-8b33660dc6fe
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:50 PM   ERROR [ProblemFilter] traceId=8b5eef7c-155d-48ea-9016-1262d6035025
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:51 PM   ERROR [ProblemFilter] traceId=202a5898-369b-4282-b022-7daad6016027
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:51 PM   ERROR [ProblemFilter] traceId=99fe41be-c1bd-4c57-8aab-bccfaec18f2a
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:52 PM   ERROR [ProblemFilter] traceId=99be2608-ae28-42d0-b5e3-3fd1ec9a4b60
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:52 PM   ERROR [ProblemFilter] traceId=a4abc6c7-9034-4ca5-9049-16a755cc3745
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:53 PM   ERROR [ProblemFilter] traceId=31c97c3a-c377-488e-8852-859549bf1246
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:06:53 PM   ERROR [ProblemFilter] traceId=856f3007-eb24-43f3-83e2-316a55287ea9
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ✓ |unit| src/modules/ops/ops.test.ts (16 tests) 17423ms
+   ✓ error reports with SENTRY_DSN set (2)
+     ✓ sends one envelope per thrown error, with the trace id, the type and the frames only 1285ms
+   ✓ a slow or failing Sentry (3)
+     ✓ never fails or slows the request, and drops reports past four in flight until they time out 6307ms
+     ✓ sends nothing to the address a redirect names, and logs the failure 1509ms
+     ✓ answers the request when Sentry answers 500 344ms
+   ✓ error reports without a usable SENTRY_DSN (9)
+     ✓ opens no connection with SENTRY_DSN undefined 489ms
+     ✓ opens no connection with SENTRY_DSN "" 666ms
+     ✓ opens no connection with SENTRY_DSN "   " 461ms
+     ✓ says so once at start, starts, and sends nothing with SENTRY_DSN not-a-dsn 436ms
+     ✓ says so once at start, starts, and sends nothing with SENTRY_DSN http://key@sentry.example.com/1 556ms
+     ✓ says so once at start, starts, and sends nothing with SENTRY_DSN https://sentry.example.com/1 484ms
+     ✓ says so once at start, starts, and sends nothing with SENTRY_DSN https://key@sentry.example.com/project 451ms
+     ✓ says so once at start, starts, and sends nothing with SENTRY_DSN https://key:secret@sentry.example.com/1 498ms
+     ✓ says so once at start, starts, and sends nothing with SENTRY_DSN https://%@sentry.example.com/1 446ms
+ ❯ |unit| src/modules/ai/ai-client.test.ts (5 tests | 1 failed) 8376ms
+   ❯ the Anthropic client and the ambient environment (3)
+     × with ANTHROPIC_API_KEY unset or empty and the ambient base URL and token set, the module is fallback-only and constructs no client 6259ms
+     ✓ with a key in the app’s config, builds one client with that key, the public base URL and no auth token 387ms
+     ✓ sends the app’s key to the public API even when ANTHROPIC_CUSTOM_HEADERS names another credential, and leaves that variable as it was 999ms
+   ✓ the reservation against the body the SDK sends (1)
+     ✓ is two attempts, each reading the bytes of the system, message and schema sent plus 2,000 tokens, writing 3,000, the rescue also reading the first output, at $5 / $25 557ms
+   ✓ AI_MONTHLY_BUDGET_USD (1)
+     ✓ is a positive number of dollars, and anything else is no budget, so the client is never called 59ms
+ ✓ |unit| src/openapi/openapi.test.ts (22 tests) 3108ms
+ ✓ |unit| src/modules/auth/auth.service.test.ts (2 tests) 3598ms
+   ✓ AuthService.login timing (2)
+     ✓ runs one argon2 verify against a hash of the same cost when the email is unknown 1995ms
+     ✓ runs exactly one verify, against the user’s hash, for a wrong password 1568ms
+[Nest] <pid>  - 12/31/2026, 3:08:14 PM   ERROR [ProblemFilter] traceId=fcc21d19-facc-46e0-8f4c-e2650fcbe301
+AppError: INTERNAL: @Param() needs a zodDto type.
+    at ZodValidationPipe.transform (<scratch>/clone/apps/api/src/modules/http/zod-validation.pipe.ts:29:13)
+    at PipesConsumer.applyPipes (file://<scratch>/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:22:33)
+    at PipesConsumer.apply (file://<scratch>/clone/node_modules/@nestjs/core/pipes/pipes-consumer.js:9:21)
+    at RouterExecutionContext.getParamValue (file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:204:39)
+    at applyPipes (file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:245:44)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:266:47
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:72:54
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.param (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 3:08:14 PM   ERROR [ProblemFilter] traceId=67f62f52-5af4-44ec-85bb-5e4367215869
+Error: password=hunter2 host=db.internal
+    at BrokenController.throws (<scratch>/clone/apps/api/src/modules/http/http-foundation.test.ts:23:11)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<scratch>/clone/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<scratch>/clone/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at async BrokenController.throws (file://<scratch>/clone/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+ ✓ |unit| src/modules/http/http-foundation.test.ts (11 tests) 3031ms
+   ✓ validation and errors (7)
+     ✓ answers malformed JSON with a fixed detail and no parser text 445ms
+   ✓ rate limits by client IP (2)
+     ✓ counts every address of one IPv6 /64 together, and not another /64 366ms
+ ✓ |unit| src/modules/chat/chat.service.test.ts (1 test) 627ms
+   ✓ ascendingIds (1)
+     ✓ gives UUID v7 ids that ascend even when many fall in one millisecond 610ms
+ ✓ |unit| src/modules/ai/ai-pricing.test.ts (7 tests) 427ms
+ ✓ |unit| src/modules/ai/ai-prompt.test.ts (6 tests) 794ms
+ ✓ |unit| src/modules/orders/payment-step.test.ts (30 tests) 165ms
+ ✓ |unit| src/modules/http/client-ip.test.ts (9 tests) 283ms
+ ✓ |unit| src/modules/auth/access-tokens.test.ts (3 tests) 75ms
+ ✓ |unit| src/modules/orders/order-status.test.ts (2 tests) 9ms
+ ✓ |unit| src/modules/orders/request-hash.test.ts (2 tests) 21ms
+ ✓ |unit| src/modules/demo/scope.test.ts (4 tests) 156ms
+ ✓ |unit| src/modules/http/problem.filter.test.ts (3 tests) 47ms
+ ✓ |unit| src/modules/orders/order-pricing.test.ts (6 tests) 16ms
+ ✓ |unit| src/modules/demo/ip-hash.test.ts (2 tests) 229ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/health/health.controller.test.ts > health without a database
+HookTimeoutError: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ src/health/health.controller.test.ts:10:3
+      8|   let baseUrl: string;
+      9|
+     10|   beforeAll(async () => {
+       |   ^
+     11|     ({ app, baseUrl } = await startApp());
+     12|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ai/ai-client.test.ts > the Anthropic client and the ambient environment > with ANTHROPIC_API_KEY unset or empty and the ambient base URL and token set, the module is fallback-only and constructs no client
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/ai/ai-client.test.ts:50:3
+     48|   });
+     49|
+     50|   it('with ANTHROPIC_API_KEY unset or empty and the ambient base URL a…
+       |   ^
+     51|     vi.stubEnv('ANTHROPIC_API_KEY', undefined);
+     52|     expect(await aiClientOfModule()).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]
+AssertionError: expected null not to be null
+ ❯ src/modules/config/config.test.ts:83:31
+     81|     );
+     82|     expect(result.status).not.toBe(0);
+     83|     expect(result.status).not.toBeNull();
+       |                               ^
+     84|     expect(result.stderr + result.stdout).toContain('JWT_SECRET is not…
+     85|   }, 30_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |unit| src/modules/payments/payment-expiry.scheduler.test.ts > PaymentExpiryScheduler in the app > is registered in AppModule and runs PaymentExpiry a minute after boot, not before
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/payments/payment-expiry.scheduler.test.ts:100:3
+     98|   });
+     99|
+    100|   it('is registered in AppModule and runs PaymentExpiry a minute after…
+       |   ^
+    101|     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    102|     const run = vi.spyOn(PaymentExpiry.prototype, 'run').mockResolvedV…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  4 failed | 17 passed (21)
+      Tests  3 failed | 146 passed | 2 skipped (151)
+   Start at  15:04:13
+   Duration  281.98s (import 59%, tests 38%, transform 2%, worker 1%)
+
+JSON report written to <scratch>/logs/raw/suite-main-2.json
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <scratch>/clone/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/clone/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit --reporter=default --reporter=json --outputFile.json=<scratch>/logs/raw/suite-main-2.json

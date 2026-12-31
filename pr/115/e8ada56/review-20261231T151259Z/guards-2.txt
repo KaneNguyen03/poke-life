@@ -1,0 +1,49 @@
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, only its own, by github-actions: takes #5
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's older one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's newer one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own, closed: opens one
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 175 external links not fetched, 35 reachable from the hub
+exit 0
+$ node scripts/guards/module-table.mjs
+OK docs/architecture.md "### API module edges" matches packages/config/eslint/module-boundaries.js (16 rows)
+exit 0
+$ node scripts/guards/no-exists-only-tests.mjs
+ok   e2e/header.spec.ts (26 assertions beyond "exists")
+ok   e2e/ordering.spec.ts (118 assertions beyond "exists")
+ok   e2e/orders.spec.ts (70 assertions beyond "exists")
+ok   e2e/stats.spec.ts (16 assertions beyond "exists")
+ok   e2e/tracking.spec.ts (42 assertions beyond "exists")
+no-exists-only-tests: 123 checked, 0 refused
+exit 0
+$ node scripts/guards/v1-checks.mjs
+[v1:M5] ok
+[v1:M6] ok
+[v1:C5] ok
+[v1:C6] ok
+[v1:D3] ok
+v1 checks: 8/8 hold (.)
+exit 0
+$ node scripts/guards/plan-scope.mjs --title fix(api): give the Sentry redirect test a timeout of its own --body-file <scratch>/body.md
+Route: fix between plan PRs. 2 changed.
+exit 0
+--- with evals/planted/README.md changed too, named under Scope
+$ node scripts/guards/plan-scope.mjs --title fix(api): give the Sentry redirect test a timeout of its own --body-file <scratch>/body2.md
+Route: fix between plan PRs. 3 changed.
+  HARNESS FILE: evals/planted/README.md (harness changes go in their own PR)
+A fix names every file it changes, exactly, under `## Scope`, and touches no harness file but the planted case it adds (case.json and defect.patch of a new folder under evals/planted/cases/).
+exit 1
+$ gitleaks git . --no-banner --redact -c .gitleaks.toml --log-opts=origin/main..HEAD
+2:05PM INF 2 commits scanned.
+2:05PM INF scanned ~242 bytes (242 bytes) in 1s
+2:05PM INF no leaks found
+exit 0
+--- added comment lines
++| `ws` pinned to 8.23.4 through overrides under `engine.io-client` and `miniflare` | root `package.json` | Every Socket.IO upgrade must recheck it by hand | [#52 Scope](https://github.com/KaneNguyen03/poke-life/pull/52) | Yes |
+--- env files tracked
+no tracked env file
+exit 0
