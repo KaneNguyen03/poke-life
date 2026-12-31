@@ -1,0 +1,687 @@
+
+> @poke-life/web@0.0.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > shows a sent message as pending until its ack, with a 10-second limit, then as sent 30ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason RATE_LIMITED when the server refuses it, and sends it again on retry 7ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason VALIDATION_FAILED when the server refuses it, and sends it again on retry 6ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason INTERNAL when the server refuses it, and sends it again on retry 2ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > keeps the text with the reason NOT_FOUND when the server refuses it, and sends it again on retry 3ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > marks a message not sent when no ack comes in time, and drops the mark once it lands after all 44ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > shows a message that arrives while the history loads once, not twice and not never 11ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > shows the chat as out of date while the socket is down, and catches up on reconnect before clearing it 5ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > shows the unread badge for a reply while the drawer is closed, and clears it when the drawer opens, and only then 8ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > keeps a message sent before the drawer closed, and shows its refusal when it opens again 2ms
+ ✓ src/features/chat/chat-live.test.ts > the customer’s drawer > announces a message from the other side once, and never one of its own 3ms
+ ✓ src/features/chat/chat-live.test.ts > the admin inbox > asks for the next page after the last row’s lastMessageAt and id, and stops after a short page 7ms
+ ✓ src/features/chat/chat-live.test.ts > the admin inbox > moves a listed thread to the top on a new message, repeating and dropping none, unread unless it is open 5ms
+ ✓ src/features/chat/chat-live.test.ts > the admin inbox > reloads the first page for a message on a thread it does not list, and keeps the rows of later pages 4ms
+ ✓ src/features/chat/chat-live.test.ts > the admin inbox > clears the unread marker of the thread it opens, and of no other, and replies to that thread 2ms
+ ✓ src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > draws one copy when the echo comes before the ack, at every step 7ms
+ ✓ src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > draws one copy when the ack comes before the echo 9ms
+ ✓ src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > keeps the message, with no "Not confirmed", when the echo came and the ack never does 3ms
+ ✓ src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > marks it "Not confirmed" when neither the echo nor the ack comes 3ms
+ ✓ src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > takes one echo for one message only, the first of two with the same text 2ms
+ ✓ src/features/chat/chat-live.test.ts > a sent message and its echo, which 17 emits before the ack > never takes a refused message for the echo of the same text 3ms
+ ✓ src/features/chat/chat-live.test.ts > matching within the thread (N3) > keeps a "Not confirmed" reply when a reply with the same text is acked in another thread 3ms
+ ✓ src/features/chat/chat-live.test.ts > matching within the thread (N3) > keeps a pending reply when the late history of the thread the admin left holds the same text 3ms
+ ✓ src/features/chat/chat-live.test.ts > matching within the thread (N3) > clears the drawer’s failed history once a later fetch of it succeeds 5ms
+ ✓ src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > fetches the drawer’s messages, moving the read marker, for a reply read live 2ms
+ ✓ src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > fetches the open thread’s messages, moving the staff read marker, for a message read live 3ms
+ ✓ src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > fetches no messages on a reconnect while the drawer is closed, so the badge stays 3ms
+ ✓ src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > keeps the badge when the customer’s own message lands while it shows 1ms
+ ✓ src/features/chat/chat-live.test.ts > the read marker, and unread only until the thread opens (S2) > keeps the open thread read when a list refetch still says unread 4ms
+ ✓ src/features/chat/chat-live.test.ts > announcing a new message once (S3) > clears the announcement when the drawer opens and when it closes 2ms
+ ✓ src/features/chat/chat-live.test.ts > a failed thread list (S4) > says the first page failed, and a retry that succeeds clears it 2ms
+ ✓ src/shared/api/client.test.ts > API client > keeps every access token out of localStorage, sessionStorage and document.cookie 188ms
+ ✓ src/shared/api/client.test.ts > API client > keeps the demo access tokens out of localStorage, sessionStorage and document.cookie 16ms
+ ✓ src/shared/api/client.test.ts > API client > names the refresh lock after the slot, so the two slots never wait on each other 8ms
+ ✓ src/shared/api/client.test.ts > API client > waits and retries once, with the rotated cookie, after 409 REFRESH_RACE 9ms
+ ✓ src/shared/api/client.test.ts > API client > sends X-Requested-With: poke-web on every auth route 5ms
+ ✓ src/shared/api/client.test.ts > API client > refreshes before a request once expiresIn has run out, without waiting for a 401 7ms
+ ✓ src/shared/api/client.test.ts > API client > two tabs of one slot that both get a 401 make one refresh call 5ms
+ ✓ src/shared/api/client.test.ts > API client > never delivers an admin-slot hand-off to a customer tab 8ms
+ ✓ src/shared/api/client.test.ts > API client > calls the configured API origin, or the same origin by default, with credentials on auth routes 6ms
+ ✓ src/shared/api/client.test.ts > API client > starts a demo with credentials: include, then asks for the admin-slot cookie with credentials: include and resolves its 204 8ms
+ ✓ src/shared/api/client.test.ts > API client > signs the customer out when admin-session answers 401 SANDBOX_EXPIRED and the refresh is refused 32ms
+ ✓ src/shared/api/client.test.ts > API client > hands the demo session to a second customer tab and never to an admin tab 1ms
+ ✓ src/shared/api/client.test.ts > API client > calls a public route with no Authorization, no cookies and no refresh while signed out 10ms
+ ✓ src/shared/api/client.test.ts > API client > gives the socket the held access token, and after the server refused it one newer token through one refresh shared by both tabs 7ms
+ ✓ src/shared/api/client.test.ts > API client > refuses a socket token once the refresh says the slot is signed out 5ms
+(node:1761121) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > imports no module that imports it back 11ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > shows a card’s kcal and price from the response, not from its items or the target 121ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > loads a card into the builder, replacing the bowl there, and the builder’s total equals the card’s kcal: rice + salmon + shoyu, 465 kcal 37ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > badges every card of a fallback answer with the kitchen’s rules, as a neutral badge, and a model answer with none 46ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > says plainly that no bowl fits when the answer is empty: no list, no error 9ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > turns a 429 into the rate-limit message after one request, and keeps the target and diet chosen 10ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > shows the generic error for any other failure 5ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > moves the kcal slider in steps of 25 from 300 to 1,200 and names its value in kcal 6ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > leaves "Add to cart" the builder’s one solid action when the panel shows closed 15ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > leaves "Add to cart" the builder’s one solid action when the panel shows loading 12ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > leaves "Add to cart" the builder’s one solid action when the panel shows with cards 15ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > leaves "Add to cart" the builder’s one solid action when the panel shows the empty answer 9ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > leaves "Add to cart" the builder’s one solid action when the panel shows the rate limit 10ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > leaves "Add to cart" the builder’s one solid action when the panel shows an error 9ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > says each answer in one status region, and keeps that region outside every hidden element when the panel closes, so an answer that arrives then is said 11ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > shows nothing of its body in a closed panel: the body adds no box, and the status region is visually hidden before and after an answer 9ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > takes the cards away, says so, and asks nothing when the target or a diet no longer matches what they were asked for 21ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > offers no card that names an ingredient the page does not know, and counts only the cards it offers 15ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > marks the cards’ text with the language it was asked in, and says so in the page’s language after a switch 11ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in vi, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, for cards asked in vi 10ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in vi, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, for cards asked in en 6ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, for cards asked in vi 3ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > on a page in en, draws each card’s own items in the answer’s order, named in the page’s language with “×n” for n portions, for cards asked in en 77ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > sets the bowl’s name in the display font, and drops a fallback reason that repeats the kcal 15ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > sets "Show suggestions" apart from the chips as the panel’s brand-quiet action with an arrow, and colours the slider’s track from the theme 4ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > warns that “Use this bowl” replaces a bowl being built, and names the bowl on each button 12ms
+ ✓ src/features/ai-suggest/SuggestPanel.test.tsx > the suggestions panel > asks a signed-out visitor to sign in or try the demo, with no solid action 11ms
+(node:1761302) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/checkout/CheckoutPage.test.tsx > who can check out > offers the demo, a sign-in form and the cart summary to a visitor who is signed out 15ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > who can check out > pre-fills fictional contact data for a sandbox guest, with a notice 18ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > who can check out > gives a real account its own name and phone, no address and no notice 9ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > who can check out > shows subtotal, delivery fee, total and kcal 7ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > a CART_STALE response > shows the new total and asks to confirm, and confirming sends the same key and body with that total 48ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > a cart that cannot be ordered whole > renders "Place order" disabled, with a link to the cart, while a product is unavailable 24ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > a cart that cannot be ordered whole > locks the contact fields and disables "Place order" while an order is being sent 13ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > a cart that cannot be ordered whole > labels "Place order" in Vietnamese 9ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > a cart that cannot be ordered whole > renders "Place order" enabled for a whole cart 11ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the attempts of each customer > keep an unknown key across a sign-out and sign-in of the same customer, and give another customer its own 5ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the state shown while the cart changes in another tab > keeps "sending", and "Place order" disabled, when a side is added in another tab while the order is sent 10ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the state shown while the cart changes in another tab > drops a confirmation that belonged to the cart before the change, and keeps it while the cart is the same 0ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the one main action of each checkout state (design §7.4.1) > is "Try the demo" without a session, with the sign-in form's "Sign in" quiet 5ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the one main action of each checkout state (design §7.4.1) > is "Place order" signed in, and "Confirm and place order" while the CART_STALE panel shows 18ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the one main action of each checkout state (design §7.4.1) > is "Build a bowl" with an empty cart 3ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > a contact field the checkout refuses > shows each message as the field’s error, in danger with the info icon and linked to its field, and keeps the phone’s hint as a hint 4ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the payment-method choice cards > checks Cash on delivery by default 0ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the payment-method choice cards > names each radio exactly by its method, with its note as the description 2ms
+ ✓ src/features/checkout/CheckoutPage.test.tsx > the headings of checkout signed out > gives the sign-in form beside the demo an h2, so the page’s title stays its one h1 7ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > shows for AWAITING_PAYMENT and PLACED, and not for PREPARING, OUT_FOR_DELIVERY, DELIVERED or CANCELLED 338ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > follows the domain table's owner -> CANCELLED rule, not a list of its own 44ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > asks once, then disables both answers while the request is in flight 16ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_INVALID_TRANSITION, hides Cancel and says the order can no longer be cancelled, in both locales 33ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > after 409 ORDER_CONFLICT or ORDER_INVALID_TRANSITION, says what the order fetched again is now 27ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > keeps a newer cancel request when the order fetched after a conflict arrives 8ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > links an unpaid card order to its pay page, and no other order 23ms
+ ✓ src/features/orders/OrderPage.test.tsx > the Cancel button > after any other failure, keeps the order and Cancel as they were and says so 21ms
+ ✓ src/features/orders/OrderPage.test.tsx > the order page > shows the committed order: number, status, lines, totals, kcal, payment and contact 31ms
+ ✓ src/features/orders/OrderPage.test.tsx > the order page > shows the timeline oldest first, with who moved the order and the reason 12ms
+ ✓ src/features/orders/OrderPage.test.tsx > the order page > writes each event's time in the visitor's locale 15ms
+ ✓ src/features/orders/OrderPage.test.tsx > the order page > shows "not found" and no field of any order for a 404, even with an earlier order cached 8ms
+ ✓ src/features/orders/OrderPage.test.tsx > the one main action of each order-detail state (design §7.4.1) > is "Pay now" while awaiting payment, and none otherwise, while asking to cancel included 38ms
+ ✓ src/features/orders/OrderPage.test.tsx > the one main action of each order-detail state (design §7.4.1) > draws "Cancel order" and "Yes, cancel it" danger-quiet and "Keep it" quiet 12ms
+ ✓ src/features/orders/OrderPage.test.tsx > the status badge > shows the status word and its icon for each of the six statuses 25ms
+ ✓ src/features/orders/OrderPage.test.tsx > the badge and the classes of /orders/:id > lets the status badge wrap, and no class ends in ! 11ms
+ ✓ src/features/orders/OrderPage.test.tsx > the order page before its order shows > has exactly one h1 while loading and on an error, not found or another 6ms
+ ✓ src/features/orders/OrderPage.test.tsx > the live region of the order page > is a polite paragraph with no role, so the page keeps one status region 7ms
+ ✓ src/features/orders/OrderPage.test.tsx > the live region of the order page > is empty on the first render 13ms
+ ✓ src/features/orders/OrderPage.test.tsx > the live region of the order page > holds the later status word after the order renders again, in English and Vietnamese 14ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > gives a real admin each row's actions, and an archived row none 116ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > hides every save control from a sandbox admin and shows the read-only banner instead 45ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > keeps at most one solid brand action in each state: none on the page, "Save" in each form 195ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > gives each form the contract's fields and no photo address 133ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > sends no imageUrl in any request, the edit of a product with a photo included 213ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > shows the recipe's kcal as quoteBowl computes it 16ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > lists an archived ingredient in the recipe editor only while the recipe still holds it 43ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > speaks Vietnamese 13ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > sends the whole rendered edit of an unavailable, tagged ingredient back unchanged 26ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > opens the archive dialog on "Keep it", and a form dialog on no button 32ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog screen > says what archiving an ingredient does, naming the signature bowls that hold it 45ms
+ ✓ src/features/admin/catalog/CatalogPage.test.tsx > the catalog page > gives the real admin the write controls and a demo admin the banner instead, from the admin slot's session 28ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > holds no prices: the plan bowl added twice is one line of quantity 2, ids and portions only 88ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > adds a side as a product line, and adding it again raises its quantity 58ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > keeps a quantity between 1 and 20 34ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > reads back only well-formed stored lines, without any other field 26ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > ignores a stored cart of another version 22ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > loads and adds a line when every storage call throws 71ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > loads and adds a line where localStorage has no getItem or setItem, as in Node 40ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > keeps two bowls that differ only in portions as two lines 37ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > removes one line and keeps the others 37ms
+ ✓ src/features/cart/cart-store.test.ts > the cart store > takes another tab's write before this tab writes 56ms
+ ✓ src/features/cart/cart-store.test.ts > the cart after another tab empties it > is empty when another tab removes the key, and a later add does not write the old lines back 31ms
+ ✓ src/features/cart/cart-store.test.ts > the cart after another tab empties it > is empty when another tab clears the storage, and a later add does not write the old lines back 25ms
+ ✓ src/features/cart/cart-store.test.ts > the cart after another tab empties it > writes nothing when it rehydrates: the stored value is the other tab’s, byte for byte 41ms
+ ✓ src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > refuses a 21st distinct bowl and a 21st product, and still raises a line already in the cart 55ms
+ ✓ src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > counts distinct lines, not quantities: one line at quantity 20 leaves room for a second line 37ms
+ ✓ src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > keeps the valid lines stored after a malformed one 68ms
+ ✓ src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > loads a stored cart of 25 lines as its first 20 87ms
+ ✓ src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > loads a stored cart of 10,000 lines in under one second 375ms
+ ✓ src/features/cart/cart-store.test.ts > the cart line limit of an order (20 lines) > maps a full cart onto placeOrderBodySchema, which takes 20 lines and refuses 21 61ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > opens one socket on /rt for two subscribers, shares its events, and closes it after the last one leaves 24ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > opens nothing until the slot is signed in 4ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > hands over only events of the subscribed name that parse 2ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber when the socket cannot connect, from the very first attempt 3ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber when the connection drops, until it connects again 3ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > tells every subscriber on each connection, the first and every reconnect 4ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > hands the slot’s token to the handshake, and after the server closed the socket for expiry, a fresh one 5ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > retries once with a fresh token after UNAUTHENTICATED, and stops after a second one or after FORBIDDEN 2ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > closes the old session’s socket when the session changes, before the new one opens, and delivers nothing from it 3ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > closes the socket on sign-out, and opens a new one for the next visitor 3ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > never sends a token that arrives after its session ended 0ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > tells a subscriber that joins an already connected socket at once, and only that one 0ms
+ ✓ src/shared/realtime/realtime.test.ts > the slot socket > sends an event with its time limit on the connected socket, and refuses at once, sending nothing, while it is not connected 11ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > a PLACED card shows exactly "Start preparing" and "Cancel" 164ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > offers only the legal next statuses on each card, and none once delivered or cancelled 36ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > labels the moves in Vietnamese 12ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > asks before every cancel, and an OUT_FOR_DELIVERY cancel needs a reason: its dialog alone requires one, and a blank reason is refused 37ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > puts each order in its status column, with its number, time, lines, total and a badge that wraps 9ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > says it is loading, and shows a failed load as an alert 1ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the orders board > asks the API for each column by its status 4ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > sends a move from its button, and a cancel with the reason typed in its dialog 5ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > sends nothing when Cancel is pressed on a Placed or Preparing card: it only opens the dialog 10ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > disables a card's buttons while its move is in flight, and only that card's 14ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > a card's requests > names its dialog after the order it cancels 4ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > large text on a narrow phone > lets a card's badge and buttons break inside a long word, and the dialog's buttons take the full width below 400 px 6ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > a board that is out of date > says so above the columns while stale, in English and Vietnamese, and not otherwise 15ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > a board that is out of date > shows a refused move's message on that order's card, wherever it now is 5ms
+ ✓ src/features/admin/orders/OrdersBoard.test.tsx > the one main action of each board state (design §7.4.1) > is none: empty, with an order in every column, and with the reason dialog open 20ms
+(node:1762186) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > 3 ingredients show their kcal sum: rice 1 + salmon 1 + shoyu 1 is 465 kcal and 90,000 ₫ 102ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > puts one drawing in each ingredient row: its own slug’s, on the tinted disc 28ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > shows the Vietnamese price and each nameVi in vi 14ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > removing the base shows "Pick 1 base", disables Add to cart and shows no kcal or price 9ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > adds a second base instead of swapping it, and shows too many 10ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > disables + on an unavailable ingredient already in the bowl 12ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > shows "Max 3" and disables + once Cucumber reaches its maximum of 3 portions 8ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > sets scroll-padding-bottom from the phone bar, so a focused control never hides under it 13ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > rings every ingredient disc with a 1 px line, so rice and tofu keep an edge on a white card 7ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > shows one diet tag per ingredient, the first of Vegan, Vegetarian, Seafood and Meat it has 8ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > keeps an unavailable ingredient listed and marked, and it cannot be added 4ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > starts from a signature bowl by loading its recipe, priced as a custom bowl 9ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > the bowl builder > shows a recipe ingredient missing from the catalog as a row to remove, with no total 17ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > BowlBuilderPage > fetches the ingredients with the public GET, which needs no session 11ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > BowlBuilderPage > keeps the loaded ingredients when a background refetch fails 66ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > BowlBuilderPage > makes "Add to cart" the one solid brand action, with each "Start from" bowl quiet 46ms
+ ✓ src/features/bowl-builder/BowlBuilderPage.test.tsx > BowlBuilderPage > shows the error only when no ingredients have loaded 26ms
+ ✓ src/app/theme.test.ts > theme.css > measures contrast with the WCAG 2.2 formula 13ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-canvas a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-surface a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-surface-muted a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-line a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-line-strong a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-ink a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-muted a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-brand a light and a dark value 11ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-brand-strong a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-on-brand a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-brand-soft a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-accent a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-on-accent a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-accent-soft a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-accent-strong a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-highlight a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-danger a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-danger-soft a light and a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > gives --color-focus a light and a dark value 10ms
+ ✓ src/app/theme.test.ts > theme.css > declares colour tokens nowhere but @theme and the dark block 0ms
+ ✓ src/app/theme.test.ts > theme.css > sets every token of @theme and of the dark block, the food colours of §7.4.8 included, to its value in the reference tokens.css, and the one-row header width of §7.4.5 14ms
+ ✓ src/app/theme.test.ts > theme.css > declares each @font-face as the reference tokens.css does, its fonts/ served from /fonts/ 1ms
+ ✓ src/app/theme.test.ts > theme.css > gives each @font-face the family and weight its file is named for 1ms
+ ✓ src/app/theme.test.ts > theme.css > draws the focus ring outside any layer: 3 px solid focus colour, offset 3 px 12ms
+ ✓ src/app/theme.test.ts > theme.css > sets transition and transform only under prefers-reduced-motion: no-preference 1ms
+ ✓ src/app/theme.test.ts > theme.css > gives every colour token outside the food drawings a dark value 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on canvas in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on canvas in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on surface in light meets 4.5:1 9ms
+ ✓ src/app/theme.test.ts > theme.css > ink on surface in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on surface-muted in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on surface-muted in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on canvas in light meets 4.5:1 1ms
+ ✓ src/app/theme.test.ts > theme.css > muted on canvas in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on surface in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on surface in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on surface-muted in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on surface-muted in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on canvas in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on canvas in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on surface in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on surface in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on surface-muted in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on surface-muted in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on highlight in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on highlight in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-brand on brand in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-brand on brand in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-brand on brand-strong in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-brand on brand-strong in dark meets 4.5:1 3ms
+ ✓ src/app/theme.test.ts > theme.css > ink on brand-soft in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on brand-soft in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on brand-soft in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on brand-soft in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on brand-soft in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand-strong on brand-soft in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-accent on accent in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-accent on accent in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on accent-soft in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on accent-soft in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > accent-strong on accent-soft in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > accent-strong on accent-soft in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > accent-strong on surface in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > accent-strong on surface in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on highlight in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > ink on highlight in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on highlight in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > muted on highlight in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > danger on canvas in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > danger on canvas in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > danger on surface in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > danger on surface in dark meets 4.5:1 4ms
+ ✓ src/app/theme.test.ts > theme.css > danger on danger-soft in light meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > danger on danger-soft in dark meets 4.5:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on canvas in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on canvas in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on surface in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on surface in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on surface-muted in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on surface-muted in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on brand-soft in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > line-strong on brand-soft in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on canvas in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on canvas in dark meets 3:1 1ms
+ ✓ src/app/theme.test.ts > theme.css > brand on surface in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on surface in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on brand-soft in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on brand-soft in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on surface-muted in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on surface-muted in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on highlight in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > brand on highlight in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-brand on danger in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > on-brand on danger in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > danger on highlight in light meets 3:1 2ms
+ ✓ src/app/theme.test.ts > theme.css > danger on highlight in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on canvas in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on canvas in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on surface in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on surface in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on surface-muted in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on surface-muted in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on brand-soft in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on brand-soft in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on highlight in light meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > focus on highlight in dark meets 3:1 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): light brand on dark canvas meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): light brand on dark surface meets 3:1, a food colour keeping its light value in dark mode 2ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): light food-outline on light canvas meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): light food-outline on light surface meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): dark food-salmon on dark canvas meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): dark food-salmon on dark surface meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): dark food-greens-light on dark canvas meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > the mark (§7.4.3, §7.4.11): dark food-greens-light on dark surface meets 3:1, a food colour keeping its light value in dark mode 0ms
+ ✓ src/app/theme.test.ts > theme.css > reads every shadow token that has a dark value through var() where it is used, in every file under apps/web that Tailwind scans, since the bare utility inlines its light value 35ms
+ ✓ src/app/theme.test.ts > theme.css > loads nothing by url( but the app’s own /fonts/ and inline SVG icons 1ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > confirms CART_STALE under the first key, with the server total 9ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > answers a 422 on the confirmation by resending the first body under that key, and shows that order 2ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > takes a new key for the next press once an order came back 0ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > keeps the key after a network failure, also when the form changes before the next press 3ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > takes a new key for a changed form once the outcome is known 2ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > lets the late answer of an earlier attempt leave a newer attempt and its key alone 3ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > does not show a replayed CANCELLED order as placed, and starts a new attempt 7ms
+ ✓ src/features/checkout/attempts.test.ts > one idempotency key per checkout attempt > routes an order by its status, not by the HTTP status 0ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > 409 PRODUCT_UNAVAILABLE gives the cart message, not the confirmation, and the next press is a new attempt 2ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > 409 INGREDIENT_UNAVAILABLE gives the cart message, not the confirmation, and the next press is a new attempt 3ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > 400 VALIDATION_FAILED gives the cart message, not the confirmation, and the next press is a new attempt 0ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > maps ApiError: 429 RATE_LIMITED to errors.RATE_LIMITED 0ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > maps ApiError: 401 UNAUTHENTICATED to errors.UNAUTHENTICATED 2ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > maps ApiError: 500 INTERNAL to errors.generic 0ms
+ ✓ src/features/checkout/attempts.test.ts > refusals of POST /orders > maps ApiError: 409 CART_STALE to errors.generic 3ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > commit-then-500, then Place order again: the same key, and one order 5ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > commit-then-502, then Place order again: the same key, and one order 95ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx, then a changed note, then Place order: the same key, the 422 path, and the first order is shown 4ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 5xx when nothing was written: the retry places exactly one order 4ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 4xx refusal after an unknown outcome keeps the key: it proves only that this request wrote nothing 0ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 4xx whose body is not a problem (a proxy page) keeps the key 1ms
+ ✓ src/features/checkout/attempts.test.ts > a key ends only when the outcome is known > a 409 PRODUCT_UNAVAILABLE still ends the attempt 0ms
+(node:1762614) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > lists a bowl with its portions, kcal per bowl and subtotal, and a side from the products query 125ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > shows a stored line whose ingredient is missing from the catalog as a line to remove, out of the subtotal 29ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > shows an ingredient made unavailable since as a violation, out of the subtotal 15ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > shows an unavailable or archived product as such, out of the subtotal 13ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > shows the product title, the ingredient list and the violation names in Vietnamese 19ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > disables + on a line at 20, and not at 19 7ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page > disables − on a line at 1, and not at 2 8ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page queries > keeps the cart lines when a background refetch fails 36ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page queries > waits for the other query while a failed one still has its data 12ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page queries > links to checkout under the subtotal once the lines show 17ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page queries > makes "Checkout" the one solid brand action and draws each line’s stepper with the shared Stepper 20ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page queries > makes "Build a bowl" the one solid brand action of the empty cart 7ms
+ ✓ src/features/cart/CartPage.test.tsx > the cart page queries > shows the error when a query failed with no data 3ms
+(node:1762845) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > AWAITING_PAYMENT + PENDING + SIMULATED_CARD, last event by system: payable 9ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > PLACED + SUCCEEDED + SIMULATED_CARD, last event by system: paid 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > PREPARING + SUCCEEDED + SIMULATED_CARD, last event by admin: paid 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > CANCELLED + FAILED + SIMULATED_CARD, last event by system: declined 6ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > CANCELLED + VOIDED + SIMULATED_CARD, last event by system: expired 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > CANCELLED + VOIDED + SIMULATED_CARD, last event by owner: cancelled 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > CANCELLED + REFUNDED + SIMULATED_CARD, last event by owner: refunded 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > CANCELLED + REFUNDED + SIMULATED_CARD, last event by admin: refunded 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > PLACED + PENDING + CASH_ON_DELIVERY, last event by system: cash 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > CANCELLED + VOIDED + CASH_ON_DELIVERY, last event by owner: cancelled 6ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > renders Pay and Decline with the amount only while payable 141ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > labels Pay and Decline in Vietnamese 3ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > sends a paid or cash order to its confirmation, and offers Try again only after a decline, expiry or cancel 19ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page states > says a refunded order was cancelled and refunded 5ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 409 ORDER_INVALID_TRANSITION: { kind: 'fetch-again' } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 409 ORDER_CONFLICT: { kind: 'fetch-again' } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 503 UNAVAILABLE: { kind: 'fetch-again' } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 429 RATE_LIMITED: { kind: 'error', …(1) } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 401 UNAUTHENTICATED: { kind: 'error', …(1) } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 500 INTERNAL: { kind: 'fetch-again' } 3ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > ApiError: 502 INTERNAL: { kind: 'fetch-again' } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > a refused simulate call > TypeError: Failed to fetch: { kind: 'fetch-again' } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: true, notice: null } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, …(1) } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed succeed, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > after this tab pressed decline, { subtotalVnd: 100000, …(16) }: { emptyCart: false, notice: null } 0ms
+ ✓ src/features/checkout/PayPage.test.tsx > the order fetched again after a refused or lost simulate answer > says to try again in both locales 8ms
+ ✓ src/features/checkout/PayPage.test.tsx > the one main action of each pay state (design §7.4.1) > is "Pay" before paying with "Decline" quiet, "See your order" once paid, "Try again" after a decline, expiry or cancel, and none once refunded 19ms
+ ✓ src/features/checkout/PayPage.test.tsx > the pay page before its order shows > has exactly one h1 while loading and on an error, not found or another 14ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > shows an order whose event arrives while the first load is still in flight 107ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > fetches every column again on each event and on each (re)connection 161ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > starts up to date, and says it may be out of date once its socket reports it is down 4ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > says the board may be out of date after a failed fetch while its socket is up, until a good fetch 159ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > says the board may be out of date from a dropped socket until a fetch after the reconnection 109ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > keeps a refused move's message under its order's id, also after the refetch moved it 11ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > aims focus at the moved order after a move that went through, and not after a refused one 12ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > posts a move once with its reason, sends nothing for a second press while it is in flight, and frees the card after 13ms
+ ✓ src/features/admin/orders/board-live.test.ts > following the board > keys each admin's board apart 1ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the order history > asks for the next page with the last number of the page as cursor, and stops after a short page 81ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the order history > lists each order as the API sends it, newest first, with number, time, status, total and payment status, and a pay link while awaiting payment 143ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the order history > offers Load more only while there may be more, disabled while it loads 14ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the order history > says so when Load more fails, keeping the loaded orders and Load more for a retry 7ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the order history > retries a page only after a server error or a lost answer, as the order page does 1ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the order history > says an empty history is empty and links to the menu 6ms
+ ✓ src/features/orders/OrdersPage.test.tsx > a visitor who is not signed in > is offered the demo and a sign-in form, as at checkout 9ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the one main action of each orders state (design §7.4.1) > is "Try the demo" without a session on /orders and /orders/:id, with the sign-in form's "Sign in" quiet 1ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the one main action of each orders state (design §7.4.1) > is none with orders, each "Pay now" quiet, and "See the menu" with none yet 19ms
+ ✓ src/features/orders/OrdersPage.test.tsx > the badges and the classes of /orders > let every status badge wrap between words but never inside one, and no class ends in ! 23ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > loads every page of ingredients and products, 50 at a time, from the last slug on 29ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > computes the recipe editor's kcal as quoteBowl does: 525 for rice, salmon, edamame and shoyu 6ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > puts a refused field back on its own input, a recipe portion included, and sends nothing 171ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > keeps a refused write as a message: a taken slug on the slug field, the others for the whole form 4ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > reads a price or a kcal as digits only: "45.000" is refused on its field, "45 000" is 45000 7ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > marks the portion of an ingredient the API refuses in a recipe, with what to do 20ms
+ ✓ src/features/admin/catalog/catalog-admin.test.ts > the admin catalog > asks for the opposite of an ingredient's availability 6ms
+(node:1763040) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > fetches the menu with the public GET, which needs no session 10ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > lists signature bowls, then sides, and keeps an unavailable side on the menu 129ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > keeps the loaded menu when a background refetch fails 23ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > shows the error only when no menu has loaded 9ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > links the build-your-own banner to /build and leads with the salmon hero photo, loaded first 6ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > describes the hero's photo, not a catalog product, in English and Vietnamese 15ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > keeps one solid brand action: "Try the demo" when signed out, none once a demo runs 20ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > holds the screen’s height under the loading line, so the footer does not jump when the menu arrives 12ms
+ ✓ src/features/menu/MenuPage.test.tsx > MenuPage > shows the loading text before the first answer 5ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > hold the four widths of each of the ten photos and nothing else 8ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of classic-salmon at 200,000 bytes or less 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of spicy-tuna at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of tropical-shrimp at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of garden-tofu at 200,000 bytes or less 4ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of teriyaki-chicken at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of salmon-tuna-duo at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of miso-soup at 200,000 bytes or less 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of salted-edamame at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of gyoza at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > the photo files > keeps every file of matcha-mochi at 200,000 bytes or less 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > lists the four widths of a seeded photo in srcset, and sizes from the circle and the bowl ratio 24ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > cuts a round, clipped circle at the phone and the wide diameter, and scales the photo by 1.03 ÷ --bowl 2ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shades the circle with --shadow-photo read where it is used, so dark mode gets its 1 px line ring 2ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to classic-salmon’s ratio, 0.73 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to spicy-tuna’s ratio, 0.66 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to tropical-shrimp’s ratio, 0.68 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to garden-tofu’s ratio, 0.68 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to teriyaki-chicken’s ratio, 0.59 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to salmon-tuna-duo’s ratio, 0.58 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to miso-soup’s ratio, 0.5 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to salted-edamame’s ratio, 0.7 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to gyoza’s ratio, 0.64 2ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sets --bowl to matcha-mochi’s ratio, 0.55 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the hero photo at (min-width: 64rem) 706px, 373px, loads it eager 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the bowl-card photo at (min-width: 64rem) 339px, 328px, loads it lazy 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the side-card photo at (min-width: 64rem) 187px, 147px, loads it lazy 4ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the cart-line photo at 68px, loads it lazy 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes the start-from photo at 40px, loads it eager 2ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes a side by its own ratio 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > sizes Salmon & Tuna Duo’s bowl card at exactly 232 × 1.03 ÷ 0.58 = 412 px on a phone 2ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows any other URL as its one source with a ratio of 1 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows /images/products/constructor-1024.webp, named like an inherited property, as one source with a ratio of 1 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > shows the empty circle with the hidden bowl mark, and no image, for a product without one 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in en: 0 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in vi: 1 1ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in en: 2 0ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives the photo its alt text in vi: 3 2ms
+ ✓ src/shared/ui/ProductPhoto.test.tsx > ProductPhoto > gives alt="" where the caller marks the photo decorative 0ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > keeps one main action, "Show", in each state: loading, with data, an empty range and an error 5ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > says what each state is: loading, no orders, and an error that keeps the API’s message 1ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > keeps a refused range in the form under the API’s message 13ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > shows the range’s revenue, its average order and its average custom bowl, in each language 35ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > lists every status in the order of the state machine, the top products and ingredients by name, and says when a list is empty 36ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > draws revenue per day as bars scaled to the best day, at least 30 days wide, hidden from assistive technology, with a table that reads the same figures 8ms
+ ✓ src/features/admin/stats/StatsPage.test.tsx > the statistics dashboard (design §7.3) > lets long figures and the date fields shrink on a narrow phone, so the page never scrolls sideways 2ms
+(node:1763290) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/app/Header.test.tsx > the header > counts the sum of quantities in Cart (n) for a customer 39ms
+ ✓ src/app/Header.test.tsx > the header > shows Orders only to a signed-in customer 14ms
+ ✓ src/app/Header.test.tsx > the header > shows the signed-in name alone, keeps "Signed in as" for screen readers, and shows no email 4ms
+ ✓ src/app/Header.test.tsx > the header > cuts the signed-in name with an ellipsis at the caps measured for one row: 5.75rem from 1200 px, 8.25rem from 77.5rem 6ms
+ ✓ src/app/Header.test.tsx > the header > holds the Sign in pill’s place, unseen, while the session is checked 6ms
+ ✓ src/app/Header.test.tsx > the header > shows no Build a bowl or Cart link to an admin client 4ms
+ ✓ src/app/Header.test.tsx > the header > keeps the wordmark link text only, and the cart count as the cart link’s one element 4ms
+ ✓ src/app/Header.test.tsx > the header > draws the letter mark, not the bowl mark, right before the Poke Life link (design §7.4.11) 12ms
+ ✓ src/app/Header.test.tsx > the header > keeps aria-live and aria-atomic on the cart link, and lang and aria-pressed on each language button 5ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > offers the chat on / to a signed-in customer 33ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > offers the chat on /build to a signed-in customer 2ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > offers the chat on /orders to a signed-in customer 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > offers the chat on /checkout to a signed-in customer 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing on /admin/login, even while the customer slot is signed in 3ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing on /admin, even while the customer slot is signed in 2ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing on /admin/orders, even while the customer slot is signed in 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing on /admin/chat, even while the customer slot is signed in 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing for a visitor who is not signed in 5ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > where the drawer shows > renders nothing for an admin account signed in on the customer slot 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the drawer’s one main action (design §7.4.1) > is "Send" when open and empty 5ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the drawer’s one main action (design §7.4.1) > is "Send" when with messages 54ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the drawer’s one main action (design §7.4.1) > is "Send" when a message pending 2ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the drawer’s one main action (design §7.4.1) > is "Send" when a message refused 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the drawer’s one main action (design §7.4.1) > is none while closed: the launcher is quiet 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > a message on its way > shows as pending until its ack 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > a message on its way > keeps its text and says why when RATE_LIMITED, with a quiet "Try again" 2ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > a message on its way > keeps its text and says why when VALIDATION_FAILED, with a quiet "Try again" 3ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > a message on its way > keeps its text and says why when INTERNAL, with a quiet "Try again" 5ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > a message on its way > calls a message with neither ack nor echo "Not confirmed", and its "Try again" says it may send twice 4ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > a message on its way > says it in Vietnamese too 1ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the launcher > shows "New reply" only while a reply is unread 4ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the launcher > announces a reply that arrived in exactly one status region, open or closed 5ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the launcher > floats in a complementary region named "Support chat", at the bottom but never above the header, and at the top on a phone builder 3ms
+ ✓ src/features/chat/ChatDrawer.test.tsx > the launcher > says in the drawer when the chat is out of date 1ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > listens to order.updated and stops when the page leaves 70ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > fetches the order again through the page’s own query on an order.updated for it, and marks the history stale 104ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > changes nothing for an order.updated of another order 102ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > fetches again on every connection, whether or not an event was seen 155ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > ends on the server’s newest state when an event arrives during a fetch (the older answer arrives last) 155ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > ends on the server’s newest state when an event arrives during a fetch (the older answer arrives first) 159ms
+ ✓ src/features/orders/order-live.test.ts > following the shown order > ends on the server’s newest state when the event arrives before the page’s first answer 114ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > shows a cash order PLACED with payment PENDING as placed, with its number, total, kcal and method 83ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > titles the confirmation in Vietnamese 4ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > links an unpaid card order to its pay page, and says a cancelled one was cancelled 5ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > keys a cached order by the signed-in customer, and waits while the session is unknown 3ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the order-placed confirmation > says not found for a 404 or a malformed id 4ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the one main action of each order-placed state (design §7.4.1) > is "Try the demo" without a session 4ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the one main action of each order-placed state (design §7.4.1) > is "Pay now" while awaiting payment, and none otherwise ("Open admin view" stays quiet) 8ms
+ ✓ src/features/orders/OrderPlacedPage.test.tsx > the order-placed page before its order shows > has exactly one h1 while loading and on an error, not found or another 6ms
+(node:1763669) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/app/routes.test.tsx > the admin route guard > sends a customer visiting /admin without an admin-slot session to /admin/login 60ms
+ ✓ src/app/routes.test.tsx > the admin route guard > keeps an admin-slot ADMIN on /admin while the customer slot is signed out 11ms
+ ✓ src/app/routes.test.tsx > the admin route guard > sends an admin-slot user whose role is not ADMIN to /admin/login 8ms
+ ✓ src/app/routes.test.tsx > the admin route guard > guards an unknown /admin path too 17ms
+ ✓ src/app/routes.test.tsx > the admin route guard > loads /admin/login while both slots are signed out, without a redirect loop 4ms
+ ✓ src/app/routes.test.tsx > the admin catalog route > serves /admin/catalog from the catalog page, loaded with the admin chunk 13ms
+ ✓ src/app/routes.test.tsx > the admin support inbox route > serves /admin/chat from the inbox, loaded with the admin chunk 20ms
+ ✓ src/app/routes.test.tsx > the order routes > resolves /orders and /orders/:orderId to their pages, eagerly 5ms
+ ✓ src/app/routes.test.tsx > the checkout routes > resolves /checkout, /pay/:orderId and /order-placed/:orderId to their pages, eagerly 5ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks nothing on the order page’s first render 197ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the event that just arrived when the order is rendered again with one more event, and moves the mark on the next update 31ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > puts the highlight on the arrived row only, so the row the mark left is clear at once 11ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > switches the fade on for the arrived row: its highlight layer holds for --duration-highlight-hold, then fades over --duration-highlight 11ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > fades only the layer, never the row’s own colours, so a colour-scheme change repaints the row at once 11ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > keeps the highlight under reduced motion: only motion-safe classes make it transparent 13ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > marks the newest when one update brings two events, and keeps the mark when an update brings none 12ms
+ ✓ src/shared/ui/StatusTimeline.test.tsx > the status timeline > draws Cancelled with an x on danger, whether it just arrived or not 13ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoPanel > offers "Open admin view" to a sandbox guest, whose sandboxId is a uuid 25ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoPanel > offers neither button to a real account, whose sandboxId is null 1ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoPanel > offers "Try the demo" when signed out, and nothing clickable while the session is unknown 6ms
+ ✓ src/features/demo/DemoPanel.test.tsx > the demo panel’s main action > fills "Try the demo" with brand and keeps "Open admin view" quiet once a demo runs 1ms
+ ✓ src/features/demo/DemoPanel.test.tsx > openAdminView > asks the customer slot for admin-session, then opens /admin in a new tab once it answers 6ms
+ ✓ src/features/demo/DemoPanel.test.tsx > openAdminView > opens no tab when admin-session fails 2ms
+ ✓ src/features/demo/DemoPanel.test.tsx > openAdminView > reports a blocked popup when window.open returns null 6ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoActions > links to /admin in a new tab when the popup was blocked 2ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoActions > shows ApiError: 503 DEMO_FULL as its own text 1ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoActions > shows ApiError: 429 RATE_LIMITED as its own text 1ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoActions > shows ApiError: 401 UNAUTHENTICATED as its own text 3ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoActions > shows ApiError: 500 INTERNAL as its own text 0ms
+ ✓ src/features/demo/DemoPanel.test.tsx > DemoActions > shows TypeError: Failed to fetch as its own text 0ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the inbox’s one main action (design §7.4.1) > is none with no conversation yet 40ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the inbox’s one main action (design §7.4.1) > is none with no conversation open 74ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the inbox’s one main action (design §7.4.1) > is none with more to load 3ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the inbox’s one main action (design §7.4.1) > is "Send" with a conversation open 7ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the inbox’s one main action (design §7.4.1) > is "Send" with a conversation with a reply pending 5ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the inbox’s one main action (design §7.4.1) > is "Send" with a conversation with a reply refused 5ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the thread list > marks each unread thread with the word "Unread", and the open one as current 5ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the thread list > offers "Load more" only while the server has more 6ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > the thread list > says it is loading before the first page, and that there is nothing after it 3ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > what the inbox says about itself, with no thread open (S4) > says it may be out of date while the socket is down 1ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > what the inbox says about itself, with no thread open (S4) > says the first page failed, with a quiet "Try again", instead of loading for ever 1ms
+ ✓ src/features/admin/chat/ChatInbox.test.tsx > announcing a new message (S3) > waits for the sender’s name, so a new conversation is announced once, with it 5ms
+(node:1763999) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/cart/add-to-cart.test.tsx > Add to cart > on the builder adds the bowl as exactly one line, then calls onAdded 76ms
+ ✓ src/features/cart/add-to-cart.test.tsx > Add to cart > on a menu card adds the product as exactly one line 4ms
+ ✓ src/features/cart/add-to-cart.test.tsx > Add to cart > is disabled with a message on the builder and on a menu card when 20 other lines fill the cart 11ms
+ ✓ src/features/cart/add-to-cart.test.tsx > Add to cart > still raises a line that a full cart already holds 14ms
+ ✓ src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > shows the admin-slot ADMIN's name and email around the admin page, whoever the customer slot holds 52ms
+ ✓ src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > links its navigation to the admin home, the orders board, the catalog, the statistics dashboard and the support inbox, marking the page shown 10ms
+ ✓ src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > lets the admin's email break on a narrow phone, so the page never scrolls sideways 5ms
+ ✓ src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > replaces the page with /admin/login once the admin slot signs out 9ms
+ ✓ src/features/admin/layout/AdminLayout.test.tsx > AdminLayout > replaces the page with /admin/login when the admin-slot user is not an ADMIN 5ms
+ ✓ src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > opens its <svg> as BowlMark does: viewBox="0 0 40 40" aria-hidden="true" 8ms
+ ✓ src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > draws the shapes of docs/design/logo/mark.svg, one by one, each colour by its token class 12ms
+ ✓ src/shared/ui/Icon.test.tsx > LetterMark, the Poke Life mark (design §7.4.11) > drops the food’s outline under dark:, and draws the shapes of docs/design/logo/mark-dark.svg in dark mode (decision 25) 1ms
+(node:1764144) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > dims only the photo of an unavailable product, so its name, price and word keep full strength 105ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > renders kcal and ₫ from the contract in English 6ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > renders nameVi and the Vietnamese price in Vietnamese 3ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > offers an enabled Add to cart on an available product 3ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > names the product in the Add to cart label, in Vietnamese in vi 4ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > shows a bowl with its photo at its card’s size, named in the alt text 4ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > shows a side with its photo at its card’s size, named in the alt text 3ms
+ ✓ src/features/menu/ProductCard.test.tsx > ProductCard > shows an unavailable product as unavailable instead of hiding it, with no Add to cart 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws rice with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 26ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws brown-rice with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 5ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws mixed-greens with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws salmon with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 4ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws tuna with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws shrimp with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 2ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws tofu with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws teriyaki-chicken with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws edamame with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 5ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws avocado with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws cucumber with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 3ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws mango with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws seaweed-salad with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws pickled-ginger with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 6ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws shoyu with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 3ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws spicy-mayo with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws ponzu with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws crispy-onion with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws sesame with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws tempura-flakes with the shapes of its symbol in the reference drawings.svg, hidden from assistive technology 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > sits on a round food-plate disc and outlines its shapes at 1.5 px in food-outline, with round joins 4ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for a slug it does not know, unlike any seed drawing 14ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for constructor, a slug named like an inherited property 3ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for toString, a slug named like an inherited property 1ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > draws the fallback for __proto__, a slug named like an inherited property 0ms
+ ✓ src/shared/ui/IngredientDrawing.test.tsx > IngredientDrawing > tints the disc with the food’s main colour, and near-white foods with surface-muted 5ms
+(node:1764288) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/features/checkout/order-body.test.ts > the order body > sends every cart line, the custom bowl included, with the total the page shows plus the delivery fee [v1:C2] 29ms
+ ✓ src/features/checkout/order-body.test.ts > the order body > shows subtotal, fee, total and kcal for the cart 3ms
+ ✓ src/features/checkout/order-body.test.ts > the order body > keeps a note once trimmed 1ms
+ ✓ src/features/checkout/order-body.test.ts > the order body > refuses a cart with a line that does not quote, and sends nothing without it 5ms
+ ✓ src/features/checkout/order-body.test.ts > the order body > names each contact field the contract or the VN phone rule refuses 6ms
+ ✓ src/features/bowl-builder/draft.test.ts > the draft bowl reducer > adding salmon twice gives one entry with 2 portions 5ms
+ ✓ src/features/bowl-builder/draft.test.ts > the draft bowl reducer > + on rice stops at 2 and − brings it back to 1 3ms
+ ✓ src/features/bowl-builder/draft.test.ts > the draft bowl reducer > rice 1 + salmon 2 + edamame 1 + shoyu 1 then quotes 705 kcal and 145,000 ₫ 36ms
+ ✓ src/features/bowl-builder/draft.test.ts > the draft bowl reducer > removes an ingredient, and load replaces the whole draft 1ms
+ ✓ src/features/auth/SessionCheck.test.tsx > the session line > sets its own small text size, signed out and signed in, so no parent has to 33ms
+ ✓ src/features/orders/SignInFirst.test.tsx > the orders pages signed out > have one h1 each, "Your orders", with the sign-in form beside the demo under it as an h2 83ms
+ ✓ src/features/orders/SignInFirst.test.tsx > the orders pages signed out > give /orders/:id one h1 during the session check 4ms
+ ✓ src/app/Shell.test.tsx > the shell footer > says in en, right after the one main, "Dish photos are AI-generated." 89ms
+ ✓ src/app/Shell.test.tsx > the shell footer > says in vi, right after the one main, "Ảnh món ăn được tạo bằng AI." 43ms
+ ✓ src/app/Shell.test.tsx > the shell footer > mounts the chat drawer beside the one main, before it, so the keyboard reaches it early 8ms
+ ✓ src/app/Shell.test.tsx > the shell footer > sets the credits in muted --text-xs 4ms
+ ✓ src/features/admin/stats/stats.test.ts > the statistics range > defaults to the 30 days that end today in Asia/Ho_Chi_Minh (design §7.3) 3ms
+ ✓ src/features/admin/stats/stats.test.ts > the statistics range > takes from and to from the address, each falling back to the default 1ms
+ ✓ src/features/admin/stats/stats.test.ts > the statistics range > asks GET /admin/stats for the range, parsed with the contract, one cache entry per viewer and range 3ms
+ ✓ src/features/auth/SignInPage.test.tsx > the one main action of the sign-in and register pages (design §7.4.1) > is "Sign in" on /login and /admin/login, and "Create account" on /register 88ms
+ ✓ src/features/auth/SignInPage.test.tsx > the one main action of the sign-in and register pages (design §7.4.1) > has one h1 on each page, the form’s title 12ms
+ ✓ src/shared/ui/Stepper.test.tsx > the stepper > disables − at 1 and + at its maximum 30ms
+ ✓ src/shared/ui/Stepper.test.tsx > the stepper > keeps its data-actions, its labels and the count in its data-field 3ms
+ ✓ src/shared/i18n/messages.test.ts > i18n catalogs > en and vi have identical keys 10ms
+ ✓ src/shared/i18n/messages.test.ts > i18n catalogs > gives every message a non-empty text with the same placeholders in each locale 85ms
+ ✓ src/shared/i18n/messages.test.ts > i18n catalogs > fills placeholders 0ms
+ ✓ src/shared/i18n/messages.test.ts > i18n catalogs > picks the first supported browser language 1ms
+ ✓ src/features/auth/session.test.tsx > useSlot and useSlotClient > on / take the customer slot from the route 21ms
+ ✓ src/features/auth/session.test.tsx > useSlot and useSlotClient > on /login take the customer slot from the route 3ms
+ ✓ src/features/auth/session.test.tsx > useSlot and useSlotClient > on /register take the customer slot from the route 1ms
+ ✓ src/features/auth/session.test.tsx > useSlot and useSlotClient > on /admin take the admin slot from the route 3ms
+ ✓ src/features/auth/session.test.tsx > useSlot and useSlotClient > on /admin/login take the admin slot from the route 1ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > accepts 0901 234 567, and the body carries it as a phone the contract takes 12ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > accepts +84 901 234 567, and the body carries it as a phone the contract takes 1ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > accepts 0312345678, and the body carries it as a phone the contract takes 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > accepts 0901.234.567, and the body carries it as a phone the contract takes 4ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > accepts 0901-234-567, and the body carries it as a phone the contract takes 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > refuses "0123 456 789" 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > refuses "090 123 456" 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > refuses "84901234567" 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > refuses "0901/234/567" 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > refuses "+1 202 555 0101" 0ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > refuses "" 2ms
+ ✓ src/features/checkout/phone.test.ts > VN phone validation > removes spaces, dots and dashes, and nothing else 3ms
+ ✓ src/shared/ui/Field.test.tsx > Field > marks an error with aria-invalid and links the hint and the message 37ms
+ ✓ src/shared/ui/Field.test.tsx > Field > is not invalid without an error 3ms
+ ✓ src/shared/i18n/format.test.ts > formatters > groups a VND price by the locale and ends it with a no-break space and ₫ 69ms
+ ✓ src/shared/i18n/format.test.ts > formatters > ends kcal with a no-break space and kcal 1ms
+ ✓ src/shared/i18n/format.test.ts > formatters > writes a time in the visitor's locale, in the shop's time zone, named GMT+7 53ms
+ ✓ src/shared/ui/classes.test.ts > statusBadgeClass > lets a badge wrap with the wrap option: whitespace-normal, not whitespace-nowrap 10ms
+ ✓ src/shared/ui/classes.test.ts > statusBadgeClass > keeps whitespace-nowrap without the wrap option 2ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > / uses the customer slot 4ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > /login uses the customer slot 4ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > /register uses the customer slot 0ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > /administrator uses the customer slot 0ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > /admin uses the admin slot 0ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > /admin/ uses the admin slot 3ms
+ ✓ src/shared/api/slot.test.ts > slotForPath > /admin/login uses the admin slot 0ms
+ ✓ src/contracts.test.ts > @poke-life/contracts in the web app > parses the API health response 11ms
+
+ Test Files  49 passed (49)
+      Tests  648 passed (648)
+   Start at  07:00:12
+   Duration  73.04s (import 64%, tests 22%, transform 12%, worker 2%)
+
+     Import  143 modules were evaluated 311 times · 30.89s total, 64% of tracked time
+             ~16.69s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
