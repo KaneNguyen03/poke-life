@@ -1,0 +1,9 @@
+main-slept-one-ms-longer-race [main checks: race] load=16.79 secs=37 exit=0 cut: 12/12 passed
+main-slept-twice-the-print-race [main checks: race] load=16.34 secs=131 exit=0 cut: 12/12 passed
+main-waits-outside-sleep-race [main checks: race] load=16.23 secs=195 exit=0 cut: 12/12 passed
+head-slept-one-ms-longer-race [head checks: race] load=20.15 secs=231 exit=1 cut: 13/14 passed
+    FAIL a wait that would pass the deadline is cut to the time left, in what the save prints and in what it sleeps: the last clock reading of a 1,000 ms save is at 1,001 ms (got 0.293 0.031 1002 1002, want 0.296 0.037 1001 1001)
+head-slept-twice-the-print-race [head checks: race] load=30.42 secs=155 exit=1 cut: 12/14 passed
+    FAIL a wait is its draw's share of its window, never more: with RANDOM held at its largest value each wait is 1 ms under the window, and with RANDOM held at half of its range, half the window (got 1 0.099 0.199|1 0.050 0.100 0.200, want 1 0.099 0.199 0.399|1 0.050 0.100 0.200 0.200 0.200 0.200)
+    FAIL a wait that would pass the deadline is cut to the time left, in what the save prints and in what it sleeps: the last clock reading of a 1,000 ms save is at 1,001 ms (got 0.399 0.200 1400 1108, want 0.296 0.037 1001 1001)
+head-waits-outside-sleep-race [head checks: race] load=28.72 secs=177 exit=0 cut: 14/14 passed
