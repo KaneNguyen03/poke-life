@@ -212,7 +212,7 @@ case "\$1" in "" | *[!0-9.]* | *.*.*) exit 1 ;; esac
 echo "\$((\$(cat "$t/clock.now") + \$(awk -v s="\$1" 'BEGIN { printf "%d", s * 1000 + 0.5 }')))" > "$t/clock.now"
 CLOCK
 chmod 700 "$t/racing.git/hooks/pre-receive" "$t/clock/date" "$t/clock/sleep"
-racing() { date +%s%3N > "$t/clock.now" && : > "$t/clock.log" && (cd "$repo" && PATH="$t/clock:$PATH" QA_LOGS_REMOTE="$t/racing.git" QA_LOGS_RACE_MS="4000 100 400" "$here/save-log.sh" "$t/logs" "evals/racing/20261224T000000Z" > "$t/racing.out$1" 2>&1); echo $?; mv "$t/clock.log" "$t/clock.log$1"; }
+racing() { date +%s%3N > "$t/clock.now" && : > "$t/clock.log" && (cd "$repo" && PATH="$t/clock:$PATH" QA_LOGS_REMOTE="$t/racing.git" QA_LOGS_RACE_MS="${2:-4000 100 400}" "$here/save-log.sh" "$t/logs" "evals/racing/20261224T000000Z" > "$t/racing.out$1" 2>&1); echo $?; mv "$t/clock.log" "$t/clock.log$1"; }
 ok "$(racing 1)" 1 "a remote that refuses every push as a race ends the save with exit 1"
 ok "$(grep -cE '^save-log: could not push in 4 s \(pushes lost to a race: '"$(grep -c '' "$t/racing.tries")"'; retries that could not fetch qa-logs: 0\); nothing was saved, run the same save again$' "$t/racing.out1") $(awk 'NR == 1 {first = $1} NR > 1 && last - first >= 4000 {late = 1} {last = $1} END {print (NR > 1 && last - first >= 4000), (NR > 1 && !late && last - first < 7000)}' "$t/clock.log1") $(($(grep -c '' "$t/racing.tries") > 2))" "1 1 1 1" "at its 4 s deadline, not sooner and not much later, after more than two tries, and says so"
 ok "$(racing 2) $(for o in 1 2; do sed -n 's/^save-log: trying again in \([0-9.]*\) s (window [0-9.]* s)$/\1/p' "$t/racing.out$o" | head -n 3 | tr '\n' ' '; echo; done | awk 'NR == 1 {a = $0} NR == 2 {b = $0} {for (i = 1; i <= NF; i++) if ($i > 0.1 * 2 ^ (i - 1)) over++} END {print (a != b ? "differ" : "same"), over + 0}')" "1 differ 0" "a second save draws other waits, each within its window: 0.1 s, then 0.2 s, then 0.4 s"
@@ -222,6 +222,10 @@ ok "$(PATH="$t/git-nofetch:$PATH" racing 3) $(grep -cxE "save-log: could not pus
 ok "$(awk '$1 > 4000 {late++} END {print late + 0, (NR > 6)}' "$t/racing.tries" "$t/nofetch.n")" "0 1" "no push and no fetch of the three saves starts after their 4 s deadline: a wait that reaches it is the last"
 windows() { sed -n 's/^save-log: trying again in [0-9.]* s (window \([0-9.]*\) s)$/\1/p' "$t/racing.out$1"; }
 ok "$(windows 3 | head -n 4 | paste -sd ' ') $(windows 1 | awk '{w = 100 * 2 ^ (NR - 1); if (w > 400) w = 400; if (int($1 * 1000 + 0.5) != w) bad++} END {print (NR > 1 && !bad)}')" "0.100 0.200 0.400 0.400 1" "the window starts at 0.1 s and doubles up to its 0.4 s cap: 0.1, 0.2, 0.4, then 0.4, in both 4 s saves"
+drawing() { echo "unset RANDOM; RANDOM=$1" > "$t/draw"; echo "$(BASH_ENV="$t/draw" racing "$1" "1000 100 400") $(sed -n 's/^save-log: trying again in \([0-9.]*\) s .*/\1/p' "$t/racing.out$1" | paste -sd ' ')"; }
+top="$(drawing 32767)" half="$(drawing 16384)"
+ok "${top% *}|${half% *}" "1 0.099 0.199 0.399|1 0.050 0.100 0.200 0.200 0.200 0.200" "a wait is its draw's share of its window, never more: with RANDOM held at its largest value each wait is 1 ms under the window, and with RANDOM held at half of its range, half the window"
+ok "${top##* } ${half##* } $(for r in 32767 16384; do awk 'NR == 1 {first = $1} END {print $1 - first}' "$t/clock.log$r"; done | paste -sd ' ')" "0.296 0.037 1001 1001" "a wait that would pass the deadline is cut to the time left, in what the save prints and in what it sleeps: the last clock reading of a 1,000 ms save is at 1,001 ms"
 ok "$(QA_LOGS_RACE_MS='x[$(touch '"$t"'/raced)] 1 1' save "$t/logs" "evals/racing/20261224T000001Z") $([ -e "$t/raced" ] && echo ran || echo none)" "1 none" "a QA_LOGS_RACE_MS that is not three whole numbers stops the save (exit 1) before any of it is evaluated"
 ok "$(QA_LOGS_RACE_MS="1 2" save "$t/logs" random/place) $(QA_LOGS_RACE_MS="1 2" save "$t/logs" evals/review/trend.md) $(QA_LOGS_RACE_MS="1000000000 1 1" save "$t/logs" "evals/racing/20261224T000001Z") $(grep -c 'not three whole numbers of at most nine digits' "$t/out")" "2 2 1 1" "with a malformed QA_LOGS_RACE_MS a path outside the layout is still refused as one (exit 2), and ten digits in a good path are told the limit of nine (exit 1)"
 # S4, M5: only allowed report files are kept, within size limits, and every drop is recorded.
@@ -575,9 +579,6 @@ mkdir -p "$t/k3/in" "$t/k3/out" && head -c 2097153 /dev/zero | tr '\0' x > "$t/k
 "$here/keep-reports.sh" "$t/k3/in" "$t/k3/out"
 grep -q '^over 2097152 bytes: big.xml (2097153 bytes, sha256 [0-9a-f]*) (no link' "$t/k3/out/dropped.txt"; ok $? 0 "N2 a report over 2 MB is recorded as over the limit"
 
-# A stub gh: `gh api <path>` serves $STUB/api/<path with / as _, query dropped, @<r> added for a
-# ref=<r>> (through --jq when given), or prints that fixture's .fail to stderr and exits 1;
-# `gh <cmd> <sub> ...` runs $STUB/<cmd>-<sub>. Every call is logged in $STUB/calls.
 mkdir -p "$t/bin" "$t/stub/api"
 cat > "$t/bin/gh" <<'GH'
 #!/usr/bin/env bash
@@ -816,6 +817,8 @@ printf '#!/bin/sh\necho 305\n' > "$t/stub2/run-list"
 printf '#!/bin/sh\ncase "$*" in *--log*) echo "failed to get run log: HTTP 502: Bad Gateway, upstream said HTTP 410 (https://api.github.com/repos/o/r/actions/runs/$1/logs)" >&2; exit 1 ;; *) echo "CI run $1: success" ;; esac\n' > "$t/stub2/run-view"
 echo "gh: Bad Gateway, upstream said HTTP 410 (HTTP 502)" > "${B}_actions_runs_305_logs.fail"
 ok "$(stub2 "$here/archive-review.sh" 15 80) $(tail -n 1 "$t/out") $(held15 93000Z)" "1 archive-review: the log of run 305 could not be read (gh: Bad Gateway, upstream said HTTP 410 (HTTP 502)); nothing was saved none" "N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log"
+printf 'gh: Bad Gateway, upstream answered (HTTP 410) (HTTP 502)\nupstream gh: Gone (HTTP 410)\n' > "${B}_actions_runs_305_logs.fail"
+ok "$(stub2 "$here/archive-review.sh" 15 80) $(tail -n 1 "$t/out") $(held15 93000Z)" "1 archive-review: the log of run 305 could not be read (gh: Bad Gateway, upstream answered (HTTP 410) (HTTP 502)); nothing was saved none" "a line with text after (HTTP 410), or before gh:, is not an expired log: only a whole line gh: ... (HTTP 410) is"
 apr 15 82@2026-12-04T09:45:00Z
 printf '#!/bin/sh\necho 306\n' > "$t/stub2/run-list"
 logzip "$t/z/whole.zip" 0_job.txt "$t/z/job" && head -c 60 "$t/z/whole.zip" > "${B}_actions_runs_306_logs"
@@ -930,6 +933,7 @@ fillsave() { local src="$t/fs"; rm -rf "$src"; mkdir -p "$src/review-20261201T00
 ok "$(fillsave review-20261201T000000Z/run-14.log "other bytes\n")" "1 $tip" "fill E1: a run log that is not empty is never overwritten: exit 1, nothing pushed"
 grep -q 'is not an empty run log; logs are never overwritten' "$t/out"; ok $? 0 "fill E1: and it says why"
 ok "$(fillsave review-20261201T000000Z/run-11.log "other bytes\n")" "1 $tip" "fill E2: a log filled already is never filled again with other bytes"
+ok "$(fillsave review-20261201T000000Z/run-11.log "==> 0_job.txt <==\nlog of run 11\n")" "0 $tip" "fill E2: a run log that qa-logs holds already, byte for byte, is no error: exit 0, nothing pushed"
 ok "$(fillsave review-20261201T000000Z/review.md "x\n")" "2 $tip" "fill E1: a file other than a run log or a record is refused (exit 2)"
 ok "$(fillsave review-20261201T000000Z/run-19.log "x\n")" "1 $tip" "fill E1: a run log the folder does not hold is not added"
 ok "$(fillsave "review-20261201T000000Z.rebuild-$stamp.md" "other record\n")" "1 $tip" "fill E1: a record that exists is never overwritten"
@@ -999,6 +1003,17 @@ ok "$(grep -c 'actions/runs/114/logs' "$R/calls6") $(grep -vxc 1 "$R/sleeps6") $
 tip6="$(git -C "$t/rb6.git" rev-parse qa-logs)"
 mkdir -p "$t/fs7/review-20261213T000000Z" && echo "x" > "$t/fs7/review-20261213T000000Z/run-131.log"
 ok "$(cd "$repo" && QA_LOGS_FILL=pr/13/1313131 QA_LOGS_REMOTE="$t/rb6.git" "$here/save-log.sh" "$t/fs7" pr/13/1313131 "qa-logs: fill" >"$t/out" 2>&1; echo $?) $(git -C "$t/rb6.git" rev-parse qa-logs) $(grep -c 'run-131.log in qa-logs is not an empty run log' "$t/out")" "1 $tip6 1" "fill N1: a run log that is a link, even to an empty file, is never filled: exit 1, nothing pushed"
+M1=pr/14/1414141/review-20261214T000000Z M2=pr/15/1515151/review-20261215T000000Z s14="$(printf '14%.0s' {1..20})" s15="$(printf '15%.0s' {1..20})"
+mapfile -t seedargs < <(review "$M1" 14 "$s14"; review "$M2" 15 "$s15")
+seed "$t/rb7.git" "${seedargs[@]}" "$M1/run-141.log" "" "$M1/run-142.log" "" "$M2/run-151.log" "" "$M2/run-152.log" "" "$M2/run-153.log" ""
+runs "$s14" "141 1 2026-12-14T00:00:00Z success" "142 1 2026-12-14T00:00:00Z success"
+runs "$s15" "151 1 2026-12-15T00:00:00Z success" "152 1 2026-12-15T00:00:00Z success" "153 1 2026-12-15T00:00:00Z success"
+for r in 141 142 151 152; do echo 502 > "$R/api/repos_o_r_actions_runs_${r}_logs.status" && echo "Bad Gateway" > "$R/api/repos_o_r_actions_runs_${r}_logs.msg"; done
+zipof 153 "log of run 153\n"
+ok "$(rb "$t/rb7.git" --dry-run --all) $(grep -c '^  - run 153: filled' "$t/out") $(grep -c 'three requests in a row failed' "$t/out")" "1 1 0" "rebuild E6: a list of runs that GitHub answers ends a row of failures: two failed logs, a list, then two failed logs do not stop the run"
+tok="$(fake_token)" tip7="$(git -C "$t/rb7.git" rev-parse qa-logs)"
+rm "$R/api/repos_o_r_actions_runs_151_logs.status" && zipof 151 "deploy with $tok\n" && echo "quoting $tok" > "$R/api/repos_o_r_actions_runs_152_logs.msg"
+ok "$(rb "$t/rb7.git" "$M2") $(git -C "$t/rb7.git" rev-parse qa-logs) $(grep -c 'saving again without the logs the scan flagged' "$t/out") $(grep -c '^  not saved (save-log.sh exit 3); every run of this folder is asked again by the next rebuild$' "$t/out")" "1 $tip7 0 1" "rebuild E3: when the scan flags the record beside a run log, no log is withheld and no second save is tried: nothing is saved, and every run is asked again"
 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
 evil='evil | name ](https://evil.example) [l](https://evil.example)'
 jq -n --arg t "$evil" --arg sha "$sha" '[{number:7, title:$t, state:"open", merged_at:null, head:{sha:$sha}}]' > "${A}_pulls"
