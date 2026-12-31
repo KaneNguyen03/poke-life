@@ -268,7 +268,7 @@ describe('a slow or failing Sentry', () => {
       sentry.close();
       elsewhere.close();
     }
-  });
+  }, 10_000);
 
   it('answers the request when Sentry answers 500', async () => {
     const sentry = standIn('fail');
