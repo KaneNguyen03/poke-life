@@ -1,0 +1,21 @@
+load 11.27
+== a review quoting a made-up token, the real save-log.sh
+h | closed 3 [] token 0; full 3 [] token 0; both 3 [] token 0; kept 3 [] token 0;
+mut/mine-no-stderr-held | closed 1 [] token 0; full 1 [] token 0; both 153 [] token 0; kept 3 [] token 0;
+mut/mine-no-last-true | closed 3 [] token 0; full 3 [] token 0; both 1 [] token 0; kept 3 [] token 0;
+m | closed 1 [] token 0; full 1 [] token 0; both 153 [] token 0; kept 3 [] token 0;
+== N1: killed by timeout while the save hangs
+m exit 124 stdout [a line on stdout] stderr [save-log: first message]
+h exit 124 stdout [] stderr []
+== N3: saved: on stderr, nothing landed
+m exit 1 holds []
+h exit 0 holds []
+== N2: stat ends 0 without a number
+m exit 0 run-1.log: ==> 0_job.txt <==~small log
+h exit 0 run-1.log: log left out: the log of run 1 is  bytes, over GitHub's limit of 104857600 bytes for one file
+== N5: landed with exit 1, or silent with exit 0, and stdout lost
+1-landed | m | gone 141 limit 153 closed 1
+1-landed | h | gone 1 limit 1 closed 1
+0-landed-unsaid | m | gone 141 limit 153 closed 1
+0-landed-unsaid | h | gone 1 limit 1 closed 1
+end load 7.54

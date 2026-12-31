@@ -1,0 +1,70 @@
+6	5	docs/quality/README.md
+2	1	scripts/qa/archive-review.sh
+3	2	scripts/qa/qa.test.sh
+diff --git a/docs/quality/README.md b/docs/quality/README.md
+index 921665761..3ac28fda0 100644
+--- a/docs/quality/README.md
++++ b/docs/quality/README.md
+@@ -44,11 +44,12 @@ A log that would be saved as more than 104,857,600 bytes, the 100 MiB above whic
+ [GitHub blocks a file](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github),
+ is left out: its `run-<id>.log` holds one line instead, with the run, the size and the limit, and the
+ review is saved as any other. Then it runs `save-log.sh`, whose own exit code decides the outcome:
+-what `save-log.sh` prints is printed when it ends, all on stdout, and when that cannot be written, a
+-line on stderr says so and the exit code stays. When `save-log.sh` ends with exit 1, or with exit 0
+-and no `saved:` line, `archive-review.sh` reads `review.md` at the tip again: a folder that now
+-holds this review prints the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads
+-each run's log through `scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
++what `save-log.sh` prints is printed when it ends, all on stdout (a script killed before the save ends
++shows none of it), and when that cannot be written, a line on stderr says so and the exit code stays.
++When `save-log.sh` ends with exit 1, or with exit 0 and no `saved:` line, `archive-review.sh` reads
++`review.md` at the tip again: a folder that now holds this review prints the `url:` line, exit 0;
++otherwise it exits 1. `archive-review.sh` reads each run's log through `scripts/qa/run-log.sh`,
++which `rebuild-run-logs.sh` uses too.
+ 
+ Limits of the archive:
+ 
+diff --git a/scripts/qa/archive-review.sh b/scripts/qa/archive-review.sh
+index f8e96ce35..5cee0c0b9 100755
+--- a/scripts/qa/archive-review.sh
++++ b/scripts/qa/archive-review.sh
+@@ -15,7 +15,8 @@
+ # more than 100 MiB (104857600 bytes) is left out: its run-<id>.log holds one line instead, with the
+ # run, the size and the limit.
+ # The outcome is save-log.sh's own exit code. What it prints is held in memory and printed when it
+-# ends, all on stdout; when that cannot be written, a line on stderr says so and the exit code stays.
++# ends, all on stdout (a script killed before the save ends shows none of it); when that cannot be
++# written, a line on stderr says so and the exit code stays.
+ # When save-log.sh ends with exit 1, or with exit 0 and no `saved:` line, it asks qa-logs again as
+ # above: a folder that now holds this review prints the `url:` line (exit 0); otherwise exit 1.
+ # Used to backfill #11-#14, and by the review-pr skill after posting a review.
+diff --git a/scripts/qa/qa.test.sh b/scripts/qa/qa.test.sh
+index a1e0b5551..3bb891c10 100755
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+@@ -829,7 +829,7 @@ apr 18 91@2026-12-07T01:00:00Z
+ jq --arg b "$QA quotes $(fake_token). Verdict: fail" '.body = $b' "${B}_pulls_18_reviews_91" > "$t/z/r91" && mv "$t/z/r91" "${B}_pulls_18_reviews_91"
+ mkdir -p "$t/notee" "$t/ar" && printf '#!/bin/sh\nexit 1\n' > "$t/notee/tee" && chmod 700 "$t/notee/tee"
+ ok "$(PATH="$t/notee:$PATH" stub2 "$here/archive-review.sh" 18 91) $(grep -c '^RuleID: *github-pat$' "$t/out") $(git -C "$t/arch.git" ls-tree --name-only qa-logs:pr | grep -cx 18)" "3 1 0" "a review the secret scan refuses ends with exit 3, its findings printed and nothing saved, also where every tee fails"
+-cp "$here/archive-review.sh" "$here/run-log.sh" "$t/ar/" && printf '#!/bin/sh\necho "saved: $2"\nexit "$ENDS"\n' > "$t/ar/save-log.sh" && chmod 700 "$t/ar/save-log.sh"
++cp "$here/archive-review.sh" "$here/run-log.sh" "$t/ar/" && printf '#!/bin/sh -e\necho "save-log: a note" >&2\necho "saved: $2"\nexit "$ENDS"\n' > "$t/ar/save-log.sh" && chmod 700 "$t/ar/save-log.sh"
+ lost() { (cd "$repo" && ulimit -f 1024 && PATH="$t/bin:$PATH" STUB="$t/stub2" GITHUB_REPOSITORY=o/r ENDS="$1" "$t/ar/archive-review.sh" 18 91 >&8 2> "$t/lost"); echo "$?:$(grep -c "^archive-review: what save-log.sh printed could not be written; it ended with exit $1$" "$t/lost")"; }
+ got="" && truncate -s 1M "$t/cap"
+ for way in gone full cap; do
+@@ -837,8 +837,9 @@ for way in gone full cap; do
+   got+=" $(lost 3)"
+ done
+ for c in 0 1 2; do got+=" $(lost "$c")"; done
++got+=" $(cd "$repo" && ulimit -f 1024 && PATH="$t/bin:$PATH" STUB="$t/stub2" GITHUB_REPOSITORY=o/r ENDS=3 "$t/ar/archive-review.sh" 18 91 >&8 2>&8; echo $?)"
+ exec 8>&-
+-ok "$got" " 3:1 3:1 3:1 0:1 1:1 2:1" "with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost"
++ok "$got" " 3:1 3:1 3:1 0:1 1:1 2:1 3" "with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost"
+ apr 19 94@2026-12-08T01:00:00Z
+ bigzip() { truncate -s "$3" "$t/z/big" && { printf "$2"; tr '\000' x < "$t/z/big"; echo; } | python3 -I -c 'import shutil, sys, zipfile
+ with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z, z.open("0_job.txt", "w", force_zip64=True) as f:
+== page, word diff
+--- a/docs/quality/README.md
++++ b/docs/quality/README.md
+-stdout,
++stdout (a script killed before the save ends
++shows none of it),
+== script without comment lines: identical
