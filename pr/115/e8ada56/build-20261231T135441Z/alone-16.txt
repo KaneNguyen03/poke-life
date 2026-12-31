@@ -1,0 +1,67 @@
+
+ RUN  v5.1.2 <checkout>/apps/api
+
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] RootTestModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] OpsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] ConfigModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] AnonymousActorsModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] BrokenModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] DiscoveryModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:25 PM     LOG [InstanceLoader] HttpModule dependencies initialized
+[Nest] <pid>  - 12/31/2026, 1:00:27 PM     LOG [RoutesResolver] BrokenController {/api/v1/broken}:
+[Nest] <pid>  - 12/31/2026, 1:00:27 PM     LOG [RouterExplorer] Mapped {/api/v1/broken/throws, POST} route
+[Nest] <pid>  - 12/31/2026, 1:00:27 PM     LOG [NestApplication] Nest application successfully started
+[Nest] <pid>  - 12/31/2026, 1:00:29 PM   ERROR [ProblemFilter] traceId=c51d3ac4-b1e0-49dc-bdad-260967023884
+TypeError: lookup failed for ann.visitor@example.com from 203.0.113.77
+at 12 Street Never Sent
+    at BrokenController.throws (<checkout>/apps/api/src/modules/ops/ops.test.ts:26:11)
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:80:37
+    at InterceptorsConsumer.intercept (file://<checkout>/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:11:20)
+    at file://<checkout>/node_modules/@nestjs/core/router/router-execution-context.js:116:64
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async BrokenController.throws (file://<checkout>/node_modules/@nestjs/core/router/router-proxy.js:6:17)
+[Nest] <pid>  - 12/31/2026, 1:00:29 PM    WARN [OpsModule] error_report_failed error=TypeError
+ ❯ |unit| src/modules/ops/ops.test.ts (16 tests | 1 failed | 15 skipped) 5837ms
+   ↓ error reports with SENTRY_DSN set (2)
+     ↓ sends one envelope per thrown error, with the trace id, the type and the frames only
+     ↓ holds no request body, cookie, Authorization, email, client address or environment value
+   ↓ the frames of a report (2)
+     ↓ name files inside the API folder by their path from it, and any other by its node_modules path or its name
+     ↓ send no line of an error's message shaped like a frame, which is what the review's probe threw
+   ❯ a slow or failing Sentry (3)
+     ↓ never fails or slows the request, and drops reports past four in flight until they time out
+     × sends nothing to the address a redirect names, and logs the failure 5754ms
+     ↓ answers the request when Sentry answers 500
+   ↓ error reports without a usable SENTRY_DSN (9)
+     ↓ opens no connection with SENTRY_DSN undefined
+     ↓ opens no connection with SENTRY_DSN ""
+     ↓ opens no connection with SENTRY_DSN "   "
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN not-a-dsn
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN http://key@sentry.example.com/1
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://sentry.example.com/1
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://key@sentry.example.com/project
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://key:secret@sentry.example.com/1
+     ↓ says so once at start, starts, and sends nothing with SENTRY_DSN https://%@sentry.example.com/1
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/modules/ops/ops.test.ts > a slow or failing Sentry > sends nothing to the address a redirect names, and logs the failure
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/modules/ops/ops.test.ts:245:3
+    243|   }, 20_000);
+    244|
+    245|   it('sends nothing to the address a redirect names, and logs the fail…
+       |   ^
+    246|     const elsewhere = standIn('ok');
+    247|     const elsewherePort = await elsewhere.listen();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 skipped (16)
+   Start at  13:00:00
+   Duration  28.78s (import 51%, transform 28%, tests 21%)
+
+JSON report written to <tmp>
