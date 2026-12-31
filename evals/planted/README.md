@@ -122,8 +122,8 @@ file's hang-up test, which no case runs, also needs `script`. A limit: the tests
 between its two signals, `:395`) must send their signal while the stand-in pauses; a signal later
 than that, once the script has ended, fails the clean run with `kill ESRCH`, and the case reads
 `BASELINE_FAILS`. The check of `p91-sentry-follows-redirect` boots the API and must see the warning
-within Vitest's 5,000 ms per-test timeout, which the API's `unit` project does not raise, and within
-the test's 3,000 ms wait (`apps/api/src/modules/ops/ops.test.ts:91`); a machine slow enough to miss
+within the test's own timeout of 10,000 ms (`apps/api/src/modules/ops/ops.test.ts:271`), and within
+its 3,000 ms wait (`:91`); a machine slow enough to miss
 them fails its clean run, and the case reads `BASELINE_FAILS`. #103's review ran the tests of
 `p88-deploy-restore-second-signal` and `p88-deploy-signal-after-ready` 60 times each (30 with its
 break, 30 without; 420 runs of #103's seven cases), at loads up to 12.5 on two cores, and never came
