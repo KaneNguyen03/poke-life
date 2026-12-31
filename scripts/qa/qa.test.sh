@@ -829,7 +829,7 @@ apr 18 91@2026-12-07T01:00:00Z
 jq --arg b "$QA quotes $(fake_token). Verdict: fail" '.body = $b' "${B}_pulls_18_reviews_91" > "$t/z/r91" && mv "$t/z/r91" "${B}_pulls_18_reviews_91"
 mkdir -p "$t/notee" "$t/ar" && printf '#!/bin/sh\nexit 1\n' > "$t/notee/tee" && chmod 700 "$t/notee/tee"
 ok "$(PATH="$t/notee:$PATH" stub2 "$here/archive-review.sh" 18 91) $(grep -c '^RuleID: *github-pat$' "$t/out") $(git -C "$t/arch.git" ls-tree --name-only qa-logs:pr | grep -cx 18)" "3 1 0" "a review the secret scan refuses ends with exit 3, its findings printed and nothing saved, also where every tee fails"
-cp "$here/archive-review.sh" "$here/run-log.sh" "$t/ar/" && printf '#!/bin/sh\necho "saved: $2"\nexit "$ENDS"\n' > "$t/ar/save-log.sh" && chmod 700 "$t/ar/save-log.sh"
+cp "$here/archive-review.sh" "$here/run-log.sh" "$t/ar/" && printf '#!/bin/sh -e\necho "save-log: a note" >&2\necho "saved: $2"\nexit "$ENDS"\n' > "$t/ar/save-log.sh" && chmod 700 "$t/ar/save-log.sh"
 lost() { (cd "$repo" && ulimit -f 1024 && PATH="$t/bin:$PATH" STUB="$t/stub2" GITHUB_REPOSITORY=o/r ENDS="$1" "$t/ar/archive-review.sh" 18 91 >&8 2> "$t/lost"); echo "$?:$(grep -c "^archive-review: what save-log.sh printed could not be written; it ended with exit $1$" "$t/lost")"; }
 got="" && truncate -s 1M "$t/cap"
 for way in gone full cap; do
@@ -837,8 +837,9 @@ for way in gone full cap; do
   got+=" $(lost 3)"
 done
 for c in 0 1 2; do got+=" $(lost "$c")"; done
+got+=" $(cd "$repo" && ulimit -f 1024 && PATH="$t/bin:$PATH" STUB="$t/stub2" GITHUB_REPOSITORY=o/r ENDS=3 "$t/ar/archive-review.sh" 18 91 >&8 2>&8; echo $?)"
 exec 8>&-
-ok "$got" " 3:1 3:1 3:1 0:1 1:1 2:1" "with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost"
+ok "$got" " 3:1 3:1 3:1 0:1 1:1 2:1 3" "with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost"
 apr 19 94@2026-12-08T01:00:00Z
 bigzip() { truncate -s "$3" "$t/z/big" && { printf "$2"; tr '\000' x < "$t/z/big"; echo; } | python3 -I -c 'import shutil, sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z, z.open("0_job.txt", "w", force_zip64=True) as f:

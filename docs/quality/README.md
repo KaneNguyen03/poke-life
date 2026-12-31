@@ -44,11 +44,12 @@ A log that would be saved as more than 104,857,600 bytes, the 100 MiB above whic
 [GitHub blocks a file](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github),
 is left out: its `run-<id>.log` holds one line instead, with the run, the size and the limit, and the
 review is saved as any other. Then it runs `save-log.sh`, whose own exit code decides the outcome:
-what `save-log.sh` prints is printed when it ends, all on stdout, and when that cannot be written, a
-line on stderr says so and the exit code stays. When `save-log.sh` ends with exit 1, or with exit 0
-and no `saved:` line, `archive-review.sh` reads `review.md` at the tip again: a folder that now
-holds this review prints the `url:` line, exit 0; otherwise it exits 1. `archive-review.sh` reads
-each run's log through `scripts/qa/run-log.sh`, which `rebuild-run-logs.sh` uses too.
+what `save-log.sh` prints is printed when it ends, all on stdout (a script killed before the save ends
+shows none of it), and when that cannot be written, a line on stderr says so and the exit code stays.
+When `save-log.sh` ends with exit 1, or with exit 0 and no `saved:` line, `archive-review.sh` reads
+`review.md` at the tip again: a folder that now holds this review prints the `url:` line, exit 0;
+otherwise it exits 1. `archive-review.sh` reads each run's log through `scripts/qa/run-log.sh`,
+which `rebuild-run-logs.sh` uses too.
 
 Limits of the archive:
 

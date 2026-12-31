@@ -15,7 +15,8 @@
 # more than 100 MiB (104857600 bytes) is left out: its run-<id>.log holds one line instead, with the
 # run, the size and the limit.
 # The outcome is save-log.sh's own exit code. What it prints is held in memory and printed when it
-# ends, all on stdout; when that cannot be written, a line on stderr says so and the exit code stays.
+# ends, all on stdout (a script killed before the save ends shows none of it); when that cannot be
+# written, a line on stderr says so and the exit code stays.
 # When save-log.sh ends with exit 1, or with exit 0 and no `saved:` line, it asks qa-logs again as
 # above: a folder that now holds this review prints the `url:` line (exit 0); otherwise exit 1.
 # Used to backfill #11-#14, and by the review-pr skill after posting a review.
