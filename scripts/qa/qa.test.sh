@@ -825,6 +825,31 @@ printf '#!/bin/sh\necho 401\n' > "$t/stub2/run-list"
 printf '#!/bin/sh\ncase "$*" in *--log*) echo "log not found: 159692814938" >&2; exit 1 ;; *) printf "pr-guards run %%s: cancelled\\n  harness-change: cancelled\\n  pr-title: cancelled\\n" "$1" ;; esac\n' > "$t/stub2/run-view"
 logzip "${B}_actions_runs_401_logs" 2_pr-title.txt "$t/z/job" pr-title/system.txt "$t/z/sys"
 ok "$(stub2 "$here/archive-pr.sh" 16) $(grep -c '^archive-pr: 1 saved, 0 kept already, 0 withheld, 0 skipped$' "$t/out") $(git -C "$t/arch.git" show qa-logs:pr/16/1234567/review-20261205T010000Z/run-401.log | paste -sd '|')" "0 1 ==> 2_pr-title.txt <==|qa-scripts output|==> pr-title/system.txt <==|system" "S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped"
+apr 18 91@2026-12-07T01:00:00Z
+jq --arg b "$QA quotes $(fake_token). Verdict: fail" '.body = $b' "${B}_pulls_18_reviews_91" > "$t/z/r91" && mv "$t/z/r91" "${B}_pulls_18_reviews_91"
+mkdir -p "$t/notee" "$t/ar" && printf '#!/bin/sh\nexit 1\n' > "$t/notee/tee" && chmod 700 "$t/notee/tee"
+ok "$(PATH="$t/notee:$PATH" stub2 "$here/archive-review.sh" 18 91) $(grep -c '^RuleID: *github-pat$' "$t/out") $(git -C "$t/arch.git" ls-tree --name-only qa-logs:pr | grep -cx 18)" "3 1 0" "a review the secret scan refuses ends with exit 3, its findings printed and nothing saved, also where every tee fails"
+cp "$here/archive-review.sh" "$here/run-log.sh" "$t/ar/" && printf '#!/bin/sh -e\necho "save-log: a note" >&2\necho "saved: $2"\nexit "$ENDS"\n' > "$t/ar/save-log.sh" && chmod 700 "$t/ar/save-log.sh"
+lost() { (cd "$repo" && ulimit -f 1024 && PATH="$t/bin:$PATH" STUB="$t/stub2" GITHUB_REPOSITORY=o/r ENDS="$1" "$t/ar/archive-review.sh" 18 91 >&8 2> "$t/lost"); echo "$?:$(grep -c "^archive-review: what save-log.sh printed could not be written; it ended with exit $1$" "$t/lost")"; }
+got="" && truncate -s 1M "$t/cap"
+for way in gone full cap; do
+  case "$way" in gone) exec 8> >(:); wait $! ;; full) exec 8> /dev/full ;; cap) exec 8>> "$t/cap" ;; esac
+  got+=" $(lost 3)"
+done
+for c in 0 1 2; do got+=" $(lost "$c")"; done
+got+=" $(cd "$repo" && ulimit -f 1024 && PATH="$t/bin:$PATH" STUB="$t/stub2" GITHUB_REPOSITORY=o/r ENDS=3 "$t/ar/archive-review.sh" 18 91 >&8 2>&8; echo $?)"
+exec 8>&-
+ok "$got" " 3:1 3:1 3:1 0:1 1:1 2:1 3" "with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost"
+apr 19 94@2026-12-08T01:00:00Z
+bigzip() { truncate -s "$3" "$t/z/big" && { printf "$2"; tr '\000' x < "$t/z/big"; echo; } | python3 -I -c 'import shutil, sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z, z.open("0_job.txt", "w", force_zip64=True) as f:
+    shutil.copyfileobj(sys.stdin.buffer, f)' "${B}_actions_runs_$1_logs"; rm -f "$t/z/big"; }
+printf '#!/bin/sh\necho 501; echo 502; echo 401\n' > "$t/stub2/run-list"
+bigzip 501 '?scope=a ' 104857568 && bigzip 502 'a\000b ' 104857578
+printf '#!/bin/sh\n(cd "$1" && stat -c "%%n %%s" run-*.log) > "%s"\nrm -f "$1/run-502.log"\nexec "%s/save-log.sh" "$@"\n' "$t/sizes" "$here" > "$t/ar/save-log.sh"
+left="log left out: the log of run 501 is 104857601 bytes, over GitHub's limit of 104857600 bytes for one file"
+ok "$(stub2 "$t/ar/archive-review.sh" 19 94) $(paste -sd ' ' "$t/sizes") $(git -C "$t/arch.git" show qa-logs:pr/19/1234567/review-20261208T010000Z/run-501.log) $(git -C "$t/arch.git" ls-tree --name-only qa-logs:pr/19/1234567/review-20261208T010000Z | paste -sd ' ')" "0 run-401.log 76 run-501.log $((${#left} + 1)) run-502.log 104857600 $left ci-runs.txt review.md run-401.log run-501.log" "of three run logs, the one that would be saved one byte over GitHub's 100 MiB for one file is left out, a line with its run, size and the limit in its place; the one of exactly 100 MiB is handed whole to save-log.sh, and the review is saved"
+rm -f "${B}_actions_runs_501_logs" "${B}_actions_runs_502_logs"
 R="$t/rb"; mkdir -p "$R/bin" "$R/api" "$t/rbtmp"
 cat > "$R/bin/gh" <<'GH'
 #!/usr/bin/env bash
