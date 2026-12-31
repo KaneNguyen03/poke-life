@@ -1,0 +1,24 @@
+ok   the archive remote gets a qa-logs branch
+FAIL a save that loses a race to another archive of the same review, byte for byte, counts as saved, and the run goes on to the next review (got 0 1 qa-logs: another archive of this review 0 2, want 0 1 qa-logs: another archive of this review 1 2)
+ok   a save whose folder another archive of the same review landed first, with other bytes, counts as saved, keeps that archive's bytes, and the run goes on
+ok   a save that ends with exit 0 and no folder on qa-logs is reported as skipped, not saved, and the run goes on
+FAIL a save that loses a race to one that saved part of the same files is refused as for a folder there before, and adds nothing to it (got 1 1 0 evals/part/20261229T000000Z/a.txt qa-logs: another archive of this review, want 1 1 1 evals/part/20261229T000000Z/a.txt qa-logs: another archive of this review)
+FAIL a replace of the QA log that loses a race to another page still replaces it (got 1 1 read at another moment 1, want 0 1 mine 2)
+FAIL a fill that loses a race to a save in the same folder still fills its empty run log, and keeps the other save's file (got 0 1 1 read at another moment|review, want 0 0 1 filled|read at another moment|review)
+ok   archive-pr.sh counts an exit 0 without a saved: or url: line as skipped and goes on
+ok   a run list that cannot be read stops the archive: exit 1, nothing saved
+ok   a commit with 25 runs, more than gh run list gives by default, is saved with all 25 run logs
+ok   a list that may not hold every run (1000 or more) stops the archive: exit 1, nothing saved
+ok   a log GitHub no longer has (HTTP 410, with or without a message) is saved as log expired
+ok   a log that cannot be read for another reason (a rate limit) stops the archive: exit 1, nothing saved
+ok   a run still in progress stops the archive: exit 1, nothing saved
+ok   B1 a run whose log zip holds job files, which gh 2.45's run view --log prints as nothing with exit 0, is saved with their text, in the zip's order, not the names' order
+ok   a zip of step files is saved file by file in the zip's order, and an empty zip (a run with no job that has steps) is saved as an empty log
+ok   a log read from the zip still has its NUL bytes stripped, its scope= value masked and its text made valid UTF-8
+ok   N4 an answer that is not a 410 is a failure though its message says HTTP 410: only a last line ending (HTTP 410) is an expired log
+ok   a log zip that gh api returns with exit 0 but cut short cannot be read: exit 1, nothing saved
+ok   S1 a cancelled run with a job that never started (gh 2.107: log not found) is saved with the files its zip holds, and nothing is skipped
+ok   a review the secret scan refuses ends with exit 3, its findings printed and nothing saved, also where every tee fails
+ok   with its own output lost (reader gone, disk full, file at its size limit) archive-review.sh still ends with save-log.sh's exit code, and says the output was lost
+ok   of three run logs, the one that would be saved one byte over GitHub's 100 MiB for one file is left out, a line with its run, size and the limit in its place; the one of exactly 100 MiB is handed whole to save-log.sh, and the review is saved
+slice: 19/23 passed
