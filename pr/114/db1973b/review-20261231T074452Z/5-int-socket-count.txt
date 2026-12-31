@@ -1,0 +1,31 @@
+1	1	none	8.23.4	true	the /rt socket > handshake > rejects a handshake without a token
+3	3	none	8.23.4	true	the /rt socket > handshake > rejects a bad token, a tampered one and an expired one alike
+3	3	none	8.23.4	true	the /rt socket > handshake > authenticates with the handshake token only: a refresh cookie, a bearer header or a query-string token alone is refused
+3	3	none	8.23.4	true	the /rt socket > handshake > refuses every handshake on the default namespace /, with or without a token, from any Origin, and keeps no socket of it
+3	3	none	8.23.4	true	the /rt socket > handshake > refuses an Origin outside WEB_ORIGINS, and a handshake with no Origin, even with a valid token
+1	1	none	8.23.4	true	the /rt socket > handshake > disconnects the socket when its token expires
+1	1	none	8.23.4	true	the /rt socket > handshake > drops the expiry timer of a socket that leaves before its token expires
+2	2	none	8.23.4	true	the /rt socket > rooms > customer B cannot join A’s order room, and gets the same answer as for an order that does not exist
+3	3	none	8.23.4	true	the /rt socket > rooms > sandbox 2’s admin gets no event of sandbox 1, which its own admin and the real admin get
+1	1	none	8.23.4	true	the /rt socket > rooms > a sandbox admin receives a seed order’s event, and cannot join the room of another sandbox’s order
+1	1	none	8.23.4	true	the /rt socket > rooms > sends order.updated with exactly the order id, its new status and the time, once per socket
+0	0	none	8.23.4	true	the /rt socket > client-to-server events > lists every event a gateway of the app handles in SOCKET_EVENT_POLICIES, and nothing they lack
+6	6	none	8.23.4	true	the /rt socket > client-to-server events > answers every event as its row says, and leaves the caller in the order’s room only after an accepted watch, for anonymous, customers A and B, and the three admins
+7	7	none	8.23.4	true	chat > chat.send and chat.message > delivers a sandbox customer’s message within 2 s to the customer, the sandbox’s admin and the real admin, and the reply to the customer; a third client gets nothing
+5	5	none	8.23.4	true	chat > chat.send and chat.message > delivers a real customer’s message to the real admin and to no sandbox admin
+6	6	none	8.23.4	true	chat > chat.send and chat.message > delivers a seed-sandbox customer’s message to the real admin and to every sandbox admin, whose read scope covers it, and to no other customer
+2	2	none	8.23.4	true	chat > chat.send and chat.message > acks INTERNAL when the store fails, stores and sends nothing, and logs no part of the message
+1	1	none	8.23.4	true	chat > chat.send and chat.message > lists messages stored in one millisecond in the order they were sent
+6	6	none	8.23.4	true	chat > chat.send and chat.message > answers chat.send for every caller and thread as its row says, stores exactly the accepted messages, and refuses a socket without a token
+1	1	none	8.23.4	true	chat > chat.send and chat.message > accepts a body of exactly 2,000 characters and trims the spaces around it
+2	2	none	8.23.4	true	chat > chat.send and chat.message > ignores a spoofed senderId: the sender is the socket’s user
+4	4	none	8.23.4	true	chat > chat.send and chat.message > refuses the 6th message in 10 s per user, across the user’s sockets, stores and sends none of it, and accepts again 10 s after the first
+1	1	none	8.23.4	true	chat > HTTP > gives each customer their own thread and messages only, refuses admins the customer routes with 403 and anonymous callers with 401
+3	3	none	8.23.4	true	chat > HTTP > shows the real admin every thread, a sandbox admin its own sandbox’s and the seed sandbox’s, and answers another sandbox’s or a real customer’s thread with 404
+2	2	none	8.23.4	true	chat > HTTP > marks a thread unread for the side that has not read the latest message, and read once that side reads the messages
+1	1	none	8.23.4	true	chat > HTTP > lists messages newest first, at most limit a page, and continues after the cursor
+4	4	none	8.23.4	true	chat > HTTP > pages the inbox after the last row’s lastMessageAt and id, so a thread that moves to the top between pages is not shown twice
+0	0	none	8.23.4	true	chat > HTTP > opens one thread for a customer whose first calls arrive together
+0	0	none	8.23.4	true	chat > HTTP > files the thread under the user row’s sandbox even when the token names none
+3	3	none	8.23.4	true	chat > cleanup of a sandbox whose customer, guest admin and the real admin have all sent messages succeeds and leaves no rows behind
+tests: 30; with a socket opened at both ends: 27

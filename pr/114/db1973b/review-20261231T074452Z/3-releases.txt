@@ -1,0 +1,54 @@
+== 8.23.1 2026-11-27T18:12:20Z lpinca
+# Bug fixes
+
+- Window bits values that do not conform to the RFC 7692 `1*DIGIT` ABNF rule are
+  no longer accepted (#2355).
+- `SharedArrayBuffer` and `ArrayBuffer` instances created in other realms are no
+  longer masked in place (#2358).
+- Errors thrown when a redirect request is created are now properly handled
+  (#2359).
+- `Sec-WebSocket-Version` header field values that do not conform to the RFC
+  6455 `version` ABNF grammar are no longer accepted (#2367).
+
+== 8.23.2 2026-12-09T20:36:28Z lpinca
+# Bug fixes
+
+- Fixed a remote memory exhaustion DoS vulnerability (31df89f3). See
+  [GHSA-rx28-c24h-x234][] for the details.
+- Fixed a remote DoS vulnerability caused by an uncaught exception (3f52e49b).
+  See [GHSA-w7p6-25gg-jppr][] for the details.
+
+[GHSA-rx28-c24h-x234]:
+  https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234
+[GHSA-w7p6-25gg-jppr]:
+  https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr
+
+== 8.23.3 2026-12-16T10:41:44Z lpinca
+# Bug fixes
+
+- The `Allow` header in now sent with the 405 response (#2370).
+- Invalid extension negotiation responses are no longer accepted (56d7ea9b).
+- The opening handshake is now aborted if an intermediate response is received
+  (32a3f0f8).
+- The opening handshake is now aborted if more than one extension negotiation
+  response is received (068aea44).
+- Context takeover is now properly disabled if the `client_no_context_takeover`
+  parameter is sent in the extension negotiation offer but not echoed back
+  (f0c7ba61).
+- The `Upgrade` header is now sent with the 426 response (#2374).
+
+== 8.23.4 2026-12-18T17:15:36Z lpinca
+# Bug fixes
+
+- Fixed a remote DoS vulnerability caused by decompression not being aborted
+  when the payload limit was exceeded (0eecddb9). See [GHSA-8862-65x6-997w][]
+  for the details.
+- Fixed a remote DoS vulnerability caused by quadratic time processing of
+  many small buffered chunks (568e954c). See [GHSA-25qv-j4h4-x525][] for the
+  details.
+
+[GHSA-8862-65x6-997w]:
+  https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w
+[GHSA-25qv-j4h4-x525]:
+  https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525
+

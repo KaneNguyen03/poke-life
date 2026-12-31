@@ -1,0 +1,7 @@
+import { readFileSync } from 'node:fs'; import { createVerify, createPublicKey } from 'node:crypto';
+const d = process.argv[2]; const p = JSON.parse(readFileSync(d + '/ws.json')), { keys } = JSON.parse(readFileSync(d + '/keys.json'));
+for (const v of ['8.23.1', '8.23.2', '8.23.3', '8.23.4']) for (const s of p.versions[v].dist.signatures) {
+  const k = keys.find((k) => k.keyid === s.keyid); const key = createPublicKey({ key: Buffer.from(k.key, 'base64'), format: 'der', type: 'spki' });
+  const t = (m) => createVerify('SHA256').update(m).verify(key, s.sig, 'base64');
+  console.log(v, 'registry signature valid:', t(`ws@${v}:${p.versions[v].dist.integrity}`), '| altered text valid:', t(`ws@${v}:x`), '| key expires:', k.expires);
+}

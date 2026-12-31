@@ -1,0 +1,37 @@
+// argv: clone root, optional folder of another ws to use instead
+const { createRequire } = require('node:module'); const Module = require('node:module');
+const [root, other] = process.argv.slice(2);
+const wr = createRequire(createRequire(root + '/package.json').resolve('wrangler/package.json'));
+if (other) { const r = Module._resolveFilename; Module._resolveFilename = function (q, ...a) { return q === 'ws' ? other + '/index.js' : r.call(this, q, ...a); }; }
+const mr = createRequire(wr.resolve('miniflare')); const ws = mr('ws');
+const n = { client: 0, server: 0, ext: [] };
+const ss = ws.WebSocket.prototype.setSocket; ws.WebSocket.prototype.setSocket = function (...a) { n[this._isServer ? 'server' : 'client']++; n.ext.push((this._isServer ? 'server:' : 'client:') + (this.extensions || 'none')); return ss.apply(this, a); };
+const { Miniflare, convertV4MiniflareOptions, Response, WebSocketPair } = wr('miniflare');
+const wait = (p, l) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout ' + l)), 20000).unref())]);
+(async () => {
+  console.log('ws', (other ? require(other + '/package.json') : JSON.parse(require('fs').readFileSync(mr.resolve('ws').replace(/index\.js$|wrapper\.mjs$/, 'package.json')))).version);
+  const mf = new Miniflare(convertV4MiniflareOptions({ cf: false, telemetry: { enabled: false }, inspectorPort: 0, workers: [{ name: 'w', unsafeInspectorProxy: true, compatibilityDate: '2026-01-01', modules: true,
+    serviceBindings: { HOST() { const p = new WebSocketPair(); const [c, s] = [p[0], p[1]]; s.accept(); s.addEventListener('message', (e) => s.send('host:' + e.data)); return new Response(null, { status: 101, webSocket: c }); } },
+    script: `export default { fetch(r, env) { if (r.headers.get('Upgrade') !== 'websocket') return new Response('http ok');
+      if (new URL(r.url).pathname === '/host') return env.HOST.fetch(r);
+      const [c, s] = Object.values(new WebSocketPair()); s.accept(); s.addEventListener('message', e => s.send('echo:' + e.data)); return new Response(null, { status: 101, webSocket: c }); } }` }] }));
+  let bad = 0; const ok = (l, v) => { console.log(v ? 'ok  ' : 'FAIL', l); if (!v) bad = 1; };
+  try {
+    ok('http', await (await mf.dispatchFetch('http://localhost/')).text() === 'http ok');
+    for (const [path, pre] of [['/', 'echo:'], ['/host', 'host:']]) {
+      const res = await mf.dispatchFetch('http://localhost' + path, { headers: { Upgrade: 'websocket' } });
+      const s = res.webSocket, big = 'x'.repeat(200000), got = [];
+      const d = new Promise((y) => s.addEventListener('message', (e) => { got.push(e.data); if (got.length === 2) y(); }));
+      s.accept(); s.send('hi'); s.send(big); await wait(d, path);
+      ok(`websocket ${path} status ${res.status}, short and 200,000-character echo`, got[0] === pre + 'hi' && got[1] === pre + big); s.close();
+    }
+    try {
+      const u = await mf.getInspectorURL(); u.pathname = '/w';
+      const c = new ws.WebSocket(u); await wait(new Promise((y, no) => { c.once('open', y); c.once('error', no); }), 'inspector open');
+      const m = wait(new Promise((y) => c.on('message', (b) => { const j = JSON.parse(b); if (j.id === 7) y(j); })), 'inspector'); c.send(JSON.stringify({ id: 7, method: 'Runtime.evaluate', params: { expression: '1+1' } }));
+      ok('inspector proxy: Runtime.evaluate answered', !!(await m)); c.terminate();
+    } catch (e) { ok('inspector proxy: ' + e.message, false); }
+    console.log('sockets by ws', JSON.stringify(n));
+  } finally { await mf.dispose(); }
+  process.exit(bad);
+})().catch((e) => { console.error(String(e.stack).split('\n').slice(0, 4).join('\n')); process.exit(1); });
