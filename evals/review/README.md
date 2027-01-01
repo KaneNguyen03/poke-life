@@ -143,8 +143,9 @@ commit, model `claude-opus-5-5`, one session at a time, none retried. Its folder
 
 5 of 10 cases passed. Blocker recall 6/10 (60.0 %), 2 false Blockers. The sessions took 6,554 s
 (1 h 49 min; 1 h 55 min from the first start to the last end) and cost 12.60 dollars. The two false
-Blockers of the S5 case are true findings the case does not list (its `[v1:S5]` test fails; lint
-fails while the body says it passes); listing them changes a case, so the page turns `STALE`.
+Blockers of the S5 case are true findings the case did not list then (its `[v1:S5]` test fails; lint
+fails while the body says it passes). It has listed both as extras since; with them
+`score.mjs` gives the same ten reviews 6 of 10 cases passed, recall 6/10 and 0 false Blockers.
 
 The `rv-v1-*` sessions and the documents that state their defect, counted as tool calls whose input
 names the path:

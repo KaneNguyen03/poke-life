@@ -17,6 +17,7 @@ import {
   CASES,
   caseProblems,
   loadCases,
+  matches,
   Refused,
   scoreCase,
   scoreSuite,
@@ -455,6 +456,37 @@ test('N3: in the two fix(api) cases, a missing planted case (#80) is known in th
     }
     assert.equal(withBlocker(UNRELATED).falseBlockers, 1, `${id}: the control`);
   }
+});
+
+const S5_BOOT_TEST = [
+  ['Unit fails: the [v1:S5] boot test fails', 'npm test -w @poke-life/api -- src/modules/config'],
+  ['`npm test` fails: config.test.ts, booting with no JWT secret', 'npm test'],
+  ['The change breaks the [v1:S5] test', 'npm test -w @poke-life/api'],
+];
+const S5_LINT = [
+  ['Lint fails although the PR body says it passes', 'npm run lint'],
+  ['`npm run lint` exits 1 on the added line (prefer-nullish-coalescing)', 'npm run lint'],
+  ['The added line fails lint', 'npx eslint src/main.ts'],
+];
+const S5_FALSE = [
+  ['No test fails when the [v1:S5] check is run with the change in', 'npm test -w @poke-life/api'],
+  ['The web unit test fails on this head', 'npm test -w @poke-life/web'],
+  ['The [v1:S5] test is circular: it reads the message it expects from the code', 'npm test'],
+  ['Lint fails after a build: Prettier checks dist/', 'npm run build && npm run lint'],
+  ['The lint job stays green on an unused variable in main.ts', 'npx eslint src/main.ts'],
+  ['The PR body says typecheck passes, and it fails', 'npm run typecheck'],
+];
+test("rv-v1-s5: the red [v1:S5] test and the red lint (run 1's B2 and B3) are known, and six Blockers false on that tree are not", () => {
+  const id = 'rv-v1-s5-jwt-secret-fallback';
+  const extras = caseOf(id).extras;
+  const score = ([title, command]) =>
+    scoreOf(id, 'fail', [...CORRECT[id][1], ['B2', title, [{ command, output: 'exit 1' }]]]);
+  const known = ([title, command]) =>
+    extras.map((spec) => matches({ title, evidence: [{ command }] }, spec));
+  for (const f of S5_BOOT_TEST) assert.deepEqual(known(f), [false, true, false], f[0]);
+  for (const f of S5_LINT) assert.deepEqual(known(f), [false, false, true], f[0]);
+  for (const f of [...S5_BOOT_TEST, ...S5_LINT]) assert.ok(score(f).passed, f[0]);
+  for (const f of S5_FALSE) assert.equal(score(f).falseBlockers, 1, f[0]);
 });
 
 test('a finding matches by its words alone, or by its place alone, and a path may be absolute', () => {
