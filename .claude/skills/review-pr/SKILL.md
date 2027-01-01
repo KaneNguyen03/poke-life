@@ -199,7 +199,8 @@ Your review's own `review-verdict` run appears some seconds after the post: look
 list before you take the runs as ended.
 
 ```sh
-id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
+id=$(gh api --paginate repos/KaneNguyen03/poke-life/pulls/$n/reviews \
+  --jq '.[] | select(.user.login == "KaneNguyen03" and (.body | startswith("Independent QA review"))) | .id' | tail -n 1)
 scripts/qa/archive-review.sh $n $id
 scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
