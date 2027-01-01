@@ -1,0 +1,57 @@
+$ node scripts/guards/pr-title.mjs --title test(evals): correct the review skill, one case and the probe prompts before the second run
+PR title ok: test(evals): correct the review skill, one case and the probe prompts before the second run
+exit 0
+$ node scripts/guards/harness-change.mjs
+- `evals/review/cases/rv-v1-s5-jwt-secret-fallback/case.json`
+- `evals/review/run-case.sh`
+- `evals/review/score.test.mjs`
+- `evals/skills/run-trial.sh`
+- `scripts/qa/qa.test.sh`
+- `scripts/qa/run-log.sh`
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 175 external links not fetched, 35 reachable from the hub
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   S4: a path a skill or AGENTS.md names must exist, in code or prose; build output is skipped
+ok   S4: an npm script a skill names must exist, at the root or in the named workspace
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, only its own, by github-actions: takes #5
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's older one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's newer one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own, closed: opens one
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+exit 0
+$ node scripts/qa/eval-trend.mjs --check
+eval-trend: STALE: the review skill, the cases, the runner changed
+exit 1
+$ bash -n evals/review/run-case.sh
+exit 0
+$ bash -n evals/skills/run-trial.sh
+exit 0
+$ node evals/review/run-case.test.mjs
+ok   S1: a step that fails after the session leaves nothing unredacted in the store
+ok   S1: a signal during the session leaves nothing unredacted in the store
+ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+run-case: 6/6 passed
+exit 0
+$ npx --no-install prettier --check .claude/skills evals docs/quality
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+$ gitleaks git . -c .gitleaks.toml --log-opts=origin/main..HEAD
+    ○ ░
+    ░    gitleaks
+
+[90m6:53PM[0m [32mINF[0m [1m5 commits scanned.[0m
+[90m6:53PM[0m [32mINF[0m [1mscanned ~5887 bytes (5.89 KB) in 822ms[0m
+[90m6:53PM[0m [32mINF[0m [1mno leaks found[0m
+exit 0

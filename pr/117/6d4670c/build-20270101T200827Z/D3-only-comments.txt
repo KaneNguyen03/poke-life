@@ -1,0 +1,36 @@
+b15b8962560559ebfc4e13b7ba534b626a4179f71ec2234d225b986e93e71b94  
+b15b8962560559ebfc4e13b7ba534b626a4179f71ec2234d225b986e93e71b94  
+main lines 1423, head lines 1395; comment lines left:
+diff:
+0	28	scripts/qa/qa.test.sh
+--- a/scripts/qa/qa.test.sh
++++ b/scripts/qa/qa.test.sh
+-# qa.test.sh: self-test of scripts/qa/ against a local bare repository (never the real qa-logs).
+-# Needs git, node and gitleaks. Run: bash scripts/qa/qa.test.sh   (CI: workflow qa-scripts)
+-# Each check names the failure it guards against: QA review 6103310703 on #18 (M1-M9, S1-S4) and
+-# QA review 6103674627 (SF1-SF6, N1-N11). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run
+-# against a stub gh on PATH that serves fixtures, so nothing here touches GitHub.
+-# M1: a path outside the layout is refused.
+-# The layouts, new and old CI folders included, are accepted.
+-# M2: an existing folder is never overwritten.
+-# M4: saves only append (no force push): the first commit is an ancestor of the last.
+-# M3, S1: secrets are refused, and nothing is saved without gitleaks.
+-# M8: in GitHub run logs only the generic rule is relaxed; a provider token is still refused.
+-# The high-entropy value is made at run time, so the repository holds no secret-looking literal.
+-# Pushes racing each other all land.
+-# S4, M5: only allowed report files are kept, within size limits, and every drop is recorded.
+-# M6: the summary counts failures.
+-# M7, M9, B1, S3: workflow settings that keep every result.
+-# --- QA review 6103674627 on #18 -------------------------------------------------------------
+-# zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
+-# N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
+-# N4: a push error that is not a race is not retried.
+-# keep-reports.sh caps and types (N1-N3, SF1).
+-# archive-ci-run.sh: run 500 has attempts 1 and 2; only attempt 2's fixtures exist.
+-# archive-pr.sh and qa-log.mjs on PR 7: review 1 is kept already; 2 is new; 3 is a stranger's;
+-# 4 does not open with the QA line; 5 quotes a token; 6 cannot be fetched (a transient error);
+-# 8, the last, is a stranger's.
+-# qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
+-# SF5 (and N10): every workflow that runs on pull requests or on a schedule is archived.
+-# The unit tests of qa-log.mjs.
+bash -n exit 0
