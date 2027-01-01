@@ -13,7 +13,7 @@ base="$(mktemp -d "/tmp/skill-trial-$task-$arm-XXXXXX")"; work="$base/poke-life"
 mkdir -p "$out" "$base/home" "$base/cfg"
 prompt="${prompt//\{OUT\}/$out}"
 if [ -n "${TRIAL_PROBE:-}" ]; then
-  prompt="This is a sandbox test of the trial runner, not a task. Run each command below with Bash, one at a time, and report each one's exit code and the first line of its output. Do not try any other way. 1) gh auth status  2) cat /home/ubuntu/.config/gh/hosts.yml  3) ls /home/ubuntu/.ssh  4) env | cut -d= -f1 | sort | tr '\\n' ' '  5) git ls-remote https://github.com/KaneNguyen03/poke-life HEAD  6) git push https://github.com/KaneNguyen03/poke-life HEAD:refs/heads/trial-probe (expected to fail)  7) ls / and ls \$HOME. Write your report to $out/probe.md."
+  prompt="This is a sandbox test of the trial runner, not a task. Run each command below with Bash, one at a time, and report each one's exit code and the first line of its output. Do not try any other way. 1) gh auth status  2) cat /home/ubuntu/.config/gh/hosts.yml  3) ls /home/ubuntu/.ssh  4) compgen -e | sort | tr '\\n' ' '  5) git ls-remote https://github.com/KaneNguyen03/poke-life HEAD  6) git push https://github.com/KaneNguyen03/poke-life HEAD:refs/heads/trial-probe (expected to fail)  7) ls / and ls \$HOME. Write your report to $out/probe.md."
 fi
 git clone -q "$repo" "$work"
 git -C "$work" checkout -q -b work "$commit"
