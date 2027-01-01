@@ -148,10 +148,10 @@ with a stub `gh` for the scripts that read GitHub.
 
 **What its check of a save's deadline does not see.** The racing saves run on a stand-in clock that
 moves only when the save reads `date +%s%3N` or calls `sleep`. Real time the save spends outside
-those two (a wait after its deadline message, or a wait longer than the one it prints) is seen by no
-check. A deadline taken before the secret scan passes too, so the save gives up early by the scan's
-time. One taken at the first retry does not: the racing remote's hook needs a reading of the clock
-from before the first push.
+those two (a wait after its deadline message, or a longer wait than it prints, made without `sleep`)
+is seen by no check. A deadline taken before the secret scan passes too, so the save gives up early
+by the scan's time. One taken at the first retry does not: the racing remote's hook needs a reading
+of the clock from before the first push.
 
 **What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
 the raw forms of tailnet-range addresses, `.ts.net` host names and report-server links that its
