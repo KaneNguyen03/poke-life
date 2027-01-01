@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# qa.test.sh: self-test of scripts/qa/ against a local bare repository (never the real qa-logs).
-# Needs git, node and gitleaks. Run: bash scripts/qa/qa.test.sh   (CI: workflow qa-scripts)
-# Each check names the failure it guards against: QA review 6103310703 on #18 (M1-M9, S1-S4) and
-# QA review 6103674627 (SF1-SF6, N1-N11). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run
-# against a stub gh on PATH that serves fixtures, so nothing here touches GitHub.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(git -C "$here" rev-parse --show-toplevel)"
@@ -102,23 +97,18 @@ save() { (cd "$repo" && "$here/save-log.sh" "$@" >"$t/out" 2>&1); echo $?; }
 fake_token() { local v; v="ghp_$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)"; echo "$v" >> "$t/tokens"; printf '%s' "$v"; }
 mkdir -p "$t/logs" && echo "hello" > "$t/logs/a.txt"
 
-# M1: a path outside the layout is refused.
 ok "$(save "$t/logs" random/place)" 2 "M1 a path outside the layout exits 2"
 ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000000Z/../../x")" 2 "M1 .. in a path exits 2"
-# The layouts, new and old CI folders included, are accepted.
 ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0")" 0 "layout ci/<date>/<workflow>-<run>-<attempt>-<sha7> is saved"
 ok "$(save "$t/logs" "ci/2026-11-29/123-abcdef0")" 0 "the old layout ci/<date>/<run>-<sha7> is still accepted"
-# M2: an existing folder is never overwritten.
 mkdir -p "$t/logs-other" && echo "other content" > "$t/logs-other/a.txt"
 ok "$(save "$t/logs-other" "ci/2026-11-29/ci-123-2-abcdef0") $(grep -c 'already exists in qa-logs with other content' "$t/out")" "1 1" "M2 saving other content to an existing folder exits 1: it is never overwritten"
 commits="$(git -C "$t/remote.git" rev-list --count qa-logs)"
 ok "$(save "$t/logs" "ci/2026-11-29/ci-123-2-abcdef0") $(grep -c '^saved: ci/2026-11-29/ci-123-2-abcdef0$' "$t/out") $(($(git -C "$t/remote.git" rev-list --count qa-logs) - commits))" "0 1 0" "saving the same files to a folder that holds them byte for byte reports saved (exit 0) and commits nothing"
-# M4: saves only append (no force push): the first commit is an ancestor of the last.
 first="$(git -C "$t/remote.git" rev-list --max-parents=0 qa-logs)"
 ok "$(save "$t/logs" "pr/1/abcdef0/review-20261129T000001Z")" 0 "a review folder is saved"
 git -C "$t/remote.git" merge-base --is-ancestor "$first" qa-logs; ok $? 0 "M4 history only grows (first commit is an ancestor of the tip)"
 ok "$(git -C "$t/remote.git" rev-list --count qa-logs)" 3 "M4 three saves, three commits"
-# M3, S1: secrets are refused, and nothing is saved without gitleaks.
 mkdir -p "$t/secret"; tok="$(fake_token)"; echo "token=$tok" > "$t/secret/out.txt"
 ok "$(save "$t/secret" "pr/1/abcdef0/review-20261129T000002Z")" 3 "M3 a folder holding a GitHub token exits 3 (may not be kept)"
 ok "$(grep -cvE '^(RuleID|File|Line|Fingerprint|save-log):|^$' "$t/out")" 0 "P4 a refusal, printed in public Actions logs, holds each finding's rule, file and line, and nothing of its line"
@@ -129,8 +119,6 @@ ok "$(GH_TOKEN="$tok" save "$t/envtok" "pr/1/abcdef0/review-20261129T000003Z")" 
 ok "$(cd "$repo" && PATH=/usr/bin:/bin "$here/save-log.sh" "$t/logs" "pr/1/abcdef0/review-20261129T000004Z" >"$t/nogl" 2>&1; echo $?)" 1 "S1 without gitleaks nothing is saved (exit 1)"
 grep -q 'gitleaks is not installed' "$t/nogl"; ok $? 0 "S1 and the message says why"
 git -C "$t/remote.git" cat-file -e "qa-logs:pr/1/abcdef0/review-20261129T000004Z" 2>/dev/null; ok $? 128 "S1 and the folder is not on the branch"
-# M8: in GitHub run logs only the generic rule is relaxed; a provider token is still refused.
-# The high-entropy value is made at run time, so the repository holds no secret-looking literal.
 mkdir -p "$t/runlog" && echo "api_key = '$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 32)'" > "$t/runlog/run-123.log"
 ok "$(save "$t/runlog" "ci/2026-11-29/ci-124-1-abcdef0")" 0 "M8 an entropy match in run-123.log is kept (masked test data)"
 mkdir -p "$t/runlog2" && echo "token $(fake_token)" > "$t/runlog2/run-125.log"
@@ -149,7 +137,6 @@ mkdir -p "$t/jwt/eq" "$t/jwt/eq4" && for e in = == ===; do printf '%s\n' "${jwt_
 ok "$(save "$t/jwt/eq" "pr/86/abcdef0/fix-20261223T000004Z") $(save "$t/jwt/eq4" "pr/86/abcdef0/fix-20261223T000005Z") $(grep -cxE 'RuleID: +generic-api-key' "$t/out")" "0 3 2" "in KEY: '...', one, two or three = before the fixture are saved, as gitleaks reads them into the assignment, and four are refused"
 mkdir -p "$t/jwt/case" && printf '%s\n' "${jwt_lines//"$jwt"/"${jwt^^}"}" > "$t/jwt/case/out.txt"
 ok "$(save "$t/jwt/case" "pr/86/abcdef0/fix-20261223T000006Z") $(grep -cxE 'RuleID: +generic-api-key' "$t/out")" "3 2" "a log holding the fixture in upper case is refused: the allowance matches its case"
-# Pushes racing each other all land.
 for i in 1 2 3; do (cd "$repo" && "$here/save-log.sh" "$t/logs" "evals/race-test/20261129T00000${i}Z" >/dev/null 2>&1; echo $? > "$t/race$i") & done; wait
 ok "$(cat "$t/race1" "$t/race2" "$t/race3" | tr -d '\n')" 000 "three saves at once all exit 0"
 ok "$(git -C "$t/remote.git" ls-tree --name-only qa-logs:evals/race-test | wc -l | tr -d ' ')" 3 "M4 and all three folders are on the branch (a force push would drop one)"
@@ -228,7 +215,6 @@ ok "${top% *}|${half% *}" "1 0.099 0.199 0.399|1 0.050 0.100 0.200 0.200 0.200 0
 ok "${top##* } ${half##* } $(for r in 32767 16384; do awk 'NR == 1 {first = $1} END {print $1 - first}' "$t/clock.log$r"; done | paste -sd ' ')" "0.296 0.037 1001 1001" "a wait that would pass the deadline is cut to the time left, in what the save prints and in what it sleeps: the last clock reading of a 1,000 ms save is at 1,001 ms"
 ok "$(QA_LOGS_RACE_MS='x[$(touch '"$t"'/raced)] 1 1' save "$t/logs" "evals/racing/20261224T000001Z") $([ -e "$t/raced" ] && echo ran || echo none)" "1 none" "a QA_LOGS_RACE_MS that is not three whole numbers stops the save (exit 1) before any of it is evaluated"
 ok "$(QA_LOGS_RACE_MS="1 2" save "$t/logs" random/place) $(QA_LOGS_RACE_MS="1 2" save "$t/logs" evals/review/trend.md) $(QA_LOGS_RACE_MS="1000000000 1 1" save "$t/logs" "evals/racing/20261224T000001Z") $(grep -c 'not three whole numbers of at most nine digits' "$t/out")" "2 2 1 1" "with a malformed QA_LOGS_RACE_MS a path outside the layout is still refused as one (exit 2), and ten digits in a good path are told the limit of nine (exit 1)"
-# S4, M5: only allowed report files are kept, within size limits, and every drop is recorded.
 mkdir -p "$t/dl/test-reports/apps/api/reports" "$t/dl/test-reports-api" "$t/dl/evil" "$t/arch"
 echo '<testsuites tests="1" failures="1"/>' > "$t/dl/test-reports/apps/api/reports/junit.xml"
 echo '<testsuites tests="36" failures="0"/>' > "$t/dl/test-reports-api/junit-int.xml"
@@ -237,10 +223,8 @@ head -c 3000000 /dev/zero | tr '\0' x > "$t/dl/evil/huge.xml"
 "$here/keep-reports.sh" "$t/dl" "$t/arch"
 ok "$(find "$t/arch/reports" -type f | wc -l | tr -d ' ')" 2 "M5 S4 both JUnit reports kept, from test-reports and test-reports-api"
 ok "$(grep -c '' "$t/arch/dropped.txt")" 2 "S4 a .js file and a 3 MB file are dropped and recorded"
-# M6: the summary counts failures.
 echo '{"run":1,"jobs":[]}' > "$t/arch/meta.json"
 node "$here/junit-summary.mjs" "$t/arch" | grep -q '| reports/test-reports/apps/api/reports/junit.xml | 1 | 1 |'; ok $? 0 "M6 summary.md shows failures=1"
-# M7, M9, B1, S3: workflow settings that keep every result.
 grep -qE '^ *concurrency:' "$repo/.github/workflows/test-logs.yml"; ok $? 1 "B1 M7 test-logs has no concurrency group (a group cancels pending archives)"
 grep -q -- '--outputFile.junit=reports/junit.xml' "$repo/.github/workflows/ci.yml"; ok $? 0 "M9 the unit job writes JUnit reports"
 grep -q -- '--outputFile.junit=reports/junit-int.xml' "$repo/.github/workflows/ci.yml"; ok $? 0 "M9 the api job writes JUnit reports"
@@ -252,9 +236,7 @@ ok "$(awk '/^      - name: Rebuild the review trend page$/ {on = 1; print; next}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: node scripts/qa/eval-trend.mjs --save" "S4 the trend step pushes with GH_TOKEN and the QA log step's author variables"
-# --- QA review 6103674627 on #18 -------------------------------------------------------------
 png1x1() { base64 -d <<<'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; }
-# zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.
 mkzip() { python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_STORED); z.write(sys.argv[3],sys.argv[2]); z.close()' "$@"; }
 fx_limit=60
 fx() {
@@ -528,7 +510,6 @@ mkdir -p "$t/sig/ro-dir/sub" "$t/n5tmp" && echo "a log" > "$t/sig/ro-dir/sub/a.t
 ok "$(TMPDIR="$t/n5tmp" save "$t/sig/ro-dir" "pr/3/abcdef0/fix-20261211T000025Z") $(find "$t/n5tmp" -mindepth 1 | wc -l)" "0 0" "N5 a read-only sub-folder saves its text (exit 0), and leaves nothing in the temporary folder"
 chmod 755 "$t/sig/ro-dir/sub"
 ok "$(save "$t/sig/both" "pr/3/abcdef0/fix-20261211T000015Z") $(grep -cxF "save-log: b.txt: $unread_why" "$t/out") $(grep -c 'found a secret' "$t/out")" "3 1 1" "a refusal for a secret in one file also names another file the scan did not read"
-# N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.
 ok "$(QA_LOGS_REPLACE=ci/2026-11-29/ci-123-2-abcdef0 save "$t/runlog" "ci/2026-11-29/ci-123-2-abcdef0")" 2 "N5 QA_LOGS_REPLACE on a log folder is refused"
 git -C "$t/remote.git" cat-file -e "qa-logs:ci/2026-11-29/ci-123-2-abcdef0/run-123.log" 2>/dev/null; ok $? 128 "N5 and nothing was merged into the folder"
 echo "v1" > "$t/ql.md"; ok "$(save "$t/ql.md" qa-log.md)" 0 "qa-log.md is saved"
@@ -544,13 +525,11 @@ ok "$(save "$t/trend/trend.md" evals/review/trend.md)" 0 "the review trend page 
 echo "page 2" > "$t/trend/trend.md"
 ok "$(save "$t/trend/trend.md" evals/review/trend.md)" 1 "and without QA_LOGS_REPLACE it is never overwritten"
 ok "$(QA_LOGS_REPLACE=evals/review/trend.md save "$t/trend/trend.md" evals/review/trend.md) $(git -C "$t/remote.git" show qa-logs:evals/review/trend.md)" "0 page 2" "QA_LOGS_REPLACE=evals/review/trend.md replaces it"
-# N4: a push error that is not a race is not retried.
 git init -q --bare "$t/hooked.git" && printf '#!/bin/sh\necho "refused by a hook" >&2\nexit 1\n' > "$t/hooked.git/hooks/pre-receive" && chmod +x "$t/hooked.git/hooks/pre-receive"
 ok "$(QA_LOGS_REMOTE="$t/hooked.git" save "$t/logs" "evals/hooked/20261129T000000Z")" 1 "N4 a push refused by a hook exits 1"
 ok "$(grep -c 'push rejected' "$t/out")" 1 "N4 after one attempt, not five"
 grep -q 'not a race' "$t/out"; ok $? 0 "N4 and says it was not a race"
 
-# keep-reports.sh caps and types (N1-N3, SF1).
 mkdir -p "$t/k/in/big" "$t/k/out"
 for i in $(seq -w 1 13); do head -c 2097152 /dev/zero | tr '\0' x > "$t/k/in/big/r$i.xml"; done
 "$here/keep-reports.sh" "$t/k/in" "$t/k/out"
@@ -605,7 +584,6 @@ logzip() { python3 -I -c 'import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w") as z:
     for n, f in zip(sys.argv[2::2], sys.argv[3::2]):
         z.write(f, n)' "$@"; }
-# archive-ci-run.sh: run 500 has attempts 1 and 2; only attempt 2's fixtures exist.
 echo '{"id":500,"run_attempt":2,"name":"CI","event":"pull_request","conclusion":"failure","head_branch":"b","head_sha":"abcdef0123456789abcdef0123456789abcdef01","run_started_at":"2026-11-29T01:00:00Z","html_url":"https://x/500"}' > "${A}_actions_runs_500_attempts_2"
 echo '{"jobs":[{"id":71,"name":"unit","conclusion":"failure","started_at":"a","completed_at":"b"},{"id":72,"name":"lint","conclusion":"success","started_at":"a","completed_at":"b"}]}' > "${A}_actions_runs_500_attempts_2_jobs"
 echo '[{"number":7}]' > "${A}_commits_abcdef0123456789abcdef0123456789abcdef01_pulls"
@@ -662,9 +640,6 @@ printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --dir ] && d="$2"; shift; don
 ok "$(stub "$here/archive-ci-run.sh" 506 1)" 0 "N4 a run whose summary is not text is saved without it"
 grep -q '^# CI run 506$' "$t/out"; ok $? 1 "N4 and the summary the save left out is not printed"
 
-# archive-pr.sh and qa-log.mjs on PR 7: review 1 is kept already; 2 is new; 3 is a stranger's;
-# 4 does not open with the QA line; 5 quotes a token; 6 cannot be fetched (a transient error);
-# 8, the last, is a stranger's.
 QA="Independent QA review by a Claude Opus 5.5 agent."
 sha=1234567890abcdef1234567890abcdef12345678
 rev() { jq -n --arg id "$1" --arg u "$2" --arg b "$3" --arg at "$4" --arg sha "$sha" '{id:($id|tonumber), user:{login:$u}, body:$b, commit_id:$sha, submitted_at:$at, html_url:"https://x/r"}'; }
@@ -1014,7 +989,6 @@ ok "$(rb "$t/rb7.git" --dry-run --all) $(grep -c '^  - run 153: filled' "$t/out"
 tok="$(fake_token)" tip7="$(git -C "$t/rb7.git" rev-parse qa-logs)"
 rm "$R/api/repos_o_r_actions_runs_151_logs.status" && zipof 151 "deploy with $tok\n" && echo "quoting $tok" > "$R/api/repos_o_r_actions_runs_152_logs.msg"
 ok "$(rb "$t/rb7.git" "$M2") $(git -C "$t/rb7.git" rev-parse qa-logs) $(grep -c 'saving again without the logs the scan flagged' "$t/out") $(grep -c '^  not saved (save-log.sh exit 3); every run of this folder is asked again by the next rebuild$' "$t/out")" "1 $tip7 0 1" "rebuild E3: when the scan flags the record beside a run log, no log is withheld and no second save is tried: nothing is saved, and every run is asked again"
-# qa-log.mjs: the last QA review is 6; text from GitHub is hostile.
 evil='evil | name ](https://evil.example) [l](https://evil.example)'
 jq -n --arg t "$evil" --arg sha "$sha" '[{number:7, title:$t, state:"open", merged_at:null, head:{sha:$sha}}]' > "${A}_pulls"
 jq -n --arg d "$evil" '[{context:"qa-review", state:"success", description:$d, creator:{login:"o"}, updated_at:"2026-11-29T07:00:00Z"}]' > "${A}_commits_${sha}_statuses"
@@ -1025,7 +999,6 @@ r7="$(grep '^| \[#7\]' "$t/out")"
 ok "$(awk -F'(^|[^\\\\])[|]' '{print NF}' <<<"$r7")" 10 "SF3 N8 the row has 8 cells, whatever the title, run name and status say"
 sed 's/`[^`]*`//g' <<<"$r7" | grep -q 'evil'; ok $? 1 "SF3 no text from GitHub is outside a code span (no forged link)"
 ok "$(awk -F' [|] ' '{print $3}' <<<"$r7")" '`pass`' "SF3 SF4 the verdict is the exact last line of QA review 6, not the stranger's later fail"
-# SF5 (and N10): every workflow that runs on pull requests or on a schedule is archived.
 names="$(awk '/^ *workflows:/ {on = 1} on {print} on && /]/ {exit}' "$repo/.github/workflows/test-logs.yml" | sed 's/^ *workflows://' | tr -d ' []' | tr ',' '\n' | grep -v '^$')"
 missing=""
 for w in "$repo"/.github/workflows/*.yml; do
@@ -1034,7 +1007,6 @@ for w in "$repo"/.github/workflows/*.yml; do
   grep -qx -- "$n" <<<"$names" || missing="$missing $n"
 done
 ok "${missing:-none}" none "N10 every workflow run on pull requests or a schedule is in test-logs.yml"
-# The unit tests of qa-log.mjs.
 node "$here/qa-log.test.mjs" > "$t/unit" 2>&1; ran $? "qa-log.mjs unit tests ($(tail -1 "$t/unit"))" "$t/unit"
 node "$here/review-verdict.test.mjs" > "$t/rvunit" 2>&1; ran $? "review-verdict.mjs unit tests ($(tail -1 "$t/rvunit"))" "$t/rvunit"
 grep -qx '    if: github.event.review.user.login == github.repository_owner' "$repo/.github/workflows/review-verdict.yml"; ok $? 0 "review-verdict runs only on a review from the owner's account (anyone can review a public repository)"
