@@ -204,10 +204,11 @@ scripts/qa/archive-review.sh $n $id
 scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-`archive-review.sh` keeps the review, the PR comments and the log of every CI run on the reviewed
-commit, each read from the run's log zip, on `qa-logs`. Two kinds of log are not kept: for
-one that would be saved as more than 100 MiB, `run-<id>.log` holds one line with the run, the size
-and the limit; for one GitHub no longer has (HTTP 410), it holds `log expired`.
+`archive-review.sh` keeps the review, the PR comments posted from the previous review up to this
+one, and the log of every CI run on the reviewed commit, each read from the run's log zip, on
+`qa-logs`. Two kinds of log are not kept: for one that would be saved as more than 100 MiB,
+`run-<id>.log` holds one line with the run, the size and the limit; for one GitHub no longer has
+(HTTP 410), it holds `log expired`.
 
 The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
 line; never write a row in it.
