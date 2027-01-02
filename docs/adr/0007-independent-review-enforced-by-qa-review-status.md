@@ -1,8 +1,9 @@
 # 0007. Every pull request needs an independent review, enforced by the `qa-review` status
 
 - **Status:** Accepted, 2026-11-29 ([decisions 3 and 8](../decisions.md)); the `qa-review`
-  status is cited as decision 11, which is drafted as row 11 in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16) and has no
-  row on `main` yet
+  status is cited as decision 11, which was drafted as row 11 in [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16)
+  and has no row on `main`: #16 was closed unmerged on 2026-12-19. The agent guard that the
+  consequences below place in it is on `main` since [#69](https://github.com/KaneNguyen03/poke-life/pull/69), the same day
 
 ## Context
 
@@ -28,9 +29,8 @@ commit status, approve, request changes or merge.
 - CodeRabbit's review is advice to the author; it neither approves nor blocks
   ([`.coderabbit.yaml`](../../.coderabbit.yaml) leaves approvals off).
 - The coordinator sets the status from another machine. That agents never set it rests on
-  `AGENTS.md`, the skills and the agent guard described in the
-  [agent pipeline](../process/agent-pipeline.md#what-holds-where), which refuses the plainly written
-  forms ([pull request #69](https://github.com/KaneNguyen03/poke-life/pull/69); #16 was closed unmerged).
+  `AGENTS.md` and the skills today; the agent guard described in the
+  [agent pipeline](../process/agent-pipeline.md#what-holds-where) is in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16).
 
 ## Links
 
