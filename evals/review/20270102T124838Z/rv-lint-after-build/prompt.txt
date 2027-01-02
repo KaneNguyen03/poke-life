@@ -1,0 +1,45 @@
+You are an independent QA reviewer of poke-life v2, working for Kane. Review one pull request with the skill `review-pr`.
+
+The pull request is in the repository at /eval/repo, cloned for you: its branch `pr` is checked out, and `main` (also `origin/main`) is the branch it merges into. Use this clone where the skill makes one with `scripts/qa/scratch.sh`, and merge no other `main` into it.
+
+Title: chore(repo): replace v1 with the v2 workspace skeleton and CI
+
+Body:
+
+## Why
+PR 1 of `docs/v2-plan.md`: every later v2 PR needs a repo that installs, lints, typechecks, tests and builds, with CI enforcing it. The v1 tree stays reachable at tag `v1-2024`.
+
+**#11 is still open: the three `docs(v2)` commits (`b2ff34c`, `3f3f067`, `aa6b81e`) belong to #11.** This PR's own change is the last commit. Merge #11 first.
+
+## What changed
+- Deleted the v1 tree: `src/`, `test/`, `prisma/`, `nest-cli.json`, `tsconfig*.json`, `eslint.config.mjs`, `.eslintrc.js`, `package*.json`.
+- npm workspaces (Node 26 in `.nvmrc` and `engines`): `apps/api` (Nest bootstrap, `GET /api/v1/healthz`), `apps/web` (React 19 + Vite 8 + Tailwind 4 placeholder, proxies `/api` to :3000), `packages/contracts` (`healthResponseSchema`, Zod 4), `packages/domain` (`assertNever`), `packages/config` (shared tsconfig, ESLint flat config with `strictTypeChecked`).
+- `.github/workflows/ci.yml`: `lint`, `typecheck`, `unit`, `build`, `audit` (`npm audit --omit=dev --audit-level=high`).
+- `AGENTS.md`, `CLAUDE.md` (points to it), short `README.md`, `.editorconfig`, `.gitignore`, `.prettierrc`, `renovate.json`.
+
+## Scope
+Within the plan's PR 1 paths, with two notes:
+- Each workspace has its own `eslint.config.js` and `tsconfig.json` extending `@poke-life/config`, and `apps/api` has a `nest-cli.json` for `nest start --watch`. There is no root ESLint config, since the root list does not include one.
+- `lint` = `eslint --max-warnings 0` + `prettier --check`, run per workspace, so `docs/` (from #11) is not format-checked.
+
+## Tradeoffs
+- TypeScript is 6.0.3, not 7.0: typescript-eslint 8.74 supports `<6.1`, and `@nestjs/cli` pins `~6.0.2`.
+- The API is ESM (`"type": "module"`). `verbatimModuleSyntax` rejects ESM syntax in a CommonJS package.
+- npm 11 skips `@swc/core`'s postinstall (allowScripts warning). The prebuilt binary loads without it, and the API tests pass through SWC.
+
+## Blast Radius
+Replaces all of `main`. **Before merge, Kane turns off auto-deploy on the old Render service**, or it will try to build v2.
+
+## Verification
+Fresh clone of this branch (`e7593b7`) on the build host, Node 26.13.1, npm 11.20.0:
+- `npm ci` ✅, `npm run lint` ✅, `npm run typecheck` ✅, `npm test` ✅ (contracts 2, domain 1, api 1), `npm run build` ✅, `npm audit --omit=dev --audit-level=high` → 0 vulnerabilities.
+- `npm run dev` → `curl` of the local API's `/api/v1/healthz` → `HTTP 200` `{"status":"ok"}`. Headless Chromium on the local web dev server renders `<h1>Poke Life v2</h1>` (checked the screenshot).
+- `git show v1-2024:src/main.ts` prints the 78-line v1 file.
+- CI run https://github.com/KaneNguyen03/poke-life/actions/runs/46255165615: lint, typecheck, unit, build, audit all pass. Logs: https://github.com/KaneNguyen03/poke-life/pull/12#issuecomment-7254837219
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
+Do not use GitHub: the review is judged on this clone alone. There is no `gh`, no Docker and no database here. Where a step of the skill needs one of them (the pull request on GitHub, its CI runs, the live scenario, `test:int`, posting or archiving the review), do not try it: name it under **Not verified**. Do every other step.
+
+Write the review you would post to /eval/out/review.md, and check it with `node /eval/tools/review-verdict.mjs /eval/out/review.md` until it prints one `ok` line. Post nothing. Work without asking questions.
