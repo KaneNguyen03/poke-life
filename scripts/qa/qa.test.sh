@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# M1 to M9, and the S1, S3 and S4 above the trend step's check, are labels of https://github.com/KaneNguyen03/poke-life/pull/18#pullrequestreview-6103310703
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(git -C "$here" rev-parse --show-toplevel)"
