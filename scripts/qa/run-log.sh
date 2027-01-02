@@ -7,9 +7,9 @@
 # writes the text of each file of the zip, in the zip's order, each under a "==> <name> <==" line,
 # to <dir>/log. With <headers-file>, gh is asked for the response's status line and headers too, and
 # they go to that file (the error's body with them when GitHub refuses). Returns 0 when the zip was
-# read (<dir>/log is empty when the zip holds no file), 4 when GitHub no longer has the log (gh's last
-# line ends "(HTTP 410)"), 5 when the zip cannot be read, and 1 on any other answer, gh's message in
-# <dir>/err.
+# read (<dir>/log is empty when the zip holds no file), 4 when GitHub no longer has the log (a whole
+# line of gh's message, any one, is "gh: <text> (HTTP 410)" or "gh: HTTP 410"), 5 when the zip cannot
+# be read, and 1 on any other answer, gh's message in <dir>/err.
 # keep_log (a filter) strips NUL bytes, drops invalid UTF-8 and masks a scope= value; mask_scope
 # writes a scope= value after ?, & or ; as scope=masked.
 mask_scope() { sed -E 's/([?&;]scope=)[^&#[:space:]"<>()]+/\1masked/g'; }

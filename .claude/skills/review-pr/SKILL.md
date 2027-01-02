@@ -192,17 +192,27 @@ your verdict. You never set a commit status or a check run (`AGENTS.md`, Rules).
 
 ## 7. Keep the evidence
 
-Wait until every workflow run on the reviewed commit has ended (`gh run list --commit <sha>`
-shows none `in_progress` or `queued`): until then `archive-review.sh` saves nothing and exits 1.
+Wait until every workflow run on the reviewed commit has ended
+(`gh run list --commit <sha> --limit 1000` shows none `in_progress` or `queued`): until then
+`archive-review.sh` saves nothing and exits 1.
+Your review's own `review-verdict` run appears some seconds after the post: look for it in that
+list before you take the runs as ended.
 
 ```sh
-id=$(gh api repos/KaneNguyen03/poke-life/pulls/$n/reviews --jq '.[-1].id')
+n=<PR number>; head=<full head SHA>
+id=$(gh api --paginate repos/KaneNguyen03/poke-life/pulls/$n/reviews \
+  --jq '.[] | select(.user.login == "KaneNguyen03" and (.body | startswith("Independent QA review"))) | .id' | tail -n 1)
 scripts/qa/archive-review.sh $n $id
 scripts/qa/save-log.sh <scratch>/logs "pr/$n/${head:0:7}/review-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-`archive-review.sh` keeps the review, the PR comments and the log of every CI run on the reviewed
-commit, each read from the run's log zip, on `qa-logs`.
+`archive-review.sh` keeps the review, the PR comments posted after the newest earlier review,
+whoever wrote it, up to this one, and the log of every CI run on the reviewed commit, each read
+from the run's log zip, on `qa-logs`. Two kinds of log are not kept: for one that would be saved as
+more than 100 MiB, `run-<id>.log` holds one line with the run, the size and the limit; for one
+GitHub no longer has (HTTP 410), it holds `log expired`. A run with no log, such as a skipped one,
+leaves an empty file. Any other log that cannot be read, or a folder that `save-log.sh` refuses (a
+secret found, a scan over 120 s), stops the whole archive: nothing is saved.
 
 The QA log is regenerated from GitHub on every merge to `main`, from your review and its verdict
 line; never write a row in it.
