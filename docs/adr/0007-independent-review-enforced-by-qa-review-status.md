@@ -28,8 +28,9 @@ commit status, approve, request changes or merge.
 - CodeRabbit's review is advice to the author; it neither approves nor blocks
   ([`.coderabbit.yaml`](../../.coderabbit.yaml) leaves approvals off).
 - The coordinator sets the status from another machine. That agents never set it rests on
-  `AGENTS.md` and the skills today; the agent guard described in the
-  [agent pipeline](../process/agent-pipeline.md#what-holds-where) is in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16).
+  `AGENTS.md`, the skills and the agent guard described in the
+  [agent pipeline](../process/agent-pipeline.md#what-holds-where), which refuses the plainly written
+  forms ([pull request #69](https://github.com/KaneNguyen03/poke-life/pull/69); #16 was closed unmerged).
 
 ## Links
 
