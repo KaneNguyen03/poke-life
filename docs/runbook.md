@@ -1,7 +1,7 @@
 # Runbook
 
-What Kane runs to put poke-life on the internet and keep it there: the DNS move, the first install,
-a deploy, a rollback and a restore. The host is the one design §11.3 chooses; the API runs there in
+What Kane runs to put poke-life on the internet and keep it there: the first install, a deploy, a
+rollback and a restore, after what the domain looks like today. The host is the one design §11.3 chooses; the API runs there in
 Docker behind a Cloudflare Tunnel, and the web is a Cloudflare Worker that deploys itself on every
 merge to `main`.
 
@@ -29,30 +29,35 @@ on this host, accepted for the demo, with an Anthropic key of its own under a sp
 secret used anywhere else. So the production stack stays on this host. The two conditions are steps
 of the first install (step 2.3). If a secret may have been read, replace it (section 6).
 
-## 1. DNS move (before the first public deploy)
+## 1. The domain (at Cloudflare since 2 January 2027)
 
-Not rehearsed: it needs the Cloudflare and Hostinger dashboards. The steps are design §11.3's.
+Done: the zone `kanenguyen.com` is on Cloudflare's Free plan, active since 2 January 2027, with its
+universal certificate. How it went is in the portfolio's public record ("The first deploy's record",
+[decisions](https://github.com/KaneNguyen03/kanenguyen-site/blob/main/site/docs/decisions.md)). What
+was seen that day, by `dig` or in that record:
 
-1. In Cloudflare, add `kanenguyen.com` on the Free plan and let it import the records. Compare them
-   line by line with Hostinger's DNS zone editor. Keep no `poke` record: the Worker's first deploy
-   creates it.
-2. Make sure Cloudflare has every existing record: the apex and `www` records for the portfolio on
-   Vercel as **DNS only** (grey cloud), and every MX, SPF, DKIM, DMARC and verification TXT record.
-   Every A, AAAA or CNAME record the mail uses (the hosts the MX records name, `autodiscover`,
-   `mail`) stays **DNS only** too.
-3. A day ahead if you can, lower the TTLs at Hostinger.
-4. At Hostinger, check that DNSSEC is off for `kanenguyen.com`, and that
-   `dig DS kanenguyen.com +short` prints nothing. If it prints a record, turn DNSSEC off there and
-   wait until it prints nothing before you go on: with a DS record left at the registry, resolvers
-   that check DNSSEC fail the whole domain, the portfolio and the mail included, once the name
-   servers change.
-5. At Hostinger, change the name servers to the two Cloudflare shows for the zone.
-6. Wait until Cloudflare shows the zone as **Active**. Then `https://kanenguyen.com` still serves the
-   portfolio, and `dig MX kanenguyen.com +short` prints the same mail servers as before.
-7. Once the zone is Active, you can enable DNSSEC in Cloudflare; it shows the DS record to add at
-   Hostinger.
-8. Only then go on to the first install, which creates the tunnel hostname `poke-api` and the
-   Worker.
+- The name servers are two of `ns.cloudflare.com`.
+- The domain has no DS, MX or TXT record: there is no mail to keep and no DNSSEC to turn off.
+- The apex and `www` are Custom Domains of the portfolio's own Worker, in the same Cloudflare
+  account. No step of this page touches them.
+- **Always Use HTTPS** is on for the zone. It redirects every `http://` request to `https://`, "for all
+  subdomains and hosts" ([Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/),
+  read on 2 January 2027), so for `poke` and `poke-api` too. The tunnel's service stays
+  `http://api:3000`: that is the way from `cloudflared` to the API, behind Cloudflare.
+- `poke` and `poke-api` have no record.
+
+What is left of it for the first install:
+
+1. Add no record by hand. Step 2.2 makes the one of `poke-api`, and the Worker's first deploy (step
+   2.8) the one of `poke`.
+2. Open neither address before its step has made it. A resolver that is asked too early can keep the
+   answer "no such name" for 30 minutes (the last number of `dig +short SOA kanenguyen.com`, `1800`
+   seconds on 2 January 2027), and the check of step 2.6 or 2.8 then fails although all is well. To see
+   whether a record is there, ask the zone's own name server, which keeps no such answer:
+   `dig +short poke-api.kanenguyen.com @"$(dig +short NS kanenguyen.com | head -1)"`. It prints nothing
+   until the record exists, then addresses (run on 2 January 2027: nothing for `poke-api`, addresses for
+   `www`).
+3. Optional, at any time: enable DNSSEC in Cloudflare; it shows the DS record to add at the registrar.
 
 ## 2. First install
 
@@ -69,16 +74,102 @@ cd ~/poke-life-prod
 ```
 
 Never run a rehearsal (`infra/deploy.sh local-*`) in this checkout: `infra/.current` is one file,
-and a rehearsal there would make a failed real deploy restore the rehearsal's tag.
+and a rehearsal there would make a failed real deploy restore the rehearsal's tag. Once production
+runs, no rehearsal can run beside it on this host from any checkout: both take `127.0.0.1:3000` and the
+network `10.88.0.0/24` (`infra/compose.prod.yml`).
+
+Look at the host right before the first deploy, as other work shares it:
+
+```sh
+ss -ltn 'sport = :3000'
+df -h "$(scripts/docker.sh info --format '{{.DockerRootDir}}')"
+free -h
+```
+
+The first prints its heading only: a line under it is a program on port 3000, and the deploy would fail
+when it starts the API. `Avail` of the second is at least 5 GB, for the images and the database. The
+last shows at least 3 GB `available`: the three memory limits add up to 1.6 GB, and a nightly job takes
+up to 0.5 GB more. Run on 2 January 2027; the two minimums are a margin chosen then, not a measurement.
+
+**The cloud's metadata service.** The cloud this host runs in answers every program on it at
+`169.254.169.254` with data about the machine
+([Oracle](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/gettingmetadata.htm)). The API is
+public, so no container should reach it. Docker keeps the chain `DOCKER-USER` for rules like this one,
+which it reads before its own
+([Docker and iptables](https://docs.docker.com/engine/network/firewall-iptables/)). Block TCP port 80
+only, never the whole address: DNS can be served at the same address, as it is here, and Docker sends a
+container's lookups on from the container's own network
+([DNS services](https://docs.docker.com/engine/network/#dns-services)), so a rule for the whole address
+would leave `cloudflared` and the API without DNS. Pages read on 2 January 2027. It needs `sudo`:
+
+```sh
+sudo tee /etc/systemd/system/poke-life-metadata.service >/dev/null <<'EOF'
+[Unit]
+Description=poke-life: no container reaches the cloud's metadata service
+After=netfilter-persistent.service
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'iptables -N DOCKER-USER 2>/dev/null; iptables -C DOCKER-USER -d 169.254.169.254/32 -p tcp --dport 80 -j REJECT 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254/32 -p tcp --dport 80 -j REJECT'
+ExecStop=-/bin/sh -c 'iptables -D DOCKER-USER -d 169.254.169.254/32 -p tcp --dport 80 -j REJECT'
+
+[Install]
+WantedBy=docker.service
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now poke-life-metadata.service
+sudo iptables -S DOCKER-USER
+```
+
+You see `-A DOCKER-USER -d 169.254.169.254/32 -p tcp -m tcp --dport 80 -j REJECT --reject-with
+icmp-port-unreachable`. It holds for every container with a network of its own, as all of this
+project's have, not for the host's own programs. A restart of Docker keeps it: the daemon "does not
+delete or modify any pre-existing rules" of that chain
+([Docker 29.10.1, `firewall_linux.go`](https://github.com/moby/moby/blob/docker-v29.10.1/daemon/libnetwork/firewall_linux.go#L59-L67)).
+At a boot the unit sets it again before Docker starts; if the unit fails then, Docker starts all the
+same, without the rule, and `systemctl status poke-life-metadata` shows `failed`. A restart of
+`netfilter-persistent` adds the saved rules and flushes nothing on this host
+(`IPTABLES_RESTORE_NOFLUSH=yes`), so this rule and Docker's stay. If `sudo iptables -S DOCKER-USER` does
+not show the rule, run `sudo systemctl restart poke-life-metadata`: it touches no container. After the
+first deploy (step 2.5), see from inside that the service is closed and DNS works:
+
+```sh
+scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T api node -e "
+  fetch('http://169.254.169.254/', { signal: AbortSignal.timeout(3000) }).then(() => console.log('metadata: OPEN'), () => console.log('metadata: closed'));
+  require('dns').lookup('github.com', (error) => console.log(error ? 'dns: FAILS' : 'dns: works'))"
+```
+
+You see `metadata: closed` and `dns: works`. To undo it:
+`sudo systemctl disable --now poke-life-metadata.service && sudo rm /etc/systemd/system/poke-life-metadata.service`.
+
+Not rehearsed: it needs `sudo`, and no agent calls that address. `systemd-analyze verify` passes on the
+unit.
 
 ### 2.2 The tunnel
 
 Not rehearsed: no agent calls Cloudflare.
 
-In Cloudflare Zero Trust, **Networks > Tunnels > Create a tunnel**, type Cloudflared, named
-`poke-life`. Its install command ends in `--token <tunnel token>`: that value is `TUNNEL_TOKEN`
-below. Give the tunnel the public hostname `poke-api.kanenguyen.com` with the service
-`http://api:3000`, as `infra/cloudflared/config.yml` says.
+Each click below is from Cloudflare's page
+[Create a tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/),
+read on 2 January 2027. Start from the account's own dashboard, not from **Zero Trust**: opening Zero
+Trust for the first time asks for payment details, also on its free plan
+([setup](https://developers.cloudflare.com/cloudflare-one/setup/)). The page for
+tunnels names no such step, and tunnels are "Available on all plans"
+([Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/)).
+
+1. **Networking > Tunnels > Create a tunnel**, named `poke-life`, then **Create Tunnel**.
+2. The next page shows an install command and waits for the tunnel to connect. Run nothing of it: the
+   tunnel connects at step 2.6. Open the tunnel again from **Networking > Tunnels**.
+3. On its **Overview** tab, the card **Tunnel token** holds the token: that value is `TUNNEL_TOKEN`
+   below.
+4. On its **Routes** tab, **Add route > Published application**: subdomain `poke-api`, domain
+   `kanenguyen.com`, no path, service URL `http://api:3000`, as `infra/cloudflared/config.yml` says.
+   Then **Add route**. If the page does not offer it before the tunnel has connected, do it at step
+   2.6, once `cloudflared` is up.
+
+From then on `poke-api.kanenguyen.com` is a public name.
 
 ### 2.3 The production `infra/.env`
 
@@ -86,15 +177,18 @@ below. Give the tunnel the public hostname `poke-api.kanenguyen.com` with the se
 read the secrets"):
 
 1. `ANTHROPIC_API_KEY` is a key made for this demo alone, in a workspace of its own with a spend
-   limit.
+   limit. Without it the demo runs, and the solver answers: to add it later, append its line as below
+   and run `infra/deploy.sh <tag in infra/.current>`.
 2. No secret of this file (`POSTGRES_PASSWORD`, `JWT_SECRET`, `TUNNEL_TOKEN`, `ANTHROPIC_API_KEY`,
    and `SENTRY_DSN` once you add it) is used anywhere else, and none is taken from anywhere else:
    make each one new for this file.
 
-Create it with mode 600, and add each value without printing it:
+Create it with mode 600, and add each value without printing it. Run this block once: after the first
+deploy, change a value with `set_value` (section 6), as a second `POSTGRES_PASSWORD` line would not be
+the password the database was made with.
 
 ```sh
-umask 077
+(umask 077 && touch infra/.env)
 printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> infra/.env
 printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" >> infra/.env
 read -rs TUNNEL_TOKEN && printf 'TUNNEL_TOKEN=%s\n' "$TUNNEL_TOKEN" >> infra/.env && unset TUNNEL_TOKEN
@@ -102,16 +196,22 @@ read -rs KEY && printf 'ANTHROPIC_API_KEY=%s\n' "$KEY" >> infra/.env && unset KE
 printf 'AI_MONTHLY_BUDGET_USD=5\n' >> infra/.env
 printf 'ADMIN_EMAIL=%s\n' '<your admin email>' >> infra/.env
 stat -c %a infra/.env
+compgen -e | grep -xE 'POSTGRES_PASSWORD|JWT_SECRET|TUNNEL_TOKEN|ANTHROPIC_API_KEY|AI_MONTHLY_BUDGET_USD|ADMIN_EMAIL|SENTRY_DSN'
 ```
 
-You see `600`. The variables:
+You see `600`, and nothing after it. A name after it is a variable your shell exports: Compose takes
+that value over the file's
+([precedence](https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/)), so
+`unset` it before you deploy. The mask stands in its own parentheses because one left in the shell makes
+the files of a later `git checkout` readable by you alone, and `cloudflared`, which runs as another
+user, then cannot read `infra/cloudflared/config.yml`. The variables:
 
 | Name                    | What it is                                         | Where it comes from                                                                                                                    |
 | ----------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `POSTGRES_PASSWORD`     | the database password                              | random. Hex, so the API's database URL needs no escaping                                                                               |
 | `JWT_SECRET`            | signs access tokens; 32 characters at least        | random                                                                                                                                 |
 | `TUNNEL_TOKEN`          | runs the tunnel                                    | step 2.2                                                                                                                               |
-| `ANTHROPIC_API_KEY`     | the AI suggestions' key                            | console.anthropic.com: a workspace for this demo alone, with a spend limit of 5 USD a month (**Limits**), and a key made in it (**API keys**). Empty means the solver answers   |
+| `ANTHROPIC_API_KEY`     | the AI suggestions' key                            | platform.claude.com: a workspace for this demo alone (**Settings > Workspaces**), its limit of 5 USD a month (**Spend limits > Workspace limits**), then a key scoped to that workspace with the expiration **Never** (**API keys**): a preset ends after 30 days at most. Empty means the solver answers ([workspaces](https://platform.claude.com/docs/en/manage-claude/workspaces), [keys](https://platform.claude.com/docs/en/manage-claude/api-keys), read on 2 January 2027) |
 | `AI_MONTHLY_BUDGET_USD` | the API's own monthly cap                          | `5`, decision 23. Unset, the API spends nothing                                                                                        |
 | `ADMIN_EMAIL`           | the real admin, for the seed and the nightly reset | you choose it                                                                                                                          |
 | `SENTRY_DSN`            | where errors are reported; optional                | step 2.10. Unset, errors go to the logs only                                                                                           |
@@ -121,15 +221,21 @@ you to make a new one.
 
 ### 2.4 The first release
 
-1. On GitHub, tag a commit of `main` `v<major>.<minor>.<patch>` (for example `v2.0.0`) and push the
-   tag. The `Release` workflow's `publish` job pushes `ghcr.io/kanenguyen03/poke-life-api:<tag>`.
+1. Tag the newest commit of `main` whose CI is green, as `v<major>.<minor>.<patch>` (for example
+   `v2.0.0`), and push the tag. The `Release` workflow's `publish` job pushes
+   `ghcr.io/kanenguyen03/poke-life-api:<tag>`; the same build on a pull request takes about a minute.
+   Push it from a checkout whose GitHub login may write to this repository: on this host the clone of
+   step 2.1 can, as git here uses the GitHub CLI's login (a `git push --dry-run` from a fresh clone was
+   accepted on 2 January 2027).
 2. The package starts private. On GitHub, open your profile's **Packages > poke-life-api > Package
-   settings**, and under **Danger Zone** change its visibility to **Public**. The repository is
-   public and the image holds no secret.
+   settings**, and under **Danger Zone** select **Change visibility > Public**. This cannot be undone:
+   "Once you make a package public, you cannot make it private again"
+   ([visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility),
+   read on 2 January 2027). The repository is public and the image holds no secret.
 3. On the host, `scripts/docker.sh pull ghcr.io/kanenguyen03/poke-life-api:<tag>` works without a
    login.
 
-Not rehearsed: no agent pushes a tag or an image.
+Not rehearsed: no agent pushes a tag or an image, and `publish` has never run (2 January 2027).
 
 ### 2.5 The first deploy
 
@@ -161,7 +267,9 @@ curl -s -o /dev/null -w '%{http_code}\n' https://poke-api.kanenguyen.com/api/v1/
 ```
 
 You see `cloudflared` **Up** (not **Restarting**), log lines `Registered tunnel connection`, and
-`200` from the public address. If it restarts, fix `TUNNEL_TOKEN` in `infra/.env` and run
+`200` from the public address. `000` there can be a name your resolver was asked for too early: section
+1 says how to look. An answer that is not `200` while `cloudflared` is up: check the route of step 2.2.
+If it restarts, fix `TUNNEL_TOKEN` in `infra/.env` and run
 `infra/deploy.sh <tag in infra/.current>` again.
 
 Not rehearsed: the rehearsal leaves `cloudflared` off, so nothing reaches Cloudflare.
@@ -198,18 +306,38 @@ the seed container's environment with `docker inspect`.
 
 Not rehearsed: no agent holds a Cloudflare credential.
 
-1. Only after step 2.6 shows `200` from the public address: install and authorize Cloudflare's GitHub
-   app for this repository.
+The clicks are from Cloudflare's pages [Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+and [GitHub integration](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/),
+read on 2 January 2027.
+
+1. Only after step 2.6 shows `200` from the public address: **Workers & Pages > Create application >
+   GitHub**. GitHub asks you to authorize and to install the app **Cloudflare Workers and Pages**.
+   Choose **Only select repositories**. If the app is already installed for other repositories, leave
+   them selected and add this one; if not, choose this one alone. The app asks for write access to the
+   repository's administration, contents, pull requests, checks and deployments
+   ([what it asks](https://api.github.com/apps/cloudflare-workers-and-pages)). Administration includes
+   the protection of `main`
+   ([permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)).
+   To take it back: GitHub's **Settings > Applications > Installed GitHub Apps > Configure**, then
+   unselect this repository, or **Uninstall** if it is the only one; what is deployed stays.
 2. Create the Worker `poke-life-web` from this repository with the settings of design §11.3 ("Web"):
    production branch `main`, root directory the repository root, build command
    `npm run build -w @poke-life/web`, deploy command `npx wrangler deploy`, and the build variable
-   `VITE_API_ORIGIN=https://poke-api.kanenguyen.com`. Select **Save and Deploy**.
-3. Right after, under **Settings > Build**, untick **Enable Preview Builds** and set the build watch
-   paths to `apps/web/*`, `packages/*`, `package.json`, `package-lock.json`, `.nvmrc` and
-   `wrangler.jsonc`.
-4. Read the first build's log. It must show **Node 26** and **npm 11.20.0**. If it shows any other
-   version, tell the coordinator before the next merge. Set the `NODE_VERSION` build variable only if
-   that is what the coordinator proposes.
+   `VITE_API_ORIGIN=https://poke-api.kanenguyen.com`. Select **Save and Deploy**. The API token that
+   Cloudflare makes for the builds may edit every Worker, KV and R2 store of the account and the
+   routes of every zone in it, so the portfolio's too
+   ([API token](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)).
+3. Right after, under **Settings > Build > Branch control**, untick **Enable Preview Builds**, and under
+   **Settings > Build > Build watch paths** set `apps/web/*`, `packages/*`, `package.json`,
+   `package-lock.json`, `.nvmrc` and `wrangler.jsonc`.
+4. Read the first build's log (**Deployments > View build history**). It must show **Node 26** and
+   **npm 11.20.0**. Cloudflare's image brings Node 22 and 24 and says of others only "All versions are
+   available for override"; `packageManager` sets npm
+   ([build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/), read on 2 January
+   2027). If the log shows any other version, tell the coordinator before the next merge. If the build
+   fails on the version, nothing is live and the API is not touched: send the coordinator the log. Set
+   the `NODE_VERSION` build variable only if that is what the coordinator proposes, then retry the
+   build; a retry takes the settings of that moment.
 5. Check the two headers on `/` and on a single-page route:
 
    ```sh
@@ -222,6 +350,15 @@ Not rehearsed: no agent holds a Cloudflare credential.
    content-security-policy violation. If either address lacks either header, or the console shows a
    violation, tell the coordinator before the next merge, and set no photo address on another host
    meanwhile.
+6. Check that Cloudflare adds no script of its own. It does so on a new Free zone, to a browser only, and
+   it was switched off for this zone on 2 January 2027 (the domain's **Speed > Real user monitoring**):
+
+   ```sh
+   PAGE=$(curl -fsS -A 'Mozilla/5.0 Chrome/140.0.0.0' -H 'Accept: text/html' https://poke.kanenguyen.com/) && grep -c cloudflareinsights <<<"$PAGE"
+   ```
+
+   It prints `0`. When the address does not answer, or answers with an error, it prints curl's error and
+   no number.
 
 ### 2.9 The timers
 
@@ -325,7 +462,9 @@ held 0 orders in that date's last 30 days before it, and 183 after, in the lates
 
 ### 2.10 Sentry (optional)
 
-In Sentry, create a project (platform Node.js) on the free plan. Its **Settings > Client Keys
+In Sentry, create a project (platform Node.js). A new account starts with a 14-day trial that charges
+nothing and ends by itself in the free Developer plan, with 5,000 errors a month and one user
+([pricing](https://sentry.io/pricing/), read on 2 January 2027). The project's **Settings > Client Keys
 (DSN)** shows `https://<public key>@<host>/<project id>`. Add it as `SENTRY_DSN=<dsn>` to
 `infra/.env`, then run `infra/deploy.sh <tag in infra/.current>` so the API reads it.
 
@@ -344,7 +483,16 @@ Rehearsed against a stand-in on `127.0.0.1` (the API running on the host); not a
 
 ### 2.11 Backups
 
-1. In Cloudflare, **R2 > Create bucket**, named `<bucket>`. Under the bucket's **Settings > Object
+R2 needs a subscription before the first bucket, also for free use: "Complete the checkout flow to add
+an R2 subscription to your account" ([get started](https://developers.cloudflare.com/r2/get-started/)).
+Have a payment card at hand: Cloudflare asks for a valid payment method before a subscription is
+enabled, and may put a temporary hold on the card for R2
+([billing policy](https://developers.cloudflare.com/billing/understand/billing-policy/)). 10 GB a month are free, then 0.0185
+USD for each GB ([pricing](https://developers.cloudflare.com/r2/pricing/)). Until this step is done,
+each nightly backup writes its dump on the host and then fails. Pages read on 2 January 2027.
+
+1. In Cloudflare, **Storage & databases > R2 > Overview**, finish the checkout, then **Create bucket**,
+   named `<bucket>`. Under the bucket's **Settings > Object
    lifecycle rules**, add a rule that deletes objects under `poke-life/` after 35 days: the host
    keeps 7 daily and 4 weekly copies, R2 keeps 35 days of nightly ones.
    Optional, not rehearsed: under the same **Settings**, in **Bucket lock rules**, **Add rule** with
@@ -352,13 +500,14 @@ Rehearsed against a stand-in on `127.0.0.1` (the API running on the host); not a
    younger than that, the host's token included, which every Docker session of this host can read;
    only an account allowed to edit the bucket's settings can lift the rule. A lock rule takes
    precedence over the lifecycle rule ([bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/)).
-2. **R2 > Manage API tokens > Create API token**, permission **Object Read & Write**, for that bucket
-   only. It shows an **Access Key ID**, a **Secret Access Key** and the S3 endpoint
+2. On the same **Overview**, under **Account Details**, **Manage** next to **API Tokens**, then **Create
+   Account API token**, permission **Object Read & Write**, for that bucket only
+   ([tokens](https://developers.cloudflare.com/r2/api/tokens/)). It shows an **Access Key ID**, a **Secret Access Key** and the S3 endpoint
    `https://<account id>.r2.cloudflarestorage.com`.
 3. Write them to the credentials file, which only you can read:
 
    ```sh
-   umask 077 && mkdir -p ~/.config/poke-life
+   (umask 077 && mkdir -p ~/.config/poke-life && touch ~/.config/poke-life/r2.env)
    read -rs ID && read -rs SECRET
    printf 'R2_ENDPOINT=%s\nR2_BUCKET=%s\nR2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\n' \
      'https://<account id>.r2.cloudflarestorage.com' '<bucket>' "$ID" "$SECRET" > ~/.config/poke-life/r2.env
@@ -672,18 +821,21 @@ To set one value of `infra/.env` without printing it or putting it on a command 
 in your shell first:
 
 ```sh
-set_value() { umask 077; NAME=$1 VALUE=$2 awk 'BEGIN { FS = OFS = "=" } $1 == ENVIRON["NAME"] { print $1 "=" ENVIRON["VALUE"]; next } { print }' infra/.env > infra/.env.next && mv infra/.env.next infra/.env; }
+set_value() (umask 077; NAME=$1 VALUE=$2 awk 'BEGIN { FS = OFS = "=" } $1 == ENVIRON["NAME"] { print $1 "=" ENVIRON["VALUE"]; next } { print }' infra/.env > infra/.env.next && mv infra/.env.next infra/.env)
 ```
 
-**The tunnel token.** In Cloudflare Zero Trust, **Networks > Tunnels > poke-life**, rotate the tunnel's token as
-Cloudflare's [tunnel permissions page](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/configure-tunnels/remote-tunnel-permissions/)
-says. Then `read -rs NEW && set_value TUNNEL_TOKEN "$NEW" && unset NEW`, and
+**The tunnel token.** In Cloudflare, **Networking > Tunnels > poke-life > Overview**, on the card
+**Tunnel token**, select **Rotate token**, and copy the new one
+([tunnel permissions](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/),
+read on 2 January 2027). Then `read -rs NEW && set_value TUNNEL_TOKEN "$NEW" && unset NEW`, and
 `infra/deploy.sh <tag in infra/.current>`: after the API is ready it recreates `cloudflared` with the
-new token. Check with step 2.6. The rotation in Cloudflare and `cloudflared` itself are not
-rehearsed (no agent calls Cloudflare, and a rehearsal leaves `cloudflared` off), so whether the
-public address answers between the rotation and the deploy is not known: run the two commands right
-after the rotation. The file change and its deploy are rehearsed: with only `TUNNEL_TOKEN` changed,
-the API was not recreated and `/readyz` stayed `200`.
+new token. Check with step 2.6. By that page, a connection that is already open stays and the tunnel
+goes on serving after the rotation, but the old token opens no new one. So whoever read the old token
+and is connected stays connected too: if it may have been read, also tick **Also disconnect existing
+replicas**. The public address then answers nothing until the deploy, so run the two commands right
+after. The rotation in Cloudflare and `cloudflared` itself are not rehearsed (no agent calls
+Cloudflare, and a rehearsal leaves `cloudflared` off). The file change and its deploy are rehearsed:
+with only `TUNNEL_TOKEN` changed, the API was not recreated and `/readyz` stayed `200`.
 
 **The Anthropic key.** Not rehearsed: no agent holds a key or calls the model. In the demo's
 workspace, create a new key; `read -rs NEW && set_value ANTHROPIC_API_KEY "$NEW" && unset NEW`;

@@ -12,7 +12,7 @@ every relative link in this file and in the documents below resolves (`node scri
 | [Visual design](v2-design.md#74-visual-design) | How the web app looks (§7.4): tokens and contrast, fonts, components and states, photos, drawings, accessibility |
 | [Market Table reference](design/market-table/README.md) | The visual reference for plan PRs 13a to 13d: `tokens.css`, the direction's notes and its screenshots |
 | [v2 schema](v2-schema.prisma) | The full Prisma schema with every relation and delete rule |
-| [v2 build plan](v2-plan.md) | The 29 pull requests in landing order, each with its paths, change and verification |
+| [v2 build plan](v2-plan.md) | The 31 pull requests in landing order, each with its paths, change and verification |
 | [v1 route recount](tools/v1-routes.mjs) | The script behind the inventory's endpoint and S3 counts |
 
 ## Architecture
@@ -59,4 +59,4 @@ fix PR adds the planted case for the bug it fixes ([the rule](quality/README.md#
 
 | Document | What it holds |
 | --- | --- |
-| [Runbook](runbook.md) | What Kane runs, in order: the DNS move, the first install, a deploy, a rollback and a restore, each step marked rehearsed or not |
+| [Runbook](runbook.md) | The domain as it is since 2 January 2027, then what Kane runs, in order: the first install, a deploy, a rollback and a restore, each step marked rehearsed or not |
