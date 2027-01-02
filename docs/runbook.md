@@ -124,13 +124,16 @@ sudo iptables -S DOCKER-USER
 ```
 
 You see `-A DOCKER-USER -d 169.254.169.254/32 -p tcp -m tcp --dport 80 -j REJECT --reject-with
-icmp-port-unreachable`. It holds for every container of this host, not for the host's own programs. A
-restart of Docker keeps it: the daemon "does not delete or modify any pre-existing rules" of that chain
+icmp-port-unreachable`. It holds for every container with a network of its own, as all of this
+project's have, not for the host's own programs. A restart of Docker keeps it: the daemon "does not
+delete or modify any pre-existing rules" of that chain
 ([Docker 29.10.1, `firewall_linux.go`](https://github.com/moby/moby/blob/docker-v29.10.1/daemon/libnetwork/firewall_linux.go#L59-L67)).
-At a boot the unit sets it again before Docker starts. A restart of `netfilter-persistent` loads the
-saved rules over Docker's and over this one: after it, run
-`sudo systemctl restart docker poke-life-metadata`. After the first deploy (step 2.5), see from inside
-that the service is closed and DNS works:
+At a boot the unit sets it again before Docker starts; if the unit fails then, Docker starts all the
+same, without the rule, and `systemctl status poke-life-metadata` shows `failed`. A restart of
+`netfilter-persistent` adds the saved rules and flushes nothing on this host
+(`IPTABLES_RESTORE_NOFLUSH=yes`), so this rule and Docker's stay. If `sudo iptables -S DOCKER-USER` does
+not show the rule, run `sudo systemctl restart poke-life-metadata`: it touches no container. After the
+first deploy (step 2.5), see from inside that the service is closed and DNS works:
 
 ```sh
 scripts/docker.sh compose -p poke-life -f infra/compose.prod.yml exec -T api node -e "
@@ -180,7 +183,9 @@ read the secrets"):
    and `SENTRY_DSN` once you add it) is used anywhere else, and none is taken from anywhere else:
    make each one new for this file.
 
-Create it with mode 600, and add each value without printing it:
+Create it with mode 600, and add each value without printing it. Run this block once: after the first
+deploy, change a value with `set_value` (section 6), as a second `POSTGRES_PASSWORD` line would not be
+the password the database was made with.
 
 ```sh
 (umask 077 && touch infra/.env)
@@ -219,6 +224,9 @@ you to make a new one.
 1. Tag the newest commit of `main` whose CI is green, as `v<major>.<minor>.<patch>` (for example
    `v2.0.0`), and push the tag. The `Release` workflow's `publish` job pushes
    `ghcr.io/kanenguyen03/poke-life-api:<tag>`; the same build on a pull request takes about a minute.
+   Push it from a checkout whose GitHub login may write to this repository: on this host the clone of
+   step 2.1 can, as git here uses the GitHub CLI's login (a `git push --dry-run` from a fresh clone was
+   accepted on 2 January 2027).
 2. The package starts private. On GitHub, open your profile's **Packages > poke-life-api > Package
    settings**, and under **Danger Zone** select **Change visibility > Public**. This cannot be undone:
    "Once you make a package public, you cannot make it private again"
@@ -304,13 +312,14 @@ read on 2 January 2027.
 
 1. Only after step 2.6 shows `200` from the public address: **Workers & Pages > Create application >
    GitHub**. GitHub asks you to authorize and to install the app **Cloudflare Workers and Pages**.
-   Choose **Only select repositories**, and this repository alone. The app asks for write access to the
+   Choose **Only select repositories**. If the app is already installed for other repositories, leave
+   them selected and add this one; if not, choose this one alone. The app asks for write access to the
    repository's administration, contents, pull requests, checks and deployments
    ([what it asks](https://api.github.com/apps/cloudflare-workers-and-pages)). Administration includes
    the protection of `main`
    ([permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)).
-   To take it back: GitHub's **Settings > Applications > Installed GitHub Apps > Configure >
-   Uninstall**; what is deployed stays.
+   To take it back: GitHub's **Settings > Applications > Installed GitHub Apps > Configure**, then
+   unselect this repository, or **Uninstall** if it is the only one; what is deployed stays.
 2. Create the Worker `poke-life-web` from this repository with the settings of design §11.3 ("Web"):
    production branch `main`, root directory the repository root, build command
    `npm run build -w @poke-life/web`, deploy command `npx wrangler deploy`, and the build variable
@@ -345,10 +354,11 @@ read on 2 January 2027.
    it was switched off for this zone on 2 January 2027 (the domain's **Speed > Real user monitoring**):
 
    ```sh
-   curl -s -A 'Mozilla/5.0 Chrome/140.0.0.0' -H 'Accept: text/html' https://poke.kanenguyen.com/ | grep -c cloudflareinsights
+   PAGE=$(curl -fsS -A 'Mozilla/5.0 Chrome/140.0.0.0' -H 'Accept: text/html' https://poke.kanenguyen.com/) && grep -c cloudflareinsights <<<"$PAGE"
    ```
 
-   It prints `0`.
+   It prints `0`. When the address does not answer, or answers with an error, it prints curl's error and
+   no number.
 
 ### 2.9 The timers
 
