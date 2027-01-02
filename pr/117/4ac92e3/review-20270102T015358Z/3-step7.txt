@@ -1,0 +1,49 @@
+### not a zip (runs 11 13)
+exit 1
+zipfile.BadZipFile: File is not a zip file
+archive-review: the log zip of run 13 could not be read; nothing was saved
+folders on qa-logs: 
+### HTTP 404 (runs 11 14)
+exit 1
+archive-review: the log of run 14 could not be read (gh: Not Found (HTTP 404)); nothing was saved
+folders on qa-logs: 
+### a token in a run log (runs 11 15)
+exit 3
+RuleID:      github-pat
+File:        run-15.log
+Line:        2
+Fingerprint: run-15.log:github-pat:2
+
+save-log: gitleaks found a secret in <tmp>; nothing was saved
+folders on qa-logs: 
+### a scan that does not return (runs 11)
+exit 1
+save-log: gitleaks did not finish in 120 s; nothing was saved
+folders on qa-logs: 
+### the block as it stands, placeholders not filled (runs 11 12)
+exit 2
+bash: -c: line 1: syntax error near unexpected token `;'
+bash: -c: line 1: `n=<PR number>; head=<full head SHA>'
+folders on qa-logs: 
+### the block, placeholders filled, n and head unset before (runs 11 12)
+exit 0
+saved: pr/9/1234567/review-20261201T140000Z
+commit: 18dd79603c07a7e665484d345e401a53e7392389
+url: https://github.com/KaneNguyen03/poke-life/tree/18dd79603c07a7e665484d345e401a53e7392389/pr/9/1234567/review-20261201T140000Z
+saved: pr/9/1234567/review-20270102T015008Z
+commit: 77b0bd2850b22f8a66d5523cd50011d450f6bcc4
+url: https://github.com/KaneNguyen03/poke-life/tree/77b0bd2850b22f8a66d5523cd50011d450f6bcc4/pr/9/1234567/review-20270102T015008Z
+folders on qa-logs: review-20261201T140000Z review-20270102T015008Z 
+36 pr/9/1234567/review-20261201T140000Z/ci-runs.txt
+69 pr/9/1234567/review-20261201T140000Z/comments.md
+190 pr/9/1234567/review-20261201T140000Z/review.md
+24 pr/9/1234567/review-20261201T140000Z/run-11.log
+0 pr/9/1234567/review-20261201T140000Z/run-12.log
+6 pr/9/1234567/review-20270102T015008Z/a.txt
+## Comment 2 at 2026-12-01T13:00:00Z
+
+https://x/c
+
+comment of 13:00
+
+guard on the filled block: exit 0 

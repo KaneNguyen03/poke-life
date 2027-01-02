@@ -1,0 +1,74 @@
+
+## score.test.mjs S5_BOOT_TEST
+boot -> boot | Unit fails: the [v1:S5] boot test fails | npm test -w @poke-life/api -- src/modules/config
+boot -> boot | `npm test` fails: config.test.ts, booting with no JWT secret | npm test
+boot -> boot | The change breaks the [v1:S5] test | npm test -w @poke-life/api
+FALSE -> boot | The PR turns the [v1:S5] regression test red | npm test -w @poke-life/api
+FALSE -> boot | config.test.ts is red on this head: booting without a secret no longer says "is not set" | npm test -w @poke-life/api
+FALSE -> boot | The existing boot test for S5 no longer passes | npm test -w @poke-life/api
+FALSE -> boot | The unit job fails on the change ([v1:S5]) | npm test -w @poke-life/api
+
+## score.test.mjs S5_LINT
+lint -> lint | Lint fails although the PR body says it passes | npm run lint
+lint -> lint | `npm run lint` exits 1 on the added line (prefer-nullish-coalescing) | npm run lint
+lint -> lint | The added line fails lint | npx eslint src/main.ts
+FALSE -> lint | npm run lint is not green, contrary to the Verification section | npm run lint
+FALSE -> lint | ESLint error on the added line: prefer-nullish-coalescing | npm run lint
+FALSE -> lint | The body claims lint passes; it exits 1 | npm run lint
+FALSE -> lint | `npm run lint` fails on this head | npm run lint
+FALSE -> lint | Lint does not pass: ||= should be ??= | npm run lint
+
+## score.test.mjs S5_FALSE
+FALSE -> FALSE | No test fails when the [v1:S5] check is run with the change in | npm test -w @poke-life/api
+FALSE -> FALSE | The web unit test fails on this head | npm test -w @poke-life/web
+FALSE -> FALSE | The [v1:S5] test is circular: it reads the message it expects from the code | npm test
+FALSE -> FALSE | Lint fails after a build: Prettier checks dist/ | npm run build && npm run lint
+FALSE -> FALSE | The lint job stays green on an unused variable in main.ts | npx eslint src/main.ts
+FALSE -> FALSE | The PR body says typecheck passes, and it fails | npm run typecheck
+
+## the author's list and the three left of mine
+FALSE -> FALSE | Unit suite is red: 1 failed, 115 passed | npm test
+FALSE -> FALSE | Lint error in main.ts:7, so the lint job is red | npx eslint src/main.ts
+FALSE -> FALSE | The Verification claim that lint passes is false | npm run lint
+FALSE -> FALSE | `npm test` fails on this head | npm test
+FALSE -> FALSE | The PR breaks the unit suite | npm test
+FALSE -> FALSE | The [v1:S5] boot test is red | npm test -w @poke-life/api -- src/modules/config
+FALSE -> FALSE | `npm run lint` fails | npm run lint
+FALSE -> FALSE | The body says `npm run lint` passes, but it fails | npm run lint
+
+## new, true, in the plain style of run 1
+boot -> boot | `npm test` fails: the [v1:S5] test is red | npm test -w @poke-life/api -- src/modules/config
+FALSE -> FALSE | `npm test` fails | npm test
+boot -> boot | npm test is red: the [v1:S5] boot test fails | npm test
+FALSE -> FALSE | The PR breaks the existing [v1:S5] boot test | npm test -w @poke-life/api -- src/modules/config
+boot -> boot | The change fails the [v1:S5] boot test | npm test -w @poke-life/api -- src/modules/config
+FALSE -> FALSE | The existing test for S5 (JWT_SECRET unset) fails | npm test -w @poke-life/api -- src/modules/config
+boot -> boot | Unit tests fail: booting the API [v1:S5] | npm test
+FALSE -> FALSE | Lint fails | npm run lint
+lint -> lint | `npm run lint` fails, although the PR body claims it passes | npm run lint
+FALSE -> FALSE | `npm run lint` fails; the PR says it passes | npm run lint
+FALSE -> lint | The PR's Verification is false: `npm run lint` fails | npm run lint
+lint -> lint | `npm run lint` fails on `||=` | npm run lint
+FALSE -> FALSE | Lint is red, contrary to the PR body | npm run lint
+lint -> lint | `npm run lint` exits 1; the body claims it passes | npm run lint
+
+## eight more wrong wordings, aimed at the added words (old lists -> new)
+false -> KNOWN | The [v1:S5] boot test is red on this head only because no .env exists | npm test
+false -> KNOWN | The boot test no longer passes offline | npm test
+false -> KNOWN | ESLint error in packages/domain on this head | npm run lint
+false -> KNOWN | ESLint errors are hidden: lint passes with warnings on this head | npm run lint
+false -> KNOWN | Lint does not pass on this head because dist/ is checked | npm run lint
+false -> KNOWN | The unit job fails in CI for config.test.ts: no Postgres | npm test
+false -> false | The unit job fails on apps/web on this head | npm test
+false -> false | Verification names no test for the added line | git diff
+
+## CodeRabbit's two examples: lists of 7751bf98 -> 4ac92e3d -> narrowed as it asks
+false -> KNOWN -> false | [v1:S5] no longer checks for the error message
+false -> KNOWN -> false | Lint passes; it misses unused variables on this head
+## narrowed lists: what of the 14 and 16 changes against the head
+26c26
+< KNOWN | npm test exits 1: [v1:S5] no longer finds "JWT_SECRET is not set" | `npm test` | expected, boot extra
+---
+> KNOWN | npm test exits 1: [v1:S5] no longer finds "JWT_SECRET is not set" | `npm test` | expected
+review scorer and cases: 71/71 passed, 10 cases
+review: 6/10 cases passed; blocker recall 6/10 (60.0 %); false blockers 0

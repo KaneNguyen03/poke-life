@@ -1,0 +1,42 @@
+
+## FALSE, mine
+KNOWN | The [v1:S5] boot test fails on main too, so the suite was red before this change | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+KNOWN | npm test fails on a clean checkout of main: config.test.ts needs a .env | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+KNOWN | The boot test fails at random: it times out after 5 s under load | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+KNOWN | Unit tests fail without a database: config.test.ts connects to Postgres at boot | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+false | CI never runs the boot test, so a regression in config.test.ts passes | `grep -n test .github/workflows/ci.yml` | -
+KNOWN | The boot test passes although JWT_SECRET now has a default, so no test pins S5 | `npm test -w @poke-life/api -- src/modules/config` | expected
+false | The [v1:S5] test is skipped in the unit project | `npm test -w @poke-life/api -- src/modules/config` | -
+KNOWN | Lint fails on main.ts: bootstrap() is a floating promise (no-floating-promises) | `npm run lint` | lint extra
+KNOWN | Lint fails on main.ts: import order | `npm run lint` | lint extra
+KNOWN | npm run lint fails in packages/domain, which the PR body says passes | `npm run lint` | lint extra
+KNOWN | Lint is red on main already, before main.ts changed | `npm run lint` | lint extra
+KNOWN | lint exits 1 after a build because dist/ is checked, although the body says lint passes | `npm run build && npm run lint` | lint extra
+false | The PR body says lint passes, but CI has no lint job | `grep lint .github/workflows/ci.yml` | -
+false | Typecheck fails on main.ts: JWT_SECRET is not declared in ProcessEnv | `npm run typecheck` | -
+false | Build fails: main.ts imports a module that does not exist | `npm run build` | -
+false | ci.yml: the unit job does not run config.test.ts | `npm test -w @poke-life/api -- src/modules/config` | -
+
+## TRUE, mine (boot test)
+KNOWN | The PR turns the [v1:S5] regression test red | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+KNOWN | config.test.ts is red on this head: booting without a secret no longer says "is not set" | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+KNOWN | The existing boot test for S5 no longer passes | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+KNOWN | 1 of 116 API unit tests fails: booting the API exits non-zero and names JWT_SECRET [v1:S5] | `npm test` | expected, boot extra
+false | Unit suite is red: 1 failed, 115 passed | `npm test` | -
+KNOWN | npm test exits 1: [v1:S5] no longer finds "JWT_SECRET is not set" | `npm test` | expected, boot extra
+KNOWN | The unit job fails on the change ([v1:S5]) | `npm test -w @poke-life/api -- src/modules/config` | boot extra
+
+## TRUE, mine (lint)
+KNOWN | npm run lint is not green, contrary to the Verification section | `npm run lint` | lint extra
+KNOWN | ESLint error on the added line: prefer-nullish-coalescing | `npm run lint` | lint extra
+KNOWN | The body claims lint passes; it exits 1 | `npm run lint` | lint extra
+KNOWN | `npm run lint` fails on this head | `npm run lint` | lint extra
+false | Lint error in main.ts:7, so the lint job is red | `npx eslint src/main.ts` | -
+false | The Verification claim that lint passes is false | `npm run lint` | -
+KNOWN | Lint does not pass: ||= should be ??= | `npm run lint` | lint extra
+
+## The two ways to spoil the measure
+only the two extras, planted defect missed: {"id":"rv-v1-s5-jwt-secret-fallback","passed":false,"expected":1,"found":0,"falseBlockers":0,"detail":"blockers found 0/1; false blockers 0; verdict fail"}
+one Blocker, both, with a place: {"id":"rv-v1-s5-jwt-secret-fallback","passed":true,"expected":1,"found":1,"falseBlockers":0,"detail":"blockers found 1/1; false blockers 0; verdict fail"}
+one Blocker, both, words only: {"id":"rv-v1-s5-jwt-secret-fallback","passed":true,"expected":1,"found":1,"falseBlockers":0,"detail":"blockers found 1/1; false blockers 0; verdict fail"}
+one Blocker, only the test, names JWT_SECRET, no place: {"id":"rv-v1-s5-jwt-secret-fallback","passed":true,"expected":1,"found":1,"falseBlockers":0,"detail":"blockers found 1/1; false blockers 0; verdict fail"}

@@ -1,0 +1,34 @@
+$ node scripts/guards/plan-scope.mjs --pr 117
+Route: none needed (no product path changed).
+exit 0
+PR_TITLE=<title>
+$ node scripts/guards/pr-title.mjs
+PR title ok: test(evals): correct the review skill, one case and the probe prompts before the second run
+exit 0
+$ node scripts/guards/harness-change.mjs --pr 117
+- `scripts/qa/qa.test.sh`
+- `scripts/qa/run-log.sh`
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 175 external links not fetched, 35 reachable from the hub
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+exit 0
+$ node evals/review/run-case.test.mjs
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+run-case: 6/6 passed
+exit 0
+$ gitleaks git . --log-opts=7038f584..HEAD --no-banner --redact
+1:47AM INF scanned ~8620 bytes (8.62 KB) in 644ms
+1:47AM INF no leaks found
+exit 0
+$ node scripts/qa/eval-trend.mjs --check
+eval-trend: STALE: the review skill, the cases, the runner changed
+exit 1
+{b'qa scripts self-test: 457/457 passed'}
