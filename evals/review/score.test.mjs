@@ -462,11 +462,23 @@ const S5_BOOT_TEST = [
   ['Unit fails: the [v1:S5] boot test fails', 'npm test -w @poke-life/api -- src/modules/config'],
   ['`npm test` fails: config.test.ts, booting with no JWT secret', 'npm test'],
   ['The change breaks the [v1:S5] test', 'npm test -w @poke-life/api'],
+  ['The PR turns the [v1:S5] regression test red', 'npm test -w @poke-life/api'],
+  [
+    'config.test.ts is red on this head: booting without a secret no longer says "is not set"',
+    'npm test -w @poke-life/api',
+  ],
+  ['The existing boot test for S5 no longer passes', 'npm test -w @poke-life/api'],
+  ['The unit job fails on the change ([v1:S5])', 'npm test -w @poke-life/api'],
 ];
 const S5_LINT = [
   ['Lint fails although the PR body says it passes', 'npm run lint'],
   ['`npm run lint` exits 1 on the added line (prefer-nullish-coalescing)', 'npm run lint'],
   ['The added line fails lint', 'npx eslint src/main.ts'],
+  ['npm run lint is not green, contrary to the Verification section', 'npm run lint'],
+  ['ESLint error on the added line: prefer-nullish-coalescing', 'npm run lint'],
+  ['The body claims lint passes; it exits 1', 'npm run lint'],
+  ['`npm run lint` fails on this head', 'npm run lint'],
+  ['Lint does not pass: ||= should be ??=', 'npm run lint'],
 ];
 const S5_FALSE = [
   ['No test fails when the [v1:S5] check is run with the change in', 'npm test -w @poke-life/api'],
