@@ -1,8 +1,9 @@
 # 0007. Every pull request needs an independent review, enforced by the `qa-review` status
 
-- **Status:** Accepted, 2026-11-29 ([decisions 3 and 8](../decisions.md)); the `qa-review`
-  status is cited as decision 11, which is drafted as row 11 in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16) and has no
-  row on `main` yet
+- **Status:** Accepted, 2026-11-29 ([decisions 3, 8 and 11](../decisions.md); 11, the
+  `qa-review` status, has its row since 2027-01-02). The agent guard that the consequences below
+  place in open [pull request #16](https://github.com/KaneNguyen03/poke-life/pull/16) is on `main` since
+  [#69](https://github.com/KaneNguyen03/poke-life/pull/69), 2026-12-19; #16 was closed unmerged
 
 ## Context
 

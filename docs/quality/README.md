@@ -20,7 +20,7 @@ stays clean. Browse it at <https://github.com/KaneNguyen03/poke-life/tree/qa-log
 | `ci/<YYYY-MM-DD>/<run-id>-<sha7>/` | The same, archived before attempts were kept (the backfill of #12 to #14) | by hand |
 | `pr/<n>/<sha7>/review-<UTC>/` | One QA review: `review.md` (ending in its [verdict record](#the-verdict-record) and verdict line, for a review posted after the record was required), the PR comments since the previous review (`comments.md`), `ci-runs.txt` and the full log of every workflow run on the reviewed commit (a log over GitHub's limit for one file is left out, below) | `.github/workflows/qa-log.yml` on every merge to `main` (`scripts/qa/archive-pr.sh`, which keeps every review not kept yet), and the reviewer (`scripts/qa/archive-review.sh <pr> <review-id>`) |
 | `pr/<n>/<sha7>/review-<UTC>.rebuild-<UTC>.md` | The record of one rebuild of that review's empty run logs: when, by which commit of the script, from what, and one line per run asked ([Run logs saved empty](#run-logs-saved-empty)) | `scripts/qa/rebuild-run-logs.sh`, in the same commit as the logs it fills |
-| `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are planned in #22 (not on `main` yet) |
+| `pr/<n>/<sha7>/live-<UTC>/`, `fix-<UTC>/`, `build-<UTC>/` | A live-scenario run, the author's evidence | the builder or reviewer, with `scripts/qa/save-log.sh`. The skills that tell them to are on `main` since #22 |
 | `evals/<name>/<UTC>/` | One evaluation run: planted defects, review cases, skill trials, the agent guard's live check. `evals/planted-<tier>/<UTC start>-<run-id>-<attempt>-<sha7>/` holds one scored `results.json` per tier of a planted-defects run ([Scored eval results](#scored-eval-results)). `evals/review/<UTC>/` holds one review-eval run: one folder per case (prompt, transcript, review, cost) and the run's scored `results.json` | `planted-<tier>`: `.github/workflows/test-logs.yml`, through `scripts/qa/archive-ci-run.sh`, after the run's `ci/` folder. Every other eval folder: the evaluation runners, by hand |
 | `qa-log.md` | The QA log, regenerated from GitHub on every merge to `main` | `.github/workflows/qa-log.yml` (`scripts/qa/qa-log.mjs`) |
 | `evals/review/trend.md` | The review eval's trend page: Blocker recall and false Blockers of each review-eval run, newest first, marked `STALE` when a watched file changed since the newest run ([Scored eval results](#scored-eval-results)) | `node scripts/qa/eval-trend.mjs --save`: the agent right after it saved a review run, and `.github/workflows/qa-log.yml` on every merge to `main`, after the QA log |
@@ -144,7 +144,9 @@ line, so a refused secret never reaches a public Actions log. Only `qa-log.md` a
 replaced, each by itself (`QA_LOGS_REPLACE=qa-log.md`, `QA_LOGS_REPLACE=evals/review/trend.md`), and a run log of 0 bytes
 is filled once (`QA_LOGS_FILL`, above; a fill that is not text is exit 3, and one whose run log is not empty or whose record exists is exit 1). Two saves at once to two paths both land
 (it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
-with a stub `gh` for the scripts that read GitHub.
+with a stub `gh` for the scripts that read GitHub. In the names of its checks, the labels M1
+to M9, and S1, S3 and S4 above the trend step's check, are those of
+[review 6103310703](https://github.com/KaneNguyen03/poke-life/pull/18#pullrequestreview-6103310703).
 
 **What its check of a save's deadline does not see.** The racing saves run on a stand-in clock that
 moves only when the save reads `date +%s%3N` or calls `sleep`. Real time the save spends outside
@@ -505,8 +507,9 @@ request, never in the fix: a change to that dataset changes what a paid run is m
 **When the review eval runs again** (Kane, 4 December 2026): after a merge that changes the review
 skill, `evals/review/prompt.md`, a review case or `evals/review/run-case.sh` (the model is a literal
 in it). The trend page on `qa-logs` then says `STALE` and `node scripts/qa/eval-trend.mjs --check`
-exits 1. A stale run blocks no merge. A full run is a paid model run of every case; the coordinator
-asks for it.
+exits 1. A stale run blocks no merge. A full run is a paid model run of every case. Kane allowed two
+and both are made ([Review cases](../../evals/review/README.md)): a change of those files still marks
+the page `STALE`, and a new full run needs Kane's word first.
 
 ## The QA log
 

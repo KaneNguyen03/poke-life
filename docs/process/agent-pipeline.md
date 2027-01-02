@@ -210,9 +210,13 @@ Run node scripts/guards/plan-scope.mjs and report the result.
 
 ## The harness pull requests and their landing order
 
-Each does one thing, carries its own verification, and lands in this order. Each adds its own
-workflow file, so none conflicts with product PRs that edit `ci.yml`. The logs PR is the exception:
-it adds report uploads to `ci.yml`, after merging `main`.
+This is the plan of 2026-11-29: each does one thing and carries its own verification. All eight are
+merged, though not in this order: 1 is #15, 2 is #69 (#16 was closed unmerged), 3 is #17, 4 is #18,
+5 is #20, 6 is #21, 7 is #22, and 8 is #70 (the cases, in place of #23, closed unmerged) and #81
+(the runner and the first scored run). Later harness PRs are not listed here; they carry the label
+`harness`. In the plan, each of the eight adds its own workflow file, so none conflicts with product
+PRs that edit `ci.yml`. #22, #70 and #81 added none. The logs PR is the exception: it adds report
+uploads to `ci.yml`, after merging `main`.
 
 1. `docs(process): agent pipeline research, documentation hub and decisions`: this file, `docs/README.md`, `docs/decisions.md`, the link check and its workflow.
 2. `chore(claude): agent guard that refuses merge, deploy, force-push and secret reads`: `.claude/settings.json`, the hook, its self-test and live check, and its workflow. It lets two through, because plan PR 21a's own checks need them: `npx --no-install wrangler deploy --dry-run`, run with no Cloudflare credentials ([#58 re-review N4](https://github.com/KaneNguyen03/poke-life/pull/58#pullrequestreview-6299036847)), and 21a's local rehearsal, `infra/deploy.sh local-<tag>`, run on this host with a throwaway `.env`, a dummy tunnel token and `cloudflared` disabled; nothing in the rehearsal reaches a public address ([#67 third review S1](https://github.com/KaneNguyen03/poke-life/pull/67#pullrequestreview-6410069773)). It refuses every other deploy or publish, among them `wrangler deploy --temporary`, which deploys to a temporary account without credentials ([Wrangler commands](https://developers.cloudflare.com/workers/wrangler/commands/workers/#deploy)); `wrangler dev` in every form, `--tunnel` included, which puts a local server on a public address; and the `cloudflared` binary. No agent runs `wrangler dev` ([#67 re-review S1](https://github.com/KaneNguyen03/poke-life/pull/67#pullrequestreview-6409659078)). It is a seatbelt against a mistake, not a barrier (decision 22): plain patterns, no shell parser; a session that sets out to get around it can, and the barrier is GitHub's branch protection and the `qa-review` status only the coordinator sets. [Its README](../../.claude/hooks/README.md) lists what it refuses, what it lets through and the ways around it.

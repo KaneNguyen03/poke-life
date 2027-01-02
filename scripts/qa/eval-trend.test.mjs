@@ -194,7 +194,7 @@ test('more false Blockers than the run before is a drop too', () => {
 test('STALE names each watched file that changed, and keeps the last figures', () => {
   for (const key of ['skill', 'prompt', 'runner']) {
     const t = trendOf([at('a', REAL)], { ...CURRENT, [key]: '0'.repeat(40) });
-    assert.match(t.page, /^\*\*STALE\*\*: /m);
+    assert.match(t.page, /^\*\*STALE\*\*: .* a new full run needs Kane's word first \(/m);
     assert.equal(t.stale.join(), key);
     assert.equal(rowsIn(t.page), 1);
   }

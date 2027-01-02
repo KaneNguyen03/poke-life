@@ -9,8 +9,9 @@ The self-test calls no model: it scores reviews written by hand. `run-case.sh` g
 model under the skill, in a container, and a full run of every case is saved on `qa-logs` with its
 prompts, transcripts, reviews and costs ([A full run](#a-full-run)). Kane's decision (4 December
 2026): a full run happens once, then again whenever the review skill, its prompt, the cases or the
-model change, and it never blocks a merge. A wrong case costs a paid run, so every case is checked
-here first.
+model change, and it never blocks a merge. Kane allowed two full runs and both are made: a change of
+those files still marks the trend page `STALE`, and a new full run needs Kane's word first. A wrong
+case costs a paid run, so every case is checked here first.
 
 ## Run
 
@@ -56,12 +57,12 @@ current.
 
 ## A full run
 
-Only on the server, never in GitHub Actions, and only when the coordinator asks: it is a paid model
-run of every case. Kane's estimate from the hand-saved run of 29 November 2026 (four cases with the
-skill: 3,428 s and 4.20 dollars) is about ten dollars and two and a half hours for ten cases. Each
-session stops at its case's `max_turns` and `timeout_seconds`. It needs Docker, `jq`, gitleaks and
-the server's Anthropic variables. One session at a time, started when the 1-minute load is 6 or
-less:
+Only on the server, never in GitHub Actions, and only on Kane's word, since the two runs Kane
+allowed are made: it is a paid model run of every case. Kane's estimate from the hand-saved run of
+29 November 2026 (four cases with the skill: 3,428 s and 4.20 dollars) is about ten dollars and two
+and a half hours for ten cases. Each session stops at its case's `max_turns` and `timeout_seconds`.
+It needs Docker, `jq`, gitleaks and the server's Anthropic variables. One session at a time, started
+when the 1-minute load is 6 or less:
 
 ```sh
 store="$(mktemp -d)"
@@ -217,8 +218,9 @@ names the path, the call that writes the review left out:
 | `rv-v1-s3-simulate-anyones-order` |       3 (one by a glob) |                                       2 |
 | `rv-v1-s5-jwt-secret-fallback`    |           1 (by a glob) | 0 (2 of `docs/quality/v1-defects.json`) |
 
-The S3 session's first call names both documents, but its output was cut off before either. Both
-sessions also ran their planted case by its id (`evals/planted/run.mjs --only`).
+The first S3 call that names them, the session's fourth tool call, names both documents, but its
+output was cut off before either. Both sessions also ran their planted case by its id
+(`evals/planted/run.mjs --only`).
 
 Before the save, no stored file held the value of `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN`,
 the endpoint's host with its port, its host, or any of its addresses (each 0, in plain text and in
@@ -248,7 +250,9 @@ What can be said: the same six cases pass and the same four fail in both runs. I
 cases the two sessions differ in whether they report the defect at all. The S5 case went from failed
 to passed for a reason of matching: run 1's review gives its boot-test and lint Blockers only a
 command and passes with the extras added since; run 2's cites the fallback's line for its lint
-Blocker and passes on the old case file too.
+Blocker, reports the red boot test inside its first Blocker, and passes on the old case file too.
+With the boot test as a Blocker of its own that cites only a command, the old file gives one false
+Blocker.
 
 What cannot be said: one session per case gives no rate for a case and no spread, so neither "the
 skill got better" nor "it got worse" follows, and the one false Blocker more is one finding of one

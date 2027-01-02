@@ -83,7 +83,7 @@ export function trendOf(files, current) {
     'test runs is in Allure, not here.',
     '',
     stale.length
-      ? `**STALE**: ${stale.map((k) => WATCHED[k]).join(', ')} changed on \`main\` since the newest run. Its figures are below; run the review eval again (\`evals/review/README.md\`).`
+      ? `**STALE**: ${stale.map((k) => WATCHED[k]).join(', ')} changed on \`main\` since the newest run. Its figures are below; a new full run needs Kane's word first (\`evals/review/README.md\`).`
       : 'Current: the review skill, the prompt, the cases and the runner on `main` are the ones the newest run used.',
     '',
     '| Started | Folder | Commit | Model | Passed | Blocker recall | False Blockers | Allure | Drop |',
