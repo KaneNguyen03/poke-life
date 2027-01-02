@@ -505,8 +505,9 @@ request, never in the fix: a change to that dataset changes what a paid run is m
 **When the review eval runs again** (Kane, 4 December 2026): after a merge that changes the review
 skill, `evals/review/prompt.md`, a review case or `evals/review/run-case.sh` (the model is a literal
 in it). The trend page on `qa-logs` then says `STALE` and `node scripts/qa/eval-trend.mjs --check`
-exits 1. A stale run blocks no merge. A full run is a paid model run of every case; the coordinator
-asks for it.
+exits 1. A stale run blocks no merge. A full run is a paid model run of every case. Kane allowed two
+and both are made ([Review cases](../../evals/review/README.md)): a change of those files still marks
+the page `STALE`, and a new full run needs Kane's word first.
 
 ## The QA log
 
