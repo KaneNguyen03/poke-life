@@ -364,7 +364,6 @@ merge is left out. "On main" is as of `fb72dab`; #54 changed no product code sin
 | Debt | Where | Cost | Recorded | On main |
 | --- | --- | --- | --- | --- |
 | The agent pipeline says CI keeps traces and videos of passing e2e tests; it keeps none | `docs/process/agent-pipeline.md` | A reviewer looks for evidence that does not exist | [#47 QA N7](https://github.com/KaneNguyen03/poke-life/pull/47#pullrequestreview-6192778225) | Yes |
-| Skills, the quality README and the QA log script cite "decision 11" (the `qa-review` status), which has no row in the decisions log; it and decision 12 (the protection of `qa-logs`) were drafted in pull request #16, closed unmerged | `.claude/skills/*`, `docs/quality/README.md`, `scripts/qa/qa-log.mjs`, `docs/decisions.md` | A reader of `main` cannot find the rule's source | [#55 QA N4](https://github.com/KaneNguyen03/poke-life/pull/55#pullrequestreview-6284644280) | Yes |
 | The defect register names the e2e spec as C2's proof; the proof is the `[v1:C2]` unit test | `docs/quality/v1-defects.json` | The register points at the wrong guard | [#47 Tradeoffs](https://github.com/KaneNguyen03/poke-life/pull/47) | Yes |
 | A heading and a link in the quality README name the private development host | `docs/quality/README.md` | Privacy hygiene; nothing new disclosed | [#48 QA N3](https://github.com/KaneNguyen03/poke-life/pull/48#pullrequestreview-6200425071) | Yes |
 
@@ -372,6 +371,10 @@ Closed since their reviews: `e2e` became a required check after #47; the preview
 WebSockets, the conflict refetch has an e2e test (#52); the in-flight checkout has its e2e test
 (#50); #51 replaced the Allure self-test's `date` call, though the flake's cause was never
 reproduced (the row above); the agent guard and its `agent-guard` workflow are on `main` since #69,
-in place of #16. Not debt: CodeRabbit's note on #50 that a 409 followed by a still-cancellable
-refetch hides Cancel cannot happen, as [#52 QA
-N6](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) showed.
+in place of #16; decision 11, which the skills cite, has its row in the decisions log since 2
+January 2027
+([#55 QA N4](https://github.com/KaneNguyen03/poke-life/pull/55#pullrequestreview-6284644280)), and
+12, the protection of `qa-logs`, gets none: it was the coordinator's own act of 29 November 2026,
+not a decision of Kane's, drafted as a row in #16, which was closed unmerged. Not debt: CodeRabbit's
+note on #50 that a 409 followed by a still-cancellable refetch hides Cancel cannot happen, as
+[#52 QA N6](https://github.com/KaneNguyen03/poke-life/pull/52#pullrequestreview-6226533495) showed.
