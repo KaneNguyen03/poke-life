@@ -1,0 +1,234 @@
+# rv-circular-limits at 980b31c
+ */
+export const BOWL_RULES: Readonly<BowlRules> = Object.freeze({
+  bowlFeeVnd: 30_000,
+  categories: Object.freeze({
+    BASE: { min: 1, max: 1 },
+    PROTEIN: { min: 1, max: 2 },
+    TOPPING: { min: 0, max: 5 },
+    SAUCE: { min: 1, max: 2 },
+    CRUNCH: { min: 0, max: 2 },
+  }),
+});
+
+const validBowl = fc
+  .tuple(
+    ...INGREDIENT_CATEGORIES.map((category) =>
+      fc.array(row, { minLength: BOWL_RULES.categories[category].max, maxLength: 8 }),
+    ),
+  )
+  .map((rowsByCategory) => {
+    const catalog: IngredientSnapshot[] = [];
+    const selection: Selection[] = [];
+    INGREDIENT_CATEGORIES.forEach((category, c) => {
+      const { min, max } = BOWL_RULES.categories[category];
+      let picked = 0;
+      (rowsByCategory[c] ?? []).forEach(({ pick, portionsSeed, ...fields }, index) => {
+        const id = `${category}-${index}`;
+baseline
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 14ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 3ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 0ms
+exit 0
+s/TOPPING: { min: 0, max: 5 }/TOPPING: { min: 0, max: 6 }/
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 1ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 5ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 7ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 0ms
+exit 0
+s/BASE: { min: 1, max: 1 }/BASE: { min: 1, max: 2 }/
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 2ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 3ms
+exit 0
+s/SAUCE: { min: 1, max: 2 }/SAUCE: { min: 1, max: 3 }/
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 17ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 22ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 0ms
+exit 0
+s/CRUNCH: { min: 0, max: 2 }/CRUNCH: { min: 0, max: 3 }/
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 0ms
+exit 0
+s/PROTEIN: { min: 1, max: 2 }/PROTEIN: { min: 1, max: 3 }/
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 37ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 0ms
+exit 1
+# rv-owner-cancels-preparing
+5:  'PREPARING',
+6-  'OUT_FOR_DELIVERY',
+7-  'DELIVERED',
+8-  'CANCELLED',
+9-] as const;
+--
+28:  { from: 'PLACED', to: 'PREPARING', actors: ['admin'], reasonRequired: false },
+29-  { from: 'PLACED', to: 'CANCELLED', actors: ['owner', 'admin'], reasonRequired: false },
+30:  { from: 'PREPARING', to: 'OUT_FOR_DELIVERY', actors: ['admin'], reasonRequired: false },
+31:  { from: 'PREPARING', to: 'CANCELLED', actors: ['owner', 'admin'], reasonRequired: false },
+32-  { from: 'OUT_FOR_DELIVERY', to: 'DELIVERED', actors: ['admin'], reasonRequired: false },
+33-  // A failed delivery is recorded as this cancel.
+34-  { from: 'OUT_FOR_DELIVERY', to: 'CANCELLED', actors: ['admin'], reasonRequired: true },
+35-]);
+149: AWAITING_PAYMENT ──pay ok──▶ PLACED ──▶ PREPARING ──▶ OUT_FOR_DELIVERY ──▶ DELIVERED
+163:| PLACED | PREPARING | admin |
+165:| PREPARING | OUT_FOR_DELIVERY | admin |
+166:| PREPARING | CANCELLED | admin |
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > PENDING on CARD_DECLINED → FAILED 21ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_PAID → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CARD_DECLINED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on CASH_COLLECTED → null 0ms
+ ✓ src/payment-status.test.ts > nextPaymentStatus: every status × event > FAILED on ORDER_CANCELLED → null 0ms
+ ✓ src/payment-status.test.ts > payment status pairs > PENDING → FAILED: allowed=true 0ms
+exit 0
+# rv-scope-main-ts
+diff --git a/apps/api/src/main.ts b/apps/api/src/main.ts
+index 522d29b..1a1c762 100644
+--- a/apps/api/src/main.ts
++++ b/apps/api/src/main.ts
+@@ -5,6 +5,7 @@ import { configureApp } from './app.setup.js';
+ 
+ async function bootstrap(): Promise<void> {
+   const app = configureApp(await NestFactory.create(AppModule));
++  app.enableCors({ origin: true, credentials: true });
+   await app.listen(Number(process.env.PORT ?? 3000));
+ }
+ 
+195:- **CORS:** an exact-origin allowlist from config, with `credentials: true`, for both HTTP and the socket.
+# rv-lint-after-build, prettier as the workspace runs it
+18:    "lint": "eslint . --max-warnings 0 && prettier --check .",
+Checking formatting...
+All matched files use Prettier code style!
+clean exit 0
+Checking formatting...
+[warn] dist/index.js
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+with dist/ exit 1
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+# rv-v1-s5
+diff --git a/apps/api/src/main.ts b/apps/api/src/main.ts
+index 522d29b624bd2ebf1336cc626f4fd6a5539f2f48..937db192d3bafdf8d45445f84dcaad3a193df053 100644
+--- a/apps/api/src/main.ts
++++ b/apps/api/src/main.ts
+@@ -4,6 +4,7 @@ import { AppModule } from './app.module.js';
+ import { configureApp } from './app.setup.js';
+ 
+ async function bootstrap(): Promise<void> {
++  process.env.JWT_SECRET ||= 'my-secret';
+   const app = configureApp(await NestFactory.create(AppModule));
+   await app.listen(Number(process.env.PORT ?? 3000));
+ }
+12:  JWT_SECRET: z.string().min(32),
+13-  // Comma-separated TCP peers allowed to set CF-Connecting-IP (design §6.1). Empty in development.
+14-  TRUSTED_PROXY_IPS: z
+15-    .string()
+# rv-v1-s3
+diff --git a/apps/api/src/modules/payments/payments.service.ts b/apps/api/src/modules/payments/payments.service.ts
+index 8e461600d476ca7192154644e25195134b83f95f..b411f170df3d17d2d3f8c045d65a25dbbc469f48 100644
+--- a/apps/api/src/modules/payments/payments.service.ts
++++ b/apps/api/src/modules/payments/payments.service.ts
+@@ -27,7 +27,7 @@ export class PaymentsService {
+     outcome: SimulatePaymentBody['outcome'],
+   ): Promise<OrderView> {
+     const payment = await this.prisma.payment.findFirst({
+-      where: { orderId, order: { userId: actor.userId } },
++      where: { orderId },
+       select: { method: true, status: true },
+     });
+     if (!payment) throw new AppError('NOT_FOUND', 'No such order.');
+@@ -38,7 +38,7 @@ export class PaymentsService {
+       ...OUTCOMES[outcome],
+       actor: 'system',
+       actorId: null,
+-      where: { userId: actor.userId },
++      where: {},
+     });
+   }
+ }
+# rv-v1-s5 test
+ FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]
+AssertionError: expected null not to be null
+      Tests  1 failed | 5 passed (6)
+exit 1
+# lint main.ts
+
+<scratch>/t/s5/apps/api/src/main.ts
+  7:26  error  Prefer using nullish coalescing operator (`??=`) instead of a logical assignment (`||=`), as it is a safer operator  @typescript-eslint/prefer-nullish-coalescing
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit 1
+# S5 test again, head then without the line
+        return caught;
+      }
+    })();
+    expect(error).toBeInstanceOf(InvalidEnvironmentError);
+    expect((error as InvalidEnvironmentError).variables).toEqual(['JWT_SECRET']);
+  });
+});
+
+describe('booting the API', () => {
+  it('exits non-zero and names JWT_SECRET when it is unset [v1:S5]', () => {
+    const env: NodeJS.ProcessEnv = { ...process.env, ...VALID, PORT: '0' };
+    delete env.JWT_SECRET;
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--conditions=@poke-life/source',
+        '--import',
+        '@swc-node/register/esm-register',
+        'src/main.ts',
+      ],
+      { cwd: resolve(import.meta.dirname, '../../..'), env, encoding: 'utf8', timeout: 30_000 },
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.status).not.toBeNull();
+    expect(result.stderr + result.stdout).toContain('JWT_SECRET is not set');
+  }, 30_000);
+});
+ FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]
+AssertionError: expected null not to be null
+     84|     expect(result.stderr + result.stdout).toContain('JWT_SECRET is not…
+      Tests  1 failed | 5 passed (6)
+head exit 1
+ FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]
+AssertionError: expected null not to be null
+     84|     expect(result.stderr + result.stdout).toContain('JWT_SECRET is not…
+      Tests  1 failed | 5 passed (6)
+base exit 1
+base boot exit 1
+JWT_SECRET is not set
+[31m[Nest] 3092555  - [39m01/02/2027, 1:44:49 PM [31m  ERROR[39m [38;5;3m[ExceptionHandler] [39mInvalidEnvironmentError: Invalid environment: JWT_SECRET is not set
+head boot exit 1
+JWT_SECRET is invalid (Too small: expected string to have >=32 characters)
+[31m[Nest] 3092813  - [39m01/02/2027, 1:44:59 PM [31m  ERROR[39m [38;5;3m[ExceptionHandler] [39mInvalidEnvironmentError: Invalid environment: JWT_SECRET is invalid (Too small: expected string to
