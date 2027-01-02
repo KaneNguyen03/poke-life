@@ -1,0 +1,23 @@
+$ grep NOFLUSH /etc/default/netfilter-persistent
+# IPTABLES_RESTORE_NOFLUSH=yes
+# IP6TABLES_RESTORE_NOFLUSH=yes
+IPTABLES_RESTORE_NOFLUSH=yes
+IP6TABLES_RESTORE_NOFLUSH=yes
+$ grep -n noflush plugins.d/15-ip4tables
+24:    if [ "${IPTABLES_RESTORE_NOFLUSH}x" = "yesx" ]; then
+25:        NOFLUSH='--noflush'
+27:        NOFLUSH=''
+37:        if ! iptables-restore --test $NOFLUSH < /etc/iptables/rules.v4 ; then
+43:    iptables-restore $NOFLUSH < /etc/iptables/rules.v4
+$ grep -cE DOCKER /etc/iptables/rules.v4
+0
+$ man iptables-restore
+       -n, --noflush
+              Don't flush the previous contents of the table.  If  not  speci‐
+              fied,  both commands flush (delete) all previous contents of the
+              respective table.
+
+$ docker info LiveRestoreEnabled
+false
+$ grep restart: infra/compose.dev.yml
+0

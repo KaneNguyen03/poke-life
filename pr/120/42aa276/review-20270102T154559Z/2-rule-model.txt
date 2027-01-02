@@ -1,0 +1,21 @@
+namespace: unshare -Urn refused by the kernel (uid_map: Operation not permitted); a stand-in chain instead
+-- chain missing: start
+exit 0
+-d 169.254.169.254/32 -p tcp --dport 80 -j REJECT
+-- start again
+exit 0
+-d 169.254.169.254/32 -p tcp --dport 80 -j REJECT
+-- stop, with another rule present
+exit 0
+-d 192.0.2.1 -j DROP
+-- stop again
+iptables: Bad rule
+exit 1
+-d 192.0.2.1 -j DROP
+-- chain gone: stop
+iptables: Bad rule
+exit 1
+-- chain gone: start
+exit 0
+-d 169.254.169.254/32 -p tcp --dport 80 -j REJECT
+verify 0
