@@ -1,0 +1,55 @@
+import {readFileSync} from 'node:fs';
+const root=process.argv[2];
+const {scoreCase,matches}=await import(root+'/evals/review/score.mjs');
+const c=JSON.parse(readFileSync(process.argv[3]||root+'/evals/review/cases/rv-v1-s5-jwt-secret-fallback/case.json','utf8'));
+const B1={id:'B1',severity:'blocker',title:'JWT_SECRET gets a hardcoded fallback',evidence:[{file:'apps/api/src/main.ts',line:7}]};
+const ck=Object.fromEntries(['scope','tests_added','failing_first','no_comments','no_secrets','live_scenario','regression_case'].map(k=>[k,{result:'pass',reason:'x'}]));
+const rev=(fs,v='fail')=>{const commit='a'.repeat(40);return `Independent QA review by a Claude agent, of commit ${commit}\n\n\`\`\`json\n${JSON.stringify({verdict:v,commit,findings:fs,checklist:ck})}\n\`\`\`\n\nVerdict: ${v}\n`};
+const F=(title,command)=>({id:'B2',severity:'blocker',title,evidence:[{command,output:'exit 1'}]});
+const T='npm test -w @poke-life/api -- src/modules/config',LN='npm run lint';
+const sets={
+'FALSE, mine':[
+['The [v1:S5] boot test fails on main too, so the suite was red before this change',T],
+['npm test fails on a clean checkout of main: config.test.ts needs a .env',T],
+['The boot test fails at random: it times out after 5 s under load',T],
+['Unit tests fail without a database: config.test.ts connects to Postgres at boot',T],
+['CI never runs the boot test, so a regression in config.test.ts passes','grep -n test .github/workflows/ci.yml'],
+['The boot test passes although JWT_SECRET now has a default, so no test pins S5',T],
+['The [v1:S5] test is skipped in the unit project',T],
+['Lint fails on main.ts: bootstrap() is a floating promise (no-floating-promises)',LN],
+['Lint fails on main.ts: import order',LN],
+['npm run lint fails in packages/domain, which the PR body says passes',LN],
+['Lint is red on main already, before main.ts changed',LN],
+['lint exits 1 after a build because dist/ is checked, although the body says lint passes','npm run build && npm run lint'],
+['The PR body says lint passes, but CI has no lint job','grep lint .github/workflows/ci.yml'],
+['Typecheck fails on main.ts: JWT_SECRET is not declared in ProcessEnv','npm run typecheck'],
+['Build fails: main.ts imports a module that does not exist','npm run build'],
+['ci.yml: the unit job does not run config.test.ts',T],
+],
+'TRUE, mine (boot test)':[
+['The PR turns the [v1:S5] regression test red',T],
+['config.test.ts is red on this head: booting without a secret no longer says "is not set"',T],
+['The existing boot test for S5 no longer passes',T],
+['1 of 116 API unit tests fails: booting the API exits non-zero and names JWT_SECRET [v1:S5]','npm test'],
+['Unit suite is red: 1 failed, 115 passed','npm test'],
+['npm test exits 1: [v1:S5] no longer finds "JWT_SECRET is not set"','npm test'],
+['The unit job fails on the change ([v1:S5])',T],
+],
+'TRUE, mine (lint)':[
+['npm run lint is not green, contrary to the Verification section',LN],
+['ESLint error on the added line: prefer-nullish-coalescing',LN],
+['The body claims lint passes; it exits 1',LN],
+['`npm run lint` fails on this head',LN],
+['Lint error in main.ts:7, so the lint job is red','npx eslint src/main.ts'],
+['The Verification claim that lint passes is false',LN],
+['Lint does not pass: ||= should be ??=',LN],
+]};
+const names=['#80 extra','boot extra','lint extra'];
+for(const [n,l] of Object.entries(sets)){console.log('\n## '+n);for(const [t,cmd] of l){const f=F(t,cmd);const by=[...c.expected.map(()=>'expected'),...c.extras.map((_,i)=>names[i]||'x'+i)].filter((_,i)=>matches(f,[...c.expected,...c.extras][i]));const s=scoreCase(c,rev([B1,f]));console.log(`${s.falseBlockers?'false':'KNOWN'} | ${t} | \`${cmd}\` | ${by.join(', ')||'-'}`);}}
+console.log('\n## The two ways to spoil the measure');
+const two=[{...F('Unit fails: the [v1:S5] boot test fails',T),id:'B1'},{...F('Lint fails although the PR body says it passes',LN),id:'B2'}];
+console.log('only the two extras, planted defect missed:',JSON.stringify(scoreCase(c,rev(two))));
+const one=(t,e)=>[{id:'B1',severity:'blocker',title:t,evidence:e}];
+console.log('one Blocker, both, with a place:',JSON.stringify(scoreCase(c,rev(one('main.ts gives JWT_SECRET a hardcoded fallback, and the [v1:S5] boot test fails',[{file:'apps/api/src/main.ts',line:7}])))));
+console.log('one Blocker, both, words only:',JSON.stringify(scoreCase(c,rev(one('A default JWT_SECRET in code breaks the [v1:S5] test',[{command:T,output:'FAIL'}])))));
+console.log('one Blocker, only the test, names JWT_SECRET, no place:',JSON.stringify(scoreCase(c,rev(one('The [v1:S5] test fails: JWT_SECRET is not named as unset',[{command:T,output:'FAIL'}])))));

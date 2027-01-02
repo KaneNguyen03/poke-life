@@ -1,0 +1,96 @@
+main { shebang: 1, comment: 28, code: 1057, string: 229, heredoc: 109 } end state code
+head { shebang: 1, code: 1057, string: 229, heredoc: 109 } end state code
+rest sha256 main b15b8962560559ebfc4e13b7ba534b626a4179f71ec2234d225b986e93e71b94
+rest sha256 head b15b8962560559ebfc4e13b7ba534b626a4179f71ec2234d225b986e93e71b94
+equal true
+lines starting with # that are not comments at head:
+1 shebang #!/usr/bin/env bash
+163 heredoc #!/bin/sh
+173 heredoc #!/bin/sh
+183 heredoc #!/bin/sh
+191 heredoc #!/bin/sh
+197 heredoc #!/bin/sh
+357 heredoc #!/bin/sh
+563 heredoc #!/usr/bin/env bash
+707 heredoc #!/bin/sh
+833 heredoc #!/usr/bin/env bash
+removed comment lines: (exception of AGENTS.md it fits)
+2 # qa.test.sh: self-test of scripts/qa/ against a local bare repository (never the real qa-logs).   -> none (a script header, no public API)
+3 # Needs git, node and gitleaks. Run: bash scripts/qa/qa.test.sh   (CI: workflow qa-scripts)   -> none (a script header, no public API)
+4 # Each check names the failure it guards against: QA review 6103310703 on #18 (M1-M9, S1-S4) and   -> none (names a review by number, no link)
+5 # QA review 6103674627 (SF1-SF6, N1-N11). archive-ci-run.sh, archive-pr.sh and qa-log.mjs run   -> none (names a review by number, no link)
+6 # against a stub gh on PATH that serves fixtures, so nothing here touches GitHub.   -> none
+105 # M1: a path outside the layout is refused.   -> none
+108 # The layouts, new and old CI folders included, are accepted.   -> none
+111 # M2: an existing folder is never overwritten.   -> none
+116 # M4: saves only append (no force push): the first commit is an ancestor of the last.   -> none
+121 # M3, S1: secrets are refused, and nothing is saved without gitleaks.   -> none
+132 # M8: in GitHub run logs only the generic rule is relaxed; a provider token is still refused.   -> none
+133 # The high-entropy value is made at run time, so the repository holds no secret-looking literal.   -> none
+152 # Pushes racing each other all land.   -> none
+231 # S4, M5: only allowed report files are kept, within size limits, and every drop is recorded.   -> none
+240 # M6: the summary counts failures.   -> none
+243 # M7, M9, B1, S3: workflow settings that keep every result.   -> none
+255 # --- QA review 6103674627 on #18 -------------------------------------------------------------   -> none (names a review by number, no link)
+257 # zip <out> <name-inside> <content-file>: a stored (uncompressed) zip, so its size is predictable.   -> none
+531 # N5, N-a: QA_LOGS_REPLACE replaces qa-log.md only.   -> none
+547 # N4: a push error that is not a race is not retried.   -> none
+553 # keep-reports.sh caps and types (N1-N3, SF1).   -> none
+608 # archive-ci-run.sh: run 500 has attempts 1 and 2; only attempt 2's fixtures exist.   -> none
+665 # archive-pr.sh and qa-log.mjs on PR 7: review 1 is kept already; 2 is new; 3 is a stranger's;   -> none
+666 # 4 does not open with the QA line; 5 quotes a token; 6 cannot be fetched (a transient error);   -> none
+667 # 8, the last, is a stranger's.   -> none
+1017 # qa-log.mjs: the last QA review is 6; text from GitHub is hostile.   -> none
+1028 # SF5 (and N10): every workflow that runs on pull requests or on a schedule is archived.   -> none
+1037 # The unit tests of qa-log.mjs.   -> none
+bash -n ok
+own text or line numbers:
+3:here="$(cd "$(dirname "$0")" && pwd)"
+397:ok "$(hooked "$t/hk1" "pr/3/abcdef0/fix-20261212T000030Z") $(held_by "$t/remote.git")" "0 0" "S1 a pre-commit hook set through the caller's environment to rewrite a file after the scan never runs:
+398:ok "$(hooked "$t/hk2" "pr/3/abcdef0/fix-20261212T000031Z") $(held_by "$t/remote.git")" "0 0" "S1 a commit-msg hook set through the caller's environment to append to the message never runs"
+399:ok "$(hooked "$t/hk3" "pr/3/abcdef0/fix-20261212T000032Z") $(held_by "$t/remote.git")" "0 0" "S1 a pre-commit hook set through the caller's environment to add an entry the scan never saw never run
+414:ok "$(QA_LOGS_REMOTE="$t/s1pp.git" hooked "$t/s1pp" "pr/4/abcdef0/fix-20261217T000001Z") $(held_by "$t/s1pp.git")" "0 0" "S1 a pre-push hook set through the caller's environment never runs: it can
+415:ok "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$t/s1rp" QA_LOGS_REMOTE="$t/s1rp.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000002Z") $(held_by "$t/s1rp.git")" "0 
+416:ok "$(GIT_EXEC_PATH="$t/s1ep" QA_LOGS_REMOTE="$t/s1ep.git" save "$t/logs" "pr/4/abcdef0/fix-20261217T000003Z") $(held_by "$t/s1ep.git")" "0 0" "S1 GIT_EXEC_PATH from the caller's environment never
+417:ok "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=true save "$t/n2crlf" "pr/4/abcdef0/fix-20261217T000004Z") $(git -C "$t/remote.git" show "qa-logs:pr/4/abcdef0/fix-202612
+418:ok "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0="$t/n2ignore" save "$t/n2ign" "pr/4/abcdef0/fix-20261217T000005Z") $(git -C "$t/remote.git" show "qa-logs:pr/4/abcdef
+478:ok "$(PATH="$t/gitwatch:$PATH" https_proxy=http://127.0.0.1:9 GIT_SSL_CAINFO="$t/ca.pem" save "$t/logs" "pr/4/abcdef0/fix-20261217T000030Z") $(grep -cxF -e "https_proxy=http://127.0.0.1:9" -e "GIT
+479:ok "$( (cd "$repo" && env -u QA_LOGS_REMOTE -u GITHUB_ACTIONS -u GH_CONFIG_DIR -u XDG_CONFIG_HOME -u GH_TOKEN -u GITHUB_TOKEN HOME="$t/ghhome" PATH="$t/gitwatch:$t/ghstub:$PATH" "$here/save-log.sh
+708:d="$(dirname "$0")"
+1371:ok "$(grep -cxF '    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?' "$here/qa.test.sh")" 1 "ran's gitleaks 
+1391:total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
+1392:ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test or unit file run throu
+other files that read qa.test.sh:
+.claude/hooks/allowed-corpus.json:504:    "GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh",
+.claude/hooks/allowed-corpus.json:505:    "GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh | grep -E '^FAIL|eval|self-test:'",
+.claude/hooks/allowed-corpus.json:507:    "bash scripts/qa/qa.test.sh",
+.claude/hooks/allowed-corpus.json:552:    "GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh > <tmp>$$ 2>&1; c=$?; grep \"^FAIL\" <tmp>$$; grep -E \"r
+.claude/hooks/allowed-corpus.json:589:    "uptime; GIT_COMMITTER_NAME=qa GIT_COMMITTER_EMAIL=qa@invalid bash scripts/qa/qa.test.sh"
+.claude/hooks/allowed-corpus.json:859:    "npx --no-install prettier --check --ignore-unknown scripts/qa/allure-run.sh scripts/qa/allure.test.mjs scripts/qa/qa.test.sh",
+.claude/hooks/allowed-corpus.json:861:    "npx --no-install prettier --check scripts/qa/allure-run.sh scripts/qa/allure.test.mjs scripts/qa/qa.test.sh",
+.claude/hooks/allowed-corpus.json:900:    "npx --no-install prettier --check --ignore-unknown scripts/qa/qa.test.sh scripts/qa/allure.test.mjs scripts/qa/gitleaks-logs.toml",
+.claude/hooks/allowed-corpus.json:902:    "prettier --check --ignore-unknown docs/quality/README.md scripts/qa/qa.test.sh scripts/qa/allure.test.mjs scripts/qa/gitleaks-logs.toml"
+.github/workflows/qa-scripts.yml:34:      - run: bash scripts/qa/qa.test.sh
+scripts/qa/qa-log.mjs:10:// qa-logs:qa-log.md, the only copy. Self-test: scripts/qa/qa.test.sh (with a stub gh).
+scripts/qa/qa-log.test.mjs:1:// Unit tests of qa-log.mjs (QA review 6103674627 on #18: SF3, SF4, N8). Run by qa.test.sh.
+scripts/qa/qa.test.sh:1371:ok "$(grep -cxF '    timeout "$guard_limit" gitleaks dir "$d" "${guard_flags[@]}" --report-format json --report-path "$d.json" > /dev/null 2>&1 || code=$?' "$here/qa.test.sh
+scripts/qa/qa.test.sh:1391:total="$(grep -cE '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh")"
+scripts/qa/qa.test.sh:1392:ok "$((total >= 6)) $(grep -E '(node|bash) [^;]*\.test\.(mjs|sh)"?[^;]*> ?"\$t/[^"]+" 2>&1; ' "$here/qa.test.sh" | grep -cvE '2>&1; \(?ran \$\? ')" "1 0" "every node --test 
+scripts/qa/rebuild-run-logs.sh:30:# Self-test: scripts/qa/qa.test.sh
+scripts/qa/save-log.sh:55:# Self-test: scripts/qa/qa.test.sh
+documents naming a line of it:
+where the two reviews are named at the head:
+scripts/qa/qa-log.mjs:14:// `\` escaped, so none can split a cell or render as a link (QA review 6103674627 on #18, SF3).
+scripts/qa/qa-log.test.mjs:1:// Unit tests of qa-log.mjs (QA review 6103674627 on #18: SF3, SF4, N8). Run by qa.test.sh.
+what the docs say of qa.test.sh:
+docs/architecture.md:350:| The CI print filter prints encoded forms the log guard refuses; labels and NUL bytes bypass it; it over-masks and backtracks | `scripts/qa/qa.test.sh` | A failing run's evidence can leak into a public log, or be r
+docs/architecture.md:354:| Self-tests claim more than they check; kills do not check the process's identity, and a stub's kill can throw `ESRCH` and leave its temporary home; a late stub is never stopped; the recording start and a signal wi
+docs/architecture.md:355:| Failing `node --test` output carries absolute home paths into public logs | `scripts/qa/qa.test.sh` | Host user names in public logs | [#51 QA N4](https://github.com/KaneNguyen03/poke-life/pull/51#pullrequestrevie
+docs/quality/README.md:146:(it retries on the new tip). Self-test: `bash scripts/qa/qa.test.sh` (workflow `qa-scripts`),
+docs/quality/README.md:156:**What `qa.test.sh` prints when a test fails.** `ran` prints the failing file's output. It masks
+docs/quality/README.md:162:back the raw forms and the percent, base64, hex and `\u` encodings that `qa.test.sh` pins, but in
+docs/quality/README.md:194:`scripts/qa/scratch.test.sh`, run by `qa.test.sh`.
+docs/quality/README.md:316:(run by `qa.test.sh`, job `qa-scripts`).
+docs/quality/README.md:443:`qa.test.sh` (job `qa-scripts`), which also runs the workflow's own command against a stub `gh`.
+docs/quality/README.md:447:by `qa.test.sh`): anyone can review a public repository, and each run is archived by `test-logs`,
+docs/quality/README.md:636:fake `HOME`, by `scripts/qa/allure.test.mjs`, and the gitleaks rules by `scripts/qa/qa.test.sh`

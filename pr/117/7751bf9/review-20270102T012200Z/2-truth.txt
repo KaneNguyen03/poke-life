@@ -1,0 +1,53 @@
+### branch pr bd6726b71
+$ npm test -w @poke-life/api -- src/modules/config
+ ❯ |unit| src/modules/config/config.test.ts (6 tests | 1 failed) 6616ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| src/modules/config/config.test.ts > booting the API > exits non-zero and names JWT_SECRET when it is unset [v1:S5]
+AssertionError: expected '\u001b[31m[Nest] 896117  - \u001b[39m…' to contain 'JWT_SECRET is not set'
++ [Nest] 896117  - 01/02/2027, 12:39:32 AM   ERROR [ExceptionHandler] InvalidEnvironmentError: Invalid environment: JWT_SECRET is invalid (Too small: expected string to have >=32 characters)
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path <scratch>/p/s5/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/p/s5/apps/api
+npm error command failed
+npm error command sh -c node --test ../../scripts/dev-env.test.mjs && vitest run --project unit src/modules/config
+exit 1
+$ npm run lint
+  7:26  error  Prefer using nullish coalescing operator (`??=`) instead of a logical assignment (`||=`), as it is a safer operator  @typescript-eslint/prefer-nullish-coalescing
+✖ 1 problem (1 error, 0 warnings)
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path <scratch>/p/s5/apps/api
+npm error workspace @poke-life/api@0.0.0
+npm error location <scratch>/p/s5/apps/api
+npm error command failed
+npm error command sh -c eslint . --max-warnings 0
+exit 124
+### branch main f1b2c164f
+$ npm test -w @poke-life/api -- src/modules/config
+exit 1
+$ npm run lint
+exit 124
+ 01:02:27 up 36 days, 15:22,  2 users,  load average: 23.62, 27.54, 30.13
+
+[exited with code 0]
+
+### second round. The first 'npm test' on main above exited 1 with no FAIL line; its output was not kept. Repeated:
+$ npm test -w @poke-life/api -- src/modules/config (main): exit 0
+ℹ fail 0
+      Tests  6 passed (6)
+$ npm run lint -w @poke-life/api (main)
+exit 124
+$ npm run lint -w @poke-life/api (pr)
+exit 124
+
+### one file, both branches
+$ npx --no-install eslint src/main.ts (main)
+exit 0
+$ npx --no-install eslint src/main.ts (pr)
+  7:26  error  Prefer using nullish coalescing operator (`??=`) instead of a logical assignment (`||=`), as it is a safer operator  @typescript-eslint/prefer-nullish-coalescing
+✖ 1 problem (1 error, 0 warnings)
+exit 1

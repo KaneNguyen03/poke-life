@@ -1,0 +1,52 @@
+$ node scripts/guards/plan-scope.mjs --pr 117
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/pr-title.mjs test(evals): correct the review skill, one case and the probe prompts before the second run
+PR title "":
+  - not `type(scope): subject` with type one of build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test
+Example: feat(api): catalog. The plan PR titles are in docs/v2-plan.md.
+exit 1
+$ node scripts/guards/harness-change.mjs --pr 117
+- `evals/review/score.test.mjs`
+- `evals/skills/run-trial.sh`
+- `scripts/qa/qa.test.sh`
+- `scripts/qa/run-log.sh`
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 243 relative links checked, 175 external links not fetched, 35 reachable from the hub
+exit 0
+$ node scripts/guards/doc-links.test.mjs
+ok   N1: a skill that deletes by glob, clones or brings compose down itself fails; the ten lines of review 6108895653 on #22
+ok   N4: git clone in prose passes, and git clone in skill code fails
+ok   N1: every recursive rm spelling with a glob, and find -delete or -exec rm, fails; exact paths pass
+doc-links self-test: 15/15 passed
+exit 0
+$ node scripts/guards/guards.test.mjs
+ok   #91 N7: uptime.yml, second failure, its own and a stranger's newer one: takes #5
+ok   #91 N7: uptime.yml, second failure, its own, closed: opens one
+ok   #91 N7: uptime.yml, second failure, its own under another title: opens one
+guards self-test: 132/132 passed
+exit 0
+$ node evals/review/score.test.mjs
+ok   S2: a session whose meta.json differs from the subject of the store stores nothing
+ok   S2: case folders beside a flat review of another case store nothing
+ok   a usage error, or no folder of reviews, exits 2
+review scorer and cases: 71/71 passed, 10 cases
+exit 0
+$ node evals/review/run-case.test.mjs
+ok   a session out of turns, or one that exits non-zero, leaves exit.txt
+ok   a case folder that exists, or a case that does not, exits 2
+ok   an endpoint whose host resolves to nothing stops the runner with exit 2, before anything runs
+run-case: 6/6 passed
+exit 0
+$ gitleaks git . --log-opts=7038f584..HEAD --no-banner --redact
+[90m12:33AM[0m [32mINF[0m [1m7 commits scanned.[0m
+[90m12:33AM[0m [32mINF[0m [1mscanned ~6496 bytes (6.50 KB) in 1.84s[0m
+[90m12:33AM[0m [32mINF[0m [1mno leaks found[0m
+exit 0
+$ node scripts/qa/eval-trend.mjs --check
+eval-trend: STALE: the review skill, the cases, the runner changed
+exit 1
+$ PR_TITLE=<title of #117> node scripts/guards/pr-title.mjs
+PR title ok: test(evals): correct the review skill, one case and the probe prompts before the second run
+exit 0

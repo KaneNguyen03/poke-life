@@ -1,0 +1,31 @@
+// A comment line: first non-blank character is '#', and the bash lexer state at line start is "code" (not inside a quote, here-document or $(...) string).
+import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';
+const get=r=>execFileSync('git',['show',r+':scripts/qa/qa.test.sh'],{encoding:'utf8',maxBuffer:1e8});
+function classify(t){const L=t.split('\n');const res=[];let stack=['code'];let pend=[];let hd=null;
+ for(let i=0;i<L.length;i++){const l=L[i];
+  if(hd){res.push('heredoc');if((hd.dash?l.replace(/^\t+/,''):l)===hd.w){hd=pend.shift()||null}continue}
+  const top=stack.at(-1);const code=top==='code'||top==='sub';
+  if(code&&/^\s*#/.test(l)){res.push(i===0&&l.startsWith('#!')?'shebang':'comment');continue}
+  res.push(code?'code':'string');
+  for(let j=0;j<l.length;j++){const c=l[j],s=stack.at(-1);
+   if(s==="'" ){if(c==="'")stack.pop();continue}
+   if(s==='"'){if(c==='\\'){j++;continue}if(c==='"'){stack.pop();continue}if(c==='$'&&l[j+1]==='('){stack.push('sub');j++;continue}if(c==='`'){stack.push('bt')}continue}
+   if(s==='${'){if(c==='\\'){j++}else if(c==='}')stack.pop();else if(c==='"')stack.push('"');else if(c==="'"&&!stack.includes('"'))stack.push("'");continue}
+   if(c==='\\'){j++;continue}
+   if(s==='bt'&&c==='`'){stack.pop();continue}
+   if(c==="'"){stack.push("'");continue}if(c==='"'){stack.push('"');continue}
+   if(c==='$'&&l[j+1]==='('){stack.push('sub');j++;continue}
+   if(c==='$'&&l[j+1]==='{'){stack.push('${');j++;continue}
+   if(c==='('){stack.push('sub');continue}
+   if(c===')'){if(s==='sub')stack.pop();continue}
+   if(c==='#'&&(j===0||/[\s;]/.test(l[j-1])))break;
+   if(c==='<'&&l[j+1]==='<'&&l[j+2]!=='<'&&l[j-1]!=='<'){const m=/^<<(-?)\s*(['"]?)([A-Za-z_]\w*)\2/.exec(l.slice(j));if(m){pend.push({dash:!!m[1],w:m[3]});j+=m[0].length-1}}}
+  if(pend.length)hd=pend.shift();}
+ return {L,res,stack}}
+const a=classify(get('7038f584')),b=classify(get('7751bf98'));
+const rest=x=>x.L.filter((_,i)=>x.res[i]!=='comment').join('\n');const h=s=>createHash('sha256').update(s).digest('hex');
+const cnt=x=>x.res.reduce((m,k)=>(m[k]=(m[k]||0)+1,m),{});
+console.log('main',cnt(a),'end state',a.stack.join());console.log('head',cnt(b),'end state',b.stack.join());
+console.log('rest sha256 main',h(rest(a)));console.log('rest sha256 head',h(rest(b)));console.log('equal',rest(a)===rest(b));
+console.log("lines starting with # that are not comments at head:");b.L.forEach((l,i)=>{if(/^\s*#/.test(l)&&b.res[i]!=='comment')console.log(i+1,b.res[i],l.slice(0,80))});
+console.log('removed comment lines:');a.L.forEach((l,i)=>{if(a.res[i]==='comment')console.log(i+1,l)});
