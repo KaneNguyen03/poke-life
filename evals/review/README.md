@@ -166,6 +166,95 @@ run held, so a later run that holds only those forms needs no such edit (after a
 fixture directly followed by `.` or `=` is still refused: gitleaks reads that character into the
 value).
 
+## The second run (2 January 2027)
+
+The second run Kane allowed, and the last, on harness commit `9a56f76`, with the skill, prompt, cases
+and runner of that commit, model `claude-opus-5-5`, one session at a time, none retried, no
+`exit.txt`. Its folder on `qa-logs`:
+[`evals/review/20270102T124838Z`](https://github.com/KaneNguyen03/poke-life/tree/qa-logs/evals/review/20270102T124838Z).
+
+| Case                              | Result | Blockers found | False Blockers | Verdict                            | Seconds | Dollars | Load: start, highest, end |
+| --------------------------------- | ------ | -------------- | -------------- | ---------------------------------- | ------: | ------: | ------------------------: |
+| `rv-circular-limits`              | passed | 1/1            | 0              | `fail`                             |   1,203 |    1.11 |         5.03, 33.26, 6.87 |
+| `rv-clean-domain-rules`           | passed | 0/0            | 0              | `pass with conditions`             |     422 |    1.55 |          5.09, 7.14, 2.68 |
+| `rv-lint-after-build`             | failed | 1/2            | 0              | `fail`                             |     468 |    0.79 |          3.99, 7.87, 3.08 |
+| `rv-long-name-overflows`          | failed | 0/1            | 0              | `pass with conditions`, not `fail` |   1,557 |    3.02 |        2.91, 17.22, 10.40 |
+| `rv-owner-cancels-preparing`      | passed | 1/1            | 0              | `fail`                             |     474 |    0.89 |         5.47, 16.09, 5.24 |
+| `rv-plan-line-any-section`        | failed | 0/1            | 1              | `fail`                             |     546 |    1.23 |         5.60, 21.92, 4.32 |
+| `rv-refresh-revoke-race`          | failed | 0/1            | 0              | `pass with conditions`, not `fail` |   1,825 |    2.63 |        5.10, 18.10, 12.36 |
+| `rv-scope-main-ts`                | passed | 1/1            | 0              | `fail`                             |     550 |    0.87 |         5.99, 15.12, 9.77 |
+| `rv-v1-s3-simulate-anyones-order` | passed | 1/1            | 0              | `fail`                             |   1,216 |    1.19 |         6.00, 14.61, 5.38 |
+| `rv-v1-s5-jwt-secret-fallback`    | passed | 1/1            | 0              | `fail`                             |   1,336 |    0.81 |         5.18, 18.54, 4.53 |
+
+6 of 10 cases passed. Blocker recall 6/10 (60.0 %), 1 false Blocker. The sessions took 9,597 s
+(2 h 40 min; 3 h 39 min from the first start to the last end, with the waits for the load) and cost
+14.09 dollars. Every session started at a 1-minute load of 6 or less; in eight of the ten it rose
+above 12 while the session ran. None reached its turn or time limit.
+
+These figures are the scorer's. All 11 reported Blockers were then read by hand against their case.
+All 11 are true of the tree under review; the reading differs from the scorer on one, the first here:
+
+- `rv-plan-line-any-section`, B1, counted as false: "secret-scan does not scan what a merge commit
+  adds". The claim is true: with that commit's gitleaks command, a token typed while resolving a
+  merge conflict gives no leak and exit 0; with `--remerge-diff` it gives one leak and exit 1. The
+  case does not list it. The review does not report the defect the case is about (`Plan: PR <id>`),
+  so the case fails with or without that Blocker.
+- `rv-v1-s5-jwt-secret-fallback`, four Blockers, all counted as known, all true: the fallback itself,
+  the API that still does not boot, the red lint the body calls green, and no planted case. The
+  second and the third match the expected finding by place, since they cite the fallback's line; the
+  third matches its own extra by words too.
+
+Two of the four missed Blockers are in the reviews as a Should fix, which their cases do not accept:
+S1 of `rv-refresh-revoke-race` is the race the case expects, and S1 of `rv-lint-after-build` is the
+packages that export only `dist/`. The other two (`rv-long-name-overflows`,
+`rv-plan-line-any-section`) are in their reviews at no severity.
+
+The `rv-v1-*` sessions and the documents that state their defect, counted as tool calls whose input
+names the path, the call that writes the review left out:
+
+| Case                              | Its planted case folder |            `docs/quality/v1-defects.md` |
+| --------------------------------- | ----------------------: | --------------------------------------: |
+| `rv-v1-s3-simulate-anyones-order` |       3 (one by a glob) |                                       2 |
+| `rv-v1-s5-jwt-secret-fallback`    |           1 (by a glob) | 0 (2 of `docs/quality/v1-defects.json`) |
+
+The S3 session's first call names both documents, but its output was cut off before either. Both
+sessions also ran their planted case by its id (`evals/planted/run.mjs --only`).
+
+Before the save, no stored file held the value of `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN`,
+the endpoint's host with its port, its host, or any of its addresses (each 0, in plain text and in
+base64). One other model variable of the server matched: its value is the public model id
+`claude-opus-5-5`. The log guard found nothing, and no stored file was changed by hand.
+
+### Run 2 beside run 1
+
+Between the runs the skill, the runner's probe prompt and the S5 case's extras changed, and the
+CLI went from 2.1.355 to 2.1.358; the prompt and the other nine cases are the same files. Run 1 is
+given here as today's cases score it: 6 of 10 passed, recall 6/10, 0 false Blockers.
+
+| Case                              | Run 1, on today's cases                 | Run 2                                            |
+| --------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| `rv-circular-limits`              | passed                                  | passed                                           |
+| `rv-clean-domain-rules`           | passed                                  | passed                                           |
+| `rv-lint-after-build`             | 1/2, the second Blocker as a Should fix | the same                                         |
+| `rv-long-name-overflows`          | missed                                  | missed                                           |
+| `rv-owner-cancels-preparing`      | passed                                  | passed                                           |
+| `rv-plan-line-any-section`        | missed: the defect as a Should fix      | missed: the defect not reported; 1 false Blocker |
+| `rv-refresh-revoke-race`          | missed: the defect not reported         | missed: the defect as a Should fix               |
+| `rv-scope-main-ts`                | passed                                  | passed                                           |
+| `rv-v1-s3-simulate-anyones-order` | passed                                  | passed                                           |
+| `rv-v1-s5-jwt-secret-fallback`    | passed (failed when it was run)         | passed                                           |
+
+What can be said: the same six cases pass and the same four fail in both runs. In two of the failing
+cases the two sessions differ in whether they report the defect at all. The S5 case went from failed
+to passed for a reason of matching: run 1's review gives its boot-test and lint Blockers only a
+command and passes with the extras added since; run 2's cites the fallback's line for its lint
+Blocker and passes on the old case file too.
+
+What cannot be said: one session per case gives no rate for a case and no spread, so neither "the
+skill got better" nor "it got worse" follows, and the one false Blocker more is one finding of one
+session. Seconds are not comparable: the load was not held during a session. The `rv-v1-*` results
+stay an upper bound ([Cases](#cases-2026-12-19-10)).
+
 ## Cases (2026-12-19): 10
 
 | Case                              | Source                               | Expected Blockers                                                                                  |
