@@ -1,0 +1,45 @@
+$ node scripts/guards/plan-scope.mjs --pr 119
+Route: none needed (no product path changed).
+exit 0
+$ node scripts/guards/harness-change.mjs --pr 119
+This PR changes the harness (3 files). The reviewer re-runs each changed check:
+- `evals/review/README.md`
+- `scripts/qa/eval-trend.mjs`
+- `scripts/qa/eval-trend.test.mjs`
+exit 0
+$ node scripts/guards/doc-links.mjs
+doc-links: 40 Markdown files, 245 relative links checked, 178 external links not fetched, 35 reachable from the hub
+exit 0
+README.md
+defect-register.mjs
+defect-register.test.mjs
+doc-links.mjs
+doc-links.test.mjs
+extract-base.sh
+guards.test.mjs
+harness-change.mjs
+lib.mjs
+module-table.mjs
+module-table.test.mjs
+no-env-files.sh
+no-exists-only-tests.mjs
+plan-scope.mjs
+pr-title.mjs
+v1-checks.mjs
+.github/workflows/pr-guards.yml:45:      - run: node scripts/guards/guards.test.mjs
+.github/workflows/pr-guards.yml:46:      - run: eval "$EXTRACT_GUARDS"
+.github/workflows/pr-guards.yml:50:        run: node /tmp/guards/scripts/guards/no-exists-only-tests.mjs
+.github/workflows/pr-guards.yml:66:      - run: eval "$EXTRACT_GUARDS"
+.github/workflows/pr-guards.yml:67:      - run: node /tmp/guards/scripts/guards/pr-title.mjs
+.github/workflows/pr-guards.yml:86:      - run: eval "$EXTRACT_GUARDS"
+.github/workflows/pr-guards.yml:87:      - run: node /tmp/guards/scripts/guards/plan-scope.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+.github/workflows/pr-guards.yml:109:      - run: eval "$EXTRACT_GUARDS"
+.github/workflows/pr-guards.yml:111:        run: |
+.github/workflows/pr-guards.yml:116:        run: bash /tmp/guards/scripts/guards/no-env-files.sh .
+.github/workflows/pr-guards.yml:118:        run: /tmp/gitleaks git . --no-banner --redact --verbose -c /tmp/guards/.gitleaks.toml --log-opts="$RANGE"
+.github/workflows/pr-guards.yml:141:      - run: eval "$EXTRACT_GUARDS"
+.github/workflows/pr-guards.yml:148:        run: |
+.github/workflows/docs.yml:27:      - run: node scripts/guards/doc-links.test.mjs
+.github/workflows/docs.yml:28:      - run: node scripts/guards/doc-links.mjs --list
+.github/workflows/docs.yml:29:      - run: node scripts/guards/module-table.test.mjs
+.github/workflows/docs.yml:30:      - run: node scripts/guards/module-table.mjs

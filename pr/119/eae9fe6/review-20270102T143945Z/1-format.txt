@@ -1,0 +1,31 @@
+Checking formatting...
+All matched files use Prettier code style!
+prettier exit 0
+# Prettier runs once, from the repository root (`npm run lint`). It also reads .gitignore, # so node_modules/, dist/ and coverage/ are skipped; they are listed again here for clarity. node_modules/ dist/ coverage/ package-lock.json # The approved design documents (#11) are not Prettier-formatted. Reformatting them is out of # PR 1's scope; remove this line when they are reformatted. docs/ 
+#!/usr/bin/env node
+// PR title must be `type(scope): subject` (scope optional, as in plan PR 22's `docs: ...`).
+//   node scripts/guards/pr-title.mjs --title "feat(api): catalog"     (CI passes PR_TITLE)
+// Prevents: titles like v1's "Quan merge main" and "Update README.md" (#2-#10), which say
+// neither what changed nor where, and break the plan-scope match by title.
+import { isMain, prContext } from './lib.mjs';
+
+export const TYPES = [
+  'build',
+  'chore',
+  'ci',
+  'docs',
+  'feat',
+  'fix',
+  'perf',
+  'refactor',
+  'revert',
+  'style',
+  'test',
+];
+const RE = new RegExp(`^(${TYPES.join('|')})(\\([a-z0-9][a-z0-9-]*\\))?!?: \\S.*$`);
+
+export function checkTitle(title) {
+  // GitHub's revert button titles a PR `Revert "<original title>"`: judge the original.
+  const reverted = /^Revert "(.*)"$/.exec(title);
+PR title ok: docs(harness): the eval's last words
+pr-title exit 0
