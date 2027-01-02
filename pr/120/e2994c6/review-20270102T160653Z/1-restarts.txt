@@ -1,0 +1,18 @@
+121:sudo systemctl daemon-reload
+122:sudo systemctl enable --now poke-life-metadata.service
+128:project's have, not for the host's own programs. A restart of Docker keeps it: the daemon "does not
+132:same, without the rule, and `systemctl status poke-life-metadata` shows `failed`. A restart of
+135:not show the rule, run `sudo systemctl restart poke-life-metadata`: it touches no container. After the
+145:`sudo systemctl disable --now poke-life-metadata.service && sudo rm /etc/systemd/system/poke-life-metadata.service`.
+272:If it restarts, fix `TUNNEL_TOKEN` in `infra/.env` and run
+378:systemctl --user link ~/poke-life-prod/infra/systemd/poke-life-{cleanup,backup,reset}.service
+379:systemctl --user enable --now ~/poke-life-prod/infra/systemd/poke-life-{cleanup,backup,reset}.timer
+380:systemctl --user list-timers 'poke-life-*'
+387:systemctl --user start poke-life-cleanup.service
+401:systemctl --user list-units 'poke-life-*'
+645:**A migration that failed.** The deploy stops before it restarts the API, which keeps running the
+706:   systemctl --user stop poke-life-{cleanup,backup,reset}.timer
+707:   systemctl --user list-units 'poke-life-*.service' --state=activating
+746:   Postgres restart, and the script then ends on `cannot tell whether …`. You see
+780:9. `systemctl --user start poke-life-{cleanup,backup,reset}.timer`. Not rehearsed.
+799:Postgres restart. The script now refuses before it writes: rehearsed, with `poke`'s order checksum
